@@ -36,6 +36,7 @@ import {
   percentOf,
   personName,
   promiseTones,
+  supporterWords,
 } from './words.ts';
 
 const Late = () => (
@@ -193,7 +194,7 @@ export const askColumns = (own = false): readonly Column<AskRow>[] => [
       <span className="block min-w-48 whitespace-normal">
         <Link to={askPath(ask.id)}>{ask.name}</Link>
         <span className="block text-sm font-normal text-muted">
-          {own ? ask.kind.label : `${ask.party.name}, ${ask.kind.label.toLowerCase()}`}
+          {own ? ask.kind.label : `${supporterWords(ask.party)}, ${ask.kind.label.toLowerCase()}`}
         </span>
       </span>
     ),
@@ -391,7 +392,7 @@ export const letterColumns = (own = false): readonly Column<LetterRow>[] => [
     cell: (letter) => (
       <Link to={letterPath(letter.id)}>
         {formatDate(letter.sentOn)}
-        <span className="sr-only"> to {letter.donor.name}</span>
+        <span className="sr-only"> to {supporterWords(letter.donor)}</span>
       </Link>
     ),
   },

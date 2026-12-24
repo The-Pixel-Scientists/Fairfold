@@ -48,7 +48,7 @@ import {
   THANKS_PATH,
   withQuery,
 } from './paths.ts';
-import { formatDate, money, personName } from './words.ts';
+import { formatDate, isOnRecord, money, personName, supporterWords } from './words.ts';
 
 const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
   promise: promisePath,
@@ -105,7 +105,7 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
       actions={
         canGive &&
         gift.aid === 'undeclared' &&
-        gift.donor !== null && (
+        isOnRecord(gift.donor) && (
           <LinkButton to={withQuery(NEW_DECLARATION_PATH, { donor: gift.donor.id, gift: gift.id })}>
             Record a declaration
           </LinkButton>
@@ -183,7 +183,8 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
     [gift.id],
   );
   const amount = money(gift.amountMinor, gift.currency);
-  const title = `${amount} from ${(gift.donor ?? gift.estate)?.name ?? 'nobody named'}`;
+  const from = gift.donor === null ? gift.estate?.name : supporterWords(gift.donor);
+  const title = `${amount} from ${from ?? 'nobody named'}`;
   useRecordTitle(title);
   const { source } = gift;
   return (
@@ -229,7 +230,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
             label: 'Thanked',
             value: gift.thanked === null ? 'Not needed' : gift.thanked ? 'Yes' : 'Not yet',
             detail:
-              editable && gift.thanked === false && gift.donor !== null ? (
+              editable && gift.thanked === false && isOnRecord(gift.donor) ? (
                 <Link to={withQuery(THANKS_PATH, { donor: gift.donor.id })}>Say thank you</Link>
               ) : undefined,
           },

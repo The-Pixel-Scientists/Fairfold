@@ -124,6 +124,19 @@ function ErasureStatus({ requestId }: { requestId: string }) {
 
 const loadPreview = (requestId: string) => call(getErasurePreview, { params: { requestId } });
 
+/** One line for each reason: two tables kept for the same one say it once, with the later day. */
+function byReason(kept: ErasurePreview['kept']): ErasurePreview['kept'] {
+  const reasons = new Map<string, ErasurePreview['kept'][number]>();
+  for (const next of kept) {
+    const held = reasons.get(next.basis);
+    const later =
+      held === undefined ||
+      (held.until !== null && (next.until === null || next.until > held.until));
+    if (later) reasons.set(next.basis, next);
+  }
+  return [...reasons.values()];
+}
+
 /** What the law keeps and why, for staff to pass on to the person. It names tables to nobody. */
 function Kept({ preview, erased }: { preview: ErasurePreview; erased: boolean }) {
   if (preview.kept.length === 0) return null;
@@ -133,8 +146,8 @@ function Kept({ preview, erased }: { preview: ErasurePreview; erased: boolean })
         {erased ? 'What we kept' : 'What an erasure leaves in place'}
       </h3>
       <ul className="flex list-disc flex-col gap-2 pl-5 text-body text-ink">
-        {preview.kept.map(({ basis, table, until }) => (
-          <li key={`${basis}-${table}`}>
+        {byReason(preview.kept).map(({ basis, until }) => (
+          <li key={basis}>
             {keepBases[basis].label}
             {until === null ? '' : `, until ${formatDate(until)}`}.{' '}
             <span className="text-muted">

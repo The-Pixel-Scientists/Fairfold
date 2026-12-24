@@ -91,8 +91,9 @@ export function Amount({ minor, currency }: { minor: number | null; currency: st
 
 /** A supporter, with the way to their page. */
 export function SupporterLink({ supporter }: { supporter: SupporterName | null }) {
-  return supporter === null ? (
-    <span className="text-muted">Nobody named</span>
+  if (supporter === null) return <span className="text-muted">Nobody named</span>;
+  return supporter.name === '' ? (
+    <span className="text-muted">Someone no longer on record</span>
   ) : (
     <Link to={supporterPath(supporter.id)}>{supporter.name}</Link>
   );

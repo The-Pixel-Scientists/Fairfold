@@ -58,9 +58,11 @@ import {
   dueLabels,
   dueTones,
   formatDate,
+  isOnRecord,
   money,
   personName,
   promiseTones,
+  supporterWords,
   today,
 } from './words.ts';
 
@@ -149,7 +151,7 @@ function PromiseView({ loaded }: { loaded: PromiseRecord }) {
     [promise.id],
   );
   const { currency, next, stoppedOn } = promise;
-  const title = `${promiseName(promise)}, ${promise.donor.name}`;
+  const title = `${promiseName(promise)}, ${supporterWords(promise.donor)}`;
   useRecordTitle(title);
   const live = stoppedOn === null;
   return (
@@ -182,7 +184,7 @@ function PromiseView({ loaded }: { loaded: PromiseRecord }) {
                 Change promise
               </LinkButton>
             </>
-          ) : (
+          ) : isOnRecord(promise.donor) ? (
             <>
               <Button
                 onClick={() =>
@@ -204,7 +206,7 @@ function PromiseView({ loaded }: { loaded: PromiseRecord }) {
                 Record a new promise
               </LinkButton>
             </>
-          ))
+          ) : null)
         }
       />
       {action.said}

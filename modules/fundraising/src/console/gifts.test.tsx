@@ -167,6 +167,20 @@ describe('a gift', () => {
     ]);
   });
 
+  it('from somebody since erased says so, with no link to a page that is not there', async () => {
+    stubFetch({
+      [`GET /gifts/${GIFT}`]: ok(
+        gift({ donor: { id: trust.id, name: '', kind: 'person' }, fixed: true }),
+      ),
+    });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /from someone no longer on record$/ }),
+    ).toBeTruthy();
+    expect(screen.getByText('Someone no longer on record')).toBeTruthy();
+    expect(document.querySelector(`a[href*="${trust.id}"]`)).toBeNull();
+  });
+
   it('that was claimed on and then paid back says which claim gives the tax back', async () => {
     stubFetch({
       [`GET /gifts/${GIFT}`]: ok(

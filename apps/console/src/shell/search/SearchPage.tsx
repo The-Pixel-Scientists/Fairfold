@@ -14,7 +14,6 @@ import {
   NotFoundPage,
   PageHeader,
   Tag,
-  hasPermission,
   useSession,
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
@@ -39,7 +38,7 @@ function Search({ session }: { session: SessionData }) {
     <>
       <PageHeader
         title="Search"
-        description={`${findableWords(session)}. Search by a name${hasPermission(session, 'party.records.read') ? ', an email address or a charity or company number' : ''}.`}
+        description={`${findableWords(session)}. Search by a name${findable(session).includes('Organisations') ? ', an email address or a charity or company number' : ''}.`}
       />
       {/* A new form for each term, so one searched from the header shows here. */}
       <SearchForm key={term} term={term} onSearch={hold} />

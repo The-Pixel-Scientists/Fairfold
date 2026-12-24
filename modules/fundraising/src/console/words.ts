@@ -23,6 +23,7 @@ import type {
   PromiseRow,
   PromiseState,
   Sum,
+  SupporterName,
 } from '../contracts/index.ts';
 import { promiseName } from '../contracts/index.ts';
 
@@ -160,3 +161,11 @@ export const letterTones = {
   printed: 'success',
   noted: 'success',
 } as const satisfies Record<LetterStatus, TagTone>;
+
+/** Whether a gift has a donor who can still be thanked, asked and linked to. */
+export const isOnRecord = (supporter: SupporterName | null): supporter is SupporterName =>
+  supporter !== null && supporter.name !== '';
+
+/** A supporter's name, or what to say for one who was erased: the server answers with no name. */
+export const supporterWords = (supporter: Pick<SupporterName, 'name'>): string =>
+  supporter.name === '' ? 'someone no longer on record' : supporter.name;
