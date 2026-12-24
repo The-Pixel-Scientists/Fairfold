@@ -214,6 +214,20 @@ describe('scoring', () => {
 });
 
 describe('a vacancy', () => {
+  it('opens once it is saved, without asking about changes that are safe', async () => {
+    const user = userEvent.setup();
+    const made = `${read}/vacancies/${uuid(1)}`;
+    const { title } = answer(made) as { title: string };
+    const sent = stub({ [`POST ${BASE}/vacancies`]: { status: 201, body: answer(made) } });
+    openConsole('/northfield/recruitment/vacancies/new');
+
+    await user.type(await screen.findByLabelText('Job title'), title);
+    await user.click(screen.getByRole('button', { name: 'Save as a draft' }));
+    expect(await heading(title)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent.some(({ key }) => key === `POST ${BASE}/vacancies`)).toBe(true);
+  });
+
   it('warns before finishing shortlisting early, and finishes only when told to', async () => {
     const user = userEvent.setup();
     const finish = `POST ${BASE}/vacancies/${SHORTLISTING}/sift`;

@@ -17,6 +17,7 @@ setUpConsoleTests();
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const MEMBER = uuid(1);
 const JOINING = uuid(3);
+const EVENT = uuid(5);
 const CHARGE = uuid(7);
 const REVIEW = uuid(8);
 const PRACTITIONER = uuid(11);
@@ -250,6 +251,20 @@ describe('money', () => {
     await heading('Friend subscription');
     expect(screen.queryByRole('button', { name: 'Record a payment' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Write off' })).toBeNull();
+  });
+});
+
+describe('an event', () => {
+  it('opens once a change is saved, without asking about changes that are safe', async () => {
+    const user = userEvent.setup();
+    const event = answer(`GET ${BASE}/events/${EVENT}`) as { title: string };
+    stub({ [`PUT ${BASE}/events/${EVENT}`]: ok(event) });
+    openConsole(`/northfield/membership/events/${EVENT}/edit`);
+
+    await user.type(await screen.findByLabelText('Title'), ' for all');
+    await user.click(screen.getByRole('button', { name: 'Save event' }));
+    expect(await heading(event.title)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

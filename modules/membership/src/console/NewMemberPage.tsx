@@ -28,7 +28,7 @@ import {
   topField,
 } from '@pixel-scientists/ui/tool';
 import type { Found } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   addMembershipApplication,
@@ -60,8 +60,14 @@ function Form({ choices }: { choices: MemberChoices }) {
     endsOn: '',
     note: '',
   });
-  const [done, setDone] = useState(false);
-  useLeaveGuard(!done && party !== null);
+  const [savedTo, setSavedTo] = useState<string | null>(null);
+  useLeaveGuard(savedTo === null && party !== null);
+
+  // Leave once the guard has gone: it goes when the page draws again without it.
+  useEffect(() => {
+    if (savedTo !== null) navigate(savedTo);
+  }, [savedTo, navigate]);
+
   const set = (key: keyof typeof draft) => (value: string) => {
     setDraft({ ...draft, [key]: value });
   };
@@ -84,8 +90,7 @@ function Form({ choices }: { choices: MemberChoices }) {
         const application = await call(addMembershipApplication, {
           body: { ...who, message: draft.message },
         });
-        setDone(true);
-        navigate(applicationPath(application.id));
+        setSavedTo(applicationPath(application.id));
         return;
       }
       const member = await call(addMembershipMember, {
@@ -98,8 +103,7 @@ function Form({ choices }: { choices: MemberChoices }) {
           note: draft.note,
         },
       });
-      setDone(true);
-      navigate(memberPath(member.id));
+      setSavedTo(memberPath(member.id));
     }),
   );
   const grades = choices.grades.filter(({ who }) => who === 'either' || who === kind);
