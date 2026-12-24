@@ -191,6 +191,8 @@ export interface KeptRecord {
   /** The file it is in, for a package that takes one. */
   readonly fileId: string | null;
   readonly putRightAt: Date | null;
+  /** Which difference that was. */
+  readonly putRightFor: AccountsDifference | null;
   readonly createdAt: Date;
   readonly createdBy: string;
 }
@@ -227,6 +229,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
       'checked_at',
       'file_id',
       'put_right_at',
+      'put_right_for',
       'created_at',
       'created_by',
     ])
@@ -264,6 +267,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
     checkedAt: row.checked_at,
     fileId: row.file_id,
     putRightAt: row.put_right_at,
+    putRightFor: row.put_right_for as AccountsDifference | null,
     createdAt: row.created_at,
     createdBy: row.created_by,
   }));
@@ -594,7 +598,10 @@ export function entriesOf(
 }
 
 /** Where a record that was sent and what stands in Fairfold now disagree. */
-function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
+function differencesIn(
+  facts: Facts,
+  records: readonly KeptRecord[],
+): AccountsState['differenceOf'] {
   const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
   const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
   const receipts = new Map(facts.receipts.map((receipt) => [receipt.id, receipt.status]));
@@ -624,8 +631,9 @@ function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
     }
   };
 
-  return (record: KeptRecord): AccountsDifference | null => {
-    if (record.status !== 'sent' || record.putRightAt !== null) return null;
+  /** What has changed since it was sent, whatever was put right after. */
+  const changed = (record: KeptRecord): AccountsDifference | null => {
+    if (record.status !== 'sent') return null;
     const there = record.ledgerStatus;
     const gone = there === 'voided' || there === 'missing';
     if (!stands(record)) return gone ? null : 'gone_here';
@@ -638,6 +646,14 @@ function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
       if (status !== 'paid' && status !== 'returned') return 'paid_there';
     }
     return null;
+  };
+
+  return (record) => {
+    const { putRightFor } = record;
+    const now = changed(record);
+    // The accounts are as they were sent, unless they were corrected since.
+    if (putRightFor === null || putRightFor === 'back_here') return now;
+    return now === putRightFor ? null : (now ?? 'back_here');
   };
 }
 

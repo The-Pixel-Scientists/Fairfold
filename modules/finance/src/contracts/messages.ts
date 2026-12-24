@@ -93,6 +93,8 @@ export const financeMessages = {
   fileHolds: 'Choose what the column holds from the list.',
   fileWords: 'Use fewer characters.',
   fileMost: 'Enter a whole number from 1 to 300, or leave it empty.',
+  fileCut:
+    'Leave this empty: an amount, a date, a code or a name that is cut short would be a wrong one.',
   fileSide: 'Enter the word, in 20 characters or fewer.',
   fileSides: 'Use a different word for a debit and for a credit.',
   fileColumns:

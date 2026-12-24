@@ -30,6 +30,7 @@ import {
 import { useState } from 'react';
 
 import {
+  canBeCut,
   fileColumns,
   fileColumnSchema,
   fileDates,
@@ -155,7 +156,7 @@ function ColumnDialog({
       heading,
       text: holds === 'text' ? text : '',
       categoryId: isOfCategory(holds) && categoryId !== '' ? categoryId : null,
-      most: wholeOf('most', most, financeMessages.fileMost),
+      most: canBeCut(holds) ? wholeOf('most', most, financeMessages.fileMost) : null,
       first: ofJournal && first,
     });
     if (!checked.success) {
@@ -217,17 +218,19 @@ function ColumnDialog({
         value={heading}
         onChange={setHeading}
       />
-      <TextField
-        form={form}
-        id="most"
-        label="Most characters it can hold"
-        optional
-        numeric
-        hint="Longer words are cut to fit. Leave it empty if your package has no limit."
-        className="max-w-32"
-        value={most}
-        onChange={setMost}
-      />
+      {canBeCut(holds) && (
+        <TextField
+          form={form}
+          id="most"
+          label="Most characters it can hold"
+          optional
+          numeric
+          hint="Longer words are cut to fit. Leave it empty if your package has no limit."
+          className="max-w-32"
+          value={most}
+          onChange={setMost}
+        />
+      )}
       {ofJournal && (
         <Checkbox
           id="first"

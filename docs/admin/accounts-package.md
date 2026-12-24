@@ -154,7 +154,9 @@ made.
 Fairfold cannot see into your accounts, so it takes your word for what was
 imported. If something is taken back or written off in Fairfold after its file
 was imported, the record shows as **different**. Correct your accounts, then
-choose **It has been put right**.
+choose **It has been put right**. If it then stands in Fairfold again, because
+a return was undone or money owed was opened again, the record shows as
+different once more.
 
 ## Afterwards
 

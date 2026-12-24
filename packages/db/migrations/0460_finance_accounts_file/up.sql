@@ -108,15 +108,19 @@ GRANT SELECT,
 
 ALTER TABLE finance.accounts_record
   ADD COLUMN file_id uuid,
-  -- When a member said that a difference was put right in the accounts.
+  -- When a member said that a difference was put right in the accounts, and
+  -- which: it can stand here again after its return is undone, say.
   ADD COLUMN put_right_at timestamptz,
   ADD COLUMN put_right_by uuid,
+  ADD COLUMN put_right_for text,
   ADD FOREIGN KEY (tenant_id, link_id, file_id)
     REFERENCES finance.accounts_file (tenant_id, link_id, id) ON DELETE RESTRICT,
   ADD FOREIGN KEY (tenant_id, put_right_by)
     REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   ADD CONSTRAINT accounts_record_put_right CHECK (
     (put_right_at IS NULL) = (put_right_by IS NULL)
+    AND (put_right_at IS NULL) = (put_right_for IS NULL)
+    AND put_right_for IN ('gone_here', 'written_off_here', 'back_here')
     AND (put_right_at IS NULL OR (status = 'sent' AND file_id IS NOT NULL))),
   ADD CONSTRAINT accounts_record_in_file CHECK (
     file_id IS NULL OR (status IN ('waiting', 'sent') AND external_id IS NULL)),
@@ -133,7 +137,7 @@ CREATE INDEX accounts_record_file ON finance.accounts_record (tenant_id, link_id
   WHERE file_id IS NOT NULL;
 CREATE INDEX accounts_record_put_right_by ON finance.accounts_record (tenant_id, put_right_by)
   WHERE put_right_by IS NOT NULL;
-GRANT INSERT (file_id), UPDATE (sent_at, put_right_at, put_right_by)
+GRANT INSERT (file_id), UPDATE (sent_at, put_right_at, put_right_by, put_right_for)
    ON finance.accounts_record TO app_api;
 
 -- As 0424 has it, and for a record in a file: it goes back on the list to

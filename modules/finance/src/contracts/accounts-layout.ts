@@ -103,6 +103,18 @@ export type FileColumnKind = keyof typeof fileColumns;
 export const isOfCategory = (holds: FileColumnKind): boolean =>
   holds === 'option_code' || holds === 'option_name' || holds === 'category_name';
 
+/** The columns of plain words. Cut short, a figure, a date, a code or a name to match is a wrong one. */
+const cutToFit: ReadonlySet<FileColumnKind> = new Set([
+  'what',
+  'detail',
+  'payee',
+  'description',
+  'numbered',
+]);
+
+/** Whether a column can have a limit on its characters. */
+export const canBeCut = (holds: FileColumnKind): boolean => cutToFit.has(holds);
+
 export const fileDates = {
   uk: '31/03/2027',
   iso: '2027-03-31',
@@ -135,12 +147,15 @@ export const fileColumnSchema = z
     text: mayBeEmpty(100),
     /** For a column about a category. */
     categoryId: packageIdSchema.nullable(),
-    /** The most characters the package takes, where it has a limit. */
+    /** The most characters the package takes, for a column of plain words that has a limit. */
     most: whole(1, 300, financeMessages.fileMost).nullable(),
     /** Only on a journal's first line, for a column that is the journal's. */
     first: z.boolean(),
   })
-  .superRefine(({ holds, categoryId }, ctx) => {
+  .superRefine(({ holds, categoryId, most }, ctx) => {
+    if (most !== null && !canBeCut(holds)) {
+      ctx.addIssue({ code: 'custom', path: ['most'], ...issueOf(financeMessages.fileCut) });
+    }
     if (isOfCategory(holds) && categoryId === null) {
       ctx.addIssue({
         code: 'custom',

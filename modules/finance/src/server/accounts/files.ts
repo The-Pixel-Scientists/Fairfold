@@ -347,7 +347,13 @@ export function fileHandlers(
     if (row.status !== 'imported') throw refuse('accountsFileNotImported');
     await financeDb(tx)
       .updateTable(RECORD)
-      .set({ status: 'waiting', sent_at: null, put_right_at: null, put_right_by: null })
+      .set({
+        status: 'waiting',
+        sent_at: null,
+        put_right_at: null,
+        put_right_by: null,
+        put_right_for: null,
+      })
       .where('file_id', '=', fileId)
       .execute();
     await settle(tx, context, row, 'made', 'not_imported');
