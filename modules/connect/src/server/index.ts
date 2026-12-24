@@ -14,6 +14,7 @@ export function connectHandlers(deps: ConnectDependencies) {
 }
 
 export { connectSubjectRules } from './audit.ts';
+export { apiClientNames } from './clients.ts';
 export {
   deliveryJobs,
   nextAttemptAt,

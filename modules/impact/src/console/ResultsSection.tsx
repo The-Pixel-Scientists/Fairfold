@@ -43,7 +43,7 @@ import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
-import { submissionPath } from './paths.ts';
+import { projectPath, submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import {
   figureLabel,
@@ -120,12 +120,14 @@ function boxFor(field: string): string {
 /**
  * Records a result or, given one, corrects its figure, note and evidence:
  * files are added, captioned and removed here. A new result may be for one programme, and may be a
- * figure from a grantee's report, which names the application it is for.
+ * figure from a grantee's report, which names the application it is for. On a project's page in
+ * Activities it is for that project, so it asks for neither.
  */
-function ResultDialog({
+export function ResultDialog({
   framework,
   programmes,
   scope = '',
+  project,
   result,
   onClose,
   onSaved,
@@ -134,12 +136,15 @@ function ResultDialog({
   programmes: Programmes;
   /** The programme the page shows, which a new result starts with. */
   scope?: string;
+  /** The charity's own project a new result is from. */
+  project?: { id: string; name: string };
   result?: Result;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const canReadGrants = useCan('grants.applications.read');
-  const offersReports = result === undefined && canReadGrants && programmes.length > 0;
+  const offersReports =
+    result === undefined && project === undefined && canReadGrants && programmes.length > 0;
   const [indicatorId, setIndicatorId] = useState(result?.indicatorId ?? '');
   const [programmeId, setProgrammeId] = useState(scope);
   const [source, setSource] = useState<ResultSource>('manual');
@@ -202,6 +207,7 @@ function ResultDialog({
             programmeId: programmeId === '' ? null : programmeId,
             applicationId: reported ? applicationId : null,
             reportId: reported && reportId !== '' ? reportId : null,
+            projectId: project?.id ?? null,
             periodStart,
             periodEnd,
             value: figure,
@@ -224,7 +230,9 @@ function ResultDialog({
       title={result === undefined ? 'Record a result' : 'Correct result'}
       description={
         result === undefined
-          ? 'A result is the figure you measured for an indicator over a period.'
+          ? project === undefined
+            ? 'A result is the figure you measured for an indicator over a period.'
+            : `What ${project.name} achieved for an indicator over a period.`
           : `${indicator?.name ?? ''}, ${formatPeriod(result.periodStart, result.periodEnd)}, ${scopeWords(result.programmeId, programmes)}`
       }
       submit={result === undefined ? 'Record result' : 'Save result'}
@@ -248,7 +256,7 @@ function ResultDialog({
               ))}
             </Select>
           </FormField>
-          {programmes.length > 0 && (
+          {project === undefined && programmes.length > 0 && (
             <FormField
               id="programmeId"
               label="Programme"
@@ -489,6 +497,7 @@ export function ResultsSection({
   const [taking, setTaking] = useState(false);
   const [taken, setTaken] = useState<string | null>(null);
   const canReadGrants = useCan('grants.applications.read');
+  const canReadProjects = useCan('dca.records.read');
 
   const [reads, setReads] = useState(0);
   const refresh = () => {
@@ -594,17 +603,24 @@ export function ResultsSection({
     {
       key: 'source',
       header: 'Source',
-      cell: (row) =>
-        row.applicationId !== null && canReadGrants ? (
-          <Link to={submissionPath(row.applicationId)}>
+      cell: (row) => {
+        const from =
+          row.applicationId !== null && canReadGrants
+            ? { path: submissionPath(row.applicationId), what: 'the application' }
+            : row.projectId !== null && canReadProjects
+              ? { path: projectPath(row.projectId), what: 'the project' }
+              : null;
+        return from === null ? (
+          (row.report ?? sourceWords[row.source])
+        ) : (
+          <Link to={from.path}>
             {row.report ?? sourceWords[row.source]}
             <span className="sr-only">
-              , the application for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
+              , {from.what} for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
             </span>
           </Link>
-        ) : (
-          (row.report ?? sourceWords[row.source])
-        ),
+        );
+      },
     },
     // Shown once a listed result has a file, so a funder that attaches none has no column of noughts.
     ...((rows ?? []).some((row) => row.evidenceCount > 0)

@@ -41,6 +41,7 @@ const rounds = vi.fn((slug: string): Promise<readonly OpenRoundRow[]> =>
 const tenants: PublicTenants = {
   tenant: () => Promise.resolve(undefined),
   logo: () => Promise.resolve(undefined),
+  portalCss: () => Promise.resolve(undefined),
   rounds,
   embedOrigins: (slug) =>
     Promise.resolve(slug === 'tenant-a' ? ['https://funder.example.org'] : []),

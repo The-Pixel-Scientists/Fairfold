@@ -2,7 +2,7 @@
 
 import { listOpenRounds } from '@pixel-scientists/grants/contracts';
 import type { OpenRoundList } from '@pixel-scientists/grants/contracts';
-import { EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { ReadPage, homeCrumb } from '../party/parts.tsx';
@@ -55,10 +55,7 @@ function Programmes({ rounds }: OpenRoundList) {
             </div>
           </dl>
           <div className="border-t border-divider pt-4">
-            <Link
-              to={programmePath(round.id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={programmePath(round.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               Read more and apply <span className="sr-only">for {round.programme.title}</span>
             </Link>
           </div>

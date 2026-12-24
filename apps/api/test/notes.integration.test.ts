@@ -280,15 +280,16 @@ describe('where notes are never returned', () => {
       publicTenants: {
         tenant: () => Promise.resolve(undefined),
         logo: () => Promise.resolve(undefined),
+        portalCss: () => Promise.resolve(undefined),
         rounds: () => Promise.resolve([]),
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // Case Management, the Funding Map and Bid Manager keep notes of their own, not on an application.
+    // Some tools keep notes of their own, not on an application.
     const noteRoutes = routes.filter(
       ({ contract }) =>
         /\/(notes|mentionable-members)/.test(contract.path) &&
-        !['cases', 'atlas', 'finder'].includes(contract.module),
+        !['forms', 'cases', 'atlas', 'finder'].includes(contract.module),
     );
 
     expect(noteRoutes).toHaveLength(3);

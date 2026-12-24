@@ -127,7 +127,10 @@ export const paymentsCount = (count: number): string =>
 export const ending = (last4: string | null): string =>
   last4 === null ? 'Deleted' : `Ending ${last4}`;
 
-const sourceKinds: Record<string, string> = { award_payment: 'Grant award' };
+const sourceKinds: Record<string, string> = {
+  award_payment: 'Grant award',
+  contract_payment: 'Supplier contract',
+};
 
 /** What a payment is for, from the tool that asked for it: "Grant award", or the kind in words. */
 export function sourceWords({ kind }: Pick<PaymentRequest['source'], 'kind'>): string {

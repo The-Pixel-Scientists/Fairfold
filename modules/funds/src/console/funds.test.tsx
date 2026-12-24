@@ -109,7 +109,7 @@ describe('the landing page', () => {
       '/funds/moves?status=requested',
       '/funds/awards?show=none',
     ]);
-    expect(steps.getByText('3 awards with no fund')).toBeTruthy();
+    expect(steps.getByText('3 awards or projects with no fund')).toBeTruthy();
   });
 
   it('shows what each fund has left, and says in words when it is over', async () => {

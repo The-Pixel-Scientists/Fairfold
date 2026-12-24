@@ -42,7 +42,12 @@ export function TaskList({ label, items }: TaskListProps) {
   const baseId = useId();
 
   return (
-    <ul role="list" aria-label={label} className="divide-y divide-divider border-y border-divider">
+    <ul
+      data-part="tasks"
+      role="list"
+      aria-label={label}
+      className="divide-y divide-divider border-y border-divider"
+    >
       {items.map((item, index) => {
         const statusId = `${baseId}-${String(index)}-status`;
         const hintId = `${baseId}-${String(index)}-hint`;

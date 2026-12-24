@@ -55,9 +55,15 @@ export interface AuditEventRow {
   /** The job that wrote a `system` event (ADR 0009); only app_worker may name one. */
   readonly job?: AuditJob;
   /** The API client a `system` event was written for (ADR 0044); only app_api may name one. */
-  readonly clientId?: string;
+  readonly client?: AuditClient;
   /** The agent connection a `user` event was made through (ADR 0048); only app_api may name one. */
   readonly connectionId?: string;
+}
+
+interface AuditClient {
+  readonly clientId: string;
+  /** The member who approved the client's changes, for a change (ADR 0066); null for a read. */
+  readonly approvedBy: string | null;
 }
 
 interface AuditJob {
@@ -96,6 +102,8 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
 const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant_theme.logo': (value) => typeof value === 'string' && SHA256_HEX.test(value),
   'app.tenant_theme.tokens': (value) => value === 'unusable' || isTokenMap(value),
+  'app.portal_css.css': (value) => typeof value === 'string' && SHA256_HEX.test(value),
+  'app.portal_css.draft': (value) => typeof value === 'string' && SHA256_HEX.test(value),
   'app.tenant.wording': (value) => isShortList(value, WORDING_ENTRY),
   'app.tenant.default_stages': (value) => isShortList(value, STAGE_NAME),
   'app.tenant.navigation': (value) => isShortList(value, NAVIGATION_ENTRY),
@@ -178,8 +186,8 @@ function mayKeepValues(field: string): boolean {
  * Insert one event in the transaction's tenant. The database sets its id,
  * occurred_at, retain_until and actor_member_kind, and refuses a subject
  * party or originating membership from another tenant. The job columns are
- * named only for a job's event, as app_api may not insert them, and the
- * client column only for a client's, as app_worker may not insert it.
+ * named only for a job's event, as app_api may not insert a job's id, and
+ * the client column only for a client's, as app_worker may not insert it.
  *
  * An event whose entity is a restrictable record also names it as the
  * record it needs reach to, so the log leaves it out for a reader who cannot
@@ -196,7 +204,7 @@ export async function insertAuditEvent<DB>(
   if (row.job && row.actorKind !== 'system') {
     throw new Error('Only a system event names a job.');
   }
-  if (row.clientId !== undefined && (row.actorKind !== 'system' || row.job)) {
+  if (row.client !== undefined && (row.actorKind !== 'system' || row.job)) {
     throw new Error('Only a system event that names no job names an API client.');
   }
   const jobColumns = row.job ? sql`, job_id, origin_membership_id` : sql``;
@@ -204,8 +212,8 @@ export async function insertAuditEvent<DB>(
   if (row.connectionId !== undefined && row.actorKind !== 'user') {
     throw new Error("Only a member's event names a connection.");
   }
-  const clientColumn = row.clientId === undefined ? sql`` : sql`, client_id`;
-  const clientValue = row.clientId === undefined ? sql`` : sql`, ${row.clientId}`;
+  const clientColumn = row.client ? sql`, client_id, origin_membership_id` : sql``;
+  const clientValue = row.client ? sql`, ${row.client.clientId}, ${row.client.approvedBy}` : sql``;
   const connectionColumn = row.connectionId === undefined ? sql`` : sql`, connection_id`;
   const connectionValue = row.connectionId === undefined ? sql`` : sql`, ${row.connectionId}`;
   const reaches = RESTRICTABLE.has(row.entityType);

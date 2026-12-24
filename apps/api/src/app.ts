@@ -20,11 +20,12 @@ import type { WorkflowService } from './platform/approvals/index.ts';
 import type { FileService, UploadGate } from './platform/files/index.ts';
 import { withTenantScope, type ScopeResolvers } from './policy/index.ts';
 import { registerLimits, type LimitOptions } from './limits/index.ts';
-import { withClients } from './modules/connect-access.ts';
+import { noClients, withClients } from './modules/connect-access.ts';
 import { agentGateway, agentGatewayRoutes } from './modules/connect-mcp.ts';
 import type { AgentEndpoint } from './modules/types.ts';
 import { createReadinessCheck, healthRoutes } from './routes/health.ts';
 import { openApiRoutes } from './routes/openapi.ts';
+import { documentedWebhooks } from './routes/webhook-events.ts';
 import {
   documentRawUploads,
   documentRoute,
@@ -126,7 +127,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       tags: [{ name: 'Health', description: 'Probes for the platform that runs the API.' }],
     },
     transform: documentRoute,
-    transformObject: documentRawUploads,
+    transformObject: (document) => ({
+      ...documentRawUploads(document),
+      webhooks: documentedWebhooks(),
+    }),
   });
 
   await app.register(healthRoutes, {
@@ -145,7 +149,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     readSession: limitSessions(
       withClients(
         gateway?.readHandoff,
-        withClients(options.clients, options.auth?.readSession.bind(options.auth) ?? signedOut),
+        withClients(
+          options.clients ?? noClients,
+          options.auth?.readSession.bind(options.auth) ?? signedOut,
+        ),
       ),
     ),
     inTenant: options.inTenant ?? noDatabase,

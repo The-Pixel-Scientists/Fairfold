@@ -26,7 +26,7 @@ import {
   Link,
   SaveStatus,
   Tag,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
   useParams,
 } from '@pixel-scientists/ui';
@@ -57,10 +57,7 @@ const notSent = 'Your report was not sent. Check your connection and select Send
 function BackLinks({ application }: { application: Application }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <Link
-        to={reportsPath(application.id)}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
-      >
+      <Link to={reportsPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
         Back to your progress reports
       </Link>
     </div>

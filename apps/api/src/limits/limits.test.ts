@@ -48,6 +48,7 @@ const unreachable: CounterStore = { count: () => Promise.reject(new Error('conne
 const tenants = {
   tenant: vi.fn(() => Promise.resolve(undefined)),
   logo: () => Promise.resolve(undefined),
+  portalCss: () => Promise.resolve(undefined),
   rounds: vi.fn(() => Promise.resolve([])),
   embedOrigins: () => Promise.resolve([]),
 } satisfies PublicTenants;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { Link, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
 import { applicationPath } from '../paths.ts';
 import { ELIGIBILITY_SCREEN, screensOf } from './form.ts';
@@ -23,10 +23,7 @@ function eligibilityView(application: Application, reload: () => void): View {
       },
       body: (
         <div>
-          <Link
-            to={applicationPath(application.id)}
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <Link to={applicationPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Go to your application
           </Link>
         </div>

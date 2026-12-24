@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { fileTypes } from '../files/types.ts';
 import {
   clientGrantable,
+  clientReadFor,
   decides,
   permissions,
   type Permission,
@@ -22,7 +23,7 @@ import {
   type ScopeRule,
 } from '../platform/access.ts';
 import { moduleIds, type ModuleId } from '../platform/modules.ts';
-import { accessProblems, type AuthSession } from './access-rules.ts';
+import { accessProblems, CHANGE_METHODS, type AuthSession } from './access-rules.ts';
 import { isObject, keysOf, list, schemaNodes, toJsonSchema } from './json-schema.ts';
 import {
   exportContentTypes,
@@ -110,10 +111,12 @@ export interface MemberRoute extends RouteBase {
   /** Needs re-authentication in the last 5 minutes (ADR 0010); required for changes under a step-up permission. */
   readonly stepUp?: boolean;
   /**
-   * What the route lets leave the product (ADR 0044, ADR 0048, ADR 0055).
-   * Left out, as on almost every route, no API client and no agent tool
-   * reaches it. Only a console `GET` whose permission is outside the rule-9
-   * set and needs no step-up may set it; access-rules.ts refuses the rest.
+   * What the route lets in from outside the product (ADR 0044, ADR 0048,
+   * ADR 0055, ADR 0066). Left out, as on almost every route, no API client
+   * and no agent tool reaches it. Only a console route whose permission is
+   * outside the rule-9 set and needs no step-up may set it: a `GET`, or a
+   * `POST`, `PUT` or `PATCH` an API client may make under a permission
+   * marked for changes, or a `POST` that only looks something up. access-rules.ts refuses the rest.
    */
   readonly outside?: Outside;
   /**
@@ -126,15 +129,15 @@ export interface MemberRoute extends RouteBase {
   readonly proposes?: Proposes;
 }
 
-/** The most sensitive data a response may carry to an API client or an agent (rule 5). */
+/** The most sensitive data a route may carry to or from an API client or an agent (rule 5). */
 export const outsideCeilings = ['internal', 'personal'] as const;
 
 export type OutsideCeiling = (typeof outsideCeilings)[number];
 
 export interface Outside {
   /**
-   * The highest classification among the response's fields, judged with the
-   * contract in review. A caller whose own ceiling is lower is refused the
+   * The highest classification among the response's fields, and for a change
+   * the request's too, judged with the contract in review. A caller whose own ceiling is lower is refused the
    * whole route. Special category data never leaves this way, so there is
    * no mark for it.
    */
@@ -146,6 +149,12 @@ export interface Outside {
    * API client needs no mark beyond `outside`.
    */
   readonly tool?: string;
+  /**
+   * On a `POST`: it looks something up and changes nothing, with what it
+   * looks for in its body because a search term never stands in a URL. An
+   * API client calls it as a read.
+   */
+  readonly reads?: true;
 }
 
 /** What an agent may propose through a change route, and how a person reads it (ADR 0082). */
@@ -360,6 +369,7 @@ export function checkRoute(route: RouteContract): string[] {
   const { body } = route;
   if (isRawBody(body)) {
     problems.push(...rawUploadProblems(body));
+    if (Object.hasOwn(route, 'outside')) problems.push('A raw upload is never marked outside.');
     if (route.method !== 'POST' || !isMember(route.audience)) {
       problems.push('Only a console or portal POST route takes a raw upload body.');
     }
@@ -551,16 +561,30 @@ function rawResponseTypes(route: RouteContract): readonly string[] | null {
   return route.audience === 'portal' ? fileTypes : null;
 }
 
-/** Returns the contract unchanged, or throws if it breaks a rule. */
 /**
  * What a route carries outside, if an API client holding its permission may
- * call it (ADR 0044, ADR 0055): a console read marked `outside`, under a
- * permission the catalogue lets a client hold. Null for every other route.
+ * call it (ADR 0044, ADR 0055, ADR 0066): a console read marked `outside`,
+ * a `POST` that only looks something up, or a change marked so under a permission for changes, that the catalogue
+ * lets a client hold. Null for every other route.
  */
 export function clientReach(route: RouteContract): OutsideCeiling | null {
-  if (route.audience !== 'console' || route.method !== 'GET') return null;
-  if (route.outside === undefined || !clientGrantable(route.permission)) return null;
-  return route.outside.carries;
+  if (route.audience !== 'console' || route.outside === undefined) return null;
+  if (!clientGrantable(route.permission)) return null;
+  const allowed =
+    route.method === 'GET' ||
+    (route.method === 'POST' && route.outside.reads === true) ||
+    (CHANGE_METHODS.includes(route.method) && clientReadFor(route.permission) !== null);
+  return allowed ? route.outside.carries : null;
+}
+
+/**
+ * Whether an API client creates or changes a record through the route (ADR
+ * 0066). Every such request carries an `Idempotency-Key`, whichever method
+ * it uses.
+ */
+export function clientChange(route: RouteContract): boolean {
+  if (route.method === 'GET' || clientReach(route) === null) return false;
+  return !('outside' in route && route.outside?.reads === true);
 }
 
 /** What a route carries outside, if an agent tool may wrap it (ADR 0048, control 3); null otherwise. */

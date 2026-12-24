@@ -247,6 +247,22 @@ describe('warehouseSnapshotHandler', () => {
       ),
     },
     {
+      module: 'membership',
+      tables: Object.fromEntries(
+        [
+          'member_grade',
+          'member',
+          'member_application',
+          'member_term',
+          'member_charge',
+          'member_payment',
+          'member_booking',
+          'member_activity',
+          'member_review',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
       module: 'cases',
       tables: {
         case_service: () => Promise.resolve([]),
@@ -254,6 +270,34 @@ describe('warehouseSnapshotHandler', () => {
       },
     },
     { module: 'connect', tables: { agent_proposal: () => Promise.resolve([]) } },
+    {
+      module: 'dca',
+      tables: Object.fromEntries(
+        [
+          'dca_project',
+          'dca_milestone',
+          'dca_partner',
+          'dca_budget_line',
+          'dca_cost',
+          'dca_contract',
+          'dca_contract_payment',
+          'dca_support',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
+      module: 'fundraising',
+      tables: Object.fromEntries(
+        [
+          'fundraising_campaign',
+          'fundraising_ask',
+          'fundraising_promise',
+          'fundraising_legacy',
+          'fundraising_gift',
+          'fundraising_claim',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

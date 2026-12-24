@@ -116,6 +116,7 @@ describe('permissionsFor', () => {
       'privacy.requests.send',
       'passport.requests.open',
       'people.applications.own',
+      'membership.own.manage',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

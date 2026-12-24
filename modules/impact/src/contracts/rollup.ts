@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { impactMessages, says } from './messages.ts';
 import { dateSchema, itemIdSchema } from './schemas.ts';
 
-/** The most grants the list behind one indicator gives, largest figure first. */
+/** The most grants, and the most projects, the lists behind one indicator give, largest figure first. */
 export const MAX_ROLLUP_GRANTS = 100;
 
 /** One indicator's grants, for one programme or all, over periods within the dates given. */
@@ -98,7 +98,18 @@ export const indicatorGrantsSchema = z.object({
   ),
   /** Grants past the first MAX_ROLLUP_GRANTS. */
   more: z.int().min(0),
-  /** The funder's own measurements, which name no grant. */
+  /** The funder's own projects, in the same order; none where Activities has none (ADR 0074). */
+  projects: z.array(
+    z.object({
+      projectId: idSchema,
+      name: z.string().nullable(),
+      ...figureShape,
+      latestPeriodEnd: dateSchema,
+    }),
+  ),
+  /** Projects past the first MAX_ROLLUP_GRANTS. */
+  moreProjects: z.int().min(0),
+  /** The funder's own measurements, which name no grant and no project. */
   own: z.object(figureShape),
 });
 

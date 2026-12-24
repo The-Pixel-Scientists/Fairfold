@@ -5,7 +5,7 @@
 // pages that show where it stands.
 
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { Link, buttonClassName } from '@pixel-scientists/ui';
+import { Link, buttonLook } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
 import { APPLICATIONS_PATH, applicationPath, outcomePath, peoplePath, sentPath } from '../paths.ts';
@@ -51,7 +51,7 @@ export const placeOf = (application: Application, page?: string) => ({
 });
 
 const applicationsLink = (
-  <Link to={APPLICATIONS_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+  <Link to={APPLICATIONS_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
     Go to your applications
   </Link>
 );
@@ -70,7 +70,7 @@ function ReadOutcome({
   return (
     <Link
       to={outcomePath(application.id)}
-      className={buttonClassName(quiet ? 'secondary' : 'primary', 'w-full sm:w-auto')}
+      {...buttonLook(quiet ? 'secondary' : 'primary', 'w-full sm:w-auto')}
     >
       Read your outcome
     </Link>
@@ -102,19 +102,13 @@ export function notDraft(application: Application): View {
           ) : (
             <ReadOutcome application={application} />
           )}
-          <Link
-            to={sentPath(application.id)}
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
-          >
+          <Link to={sentPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
             See your application
           </Link>
           {hasGrant(application) && <ReadOutcome application={application} quiet />}
           <MessagesLink applicationId={application.id} />
           {application.appliesAs !== 'individual' && (
-            <Link
-              to={peoplePath(application.id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={peoplePath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               Who is working on this
             </Link>
           )}
@@ -143,10 +137,7 @@ export function statusView(application: Application): View {
         {hasGrant(application) && <GrantLink applicationId={application.id} />}
         <ReadOutcome application={application} quiet={hasGrant(application)} />
         {application.submittedAt !== null && (
-          <Link
-            to={sentPath(application.id)}
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
-          >
+          <Link to={sentPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
             See your application
           </Link>
         )}

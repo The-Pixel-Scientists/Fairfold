@@ -26,6 +26,7 @@ import {
   type Args,
   type FormParams,
   type FormRow,
+  type ResponseCounts,
   type StaffDependencies,
   type StaffStore,
 } from './context.ts';
@@ -44,6 +45,11 @@ const BLANK: FormSettingsInput = {
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
+  responseLimit: null,
+  oneEach: false,
+  closedMessage: '',
+  sendReceipt: false,
+  followUp: false,
 };
 
 const COLUMNS: Readonly<Record<Field, string>> = {
@@ -54,11 +60,22 @@ const COLUMNS: Readonly<Record<Field, string>> = {
   opensAt: 'forms.form.opens_at',
   closesAt: 'forms.form.closes_at',
   confirmationMessage: 'forms.form.confirmation_message',
+  responseLimit: 'forms.form.response_limit',
+  oneEach: 'forms.form.one_each',
+  closedMessage: 'forms.form.closed_message',
+  sendReceipt: 'forms.form.send_receipt',
+  followUp: 'forms.form.follow_up',
+  archivedAt: 'forms.form.archived_at',
   retentionMonths: 'forms.form.retention_months',
 };
 
 /** Text a person typed: its change is named in the audit log, and its values are in the configuration version. */
-const TYPED: ReadonlySet<Field> = new Set(['title', 'description', 'confirmationMessage']);
+const TYPED: ReadonlySet<Field> = new Set([
+  'title',
+  'description',
+  'confirmationMessage',
+  'closedMessage',
+]);
 
 const iso = (time: Date | null): string | null => (time === null ? null : time.toISOString());
 
@@ -73,6 +90,12 @@ export function toForm(row: FormRow): Form {
     closesAt: iso(row.closesAt),
     retentionMonths: row.retentionMonths,
     confirmationMessage: row.confirmationMessage,
+    responseLimit: row.responseLimit,
+    oneEach: row.oneEach,
+    closedMessage: row.closedMessage,
+    sendReceipt: row.sendReceipt,
+    followUp: row.followUp,
+    archivedAt: iso(row.archivedAt),
     status: row.latestVersion === null ? 'draft' : 'published',
     latestVersion: row.latestVersion,
     createdAt: row.createdAt.toISOString(),
@@ -80,20 +103,22 @@ export function toForm(row: FormRow): Form {
   };
 }
 
-export function toSummary(row: FormRow, responses: number) {
-  const { id, title, respondents, kind, opensAt, closesAt, status, latestVersion, updatedAt } =
-    toForm(row);
+export function toSummary(row: FormRow, counts: ResponseCounts | undefined) {
+  const form = toForm(row);
   return {
-    id,
-    title,
-    respondents,
-    kind,
-    opensAt,
-    closesAt,
-    status,
-    latestVersion,
-    updatedAt,
-    responses,
+    id: form.id,
+    title: form.title,
+    respondents: form.respondents,
+    kind: form.kind,
+    opensAt: form.opensAt,
+    closesAt: form.closesAt,
+    responseLimit: form.responseLimit,
+    status: form.status,
+    archivedAt: form.archivedAt,
+    latestVersion: form.latestVersion,
+    updatedAt: form.updatedAt,
+    responses: counts?.received ?? 0,
+    toFollowUp: form.followUp ? (counts?.toFollowUp ?? 0) : null,
   };
 }
 
@@ -106,6 +131,11 @@ export function settingsOf(row: FormRow): FormSettingsInput {
     opensAt: iso(row.opensAt),
     closesAt: iso(row.closesAt),
     confirmationMessage: row.confirmationMessage,
+    responseLimit: row.responseLimit,
+    oneEach: row.oneEach,
+    closedMessage: row.closedMessage,
+    sendReceipt: row.sendReceipt,
+    followUp: row.followUp,
   };
 }
 
@@ -117,6 +147,11 @@ const SETTINGS = [
   'opensAt',
   'closesAt',
   'confirmationMessage',
+  'responseLimit',
+  'oneEach',
+  'closedMessage',
+  'sendReceipt',
+  'followUp',
 ] as const;
 
 /** What changed between two settings, as the configuration version records it. */
@@ -160,6 +195,13 @@ export function formCore<Tx>(deps: StaffDependencies<Tx>) {
     return (await store.find(formId, lock)) ?? Promise.reject(deps.notFound());
   }
 
+  /** The form, locked, for a change: one that is archived takes none until it is back. */
+  async function readToChange(store: StaffStore, formId: string): Promise<FormRow> {
+    const found = await read(store, formId, true);
+    if (found.archivedAt !== null) throw deps.refuse(409, staffRefusals.archived);
+    return found;
+  }
+
   /** Adds a form with its first draft, its configuration version and its audit event. */
   async function makeForm(
     { tx, context }: Pick<Args<Tx, unknown>, 'tx' | 'context'>,
@@ -178,11 +220,11 @@ export function formCore<Tx>(deps: StaffDependencies<Tx>) {
     return toForm(await read(store, id));
   }
 
-  return { read, makeForm };
+  return { read, readToChange, makeForm };
 }
 
 export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
-  const { read, makeForm } = formCore(deps);
+  const { read, readToChange, makeForm } = formCore(deps);
   const anonymousRetention = (field: string) =>
     deps.refuse(400, formsMessages.anonymousRetention, [
       { field, message: formsMessages.anonymousRetention },
@@ -191,7 +233,10 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
   async function listForms({
     tx,
     input,
-  }: Args<Tx, { query: { status?: 'draft' | 'published'; kind?: FormKind; cursor?: string } }>) {
+  }: Args<
+    Tx,
+    { query: { status?: 'draft' | 'published' | 'archived'; kind?: FormKind; cursor?: string } }
+  >) {
     const { status, kind, cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
@@ -201,7 +246,7 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     const last = page.at(-1);
     const counts = await store.responseCounts(page.map(({ id }) => id));
     return {
-      forms: page.map((row) => toSummary(row, counts.get(row.id) ?? 0)),
+      forms: page.map((row) => toSummary(row, counts.get(row.id))),
       nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last) : null,
     };
   }
@@ -220,7 +265,7 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
   }: Args<Tx, FormParams & { body: FormSettingsInput }>): Promise<Form> {
     const { formId } = input.params;
     const store = deps.store(tx);
-    const found = await read(store, formId, true);
+    const found = await readToChange(store, formId);
     const diff = settingsDiff(settingsOf(found), input.body);
     if (diff.length === 0) return toForm(found);
     if (
@@ -239,6 +284,74 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     return toForm(await read(store, formId));
   }
 
+  /**
+   * A new draft form with the copied form's questions (its draft's, or its
+   * latest version's) and settings, under its own title. Its dates are left
+   * out: they belong to the form that was copied.
+   */
+  async function copyForm({
+    tx,
+    context,
+    input,
+  }: Args<Tx, FormParams & { body: { title: string } }>): Promise<Form> {
+    const { formId } = input.params;
+    const store = deps.store(tx);
+    const found = await read(store, formId);
+    const draft = await store.draft(formId);
+    const definition = draft?.definition ?? (await store.published(formId)).at(-1)?.definition;
+    return makeForm(
+      { tx, context },
+      { ...settingsOf(found), title: input.body.title, opensAt: null, closesAt: null },
+      (definition ?? null) as FormDefinition | null,
+    );
+  }
+
+  /** Writes one change to a form that is not a setting staff type, and reads it back. */
+  async function changed(
+    { context }: Pick<Args<Tx, unknown>, 'context'>,
+    store: StaffStore,
+    before: FormRow,
+    action: 'forms.form.closed' | 'forms.form.archived' | 'forms.form.restored',
+    field: 'closesAt' | 'archivedAt',
+  ): Promise<Form> {
+    const after = await read(store, before.id);
+    const diff: Change[] = [{ field, from: iso(before[field]), to: iso(after[field]) }];
+    await context.config.record('forms.form', before.id, diff);
+    await context.audit.record({ action, entityId: before.id, changes: auditChanges(diff) });
+    return toForm(after);
+  }
+
+  async function closeForm({ tx, context, input }: Args<Tx, FormParams>): Promise<Form> {
+    const store = deps.store(tx);
+    const found = await readToChange(store, input.params.formId);
+    if (found.latestVersion === null) throw deps.refuse(409, staffRefusals.notPublished);
+    const now = Date.now();
+    if (found.closesAt !== null && found.closesAt.getTime() <= now) {
+      throw deps.refuse(409, staffRefusals.alreadyClosed);
+    }
+    if (found.opensAt !== null && found.opensAt.getTime() >= now) {
+      throw deps.refuse(409, staffRefusals.notOpen);
+    }
+    await store.close(found.id, context.membership.id);
+    return changed({ context }, store, found, 'forms.form.closed', 'closesAt');
+  }
+
+  /** Archiving an archived form, or restoring one in use, changes nothing. */
+  async function archive(
+    { tx, context, input }: Args<Tx, FormParams>,
+    archived: boolean,
+  ): Promise<Form> {
+    const store = deps.store(tx);
+    const found = await read(store, input.params.formId, true);
+    if ((found.archivedAt !== null) === archived) return toForm(found);
+    await store.setArchived(found.id, archived, context.membership.id);
+    const action = archived ? 'forms.form.archived' : 'forms.form.restored';
+    return changed({ context }, store, found, action, 'archivedAt');
+  }
+
+  const archiveForm = (args: Args<Tx, FormParams>) => archive(args, true);
+  const restoreForm = (args: Args<Tx, FormParams>) => archive(args, false);
+
   const toRetention = ({ id, title, respondents, status, retentionMonths }: Form) => ({
     id,
     title,
@@ -253,7 +366,7 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
     const rows = await deps
       .store(tx)
-      .list({ status: undefined, kind: undefined, after, limit: PAGE_SIZE + 1 });
+      .list({ status: 'every', kind: undefined, after, limit: PAGE_SIZE + 1 });
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
     return {
@@ -297,6 +410,10 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     createForm,
     getForm,
     updateFormSettings,
+    copyForm,
+    closeForm,
+    archiveForm,
+    restoreForm,
     listFormRetention,
     getFormRetention,
     updateFormRetention,

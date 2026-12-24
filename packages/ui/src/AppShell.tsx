@@ -123,7 +123,7 @@ export function AppShell({
   );
 
   return (
-    <div data-density={density} className="min-h-dvh bg-canvas text-ink">
+    <div data-part="page" data-density={density} className="min-h-dvh bg-canvas text-ink">
       <SkipLink targetId={MAIN_CONTENT_ID} />
       <div
         className={cx(
@@ -137,6 +137,7 @@ export function AppShell({
         )}
       >
         <header
+          data-part="header"
           className={cx(
             'col-span-full flex flex-wrap items-center justify-between gap-x-gutter gap-y-2 border-b border-divider px-gutter py-2 print:hidden',
             hasNavigation && 'md:flex-nowrap md:border-b-0 md:pl-5',
@@ -252,6 +253,7 @@ export function AppShell({
         >
           <main
             id={MAIN_CONTENT_ID}
+            data-part="main"
             tabIndex={-1}
             className={cx(
               'min-w-0 flex-1 px-gutter py-6',
@@ -262,7 +264,10 @@ export function AppShell({
           >
             {children}
           </main>
-          <footer className="flex flex-wrap items-center gap-3 px-gutter py-3 print:hidden">
+          <footer
+            data-part="footer"
+            className="flex flex-wrap items-center gap-3 px-gutter py-3 print:hidden"
+          >
             {about !== undefined && <div className="text-sm text-muted">{about}</div>}
             <div className="ml-auto">
               <ColourSchemeSwitch />

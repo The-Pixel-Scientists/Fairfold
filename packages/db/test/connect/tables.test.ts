@@ -81,9 +81,14 @@ describe('connect grants', () => {
       expect(
         await outcome(client, 'SELECT secret FROM connect.webhook WHERE id = $1', [parts.webhook]),
       ).toBe('ok');
-      // The worker signs for a client and reads nothing else about it.
+      // The worker signs for a client and names it in an audit export, and reads nothing else about it.
       expect(
         await outcome(client, 'SELECT name FROM connect.api_client WHERE id = $1', [parts.client]),
+      ).toBe('ok');
+      expect(
+        await outcome(client, 'SELECT created_by FROM connect.api_client WHERE id = $1', [
+          parts.client,
+        ]),
       ).toBe('42501');
       expect(await outcome(client, 'SELECT 1 FROM connect.api_client_secret')).toBe('42501');
     });

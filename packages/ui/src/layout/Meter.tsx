@@ -32,7 +32,7 @@ export function Meter({ label, value, min = 0, max, valueText, tone = 'accent' }
   const now = Math.min(Math.max(value, min), max);
   const fraction = max > min ? (now - min) / (max - min) : 0;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-part="meter" className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
         <span id={labelId} className="font-medium text-muted">
           {label}

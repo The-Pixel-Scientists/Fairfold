@@ -310,11 +310,12 @@ export const engageComposition: ModuleFactory = (deps) => {
         replay: ({ tx, context, id }) =>
           handlers.getEvent({ tx, context, input: { params: { eventId: platform.created(id) } } }),
       }),
-      route(engageRoutes.updateEvent, handlers.updateEvent),
+      // An API client's change of a record is replayed from the record as it reads now (ADR 0066).
+      route(engageRoutes.updateEvent, handlers.updateEvent, { replay: handlers.getEvent }),
       route(engageRoutes.removeEvent, handlers.removeEvent),
       route(engageRoutes.cancelEvent, handlers.cancelEvent),
-      route(engageRoutes.addAttendee, handlers.addAttendee),
-      route(engageRoutes.changeAttendee, handlers.changeAttendee),
+      route(engageRoutes.addAttendee, handlers.addAttendee, { replay: handlers.getEvent }),
+      route(engageRoutes.changeAttendee, handlers.changeAttendee, { replay: handlers.getEvent }),
       route(engageRoutes.removeAttendee, handlers.removeAttendee),
       route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
       ...fundingPublicRoutes(deps),

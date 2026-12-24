@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { form, formId } from '../fixtures.test.ts';
-import { ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
+import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
 
 setUpFormsTests();
 
@@ -45,6 +45,114 @@ describe('the settings page', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Enter a title for the form.');
     expect(alert.querySelector('a')?.getAttribute('href')).toBe('#settings-title');
+  });
+
+  it('sends places, one response each, the closed message, receipts and follow-up', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [`GET ${base}`]: ok(form),
+      [`PUT ${base}/settings`]: (body) => ok({ ...form, ...(body as object) }),
+    });
+    openForms(`/forms/${formId}/settings`);
+
+    const places = await screen.findByLabelText(/^Places/);
+    await user.type(places, 'forty');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter a whole number.');
+    expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
+
+    await user.clear(places);
+    await user.type(places, '40');
+    await user.click(screen.getByLabelText('Take one response from each person'));
+    await user.type(screen.getByLabelText(/^Message once the form/), 'Join the waiting list.');
+    await user.click(screen.getByLabelText(/^Email people to say/));
+    await user.click(screen.getByLabelText('Follow up each response'));
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({
+      responseLimit: 40,
+      oneEach: true,
+      closedMessage: 'Join the waiting list.',
+      sendReceipt: true,
+      followUp: true,
+    });
+
+    // Anyone can answer now, so nobody knows who has.
+    await user.click(screen.getByRole('radio', { name: 'Anyone, without signing in' }));
+    expect(screen.queryByLabelText('Take one response from each person')).toBeNull();
+    expect(screen.queryByLabelText(/^Email people to say/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key.startsWith('PUT')).at(-1)?.body).toMatchObject({
+        respondents: 'anonymous',
+        oneEach: false,
+      });
+    });
+  });
+
+  it('closes a form only after asking, and shows the time it closed', async () => {
+    const user = userEvent.setup();
+    const open = { ...form, status: 'published', latestVersion: 1 };
+    const sent = stubApi({
+      [`GET ${base}`]: ok(open),
+      [`POST ${base}/close`]: ok({ ...open, closesAt: '2026-01-05T09:00:00Z' }),
+    });
+    openForms(`/forms/${formId}/settings`);
+
+    await user.click(await screen.findByRole('button', { name: 'Close form now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Close this form now?' });
+    expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Close form' }));
+
+    expect(await screen.findByText('The form is closed.')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(/^Closes/).value).toBe('2026-01-05T09:00');
+    expect(screen.queryByRole('button', { name: 'Close form now' })).toBeNull();
+  });
+
+  it('archives a form, takes its settings away and brings it back', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      [`GET ${base}`]: ok(form),
+      [`POST ${base}/archive`]: ok({ ...form, archivedAt: '2027-02-01T09:00:00Z' }),
+      [`POST ${base}/restore`]: ok(form),
+    });
+    openForms(`/forms/${formId}/settings`);
+
+    await user.click(await screen.findByRole('button', { name: 'Archive form' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive this form?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Archive form' }));
+
+    expect(await screen.findByText('This form is archived')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Bring this form back' }));
+    expect(await screen.findByRole('button', { name: 'Save settings' })).toBeTruthy();
+  });
+
+  it('copies a form under a title of its own, and opens the copy', async () => {
+    const user = userEvent.setup();
+    const copy = { ...form, id: id(2), title: 'Next year' };
+    const sent = stubApi({
+      [`GET ${base}`]: ok(form),
+      [`POST ${base}/copy`]: { status: 201, body: copy },
+      [`GET /console/forms/${id(2)}*`]: problem(404, 'Not found.'),
+    });
+    openForms(`/forms/${formId}/settings`);
+
+    await user.click(await screen.findByRole('button', { name: 'Copy form' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Copy this form' });
+    const title = within(dialog).getByLabelText<HTMLInputElement>('Title of the copy');
+    expect(title.value).toBe('Copy of Drop-in feedback');
+    await user.clear(title);
+    await user.type(title, 'Next year');
+    await user.click(within(dialog).getByRole('button', { name: 'Copy form' }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/forms/${id(2)}`);
+    });
+    const sentCopy = sent.find(({ key }) => key === `POST ${base}/copy`);
+    expect(sentCopy?.body).toEqual({ title: 'Next year' });
+    expect(sentCopy?.idempotencyKey).toBeTruthy();
   });
 
   it('changes retention after confirming it is the member, and keeps within the range', async () => {

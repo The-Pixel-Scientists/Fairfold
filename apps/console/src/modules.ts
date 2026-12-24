@@ -48,6 +48,7 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/integrations',
     load: () => import('@pixel-scientists/connect/console'),
   },
+  { id: 'dca', path: '/activities', load: () => import('@pixel-scientists/dca/console') },
   { id: 'funds', path: '/funds', load: () => import('@pixel-scientists/funds/console') },
   {
     id: 'people',
@@ -65,7 +66,17 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/bid-manager',
     load: () => import('@pixel-scientists/finder/console'),
   },
+  {
+    id: 'fundraising',
+    path: '/fundraising',
+    load: () => import('@pixel-scientists/fundraising/console'),
+  },
   { id: 'cases', path: '/cases', load: () => import('@pixel-scientists/cases/console') },
+  {
+    id: 'membership',
+    path: '/membership',
+    load: () => import('@pixel-scientists/membership/console'),
+  },
   {
     id: 'atlas',
     path: '/funding-map',

@@ -108,17 +108,40 @@ comes out in v1.1:
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
+- **Changes through the API**: another system can create and change the records
+  an administrator allows, and each change is in the audit log
+  ([guide](../modules/connect/docs/changing-records.md)).
+- **An SDK for developers**: a typed TypeScript client for the API, and a check
+  that a webhook came from your install
+  ([guide](../packages/sdk/README.md)).
+- **Bringing data in**: organisations, people, applications and payments from
+  any system's files, matched to Fairfold's fields, checked before loading, and
+  run again when the files change ([guide](admin/bringing-data-in.md)).
 - **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
   the install turns it on ([guide](admin/single-sign-on.md)).
+- **Portal stylesheets**: a funder's designer can style the portal with CSS of
+  their own, checked line by line and tried in a preview before it goes live
+  ([guide](admin/settings-and-theme.md)).
 - **Encrypted database connections and an outgoing proxy** in the install kit:
   the first is always on, and the second sends every outgoing request through
   one place ([guide](self-hosting/install.md)).
+- **Forms that work harder**: a limit on places and one response each, closing
+  and archiving, follow-up with notes, emails when responses arrive, and results
+  that compare groups ([guide](../modules/forms/docs/index.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
   grants, and links to the organisation's accounts package, starting with
   Xero. The Xero link still needs checking against a live organisation.
+- **Activities** has its first version: a charity's own projects with their
+  budgets, partners and milestones, buying with quotes and approval,
+  contracts, help given to grantees, outcomes in Impact, and a report that
+  puts that work beside the grants.
+- **Fundraising** has its first version: supporters on the shared record, gifts
+  recorded or imported, regular gifts, pledges and legacies, campaigns, a
+  pipeline of funders and major donors, thank-you letters, and Gift Aid claims
+  that a person sends to HMRC.
 
 ## After v1.0
 

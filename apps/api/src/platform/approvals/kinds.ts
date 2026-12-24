@@ -9,8 +9,10 @@
 import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
 import { financeApprovalKinds } from '@pixel-scientists/finance/server';
 import { finderApprovalKinds } from '@pixel-scientists/finder/server';
+import { dcaApprovalKinds } from '@pixel-scientists/dca/server';
 import { fundsApprovalKinds } from '@pixel-scientists/funds/server';
 import { grantsApprovalKinds } from '@pixel-scientists/grants/server';
+import { membershipApprovalKinds } from '@pixel-scientists/membership/server';
 import { peopleApprovalKinds } from '@pixel-scientists/people/server';
 import { volunteersApprovalKinds } from '@pixel-scientists/volunteers/server';
 
@@ -58,5 +60,7 @@ export const approvalKinds: readonly ApprovalKind[] = [
   ...fundsApprovalKinds,
   ...volunteersApprovalKinds,
   ...peopleApprovalKinds,
+  ...membershipApprovalKinds,
   ...finderApprovalKinds,
+  ...dcaApprovalKinds,
 ];

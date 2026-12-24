@@ -28,6 +28,7 @@ import {
   type PublicArgs,
   type PublicDependencies,
   type PublicFormBucket,
+  type PublicRead,
   type SubmitArgs,
 } from './context.ts';
 import { keyHash, requestHash, tokenHash } from './hash.ts';
@@ -59,12 +60,20 @@ export function publicHandlers(deps: PublicDependencies) {
     if (seen > publicFormBuckets[bucket].max) throw deps.slowDown(retryAfter);
   }
 
+  /** The problem a caller gets for a form that takes nothing from them. */
+  function refusal(code: Exclude<PublicRead['code'], 'ok'>): Error {
+    if (code === 'not_found') return deps.notFound();
+    return deps.problem(`form_${code === 'form_changed' ? 'changed' : code}` as const);
+  }
+
   /** The form and its definition, or the problem a caller gets for it. */
   async function readForm(slug: string, formId: string, formVersionId: string | null) {
     const found = await deps.forms.read(slug, formId, formVersionId);
-    if (found.code !== 'ok') {
-      throw found.code === 'not_found' ? deps.notFound() : deps.problem('form_changed');
-    }
+    if (found.code !== 'ok') throw refusal(found.code);
+    return parsed(found);
+  }
+
+  function parsed(found: Extract<PublicRead, { code: 'ok' }>) {
     const definition = formDefinitionSchema.safeParse(found.form.definition);
     if (!definition.success) throw new Error('A published form version does not parse.');
     return { ...found.form, definition: definition.data };
@@ -74,13 +83,29 @@ export function publicHandlers(deps: PublicDependencies) {
     input: { params },
   }: PublicArgs<{ params: FormParams }>): Promise<PublicForm> {
     const { slug, formId } = canonical(params);
-    const form = await readForm(slug, formId, null);
+    const found = await deps.forms.read(slug, formId, null);
+    if (found.code === 'closed' || found.code === 'full') {
+      return {
+        formId: found.form.formId,
+        state: found.code,
+        formVersionId: null,
+        title: found.form.title,
+        description: '',
+        closedMessage: found.form.closedMessage,
+        definition: null,
+        noProofFallback: false,
+      };
+    }
+    if (found.code !== 'ok') throw refusal(found.code);
+    const form = parsed(found);
     const { noProof } = await deps.settings();
     return {
       formId: form.formId,
+      state: 'open',
       formVersionId: form.formVersionId,
       title: form.title,
       description: form.description ?? '',
+      closedMessage: '',
       definition: form.definition,
       noProofFallback: noProof,
     };
@@ -166,9 +191,10 @@ export function publicHandlers(deps: PublicDependencies) {
       case 'ok':
         return { responseId: result.responseId, confirmationMessage: form.confirmationMessage };
       case 'not_found':
-        throw deps.notFound();
       case 'form_changed':
-        throw deps.problem('form_changed');
+      case 'closed':
+      case 'full':
+        throw refusal(result.code);
       case 'proof_used':
         throw deps.problem('proof_invalid');
       case 'key_reused':

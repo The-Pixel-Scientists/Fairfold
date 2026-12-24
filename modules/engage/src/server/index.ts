@@ -29,6 +29,7 @@ export { engageErasure } from './erasure.ts';
 export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
 export { engageRepoint } from './repoint.ts';
 export { readTemplate } from './templates.ts';
+export { sharedEvents, type SharedEvent, type SharedEventInput } from './shared-events.ts';
 export { engageSubjectData } from './subject-data.ts';
 export { engageWarehouse } from './warehouse.ts';
 

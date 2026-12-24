@@ -24,7 +24,7 @@ import {
   ErrorSummary,
   FormField,
   Link,
-  buttonClassName,
+  buttonLook,
   cx,
   useParams,
 } from '@pixel-scientists/ui';
@@ -389,10 +389,7 @@ function Spend({ application, spend: first }: Loaded) {
         </Block>
       )}
       <div>
-        <Link
-          to={grantPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={grantPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your grant
         </Link>
       </div>

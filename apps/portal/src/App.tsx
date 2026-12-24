@@ -53,12 +53,14 @@ import {
   HOW_APPLYING_WORKS_PATH,
   JOBS_PATH,
   JOB_PATH,
+  MEMBERSHIP_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
   ORGANISATIONS_PATH,
   ORGANISATION_PATH,
   PASSWORD_RESET_SENT_PATH,
   PROFILE_PATH,
+  PUBLIC_DIRECTORY_PATH,
   RESET_PASSWORD_PATH,
   SIGNED_OUT_PATH,
   SIGN_IN_PATH,
@@ -69,15 +71,19 @@ import {
 import JobPage from './jobs/JobPage.tsx';
 import JobsPage from './jobs/JobsPage.tsx';
 import { jobRoutes } from './jobs/routes.ts';
+import MembershipPage from './membership/MembershipPage.tsx';
+import { membershipRoutes } from './membership/routes.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
 import {
   boardModule,
   formsModule,
   grantsModule,
+  membershipModule,
   peopleModule,
   volunteersModule,
   yourDataModule,
 } from './shell/modules.ts';
+import { PortalCss } from './shell/PortalCss.tsx';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -127,6 +133,12 @@ const ownRoutes: readonly RouteDefinition[] = [
   },
   { path: JOBS_PATH, title: 'Jobs', component: JobsPage },
   { path: JOB_PATH, title: 'Job', params: hasId('vacancyId'), component: JobPage },
+  { path: MEMBERSHIP_PATH, title: 'Membership', component: MembershipPage },
+  {
+    path: PUBLIC_DIRECTORY_PATH,
+    title: 'Find a member',
+    load: () => import('./membership/PublicDirectoryPage.tsx'),
+  },
   ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
@@ -172,6 +184,7 @@ const tools = [
   toolRoutes(boardModule, boardRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
   toolRoutes(peopleModule, jobRoutes),
+  toolRoutes(membershipModule, membershipRoutes),
   toolRoutes(yourDataModule, yourDataRoutes),
 ];
 
@@ -195,6 +208,16 @@ const noRoutes: readonly RouteDefinition[] = [];
 
 function TopLayout({ children }: { children: ReactNode }) {
   return <PortalShell>{children}</PortalShell>;
+}
+
+/** The frame of a form anyone can answer, in the funder's own stylesheet when it has one. */
+function PublicFormLayout({ children }: { children: ReactNode }) {
+  return (
+    <PortalShell>
+      <PortalCss />
+      {children}
+    </PortalShell>
+  );
 }
 
 /** What every router under a funder's address shares. */
@@ -227,7 +250,7 @@ function FunderRouter({ slug }: { slug: string }) {
   }
   // A form anyone can answer, and a vote, read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
-    return <PublicFormRouter slug={slug} embedded={false} layout={TopLayout} />;
+    return <PublicFormRouter slug={slug} embedded={false} layout={PublicFormLayout} />;
   }
   if (isVotePath(slug, window.location.pathname)) {
     return <VoteRouter slug={slug} layout={TopLayout} />;

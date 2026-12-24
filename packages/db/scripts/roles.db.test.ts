@@ -345,7 +345,11 @@ describe('roles.sql', () => {
     },
   );
 
-  it.each(['owner_app_expire_job_request', 'owner_assure_load_reference_list'])(
+  it.each([
+    'owner_app_expire_job_request',
+    'owner_assure_load_reference_list',
+    'owner_app_public_portal_css',
+  ])(
     "sets %s up as a NOLOGIN owner of the current version, with migrator's SET-only membership alone",
     async (role) => {
       const { rows } = await withClient(MAINTENANCE_DATABASE, (client) =>

@@ -373,6 +373,7 @@
       "properties": {
         "replicas": { "$ref": "#/definitions/replicas" },
         "saml": { "type": "boolean" },
+        "portalCss": { "type": "boolean" },
         "trustProxy": {
           "description": "The edge's pod address ranges. A range of every address is refused.",
           "type": "array",

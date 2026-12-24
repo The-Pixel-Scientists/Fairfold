@@ -5,7 +5,7 @@
 
 import { getTrusteeHome } from '@pixel-scientists/governance/contracts';
 import type { TrusteeHome } from '@pixel-scientists/governance/contracts';
-import { buttonClassName, Disclosure, Link, Notice, Stats } from '@pixel-scientists/ui';
+import { buttonLook, Disclosure, Link, Notice, Stats } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
@@ -40,7 +40,7 @@ function Asked({ home }: { home: TrusteeHome }) {
             tone="warning"
             title="Confirm your interests"
             action={
-              <Link to={BOARD_INTERESTS_PATH} className={buttonClassName('primary')}>
+              <Link to={BOARD_INTERESTS_PATH} {...buttonLook('primary')}>
                 Check them
               </Link>
             }
@@ -57,7 +57,7 @@ function Asked({ home }: { home: TrusteeHome }) {
             tone="warning"
             title={`${plural(policiesToRead, 'policy', 'policies')} for you to read`}
             action={
-              <Link to={BOARD_POLICIES_PATH} className={buttonClassName('primary')}>
+              <Link to={BOARD_POLICIES_PATH} {...buttonLook('primary')}>
                 Read {policiesToRead === 1 ? 'it' : 'them'}
               </Link>
             }

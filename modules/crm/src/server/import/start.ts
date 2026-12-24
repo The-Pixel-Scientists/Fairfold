@@ -8,51 +8,86 @@
 // written: one that is not clean, is already in use, is another tenant's or
 // another member's, is not a CSV, or is a job's output, such as an export.
 
-import type { PartyKind } from '@pixel-scientists/party/contracts';
-
-import type { ImportJob, ImportStart } from '../../contracts/index.ts';
+import {
+  crmMessages,
+  isOwnImportField,
+  ownImportField,
+  type ImportColumnField,
+  type ImportJob,
+  type ImportRowOutcome,
+  type ReadImportStart,
+} from '../../contracts/index.ts';
 import { iso, type Args, type CrmDependencies, type Tx } from '../context.ts';
-import { importDb, type ImportDependencies } from './context.ts';
+import { importDb, importRules, type ImportDependencies } from './context.ts';
 
-/** An import with its row counts: rows that import as they are, with errors, and like an existing record. */
+/** An import with its row counts by what the check found, and what confirming did. */
 export async function readImport(tx: Tx, id: string): Promise<ImportJob | undefined> {
   const db = importDb(tx);
   const job = await db
-    .selectFrom('crm.import_job')
-    .select([
-      'id',
-      'target_kind',
-      'state',
-      'error_code',
-      'row_count',
-      'valid_count',
-      'created_count',
-      'created_at',
-      'completed_at',
-    ])
-    .where('id', '=', id)
+    .selectFrom('crm.import_job as j')
+    .leftJoin('app.import_source as s', 's.id', 'j.source_id')
+    .select(['j.id', 'j.target_kind', 'j.state', 'j.error_code', 'j.column_mapping'])
+    .select(['j.choices', 'j.dates', 'j.created_at', 'j.completed_at', 's.name as source'])
+    .select(['j.row_count', 'j.valid_count', 'j.created_count', 'j.changed_count'])
+    .select('j.linked_count')
+    .where('j.id', '=', id)
     .executeTakeFirst();
   if (job === undefined) return undefined;
-  const { duplicates } = await db
+  const tally = await db
     .selectFrom('crm.import_row')
-    .select((eb) => eb.fn.count<string>('duplicate_party_id').as('duplicates'))
+    .select((eb) => {
+      const matched = eb('matched_party_id', 'is not', null);
+      const unchanged = eb(eb.fn<number>('cardinality', ['changed_fields']), '=', 0);
+      const outcome = (value: ImportRowOutcome) => eb('outcome', '=', value);
+      const count = eb.fn.countAll<string>();
+      return [
+        eb.fn.count<string>('duplicate_party_id').as('duplicates'),
+        count.filterWhere(matched).as('matched'),
+        count.filterWhere(eb.and([matched, unchanged])).as('same'),
+        count.filterWhere(eb.and([matched, outcome('left')])).as('left_same'),
+        count.filterWhere(eb.and([eb.not(matched), outcome('left')])).as('left_duplicates'),
+        count.filterWhere(outcome('moved_on')).as('moved_on'),
+      ];
+    })
     .where('job_id', '=', id)
     .executeTakeFirstOrThrow();
-  const copies = Number(duplicates);
+  const [copies, matched, same] = [tally.duplicates, tally.matched, tally.same].map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const withErrors = job.row_count - job.valid_count;
+  const { fields } = await importRules(tx, job);
+  const mapped = Object.values(job.column_mapping as Record<string, ImportColumnField>);
   return {
     id: job.id,
     target: job.target_kind,
     state: job.state as ImportJob['state'],
     failure: job.error_code as ImportJob['failure'],
+    source: job.source,
+    own: mapped.filter(isOwnImportField).map((field) => ({
+      field,
+      label: fields.find(({ key }) => ownImportField(key) === field)?.label ?? field.slice(4),
+    })),
     rows: {
       total: job.row_count,
-      valid: job.valid_count - copies,
-      withErrors: job.row_count - job.valid_count,
+      adds: job.valid_count - copies - matched,
+      changes: matched - same,
+      same,
       duplicates: copies,
+      withErrors,
     },
     result:
       job.state === 'completed'
-        ? { created: job.created_count, skipped: job.row_count - job.created_count }
+        ? {
+            created: job.created_count,
+            changed: job.changed_count,
+            linked: job.linked_count,
+            same: Number(tally.left_same),
+            movedOn: Number(tally.moved_on),
+            skippedDuplicates: Number(tally.left_duplicates),
+            skippedErrors: withErrors,
+          }
         : null,
     createdAt: iso(job.created_at),
     completedAt: job.completed_at === null ? null : iso(job.completed_at),
@@ -64,8 +99,21 @@ export function startHandlers(deps: CrmDependencies, imports: ImportDependencies
     tx,
     context,
     input,
-  }: Args<{ body: ImportStart }>): Promise<ImportJob> {
-    const { fileId, target, headerRow, mapping } = input.body;
+  }: Args<{ body: ReadImportStart }>): Promise<ImportJob> {
+    const { fileId, target, headerRow, mapping, sourceId, choices, dates } = input.body;
+    if (sourceId !== null) {
+      const source = await importDb(tx)
+        .selectFrom('app.import_source')
+        .select('id')
+        .where('id', '=', sourceId)
+        .executeTakeFirst();
+      if (source === undefined) throw deps.refuse(400, crmMessages.importSource);
+    }
+    const { fields } = await importRules(tx, { target_kind: target, choices, dates });
+    const own = mapping.map(({ field }) => field).filter(isOwnImportField);
+    if (own.some((field) => !fields.some(({ key }) => ownImportField(key) === field))) {
+      throw deps.refuse(400, crmMessages.importField);
+    }
     const columns = Object.fromEntries(mapping.map(({ column, field }) => [String(column), field]));
     const upload = await importDb(tx)
       .selectFrom('app.file')
@@ -85,9 +133,12 @@ export function startHandlers(deps: CrmDependencies, imports: ImportDependencies
             .values((eb) => ({
               tenant_id: eb.fn<string>('app.current_tenant_id', []),
               file_id: fileId,
-              target_kind: target as PartyKind,
+              target_kind: target,
               header_row: headerRow,
               column_mapping: JSON.stringify(columns),
+              source_id: sourceId,
+              choices: JSON.stringify(choices),
+              dates,
               requested_by: context.membership.id,
             }))
             .returning('id')
@@ -110,6 +161,7 @@ export function startHandlers(deps: CrmDependencies, imports: ImportDependencies
       changes: {
         'crm.import_job.target_kind': { after: target },
         'crm.import_job.file_id': { after: fileId },
+        ...(sourceId === null ? {} : { 'crm.import_job.source_id': { after: sourceId } }),
       },
     });
     return (await readImport(tx, id)) ?? Promise.reject(deps.notFound());

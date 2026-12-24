@@ -43,7 +43,7 @@ const START: Omit<AccountsLinkSettings, 'startOn'> = {
   sends: ['payments', 'returns', 'repayments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
-  accounts: { grants: null, payable: null, bank: null, returned: null },
+  accounts: { grants: null, work: null, payable: null, bank: null, returned: null },
   programmeCategoryId: null,
   fundCategoryId: null,
 };
@@ -217,9 +217,10 @@ export function linkHandlers(deps: FinanceDependencies) {
   }: Args<{ body: AccountsLinkSettings }>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
     const items = await readItems(tx, link.id);
-    const { grants, payable, bank, returned } = body.accounts;
+    const { grants, work, payable, bank, returned } = body.accounts;
     const checks: readonly [boolean, string, FinanceMessage][] = [
       [holds(items, 'account', grants), 'accounts.grants', financeMessages.accountsCode],
+      [holds(items, 'account', work), 'accounts.work', financeMessages.accountsCode],
       [holds(items, 'account', payable), 'accounts.payable', financeMessages.accountsCode],
       [holds(items, 'bank', bank), 'accounts.bank', financeMessages.accountsCode],
       [holds(items, 'account', returned), 'accounts.returned', financeMessages.accountsCode],

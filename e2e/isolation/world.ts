@@ -8,7 +8,7 @@ import { signInApplicant, signInStaff, stepUp, type Api } from '../support/api.t
 import { createApplicantAccount, addressFor } from '../support/applicants.ts';
 import { groups } from '../support/applications.ts';
 import { need, person, readState } from '../support/state.ts';
-import type { Fixture } from './cases.ts';
+import { matching, type Fixture } from './cases.ts';
 
 /** The staff of a funder, and an applicant, each in an Api session of their own. */
 export type Side = {
@@ -59,6 +59,22 @@ export async function openWorld(): Promise<World> {
     `/console/reviews/${assignmentId}`,
   );
 
+  // A name of its own, since a retry opens the world again and a name is used once.
+  const system = `Probe ${crypto.randomUUID()}`;
+  const source = await admin.ok<{ id: string }>('POST', '/console/import-sources', {
+    json: { name: system },
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const savedMatching = await admin.ok<{ id: string }>('PUT', '/console/import-matchings', {
+    json: { ...matching, name: system, sourceId: source.id },
+  });
+
+  const website = `https://probe-${crypto.randomUUID()}.example.org`;
+  const embedOrigin = await admin.ok<{ id: string }>('POST', '/console/settings/embed-origins', {
+    json: { origin: website },
+    idempotencyKey: crypto.randomUUID(),
+  });
+
   const fixture: Fixture = {
     programmeId: need('programmeId'),
     roundId: need('roundId'),
@@ -75,6 +91,9 @@ export async function openWorld(): Promise<World> {
     assignmentId,
     criterionId: review.criteria[0]?.id ?? '',
     invitationId: team.invitations.find(({ email }) => email === pending)?.id ?? '',
+    importSourceId: source.id,
+    importMatchingId: savedMatching.id,
+    embedOriginId: embedOrigin.id,
   };
   for (const [name, id] of Object.entries(fixture)) {
     const shape = name === 'fieldId' ? /^f_[a-z0-9]+$/ : /^[0-9a-f-]{36}$/;
@@ -91,6 +110,8 @@ export async function openWorld(): Promise<World> {
   const state = readState();
   const markers = [
     ...Object.values(fixture),
+    system,
+    website,
     'Northfield Community Trust',
     'Community Spaces Fund',
     'Eastmere',

@@ -81,13 +81,14 @@ export function FormField({
 
   return (
     <div
+      data-part="field"
       className={cx(
         'flex flex-col gap-field-gap',
         hasError && 'border-l-4 border-danger pl-3',
         className,
       )}
     >
-      <label htmlFor={controlId} className="text-body font-medium text-ink">
+      <label data-part="field-label" htmlFor={controlId} className="text-body font-medium text-ink">
         {label}
         {optional && (
           <>
@@ -97,12 +98,12 @@ export function FormField({
         )}
       </label>
       {hasHint && (
-        <p id={hintId} className="text-body text-muted">
+        <p id={hintId} data-part="field-hint" className="text-body text-muted">
           {hint}
         </p>
       )}
       {hasError && (
-        <p id={errorId} className="text-body font-medium text-danger">
+        <p id={errorId} data-part="field-error" className="text-body font-medium text-danger">
           <span className="sr-only">Error:</span> {error}
         </p>
       )}
@@ -146,7 +147,13 @@ export type InputProps = ComponentProps<'input'>;
  */
 export function Input({ className, ...rest }: InputProps) {
   const field = useFormFieldControl();
-  return <input {...withField(rest, field)} className={cx(controlClassName, className)} />;
+  return (
+    <input
+      data-part="control"
+      {...withField(rest, field)}
+      className={cx(controlClassName, className)}
+    />
+  );
 }
 
 export type TextareaProps = ComponentProps<'textarea'>;
@@ -155,7 +162,12 @@ export type TextareaProps = ComponentProps<'textarea'>;
 export function Textarea({ className, rows = 4, ...rest }: TextareaProps) {
   const field = useFormFieldControl();
   return (
-    <textarea {...withField(rest, field)} rows={rows} className={cx(controlClassName, className)} />
+    <textarea
+      data-part="control"
+      {...withField(rest, field)}
+      rows={rows}
+      className={cx(controlClassName, className)}
+    />
   );
 }
 
@@ -173,6 +185,7 @@ export function Select({ className, ...rest }: SelectProps) {
   // Containing the paint stops it; hiding the overflow does not.
   return (
     <select
+      data-part="control"
       {...withField(rest, field)}
       className={cx(controlClassName, 'contain-paint', className)}
     />

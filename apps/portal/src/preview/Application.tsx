@@ -3,7 +3,7 @@
 // Preview of the application as a task list: the deadline, that everything
 // is saved, and the six sections with where each one stands.
 
-import { Link, Meter, SaveStatus, TaskList, buttonClassName } from '@pixel-scientists/ui';
+import { Link, Meter, SaveStatus, TaskList, buttonLook } from '@pixel-scientists/ui';
 import type { TaskItem } from '@pixel-scientists/ui';
 
 import { PageColumn } from '../PageColumn.tsx';
@@ -87,7 +87,7 @@ export default function Application() {
           valueText={`${String(completed)} of ${String(items.length)}`}
         />
         <div>
-          <Link to="/application/budget" className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to="/application/budget" {...buttonLook('primary', 'w-full sm:w-auto')}>
             Continue with Budget
           </Link>
         </div>
@@ -103,10 +103,7 @@ export default function Application() {
           section is complete.
         </p>
         <div>
-          <Link
-            to="/application/check"
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
-          >
+          <Link to="/application/check" {...buttonLook('secondary', 'w-full sm:w-auto')}>
             Check your answers
           </Link>
         </div>

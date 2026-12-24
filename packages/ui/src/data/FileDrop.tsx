@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
-import { buttonClassName } from '../Button.tsx';
+import { buttonLook } from '../Button.tsx';
 import { cx } from '../cx.ts';
 import { FieldGroup } from '../FieldGroup.tsx';
 
@@ -213,7 +213,7 @@ export function FileDrop({
         />
         <label
           htmlFor={inputId}
-          className={buttonClassName(
+          {...buttonLook(
             'secondary',
             'cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
           )}
@@ -252,7 +252,7 @@ export function FileDrop({
                   refocus.current = { index, count: files.length };
                   onRemove?.(file.id);
                 }}
-                className={buttonClassName('quiet')}
+                {...buttonLook('quiet')}
               >
                 Remove <span className="sr-only">{file.name}</span>
               </button>

@@ -34,6 +34,9 @@ export const credentialKinds = {
 } as const;
 export type CredentialKind = keyof typeof credentialKinds;
 
+/** How the `Authorization` header of an API client's request starts. */
+export const CLIENT_BEARER = `Bearer ${credentialKinds.token}`;
+
 const TENANT_BYTES = 16;
 const RANDOM_BYTES = 32;
 const BODY = /^[A-Za-z0-9_-]{64}$/;

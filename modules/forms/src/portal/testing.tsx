@@ -40,11 +40,25 @@ export const definition = formDefinitionSchema.parse({
 export function publicForm(versionId = VERSION_ID, noProofFallback = true) {
   return publicFormSchema.parse({
     formId: FORM_ID,
+    state: 'open',
+    closedMessage: '',
     formVersionId: versionId,
     title: 'Funder A feedback',
     description: 'Tell Funder A how we did.',
     definition,
     noProofFallback,
+  });
+}
+
+/** The same form once it takes no more answers. */
+export function publicFormOver(state: 'closed' | 'full', closedMessage = '') {
+  return publicFormSchema.parse({
+    ...publicForm(),
+    state,
+    closedMessage,
+    description: '',
+    formVersionId: null,
+    definition: null,
   });
 }
 

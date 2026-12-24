@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Where the API serves a funder's public look. The apps' origin forwards `/api` to it (ADR 0004, ADR 0019). */
-export function tenantAsset(slug: string, file: 'theme.css' | 'logo'): string {
+export function tenantAsset(slug: string, file: 'theme.css' | 'portal.css' | 'logo'): string {
   return `/api/public/tenants/${encodeURIComponent(slug)}/${file}`;
 }
 
@@ -16,7 +16,8 @@ function addSheet(href: string): HTMLLinkElement {
   sheet.rel = 'stylesheet';
   sheet.href = href;
   sheet.dataset['tenantTheme'] = '';
-  document.head.append(sheet);
+  // Before the funder's own portal stylesheet, which comes after theme.css (ADR 0046).
+  document.head.insertBefore(sheet, document.head.querySelector('link[data-portal-css]'));
   return sheet;
 }
 

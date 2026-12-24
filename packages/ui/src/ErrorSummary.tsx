@@ -63,6 +63,7 @@ export function ErrorSummary({
   return (
     <div
       ref={container}
+      data-part="errors"
       role="alert"
       tabIndex={-1}
       aria-labelledby={titleId}

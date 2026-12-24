@@ -117,24 +117,63 @@ const importJob = {
   target: 'organisation',
   state: 'ready',
   failure: null,
-  rows: { total: 6, valid: 3, withErrors: 1, duplicates: 2 },
+  source: 'Old grants database',
+  own: [],
+  rows: { total: 7, adds: 3, changes: 1, same: 0, duplicates: 2, withErrors: 1 },
   result: null,
   createdAt: '2026-11-19T10:00:00.000Z',
   completedAt: null,
 };
 
+const plainRow = {
+  errors: [],
+  partyId: null,
+  duplicates: [],
+  changes: [],
+  changedFields: [],
+  notes: [],
+  outcome: null,
+};
+
 const importRows = {
   rows: [
-    { row: 2, status: 'valid', values: { name: 'Riverside Trust' }, errors: [], duplicates: [] },
+    { ...plainRow, row: 2, status: 'add', values: { name: 'Mill Lane Trust' } },
     {
+      ...plainRow,
+      row: 3,
+      status: 'change',
+      values: { town: 'Eastfield' },
+      partyId: trust,
+      changes: [{ field: 'town', before: 'Northfield', after: 'Eastfield' }],
+      changedFields: ['town'],
+      notes: ['identifier_kept'],
+    },
+    {
+      ...plainRow,
+      row: 9,
+      status: 'duplicate',
+      values: { name: 'Riverside Clubs' },
+      duplicates: [{ partyId: club, signals: ['name'] }],
+    },
+    {
+      ...plainRow,
       row: 14,
       status: 'error',
       values: { identifier: 'ZZ-NOT-A-NUMBER' },
       errors: [{ field: 'identifier', code: 'not_valid' }],
-      duplicates: [],
     },
   ],
   nextCursor: null,
+};
+
+const importResult = {
+  created: 3,
+  changed: 1,
+  linked: 0,
+  same: 0,
+  movedOn: 0,
+  skippedDuplicates: 2,
+  skippedErrors: 1,
 };
 
 const readNames: Record<string, Handler> = {
@@ -394,12 +433,14 @@ test.describe('import', () => {
     let confirms = 0;
     const sent = await stub(page, {
       ...importApi,
+      [`GET /console/crm/imports/${job}`]: () => ({
+        status: 200,
+        body: confirms < 2 ? importJob : { ...importJob, state: 'completed', result: importResult },
+      }),
       ...stepUp(everything),
       [`POST /console/crm/imports/${job}/confirmation`]: () => {
         confirms += 1;
-        return confirms === 1
-          ? problem(403, STEP_UP_NEEDED)
-          : { status: 200, body: { created: 3, skippedErrors: 1, skippedDuplicates: 2 } };
+        return confirms === 1 ? problem(403, STEP_UP_NEEDED) : { status: 200, body: importResult };
       },
     });
     await page.goto(`/northfield/crm/imports/${job}`);
@@ -410,18 +451,22 @@ test.describe('import', () => {
       ),
     ).toBeVisible();
     await expect(page.getByText('ZZ-NOT-A-NUMBER')).toHaveCount(0);
-    await expect(page.getByText(/Skip 1 row with errors/)).toBeVisible();
+    await expect(page.getByText(/1 row will be left out/)).toBeVisible();
     await expect(
-      page.getByText(/does not verify numbers, merge records or send anything/),
+      page.getByText(/does not verify numbers, change an email address, merge records or send/),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Import 3 organisations' }).click();
+    await page
+      .getByRole('button', { name: 'Add 3 organisations and update 1 organisation' })
+      .click();
     await confirmItsYou(page);
 
-    await expect(page.getByText('Imported 3 organisations')).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Added 3 organisations and updated 1 organisation' }),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open records' })).toBeVisible();
     const posts = sent.filter(({ key }) => key.endsWith('/confirmation'));
     expect(posts).toHaveLength(2);
-    expect(posts[0]?.body).toEqual({ duplicates: 'skip' });
+    expect(posts[0]?.body).toEqual({ duplicates: 'skip', rows: [] });
   });
 
   test('uploads a chosen file behind step-up with the columns mapped, then opens the import', async ({
@@ -477,6 +522,9 @@ test.describe('import', () => {
         { column: 4, field: 'town' },
         { column: 5, field: 'postcode' },
       ],
+      sourceId: null,
+      choices: [],
+      dates: 'day_first',
     });
   });
 
@@ -581,7 +629,9 @@ const states = [
         [`GET /console/crm/imports/${job}/rows`]: ok(importRows),
       });
       await page.goto(`/northfield/crm/imports/${job}`);
-      await expect(page.getByRole('button', { name: 'Import 3 organisations' })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Add 3 organisations and update 1 organisation' }),
+      ).toBeVisible();
     },
   },
 ];

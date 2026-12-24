@@ -60,6 +60,12 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.tenant.created',
   'platform.tenant.updated',
   'platform.theme.changed',
+  // The funder's own CSS for its portal (ADR 0046). Values are digests, never
+  // the CSS. Publishing it records that the funder took on its accessibility.
+  'platform.portal_css.drafted',
+  'platform.portal_css.draft_removed',
+  'platform.portal_css.published',
+  'platform.portal_css.removed',
   // An origin allowed or no longer allowed to frame the tenant's embeds (ADR 0035).
   'platform.embed_origin.added',
   'platform.embed_origin.removed',
@@ -123,6 +129,13 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.exchange_rate.recorded',
   // A funder's days off changed. Values are the whole list of dates, before and after.
   'platform.days_off.updated',
+  // Bringing data in (ADR 0067): a system named, renamed or removed, and a
+  // matching of a file's columns saved or removed. Values are names and kinds.
+  'platform.import_source.added',
+  'platform.import_source.renamed',
+  'platform.import_source.removed',
+  'platform.import_matching.saved',
+  'platform.import_matching.removed',
   // A task changed: where it stands, who does it, when it is due (issue 179).
   // Values are ids, statuses and dates, never a title or its detail.
   'platform.task.added',

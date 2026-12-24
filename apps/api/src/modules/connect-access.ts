@@ -8,7 +8,7 @@
 // client is a 401, the same for each.
 //
 // What comes back stands where a session does, marked as a client. The
-// policy lets it reach console reads marked `outside` and nothing else, and
+// policy lets it reach console routes marked `outside` and nothing else, and
 // the request limits count it per client as they count a member.
 
 import type { Kysely } from '@pixel-scientists/db';
@@ -21,11 +21,9 @@ import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import type { AuthModule, SessionRead } from '../context.ts';
 import type { InTenant } from '../database.ts';
 import { ApiError } from '../problems.ts';
-import { credentialKinds, readCredential } from './connect-secrets.ts';
+import { CLIENT_BEARER, readCredential } from './connect-secrets.ts';
 
 type ReadSession = AuthModule['readSession'];
-
-const BEARER = `Bearer ${credentialKinds.token}`;
 
 const refused = (): ApiError => new ApiError(401, undefined, { reason: 'bad_client_token' });
 
@@ -33,15 +31,27 @@ const isPermission = (name: string): name is Permission => clientGrantable(name 
 const isCeiling = (value: string): value is OutsideCeiling =>
   (outsideCeilings as readonly string[]).includes(value);
 
+const namesClient = (
+  request: FastifyRequest,
+): request is FastifyRequest & { headers: { authorization: string } } =>
+  request.headers.authorization?.startsWith(CLIENT_BEARER) === true;
+
+/**
+ * Stands in where no client can be looked up: a client's token is refused,
+ * and never passed over for the cookies sent beside it, because the request
+ * guard has let it through without an origin (ADR 0066).
+ */
+export const noClients = (request: FastifyRequest): Promise<SessionRead | null> =>
+  namesClient(request) ? Promise.reject(refused()) : Promise.resolve(null);
+
 /** The client a request's bearer token belongs to, as the session read; null when it carries none. */
 export function clientReader(
   inTenant: InTenant,
   now: () => Date = () => new Date(),
 ): (request: FastifyRequest) => Promise<SessionRead | null> {
   return async (request) => {
-    const header = request.headers.authorization;
-    if (header === undefined || !header.startsWith(BEARER)) return null;
-    const named = readCredential('token', header.slice('Bearer '.length));
+    if (!namesClient(request)) return null;
+    const named = readCredential('token', request.headers.authorization.slice('Bearer '.length));
     if (named === null) throw refused();
 
     const tenant = trustedTenantId(named.tenantId);
@@ -52,7 +62,13 @@ export function clientReader(
         .innerJoin('connect.api_client as c', (join) =>
           join.onRef('c.tenant_id', '=', 't.tenant_id').onRef('c.id', '=', 't.client_id'),
         )
-        .select(['c.id', 'c.permissions', 'c.ceiling', 'c.requests_per_minute'])
+        .select([
+          'c.id',
+          'c.permissions',
+          'c.ceiling',
+          'c.requests_per_minute',
+          'c.changes_approved_by',
+        ])
         .where('t.token_hash', '=', named.hash)
         .where('t.expires_at', '>', now())
         .where('c.revoked_at', 'is', null)
@@ -74,6 +90,7 @@ export function clientReader(
           permissions: found.permissions.filter(isPermission),
           ceiling: found.ceiling,
           requestsPerMinute: found.requests_per_minute,
+          changesApprovedBy: found.changes_approved_by,
         },
       },
     };

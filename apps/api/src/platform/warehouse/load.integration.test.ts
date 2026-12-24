@@ -166,6 +166,7 @@ const results = [
   report_id: null,
   ...figure,
   ...year,
+  project_id: null,
   ...row,
   recorded_at: at,
 }));
@@ -320,6 +321,44 @@ const contributions: Contribution[] = [
       job_application_move: [],
       job_interview: [],
       job_offer: [],
+    }),
+  },
+  {
+    module: 'membership',
+    tables: fed({
+      member_grade: [],
+      member: [],
+      member_application: [],
+      member_term: [],
+      member_charge: [],
+      member_payment: [],
+      member_booking: [],
+      member_activity: [],
+      member_review: [],
+    }),
+  },
+  {
+    module: 'dca',
+    tables: fed({
+      dca_project: [],
+      dca_milestone: [],
+      dca_partner: [],
+      dca_budget_line: [],
+      dca_cost: [],
+      dca_contract: [],
+      dca_contract_payment: [],
+      dca_support: [],
+    }),
+  },
+  {
+    module: 'fundraising',
+    tables: fed({
+      fundraising_campaign: [],
+      fundraising_ask: [],
+      fundraising_promise: [],
+      fundraising_legacy: [],
+      fundraising_gift: [],
+      fundraising_claim: [],
     }),
   },
   {

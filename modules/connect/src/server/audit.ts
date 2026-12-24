@@ -32,6 +32,7 @@ const proposal: SubjectRule = {
 export const connectSubjectRules: Readonly<Record<ConnectAuditAction, SubjectRule>> = {
   'connect.api_client.created': none,
   'connect.api_client.changed': none,
+  'connect.api_client.approved': none,
   'connect.api_client.revoked': none,
   'connect.api_client_secret.created': none,
   'connect.api_client_secret.revoked': none,

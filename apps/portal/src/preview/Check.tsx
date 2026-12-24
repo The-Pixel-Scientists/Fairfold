@@ -11,7 +11,7 @@ import {
   Link,
   SummaryList,
   Tag,
-  buttonClassName,
+  buttonLook,
   useNavigate,
 } from '@pixel-scientists/ui';
 import type { FormMoney, QuestionDefinition, SummaryItem } from '@pixel-scientists/ui';
@@ -237,7 +237,7 @@ export default function Check() {
           <Button type="submit" variant="primary" className="w-full sm:w-auto">
             Submit application
           </Button>
-          <Link to="/application" className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+          <Link to="/application" {...buttonLook('secondary', 'w-full sm:w-auto')}>
             Back to your application
           </Link>
         </div>

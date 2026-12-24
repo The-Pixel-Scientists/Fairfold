@@ -5,8 +5,10 @@
 // `/public/tenants/:slug/forms/:formId`, set no tenant, and reach data only
 // through `forms.public_form()` and `forms.submit_public_response()`. The
 // same 404 answers an unknown slug or form, a suspended tenant, `forms`
-// switched off, and a form that is signed-in only, unpublished, archived,
-// not yet open or closed, so they cannot be used to find forms or tenants.
+// switched off, and a form that is signed-in only, unpublished, archived or
+// not yet open, so they cannot be used to find forms or tenants. A form
+// that has closed or is full says so: someone with its address was sent it,
+// and is owed more than "not found".
 //
 // Submitting, in ADR 0036's order: the client rate limit; a body of at most
 // PUBLIC_SUBMIT_MAX_BYTES (413 above it), then this strict schema with the
@@ -26,7 +28,7 @@ import { slugSchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { formsMessages as m } from './messages.ts';
-import { classified, idSchema, timestampSchema } from './schemas.ts';
+import { classified, formStates, idSchema, timestampSchema } from './schemas.ts';
 
 export const PUBLIC_SUBMIT_MAX_BYTES = 256 * 1024;
 
@@ -113,22 +115,29 @@ export type PublicResponseInput = z.infer<typeof publicResponseInputSchema>;
  * The form to answer: its latest version for anonymous answers. A form
  * anyone can answer has no file question and none counted only in reports.
  * `noProofFallback` says whether a response may be sent without a proof
- * when the browser check takes too long.
+ * when the browser check takes too long. One that has closed or is full
+ * gives its title and the funder's words for someone who comes too late, and
+ * no version, description or question.
  */
 export const publicFormSchema = classified(
   z.strictObject({
     formId: idSchema,
-    formVersionId: idSchema,
+    state: z.enum(formStates),
+    formVersionId: idSchema.nullable(),
     title: z.string(),
     description: z.string(),
-    definition: formDefinitionSchema,
+    /** Empty for an open form, and for the page's own words. */
+    closedMessage: z.string(),
+    definition: formDefinitionSchema.nullable(),
     noProofFallback: z.boolean(),
   }),
   {
     formId: 'public',
+    state: 'public',
     formVersionId: 'public',
     title: 'public',
     description: 'public',
+    closedMessage: 'public',
     definition: 'public',
     noProofFallback: 'public',
   },
@@ -168,6 +177,19 @@ export const publicFormProblems = {
     title: m.formChangedTitle,
     detail: m.formChanged,
   },
+  /** The form closed, or its last place went, before the response arrived. */
+  formClosed: {
+    type: '/problems/form-closed',
+    status: 409,
+    title: m.formClosedTitle,
+    detail: m.formClosed,
+  },
+  formFull: {
+    type: '/problems/form-full',
+    status: 409,
+    title: m.formFullTitle,
+    detail: m.formFull,
+  },
   /**
    * A malformed, expired, wrongly bound or already used proof, or none while
    * the fallback is off: one type, so a caller learns nothing from which.
@@ -192,7 +214,7 @@ export const getPublicForm = defineRoute({
   ...publicForm,
   method: 'GET',
   path: '/public/tenants/:slug/forms/:formId',
-  summary: 'Read a published, open form that anyone can answer',
+  summary: 'Read a published form that anyone can answer, or that it has closed or is full',
   responses: { 200: publicFormSchema },
 });
 

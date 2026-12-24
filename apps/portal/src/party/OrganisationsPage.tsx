@@ -2,7 +2,7 @@
 
 import { legalForms, listMyOrganisations } from '@pixel-scientists/party/contracts';
 import type { PortalOrganisationList } from '@pixel-scientists/party/contracts';
-import { EmptyState, Link, buttonClassName, useWording } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook, useWording } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Screen } from '../auth/Screen.tsx';
@@ -23,7 +23,7 @@ function Organisations({ organisations }: PortalOrganisationList) {
       <EmptyState
         title="No organisations yet"
         action={
-          <Link to={ADD_ORGANISATION_PATH} className={buttonClassName('primary')}>
+          <Link to={ADD_ORGANISATION_PATH} {...buttonLook('primary')}>
             Add your organisation
           </Link>
         }
@@ -49,20 +49,14 @@ function Organisations({ organisations }: PortalOrganisationList) {
               </h2>
               <p className="text-body text-muted">{legalForms[legalForm]}</p>
             </div>
-            <Link
-              to={organisationPath(id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={organisationPath(id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               Change details <span className="sr-only">for {name}</span>
             </Link>
           </li>
         ))}
       </ul>
       <div>
-        <Link
-          to={ADD_ORGANISATION_PATH}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={ADD_ORGANISATION_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Add another organisation
         </Link>
       </div>

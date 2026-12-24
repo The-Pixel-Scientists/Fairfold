@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased
+
+- The first version of Membership (migrations 0448 to 0452,
+  [ADR 0078](../../docs/adr/0078-membership.md)): people and organisations as
+  members, in grades and at prices the organisation sets, with applications on
+  the portal, renewals, reminders, lapsing and leaving.
+- Subscriptions and other amounts, with part payments, refunds, corrections and
+  write-offs that keep their history.
+- Members' events, with places, a price for each grade and attendance.
+- Professional development: plans, goals, activities, evidence and reviews of a
+  sample.
+- A directory each member chooses to be in, on the portal for members or for
+  anyone.
+- A person's or an organisation's membership on its CRM page, for staff who may
+  see members.
+- Nine warehouse tables, at model version 26.

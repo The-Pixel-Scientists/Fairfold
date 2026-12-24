@@ -36,6 +36,7 @@ export const codedLinesSchema = z.array(codedLineSchema);
 export const linkAccountsSchema = z
   .object({
     grants: z.string().nullable().default(null),
+    work: z.string().nullable().default(null),
     payable: z.string().nullable().default(null),
     bank: z.string().nullable().default(null),
     returned: z.string().nullable().default(null),

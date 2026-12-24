@@ -4,15 +4,18 @@ import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
 import { casesConsoleRoutes } from '@pixel-scientists/cases/console';
 import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
+import { dcaConsoleRoutes } from '@pixel-scientists/dca/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
 import { fieldConsoleRoutes, fieldPhoneRoute } from '@pixel-scientists/field/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
 import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
+import { fundraisingConsoleRoutes } from '@pixel-scientists/fundraising/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
+import { membershipConsoleRoutes } from '@pixel-scientists/membership/console';
 import { peopleConsoleRoutes } from '@pixel-scientists/people/console';
 import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
 import {
@@ -51,6 +54,7 @@ import { APPROVALS_PATH } from './platform/approvals/paths.ts';
 import { MY_TASKS_PATH } from './platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from './platform/audit-log/paths.ts';
 import { DATA_PATH } from './platform/data/paths.ts';
+import { IMPORTS_PATH } from './platform/imports/paths.ts';
 import { QUESTION_BANK_PATH } from './platform/questions/paths.ts';
 import { RETENTION_PATH } from './platform/retention/paths.ts';
 import { SSO_PATH } from './platform/sso/paths.ts';
@@ -67,6 +71,7 @@ import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
 import { SEARCH_PATH } from './shell/search/paths.ts';
 import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
+import { withProjectExtensions } from './activities/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
@@ -112,9 +117,12 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
+    ...toolRoutes('membership', membershipConsoleRoutes),
     ...toolRoutes('cases', casesConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),
+    ...toolRoutes('fundraising', fundraisingConsoleRoutes),
+    ...toolRoutes('dca', withProjectExtensions(dcaConsoleRoutes)),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',
@@ -193,6 +201,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       load: () => import('./platform/subject-access/ErasureStatusPage.tsx'),
     },
     { path: DATA_PATH, title: 'Data', load: () => import('./platform/data/DataPage.tsx') },
+    {
+      path: IMPORTS_PATH,
+      title: 'Bring data in',
+      load: () => import('./platform/imports/ImportsPage.tsx'),
+    },
     { path: TEAM_PATH, title: 'Team', load: () => import('./platform/team/TeamPage.tsx') },
     { path: ROLES_PATH, title: 'Roles', load: () => import('./platform/team/RolesPage.tsx') },
     { path: TEAMS_PATH, title: 'Teams', load: () => import('./platform/team/TeamsPage.tsx') },

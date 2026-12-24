@@ -34,6 +34,11 @@ const value = (row: ValueHistoryEntry, text: string | null) =>
     </span>
   );
 
+function changedBy(row: ValueHistoryEntry): string {
+  if (row.clientId !== null) return 'One of your own systems, through the API';
+  return row.changedBy === null ? 'The system' : 'A member of staff';
+}
+
 const columns: readonly Column<ValueHistoryEntry>[] = [
   { key: 'when', header: 'When', rowHeader: true, cell: (row) => formatMoment(row.changedAt) },
   { key: 'field', header: 'Detail', cell: (row) => fieldWords[row.fieldId] },
@@ -42,7 +47,7 @@ const columns: readonly Column<ValueHistoryEntry>[] = [
   {
     key: 'by',
     header: 'Changed by',
-    cell: (row) => (row.changedBy === null ? 'The system' : 'A member of staff'),
+    cell: changedBy,
   },
 ];
 

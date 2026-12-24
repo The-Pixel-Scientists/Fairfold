@@ -28,6 +28,7 @@ export default defineConfig({
           include: [
             'packages/domain/**/*.test.ts',
             'packages/config/**/*.test.ts',
+            'packages/sdk/**/*.test.ts',
             'packages/db/src/**/*.test.ts',
             'packages/db/scripts/**/*.test.ts',
             'packages/db/seed/**/*.test.ts',

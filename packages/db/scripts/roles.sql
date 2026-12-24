@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 15 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 18 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '16';
+  roles_version CONSTANT text := '18';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -114,6 +114,7 @@ DECLARE
     'owner_assure_load_reference_list',        -- assure.load_reference_list() (ADR 0031)
     'owner_crm_receive_logged_email',          -- crm.receive_logged_email() (ADR 0062)
     'owner_volunteers_public_roles',           -- volunteers.public_roles() (ADR 0076)
+    'owner_app_public_portal_css',             -- app.public_portal_css() (ADR 0046)
     'owner_grants_public_vote',                -- grants.public_vote() (ADR 0068)
     'owner_grants_join_vote',                  -- grants.join_vote() (ADR 0068)
     'owner_grants_cast_vote',                  -- grants.cast_vote() (ADR 0068)
@@ -145,7 +146,10 @@ DECLARE
     'owner_atlas_start_open_load',             -- atlas.start_open_load() (ADR 0086)
     'owner_atlas_add_open_grants',             -- atlas.add_open_grants() (ADR 0086)
     'owner_atlas_finish_open_load',            -- atlas.finish_open_load() (ADR 0086)
-    'owner_atlas_record_open_check'            -- atlas.record_open_check() (ADR 0086)
+    'owner_atlas_record_open_check',           -- atlas.record_open_check() (ADR 0086)
+    'owner_membership_public_grades',          -- membership.public_grades() (ADR 0078)
+    'owner_membership_public_directory',       -- membership.public_directory() (ADR 0078)
+    'owner_membership_erase_evidence'          -- membership.erase_evidence() (ADR 0078)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

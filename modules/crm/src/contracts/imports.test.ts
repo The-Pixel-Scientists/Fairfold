@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { importRowErrors, importStartSchema, isFormulaCell } from './imports.ts';
+import { importRowErrors, isFormulaCell, plainRules, readImportRow } from './import-rows.ts';
+import { importStartSchema } from './imports.ts';
 import { crmMessages, importRowMessages } from './messages.ts';
 
 const fileId = '0190f0a0-0000-7000-8000-000000000001';
@@ -45,6 +46,49 @@ describe('import mapping', () => {
     for (const extra of ['importedBy', 'verify', 'verified', 'merge', 'linkTo']) {
       expect(importStartSchema.safeParse({ ...people, [extra]: true }).success).toBe(false);
     }
+  });
+});
+
+describe('what a blank means', () => {
+  const organisations = {
+    fileId,
+    target: 'organisation',
+    headerRow: true,
+    mapping: ['name', 'address_line1', 'town', 'postcode'].map((field, index) => ({
+      column: index + 1,
+      field,
+    })),
+  };
+  const charity = { field: 'legal_form', value: '', means: 'registered_charity' };
+  const row = {
+    name: 'Oak Trust',
+    address_line1: '1 High Street',
+    town: 'Leeds',
+    postcode: 'LS1 1AA',
+  };
+  const read = (cells: object, choices = [charity], existing?: object) =>
+    readImportRow('organisation', { ...row, ...cells }, { ...plainRules, choices }, existing);
+
+  it('stands in for a required column the file does not have', () => {
+    expect(messages(organisations)).toEqual([crmMessages.importRequired]);
+    expect(messages({ ...organisations, choices: [charity] })).toBeUndefined();
+  });
+
+  it('fills a new record, and gives way to the file and to the record already here', () => {
+    expect(read({}).party).toMatchObject({ input: { legalForm: 'registered_charity' } });
+    expect(read({ legal_form: 'Other' }).party).toMatchObject({ input: { legalForm: 'other' } });
+    expect(read({}, [charity], { legal_form: 'other' }).party).toMatchObject({
+      input: { legalForm: 'other' },
+    });
+    expect(read({}, []).errors).toEqual([{ field: 'legal_form', code: 'required' }]);
+  });
+
+  it('takes a register for granted only beside a number', () => {
+    const register = { field: 'identifier_scheme', value: '', means: 'GB-CHC' };
+    expect(read({}, [charity, register]).party).toMatchObject({ input: { identifiers: [] } });
+    expect(read({ identifier: '1234567' }, [charity, register]).party).toMatchObject({
+      input: { identifiers: [{ scheme: 'GB-CHC', identifier: '1234567' }] },
+    });
   });
 });
 

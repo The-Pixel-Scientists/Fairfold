@@ -24,12 +24,14 @@ export const historyStateWords: Record<HistoryRowState, string> = {
   ready: 'Ready to load',
   problem: 'Has a problem',
   loaded: 'Loaded',
+  known: 'Already in Fairfold',
 };
 
 export const historyStateTones: Record<HistoryRowState, TagTone> = {
   ready: 'info',
   problem: 'warning',
   loaded: 'success',
+  known: 'neutral',
 };
 
 export const count = (value: number) => formatNumber(value);

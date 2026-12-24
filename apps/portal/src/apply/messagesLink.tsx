@@ -5,7 +5,7 @@
 // the link.
 
 import { getApplicantThread } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonClassName } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -40,7 +40,7 @@ export function MessagesLink({ applicationId, of, className }: MessagesLinkProps
     <Link
       to={messagesPath(applicationId)}
       aria-label={label}
-      className={buttonClassName('secondary', className ?? 'w-full sm:w-auto')}
+      {...buttonLook('secondary', className ?? 'w-full sm:w-auto')}
     >
       Messages{' '}
       {count > 0 && (

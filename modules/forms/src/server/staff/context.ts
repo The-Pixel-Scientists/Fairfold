@@ -27,6 +27,12 @@ export interface FormRow {
   readonly closesAt: Date | null;
   readonly retentionMonths: number;
   readonly confirmationMessage: string;
+  readonly responseLimit: number | null;
+  readonly oneEach: boolean;
+  readonly closedMessage: string;
+  readonly sendReceipt: boolean;
+  readonly followUp: boolean;
+  readonly archivedAt: Date | null;
   readonly latestVersion: number | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -49,6 +55,12 @@ export interface VersionRow {
   readonly publishedAt: Date;
 }
 
+export interface ResponseCounts {
+  readonly received: number;
+  /** Those of them staff have not finished with. */
+  readonly toFollowUp: number;
+}
+
 /** Where a page of forms starts: just after this form in the list's order. */
 export interface After {
   readonly updatedAt: Date;
@@ -62,15 +74,15 @@ export interface After {
  * the database.
  */
 export interface StaffStore {
-  /** The most recently changed first, `limit` of them. */
+  /** The most recently changed first, `limit` of them. Archived forms are in `archived` and `every` alone. */
   list(query: {
-    status: 'draft' | 'published' | undefined;
+    status: 'draft' | 'published' | 'archived' | 'every' | undefined;
     kind?: FormKind | undefined;
     after: After | null;
     limit: number;
   }): Promise<FormRow[]>;
   /** How many responses each form has: submitted and not held as spam. A form with none is left out. */
-  responseCounts(formIds: readonly string[]): Promise<Map<string, number>>;
+  responseCounts(formIds: readonly string[]): Promise<Map<string, ResponseCounts>>;
   /** The form, locked until the request ends when asked. */
   find(formId: string, lock?: boolean): Promise<FormRow | undefined>;
   /** Adds a form with its first draft, which holds `definition` or nothing. */
@@ -80,6 +92,10 @@ export interface StaffStore {
     actor: string,
   ): Promise<string>;
   updateSettings(formId: string, settings: FormSettingsInput, actor: string): Promise<void>;
+  /** Sets the closing time to the database's now. */
+  close(formId: string, actor: string): Promise<void>;
+  /** Puts the form away, at the database's time, or brings it back. */
+  setArchived(formId: string, archived: boolean, actor: string): Promise<void>;
   updateRetention(formId: string, months: number, actor: string): Promise<void>;
   draft(formId: string): Promise<DraftRow | undefined>;
   /** Starts the next draft, after the latest published version. */
@@ -153,5 +169,9 @@ export const staffRefusals = {
   noDraft: 'This form has no changes to publish. Edit the draft, then publish it.',
   nothingSaved:
     'This draft has no questions yet. Add a section with a question, save, then publish.',
+  archived: 'This form is archived. Bring it back before you change it.',
+  notPublished: 'This form is not published, so it is not taking responses.',
+  notOpen: 'This form has not opened yet. Change its opening time in its settings instead.',
+  alreadyClosed: 'This form has already closed.',
   nothingToPreview: 'This form has no saved draft yet. Save the draft, then preview it.',
 } as const;

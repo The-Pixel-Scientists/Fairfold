@@ -146,6 +146,8 @@ export interface ConnectAgentTool {
 
 export interface ConnectApiClient {
   ceiling: Generated<string>;
+  changes_approved_at: Timestamp | null;
+  changes_approved_by: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;

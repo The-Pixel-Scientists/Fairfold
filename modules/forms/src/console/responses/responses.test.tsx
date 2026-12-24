@@ -13,18 +13,32 @@ import {
   versionSummary,
 } from '../fixtures.test.ts';
 import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
-import { answerCell } from './Download.tsx';
+import { responseExportSchema } from '../../contracts/index.ts';
+import { answerCell, downloadText } from './Download.tsx';
 
 setUpFormsTests();
 
 const base = `/console/forms/${formId}`;
-const totals = { received: 12, signedIn: 9, anonymous: 3, sentWithoutCheck: 1, spam: 2 };
+const totals = {
+  received: 12,
+  signedIn: 9,
+  anonymous: 3,
+  sentWithoutCheck: 1,
+  spam: 2,
+  responseLimit: null,
+  followUp: null,
+};
+const followedUp = { ...totals, responseLimit: 40, followUp: { new: 4, inHand: 3, done: 5 } };
+const ada = { membershipId: id(900), name: 'Ada Byron' };
+const ben = { membershipId: id(901), name: 'Ben Okoro' };
 
 const opening = {
   [`GET ${base}`]: ok(form),
   [`GET ${base}/versions`]: ok({ versions: [versionSummary(1)] }),
-  [`GET ${base}/response-totals`]: ok(totals),
+  [`GET ${base}/response-totals*`]: ok(totals),
+  [`GET ${base}/response-trend*`]: ok({ unit: 'day', points: [] }),
   [`GET ${base}/answer-summary*`]: ok({ responses: 0, more: false, questions: [] }),
+  [`GET ${base}/watch`]: ok({ howOften: 'off' }),
 };
 
 describe('the responses page', () => {
@@ -53,9 +67,12 @@ describe('the responses page', () => {
     expect(within(table).getByText('Sent without the browser check')).toBeTruthy();
     expect(within(table).getByText('2 July 2027 at 11am')).toBeTruthy();
 
-    const counts = screen.getByRole('table', { name: /response totals/i });
-    expect(within(counts).getByRole('row', { name: 'Received 12' })).toBeTruthy();
-    expect(within(counts).getByRole('row', { name: 'Marked as spam 2' })).toBeTruthy();
+    const counts = await screen.findByRole('group', { name: /response totals/i });
+    const count = (label: string) => within(counts).getByText(label).nextElementSibling;
+    expect(count('Received')?.textContent).toBe('12');
+    expect(count('Marked as spam')?.textContent).toBe('2');
+    expect(within(counts).queryByText('To follow up')).toBeNull();
+    expect(within(table).queryByText('Nobody')).toBeNull();
   });
 
   it('filters by how sent and version, and sends UTC days, never putting them in the address', async () => {
@@ -159,6 +176,173 @@ describe('the responses page', () => {
 
     expect(await screen.findByRole('heading', { name: 'No responses to show' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+  });
+});
+
+describe('a form whose responses are followed up', () => {
+  const opened = {
+    ...opening,
+    [`GET ${base}/response-totals*`]: ok(followedUp),
+    [`GET ${base}/responses?view=received`]: ok({
+      responses: [responseSummary({ followUp: 'in_hand', assignedTo: ada })],
+      nextCursor: null,
+    }),
+  };
+
+  it('counts places and what is left to do, and shows who has each response', async () => {
+    stubApi(opened);
+    openForms(`/forms/${formId}/responses`);
+
+    const counts = await screen.findByRole('group', { name: /response totals/i });
+    expect(within(counts).getByText('of 40 places')).toBeTruthy();
+    expect(within(counts).getByText('To follow up').nextElementSibling?.textContent).toBe('7');
+    expect(within(counts).getByText('New: 4, In hand: 3, Done: 5')).toBeTruthy();
+    const table = await screen.findByRole('table', { name: /responses, the newest first/i });
+    expect(within(table).getByText('In hand')).toBeTruthy();
+    expect(within(table).getByText('Ada Byron')).toBeTruthy();
+  });
+
+  it('narrows the list, never the counts, to my own or to one stage', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...opened,
+      [`GET ${base}/responses?*`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    await user.selectOptions(await screen.findByLabelText('Follow-up'), 'new');
+    await user.selectOptions(screen.getByLabelText('Who has it'), 'me');
+
+    await waitFor(() => {
+      expect(sent.map(({ key }) => key)).toContain(
+        `GET ${base}/responses?view=received&followUp=new&assigned=me`,
+      );
+    });
+    expect(sent.some(({ key }) => /totals.*(followUp|assigned)/.test(key))).toBe(false);
+  });
+
+  it('puts how far each has got in the download, in words a spreadsheet can sort', () => {
+    const text = downloadText(
+      responseExportSchema.parse({
+        fields: [],
+        responses: [{ ...responseSummary({ assignedTo: ben }), answers: {} }],
+        more: false,
+      }),
+      'Europe/London',
+      { new: 'New', in_hand: 'In hand', done: 'Done' },
+    );
+    expect(text).toContain('Follow-up,Who has it');
+    expect(text).toContain('New,Ben Okoro');
+  });
+});
+
+describe('hearing about new responses', () => {
+  const opened = {
+    ...opening,
+    [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+  };
+
+  it('saves the choice as it is made', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ ...opened, [`PUT ${base}/watch`]: ok({ howOften: 'daily' }) });
+    openForms(`/forms/${formId}/responses`);
+
+    await user.selectOptions(
+      await screen.findByLabelText('Email me about new responses'),
+      'Once a day, at 8am',
+    );
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ howOften: 'daily' });
+  });
+
+  it('puts the choice back and says so when it could not be saved', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...opened, [`PUT ${base}/watch`]: problem(500, 'Try again soon.') });
+    openForms(`/forms/${formId}/responses`);
+
+    const choice = await screen.findByLabelText<HTMLSelectElement>('Email me about new responses');
+    await user.selectOptions(choice, 'soon');
+    expect(await screen.findByText('Try again soon.')).toBeTruthy();
+    expect(choice.value).toBe('off');
+  });
+});
+
+describe('following one response up', () => {
+  const read = `GET /console/form-responses/${responseId}`;
+  const note = {
+    id: id(70),
+    body: 'Rang them on Tuesday.',
+    author: ada,
+    createdAt: '2027-03-03T09:00:00Z',
+  };
+  const opened = {
+    [read]: ok(response()),
+    [`GET ${base}/response-totals`]: ok(followedUp),
+    [`${read}/notes`]: ok({ notes: [note], assignable: [ada, ben] }),
+  };
+
+  it('saves how far it has got and who has it together', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...opened,
+      [`PUT /console/form-responses/${responseId}/follow-up`]: ok(
+        responseSummary({
+          followUp: 'in_hand',
+          assignedTo: ben,
+          followedUpAt: '2027-03-04T09:00:00Z',
+        }),
+      ),
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+
+    const panel = await screen.findByRole('region', { name: 'Follow-up' });
+    expect(within(panel).getByText('Nobody has it yet')).toBeTruthy();
+    await user.selectOptions(within(panel).getByLabelText('How far it has got'), 'In hand');
+    await user.selectOptions(within(panel).getByLabelText('Who has it'), 'Ben Okoro');
+    await user.click(within(panel).getByRole('button', { name: 'Save follow-up' }));
+
+    expect(await within(panel).findByText('With Ben Okoro')).toBeTruthy();
+    expect(within(panel).getByText('Changed 4 March 2027 at 9am')).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({
+      followUp: 'in_hand',
+      assignedTo: ben.membershipId,
+    });
+  });
+
+  it('adds a note under the ones already there, and refuses an empty one', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...opened,
+      [`POST /console/form-responses/${responseId}/notes`]: {
+        status: 201,
+        body: { ...note, id: id(71), body: 'They called back.', author: ben },
+      },
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Add note' }));
+    expect(await screen.findByText('Enter a note.')).toBeTruthy();
+    expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+
+    await user.type(screen.getByLabelText('Add a note'), 'They called back.');
+    await user.click(screen.getByRole('button', { name: 'Add note' }));
+
+    expect(await screen.findByText('Note added.')).toBeTruthy();
+    const items = within(screen.getByRole('list', { name: /Notes/ })).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Rang them on Tuesday.'),
+      expect.stringContaining('They called back.'),
+    ]);
+  });
+
+  it('shows notes but no way to change anything to someone who may only read', async () => {
+    stubApi({ ...opened, [`GET ${base}/response-totals`]: ok(totals) });
+    openForms(`/forms/${formId}/responses/${responseId}`, ['forms.responses.read']);
+
+    expect(await screen.findByText('Rang them on Tuesday.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add note' })).toBeNull();
+    // The form is not one whose responses are followed up.
+    expect(screen.queryByRole('region', { name: 'Follow-up' })).toBeNull();
   });
 });
 
@@ -279,6 +463,67 @@ describe('answers at a glance', () => {
     expect(screen.getByText('Answered by 2 responses of 4')).toBeTruthy();
     expect(screen.getByText('£10 to £30')).toBeTruthy();
     expect(screen.getByText('£40')).toBeTruthy();
+  });
+
+  it('splits the other questions by the one chosen, and says what it left out', async () => {
+    const user = userEvent.setup();
+    const budget = (mean: number) => ({
+      ...summary.questions[1],
+      numbers: { min: 1000, max: 3000, mean, median: 2000, total: 4000 },
+    });
+    stubApi({
+      ...opening,
+      [`GET ${base}/answer-summary`]: ok(summary),
+      [`GET ${base}/answer-comparison?by=f_where`]: ok({
+        by: { fieldId: 'f_where', label: 'Where did you hear about us?' },
+        responses: 17,
+        more: false,
+        groups: [
+          { value: 'web', label: 'Our website', responses: 9, questions: [budget(1500)] },
+          { value: 'friend', label: 'A friend', responses: 5, questions: [budget(2500)] },
+        ],
+        heldBack: { groups: 1, responses: 2 },
+        unanswered: 1,
+      }),
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    await user.selectOptions(
+      await screen.findByLabelText('Compare by'),
+      'Where did you hear about us?',
+    );
+
+    const table = await screen.findByRole('table', { name: 'Budget' });
+    expect(within(table).getByRole('columnheader', { name: 'Our website (9)' })).toBeTruthy();
+    expect(within(table).getByRole('row', { name: 'Average £15 £25' })).toBeTruthy();
+    expect(screen.getByText(/1 answer has fewer than 5 responses/)).toBeTruthy();
+    expect(screen.getByText(/1 response did not answer this question/)).toBeTruthy();
+    // A question that asks for a number has no one answer to split by.
+    expect(screen.queryByRole('option', { name: 'Budget' })).toBeNull();
+  });
+
+  it('draws when responses came in, with the numbers in a table', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...opening,
+      [`GET ${base}/response-trend`]: ok({
+        unit: 'week',
+        points: [
+          { from: '2027-03-01', received: 2 },
+          { from: '2027-03-08', received: 7 },
+        ],
+      }),
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    expect(
+      await screen.findByText('The most in one week was 7, in the week of 8 March 2027.'),
+    ).toBeTruthy();
+    await user.click(screen.getByText('Show the numbers'));
+    const table = screen.getByRole('table', { name: 'Responses by week' });
+    expect(within(table).getByRole('row', { name: 'The week of 1 March 2027 2' })).toBeTruthy();
   });
 
   it('says when there is nothing to count', async () => {

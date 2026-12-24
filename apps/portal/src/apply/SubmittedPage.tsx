@@ -5,7 +5,7 @@
 // to see and nothing from inside the funder (architecture rule 8).
 
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { AnswerView, Link, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { AnswerView, Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
 import { useFunderName } from '../funder.tsx';
 import { APPLICATIONS_PATH, applicationPath } from '../paths.ts';
@@ -134,10 +134,7 @@ function submittedView(loaded: ApplicationWithFiles): View {
       },
       body: (
         <div>
-          <Link
-            to={applicationPath(application.id)}
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <Link to={applicationPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Continue application
           </Link>
         </div>

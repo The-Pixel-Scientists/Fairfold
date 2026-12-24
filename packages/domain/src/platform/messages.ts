@@ -113,6 +113,15 @@ export const messages = {
   brandColourContrast: (suggestion: string) =>
     `This colour is too light to read on the page or behind white text. Use ${suggestion} or a darker colour.`,
   logoType: 'Upload a PNG or WebP image.',
+  portalCssTooLarge: 'Upload a stylesheet of 64 KB or less.',
+  portalCssEmpty: 'Choose a stylesheet with something in it.',
+  portalCssOff:
+    'This service does not let funders use their own CSS. Whoever runs it can switch that on.',
+  portalCssChanged:
+    'The draft has changed since you opened this page. Look at the newest one, then publish it.',
+  portalCssNothing: 'Nothing in this stylesheet can be used, so there is nothing to publish.',
+  portalCssAccessibility:
+    'Confirm that your organisation answers for the accessibility of its portal.',
   logoTooLarge: 'Upload an image of 200 KB or less.',
   logoTooBig: 'Upload an image no larger than 1200 by 400 pixels.',
   logoAnimated: 'Upload a still image, not an animation.',

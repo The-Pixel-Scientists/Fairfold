@@ -8,7 +8,7 @@ import {
   Button,
   Link,
   LoadingState,
-  buttonClassName,
+  buttonLook,
   cx,
   useLocation,
   useRecordTitle,
@@ -97,7 +97,7 @@ export function ApplyPage<T>({ read, retry, loading, view, missing }: ApplyPageP
       {read.status === 'failed' &&
         (gone ? (
           <div>
-            <Link to={missing.to} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+            <Link to={missing.to} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               {missing.link}
             </Link>
           </div>

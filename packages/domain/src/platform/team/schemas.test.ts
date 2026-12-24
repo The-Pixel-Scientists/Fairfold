@@ -39,11 +39,16 @@ describe('team schemas', () => {
       'funds_approver',
       'volunteer_coordinator',
       'recruiter',
+      'membership_manager',
       'case_worker',
       'case_manager',
       'safeguarding_lead',
       'bid_manager',
       'bid_signatory',
+      'activities_manager',
+      'purchasing_approver',
+      'fundraiser',
+      'gift_aid_claimer',
     ]);
   });
 

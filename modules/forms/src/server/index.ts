@@ -7,7 +7,8 @@
 // same file alone, which registers the console routes for forms, drafts,
 // versions and templates and passes in the store they read and write through.
 // `formsResponseHandlers` serves the staff and portal response routes the same
-// way, and `formsResolvers` is the portal routes' scope rules.
+// way, and `formsResolvers` is the portal routes' scope rules. The two emails'
+// words are here too; the API sends them.
 
 export type {
   PublicArgs,
@@ -26,6 +27,7 @@ export { staffHandlers as formsStaffHandlers } from './staff/index.ts';
 export type {
   DraftRow,
   FormRow,
+  ResponseCounts,
   StaffContext,
   StaffDependencies,
   StaffStore,
@@ -36,6 +38,9 @@ export type {
   After,
   DetailRow,
   Filters,
+  FormFacts,
+  ListView,
+  NoteRow,
   OpenForm,
   OwnDetail,
   OwnSummary,
@@ -44,8 +49,11 @@ export type {
   ResponseDependencies,
   ResponseStore,
   SignedInVersion,
+  Span,
+  Submitted,
   SummaryRow,
   Totals,
 } from './responses/index.ts';
+export { newResponsesEmail, receiptEmail, type Email } from './emails.ts';
 export { tokenHash } from './public/hash.ts';
 export { warehouseAnswers } from './warehouse.ts';

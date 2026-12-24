@@ -31,6 +31,7 @@ import {
   reportChoiceListSchema,
   reportChoiceQuerySchema,
 } from './programmes.ts';
+import { projectOutcomesQuerySchema, projectOutcomesSchema } from './project-outcomes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
   resultExportQuerySchema,
@@ -106,6 +107,7 @@ export const getFramework = defineRoute({
   ...framework,
   method: 'GET',
   path: '/console/outcome-frameworks/:frameworkId',
+  outside: { carries: 'internal' },
   summary: 'Read a framework with its outcomes and indicators',
   responses: { 200: frameworkSchema },
 });
@@ -269,6 +271,7 @@ export const getResult = defineRoute({
   ...result,
   method: 'GET',
   path: '/console/indicator-results/:resultId',
+  outside: { carries: 'personal' },
   summary: 'Read a result with its note and evidence',
   responses: { 200: resultSchema },
 });
@@ -278,6 +281,7 @@ export const createResult = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/indicator-results',
+  outside: { carries: 'personal' },
   summary: 'Record a result for an indicator over a period',
   body: resultInputSchema,
   responses: { 201: resultSchema },
@@ -288,6 +292,7 @@ export const updateResult = defineRoute({
   ...result,
   method: 'PUT',
   path: '/console/indicator-results/:resultId',
+  outside: { carries: 'personal' },
   summary: "Correct a result's figure, note or evidence",
   body: resultUpdateSchema,
   responses: { 200: resultSchema },
@@ -335,6 +340,7 @@ export const createLearningNote = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/learning-notes',
+  outside: { carries: 'personal' },
   summary: 'Add a learning note to a framework or one of its outcomes',
   body: learningNoteInputSchema,
   responses: { 201: learningNoteSchema },
@@ -437,6 +443,16 @@ export const listGrantFigures = defineRoute({
   responses: { 200: grantFiguresSchema },
 });
 
+export const getProjectOutcomes = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/project-outcomes',
+  outside: { carries: 'internal', tool: 'get_project_outcomes' },
+  summary: "Read what one of the charity's own projects achieved against its frameworks",
+  query: projectOutcomesQuerySchema,
+  responses: { 200: projectOutcomesSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -502,6 +518,7 @@ export const impactRoutes = {
   downloadFigureEvidence,
   listReportedFigures,
   listGrantFigures,
+  getProjectOutcomes,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,

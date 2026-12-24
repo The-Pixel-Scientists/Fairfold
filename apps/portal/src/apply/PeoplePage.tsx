@@ -35,7 +35,7 @@ import {
   Input,
   Link,
   Tag,
-  buttonClassName,
+  buttonLook,
   useNavigate,
   useParams,
 } from '@pixel-scientists/ui';
@@ -480,10 +480,7 @@ function People({ application, people: first }: Loaded) {
         <TakeOver people={people} applicationId={application.id} onDone={onDone} />
       )}
       <div>
-        <Link
-          to={applicationPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={applicationPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>

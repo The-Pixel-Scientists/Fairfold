@@ -14,7 +14,7 @@ import type {
   ApplicationList,
   ApplicationSummary,
 } from '@pixel-scientists/grants/contracts';
-import { Button, Dialog, EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { Button, Dialog, EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -192,31 +192,19 @@ function Card({ application, status, onWithdrawn }: CardProps) {
   const granted = hasGrant({ status, outcome: application.outcome });
   const action =
     status === 'in_progress' ? (
-      <Link
-        to={applicationPath(application.id)}
-        className={buttonClassName('primary', 'w-full sm:w-auto')}
-      >
+      <Link to={applicationPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
         Continue application <span className="sr-only">for {nameOf(application)}</span>
       </Link>
     ) : status === 'changes_requested' ? (
-      <Link
-        to={applicationPath(application.id)}
-        className={buttonClassName('primary', 'w-full sm:w-auto')}
-      >
+      <Link to={applicationPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
         Make your changes <span className="sr-only">to {nameOf(application)}</span>
       </Link>
     ) : status === 'submitted' || status === 'under_review' ? (
-      <Link
-        to={submittedPath(application.id)}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
-      >
+      <Link to={submittedPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
         See what happens next <span className="sr-only">for {nameOf(application)}</span>
       </Link>
     ) : application.outcome === null ? null : (
-      <Link
-        to={outcomePath(application.id)}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
-      >
+      <Link to={outcomePath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
         Read your outcome <span className="sr-only">for {nameOf(application)}</span>
       </Link>
     );
@@ -260,10 +248,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
             {granted && <GrantLink applicationId={application.id} of={nameOf(application)} />}
             {action}
             {status !== 'in_progress' && application.submittedAt !== null && (
-              <Link
-                to={sentPath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
-              >
+              <Link to={sentPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
                 See your application <span className="sr-only">for {nameOf(application)}</span>
               </Link>
             )}
@@ -305,7 +290,7 @@ function Applications({ applications }: ApplicationList) {
       <EmptyState
         title="You have not started an application"
         action={
-          <Link to={PROGRAMMES_PATH} className={buttonClassName('primary')}>
+          <Link to={PROGRAMMES_PATH} {...buttonLook('primary')}>
             See programmes you can apply to
           </Link>
         }

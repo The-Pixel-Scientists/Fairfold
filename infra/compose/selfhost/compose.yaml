@@ -229,6 +229,9 @@ services:
       # SAML single sign-on, off until fairfold.env turns it on
       # (docs/self-hosting/install.md).
       TPS_AUTH_SAML: ${TPS_AUTH_SAML:-off}
+      # An organisation's own CSS on the portal, unless fairfold.env turns it
+      # off (docs/self-hosting/portal-stylesheet.md).
+      TPS_PORTAL_CSS: ${TPS_PORTAL_CSS:-on}
       TPS_REQUEST_LIMIT_KEY_FILE: /run/secrets/request_limit_key
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
       TPS_SUBJECT_KEK_VERSION: '1'

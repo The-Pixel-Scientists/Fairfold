@@ -5,6 +5,7 @@
 
 import { defaultTokens } from '@pixel-scientists/domain/platform';
 import type { TokenSet } from '@pixel-scientists/domain/platform';
+import type { PortalCssSettings } from '@pixel-scientists/domain/platform/settings';
 import { screen } from '@testing-library/react';
 
 import { consoleSession } from '../../testing/api.ts';
@@ -22,6 +23,16 @@ export const theme = (
   brandColour: '#1f4bb8',
   preset: 'standard',
   hasLogo: false,
+  ...change,
+});
+
+/** The read of the portal's own stylesheet, which the Look page makes as well. */
+export const PORTAL_CSS = 'GET /console/settings/portal-css';
+
+export const portalCss = (change: Partial<PortalCssSettings> = {}): PortalCssSettings => ({
+  allowed: true,
+  live: null,
+  draft: null,
   ...change,
 });
 

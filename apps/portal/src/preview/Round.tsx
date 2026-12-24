@@ -3,7 +3,7 @@
 // Preview of the round page: what the fund is for, who can apply, how much,
 // the deadline and what to have ready, before anyone spends time on it.
 
-import { Link, Tag, buttonClassName } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook } from '@pixel-scientists/ui';
 
 import { PageColumn } from '../PageColumn.tsx';
 import { documents } from './journey.ts';
@@ -115,7 +115,7 @@ export default function Round() {
 
       <div className="flex flex-col gap-4">
         <div>
-          <Link to="/application" className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to="/application" {...buttonLook('primary', 'w-full sm:w-auto')}>
             Start application
           </Link>
         </div>

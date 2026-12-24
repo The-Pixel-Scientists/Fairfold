@@ -9,6 +9,7 @@ import {
   myResponsePageSchema,
   myResponseSchema,
   portalDraftSchema,
+  portalFormProblems,
   portalFormSchema,
   portalReceiptSchema,
 } from '../contracts/index.ts';
@@ -24,9 +25,12 @@ const NOW = '2027-01-05T10:00:00.000Z';
 
 const form = portalFormSchema.parse({
   id: FORM_ID,
+  state: 'open',
   title: 'Funder A survey',
   description: '',
   closesAt: null,
+  closedMessage: '',
+  responseId: null,
   formVersionId: VERSION_ID,
   definition,
 });
@@ -35,7 +39,10 @@ const receipt = portalReceiptSchema.parse({
   responseId: RESPONSE_ID,
   submittedAt: NOW,
   confirmationMessage: '',
+  emailed: false,
 });
+const over = (state: 'closed' | 'full' | 'answered', more = {}) =>
+  portalFormSchema.parse({ ...form, state, formVersionId: null, definition: null, ...more });
 configure({ asyncUtilTimeout: 5000 });
 
 const loadSignedInForm = () => import('./SignedInFormPage.tsx');
@@ -151,6 +158,74 @@ describe('a form for people who sign in', () => {
       params: { formId: FORM_ID },
       body: { formVersionId: VERSION_ID, answers: { f_name: 'Sam' } },
     });
+  });
+
+  it('says why a form takes no more answers, in the funder’s words, with no question', async () => {
+    const { host } = fakeHost({
+      [FORM]: () => over('closed', { closedMessage: 'We open again in May.' }),
+      [DRAFT]: () => noDraft,
+    });
+    render(pageAt(host, route, `/your-forms/${FORM_ID}`));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Funder A survey' })).toBeTruthy();
+    expect(screen.getByText('This form has closed, so it no longer takes answers.')).toBeTruthy();
+    expect(screen.getByText('We open again in May.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+    expect(screen.queryByText('Your answers were not sent')).toBeNull();
+  });
+
+  it('leads someone who has answered to what they said', async () => {
+    const { host } = fakeHost({
+      [FORM]: () => over('answered', { responseId: RESPONSE_ID }),
+      [DRAFT]: () => noDraft,
+    });
+    render(pageAt(host, route, `/your-forms/${FORM_ID}`));
+
+    const link = await screen.findByRole('link', { name: 'Read your answers' });
+    expect(link.getAttribute('href')).toBe(`${RESPONSES_PATH}/${RESPONSE_ID}`);
+  });
+
+  it('says the answers were not sent when the last place went first', async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    const { host } = fakeHost({
+      [FORM]: () => (reads++ === 0 ? form : over('full')),
+      [DRAFT]: () =>
+        portalDraftSchema.parse({
+          formVersionId: VERSION_ID,
+          answers: { f_name: 'Sam' },
+          updatedAt: NOW,
+        }),
+      [SUBMIT]: () => {
+        throw new ProblemError(409, 'x', { type: portalFormProblems.full.type });
+      },
+    });
+    render(pageAt(host, route, `/your-forms/${FORM_ID}`));
+    await user.click(await screen.findByRole('button', { name: 'Continue my answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and check your answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Send my answers' }));
+
+    expect(await screen.findByText('Your answers were not sent')).toBeTruthy();
+    expect(screen.getByText('The last place went before they reached us.')).toBeTruthy();
+  });
+
+  it('says an email is on its way when the form sends one', async () => {
+    const user = userEvent.setup();
+    open(
+      portalDraftSchema.parse({
+        formVersionId: VERSION_ID,
+        answers: { f_name: 'Sam' },
+        updatedAt: NOW,
+      }),
+      () => ({ ...receipt, emailed: true }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Continue my answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and check your answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Send my answers' }));
+
+    expect(await screen.findByText(/We have also emailed you/)).toBeTruthy();
   });
 
   it('shows the page-not-found page when the API says no', async () => {

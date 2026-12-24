@@ -29,10 +29,14 @@ const ids: SearchSchema<Params> = {
 export const fundsConsoleRoutes: readonly RouteDefinition[] = [
   { path: NEW_FUND_PATH, title: 'Add a fund', load: () => import('./FundFormPage.tsx') },
   { path: BUDGETS_PATH, title: 'Budgets', load: () => import('./BudgetsPage.tsx') },
-  { path: AWARDS_PATH, title: 'Awards and their funds', load: () => import('./AwardsPage.tsx') },
+  {
+    path: AWARDS_PATH,
+    title: 'Awards, projects and their funds',
+    load: () => import('./AwardsPage.tsx'),
+  },
   {
     path: `${AWARDS_PATH}/:awardId`,
-    title: 'Funds for an award',
+    title: 'Funds for an award or a project',
     params: ids,
     load: () => import('./AwardFundsPage.tsx'),
   },
@@ -61,4 +65,4 @@ export const fundsConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
-export { AwardFundsPanel } from './AwardFundsPanel.tsx';
+export { AwardFundsPanel, ProjectFundsPanel } from './AwardFundsPanel.tsx';

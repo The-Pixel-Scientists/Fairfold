@@ -12,6 +12,9 @@
       "path": "packages/config"
     },
     {
+      "path": "packages/sdk"
+    },
+    {
       "path": "packages/db"
     },
     {
@@ -48,6 +51,12 @@
       "path": "modules/funds"
     },
     {
+      "path": "modules/dca"
+    },
+    {
+      "path": "modules/fundraising"
+    },
+    {
       "path": "modules/governance"
     },
     {
@@ -64,6 +73,9 @@
     },
     {
       "path": "modules/volunteers"
+    },
+    {
+      "path": "modules/membership"
     },
     {
       "path": "modules/people"

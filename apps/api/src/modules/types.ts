@@ -9,7 +9,11 @@
 import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
-import type { FieldProblem, ReadyModuleId } from '@pixel-scientists/domain/platform';
+import type {
+  FieldProblem,
+  ImportContribution,
+  ReadyModuleId,
+} from '@pixel-scientists/domain/platform';
 import type { FieldSource } from '@pixel-scientists/field/server';
 import type { AgentCaller, GrantHandlers, ToolOutcome } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
@@ -138,6 +142,8 @@ export interface ModuleDependencies {
   readonly embedOrigin: string | null;
   /** Signs a person out of one tenant when an erasure ends their membership; only the API has it. */
   readonly auth: ErasureAuth;
+  /** Whether funders may use their own CSS on the portal, which the operator decides (ADR 0046). */
+  readonly portalCss: boolean;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
@@ -180,6 +186,8 @@ export interface ModuleComposition {
   readonly agents?: AgentEndpoint;
   /** What the module answers about the tasks on its records (issue 179), for My tasks. */
   readonly taskOwners?: readonly TaskOwner[];
+  /** The imports of data the module runs, for the page that lists them all (ADR 0067). */
+  readonly imports?: readonly ImportContribution<TenantTransaction>[];
   /** The kinds of record the module lets go on a phone (ADR 0080), for the Field App. */
   readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Whether the module has something anyone can read now, for the portal's front page. */

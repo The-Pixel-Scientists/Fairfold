@@ -3,8 +3,9 @@
 // forms.public_form() (migration 0114, ADR 0036), called as app_api with no
 // tenant set: a published, open anonymous form answers its public fields
 // and the version asked for; every not-found case, another tenant's form
-// included, gives one identical answer; a version it does not take answers
-// form_changed alone; app_api still reads no forms row directly; only
+// included, gives one identical answer; a closed or full form answers its
+// title and closed message and no question (migration 0458); a version it
+// does not take answers form_changed alone; app_api still reads no forms row directly; only
 // app_api runs it; its owner is owner_forms_public_form and holds nothing
 // beyond its grants; a caller's search_path changes nothing; and its down
 // migration undoes its up.
@@ -33,6 +34,7 @@ import {
   draftRow,
   formRow,
   publishVersion,
+  responseRow,
   switchFormsOn,
   type FormsParts,
 } from './fixtures.ts';
@@ -49,6 +51,7 @@ const NOTHING = {
   title: null,
   description: null,
   confirmation_message: null,
+  closed_message: null,
   definition: null,
 };
 const NOT_FOUND = { code: 'not_found', ...NOTHING };
@@ -88,8 +91,14 @@ beforeAll(async () => {
     await client.query('UPDATE forms.form SET archived_at = now() WHERE id = $1', [
       hidden['archived'],
     ]);
-    closed = await published({ closes_at: iso(-DAY) });
-    hidden['closed'] = closed;
+    closed = await published({
+      closes_at: iso(-DAY),
+      closed_message: 'The synthetic event has been and gone.',
+    });
+    hidden['closed and archived'] = await published({ closes_at: iso(-DAY) });
+    await client.query('UPDATE forms.form SET archived_at = now() WHERE id = $1', [
+      hidden['closed and archived'],
+    ]);
     hidden['not yet open'] = await published({ opens_at: iso(DAY) });
     const draftOnly = await form({});
     hidden['draft only'] = draftOnly;
@@ -142,6 +151,7 @@ const ok = (formId: string, formVersionId: string) => ({
   form_id: formId,
   form_version_id: formVersionId,
   ...TEXT,
+  closed_message: null,
   definition: DEFINITION,
 });
 
@@ -207,6 +217,41 @@ describe('forms.public_form()', { timeout: 120_000 }, () => {
     }
   });
 
+  it('answers a closed form with its title and closed message, and no question', async () => {
+    const answer = {
+      code: 'closed',
+      ...NOTHING,
+      form_id: closed,
+      title: TEXT.title,
+      closed_message: 'The synthetic event has been and gone.',
+    };
+    expect(await read(a.slug, closed)).toEqual(answer);
+    expect(await read(a.slug, closed, partsA.version)).toEqual(answer);
+    expect(await read(b.slug, closed)).toEqual(NOT_FOUND);
+  });
+
+  it('says a form is full once its places are taken, but not to a submission', async () => {
+    const full = await asMigratorIn(a.id, async (client) => {
+      const id = await insertRow(
+        client,
+        'forms.form',
+        formRow(a, partsA.member, { response_limit: 1 }),
+      );
+      const parts = { ...partsA, form: id };
+      const version = await publishVersion(client, a, id, partsA.member);
+      await insertRow(client, 'forms.response', responseRow(a, { ...parts, version }));
+      return { id, version };
+    });
+    expect(await read(a.slug, full.id)).toEqual({
+      code: 'full',
+      ...NOTHING,
+      form_id: full.id,
+      title: TEXT.title,
+      closed_message: '',
+    });
+    expect(await read(a.slug, full.id, full.version)).toMatchObject({ code: 'ok' });
+  });
+
   it('answers form_changed alone for a version it does not take', async () => {
     const cases: Record<string, [string, string]> = {
       'a draft': [drafted.form, drafted.draft],
@@ -267,6 +312,7 @@ describe('forms.public_form()', { timeout: 120_000 }, () => {
       { name: 'title', type: 'text' },
       { name: 'description', type: 'text' },
       { name: 'confirmation_message', type: 'text' },
+      { name: 'closed_message', type: 'text' },
       { name: 'definition', type: 'jsonb' },
     ]);
     expect(JSON.stringify(await read(a.slug, partsA.form))).not.toContain(a.id);
@@ -355,15 +401,16 @@ describe('forms.public_form()', { timeout: 120_000 }, () => {
       await client.query('SET LOCAL search_path = shadow, pg_catalog, forms, app');
       const found = await client.query<Row>(READ, [a.slug, partsA.form, null]);
       const stillClosed = await client.query<Row>(READ, [a.slug, closed, null]);
-      expect([found.rows, stillClosed.rows]).toEqual([
-        [ok(partsA.form, partsA.version)],
-        [NOT_FOUND],
-      ]);
+      expect(found.rows).toEqual([ok(partsA.form, partsA.version)]);
+      expect(stillClosed.rows).toMatchObject([{ code: 'closed' }]);
     }));
 
   it('is removed by its down migration and restored by its up migration', () =>
     asMigratorRolledBack(async (client) => {
       const folder = join(MIGRATIONS_FOLDER, '0114_forms_public_form');
+      // Migration 0458 builds on it, so it goes first.
+      const later = join(MIGRATIONS_FOLDER, '0458_forms_places_and_follow_up');
+      await client.query(await readFile(join(later, 'down.sql'), 'utf8'));
       const state = async () =>
         (
           await client.query<Row>(

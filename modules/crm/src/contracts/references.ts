@@ -3,12 +3,15 @@
 // External references (ADR 0008, ADR 0017): the id an organisation or person
 // has in another system, kept for a later sync through `connect`. A
 // reference is a pointer only: no credentials, tokens or sync state, and it
-// never links or changes the party. One system and id is held once per
-// party; a second answers 409.
+// never links or changes the party. One system and id is held once in the
+// funder's records; a second answers 409. `other` may name one of the
+// systems the funder brings data from (ADR 0067), so two of them can use the
+// same number.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { partyKindSchema } from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
 
 import { crmMessages, says } from './messages.ts';
@@ -62,10 +65,15 @@ export function normaliseOrcid(value: string): string {
 /** An ORCID iD's own address at orcid.org. */
 export const orcidUrl = (id: string) => `https://orcid.org/${id}`;
 
+/** One of the funder's own systems by its name, in any case (ADR 0067). */
+const sourceNameSchema = z.string().trim().min(1).max(60);
+
 export const externalReferenceInputSchema = z
   .strictObject({
     system: choice(externalSystems, crmMessages.externalSystem),
     externalId: z.string().trim(),
+    /** For `other`, which of the funder's own systems, by the name it has under Bring data in. */
+    source: sourceNameSchema.optional(),
     url: z.string().trim().refine(isExternalUrl, says(crmMessages.externalUrl)).optional(),
   })
   .overwrite((input) =>
@@ -83,7 +91,17 @@ export const externalReferenceInputSchema = z
           params: catalogueParams,
         });
       }
-    } else if (!EXTERNAL_ID.test(input.externalId)) {
+      return;
+    }
+    if (input.source !== undefined && input.system !== 'other') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['source'],
+        message: crmMessages.referenceSource,
+        params: catalogueParams,
+      });
+    }
+    if (!EXTERNAL_ID.test(input.externalId)) {
       ctx.addIssue({
         code: 'custom',
         path: ['externalId'],
@@ -98,6 +116,8 @@ export type ExternalReferenceInput = z.input<typeof externalReferenceInputSchema
 export const externalReferenceSchema = z.strictObject({
   id: idSchema,
   system: z.enum(externalSystems),
+  /** For `other`, the funder's name for the system, where the reference has one. */
+  source: z.string().nullable(),
   externalId: z.string(),
   url: z.string().nullable(),
   addedAt: timestampSchema,
@@ -117,9 +137,43 @@ export const listExternalReferences = defineRoute({
   permission: 'crm.records.read',
   method: 'GET',
   path: '/console/crm/parties/:partyId/external-references',
+  outside: { carries: 'personal' },
   summary: "List an organisation's or person's external references",
   params: z.strictObject({ partyId: idSchema }),
-  responses: { 200: z.strictObject({ references: z.array(externalReferenceSchema) }) },
+  responses: {
+    200: z.strictObject({
+      references: z.array(externalReferenceSchema),
+      /** The funder's own systems, by name, for a new reference to one. */
+      sources: z.array(z.string()),
+    }),
+  },
+});
+
+/** The organisation or person holding an id from another system, by our own id; null where none does. */
+export const externalReferenceMatchSchema = z.strictObject({
+  match: z.strictObject({ partyId: idSchema, kind: partyKindSchema }).nullable(),
+});
+
+export type ExternalReferenceMatch = z.infer<typeof externalReferenceMatchSchema>;
+
+/**
+ * Finds a record by its id in another system, so that a program keeping two
+ * systems in step can tell whether to add a record or change one (ADR 0066).
+ */
+export const findByExternalReference = defineRoute({
+  ...references,
+  permission: 'crm.records.read',
+  method: 'POST',
+  path: '/console/crm/external-references/match',
+  outside: { carries: 'personal', reads: true },
+  summary: 'Find the organisation or person that has an id in another system',
+  body: z.strictObject({
+    system: z.enum(externalSystems),
+    /** Left out, only a reference that names no system of the funder's own matches. */
+    source: sourceNameSchema.optional(),
+    externalId: z.string().regex(EXTERNAL_ID),
+  }),
+  responses: { 200: externalReferenceMatchSchema },
 });
 
 export const addExternalReference = defineRoute({
@@ -127,6 +181,7 @@ export const addExternalReference = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/crm/parties/:partyId/external-references',
+  outside: { carries: 'personal' },
   summary: 'Add the id an organisation or person has in another system',
   params: z.strictObject({ partyId: idSchema }),
   body: externalReferenceInputSchema,
@@ -144,6 +199,7 @@ export const removeExternalReference = defineRoute({
 
 export const referenceRoutes = {
   listExternalReferences,
+  findByExternalReference,
   addExternalReference,
   removeExternalReference,
 } as const;

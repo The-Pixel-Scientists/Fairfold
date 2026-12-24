@@ -11,7 +11,7 @@ import type {
   ApplicantReport,
   ApplicantStatus,
 } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonClassName, useWording } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook, useWording } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -69,7 +69,7 @@ export function GrantLink({ applicationId, of, className }: GrantLinkProps) {
     <Link
       to={grantPath(applicationId)}
       aria-label={label}
-      className={buttonClassName('primary', className ?? 'w-full sm:w-auto')}
+      {...buttonLook('primary', className ?? 'w-full sm:w-auto')}
     >
       {name}{' '}
       {waiting > 0 && (

@@ -134,6 +134,14 @@ export interface ImpactDependencies {
     tx: Tx,
     reportIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /**
+   * Those of the charity's own projects the tenant has, with the frameworks
+   * each reports against, through Activities' own server (ADR 0016).
+   */
+  readonly projects: (
+    tx: Tx,
+    projectIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, { name: string; frameworkIds: readonly string[] }>>;
 }
 
 export interface Args<I> {

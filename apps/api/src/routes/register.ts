@@ -11,6 +11,7 @@
 import {
   apiBasePath,
   checkRoute,
+  clientChange,
   clientReach,
   idempotencyHeadersSchema,
   idempotencyKeyHeader,
@@ -170,7 +171,10 @@ export interface Route {
   readonly handler: (args: HandlerArgs) => Promise<unknown>;
   /** The largest request body in bytes, where the server's default is too small. */
   readonly bodyLimit?: number;
-  /** Required for an idempotent route, refused on any other (ADR 0028). */
+  /**
+   * Required for an idempotent route (ADR 0028), and for one an API client
+   * may change a record through (ADR 0066); refused on any other.
+   */
   readonly replay?: (
     args: HandlerArgs & { tx: TenantTransaction; id: string | null },
   ) => Promise<unknown>;
@@ -348,6 +352,25 @@ export const documentRoute: typeof jsonSchemaTransform = (input) => {
 const idempotent = (contract: RouteContract): boolean =>
   (contract as { idempotent?: true }).idempotent === true;
 
+/**
+ * Whether a request to the route may carry a key: every idempotent route's
+ * does, and so does every API client's change, on whatever method. A
+ * member's own `PUT` or `PATCH` needs none (ADR 0066).
+ */
+const takesKey = (contract: RouteContract): boolean =>
+  idempotent(contract) || clientChange(contract);
+
+const needsKey = (contract: RouteContract, context: RequestContext): boolean =>
+  idempotent(contract) || (clientChange(contract) && context.session?.client !== undefined);
+
+/** The key as the OpenAPI document shows it where only an API client must send one. */
+const clientKeySchema = z.object({
+  [idempotencyKeyHeader.toLowerCase()]: idempotencyKeySchema.optional().meta({
+    description:
+      'Required from an API client: a new uuid for each change, and the same one again for a retry.',
+  }),
+});
+
 function schemaFor(contract: RouteContract, status: number): FastifySchema {
   const raw = contract.responses[status];
   const success = isRawBody(raw)
@@ -363,7 +386,11 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     ...(contract.params === undefined ? {} : { params: contract.params }),
     // A part the contract does not declare takes nothing: an unknown query key is refused.
     querystring: contract.query ?? z.strictObject({}),
-    ...(idempotent(contract) ? { headers: idempotencyHeadersSchema } : {}),
+    ...(idempotent(contract)
+      ? { headers: idempotencyHeadersSchema }
+      : takesKey(contract)
+        ? { headers: clientKeySchema }
+        : {}),
     ...(contract.body === undefined || isRawBody(contract.body) ? {} : { body: contract.body }),
     // The OpenAPI document shows a raw upload (see documentRawUploads); the handler checks its bytes.
     ...(isRawBody(contract.body) ? { [RAW_UPLOAD]: contract.body } : {}),
@@ -372,16 +399,17 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     ('ssoCompletion' in contract && contract.ssoCompletion === 'saml_acs')
       ? { [FORM_BODY]: true }
       : {}),
-    // The document says which reads an API client may call, and the most each carries (ADR 0055).
+    // The document says which routes an API client may call, and the most each carries (ADR 0055, ADR 0066).
     ...(clientReach(contract) === null
       ? {}
       : { 'x-api-client': { carries: clientReach(contract) } }),
     response: {
       [status]: success ?? { description: 'No content.', content: {} },
       ...Object.fromEntries(
-        [...PROBLEM_STATUSES[contract.audience], ...(idempotent(contract) ? [409] : [])].map(
-          (s) => [s, problemResponse],
-        ),
+        [...PROBLEM_STATUSES[contract.audience], ...(takesKey(contract) ? [409] : [])].map((s) => [
+          s,
+          problemResponse,
+        ]),
       ),
     },
   };
@@ -434,8 +462,10 @@ function checkRegistration(
     problems.push(
       'Only a console or portal route can be idempotent until ADR 0036 is accepted, and it lifts the refusal for the anonymous response route alone.',
     );
-  } else if (member && idempotent(contract) !== (replay !== undefined)) {
-    problems.push('An idempotent route has a replay reader, and any other route has none.');
+  } else if (member && takesKey(contract) !== (replay !== undefined)) {
+    problems.push(
+      'An idempotent route, or one an API client changes a record through, has a replay reader, and any other route has none.',
+    );
   } else if (!member && replay !== undefined) {
     problems.push('Only a console or portal route has a replay reader.');
   }
@@ -463,7 +493,7 @@ export function registerRoutes(
   const contexts = new WeakMap<FastifyRequest, RequestContext>();
   // The `File-Name` header of each raw upload, decoded before its body is read.
   const fileNames = new WeakMap<FastifyRequest, string>();
-  // The valid `Idempotency-Key` of each request to an idempotent route.
+  // The valid `Idempotency-Key` of each request that needs one.
   const keys = new WeakMap<FastifyRequest, string>();
   // The place and charge of each raw upload that passed the upload gate.
   const admissions = new WeakMap<FastifyRequest, Admission>();
@@ -558,7 +588,7 @@ export function registerRoutes(
           else await checkBeforeUpload(contract, request, context);
         }
         // A missing or malformed key is refused before the handler's transaction opens.
-        if (idempotent(contract)) {
+        if (needsKey(contract, context)) {
           const key = idempotencyKeySchema.safeParse(
             request.headers[idempotencyKeyHeader.toLowerCase()],
           );
@@ -638,7 +668,10 @@ export function registerRoutes(
               return withIdempotencyKey(
                 tx,
                 {
-                  membershipId: caller.membership.id,
+                  owner:
+                    caller.session.client === undefined
+                      ? { membershipId: caller.membership.id }
+                      : { clientId: caller.session.client.id },
                   routeId,
                   key,
                   hash: requestHash(routeId, input),

@@ -31,8 +31,15 @@ required answers and "who sees this answer" work the same way.
   [Show a form on your own website](embedding.md).
 - Start from one of three feedback templates. See
   [Feedback templates](feedback-templates.md).
-- List, filter and read responses, mark spam, and see counts. See
+- Limit how many responses a form takes, let each person answer once, and tell
+  people who come too late what to do. See [Publish a form](publishing.md).
+- Send people a link or a QR code. See
+  [Share a form](publishing.md#share-the-form).
+- List, filter and read responses, mark spam, see counts and charts, and
+  compare one group's answers with another's. See
   [Responses and totals](responses-and-totals.md).
+- Follow responses up: who has each one, how far it has got and what was
+  said. See [Follow up responses](responses-and-totals.md#follow-up-responses).
 
 ## Switch forms on
 
@@ -48,10 +55,10 @@ back on.
 
 | Permission                              | What it allows                                   | Held by default   |
 | --------------------------------------- | ------------------------------------------------ | ----------------- |
-| Build forms and change their settings   | Create, edit, preview and change settings        | Programme manager |
+| Build forms and change their settings   | Create, copy, edit, preview, close, archive and change settings | Programme manager |
 | Publish forms                           | Publish a draft as a new version                 | Programme manager |
-| View form responses                     | List and read responses, see counts              | Programme manager |
-| Mark form responses as spam             | Mark and unmark spam                             | Programme manager |
+| View form responses                     | List and read responses, see counts, add notes, be given a response, ask for emails | Programme manager |
+| Mark form responses as spam             | Mark and unmark spam, follow responses up | Programme manager |
 | Change how long form responses are kept | Change retention (asks you to confirm it is you) | Administrator     |
 | Answer forms                            | Answer in the portal                             | Applicant         |
 

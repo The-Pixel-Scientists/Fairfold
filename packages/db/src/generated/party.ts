@@ -174,6 +174,7 @@ export interface PartySuppression {
 export interface PartyValueHistory {
   changed_at: Generated<Timestamp>;
   changed_by: string | null;
+  client_id: Generated<string | null>;
   field_id: string;
   id: Generated<string>;
   new_value: string | null;

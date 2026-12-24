@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
+import {
+  checkRoute,
+  clientChange,
+  toolReach,
+  type RouteContract,
+} from '@pixel-scientists/domain/api';
 import { permissions, roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -192,7 +197,7 @@ describe('engage routes', () => {
 });
 
 it('let an agent read mailings, stories and events, and nothing that writes or sends', () => {
-  const marked = engageRoutes.filter((route) => 'outside' in route);
+  const marked = engageRoutes.filter((route) => toolReach(route) !== null);
   expect(marked).toEqual([
     routes.listMailings,
     routes.listStories,
@@ -204,6 +209,16 @@ it('let an agent read mailings, stories and events, and nothing that writes or s
     carries: 'personal',
     tool: 'list_published_stories',
   });
+});
+
+it('let an API client make and change events, and nothing that writes a mailing or a story', () => {
+  const changes = engageRoutes.filter((route) => clientChange(route));
+  expect(changes).toEqual([
+    routes.createEvent,
+    routes.updateEvent,
+    routes.addAttendee,
+    routes.changeAttendee,
+  ]);
 });
 
 describe('a story', () => {

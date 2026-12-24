@@ -166,6 +166,17 @@ for setting in true=on false=off null=off; do
     || fail "api.saml=${setting%=*} does not set TPS_AUTH_SAML to ${setting#*=}."
 done
 refuses --set-string api.saml=on
+# Organisations may use their own portal stylesheet unless api.portalCss is
+# false, for an install whose values say nothing about it as well.
+for setting in true=on false=off null=on; do
+  helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+    --set "api.portalCss=${setting%=*}" --show-only templates/api.yaml > "$work/rendered-css.yaml" \
+    || fail "The schema refused api.portalCss=${setting%=*}."
+  grep --after-context=1 'name: TPS_PORTAL_CSS' "$work/rendered-css.yaml" > "$work/css.txt" || true
+  grep --quiet "value: \"${setting#*=}\"" "$work/css.txt" \
+    || fail "api.portalCss=${setting%=*} does not set TPS_PORTAL_CSS to ${setting#*=}."
+done
+refuses --set-string api.portalCss=off
 # Forms on other websites are off without a host of their own, which must be
 # on a different domain from the apps'. A certificate of its own is mounted
 # in place of the edge's.

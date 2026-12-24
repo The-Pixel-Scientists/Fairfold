@@ -4,6 +4,7 @@
 // from a grant, that grant and its grantee are filled in.
 
 import {
+  AccessAdvice,
   Button,
   CurrencyInput,
   DateInput,
@@ -277,9 +278,10 @@ export default function OwedFormPage() {
           {(loaded) => <OwedForm loaded={loaded} from={from} />}
         </WhenLoaded>
       ) : (
-        <p className="text-body text-muted">
-          You can see money owed and not record it. Ask an administrator if you need to.
-        </p>
+        <div className="flex flex-col gap-2 text-body text-muted">
+          <p>You can see money owed and not record it.</p>
+          <AccessAdvice>Ask an administrator if you need to.</AccessAdvice>
+        </div>
       )}
     </PaymentsScreen>
   );

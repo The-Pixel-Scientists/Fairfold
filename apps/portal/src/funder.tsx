@@ -27,6 +27,8 @@ export type Funder =
       hasLogo: boolean;
       preset: string;
       formats: FormatCountry | null;
+      /** Whether the funder has a stylesheet of its own for the portal (ADR 0046). */
+      portalCss: boolean;
       open: PublicTenant['open'];
     };
 
@@ -42,7 +44,7 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     callApi(getPublicTenant, { params: { slug } }, { anonymous: true }).then(
       (tenant) => {
         if (!current) return;
-        const { name, theme, formats = null, open } = tenant;
+        const { name, theme, formats = null, portalCss = false, open } = tenant;
         setFunder({
           status: 'ready',
           slug,
@@ -50,6 +52,7 @@ export function FunderProvider({ children }: { children: ReactNode }) {
           hasLogo: theme.hasLogo,
           preset: theme.preset,
           formats,
+          portalCss,
           open,
         });
       },

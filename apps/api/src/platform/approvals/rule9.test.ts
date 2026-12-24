@@ -86,6 +86,19 @@ const HANDLERS = [
   'modules/people/src/server/approvals.ts',
   'modules/people/src/server/context.ts',
   'modules/people/src/server/vacancies.ts',
+  // Membership (ADR 0078): a member of staff asks for an application to be
+  // approved or takes the request back, and another approves or refuses it.
+  'modules/membership/src/server/applications.ts',
+  // Whoever applied takes their application back, or a membership ends, which
+  // withdraws the request where the same person made it.
+  'modules/membership/src/server/portal.ts',
+  'modules/membership/src/server/withdrawing.ts',
+  // Reads alone: where an application's request stands, the types it is read
+  // with and the column subject access lists.
+  'modules/membership/src/server/application-rows.ts',
+  'modules/membership/src/server/approvals.ts',
+  'modules/membership/src/server/context.ts',
+  'modules/membership/src/server/subject-data.ts',
   // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
   // off, sends it back or withdraws the request.
   'modules/finder/src/server/bids.ts',
@@ -93,6 +106,15 @@ const HANDLERS = [
   // Reads alone: where a bid's request stands, and the types it is read with.
   'modules/finder/src/server/overview.ts',
   'modules/finder/src/server/context.ts',
+  // Activities (ADR 0074): a member puts a supplier forward, and someone else
+  // approves or rejects it; the kind reads where a request stands.
+  'modules/dca/src/server/buying.ts',
+  'modules/dca/src/server/approvals.ts',
+  'modules/dca/src/server/context.ts',
+  // Its audit rule and its part of a subject access answer name the column alone.
+  'modules/dca/src/contracts/audit.ts',
+  'modules/dca/src/server/audit.ts',
+  'modules/dca/src/server/subject-data.ts',
 ];
 
 describe('who can change an approval', () => {

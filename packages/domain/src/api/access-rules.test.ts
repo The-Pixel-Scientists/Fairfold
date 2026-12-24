@@ -151,7 +151,7 @@ describe('accessProblems for auth and public routes', () => {
   });
 });
 
-describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
+describe('accessProblems for the outside mark (ADR 0044, ADR 0048, ADR 0066)', () => {
   const read = { method: 'GET', permission: 'grants.applications.read' };
 
   it('passes a console read that says what it carries, with or without the tool mark', () => {
@@ -178,12 +178,39 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
     }
   });
 
-  it('refuses the mark on a change, whatever it is under', () => {
-    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-      expect(problemsWith({ ...read, method, outside: { carries: 'internal' } }), method).toContain(
-        'Only a console GET route is marked for API clients or agent tools.',
+  const change = { method: 'POST', module: 'crm', permission: 'crm.records.manage' };
+  const internal = { carries: 'internal' };
+
+  it('passes a change only under a permission the catalogue marks for changes', () => {
+    for (const method of ['POST', 'PUT', 'PATCH']) {
+      expect(problemsWith({ ...change, method, outside: internal }), method).toEqual([]);
+      expect(problemsWith({ ...read, method, outside: internal }), method).toContain(
+        "grants.applications.read is not marked for an API client's changes.",
       );
     }
+  });
+
+  it('refuses the mark on a DELETE, so nothing outside removes a record', () => {
+    expect(problemsWith({ ...change, method: 'DELETE', outside: internal })).toContain(
+      'Only a console GET, POST, PUT or PATCH route is marked outside.',
+    );
+  });
+
+  it('refuses an agent tool on anything but a GET', () => {
+    const outside = { carries: 'internal', tool: 'change_thing' };
+    expect(problemsWith({ ...change, outside })).toContain(
+      'Only a GET route is wrapped by an agent tool.',
+    );
+  });
+
+  it('passes a POST that says it only looks something up, and refuses that of anything else', () => {
+    const outside = { carries: 'internal', reads: true };
+    const refusal = 'outside.reads is true, on a POST that looks something up and creates nothing.';
+    expect(problemsWith({ ...read, method: 'POST', outside })).toEqual([]);
+    expect(problemsWith({ ...read, outside })).toContain(refusal);
+    expect(problemsWith({ ...change, method: 'PUT', outside })).toContain(refusal);
+    expect(problemsWith({ ...change, outside, responses: { 201: {} } })).toContain(refusal);
+    expect(problemsWith({ ...change, outside: { ...internal, reads: false } })).toContain(refusal);
   });
 
   it('refuses the mark under every permission that decides or changes access, and every one that needs step-up', () => {
@@ -216,7 +243,7 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
       outside,
     };
     expect(problemsWith(portal)).toContain(
-      'Only a console GET route is marked for API clients or agent tools.',
+      'Only a console GET, POST, PUT or PATCH route is marked outside.',
     );
     expect(problemsWith({ method: 'GET', outside }, auth)).toContain(
       'No auth route is marked for API clients or agent tools.',

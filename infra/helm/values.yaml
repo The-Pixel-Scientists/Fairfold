@@ -198,6 +198,9 @@ api:
   # Whether organisations may add SAML sign-in providers, beside OpenID
   # Connect ones (ADR 0010). Nobody independent has reviewed that part yet.
   saml: false
+  # Whether organisations may use a stylesheet of their own on the portal
+  # (ADR 0046). What it may do is limited, and each one published is recorded.
+  portalCss: true
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { cpu: '1', memory: 1Gi }

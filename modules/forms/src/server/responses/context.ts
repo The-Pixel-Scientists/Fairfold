@@ -9,7 +9,15 @@
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
 import type { AuditAction, FieldProblem } from '@pixel-scientists/domain/platform';
 
-import type { FormsAuditAction, ResponseRoute, SpamReason } from '../../contracts/index.ts';
+import type {
+  FollowUpInput,
+  FollowUpState,
+  FormsAuditAction,
+  FormState,
+  ResponseRoute,
+  SpamReason,
+  TrendUnit,
+} from '../../contracts/index.ts';
 
 /** A submitted response without its answers. */
 export interface SummaryRow {
@@ -23,6 +31,10 @@ export interface SummaryRow {
   /** An anonymous response stored with no proof. */
   readonly sentWithoutCheck: boolean;
   readonly spamReason: SpamReason | null;
+  readonly followUp: FollowUpState;
+  /** The membership of whoever has it. */
+  readonly assignedTo: string | null;
+  readonly followedUpAt: Date | null;
 }
 
 /** A submitted response with the pinned version's definition and the answers as stored. */
@@ -38,12 +50,47 @@ export interface Filters {
   readonly route?: ResponseRoute;
 }
 
+/** Which of a form's responses a list shows, besides the filters. */
+export interface ListView {
+  readonly view: 'received' | 'without_check' | 'spam';
+  readonly followUp?: FollowUpState;
+  /** A membership's own responses, or null for those nobody has. */
+  readonly assignedTo?: string | null;
+}
+
+/** The settings of a form that its responses' pages need. */
+export interface FormFacts {
+  readonly responseLimit: number | null;
+  readonly followUp: boolean;
+}
+
 export interface Totals {
   readonly received: number;
   readonly signedIn: number;
   readonly anonymous: number;
   readonly sentWithoutCheck: number;
   readonly spam: number;
+  /** Of the received ones. */
+  readonly followUp: { readonly new: number; readonly inHand: number; readonly done: number };
+}
+
+/** The days, in the funder's time zone, that a form's responses span, as `YYYY-MM-DD`. */
+export interface Span {
+  readonly first: string;
+  readonly last: string;
+}
+
+export interface WaitingRow {
+  readonly formId: string;
+  readonly mine: number;
+  readonly nobodys: number;
+}
+
+export interface NoteRow {
+  readonly id: string;
+  readonly body: string;
+  readonly authorId: string;
+  readonly createdAt: Date;
 }
 
 /** Where a page starts: just after this response in the list's order. */
@@ -52,13 +99,16 @@ export interface After {
   readonly id: string;
 }
 
-/** A form a signed-in person may answer now, with the version they would answer. */
+/** A published form for people who sign in, that has opened and is not archived, with the version they would answer. */
 export interface OpenForm {
   readonly id: string;
   readonly title: string;
   readonly description: string | null;
   readonly closesAt: Date | null;
-  readonly confirmationMessage: string;
+  readonly closedMessage: string;
+  readonly state: FormState;
+  readonly oneEach: boolean;
+  readonly sendReceipt: boolean;
   readonly formVersionId: string;
   readonly definition: unknown;
 }
@@ -92,7 +142,12 @@ export interface Receipt {
   readonly responseId: string;
   readonly submittedAt: Date;
   readonly confirmationMessage: string;
+  readonly emailed: boolean;
 }
+
+/** What `submit` answers: the response, or why the form took no more while the request ran. */
+export type Submitted =
+  { readonly code: 'ok'; readonly responseId: string } | { readonly code: 'full' | 'answered' };
 
 /**
  * The response routes' reads and writes, bound to one request's transaction
@@ -102,16 +157,20 @@ export interface Receipt {
  * the database, and only submitted responses are ever returned to staff.
  */
 export interface ResponseStore {
-  formExists(formId: string): Promise<boolean>;
+  form(formId: string): Promise<FormFacts | undefined>;
   /** Newest first, `limit` of them; `view` is which of the form's responses to show. */
   list(
     formId: string,
-    view: 'received' | 'without_check' | 'spam',
+    view: ListView,
     filters: Filters,
     after: After | null,
     limit: number,
   ): Promise<SummaryRow[]>;
   totals(formId: string, filters: Filters): Promise<Totals>;
+  /** The days the received responses that match span, or null for none. */
+  span(formId: string, filters: Filters): Promise<Span | null>;
+  /** The received responses that match, by the first day of the unit each came in, days with none left out. */
+  trend(formId: string, filters: Filters, unit: TrendUnit): Promise<ReadonlyMap<string, number>>;
   /** The newest `limit` responses that match and are not marked as spam, with their answers as stored. */
   received(formId: string, filters: Filters, limit: number): Promise<DetailRow[]>;
   find(responseId: string, lock?: boolean): Promise<DetailRow | undefined>;
@@ -119,6 +178,17 @@ export interface ResponseStore {
   findByToken(tokenHash: Buffer): Promise<DetailRow | undefined>;
   /** Sets or clears the spam mark, by `actor`'s membership. */
   setSpam(responseId: string, reason: SpamReason | null, actor: string): Promise<void>;
+  /** Sets how far staff have got and who has it; answers the time the database gave the change. */
+  setFollowUp(responseId: string, change: FollowUpInput, actor: string): Promise<Date>;
+  /** The responses still to follow up that the member has, and that nobody has, by form. */
+  waiting(membershipId: string): Promise<readonly WaitingRow[]>;
+  /** The oldest first. */
+  notes(responseId: string): Promise<NoteRow[]>;
+  /** The new note's id, or null where the person who answered has been erased. */
+  addNote(responseId: string, body: string, actor: string): Promise<string | null>;
+  /** How often the member hears about the form, or null where they do not. */
+  watch(formId: string, membershipId: string): Promise<'soon' | 'daily' | null>;
+  setWatch(formId: string, membershipId: string, howOften: 'soon' | 'daily' | null): Promise<void>;
 
   /** The person this account is, if it has one here. */
   personFor(userId: string): Promise<string | null>;
@@ -141,7 +211,9 @@ export interface ResponseStore {
     versionId: string,
     answers: unknown,
     actor: string,
-  ): Promise<string>;
+  ): Promise<Submitted>;
+  /** The person's submitted response to the form that is not marked as spam, the newest. */
+  answered(formId: string, personId: string): Promise<string | null>;
   receipt(responseId: string, personId: string): Promise<Receipt | undefined>;
   own(personId: string, after: After | null, limit: number): Promise<OwnSummary[]>;
   ownOne(responseId: string, personId: string): Promise<OwnDetail | undefined>;
@@ -154,6 +226,8 @@ export interface ResponseDependencies<Tx> {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The form-changed problem (409), for a version that is not one the form takes. */
   readonly formChanged: () => Error;
+  /** The problem for a form that takes nothing from the caller now. */
+  readonly cannotAnswer: (why: 'closed' | 'full' | 'answered') => Error;
   readonly store: (tx: Tx) => ResponseStore;
   /** The key that hashes respondent tokens: the one the public routes used to store them. */
   readonly hashKey: Uint8Array | undefined;
@@ -162,6 +236,19 @@ export interface ResponseDependencies<Tx> {
     tx: Tx,
     account: { readonly userId: string; readonly email: string },
   ) => Promise<{ readonly personId: string; readonly created: boolean }>;
+  /** The names of members, by membership id. */
+  readonly memberNames: (
+    tx: Tx,
+    membershipIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
+  /** The active members a response may be given to: those who can read responses. */
+  readonly responseReaders: (tx: Tx) => Promise<readonly string[]>;
+  /** Queues the email saying a response is in, in the same transaction. Left out, none is sent. */
+  readonly queueReceipt?: (
+    tx: Tx,
+    responseId: string,
+    by: { readonly requestId: string; readonly membershipId: string },
+  ) => Promise<void>;
   /**
    * Saves the answers to questions that are the funder's own fields on people
    * to the person who answered (forms/saves.ts). Left out, nothing is saved.
@@ -190,6 +277,7 @@ export interface ResponseContext {
       readonly subjectPartyId?: string;
     }): Promise<void>;
   };
+  readonly requestId: string;
   readonly membership: { readonly id: string };
   readonly session: { readonly userId: string; readonly email: () => Promise<string> };
 }
@@ -202,5 +290,7 @@ export interface Args<Tx, I> {
 
 export const responseRefusals = {
   cursor: 'This page of responses is not available. Go back to the first page.',
+  erased:
+    'The person who sent this response has been erased, so nothing more can be added about them.',
   noFiles: 'Files cannot be attached to this form yet. Remove the answer to this question.',
 } as const;

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { useFunder } from '../funder.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
+import { PortalCss } from '../shell/PortalCss.tsx';
 import { PortalShell } from '../shell/PortalShell.tsx';
 import { useTenantSlug } from '../tenant.ts';
 import { AccountControls } from './AccountControls.tsx';
@@ -68,7 +69,12 @@ export function Screen({ kind, children }: { kind: PageKind; children: ReactNode
   }
   if (destination !== null) return null;
   if (state.status === 'signed-out' || kind === 'verify') {
-    return <PortalShell>{children}</PortalShell>;
+    return (
+      <PortalShell>
+        <PortalCss />
+        {children}
+      </PortalShell>
+    );
   }
 
   const { session } = state;
@@ -79,5 +85,10 @@ export function Screen({ kind, children }: { kind: PageKind; children: ReactNode
       </PortalShell>
     );
   }
-  return <PortalShell actions={<AccountControls session={session} />}>{children}</PortalShell>;
+  return (
+    <PortalShell actions={<AccountControls session={session} />}>
+      <PortalCss />
+      {children}
+    </PortalShell>
+  );
 }

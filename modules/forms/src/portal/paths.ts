@@ -5,10 +5,9 @@
 // the public page never reads a session and never tells the two apart.
 
 export const PUBLIC_FORM_PATH = '/forms/:formId';
-export { SIGNED_IN_FORM_PATH } from '../contracts/index.ts';
+export {
+  MY_RESPONSE_PATH as RESPONSE_PATH,
+  myResponsePath as responsePath,
+  SIGNED_IN_FORM_PATH,
+} from '../contracts/index.ts';
 export const RESPONSES_PATH = '/form-responses';
-export const RESPONSE_PATH = '/form-responses/:responseId';
-
-export function responsePath(responseId: string): string {
-  return `${RESPONSES_PATH}/${encodeURIComponent(responseId)}`;
-}

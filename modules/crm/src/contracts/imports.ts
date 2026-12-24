@@ -6,16 +6,21 @@
 //
 // 0. Upload: the CSV file's bytes, scanned and stored as an import file
 //    (text/csv only, never an attachment), answering the stored file.
-// 1. Start: an uploaded file's `app.file` id, the kind of record and which
-//    column holds which field. A worker job reads and checks the file; the
-//    route answers 202 with the job.
+// 1. Start: an uploaded file's `app.file` id, the kind of record, which
+//    column holds which field, the system it came from and how its words and
+//    dates are read. A worker job reads and checks the file; the route
+//    answers 202 with the job.
 // 2. Preview: the job's state and its rows, each with errors as a field id
-//    and a code, never a value in a problem, and party's duplicate signals
-//    for a row like an existing record. Rows are checked with party's own
-//    organisation and person schemas.
-// 3. Confirm: creates a party record for each valid row, skipping or adding
-//    rows like an existing record as staff choose. An import never verifies
-//    an identifier, never links or merges anyone, and never sends.
+//    and a code, never a value in a problem. A row whose reference a record
+//    already holds for that system shows what it would change (ADR 0067); any
+//    other row like an existing record carries party's duplicate signals.
+//    Rows are checked with party's own organisation and person schemas
+//    (import-rows.ts).
+// 3. Confirm: creates a party record for each new row, changes each record
+//    the file updates, and skips, adds or updates rows like an existing record
+//    as staff choose. A record someone has changed since the check is left
+//    alone. An import never verifies an identifier, never changes a person's
+//    email address, never merges anyone, and never sends.
 //
 // A cell a spreadsheet would run as a formula is refused here
 // (isFormulaCell), so it is never stored; any later CSV export escapes
@@ -24,15 +29,11 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute, rawUploadContentType } from '@pixel-scientists/domain/api';
 import { fileViewSchema } from '@pixel-scientists/domain/files';
-import { emailSchema } from '@pixel-scientists/domain/auth';
+import { dateOrders, importChoiceSchema, meaningOfBlank } from '@pixel-scientists/domain/platform';
 import {
   duplicateCandidateSchema,
-  legalForms,
-  organisationInputSchema,
   partyKinds,
   partyKindSchema,
-  partyMessages,
-  profileInputSchema,
   type PartyKind,
 } from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
@@ -73,7 +74,34 @@ export type ImportField = (typeof importFields)[PartyKind][number];
 
 export const importFieldIds = [...importFields.organisation, ...importFields.person] as const;
 
-/** The fields every row must fill. */
+/** The column that holds the record's id in the system the file came from. */
+export const REFERENCE_FIELD = 'reference';
+
+/** One of the funder's own fields, as `own.` and its key. */
+export type OwnImportField = `own.${string}`;
+
+const OWN_FIELD = /^own\.[a-z][a-z0-9_]{1,39}$/;
+
+export const isOwnImportField = (field: string): field is OwnImportField => OWN_FIELD.test(field);
+
+export const ownImportField = (key: string): OwnImportField => `own.${key}`;
+
+/** Anything a column can fill: party's fields, the reference and the funder's own fields. */
+export type ImportColumnField = ImportField | typeof REFERENCE_FIELD | OwnImportField;
+
+const COLUMN_FIELD = new RegExp(
+  `^(?:${[...importFieldIds, REFERENCE_FIELD].join('|')}|own\\.[a-z][a-z0-9_]{1,39})$`,
+);
+
+/** Typed as the fields the pattern lets through, which a pattern does not narrow to. */
+const importColumnFieldSchema = z
+  .string()
+  .regex(COLUMN_FIELD, { ...says(crmMessages.importField), abort: true }) as unknown as z.ZodType<
+  ImportColumnField,
+  ImportColumnField
+>;
+
+/** The fields every new record must fill. */
 export const requiredImportFields = {
   organisation: ['name', 'legal_form', 'address_line1', 'town', 'postcode'],
   person: ['given_name', 'family_name', 'email'],
@@ -102,26 +130,49 @@ export const importStartSchema = z
               (column) => column >= 1 && column <= IMPORT_MAX_COLUMNS,
               says(crmMessages.importColumn),
             ),
-          field: choice(importFieldIds, crmMessages.importField),
+          field: importColumnFieldSchema,
         }),
       )
       .min(1)
       .max(IMPORT_MAX_COLUMNS)
       .refine(...unique((item: { field: string }) => item.field))
       .refine(...unique((item: { column: number }) => String(item.column))),
+    /** The funder's name for the system the file came from; a reference needs one. */
+    sourceId: idSchema.nullable().default(null),
+    /** What the file's own words mean, for a field with a list. */
+    choices: z.array(importChoiceSchema).max(500).default([]),
+    dates: z.enum(dateOrders).default('day_first'),
   })
   .refine(
     ({ target, mapping }) =>
-      mapping.every(({ field }) => (importFields[target] as readonly string[]).includes(field)),
+      mapping.every(
+        ({ field }) =>
+          field === REFERENCE_FIELD ||
+          isOwnImportField(field) ||
+          (importFields[target] as readonly string[]).includes(field),
+      ),
     { ...says(crmMessages.importField), path: ['mapping'] },
   )
   .refine(
-    ({ target, mapping }) =>
-      requiredImportFields[target].every((field) => mapping.some((item) => item.field === field)),
+    // A file that names its records may hold only what has changed; a new record still needs them all.
+    ({ target, mapping, choices }) =>
+      mapping.some(({ field }) => field === REFERENCE_FIELD) ||
+      requiredImportFields[target].every(
+        (field) =>
+          mapping.some((item) => item.field === field) ||
+          meaningOfBlank(choices, field) !== undefined,
+      ),
     { ...says(crmMessages.importRequired), path: ['mapping'] },
+  )
+  .refine(
+    ({ sourceId, mapping }) =>
+      sourceId !== null || !mapping.some(({ field }) => field === REFERENCE_FIELD),
+    { ...says(crmMessages.importSource), path: ['sourceId'] },
   );
 
 export type ImportStart = z.input<typeof importStartSchema>;
+/** A start as the API reads it, with the defaults filled in. */
+export type ReadImportStart = z.output<typeof importStartSchema>;
 
 export const importStates = [
   'queued',
@@ -142,21 +193,45 @@ export const importFailures = [
   'no_rows',
 ] as const;
 
+/** What a confirmed import did, by row. */
+export const importResultSchema = z.strictObject({
+  created: z.int().nonnegative(),
+  changed: z.int().nonnegative(),
+  /** Records that matched the file and only gained its reference. */
+  linked: z.int().nonnegative(),
+  /** Records already the same as the file. */
+  same: z.int().nonnegative(),
+  /** Left alone because someone changed the record after the check. */
+  movedOn: z.int().nonnegative(),
+  skippedDuplicates: z.int().nonnegative(),
+  skippedErrors: z.int().nonnegative(),
+});
+
+export type ImportResult = z.infer<typeof importResultSchema>;
+
 export const importJobSchema = z.strictObject({
   id: idSchema,
   target: partyKindSchema,
   state: z.enum(importStates),
   failure: z.enum(importFailures).nullable(),
+  /** The system the file came from, by the funder's name for it. */
+  source: z.string().nullable(),
+  /** The names of the funder's own fields the file fills. */
+  own: z.array(z.strictObject({ field: importColumnFieldSchema, label: z.string() })),
   rows: z.strictObject({
     total: z.int().nonnegative(),
-    valid: z.int().nonnegative(),
-    withErrors: z.int().nonnegative(),
+    /** New records. */
+    adds: z.int().nonnegative(),
+    /** Records already here that the file would change. */
+    changes: z.int().nonnegative(),
+    /** Records already here that match the file. */
+    same: z.int().nonnegative(),
+    /** Rows like a record that does not hold the reference. */
     duplicates: z.int().nonnegative(),
+    withErrors: z.int().nonnegative(),
   }),
   /** Set once confirmed. */
-  result: z
-    .strictObject({ created: z.int().nonnegative(), skipped: z.int().nonnegative() })
-    .nullable(),
+  result: importResultSchema.nullable(),
   createdAt: timestampSchema,
   completedAt: timestampSchema.nullable(),
 });
@@ -164,21 +239,55 @@ export const importJobSchema = z.strictObject({
 export type ImportJob = z.infer<typeof importJobSchema>;
 
 export const importRowErrorSchema = z.strictObject({
-  field: z.enum(importFieldIds),
+  field: importColumnFieldSchema,
   code: z.enum(importRowErrorCodes),
 });
 
 export type ImportRowError = z.infer<typeof importRowErrorSchema>;
 
-export const rowStatuses = ['valid', 'error', 'duplicate'] as const;
+/** What confirming would do with a row: a likely duplicate waits for a choice. */
+export const rowStatuses = ['add', 'change', 'same', 'duplicate', 'error'] as const;
+
+export type ImportRowStatus = (typeof rowStatuses)[number];
+
+/** What a confirmed row came to. `moved_on` is a record someone changed after the check. */
+export const rowOutcomes = ['added', 'changed', 'linked', 'left', 'moved_on'] as const;
+
+export type ImportRowOutcome = (typeof rowOutcomes)[number];
+
+/** What a row holds that an import never changes. */
+export const importRowNotes = ['email_kept', 'identifier_kept', 'record_changed'] as const;
+
+export type ImportRowNote = (typeof importRowNotes)[number];
 
 export const importRowSchema = z.strictObject({
   /** The row's number in the file, from 1, counting a header row. */
   row: z.int().min(1),
   status: z.enum(rowStatuses),
-  values: personal(z.partialRecord(z.enum(importFieldIds), z.string())),
+  values: personal(z.partialRecord(importColumnFieldSchema, z.string())),
   errors: z.array(importRowErrorSchema),
+  /** The record that holds the row's reference, or that it was made as. */
+  partyId: idSchema.nullable(),
   duplicates: z.array(duplicateCandidateSchema),
+  /**
+   * What would change on the record, or on the likely duplicate if staff use
+   * it, in words. Empty once confirmed: the record's own history has it.
+   */
+  changes: personal(
+    z.array(
+      z.strictObject({ field: importColumnFieldSchema, before: z.string(), after: z.string() }),
+    ),
+  ),
+  /** The fields that change, kept once confirmed. */
+  changedFields: z.array(importColumnFieldSchema),
+  notes: z.array(z.enum(importRowNotes)),
+  /** Set once confirmed, for a row that was not refused. */
+  outcome: z.enum(rowOutcomes).nullable(),
+});
+
+export const importRowsQuerySchema = pageQuerySchema.extend({
+  /** Only rows the check put here. */
+  status: z.enum(rowStatuses).optional(),
 });
 
 /** In file order. `nextCursor` is null on the last page. */
@@ -187,135 +296,30 @@ export const importRowPageSchema = z.strictObject({
   nextCursor: cursorSchema.nullable(),
 });
 
-export const duplicateRowChoices = ['skip', 'create'] as const;
+/** Skip the row, add it as a new record, or update the record it looks like. */
+export const duplicateRowChoices = ['skip', 'create', 'use'] as const;
+
+export type DuplicateRowChoice = (typeof duplicateRowChoices)[number];
 
 /** Rows with errors are always skipped. */
 export const importConfirmSchema = z.strictObject({
+  /** For every likely duplicate that `rows` does not name. */
   duplicates: choice(duplicateRowChoices, crmMessages.duplicateChoice),
+  rows: z
+    .array(
+      z.strictObject({
+        row: z.int().min(1),
+        choice: choice(duplicateRowChoices, crmMessages.duplicateChoice),
+      }),
+    )
+    .max(IMPORT_MAX_ROWS)
+    .refine(...unique((item: { row: number }) => String(item.row)))
+    .default([]),
 });
 
-export const importResultSchema = z.strictObject({
-  created: z.int().nonnegative(),
-  skippedErrors: z.int().nonnegative(),
-  skippedDuplicates: z.int().nonnegative(),
-});
-
-/**
- * Whether a spreadsheet would run a cell as a formula: one starting with
- * `=`, `@`, a tab or a carriage return, or with `+` or `-` and anything
- * but digits, spaces, brackets and hyphens, so `+44 7700 900982` is kept.
- */
-export function isFormulaCell(value: string): boolean {
-  if (/^[\t\r]/.test(value)) return true;
-  const text = value.trimStart();
-  return /^[=@]/.test(text) || (/^[+-]/.test(text) && !/^[+-][0-9][0-9 ()-]*$/.test(text));
-}
-
-type RowValues = Partial<Record<ImportField, string>>;
-
-/** A legal form as its code or its words, in any case. */
-function legalForm(value: string | undefined): string | undefined {
-  if (value === undefined) return undefined;
-  const wanted = value.trim().toLowerCase();
-  const match = Object.entries(legalForms).find(
-    ([code, label]) => code === wanted || label.toLowerCase() === wanted,
-  );
-  return match?.[0] ?? value;
-}
-
-const blank = (value: string | undefined) =>
-  value === undefined || value.trim() === '' ? undefined : value;
-
-function organisationInput(values: RowValues) {
-  const scheme = blank(values.identifier_scheme);
-  const identifier = blank(values.identifier);
-  return {
-    name: values.name ?? '',
-    legalForm: legalForm(values.legal_form),
-    identifiers:
-      scheme === undefined && identifier === undefined
-        ? []
-        : [{ scheme: scheme?.trim().toUpperCase(), identifier: identifier ?? '' }],
-    registeredAddress: {
-      line1: values.address_line1 ?? '',
-      line2: blank(values.address_line2),
-      town: values.town ?? '',
-      postcode: values.postcode ?? '',
-      countryCode: blank(values.country_code),
-    },
-    website: blank(values.website),
-  };
-}
-
-const personInputSchema = profileInputSchema.extend({ email: emailSchema });
-
-function personInput(values: RowValues) {
-  return {
-    givenName: values.given_name ?? '',
-    familyName: values.family_name ?? '',
-    email: values.email ?? '',
-    phone: blank(values.phone),
-  };
-}
-
-/** Where each import field sits in party's input schemas. */
-const partyPaths = new Map<string, ImportField>([
-  ['name', 'name'],
-  ['legalForm', 'legal_form'],
-  ['website', 'website'],
-  ['registeredAddress.line1', 'address_line1'],
-  ['registeredAddress.line2', 'address_line2'],
-  ['registeredAddress.town', 'town'],
-  ['registeredAddress.postcode', 'postcode'],
-  ['registeredAddress.countryCode', 'country_code'],
-  ['identifiers.0.identifier', 'identifier'],
-  ['givenName', 'given_name'],
-  ['familyName', 'family_name'],
-  ['email', 'email'],
-  ['phone', 'phone'],
-]);
-
-/** The import field an issue is about; any other identifier issue is about its scheme. */
-function fieldAt(path: readonly PropertyKey[]): ImportField {
-  const key = path.map(String).join('.');
-  return partyPaths.get(key) ?? (key.startsWith('identifiers') ? 'identifier_scheme' : 'name');
-}
-
-function codeFor(issue: z.core.$ZodIssue): ImportRowErrorCode {
-  if (issue.code === 'too_big') return 'too_long';
-  if (issue.code === 'invalid_value' || issue.code === 'invalid_union') return 'not_in_list';
-  if (issue.code === 'custom' && issue.message === partyMessages.hiddenCharacters) {
-    return 'hidden_characters';
-  }
-  return 'not_valid';
-}
-
-/**
- * Everything wrong with one row, at most one error a field: a formula, a
- * missing required field, then what party's schema refuses. Never a value.
- */
-export function importRowErrors(target: PartyKind, values: RowValues): ImportRowError[] {
-  const errors = new Map<ImportField, ImportRowErrorCode>();
-  for (const field of importFields[target]) {
-    const value = values[field];
-    if (value !== undefined && isFormulaCell(value)) errors.set(field, 'formula');
-    else if (
-      (requiredImportFields[target] as readonly string[]).includes(field) &&
-      blank(value) === undefined
-    ) {
-      errors.set(field, 'required');
-    }
-  }
-  const result =
-    target === 'organisation'
-      ? organisationInputSchema.safeParse(organisationInput(values))
-      : personInputSchema.safeParse(personInput(values));
-  for (const issue of result.error?.issues ?? []) {
-    const field = fieldAt(issue.path);
-    if (!errors.has(field)) errors.set(field, codeFor(issue));
-  }
-  return [...errors].map(([field, code]) => ({ field, code }));
-}
+export type ImportConfirm = z.input<typeof importConfirmSchema>;
+/** A confirmation as the API reads it, with the defaults filled in. */
+export type ReadImportConfirm = z.output<typeof importConfirmSchema>;
 
 const run = {
   audience: 'console',
@@ -362,8 +366,8 @@ export const listImportRows = defineRoute({
   ...job,
   method: 'GET',
   path: '/console/crm/imports/:importId/rows',
-  summary: "Read an import's rows with their errors and possible duplicates",
-  query: pageQuerySchema,
+  summary: "Read an import's rows with their errors, changes and possible duplicates",
+  query: importRowsQuerySchema,
   responses: { 200: importRowPageSchema },
 });
 
@@ -374,7 +378,7 @@ export const confirmImport = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/crm/imports/:importId/confirmation',
-  summary: 'Create a record for each valid row of a checked import',
+  summary: 'Add and update records from the rows of a checked import',
   body: importConfirmSchema,
   responses: { 200: importResultSchema },
 });

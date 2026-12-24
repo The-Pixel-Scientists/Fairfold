@@ -36,7 +36,7 @@ import {
   Notice,
   Stats,
   Tag,
-  buttonClassName,
+  buttonLook,
   useParams,
   useWording,
 } from '@pixel-scientists/ui';
@@ -108,7 +108,7 @@ function Row({ title, detail, tag }: { title: ReactNode; detail: ReactNode; tag?
 function Onward({ to, children }: { to: string; children: ReactNode }) {
   return (
     <div>
-      <Link to={to} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+      <Link to={to} {...buttonLook('secondary', 'w-full sm:w-auto')}>
         {children}
       </Link>
     </div>
@@ -587,16 +587,13 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
         )}
         <Block title="Your application">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link
-              to={sentPath(application.id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={sentPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               See your application
             </Link>
             {application.outcome !== null && (
               <Link
                 to={outcomePath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+                {...buttonLook('secondary', 'w-full sm:w-auto')}
               >
                 Read your outcome
               </Link>
@@ -605,7 +602,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
             {application.appliesAs !== 'individual' && (
               <Link
                 to={peoplePath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+                {...buttonLook('secondary', 'w-full sm:w-auto')}
               >
                 Who is working on this
               </Link>

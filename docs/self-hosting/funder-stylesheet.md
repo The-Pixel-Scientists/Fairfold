@@ -181,5 +181,7 @@ block back, with every token in it.").
 
 ## What this does not do
 
-Full custom CSS for the portal, with your own rules and selectors, is not
-available yet. The stylesheet changes values only.
+The stylesheet changes values only. If your designer needs rules and selectors
+of their own, the portal can take a second stylesheet with those:
+[Write your portal's own stylesheet](portal-stylesheet.md). The console never
+does.

@@ -12,13 +12,7 @@ import {
   unsubscribeTokenSchema,
 } from '@pixel-scientists/party/contracts';
 import type { ConsentChannel, ConsentPurpose } from '@pixel-scientists/party/contracts';
-import {
-  Button,
-  LoadingState,
-  PageHeading,
-  buttonClassName,
-  useSearch,
-} from '@pixel-scientists/ui';
+import { Button, LoadingState, PageHeading, buttonLook, useSearch } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -73,7 +67,7 @@ function Frame({ heading, children }: { heading: string; children: ReactNode }) 
 function ChangeLink({ href }: { href: string }) {
   return (
     <div>
-      <a href={href} rel="noreferrer" className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+      <a href={href} rel="noreferrer" {...buttonLook('secondary', 'w-full sm:w-auto')}>
         Change how we contact you
       </a>
     </div>

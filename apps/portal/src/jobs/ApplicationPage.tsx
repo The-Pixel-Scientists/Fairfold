@@ -29,7 +29,7 @@ import {
   Tag,
   Textarea,
   FormField,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
   useParams,
 } from '@pixel-scientists/ui';
@@ -39,12 +39,12 @@ import { callApi } from '../api.ts';
 import { helpers } from '../apply/helpers.ts';
 import { Block, PageTitle, Paragraphs } from '../apply/parts.tsx';
 import { useOwnFiles } from '../own/files.ts';
-import { AskFirst, OwnScreen, Said, Standing, useChange } from '../own/parts.tsx';
+import { AskFirst, Facts, OwnScreen, Said, Standing, useChange } from '../own/parts.tsx';
 import type { Change } from '../own/parts.tsx';
 import { SavedNotice } from '../party/Saved.tsx';
 import { useRead } from '../party/useRead.ts';
 import { JOB_APPLICATIONS_PATH, jobEqualityPath } from '../paths.ts';
-import { Facts, JobPageFrame } from './parts.tsx';
+import { JobPageFrame } from './parts.tsx';
 
 interface PartProps {
   application: MyApplication;
@@ -365,10 +365,7 @@ function Mine({ first }: { first: MyApplication }) {
             application. If you have answered them, you can read or withdraw your answers.
           </p>
           <div>
-            <Link
-              to={jobEqualityPath(id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={jobEqualityPath(id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               Equality monitoring questions
             </Link>
           </div>

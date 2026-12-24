@@ -5,14 +5,7 @@
 // sections wait for it.
 
 import { checkEligibility } from '@pixel-scientists/domain/forms';
-import {
-  Link,
-  Meter,
-  SaveStatus,
-  TaskList,
-  buttonClassName,
-  useParams,
-} from '@pixel-scientists/ui';
+import { Link, Meter, SaveStatus, TaskList, buttonLook, useParams } from '@pixel-scientists/ui';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import type { TaskItem } from '@pixel-scientists/ui';
 
@@ -216,14 +209,11 @@ function overviewView(loaded: ApplicationWithFiles): View {
           />
           <div>
             {next?.to === undefined ? (
-              <Link
-                to={checkPath(application.id)}
-                className={buttonClassName('primary', 'w-full sm:w-auto')}
-              >
+              <Link to={checkPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
                 Check your answers
               </Link>
             ) : (
-              <Link to={next.to} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+              <Link to={next.to} {...buttonLook('primary', 'w-full sm:w-auto')}>
                 Continue with {next.label}
               </Link>
             )}
@@ -244,7 +234,7 @@ function overviewView(loaded: ApplicationWithFiles): View {
             <div>
               <Link
                 to={peoplePath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+                {...buttonLook('secondary', 'w-full sm:w-auto')}
               >
                 See who is working on this
               </Link>
@@ -261,10 +251,7 @@ function overviewView(loaded: ApplicationWithFiles): View {
           </p>
           {next?.to !== undefined && (
             <div>
-              <Link
-                to={checkPath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
-              >
+              <Link to={checkPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
                 Check your answers
               </Link>
             </div>

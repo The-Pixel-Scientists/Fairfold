@@ -288,3 +288,22 @@ export function countryChoices(current?: string): { code: string; name: string }
   }
   return choices;
 }
+
+/** Words other systems use for the United Kingdom. */
+const UNITED_KINGDOM: ReadonlySet<string> = new Set([
+  'uk',
+  'great britain',
+  'england',
+  'scotland',
+  'wales',
+  'northern ireland',
+]);
+
+/** The code for a country as a file writes it, by its code or English name in any case, or null. */
+export function countryCodeOf(word: string): CountryCode | null {
+  const wanted = word.trim().toLowerCase();
+  const code = wanted.toUpperCase();
+  if (isCountryCode(code)) return code;
+  if (UNITED_KINGDOM.has(wanted)) return 'GB';
+  return countryCodes.find((item) => countryName(item).toLowerCase() === wanted) ?? null;
+}

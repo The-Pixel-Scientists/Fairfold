@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { PREFERENCES_PATH } from '@pixel-scientists/party/portal';
-import { Button, Link, LoadingState, buttonClassName } from '@pixel-scientists/ui';
+import { Button, Link, LoadingState, buttonLook } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
@@ -58,7 +58,7 @@ export function ReadPage<T>({
       {read.status === 'failed' &&
         (gone ? (
           <div>
-            <Link to={missing.to} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+            <Link to={missing.to} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               {missing.link}
             </Link>
           </div>

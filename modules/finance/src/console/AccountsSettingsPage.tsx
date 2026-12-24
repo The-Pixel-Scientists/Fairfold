@@ -129,6 +129,7 @@ const FIELDS = [
   'paymentsAs',
   'arriveAs',
   'accounts.grants',
+  'accounts.work',
   'accounts.payable',
   'accounts.bank',
   'accounts.returned',
@@ -685,6 +686,7 @@ function Connection({
         )}
         {canManage && (
           <Button
+            variant="dangerOutline"
             onClick={() => {
               setOpen('end');
             }}

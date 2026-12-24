@@ -1,0 +1,20 @@
+# Changelog
+
+## Unreleased
+
+- First version: supporters from the shared record, gifts recorded by hand or
+  imported from a CSV file, regular gifts, pledges and legacies.
+- Campaigns with appeals inside them, and a pipeline of asks to trusts,
+  companies and major donors.
+- Gift Aid declarations with their dates and wording, checks for what cannot be
+  claimed, and claims whose lines a person downloads and sends to HMRC.
+- Thank-you letters by email or on paper, from the organisation's own wording.
+- A landing page of what needs doing, a page for each record with its history,
+  and settings for every list, letter and reminder.
+- What someone gave on their page in CRM, and restricted gifts linked to funds in
+  Fund Accounting.
+- Gift Aid records kept for the six years HMRC asks for, through an erasure, and
+  then emptied.
+- Fundraising's tables in the warehouse, what is recorded about a person in
+  subject access, and erasure and merges that reach it.
+- A tool for AI agents to list campaigns and what they raised, read only.

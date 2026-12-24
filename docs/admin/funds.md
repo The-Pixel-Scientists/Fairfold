@@ -2,7 +2,7 @@
 
 **Fund Accounting** shows what each of your funds has to spend, what is spent
 and promised from it, and what is free. It works the figures out from the
-awards and payments in Fairfold.
+awards, projects and payments in Fairfold.
 
 It is not your accounts. It does not know about income, investments or costs
 you pay outside Fairfold, so its figures will not match the fund balances in
@@ -33,7 +33,8 @@ Nobody can approve a move they asked for, whatever roles they hold.
 5. Go back and choose **Add a fund** for each fund. Its code is what your
    finance system knows it by.
 6. Choose **Budgets** and set what each fund plans to spend this period.
-7. Choose **Awards**, then choose the funds for each award already made.
+7. Choose **Awards and projects**, then choose the funds for each award already
+   made, and for each project if you use Activities.
 
 A type you no longer use can be archived. Funds that have it keep it.
 
@@ -51,7 +52,7 @@ the fund.
 
 ## Choose the funds for an award
 
-Open the award from **Awards**, or from **Paid from** on the grant's page.
+Open the award from **Awards and projects**, or from **Paid from** on the grant's page.
 Choose a fund and an amount, and **Add another fund** to share the award
 between several. The amounts should add up to the award. If they add up to
 less you can still save, and the award stays on the list to put right.
@@ -62,6 +63,10 @@ payment of £2,500 takes £1,500 from the first and £1,000 from the second. If
 one payment comes from somewhere else, choose **Give it its own funds**.
 
 Only awards you have released are listed.
+
+If you use [Activities](activities.md), a project draws on funds in the same
+way, from **Paid from** on its own page. Its costs and contract payments are
+shared between its funds.
 
 ## Read the figures
 

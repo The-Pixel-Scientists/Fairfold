@@ -82,6 +82,11 @@ export function retryFirstNavigation(page: Page): void {
       return await goto(url, { ...options, timeout });
     } catch (error) {
       if (!(error instanceof errors.TimeoutError)) throw error;
+      // The wait for the lost report is the driver's, not the page's, so the
+      // test gets it back. On a slow machine an accessibility check needs half
+      // of its 30 seconds, which left none for the wait.
+      const info = base.info();
+      if (info.timeout > 0) info.setTimeout(info.timeout + timeout);
       // The lost report can leave Playwright waiting for the first navigation
       // to finish, so the navigation is sent again, as a whole one. If the
       // page has moved on and the address has a fragment, the page is left

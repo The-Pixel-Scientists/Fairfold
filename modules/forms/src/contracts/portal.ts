@@ -3,7 +3,9 @@
 // Signed-in respondents in the portal (ADR 0004), under
 // `forms.responses.submit`. The person is the session's, never a body or URL
 // value (rule 6). Forms are reached through `open_form`: one taking
-// signed-in answers, published, opened and not closed. Responses are
+// signed-in answers, published, opened and not archived. One that has
+// closed, is full, or has the person's one answer says so when read, and
+// refuses a draft or a response with that problem. Responses are
 // reached through `own_response`: the caller's own. Anything else answers
 // 404, as if it did not exist.
 //
@@ -22,7 +24,9 @@ import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/a
 import { answersSchema, formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
-import { classified, cursorSchema, idSchema, timestampSchema } from './schemas.ts';
+import { formsMessages as m } from './messages.ts';
+import { publicFormProblems } from './public.ts';
+import { classified, cursorSchema, formStates, idSchema, timestampSchema } from './schemas.ts';
 
 /** The answers and the version they answer. */
 export const portalAnswersInputSchema = z.strictObject({
@@ -32,21 +36,35 @@ export const portalAnswersInputSchema = z.strictObject({
 
 export type PortalAnswersInput = z.infer<typeof portalAnswersInputSchema>;
 
-/** The form to answer, with its latest version for signed-in answers. */
+/** `answered` where the form takes one response from each person and has the caller's. */
+export const portalFormStates = [...formStates, 'answered'] as const;
+
+/**
+ * The form to answer, with its latest version for signed-in answers. One
+ * the caller cannot answer now has no version, description or question.
+ */
 export const portalFormSchema = classified(
   z.strictObject({
     id: idSchema,
+    state: z.enum(portalFormStates),
     title: z.string(),
     description: z.string(),
     closesAt: timestampSchema.nullable(),
-    formVersionId: idSchema,
-    definition: formDefinitionSchema,
+    /** The funder's words for a form that has closed or is full. Empty means the page's own. */
+    closedMessage: z.string(),
+    /** The caller's one response, where the form takes no more than that. */
+    responseId: idSchema.nullable(),
+    formVersionId: idSchema.nullable(),
+    definition: formDefinitionSchema.nullable(),
   }),
   {
     id: 'public',
+    state: 'internal',
     title: 'public',
     description: 'public',
     closesAt: 'public',
+    closedMessage: 'public',
+    responseId: 'internal',
     formVersionId: 'public',
     definition: 'public',
   },
@@ -68,8 +86,15 @@ export const portalReceiptSchema = classified(
     responseId: idSchema,
     submittedAt: timestampSchema,
     confirmationMessage: z.string(),
+    /** Whether an email saying the response is in is on its way. */
+    emailed: z.boolean(),
   }),
-  { responseId: 'internal', submittedAt: 'internal', confirmationMessage: 'public' },
+  {
+    responseId: 'internal',
+    submittedAt: 'internal',
+    confirmationMessage: 'public',
+    emailed: 'internal',
+  },
 );
 
 const summaryShape = {
@@ -106,6 +131,18 @@ export const myResponseSchema = classified(
   { ...summaryClasses, formVersionId: 'internal', definition: 'public', answers: 'answers' },
 );
 
+/** Why a form takes no draft or response from the caller now, besides the form-changed problem. */
+export const portalFormProblems = {
+  closed: publicFormProblems.formClosed,
+  full: publicFormProblems.formFull,
+  answered: {
+    type: '/problems/form-answered',
+    status: 409,
+    title: m.formAnsweredTitle,
+    detail: m.formAnswered,
+  },
+} as const;
+
 const submit = {
   audience: 'portal',
   module: 'forms',
@@ -124,7 +161,7 @@ export const getPortalForm = defineRoute({
   ...openForm,
   method: 'GET',
   path: '/portal/forms/:formId',
-  summary: 'Read a form taking answers from people who sign in',
+  summary: 'Read a form people sign in to answer, or why the caller cannot answer it now',
   responses: { 200: portalFormSchema },
 });
 
@@ -184,6 +221,13 @@ export const portalFormRoutes = {
 
 /** Where a signed-in person answers a form, inside the funder's portal address. */
 export const SIGNED_IN_FORM_PATH = '/your-forms/:formId';
+
+/** Where a person reads one of their own responses, inside the funder's portal address. */
+export const MY_RESPONSE_PATH = '/form-responses/:responseId';
+
+export function myResponsePath(responseId: string): string {
+  return MY_RESPONSE_PATH.replace(':responseId', encodeURIComponent(responseId));
+}
 
 /** The address of a form for people who sign in, as an email links to it after the funder's slug. */
 export function signedInFormPath(formId: string): string {

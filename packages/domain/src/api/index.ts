@@ -46,6 +46,7 @@ export {
 export {
   audiences,
   checkRoute,
+  clientChange,
   clientReach,
   defineRoute,
   idempotencyHeadersSchema,

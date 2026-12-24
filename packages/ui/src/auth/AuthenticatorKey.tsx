@@ -31,7 +31,6 @@ export function AuthenticatorKey({ secret, uri }: AuthenticatorKeyProps) {
           <QrCode
             value={uri}
             label="QR code of the set-up key, to scan with your authenticator app"
-            className="h-48 w-48 max-w-full"
           />
         </>
       )}

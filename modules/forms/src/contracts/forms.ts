@@ -8,6 +8,9 @@
 //   changes forms (`forms.form.updated`), and reads and saves the draft
 //   (`forms.form_draft.saved`). Settings are configuration (rule 10): each
 //   change writes `config_version` as `forms.form`, with config.ts's diff.
+//   So do closing a form now (`forms.form.closed`), putting it away
+//   (`forms.form.archived`) and bringing it back (`forms.form.restored`). An
+//   archived form takes no change until it is back.
 // - `forms.retention.manage` lists the forms with how long each keeps its
 //   responses, and, with step-up, changes how long responses are
 //   kept (`forms.form.retention_changed`). A new form keeps them for
@@ -42,8 +45,10 @@ import {
   classified,
   cursorSchema,
   formStatuses,
+  formViews,
   HIDDEN,
   HIDDEN_IN_TEXT,
+  MAX_RESPONSE_LIMIT,
   idSchema,
   line,
   paragraphs,
@@ -70,6 +75,16 @@ const settingsShape = {
   opensAt: timestampSchema.nullable(),
   closesAt: timestampSchema.nullable(),
   confirmationMessage: paragraphs(2000),
+  /** Places: once this many responses are in, spam aside, the form takes no more. Null for no limit. */
+  responseLimit: z.int().min(1).max(MAX_RESPONSE_LIMIT).nullable().default(null),
+  /** One response from each person, which only a form people sign in to answer can keep to. */
+  oneEach: z.boolean().default(false),
+  /** What someone who comes too late reads. Empty means the page's own words. */
+  closedMessage: paragraphs(2000).default(''),
+  /** Whether someone who signs in to answer is emailed that their response is in. */
+  sendReceipt: z.boolean().default(false),
+  /** Whether staff work through the responses, each new, in hand or done. */
+  followUp: z.boolean().default(false),
 };
 
 /** A form's settings, all replaced at once. Empty text means none. */
@@ -79,7 +94,11 @@ export const formSettingsInputSchema = z
     ({ opensAt, closesAt }) =>
       opensAt === null || closesAt === null || Date.parse(closesAt) > Date.parse(opensAt),
     { ...says(m.closesAfterOpens), path: ['closesAt'] },
-  );
+  )
+  .refine(({ oneEach, respondents }) => !oneEach || respondents === 'signed_in', {
+    ...says(m.oneEach),
+    path: ['oneEach'],
+  });
 
 export type FormSettingsInput = z.infer<typeof formSettingsInputSchema>;
 
@@ -181,7 +200,14 @@ const formShape = {
   closesAt: timestampSchema.nullable(),
   retentionMonths: z.int(),
   confirmationMessage: z.string(),
+  responseLimit: z.int().nullable(),
+  oneEach: z.boolean(),
+  closedMessage: z.string(),
+  sendReceipt: z.boolean(),
+  followUp: z.boolean(),
   status: z.enum(formStatuses),
+  /** When the form was put away; null for one in use. */
+  archivedAt: timestampSchema.nullable(),
   /** The latest published version's number, from 1; null for a draft. */
   latestVersion: z.int().nullable(),
   createdAt: timestampSchema,
@@ -198,7 +224,13 @@ export const formSchema = classified(z.strictObject(formShape), {
   closesAt: 'internal',
   retentionMonths: 'internal',
   confirmationMessage: 'internal',
+  responseLimit: 'internal',
+  oneEach: 'internal',
+  closedMessage: 'internal',
+  sendReceipt: 'internal',
+  followUp: 'internal',
   status: 'internal',
+  archivedAt: 'internal',
   latestVersion: 'internal',
   createdAt: 'internal',
   updatedAt: 'internal',
@@ -214,11 +246,15 @@ const formSummarySchema = classified(
     kind: formShape.kind,
     opensAt: formShape.opensAt,
     closesAt: formShape.closesAt,
+    responseLimit: formShape.responseLimit,
     status: formShape.status,
+    archivedAt: formShape.archivedAt,
     latestVersion: formShape.latestVersion,
     updatedAt: formShape.updatedAt,
     /** Responses submitted and not held as spam, as the form's responses page counts them. */
     responses: z.number().int().nonnegative(),
+    /** Those of them staff have not finished with; null where the form is not followed up. */
+    toFollowUp: z.number().int().nonnegative().nullable(),
   }),
   {
     id: 'internal',
@@ -227,10 +263,13 @@ const formSummarySchema = classified(
     kind: 'internal',
     opensAt: 'internal',
     closesAt: 'internal',
+    responseLimit: 'internal',
     status: 'internal',
+    archivedAt: 'internal',
     latestVersion: 'internal',
     updatedAt: 'internal',
     responses: 'internal',
+    toFollowUp: 'internal',
   },
 );
 
@@ -267,7 +306,8 @@ export const formRetentionPageSchema = classified(
 export const formRetentionQuerySchema = z.strictObject({ cursor: cursorSchema.optional() });
 
 export const formQuerySchema = z.strictObject({
-  status: z.enum(formStatuses).optional(),
+  /** Left out, every form that is not archived. */
+  status: z.enum(formViews).optional(),
   /** Only forms of this kind. */
   kind: z.enum(formKinds).optional(),
   cursor: cursorSchema.optional(),
@@ -386,6 +426,47 @@ export const updateFormSettings = defineRoute({
   responses: { 200: formSchema },
 });
 
+/** The copy's own title. Everything else comes from the form copied. */
+export const formCopyInputSchema = z.strictObject({ title: line(200, m.title) });
+
+export const copyForm = defineRoute({
+  ...manage,
+  ...form,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/forms/:formId/copy',
+  summary: "Make a new draft form from a form's questions and settings, without its dates",
+  body: formCopyInputSchema,
+  responses: { 201: formSchema },
+});
+
+export const closeForm = defineRoute({
+  ...manage,
+  ...form,
+  method: 'POST',
+  path: '/console/forms/:formId/close',
+  summary: 'Stop a form taking responses now, by setting its closing time',
+  responses: { 200: formSchema },
+});
+
+export const archiveForm = defineRoute({
+  ...manage,
+  ...form,
+  method: 'POST',
+  path: '/console/forms/:formId/archive',
+  summary: 'Put a form away: it takes no responses and leaves the list, and its responses stay',
+  responses: { 200: formSchema },
+});
+
+export const restoreForm = defineRoute({
+  ...manage,
+  ...form,
+  method: 'POST',
+  path: '/console/forms/:formId/restore',
+  summary: 'Bring an archived form back as it was',
+  responses: { 200: formSchema },
+});
+
 const retention = { ...staff, permission: 'forms.retention.manage' } as const;
 
 /**
@@ -486,6 +567,10 @@ export const formRoutes = {
   getForm,
   getFormHistory,
   updateFormSettings,
+  copyForm,
+  closeForm,
+  archiveForm,
+  restoreForm,
   listFormRetention,
   getFormRetention,
   updateFormRetention,

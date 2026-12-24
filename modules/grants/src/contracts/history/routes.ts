@@ -9,7 +9,9 @@
 // first to be checked, which reports every problem by row and changes
 // nothing else (the dry run), then to be loaded. A loaded row is never
 // loaded again and a page can be sent again at will, so a file of any length
-// stops and carries on. Only row numbers, source references and problem
+// stops and carries on. A later file may repeat what an earlier one loaded:
+// those rows are known by their reference and left alone, one that now says
+// something different is refused, and a decision made since is added. Only row numbers, source references and problem
 // codes are kept; the file itself stays with the person loading it.
 //
 // An application row becomes a submitted (or withdrawn) application on a
@@ -152,6 +154,7 @@ export const historyProblemCodes = [
   'invalid',
   'repeated',
   'taken',
+  'differs',
   'unknown',
   'ambiguous',
   'no_stage',
@@ -185,6 +188,20 @@ export const historyFieldLabels: Readonly<Record<HistoryField, string>> = {
   currency: 'Currency',
 };
 
+/** What a later file may say differently about something loaded before. */
+const applicationDifference: Partial<Record<HistoryField, string>> = {
+  submittedOn: 'date submitted',
+  outcome: 'outcome',
+  awarded: 'amount awarded',
+  decidedOn: 'date decided',
+};
+const paymentDifference: Partial<Record<HistoryField, string>> = {
+  application: 'application',
+  paidOn: 'date paid',
+  amount: 'amount',
+  currency: 'currency',
+};
+
 /** One problem in words, for the person fixing the file. */
 export function historyProblemText({ field, code }: HistoryProblem): string {
   const label = historyFieldLabels[field];
@@ -201,6 +218,10 @@ export function historyProblemText({ field, code }: HistoryProblem): string {
       return `${label} appears on another row of this file.`;
     case 'taken':
       return `${label} is already used by a record in Fairfold.`;
+    case 'differs':
+      return field in paymentDifference
+        ? `This payment is already in Fairfold with a different ${paymentDifference[field] ?? 'value'}. Loaded payments never change.`
+        : `This application is already in Fairfold with a different ${applicationDifference[field] ?? 'value'}. Change it there if the file is right.`;
     case 'unknown':
       return field === 'organisation'
         ? 'No organisation in the CRM has this identifier or name. Add it to the CRM first.'
@@ -232,8 +253,12 @@ export const historyCountsSchema = z.object({
   /** Rows the file has that have not been checked yet. */
   unchecked: z.int().min(0),
   ready: z.int().min(0),
+  /** Of the rows that are ready, those that add a decision to an application already here. */
+  decisions: z.int().min(0),
   problem: z.int().min(0),
   loaded: z.int().min(0),
+  /** Rows loaded by an earlier import, which are left as they are. */
+  known: z.int().min(0),
 });
 
 export const historyImportSchema = z.object({
@@ -325,7 +350,7 @@ export function rowsOfPage(page: HistoryPage): HistoryRowInput[] {
   });
 }
 
-export const historyRowStates = ['ready', 'problem', 'loaded'] as const;
+export const historyRowStates = ['ready', 'problem', 'loaded', 'known'] as const;
 export type HistoryRowState = (typeof historyRowStates)[number];
 
 export const historyRowSchema = z.object({
@@ -333,7 +358,10 @@ export const historyRowSchema = z.object({
   reference: z.string().nullable(),
   state: z.enum(historyRowStates),
   problems: z.array(historyProblemSchema),
-  /** The application the row became or was paid against, once loaded. */
+  /**
+   * The application the row became or was paid against, once loaded, or the
+   * one already here that it names.
+   */
   application: z.object({ id: idSchema, name: z.string() }).nullable(),
 });
 

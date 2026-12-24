@@ -1,6 +1,10 @@
 platform.tenant.created: Tenant created
 platform.tenant.updated: Tenant updated
 platform.theme.changed: Theme changed
+platform.portal_css.drafted: Portal CSS drafted
+platform.portal_css.draft_removed: Portal CSS draft removed
+platform.portal_css.published: Portal CSS published
+platform.portal_css.removed: Portal CSS removed
 platform.embed_origin.added: Embed origin added
 platform.embed_origin.removed: Embed origin removed
 platform.module.switched_on: Module switched on
@@ -44,6 +48,11 @@ platform.question.restored: Question restored
 platform.currencies.updated: Currencies updated
 platform.exchange_rate.recorded: Exchange rate recorded
 platform.days_off.updated: Days off updated
+platform.import_source.added: Import source added
+platform.import_source.renamed: Import source renamed
+platform.import_source.removed: Import source removed
+platform.import_matching.saved: Import matching saved
+platform.import_matching.removed: Import matching removed
 platform.task.added: Task added
 platform.task.changed: Task changed
 platform.file.uploaded: File uploaded

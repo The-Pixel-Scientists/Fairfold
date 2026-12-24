@@ -249,17 +249,43 @@ export interface AppFileUploadPart {
 }
 
 export interface AppIdempotencyKey {
+  client_id: string | null;
   created_at: Generated<Timestamp>;
   created_id: string | null;
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
   key: string;
-  membership_id: string;
+  membership_id: string | null;
   request_hash: Buffer;
   route_id: string;
   state: Generated<string>;
   status: number | null;
   tenant_id: string;
+}
+
+export interface AppImportMatching {
+  choices: Generated<Json>;
+  columns: Json;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  dates: Generated<string>;
+  id: Generated<string>;
+  kind: string;
+  name: string;
+  source_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface AppImportSource {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  name: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface AppInvitation {
@@ -359,6 +385,20 @@ export interface AppNoteMention {
   membership_id: string;
   note_id: string;
   tenant_id: string;
+}
+
+export interface AppPortalCss {
+  created_at: Generated<Timestamp>;
+  css: string | null;
+  draft: string | null;
+  draft_id: string | null;
+  drafted_at: Timestamp | null;
+  drafted_by: string | null;
+  id: Generated<string>;
+  published_at: Timestamp | null;
+  published_by: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface AppQuestionBank {
@@ -670,6 +710,8 @@ export interface DB {
   'app.file_upload': AppFileUpload;
   'app.file_upload_part': AppFileUploadPart;
   'app.idempotency_key': AppIdempotencyKey;
+  'app.import_matching': AppImportMatching;
+  'app.import_source': AppImportSource;
   'app.invitation': AppInvitation;
   'app.job_queue': AppJobQueue;
   'app.job_request': AppJobRequest;
@@ -679,6 +721,7 @@ export interface DB {
   'app.message_thread': AppMessageThread;
   'app.note': AppNote;
   'app.note_mention': AppNoteMention;
+  'app.portal_css': AppPortalCss;
   'app.question_bank': AppQuestionBank;
   'app.request_limit': AppRequestLimit;
   'app.restore_mode': AppRestoreMode;

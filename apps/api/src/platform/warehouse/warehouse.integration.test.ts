@@ -33,6 +33,8 @@ import { casesWarehouse } from '@pixel-scientists/cases/server';
 import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { finderWarehouse } from '@pixel-scientists/finder/server';
+import { dcaWarehouse } from '@pixel-scientists/dca/server';
+import { fundraisingWarehouse } from '@pixel-scientists/fundraising/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
@@ -43,6 +45,7 @@ import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { membershipWarehouse } from '@pixel-scientists/membership/server';
 import { peopleWarehouse } from '@pixel-scientists/people/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
@@ -651,10 +654,13 @@ describe('the classification map', () => {
             fieldWarehouse,
             passportWarehouse,
             peopleWarehouse,
+            membershipWarehouse,
             casesWarehouse,
             atlasWarehouse,
             connectWarehouse,
             finderWarehouse,
+            dcaWarehouse,
+            fundraisingWarehouse,
           ],
           classification: map,
           at: new Date(),

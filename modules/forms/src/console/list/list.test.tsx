@@ -15,10 +15,12 @@ const published = summaryOf({
   status: 'published',
   respondents: 'anonymous',
   kind: 'survey',
-  opensAt: '2027-07-01T08:00:00Z',
-  closesAt: '2027-07-31T22:30:00Z',
+  opensAt: '2047-07-01T08:00:00Z',
+  closesAt: '2047-07-31T22:30:00Z',
+  responseLimit: 1500,
   latestVersion: 3,
   responses: 1204,
+  toFollowUp: 12,
 });
 
 describe('the form list', () => {
@@ -32,11 +34,12 @@ describe('the form list', () => {
     const row = within(table)
       .getByRole('link', { name: 'Spring survey' })
       .closest('tr') as HTMLElement;
-    expect(within(row).getByText('Published')).toBeTruthy();
+    expect(within(row).getByText('Opens later')).toBeTruthy();
     expect(within(row).getByText('Anyone, without signing in')).toBeTruthy();
-    expect(within(row).getByText('1 July 2027 at 9am')).toBeTruthy();
-    expect(within(row).getByText('31 July 2027 at 11:30pm')).toBeTruthy();
-    expect(within(row).getByText('3')).toBeTruthy();
+    expect(within(row).getByText('1 July 2047 at 9am')).toBeTruthy();
+    expect(within(row).getByText('31 July 2047 at 11:30pm')).toBeTruthy();
+    expect(within(row).getByText('of 1,500 places')).toBeTruthy();
+    expect(within(row).getByText('12')).toBeTruthy();
     expect(
       within(row)
         .getByRole('link', { name: '1,204 responses to Spring survey' })
@@ -100,6 +103,20 @@ describe('the form list', () => {
     expect(screen.getAllByRole('link', { name: 'Spring survey' })).toHaveLength(1);
   });
 
+  it('shows archived forms only when asked, and says where they come from when there are none', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      'GET /console/forms': ok({ forms: [summaryOf()], nextCursor: null }),
+      'GET /console/forms?status=archived': ok({ forms: [], nextCursor: null }),
+    });
+    openForms('/forms');
+
+    await screen.findByRole('link', { name: 'Drop-in feedback' });
+    await user.selectOptions(screen.getByLabelText('Show'), 'archived');
+
+    expect(await screen.findByText(/No form has been archived/)).toBeTruthy();
+  });
+
   it('says what to do when there are no forms', async () => {
     stubApi({ 'GET /console/forms': ok({ forms: [], nextCursor: null }) });
     openForms('/forms');
@@ -155,8 +172,23 @@ describe('creating a form', () => {
       title: 'Drop-in feedback',
       respondents: 'signed_in',
       kind: 'feedback',
+      sendReceipt: true,
+      followUp: false,
     });
     expect(window.location.pathname).toBe(`/forms/${formId}`);
+  });
+
+  it('follows up the kinds of form that ask something of staff', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ 'POST /console/forms': () => problem(500, 'Stopped.') });
+    openForms('/forms/new');
+
+    await user.type(await screen.findByLabelText('Form title'), 'Ask us');
+    await user.click(screen.getByRole('radio', { name: 'Enquiry' }));
+    await user.click(screen.getByRole('button', { name: 'Create form' }));
+
+    await screen.findAllByText('Stopped.');
+    expect(sent[0]?.body).toMatchObject({ kind: 'enquiry', followUp: true });
   });
 
   it('reuses the key when a try may not have arrived, so one form is created', async () => {

@@ -18,7 +18,7 @@ export interface SectionProgressProps {
  */
 export function SectionProgress({ current, total, title }: SectionProgressProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div data-part="progress" className="flex flex-col gap-2">
       <p className="text-sm text-muted">
         <span className="font-medium text-ink tabular-nums">
           Section {current} of {total}

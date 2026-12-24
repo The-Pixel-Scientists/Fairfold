@@ -176,7 +176,9 @@ links anyone:
 - `assure`'s duplicate flags call the same party contract with the same
   rules. They are advisory: a flag asks staff to look, and never blocks,
   rejects or merges.
-- An import (`crm` CSV import) that finds a candidate creates a new record
+- (Extended by [ADR 0067](0067-bringing-data-in.md): a row may also update the
+  record its reference names, or the candidate if staff choose that.) An import
+  (`crm` CSV import) that finds a candidate creates a new record
   and shows the candidate; it never merges.
 
 ### Merge
