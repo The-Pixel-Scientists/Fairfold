@@ -13,8 +13,11 @@ import { matchWords } from './words.ts';
 /** How many are named on the record. The rest are on the list of possible duplicates. */
 const NAMED = 3;
 
-const load = async (partyId: string): Promise<DuplicatePair[]> =>
-  (await call(listPartyDuplicates, { params: { partyId } })).pairs;
+/** A name that is only similar is too common to raise on every record, and stays on the list. */
+const load = async (partyId: string): Promise<DuplicatePair[]> => {
+  const { pairs } = await call(listPartyDuplicates, { params: { partyId } });
+  return pairs.filter(({ band }) => band !== 'low');
+};
 
 /** Read out after "Compare them", so that each link says whom it is about. */
 function NameOf({ kind, id }: { kind: PartyKind; id: string }) {
@@ -49,7 +52,7 @@ function Pairs({ partyId, kind }: { partyId: string; kind: PartyKind }) {
       {(more > 0 || !merges) && (
         <p>
           <Link to={DUPLICATES_PATH}>
-            {more > 0 ? `See all ${String(state.value.length)}` : 'See it'} in possible duplicates
+            {more > 0 ? 'See the others' : 'See it'} in possible duplicates
           </Link>
         </p>
       )}

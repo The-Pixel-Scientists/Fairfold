@@ -182,6 +182,16 @@ describe('possible duplicates on a record', () => {
     expect(screen.queryByRole('link', { name: /in possible duplicates/ })).toBeNull();
   });
 
+  it('leaves a name that is only similar to the list', async () => {
+    const sent = stubFetch(recordApi([{ ...pair, signals: ['name'], band: 'low' }]));
+    open(`/crm/organisations/${ADA}`, reviewer);
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key.endsWith('/duplicates'))).toBe(true);
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.queryByText('There may be another record for this')).toBeNull();
+  });
+
   it('sends someone who may not merge to the list, where they can say it is not a duplicate', async () => {
     stubFetch({
       ...recordApi([pair]),
