@@ -73,6 +73,7 @@ export const ELIGIBILITY_PATH = '/applications/:applicationId/eligibility';
 export const SECTION_PATH = '/applications/:applicationId/sections/:sectionId';
 export const BUDGET_PATH = '/applications/:applicationId/budget';
 export const COUNTRIES_PATH = '/applications/:applicationId/countries';
+export const COPY_ANSWERS_PATH = '/applications/:applicationId/copy-answers';
 export const CHECK_PATH = '/applications/:applicationId/check';
 export const SUBMITTED_PATH = '/applications/:applicationId/submitted';
 export const OUTCOME_PATH = '/applications/:applicationId/outcome';
@@ -213,6 +214,11 @@ export function budgetPath(applicationId: string): string {
 /** The countries an applicant gives, where the round asks for them. */
 export function countriesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/countries`;
+}
+
+/** Copying answers into an application from another of the same applicant's. */
+export function copyAnswersPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/copy-answers`;
 }
 
 /** The agreement a funder offers with an award, to read and accept. */

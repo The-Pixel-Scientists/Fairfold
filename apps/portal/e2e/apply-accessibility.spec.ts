@@ -227,6 +227,18 @@ const states: State[] = [
     },
   },
   {
+    name: 'the answers another application has to copy',
+    options: {
+      applications: [draft({ answers: eligible }), sent({ answers: completeAnswers })],
+      organisationName: LONG_NAME,
+    },
+    open: async (page) => {
+      await page.goto(home);
+      await page.getByRole('link', { name: 'Copy answers from another application' }).click();
+      await expect(page.getByRole('button', { name: /^Copy \d+ answers$/ })).toBeVisible();
+    },
+  },
+  {
     name: 'the application, with a code to send a profile',
     options: {
       applications: [draft({ answers: eligible })],

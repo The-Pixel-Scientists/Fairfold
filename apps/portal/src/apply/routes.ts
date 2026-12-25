@@ -15,6 +15,7 @@ import {
   BUDGET_PATH,
   COUNTRIES_PATH,
   CHECK_PATH,
+  COPY_ANSWERS_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
   REPORTS_PATH,
@@ -108,6 +109,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Countries',
     params: application,
     load: () => import('./CountriesPage.tsx'),
+  },
+  {
+    path: COPY_ANSWERS_PATH,
+    title: 'Copy answers',
+    params: application,
+    load: () => import('./CopyAnswersPage.tsx'),
   },
   {
     path: CHECK_PATH,
