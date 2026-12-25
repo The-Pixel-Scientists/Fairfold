@@ -43,6 +43,7 @@ describe('form settings', () => {
       title: 'Feedback',
       kind: 'other',
       responseLimit: null,
+      waitingList: false,
       oneEach: false,
       closedMessage: '',
       sendReceipt: false,
@@ -51,6 +52,16 @@ describe('form settings', () => {
     expect(
       formSettingsInputSchema.safeParse({ ...settings, opensAt: null, closesAt: null }).success,
     ).toBe(true);
+  });
+
+  it('keep a waiting list only with places and people who sign in', () => {
+    const listed = { ...settings, respondents: 'signed_in', responseLimit: 40, waitingList: true };
+    expect(formSettingsInputSchema.safeParse(listed).success).toBe(true);
+    for (const change of [{ responseLimit: null }, { respondents: 'both' }]) {
+      expect(problems(formSettingsInputSchema, { ...listed, ...change })).toEqual({
+        waitingList: formsMessages.waitingList,
+      });
+    }
   });
 
   it('take what the form is for, and refuse a kind not in the list', () => {

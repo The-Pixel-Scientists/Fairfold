@@ -24,6 +24,16 @@ const expect = strictExpect.configure({ timeout: 15_000 });
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
+/** Chooses a CSV file made of these lines, and waits until its columns are read. */
+const choose = async (page: Page, lines: readonly string[]) => {
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'synthetic.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(lines.join('\n')),
+  });
+  await expect(page.getByText('Which column holds what?')).toBeVisible();
+};
+
 interface State {
   name: string;
   path: string;
@@ -36,6 +46,21 @@ const states: State[] = [
   { name: 'the overview', path: '', heading: 'Volunteers' },
   { name: 'the people list', path: '/people', heading: 'People' },
   { name: 'the add a volunteer form', path: '/people/new', heading: 'Add a volunteer' },
+  {
+    name: 'a file of volunteers, checked',
+    path: '/people/import',
+    heading: 'Bring in volunteers',
+    then: async (page) => {
+      await choose(page, [
+        'Name,Email,Role,Since',
+        'Ada Morgan,ada@example.org,Digital buddy,01/05/2019',
+        'Noor Haddad,noor@example.org,Digital buddy,01/05/2020',
+        'Ivy Chen,ivy@example.org,Digital buddy,01/02/20',
+      ]);
+      await page.getByRole('button', { name: 'Check the file' }).click();
+      await expect(page.getByText('2 volunteers to add')).toBeVisible();
+    },
+  },
   { name: 'a volunteer', path: `/people/${volunteerId}`, heading: 'Jordan Heslop' },
   {
     name: 'the move on dialog',
@@ -81,9 +106,35 @@ const states: State[] = [
       await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
     },
   },
+  {
+    name: 'the question before a time to keep records is saved',
+    path: '/settings',
+    heading: 'Volunteering settings',
+    then: async (page) => {
+      await page.getByLabel(/^Years to keep/).fill('6');
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(dialog(page)).toBeVisible();
+    },
+  },
 ];
 
-const refusal = {
+const stubbed = {
+  'GET /console/volunteering/settings/keeping': { status: 200, body: { people: 14, unsettled: 1 } },
+  'POST /console/volunteering/volunteer-imports/check': {
+    status: 200,
+    body: {
+      mayAddPeople: true,
+      rows: [
+        {
+          person: { id: volunteerId, name: 'Ada Morgan' },
+          by: 'email',
+          left: false,
+          roles: [],
+        },
+        { person: null, by: 'none', left: false, roles: [] },
+      ],
+    },
+  },
   'PUT /console/volunteering/settings': problem(400, 'Check the settings.', [
     { field: 'body.requirements.1.validMonths', message: 'Enter a whole number of months.' },
   ]),
@@ -99,7 +150,7 @@ for (const variant of variants) {
 
     for (const { name, path, heading, then } of states) {
       test(`@a11y volunteers: ${name} has no axe violations`, async ({ page }) => {
-        await stubVolunteers(page, refusal);
+        await stubVolunteers(page, stubbed);
         await page.goto(`/northfield/volunteers${path}`);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         await expect(page.getByText(/^Loading/)).toHaveCount(0);

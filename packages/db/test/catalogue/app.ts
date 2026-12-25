@@ -19,6 +19,9 @@ export const CURRENT_TENANT_ID_DEFINITION = `CREATE OR REPLACE FUNCTION app.curr
 RETURN (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid
 `;
 
+/** Who made and last changed a row: a volunteer's own account goes when they are cleared. */
+const OWN = ['created_by', 'updated_by'];
+
 export const app: SchemaCatalogue = {
   executableBy: [
     // Every tenant policy calls it, whichever role runs the query.
@@ -215,7 +218,9 @@ export const app: SchemaCatalogue = {
         // responses and their tokens (migration 0113), closed rights
         // requests, lifted legal holds and old breaches (migration 0435), and
         // the names and addresses Gift Aid was claimed with, which it empties
-        // and never deletes (migration 0447). It reads the tenant's settings,
+        // and never deletes (migration 0447), and who a volunteer was once the
+        // organisation's time is up (migration 0465), and what a former member
+        // wrote (migration 0466). It reads the tenant's settings,
         // writes its own event, and releases a deleted job's file; never a
         // column the database sets.
         rights: [
@@ -225,8 +230,110 @@ export const app: SchemaCatalogue = {
           'USAGE on schema fundraising',
           'USAGE on schema party',
           'USAGE on schema privacy',
+          'USAGE on schema volunteers',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
+          'EXECUTE on function party.is_erased(uuid,uuid)',
+          'EXECUTE on function volunteers.clear_due_records(integer)',
+          'EXECUTE on function volunteers.is_cleared(uuid,uuid)',
+          'EXECUTE on function volunteers.stopped_on(uuid,uuid,date,date)',
+          ...Object.entries({
+            setting: [['tenant_id', 'keep_years'], []],
+            volunteer: [
+              ['tenant_id', 'id', 'person_id', 'left_on', 'back_on', 'note', 'cleared_at', ...OWN],
+              ['person_id', 'note', 'cleared_at', ...OWN],
+            ],
+            involvement: [
+              ['tenant_id', 'id', 'volunteer_id', 'ended_on', 'message', 'response_id', ...OWN],
+              ['message', 'response_id', ...OWN],
+            ],
+            stage_move: [
+              ['tenant_id', 'id', 'involvement_id', 'note', 'created_by'],
+              ['note', 'created_by'],
+            ],
+            booking: [['tenant_id', 'id', 'volunteer_id', ...OWN], [...OWN]],
+            hours: [
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note', ...OWN],
+              ['note', 'return_note', ...OWN],
+            ],
+            expense_claim: [
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note', ...OWN],
+              ['note', 'return_note', ...OWN],
+            ],
+            expense_item: [
+              ['tenant_id', 'id', 'claim_id', 'detail', 'created_by'],
+              ['detail', 'created_by'],
+            ],
+            evidence: [['tenant_id', 'id', 'volunteer_id'], []],
+            thanks: [['tenant_id', 'id', 'volunteer_id'], []],
+            receipt: [['tenant_id', 'id', 'claim_id'], []],
+          }).flatMap(([table, [read = [], cleared = []]]) => [
+            ...read.map((column) => `SELECT on column volunteers.${table}.${column}`),
+            ...cleared.map((column) => `UPDATE on column volunteers.${table}.${column}`),
+          ]),
+          ...['evidence', 'thanks', 'receipt'].map((table) => `DELETE on volunteers.${table}`),
+          // Whose own account is whose, to take it off a cleared volunteer's rows.
+          ...['app.membership', 'party.person'].flatMap((table) =>
+            ['tenant_id', 'id', 'user_id'].map((column) => `SELECT on column ${table}.${column}`),
+          ),
+          'USAGE on schema membership',
+          'EXECUTE on function membership.clear_due_writing(integer)',
+          'EXECUTE on function membership.is_due(uuid,uuid)',
+          'EXECUTE on function membership.stopped_on(uuid,uuid)',
+          ...Object.entries({
+            setting: [['tenant_id', 'keep_years'], []],
+            charge: [['tenant_id', 'member_id', 'status'], []],
+            member: [
+              [
+                'tenant_id',
+                'id',
+                'person_id',
+                'organisation_id',
+                'status',
+                'ended_on',
+                'note',
+                'cleared_at',
+              ],
+              ['note', 'cleared_at'],
+            ],
+            application: [
+              [
+                'tenant_id',
+                'member_id',
+                'status',
+                'decided_at',
+                'message',
+                'response_id',
+                'decision_words',
+              ],
+              ['message', 'response_id', 'decision_words'],
+            ],
+            plan: [
+              ['tenant_id', 'member_id', 'aims', 'looking_back'],
+              ['aims', 'looking_back'],
+            ],
+            goal: [
+              ['tenant_id', 'member_id', 'words', 'how', 'came_of_it'],
+              ['words', 'how', 'came_of_it'],
+            ],
+            activity: [
+              ['tenant_id', 'member_id', 'title', 'learned'],
+              ['title', 'learned'],
+            ],
+            review_member: [
+              ['tenant_id', 'member_id', 'answer', 'note'],
+              ['answer', 'note'],
+            ],
+            contact: [['tenant_id', 'member_id', 'person_id'], []],
+            evidence: [['tenant_id', 'member_id', 'file_id'], []],
+            directory_entry: [['tenant_id', 'member_id'], []],
+          }).flatMap(([table, [read = [], cleared = []]]) => [
+            ...read.map((column) => `SELECT on column membership.${table}.${column}`),
+            ...cleared.map((column) => `UPDATE on column membership.${table}.${column}`),
+          ]),
+          ...['contact', 'evidence', 'directory_entry'].map(
+            (table) => `DELETE on membership.${table}`,
+          ),
           ...['tenant_id', 'id', 'status'].map(
             (column) => `SELECT on column party.party.${column}`,
           ),
@@ -316,6 +423,29 @@ export const app: SchemaCatalogue = {
           ].map((table) => `privacy.${table} policy retention_delete`),
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
+          ...[
+            'volunteer',
+            'involvement',
+            'stage_move',
+            'booking',
+            'evidence',
+            'thanks',
+            'hours',
+            'expense_claim',
+            'expense_item',
+            'receipt',
+          ].map((table) => `volunteers.${table} policy retention_clear`),
+          ...[
+            'member',
+            'application',
+            'contact',
+            'plan',
+            'goal',
+            'activity',
+            'evidence',
+            'review_member',
+            'directory_entry',
+          ].map((table) => `membership.${table} policy retention_clear`),
           'app.audit_event policy retention_insert',
         ],
       },

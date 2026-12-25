@@ -4,7 +4,7 @@
 // person answers, and the person is the session's, never named in a request.
 
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
-import { LoadingState, NotFoundPage, useParams } from '@pixel-scientists/ui';
+import { LoadingState, NotFoundPage, Notice, useParams } from '@pixel-scientists/ui';
 import { useCallback, useRef, useState } from 'react';
 
 import {
@@ -66,6 +66,14 @@ function SignedInForm({
       description={form.description}
       definition={definition}
       store={store}
+      notices={
+        form.waitingList && (
+          <Notice tone="info" title="All the places are taken">
+            You can still answer to join the waiting list. We will email you if we can give you a
+            place.
+          </Notice>
+        )
+      }
       submit={async (answers) => {
         try {
           const receipt = await call(
@@ -76,7 +84,11 @@ function SignedInForm({
           key.current = undefined;
           kept.discard();
           onSent?.();
-          return { message: receipt.confirmationMessage, emailed: receipt.emailed };
+          return {
+            message: receipt.confirmationMessage,
+            emailed: receipt.emailed,
+            waiting: receipt.place === 'waiting',
+          };
         } catch (error) {
           key.current = retryKeyOf(error);
           throw error;

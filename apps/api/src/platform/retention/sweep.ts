@@ -3,8 +3,9 @@
 // The retention sweep of one tenant (ADR 0003, ADR 0009), in that tenant's
 // job transaction as app_worker. Tenant data is reached only through the
 // database's approved functions: app.apply_retention() for each policy
-// other than audit (the settable policies and the fixed-rule ones, such as
-// forms_responses), then app.purge_expired_audit(). Neither takes a tenant,
+// other than audit (the settable policies, the fixed-rule ones, such as
+// forms_responses, and a tool's own, such as volunteer_records), then
+// app.purge_expired_audit(). Neither takes a tenant,
 // date or table; the database computes every cut-off, and each call that
 // changes anything writes its own audit event. Calls are bounded by a
 // budget, so no transaction runs until a backlog is empty.

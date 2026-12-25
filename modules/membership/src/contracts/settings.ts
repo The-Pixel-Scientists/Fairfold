@@ -38,6 +38,7 @@ export type ListName = (typeof listNames)[number];
 export const MAX_GRADES = 30;
 export const MAX_LIST_ITEMS = 150;
 export const MAX_REMINDERS = 5;
+export const MAX_KEEP_YEARS = 50;
 
 /** Null for one being added; an id the organisation already has keeps its history. */
 const ownId = idSchema.nullable();
@@ -85,6 +86,8 @@ export const rulesSchema = z.strictObject({
   development: z.boolean(),
   developmentUnit: optionalLine(20),
   developmentMonth: monthOfYear,
+  /** Years what a former member wrote is kept, or null until they are erased. */
+  keepYears: whole(1, MAX_KEEP_YEARS, membershipMessages.keepYears).nullable(),
 });
 
 export type Rules = z.infer<typeof rulesSchema>;
@@ -209,6 +212,20 @@ export const settingsSchema = z.object({
 
 export type Settings = z.infer<typeof settingsSchema>;
 
+export const keepingQuerySchema = z.strictObject({
+  years: z.coerce.number().int().min(1).max(MAX_KEEP_YEARS),
+});
+
+/** Whose writing would be cleared if it were kept for so many years. */
+export const keepingSchema = z.object({
+  /** Everyone who stopped longer ago than that and has not been cleared. */
+  members: z.int().min(0),
+  /** How many of them owe something or have an application open, and wait until they do not. */
+  unsettled: z.int().min(0),
+});
+
+export type Keeping = z.infer<typeof keepingSchema>;
+
 const items = (list: ListName, ...names: string[]): ListItemInput[] =>
   names.map((name) => ({ id: null, list, name }));
 
@@ -250,6 +267,7 @@ export const suggestedSettings: SettingsInput = {
     development: true,
     developmentUnit: 'hours',
     developmentMonth: 1,
+    keepYears: null,
   },
   grades: [
     grade('Member', { summary: 'For anyone who works in or cares about what we do.' }),

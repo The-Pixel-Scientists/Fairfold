@@ -6,16 +6,19 @@ import { Button, EmptyState, Link, LoadingState, PageHeading } from '@pixel-scie
 import { useCallback, useState } from 'react';
 
 import { listMyResponses } from '../contracts/index.ts';
+import type { PlaceState } from '../contracts/index.ts';
 import { dateOf } from './dates.ts';
 import { useFormsHost } from './host.tsx';
 import { LoadFailed } from './LoadFailed.tsx';
 import { responsePath } from './paths.ts';
+import { YOUR_PLACE } from './places.ts';
 import { useLoad } from './useLoad.ts';
 
 interface Summary {
   id: string;
   formTitle: string;
   submittedAt: string;
+  place: PlaceState | null;
 }
 
 export default function MyResponsesPage() {
@@ -65,6 +68,9 @@ export default function MyResponsesPage() {
                 {response.formTitle}
               </Link>
               <p className="text-body text-muted">Sent on {dateOf(response.submittedAt)}</p>
+              {response.place !== null && (
+                <p className="text-body text-ink">{YOUR_PLACE[response.place]}</p>
+              )}
             </li>
           ))}
         </ul>

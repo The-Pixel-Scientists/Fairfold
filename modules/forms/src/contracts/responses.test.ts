@@ -60,6 +60,7 @@ const summary = {
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  place: 'held',
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,

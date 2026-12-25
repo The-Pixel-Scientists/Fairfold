@@ -125,6 +125,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       description: open ? (form.description ?? '') : '',
       closesAt: form.closesAt === null ? null : iso(form.closesAt),
       closedMessage: state === 'closed' || state === 'full' ? form.closedMessage : '',
+      waitingList: open && form.waitingList,
       responseId,
       formVersionId: open ? form.formVersionId : null,
       definition: open ? definitionOf(form.definition) : null,
@@ -186,7 +187,9 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     return {
       responseId: found.responseId,
       submittedAt: iso(found.submittedAt),
-      confirmationMessage: found.confirmationMessage,
+      // It is for somebody who has a place, so it could mislead anybody else.
+      confirmationMessage: found.place === 'held' ? found.confirmationMessage : '',
+      place: found.place,
       emailed: found.emailed && deps.queueReceipt !== undefined,
     };
   }
@@ -267,11 +270,12 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
     return {
-      responses: page.map(({ id, formId, formTitle, submittedAt }) => ({
+      responses: page.map(({ id, formId, formTitle, submittedAt, place }) => ({
         id,
         formId,
         formTitle,
         submittedAt: iso(submittedAt),
+        place,
       })),
       nextCursor:
         rows.length > PAGE_SIZE && last !== undefined
@@ -280,25 +284,45 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     };
   }
 
-  async function getMyResponse({
-    tx,
-    context,
-    input,
-  }: Args<Tx, { params: { responseId: string } }>) {
+  type OwnArgs = Args<Tx, { params: { responseId: string } }>;
+
+  async function own({ tx, context, input }: OwnArgs) {
     const personId = await store(tx).personFor(context.session.userId);
     const found =
       personId === null ? undefined : await store(tx).ownOne(input.params.responseId, personId);
-    if (found === undefined) throw deps.notFound();
+    if (personId === null || found === undefined) throw deps.notFound();
+    return { personId, found };
+  }
+
+  async function getMyResponse(args: OwnArgs) {
+    const { found } = await own(args);
     const definition = definitionOf(found.definition);
     return {
       id: found.id,
       formId: found.formId,
       formTitle: found.formTitle,
       submittedAt: iso(found.submittedAt),
+      place: found.place,
       formVersionId: found.formVersionId,
       definition,
       answers: projectedAnswers(definition, answersOf(found.answers), 'respondent'),
     };
+  }
+
+  /** A person gives up a place they hold or wait for. Doing it twice changes nothing more. */
+  async function giveUpMyPlace(args: OwnArgs) {
+    const { tx, context } = args;
+    const { personId, found } = await own(args);
+    if (found.place !== null && found.place !== 'given_up') {
+      await store(tx).setPlace(found.id, 'given_up', context.membership.id);
+      await context.audit.record({
+        action: 'forms.response.place_changed',
+        entityId: found.id,
+        changes: { 'forms.response.place': { before: found.place, after: 'given_up' } },
+        subjectPartyId: personId,
+      });
+    }
+    return getMyResponse(args);
   }
 
   return {
@@ -309,6 +333,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     replaySubmission,
     listMyResponses,
     getMyResponse,
+    giveUpMyPlace,
   };
 }
 

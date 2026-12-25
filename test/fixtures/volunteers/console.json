@@ -1524,7 +1524,8 @@
       "cancelNoticeHours": 24,
       "remindDays": 30,
       "takesExpenses": true,
-      "emailsVolunteers": true
+      "emailsVolunteers": true,
+      "keepYears": null
     },
     "stages": [
       {

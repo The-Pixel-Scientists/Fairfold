@@ -63,6 +63,7 @@ const form = {
   retentionMonths: 12,
   confirmationMessage: '',
   responseLimit: null,
+  waitingList: false,
   oneEach: false,
   closedMessage: '',
   sendReceipt: true,
@@ -87,6 +88,8 @@ const summary = (over: object = {}) => ({
   responseLimit: null,
   archivedAt: null,
   toFollowUp: 0,
+  placesTaken: 0,
+  waiting: 0,
   updatedAt: form.updatedAt,
   ...over,
 });
@@ -110,6 +113,7 @@ const responseSummary = (over: object = {}) => ({
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  place: 'held',
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
@@ -138,6 +142,7 @@ const existing: Record<string, Handler> = {
     sentWithoutCheck: 1,
     spam: 2,
     responseLimit: 40,
+    places: { held: 12, waiting: 0, givenUp: 0 },
     followUp: { new: 4, inHand: 3, done: 5 },
   }),
   [`GET /console/forms/${formId}/response-trend`]: ok({
@@ -333,6 +338,46 @@ test.describe('forms: responses', () => {
     await expect(page.getByRole('button', { name: /delete/i })).toHaveCount(0);
     expect(page.url()).not.toContain('kind');
     expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('kind');
+  });
+});
+
+test.describe('forms: a waiting list', () => {
+  test('@a11y gives a free place to somebody waiting, with no axe violations at any width', async ({
+    page,
+  }) => {
+    const waiting = responseSummary({ place: 'waiting' });
+    const sent = await open(page, `/forms/${formId}/responses`, {
+      [`GET /console/forms/${formId}/response-totals`]: ok({
+        received: 12,
+        signedIn: 12,
+        anonymous: 0,
+        sentWithoutCheck: 0,
+        spam: 0,
+        responseLimit: 10,
+        places: { held: 9, waiting: 2, givenUp: 1 },
+        followUp: null,
+      }),
+      [`GET /console/form-responses/${responseId}`]: ok({
+        ...waiting,
+        definition,
+        answers: { f_comment: 'The volunteers were kind.' },
+      }),
+      [`PUT /console/form-responses/${responseId}/place`]: ok(responseSummary()),
+    });
+    await page.getByRole('button', { name: 'Show the waiting list' }).click();
+    const list = page.getByRole('table', { name: /The waiting list/ });
+    for (const { viewport } of widths) {
+      await page.setViewportSize(viewport);
+      await expect(list).toBeVisible();
+      await expectNoViolations(page);
+    }
+    await list.getByRole('link').first().click();
+    const place = page.getByRole('region', { name: 'Place' });
+    await expect(place.getByText('9 of 10 places taken, 2 waiting')).toBeVisible();
+    await expectNoViolations(page);
+    await place.getByRole('button', { name: 'Give them a place' }).click();
+    await expect(place.getByText('10 of 10 places taken, 1 waiting')).toBeVisible();
+    expect(sent.find(({ key }) => key.endsWith('/place'))?.body).toEqual({ place: 'held' });
   });
 });
 

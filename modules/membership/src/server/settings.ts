@@ -11,6 +11,7 @@ import type {
   Grade,
   GradeInput,
   GradeKind,
+  Keeping,
   ListItemInput,
   ListName,
   Rules,
@@ -58,6 +59,7 @@ export async function readRules(tx: Tx) {
         'development',
         'development_unit',
         'development_month',
+        'keep_years',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -167,6 +169,7 @@ const toRules = (row: RulesRow): Rules => ({
   development: row.development,
   developmentUnit: row.development_unit,
   developmentMonth: row.development_month,
+  keepYears: row.keep_years,
 });
 
 const ruleValues = ({ rules }: SettingsInput) => ({
@@ -189,6 +192,7 @@ const ruleValues = ({ rules }: SettingsInput) => ({
   development: rules.development,
   development_unit: rules.developmentUnit,
   development_month: rules.developmentMonth,
+  keep_years: rules.keepYears,
 });
 
 type Table = 'membership.grade' | 'membership.list_item';
@@ -334,6 +338,70 @@ export function settingsHandlers(deps: MembershipDependencies) {
     return toSettings(tx);
   }
 
+  /** The same members membership.clear_due_writing() finds, but for a legal hold, which is not said here. */
+  async function countMembersToClear({
+    tx,
+    input,
+  }: Args<{ query: { years: number } }>): Promise<Keeping> {
+    const row = await membershipDb(tx)
+      .selectFrom('membership.member as m')
+      .select((eb) => [
+        eb.fn.countAll<string>().as('members'),
+        eb.fn
+          .countAll<string>()
+          .filterWhere((where) =>
+            where.or([
+              where.exists(
+                where
+                  .selectFrom('membership.charge as c')
+                  .select('c.id')
+                  .whereRef('c.member_id', '=', 'm.id')
+                  .where('c.status', '=', 'open'),
+              ),
+              where.exists(
+                where
+                  .selectFrom('membership.application as a')
+                  .select('a.id')
+                  .whereRef('a.member_id', '=', 'm.id')
+                  .where('a.status', 'in', ['waiting', 'asked']),
+              ),
+            ]),
+          )
+          .as('unsettled'),
+      ])
+      .where('m.status', 'in', ['lapsed', 'left', 'refused'])
+      .where((eb) => {
+        const stopped = eb.fn<string | null>('membership.stopped_on', ['m.tenant_id', 'm.id']);
+        return eb.and([
+          eb(
+            stopped,
+            '<',
+            eb.cast<string>(
+              eb.fn<Date>('date_subtract', [
+                eb.fn<Date>('now', []),
+                eb.fn<string>('make_interval', [
+                  eb.cast<number>(eb.val(input.query.years), 'integer'),
+                ]),
+              ]),
+              'date',
+            ),
+          ),
+          eb.or([
+            eb('m.cleared_at', 'is', null),
+            eb(eb.cast<string>('m.cleared_at', 'date'), '<=', stopped),
+          ]),
+          eb.not(
+            eb.fn<boolean>('party.is_erased', [
+              'm.tenant_id',
+              eb.fn.coalesce('m.person_id', 'm.organisation_id'),
+            ]),
+          ),
+        ]);
+      })
+      .executeTakeFirstOrThrow();
+    return { members: Number(row.members), unsettled: Number(row.unsettled) };
+  }
+
   async function setUpMembership({ tx, context }: Args<unknown>): Promise<Settings> {
     const by = context.membership.id;
     const currency = await currencyOf(tx);
@@ -398,6 +466,7 @@ export function settingsHandlers(deps: MembershipDependencies) {
         ['directory', 'directory'],
         ['development', 'development'],
         ['development_month', 'developmentMonth'],
+        ['keep_years', 'keepYears'],
       ] as const
     ).filter(([, rule]) => before.rules[rule] !== body.rules[rule]);
     await context.audit.record({
@@ -413,5 +482,5 @@ export function settingsHandlers(deps: MembershipDependencies) {
     return toSettings(tx);
   }
 
-  return { getMembershipSettings, setUpMembership, saveMembershipSettings };
+  return { getMembershipSettings, countMembersToClear, setUpMembership, saveMembershipSettings };
 }

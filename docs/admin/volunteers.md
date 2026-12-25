@@ -45,8 +45,9 @@ it, and **Save settings** when you have finished.
   claims for it are worked out for you.
 - **Rules.** Whether staff confirm the hours volunteers log, how close to a
   shift someone can give it up on the portal, how many days before something
-  lapses staff are reminded, whether volunteers can claim expenses, and
-  whether they are emailed about their shifts, applications and claims.
+  lapses staff are reminded, whether volunteers can claim expenses, whether
+  they are emailed about their shifts, applications and claims, and how many
+  years a record is kept after someone stops.
 
 Taking out a stage, a check or a list entry keeps the history of it.
 
@@ -64,6 +65,36 @@ Taking out a stage, a check or a list entry keeps the history of it.
    people who sign in can apply. It comes off the portal after its last day to
    apply, or when you close it.
 
+## Bring in the people who volunteer already
+
+Open **People** and choose **Bring in volunteers**. Make your roles first,
+because each person goes into one. You need a CSV file of up to 500 rows, with
+a row for each role someone is in. The file is read on your own computer and
+is not kept.
+
+1. Choose the file and check which column holds what: a name or an email
+   address, the role, and the day they started.
+2. Say which of your roles each word in the file means. If everyone in it is
+   in one role, leave the column out and choose the role once.
+3. Choose the stage they are all at, which is usually your active one. If the
+   file does not say when somebody started, give a day to use instead.
+4. Choose **Check the file**. For each row you see who we think it is and why.
+5. Change any that are wrong. A row can go to the person found, add somebody
+   new to CRM, or be left out.
+6. Choose **Add**. Nobody is added before this, and nothing is sent to anyone.
+
+A row that matches by name alone is marked, because two people can share a
+name. If more than one person in CRM has the name, the row is left out until
+you say who they are. Anyone in the role already, waiting to hear about it, or
+who has left stays as they are, so you can bring in the same file again.
+
+**References and checks do not come in with the file.** Each person's page
+shows what their role asks for as missing until someone who has seen it
+records it.
+
+Adding people to CRM needs the right to add and change CRM records too.
+Without it you can add only those CRM has already.
+
 ## Take someone on
 
 **Applications** lists everyone between first contact and starting, with
@@ -76,7 +107,8 @@ anyway**, and the record keeps what was missing. Nobody is moved or turned
 away unless one of you does it.
 
 Someone who got in touch another way can be added under **People** with **Add
-a volunteer**.
+a volunteer**, or from [a file](#bring-in-the-people-who-volunteer-already) with
+everyone else.
 
 ## Record a check
 
@@ -153,8 +185,42 @@ is also in the warehouse, so you can build your own reports in
 
 ## How long records are kept
 
-A volunteer's record is kept until the person is erased. An insurer or an
-inquiry may ask years later who volunteered and what was checked. Erasing
-someone deletes their receipts, clears what anyone wrote about them and keeps
-the days, hours and amounts. See [Retention and subject access](retention-and-subject-access.md).
-A retention period for volunteers of its own is not yet available.
+Unless you say otherwise, a volunteer's record is kept until the person is
+erased. An insurer or an inquiry may ask years later who volunteered and what
+was checked.
+
+To clear records after a set time instead, open **Settings** in
+**Volunteers**. Under **Rules**, fill in **Years to keep someone's record
+after they stop**, from 1 to 50, then choose **Save settings**. If anyone has
+already been gone that long, Fairfold tells you how many people it would clear
+and asks you to confirm. Leave the box empty to keep records until the person
+is erased.
+
+The time runs from the day someone left. If nobody marked them as left, it
+runs from the day their last part in a role ended. Someone who still has a
+part in a role is never cleared. If someone left and came back, it never runs
+from before the day they came back.
+
+The nightly job then clears each record whose time is up, and it cannot be
+undone:
+
+- Their name comes off the record, and they leave your lists.
+- References, checks, training, thanks, receipts and everything anyone wrote
+  about them are deleted.
+- The days, hours and amounts stay, with nobody's name on them, so your totals
+  do not change. If they applied, booked or claimed on the portal, their
+  account comes off those rows too.
+- The audit log still says which account did what on the portal, until its own
+  keeping time is up. Your bank and your accounts hold their own record of what
+  you paid them.
+- Their contact record is not touched, and nor is what they sent through a
+  form, which is kept for as long as that form says.
+
+Three things hold a record back: hours nobody has confirmed, an expense claim
+that is not finished, and a legal hold on the person. The record is cleared on
+the first night after they are settled.
+
+Erasing someone, whatever time you have set, deletes their receipts at once,
+clears what anyone wrote about them and keeps the days, hours and amounts. See [Retention and subject access](retention-and-subject-access.md).
+Your insurer may tell you how long to keep records, so ask before you choose a
+number.

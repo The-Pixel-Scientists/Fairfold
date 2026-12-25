@@ -52,9 +52,13 @@ export const volunteersMessages = {
   leftOn: 'Enter the day they stopped volunteering.',
   noticeHours: 'Enter a number of hours from 0 to 336.',
   remindDays: 'Enter a number of days from 1 to 180.',
+  keepYears: 'Enter a number of years from 1 to 50, or leave it empty to keep them.',
   bookingStatus: 'Choose booked, cancelled, came or did not come.',
   range: 'Choose a last day on or after the first.',
   oneActive: 'Keep at least one stage for people applying, one for active and one for ended.',
+  importRows: 'Bring in from 1 to 500 rows at a time.',
+  personName: 'Enter a first and a last name.',
+  personEmail: 'Enter an email address, such as name@example.org, or leave it empty.',
   nameOnce: 'Two in this list have the same name. Choose a different name for one of them.',
 } as const;
 
@@ -76,6 +80,7 @@ export const volunteersRefusals = {
     'People are at a stage you have taken out or changed the meaning of. Move them to another stage first.',
   itemGone: 'Something you chose has been taken out of the settings. Choose another.',
   noPerson: 'Choose someone from the shared record.',
+  newPeople: 'You cannot add people to the shared record. Leave them out, or ask someone who can.',
   noForm: 'Choose a published form that people answer when signed in, or leave it empty.',
   noLead: 'Choose a member of your team to look after the role, or leave it empty.',
   roleNotReady: 'Add a short summary before you open the role, so people know what it is.',

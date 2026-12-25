@@ -77,6 +77,8 @@ const settingsShape = {
   confirmationMessage: paragraphs(2000),
   /** Places: once this many responses are in, spam aside, the form takes no more. Null for no limit. */
   responseLimit: z.int().min(1).max(MAX_RESPONSE_LIMIT).nullable().default(null),
+  /** Whether people who sign in may wait once the places are taken. */
+  waitingList: z.boolean().default(false),
   /** One response from each person, which only a form people sign in to answer can keep to. */
   oneEach: z.boolean().default(false),
   /** What someone who comes too late reads. Empty means the page's own words. */
@@ -98,7 +100,12 @@ export const formSettingsInputSchema = z
   .refine(({ oneEach, respondents }) => !oneEach || respondents === 'signed_in', {
     ...says(m.oneEach),
     path: ['oneEach'],
-  });
+  })
+  .refine(
+    ({ waitingList, responseLimit, respondents }) =>
+      !waitingList || (responseLimit !== null && respondents === 'signed_in'),
+    { ...says(m.waitingList), path: ['waitingList'] },
+  );
 
 export type FormSettingsInput = z.infer<typeof formSettingsInputSchema>;
 
@@ -201,6 +208,7 @@ const formShape = {
   retentionMonths: z.int(),
   confirmationMessage: z.string(),
   responseLimit: z.int().nullable(),
+  waitingList: z.boolean(),
   oneEach: z.boolean(),
   closedMessage: z.string(),
   sendReceipt: z.boolean(),
@@ -225,6 +233,7 @@ export const formSchema = classified(z.strictObject(formShape), {
   retentionMonths: 'internal',
   confirmationMessage: 'internal',
   responseLimit: 'internal',
+  waitingList: 'internal',
   oneEach: 'internal',
   closedMessage: 'internal',
   sendReceipt: 'internal',
@@ -255,6 +264,9 @@ const formSummarySchema = classified(
     responses: z.number().int().nonnegative(),
     /** Those of them staff have not finished with; null where the form is not followed up. */
     toFollowUp: z.number().int().nonnegative().nullable(),
+    /** Those of them that take a place, and those waiting for one. */
+    placesTaken: z.number().int().nonnegative(),
+    waiting: z.number().int().nonnegative(),
   }),
   {
     id: 'internal',
@@ -270,6 +282,8 @@ const formSummarySchema = classified(
     updatedAt: 'internal',
     responses: 'internal',
     toFollowUp: 'internal',
+    placesTaken: 'internal',
+    waiting: 'internal',
   },
 );
 

@@ -11,7 +11,7 @@ import { iso, volunteersDb, type Tx } from './context.ts';
 
 export const volunteersWarehouse: WarehouseContribution<'volunteers', Tx> = {
   module: 'volunteers',
-  contractVersion: 1,
+  contractVersion: 2,
   tables: {
     async volunteer_role(tx) {
       const rows = await volunteersDb(tx)

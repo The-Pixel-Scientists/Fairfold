@@ -247,6 +247,19 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
   'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
   'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'POST /console/volunteering/volunteer-imports': (idFor) => ({
+    body: {
+      stageId: idFor('stageId'),
+      rows: [
+        {
+          personId: idFor('personId'),
+          newPerson: null,
+          roleId: idFor('roleId'),
+          sinceOn: '2026-04-01',
+        },
+      ],
+    },
+  }),
   'POST /console/membership/member-imports': (idFor) => ({
     body: {
       kind: 'person',
@@ -339,6 +352,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/forms/:formId/settings': form,
   'PUT /console/forms/:formId/watch': body({ howOften: 'daily' }),
   'PUT /console/form-responses/:responseId/follow-up': body({ followUp: 'in_hand' }),
+  'PUT /console/form-responses/:responseId/place': body({ place: 'given_up' }),
   'POST /console/form-responses/:responseId/spam': body({ reason: 'automated' }),
   'POST /console/form-responses/lookup': body({ reference: 'A'.repeat(43) }),
   'POST /console/reports': report,

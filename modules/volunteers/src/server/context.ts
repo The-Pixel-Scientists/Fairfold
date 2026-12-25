@@ -18,6 +18,7 @@ import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
 import {
   volunteersRefusals,
   type Named,
+  type NewVolunteerPerson,
   type Person,
   type VolunteersAuditAction,
   type VolunteersRefusal,
@@ -56,6 +57,7 @@ type PlatformTables = {
 
 /** The columns that hold a day. Compared and written as `YYYY-MM-DD`, and read through a cast to text. */
 type DayColumn =
+  | 'back_on'
   | 'closes_on'
   | 'day'
   | 'ended_on'
@@ -150,6 +152,24 @@ export interface VolunteersDependencies {
   readonly people: (tx: Tx, ids: readonly string[]) => Promise<ReadonlyMap<string, PersonLabel>>;
   /** The ids of the people whose names hold the words. */
   readonly peopleMatching: (tx: Tx, words: string) => Promise<readonly string[]>;
+  /** The one person each email address belongs to, in lower case. */
+  readonly peopleByEmail: (
+    tx: Tx,
+    emails: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
+  /** Everyone with one of these names, in lower case. */
+  readonly peopleNamed: (
+    tx: Tx,
+    names: readonly string[],
+  ) => Promise<ReadonlyMap<string, readonly string[]>>;
+  /** Whether the caller may add people to the shared record. */
+  readonly mayAddPeople: (context: VolunteersContext) => boolean;
+  /** Adds people to the shared record, each address once, and answers with the id of each. */
+  readonly addPeople: (
+    tx: Tx,
+    context: VolunteersContext,
+    people: readonly NewVolunteerPerson[],
+  ) => Promise<ReadonlyMap<NewVolunteerPerson, string>>;
   /** The caller's own person, or null before they have one. */
   readonly personFor: (tx: Tx, userId: string) => Promise<string | null>;
   /** The caller's own person, made from their account when they have none (ADR 0017). */
@@ -273,12 +293,14 @@ export function helpers(deps: VolunteersDependencies) {
     return after;
   };
   const now = (): Date => deps.now?.() ?? new Date();
-  const personOf = (names: ReadonlyMap<string, PersonLabel>, personId: string): Person => ({
-    personId,
-    name: names.get(personId)?.name ?? null,
-    current: names.get(personId)?.current ?? false,
-  });
-  return { refuse, field, place, now, personOf };
+  /** The names behind some rows. One whose record has been cleared names nobody. */
+  const namesOf = (tx: Tx, rows: readonly { readonly person_id: string | null }[]) =>
+    deps.people(tx, unique(rows.flatMap((row) => row.person_id ?? [])));
+  const personOf = (names: ReadonlyMap<string, PersonLabel>, personId: string | null): Person => {
+    const found = personId === null ? undefined : names.get(personId);
+    return { personId, name: found?.name ?? null, current: found?.current ?? false };
+  };
+  return { refuse, field, place, now, namesOf, personOf };
 }
 
 /** The tenant's time zone and currency. */

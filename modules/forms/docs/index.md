@@ -31,7 +31,7 @@ required answers and "who sees this answer" work the same way.
   [Show a form on your own website](embedding.md).
 - Start from one of three feedback templates. See
   [Feedback templates](feedback-templates.md).
-- Limit how many responses a form takes, let each person answer once, and tell
+- Limit how many responses a form takes, keep a waiting list, let each person answer once, and tell
   people who come too late what to do. See [Publish a form](publishing.md).
 - Send people a link or a QR code. See
   [Share a form](publishing.md#share-the-form).
@@ -53,14 +53,14 @@ back on.
 
 ## Who can do what
 
-| Permission                              | What it allows                                   | Held by default   |
-| --------------------------------------- | ------------------------------------------------ | ----------------- |
-| Build forms and change their settings   | Create, copy, edit, preview, close, archive and change settings | Programme manager |
-| Publish forms                           | Publish a draft as a new version                 | Programme manager |
+| Permission                              | What it allows                                                                      | Held by default   |
+| --------------------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
+| Build forms and change their settings   | Create, copy, edit, preview, close, archive and change settings                     | Programme manager |
+| Publish forms                           | Publish a draft as a new version                                                    | Programme manager |
 | View form responses                     | List and read responses, see counts, add notes, be given a response, ask for emails | Programme manager |
-| Mark form responses as spam             | Mark and unmark spam, follow responses up | Programme manager |
-| Change how long form responses are kept | Change retention (asks you to confirm it is you) | Administrator     |
-| Answer forms                            | Answer in the portal                             | Applicant         |
+| Mark form responses as spam             | Mark and unmark spam, follow responses up, give places                              | Programme manager |
+| Change how long form responses are kept | Change retention (asks you to confirm it is you)                                    | Administrator     |
+| Answer forms                            | Answer in the portal                                                                | Applicant         |
 
 Another funder's forms and responses are never visible to you. Every table
 forms uses is isolated by tenant in the database, not only in the screens.

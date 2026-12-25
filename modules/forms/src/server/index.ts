@@ -54,6 +54,6 @@ export type {
   SummaryRow,
   Totals,
 } from './responses/index.ts';
-export { newResponsesEmail, receiptEmail, type Email } from './emails.ts';
+export { newResponsesEmail, placeEmail, receiptEmail, type Email } from './emails.ts';
 export { tokenHash } from './public/hash.ts';
 export { warehouseAnswers } from './warehouse.ts';

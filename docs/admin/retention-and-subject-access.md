@@ -21,6 +21,10 @@ end.
 - Most other data follows a fixed rule set by the software. You cannot change
   it.
 - A few kinds of data have a period you can change.
+- Volunteers and Membership each have a time of their own, set in years in that
+  tool. See how long records are kept in
+  [Volunteers](volunteers.md#how-long-records-are-kept) and
+  [Membership](membership.md#how-long-records-are-kept).
 
 ### Change a retention period
 

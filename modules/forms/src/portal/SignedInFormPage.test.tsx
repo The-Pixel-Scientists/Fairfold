@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,6 +38,7 @@ const form = portalFormSchema.parse({
   description: '',
   closesAt: null,
   closedMessage: '',
+  waitingList: false,
   responseId: null,
   formVersionId: VERSION_ID,
   definition,
@@ -39,6 +48,7 @@ const receipt = portalReceiptSchema.parse({
   responseId: RESPONSE_ID,
   submittedAt: NOW,
   confirmationMessage: '',
+  place: 'held',
   emailed: false,
 });
 const over = (state: 'closed' | 'full' | 'answered', more = {}) =>
@@ -228,6 +238,31 @@ describe('a form for people who sign in', () => {
     expect(await screen.findByText(/We have also emailed you/)).toBeTruthy();
   });
 
+  it('says before and after that they join the waiting list', async () => {
+    const user = userEvent.setup();
+    const { host } = fakeHost({
+      [FORM]: () => ({ ...form, waitingList: true }),
+      [DRAFT]: () =>
+        portalDraftSchema.parse({
+          formVersionId: VERSION_ID,
+          answers: { f_name: 'Sam' },
+          updatedAt: NOW,
+        }),
+      [SUBMIT]: () => ({ ...receipt, place: 'waiting' }),
+    });
+    render(pageAt(host, route, `/your-forms/${FORM_ID}`));
+
+    expect(await screen.findByText('All the places are taken')).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Continue my answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Save and check your answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Send my answers' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'You are on the waiting list' }),
+    ).toBeTruthy();
+  });
+
   it('shows the page-not-found page when the API says no', async () => {
     const { host } = fakeHost({
       [FORM]: () => {
@@ -272,6 +307,7 @@ describe('the answers a person has sent', () => {
     formId: FORM_ID,
     formTitle: 'Funder A survey',
     submittedAt: NOW,
+    place: null,
   };
 
   it('lists them, newest first, with the date', async () => {
@@ -331,5 +367,38 @@ describe('the answers a person has sent', () => {
       expect(screen.getByText('Sam')).toBeTruthy();
     });
     expect(screen.getByText('Your name')).toBeTruthy();
+  });
+
+  it('gives up a place only after asking', async () => {
+    const user = userEvent.setup();
+    const mine = myResponseSchema.parse({
+      ...summary,
+      place: 'held',
+      formVersionId: VERSION_ID,
+      definition,
+      answers: { f_name: 'Sam' },
+    });
+    const GIVE_UP = 'POST /portal/form-responses/:responseId/given-up-place';
+    const { host, sent } = fakeHost({
+      'GET /portal/form-responses/:responseId': () => mine,
+      [GIVE_UP]: () => ({ ...mine, place: 'given_up' }),
+    });
+    render(
+      pageAt(
+        host,
+        { path: RESPONSE_PATH, title: 'Your answers', load: loadMyResponse },
+        `${RESPONSES_PATH}/${RESPONSE_ID}`,
+      ),
+    );
+
+    expect(await screen.findByText('You have a place')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Give up my place' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Give up your place?' }));
+    expect(count(sent, GIVE_UP)).toHaveLength(0);
+    await user.click(dialog.getByRole('button', { name: 'Give up my place' }));
+
+    expect(await screen.findByText('You gave up your place')).toBeTruthy();
+    expect(count(sent, GIVE_UP)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Give up my place' })).toBeNull();
   });
 });

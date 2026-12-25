@@ -33,9 +33,7 @@ import { asRoleIn, createTestTenant, outcome } from '../tenants.ts';
 
 /** The policy, other than audit, that deletes a rule's values, if any. */
 const policyOf = (retention: RetentionRule): string | undefined =>
-  (retention.kind === 'tenant_policy' || retention.kind === 'fixed') && retention.policy !== 'audit'
-    ? retention.policy
-    : undefined;
+  'policy' in retention && retention.policy !== 'audit' ? retention.policy : undefined;
 
 interface Target {
   readonly policy: string;
@@ -81,12 +79,31 @@ const TARGETS: readonly Target[] = [
   wholeTable('privacy_breach', 'privacy.breach'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
+  ...[
+    'volunteer',
+    'involvement',
+    'stage_move',
+    'booking',
+    'hours',
+    'expense_item',
+    'expense_claim',
+  ].map((table) => emptied('volunteer_records', `volunteers.${table}`)),
+  ...['evidence', 'thanks', 'receipt'].map((table) =>
+    wholeTable('volunteer_records', `volunteers.${table}`),
+  ),
+  ...['member', 'application', 'plan', 'goal', 'activity', 'review_member'].map((table) =>
+    emptied('member_writing', `membership.${table}`),
+  ),
+  ...['contact', 'evidence', 'directory_entry'].map((table) =>
+    wholeTable('member_writing', `membership.${table}`),
+  ),
 ];
 
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
  * whether a donor was erased, read; its own audit event; the file a deleted
- * import job releases (ADR 0030); and when a Gift Aid record was emptied.
+ * import job releases (ADR 0030); and when a Gift Aid record was emptied or a
+ * volunteer or a member cleared.
  */
 const READS = ['app.retention_policy', 'party.party'];
 const AUDIT_INSERT = [
@@ -103,6 +120,8 @@ const SIDE_WRITES = [
   'UPDATE on column app.file.released_at',
   'UPDATE on column fundraising.claim_line.emptied_at',
   'UPDATE on column fundraising.declaration.emptied_at',
+  'UPDATE on column volunteers.volunteer.cleared_at',
+  'UPDATE on column membership.member.cleared_at',
 ];
 
 const FUNCTION = 'app.apply_retention(text)';
@@ -194,8 +213,10 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
+      'volunteer_records',
     ]);
     const { rows } = await withClient('migrator', (client) =>
       client.query<{ source: string }>(
@@ -244,8 +265,12 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       ...SIDE_WRITES,
     ];
     expect(writes.filter((right) => !allowed.includes(right))).toEqual([]);
-    expect(writes.filter((right) => /\.(status|decision|stage|outcome)\w*$/.test(right))).toEqual(
-      [],
-    );
+    // What an applicant was told is not the decision, and goes as erasure clears it.
+    const words = 'UPDATE on column membership.application.decision_words';
+    expect(
+      writes.filter(
+        (right) => right !== words && /\.(status|decision|stage|outcome)\w*$/.test(right),
+      ),
+    ).toEqual([]);
   });
 });

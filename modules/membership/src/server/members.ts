@@ -166,6 +166,8 @@ export function memberHandlers(deps: MembershipDependencies) {
       postNominals: grade?.postNominals ?? '',
       endedOn: row.ended_on,
       leavingReason: lists.find((item) => item.id === row.leaving_reason_id)?.name ?? null,
+      // Somebody who came back after it was cleared has begun a new record.
+      clearedOn: row.status === 'member' ? null : row.cleared_on,
       note: row.note,
       updatedAt: iso(row.updated_at),
       contacts: await contactsOn(tx, row),

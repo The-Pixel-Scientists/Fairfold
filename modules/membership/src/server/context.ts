@@ -186,12 +186,12 @@ export interface MembershipDependencies {
   ) => Promise<ReadonlyMap<string, readonly string[]>>;
   /** Whether the caller may add people to the shared record. */
   readonly mayAddPeople: (context: MembershipContext) => boolean;
-  /** Adds a person to the shared record and answers with their id. */
-  readonly addPerson: (
+  /** Adds people to the shared record, each address once, and answers with the id of each. */
+  readonly addPeople: (
     tx: Tx,
     context: MembershipContext,
-    person: NewMemberPerson,
-  ) => Promise<string>;
+    people: readonly NewMemberPerson[],
+  ) => Promise<ReadonlyMap<NewMemberPerson, string>>;
   /** Who the shared record says is a contact of which organisation now. */
   readonly contactsOf: (
     tx: Tx,

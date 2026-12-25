@@ -46,6 +46,7 @@ const BLANK: FormSettingsInput = {
   closesAt: null,
   confirmationMessage: '',
   responseLimit: null,
+  waitingList: false,
   oneEach: false,
   closedMessage: '',
   sendReceipt: false,
@@ -61,6 +62,7 @@ const COLUMNS: Readonly<Record<Field, string>> = {
   closesAt: 'forms.form.closes_at',
   confirmationMessage: 'forms.form.confirmation_message',
   responseLimit: 'forms.form.response_limit',
+  waitingList: 'forms.form.waiting_list',
   oneEach: 'forms.form.one_each',
   closedMessage: 'forms.form.closed_message',
   sendReceipt: 'forms.form.send_receipt',
@@ -91,6 +93,7 @@ export function toForm(row: FormRow): Form {
     retentionMonths: row.retentionMonths,
     confirmationMessage: row.confirmationMessage,
     responseLimit: row.responseLimit,
+    waitingList: row.waitingList,
     oneEach: row.oneEach,
     closedMessage: row.closedMessage,
     sendReceipt: row.sendReceipt,
@@ -119,6 +122,8 @@ export function toSummary(row: FormRow, counts: ResponseCounts | undefined) {
     updatedAt: form.updatedAt,
     responses: counts?.received ?? 0,
     toFollowUp: form.followUp ? (counts?.toFollowUp ?? 0) : null,
+    placesTaken: counts?.placesTaken ?? 0,
+    waiting: counts?.waiting ?? 0,
   };
 }
 
@@ -132,6 +137,7 @@ export function settingsOf(row: FormRow): FormSettingsInput {
     closesAt: iso(row.closesAt),
     confirmationMessage: row.confirmationMessage,
     responseLimit: row.responseLimit,
+    waitingList: row.waitingList,
     oneEach: row.oneEach,
     closedMessage: row.closedMessage,
     sendReceipt: row.sendReceipt,
@@ -148,6 +154,7 @@ const SETTINGS = [
   'closesAt',
   'confirmationMessage',
   'responseLimit',
+  'waitingList',
   'oneEach',
   'closedMessage',
   'sendReceipt',
@@ -273,6 +280,10 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
       found.retentionMonths > ANONYMOUS_RETENTION_MONTHS
     ) {
       throw anonymousRetention('body.respondents');
+    }
+    // With no number of places nobody could be given one, or see that they wait.
+    if (input.body.responseLimit === null && (await store.someoneWaits(formId))) {
+      throw deps.refuse(409, formsMessages.someoneWaits);
     }
     await store.updateSettings(formId, input.body, context.membership.id);
     await context.config.record('forms.form', formId, diff);

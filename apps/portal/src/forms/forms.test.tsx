@@ -81,6 +81,7 @@ describe('the forms section of the front door', () => {
               formId: FORM_ID,
               formTitle: 'Funder A survey',
               submittedAt: '2027-01-05T10:00:00.000Z',
+              place: 'held',
             },
           ],
           nextCursor: null,

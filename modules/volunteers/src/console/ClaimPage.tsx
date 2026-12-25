@@ -11,7 +11,6 @@ import {
   Button,
   Checkbox,
   DataTable,
-  Link,
   Notice,
   PageHeader,
   Panel,
@@ -56,8 +55,8 @@ import type { Claim, ClaimItem, Settings } from '../contracts/index.ts';
 import { ClaimForm } from './ClaimForm.tsx';
 import { loadClaimPage } from './loaders.ts';
 import { Gate } from './Page.tsx';
-import { CLAIMS_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
-import { nameOf } from './PersonName.tsx';
+import { CLAIMS_PATH, VOLUNTEERS_PATH } from './paths.ts';
+import { nameOf, VolunteerLink } from './PersonName.tsx';
 import { ReceiptLink, Receipts } from './Receipts.tsx';
 import { claimWords } from './words.ts';
 
@@ -406,7 +405,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           items={[
             {
               term: 'Volunteer',
-              value: <Link to={volunteerPath(claim.volunteerId)}>{nameOf(claim.person)}</Link>,
+              value: <VolunteerLink volunteerId={claim.volunteerId} person={claim.person} />,
             },
             { term: 'Total', value: money(claim.totalMinor, claim.currency) },
             {

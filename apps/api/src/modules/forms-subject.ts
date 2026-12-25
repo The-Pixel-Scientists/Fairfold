@@ -42,6 +42,7 @@ const COLUMNS = [
   'submitted_at',
   'retain_until',
   'spam_reason',
+  'place',
   'spam_marked_by',
   'spam_marked_at',
   'follow_up',

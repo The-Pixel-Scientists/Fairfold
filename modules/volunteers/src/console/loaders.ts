@@ -15,6 +15,7 @@ import {
   getVolunteerOverview,
   getVolunteerRole,
   getVolunteerRoleChoices,
+  countVolunteersToClear,
   getVolunteerSettings,
   getVolunteerShift,
   listExpenseClaims,
@@ -48,6 +49,8 @@ export const receiptHref = (claimId: string, fileId: string): string =>
 export const loadOverview = () => call(getVolunteerOverview, {});
 
 export const loadSettings = () => call(getVolunteerSettings, {});
+export const countToClear = (years: number) =>
+  call(countVolunteersToClear, { query: { years: String(years) } });
 
 /**
  * The settings a list or form chooses from. Before volunteering is set up they are

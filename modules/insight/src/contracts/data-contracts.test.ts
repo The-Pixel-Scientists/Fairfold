@@ -23,7 +23,7 @@ describe('the data contracts', () => {
       ['dca', 1],
       ['funds', 1],
       ['people', 1],
-      ['volunteers', 1],
+      ['volunteers', 2],
       ['field', 1],
       ['finder', 1],
       ['fundraising', 1],

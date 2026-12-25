@@ -116,6 +116,7 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
   const [places, setPlaces] = useState(
     form.responseLimit === null ? '' : String(form.responseLimit),
   );
+  const [waitingList, setWaitingList] = useState(form.waitingList);
   const [oneEach, setOneEach] = useState(form.oneEach);
   const [closedMessage, setClosedMessage] = useState(form.closedMessage);
   const [sendReceipt, setSendReceipt] = useState(form.sendReceipt);
@@ -163,7 +164,9 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
             closesAt,
             confirmationMessage: confirmation,
             responseLimit,
-            // Only a form people sign in to answer knows who has answered it.
+            // Only a form people sign in to answer knows who has answered it, and who to
+            // tell when a place comes free.
+            waitingList: waitingList && respondents === 'signed_in' && responseLimit !== null,
             oneEach: oneEach && respondents === 'signed_in',
             closedMessage,
             sendReceipt,
@@ -267,7 +270,7 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
       <FormField
         label="Places"
         optional
-        hint="How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer. Spam does not take a place."
+        hint="How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer, unless you keep a waiting list. Spam does not take a place."
         id="settings-responseLimit"
         error={messageAt(problems.items, 'responseLimit')}
       >
@@ -280,6 +283,15 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
           }}
         />
       </FormField>
+      {respondents === 'signed_in' && places.trim() !== '' && (
+        <Setting
+          id="settings-waitingList"
+          label="Keep a waiting list once the places are taken"
+          hint="People can still answer, and are told that they are waiting. You choose who gets a place that comes free, and they are emailed."
+          checked={waitingList}
+          onChange={setWaitingList}
+        />
+      )}
       {respondents === 'signed_in' && (
         <Setting
           id="settings-oneEach"

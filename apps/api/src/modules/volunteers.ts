@@ -17,13 +17,16 @@ import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import {
   ensurePersonForUser,
+  peopleByEmail,
   peopleByIds,
+  peopleByName,
   peopleByUserIds,
   peopleMatching,
   personIdForUser,
 } from '@pixel-scientists/party/server';
 import type { Kysely } from '@pixel-scientists/db';
 import {
+  peopleIn,
   portalVolunteerRoutes as portal,
   publicVolunteerRoleListSchema,
   publicVolunteerRoutes,
@@ -52,6 +55,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, latestResponse } from './forms-invitations.ts';
+import { newPeople } from './new-people.ts';
 import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -80,10 +84,13 @@ const TRANSIENT = new Set(['connection_failed', 'timeout']);
 
 const MANAGE = 'volunteers.records.manage';
 
+/** A file of 500 volunteers is more than the API takes by default. The proxy lets 1 MiB through. */
+const IMPORT_BODY = { bodyLimit: 500_000 };
+
 type Tables = {
   'app.membership': { id: string; user_id: string };
   'app.tenant_module': { module: string; enabled: boolean };
-  'volunteers.volunteer': { id: string; person_id: string };
+  'volunteers.volunteer': { id: string; person_id: string | null };
 };
 
 /** Each member's name on their own person record, by membership id. */
@@ -173,11 +180,16 @@ async function publicRoles(
 export const volunteersCompositionAt =
   (now: () => Date): ModuleFactory =>
   ({ platform, database, jobs, mail }) => {
+    const strangers = newPeople(platform);
     const handlers = volunteersHandlers({
       notFound: platform.notFound,
       refuse: platform.refuse,
       people: peopleByIds,
       peopleMatching,
+      peopleByEmail,
+      peopleNamed: peopleByName,
+      mayAddPeople: strangers.mayAdd,
+      addPeople: strangers.addEach,
       personFor: personIdForUser,
       ensurePerson: ensurePersonForUser,
       memberNames,
@@ -279,6 +291,7 @@ export const volunteersCompositionAt =
         route(routes.getVolunteerOverview, handlers.getVolunteerOverview),
         route(routes.getVolunteerFigures, handlers.getVolunteerFigures),
         route(routes.getVolunteerSettings, handlers.getVolunteerSettings),
+        route(routes.countVolunteersToClear, handlers.countVolunteersToClear),
         route(routes.setUpVolunteering, handlers.setUpVolunteering),
         route(routes.saveVolunteerSettings, handlers.saveVolunteerSettings),
 
@@ -307,6 +320,12 @@ export const volunteersCompositionAt =
               input: { params: { volunteerId: created(id) } },
             }),
         }),
+        route(routes.checkVolunteerImport, handlers.checkVolunteerImport, IMPORT_BODY),
+        route(routes.importVolunteers, handlers.importVolunteers, {
+          // Either every row was added or none was, but for anyone here before, whom the check says.
+          replay: ({ input }) => Promise.resolve({ people: peopleIn(input.body.rows), skipped: 0 }),
+          ...IMPORT_BODY,
+        }),
         route(routes.getVolunteer, handlers.getVolunteer),
         route(
           routes.updateVolunteer,
@@ -324,7 +343,7 @@ export const volunteersCompositionAt =
             .select('person_id')
             .where('id', '=', input.params.volunteerId)
             .executeTakeFirst();
-          if (row === undefined) throw platform.notFound();
+          if (row === undefined || row.person_id === null) throw platform.notFound();
           return aboutPerson({
             tx,
             context,

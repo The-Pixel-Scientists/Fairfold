@@ -10,6 +10,7 @@ import type { VolunteersDependencies } from './context.ts';
 import { evidenceListing } from './evidence-list.ts';
 import { expenseHandlers } from './expenses.ts';
 import { hoursHandlers } from './hours.ts';
+import { importHandlers } from './imports.ts';
 import { overviewHandlers } from './overview.ts';
 import { peopleHandlers } from './people.ts';
 import { portalHandlers } from './portal.ts';
@@ -38,6 +39,7 @@ export function volunteersHandlers(deps: VolunteersDependencies) {
     ...settingsHandlers(deps),
     ...roleHandlers(deps),
     ...peopleHandlers(deps).handlers,
+    ...importHandlers(deps),
     ...evidenceListing(deps).handlers,
     ...shiftHandlers(deps).handlers,
     ...hoursHandlers(deps),

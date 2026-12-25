@@ -109,7 +109,7 @@ export const membershipCompositionAt =
       partiesNamed: (tx, kind, names) =>
         (kind === 'person' ? peopleByName : organisationsByName)(tx, names),
       mayAddPeople: people.mayAdd,
-      addPerson: people.add,
+      addPeople: people.addEach,
       contactsOf: contactsOfEach,
       isContact: isCurrentContact,
       organisationsOf: async (tx, personId) =>
@@ -199,6 +199,7 @@ export const membershipCompositionAt =
         route(routes.getMembershipSettings, handlers.getMembershipSettings),
         route(routes.setUpMembership, handlers.setUpMembership),
         route(routes.saveMembershipSettings, handlers.saveMembershipSettings),
+        route(routes.countMembersToClear, handlers.countMembersToClear),
 
         route(routes.searchMembers, handlers.searchMembers),
         route(routes.getMemberChoices, handlers.getMemberChoices),

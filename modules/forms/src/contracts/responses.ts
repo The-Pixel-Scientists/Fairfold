@@ -18,6 +18,9 @@
 //   follows a response up: how far staff have got and who has it
 //   (`forms.response.followed_up`), and notes (`forms.response_note.added`),
 //   which are added and never changed, and go when the response does.
+// - The same permission gives a waiting response a place and takes back one
+//   somebody gave up (`forms.response.place_changed`). Who waits, and that a
+//   form never gives more places than it has, are the database's to keep.
 // - A member who reads responses may ask to be emailed about a form's new
 //   ones, within minutes or each morning. The email counts them and never
 //   holds an answer. The setting is theirs alone.
@@ -41,6 +44,7 @@ import {
   followUpStates,
   idSchema,
   paragraphs,
+  placeStates,
   responseRoutes,
   timestampSchema,
   type FieldClasses,
@@ -68,6 +72,8 @@ const summaryShape = {
   /** An anonymous response sent with no proof, when the browser check did not finish in time. */
   sentWithoutCheck: z.boolean(),
   spamReason: z.enum(spamReasons).nullable(),
+  /** `held` for every response to a form with no limit. */
+  place: z.enum(placeStates),
   /** How far staff have got with it, where the form is followed up. */
   followUp: z.enum(followUpStates),
   /** The member who has it; null for nobody. */
@@ -88,6 +94,7 @@ const summaryClasses = {
   submittedAt: 'internal',
   sentWithoutCheck: 'internal',
   spamReason: 'internal',
+  place: 'internal',
   followUp: 'internal',
   assignedTo: 'personal',
   followedUpAt: 'internal',
@@ -124,11 +131,12 @@ const filters = {
   route: choice(responseRoutes, m.responseRoute).optional(),
 };
 
-/** The newest first. */
+/** The newest first, but the waiting list in the order it formed. */
 export const responseQuerySchema = z.strictObject({
   ...filters,
   view: choice(responseViews, m.responseView).default('received'),
   followUp: choice(followUpStates, m.followUp).optional(),
+  place: choice(placeStates, m.place).optional(),
   /** The caller's own, or those nobody has. */
   assigned: choice(assignedViews, m.assigned).optional(),
   cursor: cursorSchema.optional(),
@@ -141,6 +149,12 @@ const followUpCountsSchema = classified(
   { new: 'internal', inHand: 'internal', done: 'internal' },
 );
 
+/** Where the form's places stand, whatever the filters. */
+const placeCountsSchema = classified(
+  z.strictObject({ held: z.int(), waiting: z.int(), givenUp: z.int() }),
+  { held: 'internal', waiting: 'internal', givenUp: 'internal' },
+);
+
 /** Counts of responses matching the filters, never of answers. */
 export const responseTotalsSchema = classified(
   z.strictObject({
@@ -151,6 +165,8 @@ export const responseTotalsSchema = classified(
     spam: z.int(),
     /** The form's limit, whatever the filters; null for none. */
     responseLimit: z.int().nullable(),
+    /** Null for a form with no limit. */
+    places: placeCountsSchema.nullable(),
     /** The received ones by how far staff have got; null where the form is not followed up. */
     followUp: followUpCountsSchema.nullable(),
   }),
@@ -161,6 +177,7 @@ export const responseTotalsSchema = classified(
     sentWithoutCheck: 'internal',
     spam: 'internal',
     responseLimit: 'internal',
+    places: 'internal',
     followUp: 'internal',
   },
 );
@@ -364,6 +381,13 @@ export const followUpInputSchema = z.strictObject({
 
 export type FollowUpInput = z.infer<typeof followUpInputSchema>;
 
+/** Staff give a place, or record that somebody gave theirs up. Nobody is put on the waiting list. */
+export const placeInputSchema = z.strictObject({
+  place: choice(['held', 'given_up'], m.place),
+});
+
+export type PlaceInput = z.infer<typeof placeInputSchema>;
+
 export const noteInputSchema = z.strictObject({
   body: paragraphs(4000).refine((body) => body !== '', says(m.note)),
 });
@@ -554,6 +578,16 @@ export const followUpResponse = defineRoute({
   responses: { 200: responseSummarySchema },
 });
 
+export const setResponsePlace = defineRoute({
+  ...manage,
+  ...response,
+  method: 'PUT',
+  path: '/console/form-responses/:responseId/place',
+  summary: 'Give a response one of its form’s places, or record that it was given up',
+  body: placeInputSchema,
+  responses: { 200: responseSummarySchema },
+});
+
 export const listResponseNotes = defineRoute({
   ...read,
   ...response,
@@ -583,10 +617,10 @@ const waitingSchema = classified(
   { count: 'internal', formId: 'internal' },
 );
 
-/** What is still to follow up, across every form that is followed up and not archived. */
+/** What is still to follow up, across every form that is followed up and not archived, and the forms with a place free that somebody is waiting for. */
 export const followUpsWaitingSchema = classified(
-  z.strictObject({ mine: waitingSchema, nobodys: waitingSchema }),
-  { mine: 'internal', nobodys: 'internal' },
+  z.strictObject({ mine: waitingSchema, nobodys: waitingSchema, places: waitingSchema }),
+  { mine: 'internal', nobodys: 'internal', places: 'internal' },
 );
 
 export const getFollowUpsWaiting = defineRoute({
@@ -611,6 +645,7 @@ export const consoleResponseRoutes = {
   markResponseSpam,
   unmarkResponseSpam,
   followUpResponse,
+  setResponsePlace,
   listResponseNotes,
   addResponseNote,
   getFollowUpsWaiting,

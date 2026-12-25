@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -9,6 +10,7 @@ import {
   Input,
   Link,
   LoadingState,
+  Notice,
   NotFoundPage,
   PageHeader,
   Select,
@@ -26,6 +28,7 @@ import {
   getResponseTotals,
   listFormVersions,
   listResponses,
+  placeStates,
   responseViews,
   responseRoutes,
 } from '../../contracts/index.ts';
@@ -35,10 +38,19 @@ import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
 import { FORMS_PATH, formPath, responsePath } from '../paths.ts';
-import { followUpKeys, followUpTones, nameOf, routeWords, spamWords } from '../words.ts';
+import {
+  followUpKeys,
+  followUpTones,
+  nameOf,
+  placeTones,
+  placeWords,
+  routeWords,
+  spamWords,
+} from '../words.ts';
 import { noFilters, queryOf } from './filters.ts';
 import type { Filters } from './filters.ts';
 import { Answers } from './Answers.tsx';
+import { freeFor } from './places.ts';
 import { DownloadResponses } from './Download.tsx';
 import { Totals } from './Totals.tsx';
 import { Trend } from './Trend.tsx';
@@ -69,6 +81,8 @@ async function load(formId: string) {
     title: form?.title ?? 'Form',
     versions: listed?.versions ?? [],
     followedUp: totals.followUp !== null,
+    limit: totals.responseLimit,
+    places: totals.places,
   };
 }
 
@@ -102,10 +116,12 @@ function ResponseTable({
   formId,
   filters,
   followedUp,
+  limited,
 }: {
   formId: string;
   filters: Filters;
   followedUp: boolean;
+  limited: boolean;
 }) {
   const word = useWording();
   const zone = useTenantTimeZone();
@@ -117,6 +133,7 @@ function ResponseTable({
         query: {
           view: filters.view,
           ...queryOf(filters, zone),
+          ...(filters.place === '' ? {} : { place: filters.place }),
           ...(filters.followUp === '' ? {} : { followUp: filters.followUp }),
           ...(filters.assigned === '' ? {} : { assigned: filters.assigned }),
           ...(cursor === null ? {} : { cursor }),
@@ -138,6 +155,17 @@ function ResponseTable({
     { key: 'version', header: 'Version', align: 'end', cell: (row) => String(row.version) },
     { key: 'route', header: 'How sent', cell: (row) => routeWords[row.route] },
     { key: 'state', header: 'State', cell: (row) => <StateTag response={row} /> },
+    ...(limited
+      ? [
+          {
+            key: 'place',
+            header: 'Place',
+            cell: (row: ResponseSummary) => (
+              <Tag tone={placeTones[row.place]}>{placeWords[row.place]}</Tag>
+            ),
+          },
+        ]
+      : []),
     ...(followedUp ? followedUpColumns(word) : []),
   ];
 
@@ -165,7 +193,11 @@ function ResponseTable({
   return (
     <>
       <DataTable
-        caption="Responses, the newest first"
+        caption={
+          filters.place === 'waiting'
+            ? 'The waiting list, the longest wait first'
+            : 'Responses, the newest first'
+        }
         captionHidden
         columns={columns}
         rows={state.items}
@@ -184,8 +216,8 @@ function Responses({ formId }: { formId: string }) {
     setFilters({ ...filters, ...change });
   };
 
-  // The view, and who follows up what, narrow the list only: the counts are of every response received.
-  const counted: Filters = { ...filters, view: 'received', followUp: '', assigned: '' };
+  // The view, the places, and who follows up what, narrow the list only: the counts are of every response received.
+  const counted: Filters = { ...filters, view: 'received', place: '', followUp: '', assigned: '' };
 
   return (
     <>
@@ -209,9 +241,27 @@ function Responses({ formId }: { formId: string }) {
                     formId={formId}
                     filters={filters}
                     followedUp={loaded.followedUp}
+                    limited={loaded.places !== null}
                   />
                 }
               />
+              {freeFor(loaded) > 0 && (
+                <Notice
+                  tone="info"
+                  title={`${formatNumber(freeFor(loaded))} ${freeFor(loaded) === 1 ? 'place is' : 'places are'} free for people on the waiting list`}
+                >
+                  <p>Open a response to give that person a place. We email them.</p>
+                  <div className="mt-2">
+                    <Button
+                      onClick={() => {
+                        setFilters({ ...noFilters, place: 'waiting' });
+                      }}
+                    >
+                      Show the waiting list
+                    </Button>
+                  </div>
+                </Notice>
+              )}
               <Watch formId={formId} />
               <form
                 aria-label="Filter responses"
@@ -282,6 +332,23 @@ function Responses({ formId }: { formId: string }) {
                     }}
                   />
                 </FormField>
+                {loaded.places !== null && (
+                  <FormField label="Place">
+                    <Select
+                      value={filters.place}
+                      onChange={(event) => {
+                        set({ place: event.target.value as Filters['place'] });
+                      }}
+                    >
+                      <option value="">Any</option>
+                      {placeStates.map((place) => (
+                        <option key={place} value={place}>
+                          {placeWords[place]}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                )}
                 {loaded.followedUp && (
                   <>
                     <FormField label="Follow-up">
@@ -330,6 +397,7 @@ function Responses({ formId }: { formId: string }) {
                 formId={formId}
                 filters={filters}
                 followedUp={loaded.followedUp}
+                limited={loaded.places !== null}
               />
             </>
           )

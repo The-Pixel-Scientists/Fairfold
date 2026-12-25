@@ -39,6 +39,14 @@ export {
 export { productName, suiteName } from './brand.ts';
 export { columnsNamed, csvRecords, distinctCells, readCsv, readCsvRows, readDay } from './csv.ts';
 export {
+  foundBy,
+  readFullDay,
+  splitName,
+  toLookFor,
+  whoIs,
+  type FoundBy,
+} from './people-in-files.ts';
+export {
   dateOrders,
   importKindIds,
   importKinds,

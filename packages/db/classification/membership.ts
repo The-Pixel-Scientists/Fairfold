@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the membership schema (migrations 0448 to 0451,
-// ADR 0016, ADR 0078). How an organisation runs its membership, its grades,
+// Field classification for the membership schema (migrations 0448 to 0451
+// and 0466, ADR 0016, ADR 0078). How an organisation runs its membership, its grades,
 // its events and the checks it makes are its own words and must not name a
 // person; the screens say so beside the box. membership.member names one
 // person or organisation in the shared record, and nearly every other row
@@ -15,8 +15,12 @@
 // are erased. What stays is ids, days, codes and amounts, the organisation's
 // record of who was a member, in which grade and what was paid.
 //
-// Every row is kept for the tenant's lifetime: a professional body answers
-// for who was a member, and in good standing, many years later.
+// The register is kept for the tenant's lifetime: a professional body answers
+// for who was a member, and in good standing, many years later. How long what
+// a former member wrote is kept beside it is the organisation's to say
+// (membership.setting.keep_years). Then the words, evidence, directory entry
+// and contacts go. What a charge and a payment were marked with stays with
+// the amounts, as part of the accounts.
 
 import type {
   ClassificationRegistry,
@@ -34,6 +38,15 @@ const personal: FieldClassification = {
   sensitivity: 'personal',
   retention: { kind: 'tenant_lifetime' },
 };
+
+const untilCleared = {
+  kind: 'tool_setting',
+  policy: 'member_writing',
+  setting: 'membership.setting.keep_years',
+} as const;
+/** What goes once a former member's time is up. */
+const cleared: FieldClassification = { sensitivity: 'internal', retention: untilCleared };
+const clearedWords: FieldClassification = { sensitivity: 'personal', retention: untilCleared };
 
 const key = { tenant_id: internal, id: internal } as const;
 const changed = {
@@ -66,6 +79,7 @@ export const membership = {
     development: internal,
     development_unit: internal,
     development_month: internal,
+    keep_years: internal,
     ...changed,
   },
   'membership.grade': {
@@ -104,15 +118,17 @@ export const membership = {
     returned_on: internal,
     ended_on: internal,
     leaving_reason_id: internal,
-    note: personal,
+    note: clearedWords,
+    cleared_at: internal,
     ...changed,
   },
   'membership.contact': {
-    ...key,
-    member_id: internal,
-    person_id: internal,
-    created_at: internal,
-    created_by: internal,
+    tenant_id: cleared,
+    id: cleared,
+    member_id: cleared,
+    person_id: cleared,
+    created_at: cleared,
+    created_by: cleared,
   },
   'membership.application': {
     ...key,
@@ -121,10 +137,10 @@ export const membership = {
     grade_id: internal,
     from_grade_id: internal,
     source: internal,
-    message: personal,
-    response_id: internal,
+    message: clearedWords,
+    response_id: cleared,
     status: internal,
-    decision_words: personal,
+    decision_words: clearedWords,
     decided_at: internal,
     decided_by: internal,
     approval_request_id: internal,
@@ -217,20 +233,20 @@ export const membership = {
     member_id: internal,
     starts_on: internal,
     ends_on: internal,
-    aims: personal,
-    looking_back: personal,
+    aims: clearedWords,
+    looking_back: clearedWords,
     ...changed,
   },
   'membership.goal': {
     ...key,
     member_id: internal,
     plan_id: internal,
-    words: personal,
-    how: personal,
+    words: clearedWords,
+    how: clearedWords,
     due_on: internal,
     done_on: internal,
     // Not `outcome`: a personal column's name is hidden wherever a log line uses it.
-    came_of_it: personal,
+    came_of_it: clearedWords,
     ...changed,
   },
   'membership.activity': {
@@ -238,20 +254,21 @@ export const membership = {
     member_id: internal,
     done_on: internal,
     kind_id: internal,
-    title: personal,
+    title: clearedWords,
     amount: internal,
-    learned: personal,
+    learned: clearedWords,
     goal_id: internal,
     booking_id: internal,
     ...changed,
   },
   'membership.evidence': {
-    ...key,
-    member_id: internal,
-    activity_id: internal,
-    file_id: internal,
-    created_at: internal,
-    created_by: internal,
+    tenant_id: cleared,
+    id: cleared,
+    member_id: cleared,
+    activity_id: cleared,
+    file_id: cleared,
+    created_at: cleared,
+    created_by: cleared,
   },
   'membership.review': {
     ...key,
@@ -276,23 +293,27 @@ export const membership = {
     rank: internal,
     status: internal,
     sent_at: internal,
-    answer: personal,
-    note: personal,
+    answer: clearedWords,
+    note: clearedWords,
     decided_at: internal,
     decided_by: internal,
     ...changed,
   },
   'membership.directory_entry': {
-    ...key,
-    member_id: internal,
-    shown: internal,
-    for_anyone: internal,
-    about: personal,
-    place: personal,
-    link: personal,
-    show_email: internal,
-    interest_ids: internal,
-    ...changed,
+    tenant_id: cleared,
+    id: cleared,
+    member_id: cleared,
+    shown: cleared,
+    for_anyone: cleared,
+    about: clearedWords,
+    place: clearedWords,
+    link: clearedWords,
+    show_email: cleared,
+    interest_ids: cleared,
+    created_at: cleared,
+    created_by: cleared,
+    updated_at: cleared,
+    updated_by: cleared,
   },
 } satisfies ClassificationRegistry;
 

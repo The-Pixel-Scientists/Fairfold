@@ -23,6 +23,7 @@ import { useFormsHost } from './host.tsx';
 import { LoadFailed } from './LoadFailed.tsx';
 import { RESPONSES_PATH } from './paths.ts';
 import { useLoad } from './useLoad.ts';
+import { YourPlace } from './YourPlace.tsx';
 
 export default function MyResponsePage() {
   const { responseId = '' } = useParams();
@@ -46,6 +47,7 @@ export default function MyResponsePage() {
         <PageHeading className="text-3xl sm:text-4xl">{formTitle}</PageHeading>
         <p className="text-lg text-ink">Sent on {dateOf(submittedAt)}</p>
       </div>
+      {load.data.place !== null && <YourPlace responseId={responseId} initial={load.data.place} />}
       <AnswerView
         sections={definition.sections}
         visible={visible}

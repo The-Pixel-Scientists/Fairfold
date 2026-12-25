@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A form's places, one response from each person, and following responses up
-// (migration 0458): the last place goes to one of two people who ask at
+// (migration 0458), and the waiting list (migration 0464): the last place goes to one of two people who ask at
 // once; a response marked as spam gives its place back; an anonymous form
 // counts signed-in responses too; a repeat of the request that took the
 // last place still gets its answer; the database sets when a response was
@@ -173,6 +173,119 @@ describe("a form's places", { timeout: 60_000 }, () => {
       const row = formRow(tenant, member, { response_limit: limit });
       expect(await insertOutcome('app_api', tenant, 'forms.form', row), String(limit)).toBe(code);
     }
+  });
+});
+
+describe('a waiting list', { timeout: 60_000 }, () => {
+  const LISTED = { response_limit: 1, waiting_list: true, respondents: 'signed_in' };
+  const SET = 'UPDATE forms.response SET place = $2 WHERE id = $1';
+
+  /** Sends one response from each of `count` people in turn; answers the form and their ids. */
+  async function queue(count: number, change: Row = {}) {
+    const parts = await formWith({ ...LISTED, ...change });
+    const people = [];
+    for (let i = 0; i < count; i += 1) {
+      const who = await person();
+      expect(await answer({ ...parts, person: who })).toBe('ok');
+      people.push(who);
+    }
+    return { parts, people };
+  }
+
+  const placesOf = (client: pg.ClientBase, form: string) =>
+    client
+      .query<{ id: string; place: string }>(
+        'SELECT id, place FROM forms.response WHERE form_id = $1 ORDER BY submitted_at, id',
+        [form],
+      )
+      .then(({ rows }) => rows);
+
+  it('takes whoever comes once the places are taken, and whoever comes while anybody waits', async () => {
+    const { parts } = await queue(3);
+    await asRoleIn('migrator', tenant.id, async (client) => {
+      const [first, second] = await placesOf(client, parts.form);
+      await client.query(SET, [first?.id, 'given_up']);
+      const late = { ...parts, person: await addPerson(client, tenant) };
+      await insertRow(client, 'forms.response', responseRow(tenant, late));
+      const places = (await placesOf(client, parts.form)).map(({ place }) => place);
+      expect(places.toSorted()).toEqual(['given_up', 'waiting', 'waiting', 'waiting']);
+      expect(second?.place).toBe('waiting');
+    });
+  });
+
+  it('gives a place only while there is one, to one of two who are given the last at once', async () => {
+    const { parts } = await queue(3);
+    const [first, ...waiting] = await asApi((client) => placesOf(client, parts.form));
+    const give = (id: string | undefined, place: string) =>
+      withClient('app_api', async (client) => {
+        await client.query('BEGIN');
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenant.id]);
+        const said = await client.query(SET, [id, place]).then(
+          () => 'ok',
+          (error: unknown) => (error as { constraint?: string }).constraint ?? String(error),
+        );
+        await client.query(said === 'ok' ? 'COMMIT' : 'ROLLBACK');
+        return said;
+      });
+    expect(await give(waiting[0]?.id, 'held')).toBe('response_places');
+    expect(await give(first?.id, 'given_up')).toBe('ok');
+    const both = await Promise.all(waiting.map(({ id }) => give(id, 'held')));
+    expect(both.toSorted()).toEqual(['ok', 'response_places']);
+    // Nobody is put back in the queue: they would have lost their turn.
+    expect(await give(first?.id, 'waiting')).toBe('response_waits_once');
+  });
+
+  it('lets someone who gave up their place answer again, at the end of the list', async () => {
+    const { parts, people } = await queue(2, { one_each: true });
+    const again = { ...parts, person: people[0] ?? '' };
+    expect(await answer(again)).toBe('response_one_each');
+    await asMigratorIn(tenant.id, async (client) => {
+      const [first] = await placesOf(client, parts.form);
+      await client.query(SET, [first?.id, 'given_up']);
+    });
+    expect(await answer(again)).toBe('ok');
+    const places = await asApi((client) => placesOf(client, parts.form));
+    expect(places.map(({ place }) => place).toSorted()).toEqual(['given_up', 'waiting', 'waiting']);
+    // They have one response that counts, so the one they gave up takes no place beside it.
+    const [first] = places;
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query('UPDATE forms.form SET response_limit = 9 WHERE id = $1', [parts.form]);
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const said = await client.query(SET, [first?.id, 'held']).then(
+        () => 'ok',
+        (error: unknown) => (error as { constraint?: string }).constraint,
+      );
+      expect(said).toBe('response_one_each');
+    });
+  });
+
+  it('is only for a form with places that people sign in to answer', async () => {
+    const { member } = await formWith({});
+    for (const [change, code] of [
+      [LISTED, 'ok'],
+      [{ ...LISTED, response_limit: null }, '23514'],
+      [{ ...LISTED, respondents: 'both' }, '23514'],
+    ] as const) {
+      const row = formRow(tenant, member, change);
+      expect(await insertOutcome('app_api', tenant, 'forms.form', row)).toBe(code);
+    }
+  });
+
+  it('is of responses that have been sent: a draft holds and waits for nothing', async () => {
+    const parts = await formWith(LISTED);
+    const { text, values } = await asApi((client) =>
+      Promise.resolve(
+        insertStatement(
+          client,
+          'forms.response',
+          responseRow(tenant, parts, { status: 'draft', place: 'given_up' }),
+        ),
+      ),
+    );
+    await asRoleIn('migrator', tenant.id, async (client) => {
+      expect(await outcome(client, text, values)).toBe('23514');
+    });
   });
 });
 

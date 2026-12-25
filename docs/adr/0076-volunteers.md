@@ -107,10 +107,16 @@ Roles, parts in roles, shifts, places, hours and claims are fed to the shared
 warehouse as ids, days, codes, times and amounts. Notes, reasons and checks
 are not. This takes the warehouse model to version 11.
 
-### Kept for as long as the organisation is on Fairfold
+### Kept until the organisation says otherwise
 
 An insurer or an inquiry may ask, years later, who volunteered and what was
-checked. Volunteer records are kept until the person is erased. Erasure
+checked. Volunteer records are kept until the person is erased, unless the
+organisation sets how many years to keep them after someone stops
+(migration 0465). The nightly retention job then unlinks the person from the
+record, takes their own account off the rows they made on the portal, and
+deletes what was written about them. The audit log keeps its own record of who
+did what until its own time is up. The job waits for a legal hold, an
+unfinished claim or unconfirmed hours. The contact record stays. Erasure
 clears everything written about them and ends what was open, and leaves the
 days, hours and amounts that the organisation's own accounts rest on.
 
@@ -121,8 +127,8 @@ days, hours and amounts that the organisation's own accounts rest on.
   name, and public lists through one function each.
 - Installs must run the database roles script again. The Compose and Helm
   kits do this on every upgrade.
-- An organisation that wants volunteer records deleted after a set number of
-  years has to erase people one at a time. A retention period for them is
-  left for later.
+- A cleared record belongs to nobody, so `volunteer.person_id` can be null and
+  the staff pages leave such volunteers out of their lists. The warehouse keeps
+  the row for its totals, which takes its contract to version 2.
 - A shift belongs to one role. A day that needs several roles is several
   shifts.

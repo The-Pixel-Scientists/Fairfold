@@ -37,6 +37,7 @@ const start = (title: string, kind: FormKind): FormSettingsInput => ({
   closesAt: null,
   confirmationMessage: '',
   responseLimit: null,
+  waitingList: false,
   oneEach: false,
   closedMessage: '',
   sendReceipt: true,

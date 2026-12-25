@@ -49,6 +49,7 @@ describe('a response for the respondent', () => {
       formId: id,
       formTitle: 'Feedback',
       submittedAt: '2027-03-02T10:00:00Z',
+      place: null,
       formVersionId: id,
       definition,
       answers,

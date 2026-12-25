@@ -19,9 +19,10 @@ own can too, once it has the right "Bring data in from other systems". What some
 Everyone who can open the page sees every past import, with who ran it and how
 many rows it added, changed and refused. It never shows what a row held.
 
-Two tools bring in lists of their own, once the people and organisations are
-here: members in [Membership](membership.md#bring-in-the-members-you-have) and
-gifts in [Fundraising](fundraising.md#from-a-file).
+Three tools bring in lists of their own, once the people and organisations are
+here: members in [Membership](membership.md#bring-in-the-members-you-have),
+volunteers in [Volunteers](volunteers.md#bring-in-the-people-who-volunteer-already)
+and gifts in [Fundraising](fundraising.md#from-a-file).
 
 ## The order to work in
 

@@ -24,7 +24,8 @@ built as it is.
   anyone to read, and closes by itself after its closing day.
 - **Applications.** People apply on the portal through a form the
   organisation builds in Forms, or with a short message where a role has no
-  form. Staff can add someone who got in touch another way.
+  form. Staff can add someone who got in touch another way, or bring in the
+  people who volunteer already from a CSV file.
 - **Stages.** From first contact to active, a break and the end, in the
   organisation's own words and order. Each stage says what happens when
   something the role asks for is missing: nothing, a warning, or a refusal.
@@ -52,13 +53,11 @@ built as it is.
   staff who may read volunteer records, and is not mentioned to anyone else.
 - **Reporting.** Roles, parts in roles, shifts, places, hours and claims reach
   the data warehouse
-  ([data contracts](../insight/docs/data-contracts.md#volunteers-version-1)).
+  ([data contracts](../insight/docs/data-contracts.md#volunteers-version-2)).
   Nothing anyone wrote about a volunteer does.
 
 ## What is not built yet
 
-- A retention period of its own: a volunteer's record is kept until the person
-  is erased.
 - Sign-off by a volunteer's own lead: anyone who may work with volunteers can
   confirm hours.
 - A calendar feed of a volunteer's shifts for their phone.

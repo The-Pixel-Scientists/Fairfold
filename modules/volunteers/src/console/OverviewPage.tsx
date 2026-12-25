@@ -28,6 +28,7 @@ import {
   FIGURES_PATH,
   HOURS_PATH,
   NEW_ROLE_PATH,
+  IMPORT_VOLUNTEERS_PATH,
   NEW_VOLUNTEER_PATH,
   PEOPLE_PATH,
   SHIFTS_PATH,
@@ -179,8 +180,8 @@ function FirstSteps() {
         )}
         {manage && (
           <li>
-            <Link to={NEW_VOLUNTEER_PATH}>Add the people who already volunteer</Link>, so their
-            shifts, hours and checks can be kept here.
+            <Link to={IMPORT_VOLUNTEERS_PATH}>Bring in the people who already volunteer</Link>, so
+            their shifts, hours and checks can be kept here.
           </li>
         )}
       </ol>

@@ -156,14 +156,14 @@ What the less obvious columns mean:
 
 ### `fundraising`, version 1
 
-| Table                  | One row for                                                                       | Columns                                                                                                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fundraising_campaign` | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                                |
+| Table                  | One row for                                                                       | Columns                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fundraising_campaign` | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                        |
 | `fundraising_ask`      | Each sum asked of a trust, a company or a major donor, won and lost ones included | `id`, `party_id`, `ask_kind`, `stage`, `outcome`, `stage_since`, `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on`, `created_at` |
-| `fundraising_promise`  | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                             |
-| `fundraising_legacy`   | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                                      |
-| `fundraising_gift`     | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                            |
-| `fundraising_claim`    | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                                 |
+| `fundraising_promise`  | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                     |
+| `fundraising_legacy`   | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                              |
+| `fundraising_gift`     | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                    |
+| `fundraising_claim`    | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                         |
 
 - `campaign_kind`, `ask_kind`, `stage` and `method` are the organisation's own
   words. `outcome` says where a stage leaves things: `open`, `won` or `lost`
@@ -401,12 +401,12 @@ you do not use Bid Manager.
 
 ### `impact`, version 1
 
-| Table              | One row for                                                                                    | Columns                                                                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                   |
-| `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                               |
-| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                               |
-| `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                               |
+| Table              | One row for                                                                                    | Columns                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                                |
+| `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                                            |
+| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                                            |
+| `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                            |
 | `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
@@ -437,7 +437,7 @@ The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and
 quarter. It belongs to no tool's contract.
 
-### `volunteers`, version 1
+### `volunteers`, version 2
 
 | Table                   | One row for                                                                        | Columns                                                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -452,8 +452,9 @@ quarter. It belongs to no tool's contract.
 What anyone wrote about a volunteer never reaches the warehouse, and
 neither does anything about checks, references or training: whether a named
 person's check has lapsed belongs on the Volunteers pages and nowhere wider.
-A person is their `person_id`, which joins to `person`. `minutes` is whole
-minutes, so divide by 60 for hours, and count only the rows whose `status` is
+A person is their `person_id`, which joins to `person`. Since version 2 it is
+empty once the record has been cleared at the end of the time it is kept, and
+the hours and claims stay. `minutes` is whole minutes, so divide by 60 for hours, and count only the rows whose `status` is
 `confirmed` unless you want what is still waiting. Every column is internal.
 A funder with Volunteers switched off gets every table empty.
 

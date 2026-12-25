@@ -1073,6 +1073,7 @@
     "postNominals": "MHCF",
     "endedOn": null,
     "leavingReason": null,
+    "clearedOn": null,
     "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [],
@@ -1264,6 +1265,7 @@
     "postNominals": "MHCF",
     "endedOn": null,
     "leavingReason": null,
+    "clearedOn": null,
     "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [],
@@ -1384,6 +1386,7 @@
     "postNominals": "",
     "endedOn": null,
     "leavingReason": null,
+    "clearedOn": null,
     "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [
@@ -2092,7 +2095,8 @@
       "directory": "anyone",
       "development": true,
       "developmentUnit": "hours",
-      "developmentMonth": 4
+      "developmentMonth": 4,
+      "keepYears": null
     },
     "grades": [
       {

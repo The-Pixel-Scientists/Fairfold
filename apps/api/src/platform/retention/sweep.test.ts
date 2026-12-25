@@ -48,18 +48,22 @@ describe('the policies', () => {
 });
 
 describe('the sweep policies', () => {
-  it('add the fixed-rule policies to the settable ones, which the settings list keeps alone', () => {
+  it('add the fixed-rule policies and a tool’s own to the settable ones, which the settings list keeps alone', () => {
     expect(sweepPolicies).toEqual([
       'audit',
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
+      'volunteer_records',
     ]);
     expect(retentionPolicies.has('forms_responses')).toBe(false);
     expect(retentionPolicies.has('gift_aid_records')).toBe(false);
+    expect(retentionPolicies.has('volunteer_records')).toBe(false);
+    expect(retentionPolicies.has('member_writing')).toBe(false);
   });
 });
 
@@ -104,8 +108,10 @@ describe('the audit purge', () => {
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
+      'volunteer_records',
     ]);
   });
 });

@@ -325,6 +325,8 @@ export const memberSchema = z.object({
   postNominals: z.string(),
   endedOn: daySchema.nullable(),
   leavingReason: z.string().nullable(),
+  /** The day what they wrote was cleared, when its time was up. */
+  clearedOn: daySchema.nullable(),
   note: z.string(),
   contacts: z.array(contactSchema),
   terms: z.array(termSchema),

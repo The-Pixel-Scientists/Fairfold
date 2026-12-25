@@ -72,7 +72,7 @@ const mail = {
   consoleAddress: 'https://staff.example.org/console',
 };
 
-const QUEUES = ['forms.notice_scan', 'forms.notice_send', 'forms.receipt_send'];
+const QUEUES = ['forms.notice_scan', 'forms.notice_send', 'forms.receipt_send', 'forms.place_send'];
 
 const clearJobs = () =>
   withClient('migrator', (client) =>
@@ -282,6 +282,37 @@ describe('a receipt', () => {
       `https://apply.example.org/${tenant.slug}/form-responses/${responseId}`,
     );
     expect(message?.text).not.toContain('Synthetic Person');
+  });
+
+  it('says who is on the waiting list, and leaves out the thanks for those with a place', async () => {
+    const first = await answered();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        `UPDATE forms.form SET response_limit = 1, waiting_list = true, respondents = 'signed_in',
+                confirmation_message = 'See you there.'
+          WHERE id = $1`,
+        [parts.form],
+      ),
+    );
+    const waiting = await answered();
+    expect(await send(first)).toBe('completed');
+    expect(await send(waiting)).toBe('completed');
+    expect(messages.map(({ text }) => text.includes('See you there.'))).toEqual([true, false]);
+    expect(messages[1]?.subject).toContain('You are on the waiting list');
+
+    // A place that is given is told only while it stands.
+    const give = () => work('forms.place_send', { responseId: waiting });
+    expect(await give()).toBe('completed');
+    expect(messages).toHaveLength(2);
+    await asMigratorIn(tenant.id, async (client) => {
+      const place = 'UPDATE forms.response SET place = $2 WHERE id = $1';
+      await client.query(place, [first, 'given_up']);
+      await client.query(place, [waiting, 'held']);
+    });
+    expect(await give()).toBe('completed');
+    expect(messages[2]?.subject).toContain('You have a place');
+    expect(messages[2]?.text).toContain('See you there.');
+    expect(messages[2]?.text).toContain(`/${tenant.slug}/form-responses/${waiting}`);
   });
 
   it('is not sent once the person has been erased', async () => {

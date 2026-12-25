@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { splitName } from '@pixel-scientists/domain/platform';
 import {
   ChoiceField,
   DateField,
@@ -31,7 +32,6 @@ import {
 } from '../contracts/index.ts';
 import type { DeclarationWay } from '../contracts/index.ts';
 import { IDENTITY_FIELDS, IdentityFields, identityOf, noIdentity } from './Identity.tsx';
-import { splitName } from './import/rows.ts';
 import { idFrom, loadDeclarationForm, loadUndeclared, saveDeclaration } from './loaders.ts';
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
 import { FUNDRAISING_PATH, GIFT_AID_PATH, settingsForDeclaration, supporterPath } from './paths.ts';

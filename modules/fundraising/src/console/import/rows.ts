@@ -2,7 +2,7 @@
 //
 // A file's rows read into gifts, in the browser, before anything is sent.
 
-import { readDay } from '@pixel-scientists/domain/platform';
+import { readDay, splitName } from '@pixel-scientists/domain/platform';
 
 import { readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
@@ -31,12 +31,6 @@ export interface UnreadRow {
 }
 
 const NOTE = 500;
-
-/** A first and a last name from a whole one: the last word is the last name. */
-export function splitName(name: string): { firstName: string; lastName: string } {
-  const words = name.trim().split(/\s+/);
-  return { firstName: words.slice(0, -1).join(' '), lastName: words.at(-1) ?? '' };
-}
 
 export function readRows(
   file: readonly (readonly string[])[],

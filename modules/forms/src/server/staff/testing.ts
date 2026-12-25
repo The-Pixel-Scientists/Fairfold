@@ -29,6 +29,7 @@ export const settings: FormSettingsInput = {
   closesAt: null,
   confirmationMessage: '',
   responseLimit: null,
+  waitingList: false,
   oneEach: false,
   closedMessage: '',
   sendReceipt: false,
@@ -135,6 +136,7 @@ function memoryStore() {
         retentionMonths: 12,
         confirmationMessage: input.confirmationMessage,
         responseLimit: input.responseLimit,
+        waitingList: input.waitingList,
         oneEach: input.oneEach,
         closedMessage: input.closedMessage,
         sendReceipt: input.sendReceipt,
@@ -155,6 +157,7 @@ function memoryStore() {
       });
       return Promise.resolve(id);
     },
+    someoneWaits: () => Promise.resolve(false),
     updateSettings: (formId, input) => {
       const row = forms.get(formId) as FormRow;
       forms.set(formId, {

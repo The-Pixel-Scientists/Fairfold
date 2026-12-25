@@ -14,6 +14,8 @@ import type {
   FollowUpState,
   FormsAuditAction,
   FormState,
+  PlaceInput,
+  PlaceState,
   ResponseRoute,
   SpamReason,
   TrendUnit,
@@ -31,6 +33,7 @@ export interface SummaryRow {
   /** An anonymous response stored with no proof. */
   readonly sentWithoutCheck: boolean;
   readonly spamReason: SpamReason | null;
+  readonly place: PlaceState;
   readonly followUp: FollowUpState;
   /** The membership of whoever has it. */
   readonly assignedTo: string | null;
@@ -54,14 +57,24 @@ export interface Filters {
 export interface ListView {
   readonly view: 'received' | 'without_check' | 'spam';
   readonly followUp?: FollowUpState;
+  /** The waiting list comes in the order it formed. */
+  readonly place?: PlaceState;
   /** A membership's own responses, or null for those nobody has. */
   readonly assignedTo?: string | null;
+}
+
+export interface Places {
+  readonly held: number;
+  readonly waiting: number;
+  readonly givenUp: number;
 }
 
 /** The settings of a form that its responses' pages need. */
 export interface FormFacts {
   readonly responseLimit: number | null;
   readonly followUp: boolean;
+  /** Where its places stand, spam aside. */
+  readonly places: Places;
 }
 
 export interface Totals {
@@ -86,6 +99,13 @@ export interface WaitingRow {
   readonly nobodys: number;
 }
 
+/** A form with a place free that somebody is waiting for. */
+export interface FreePlaces {
+  readonly formId: string;
+  /** How many of those waiting there is room for. */
+  readonly places: number;
+}
+
 export interface NoteRow {
   readonly id: string;
   readonly body: string;
@@ -107,6 +127,8 @@ export interface OpenForm {
   readonly closesAt: Date | null;
   readonly closedMessage: string;
   readonly state: FormState;
+  /** Whether a response sent now joins the waiting list. */
+  readonly waitingList: boolean;
   readonly oneEach: boolean;
   readonly sendReceipt: boolean;
   readonly formVersionId: string;
@@ -130,6 +152,8 @@ export interface OwnSummary {
   readonly formId: string;
   readonly formTitle: string;
   readonly submittedAt: Date;
+  /** Null where the form has no limit on its places. */
+  readonly place: PlaceState | null;
 }
 
 export interface OwnDetail extends OwnSummary {
@@ -142,6 +166,7 @@ export interface Receipt {
   readonly responseId: string;
   readonly submittedAt: Date;
   readonly confirmationMessage: string;
+  readonly place: PlaceState;
   readonly emailed: boolean;
 }
 
@@ -180,6 +205,17 @@ export interface ResponseStore {
   setSpam(responseId: string, reason: SpamReason | null, actor: string): Promise<void>;
   /** Sets how far staff have got and who has it; answers the time the database gave the change. */
   setFollowUp(responseId: string, change: FollowUpInput, actor: string): Promise<Date>;
+  /**
+   * Gives the response a place or takes it back, by `actor`'s membership; `full` where there is
+   * none to give, `answered` where they have answered again since on a form that takes one each.
+   */
+  setPlace(
+    responseId: string,
+    place: PlaceInput['place'],
+    actor: string,
+  ): Promise<'ok' | 'full' | 'answered'>;
+  /** The forms in use with a place free that somebody waits for. */
+  freePlaces(): Promise<readonly FreePlaces[]>;
   /** The responses still to follow up that the member has, and that nobody has, by form. */
   waiting(membershipId: string): Promise<readonly WaitingRow[]>;
   /** The oldest first. */
@@ -212,7 +248,7 @@ export interface ResponseStore {
     answers: unknown,
     actor: string,
   ): Promise<Submitted>;
-  /** The person's submitted response to the form that is not marked as spam, the newest. */
+  /** The person's submitted response to the form that is not marked as spam or given up, the newest. */
   answered(formId: string, personId: string): Promise<string | null>;
   receipt(responseId: string, personId: string): Promise<Receipt | undefined>;
   own(personId: string, after: After | null, limit: number): Promise<OwnSummary[]>;
@@ -245,6 +281,12 @@ export interface ResponseDependencies<Tx> {
   readonly responseReaders: (tx: Tx) => Promise<readonly string[]>;
   /** Queues the email saying a response is in, in the same transaction. Left out, none is sent. */
   readonly queueReceipt?: (
+    tx: Tx,
+    responseId: string,
+    by: { readonly requestId: string; readonly membershipId: string },
+  ) => Promise<void>;
+  /** Queues the email saying they have a place, in the same transaction. Left out, none is sent. */
+  readonly queuePlace?: (
     tx: Tx,
     responseId: string,
     by: { readonly requestId: string; readonly membershipId: string },

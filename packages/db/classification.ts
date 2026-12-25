@@ -79,6 +79,17 @@ export type RetentionRule =
       readonly minimumDays: number;
       readonly defaultDays?: number;
     }
+  /**
+   * A period the tool that holds the values asks the tenant for, in the
+   * column `setting`, and for the tenant's lifetime while it has set none.
+   * app.apply_retention(policy) clears them, and the retention sweep calls
+   * it.
+   */
+  | {
+      readonly kind: 'tool_setting';
+      readonly policy: string;
+      readonly setting: string;
+    }
   /** Kept while the tenant is a customer, and deleted when it leaves. */
   | { readonly kind: 'tenant_lifetime' }
   /** Kept while the person's account exists, and deleted with it. */

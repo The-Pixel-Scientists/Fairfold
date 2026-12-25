@@ -22,6 +22,8 @@ import {
   type FollowUpInput,
   type FollowUpState,
   type FormResponse,
+  type PlaceInput,
+  type PlaceState,
   type ResponseNote,
   type ResponseRoute,
   type ResponseSummary,
@@ -52,6 +54,7 @@ export interface TotalsQuery {
 export interface Query extends TotalsQuery {
   readonly view: 'received' | 'without_check' | 'spam';
   readonly followUp?: FollowUpState;
+  readonly place?: PlaceState;
   readonly assigned?: 'me' | 'nobody';
   readonly cursor?: string;
 }
@@ -84,6 +87,7 @@ export function toSummary(row: SummaryRow, names: Names): ResponseSummary {
     submittedAt: row.submittedAt.toISOString(),
     sentWithoutCheck: row.sentWithoutCheck,
     spamReason: row.spamReason,
+    place: row.place,
     followUp: row.followUp,
     assignedTo: row.assignedTo === null ? null : memberOf(names, row.assignedTo),
     followedUpAt: row.followedUpAt?.toISOString() ?? null,
@@ -136,7 +140,7 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     input,
   }: Args<Tx, { params: { formId: string }; query: Query }>) {
     const { formId } = input.params;
-    const { view, followUp, assigned, cursor } = input.query;
+    const { view, followUp, place, assigned, cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, responseRefusals.cursor);
     await formOf(tx, formId);
@@ -145,6 +149,7 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       {
         view,
         followUp,
+        place,
         ...(assigned === undefined
           ? {}
           : { assignedTo: assigned === 'me' ? context.membership.id : null }),
@@ -174,6 +179,7 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     return {
       ...totals,
       responseLimit: form.responseLimit,
+      places: form.responseLimit === null ? null : form.places,
       followUp: form.followUp ? totals.followUp : null,
     };
   }
@@ -253,6 +259,36 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
     });
     const after = { ...found, followUp, assignedTo, followedUpAt };
+    return toSummary(after, await namesFor(tx, [after]));
+  }
+
+  /**
+   * Gives the response one of the form's places, or records that it was given
+   * up. Somebody given a place is told by email.
+   */
+  async function setResponsePlace({
+    tx,
+    context,
+    input,
+  }: Args<Tx, { params: { responseId: string }; body: PlaceInput }>): Promise<ResponseSummary> {
+    const { place } = input.body;
+    const found = await read(tx, input.params.responseId, true);
+    if (found.place !== place) {
+      const by = context.membership.id;
+      const outcome = await deps.store(tx).setPlace(found.id, place, by);
+      if (outcome === 'full') throw deps.refuse(409, formsMessages.placesTaken);
+      if (outcome === 'answered') throw deps.refuse(409, formsMessages.placeElsewhere);
+      await context.audit.record({
+        action: 'forms.response.place_changed',
+        entityId: found.id,
+        changes: { 'forms.response.place': { before: found.place, after: place } },
+        ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
+      });
+      if (place === 'held' && found.personId !== null) {
+        await deps.queuePlace?.(tx, found.id, { requestId: context.requestId, membershipId: by });
+      }
+    }
+    const after = { ...found, place };
     return toSummary(after, await namesFor(tx, [after]));
   }
 
@@ -342,12 +378,21 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         formId: forms.length === 1 ? (forms[0]?.formId ?? null) : null,
       };
     };
-    return { mine: counted('mine'), nobodys: counted('nobodys') };
+    const free = await deps.store(tx).freePlaces();
+    return {
+      mine: counted('mine'),
+      nobodys: counted('nobodys'),
+      places: {
+        count: free.reduce((sum, { places }) => sum + places, 0),
+        formId: free.length === 1 ? (free[0]?.formId ?? null) : null,
+      },
+    };
   }
 
   return {
     getFollowUpsWaiting,
     followUpResponse,
+    setResponsePlace,
     listResponseNotes,
     addResponseNote,
     replayNote,

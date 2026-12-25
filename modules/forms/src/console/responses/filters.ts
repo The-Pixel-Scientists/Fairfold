@@ -3,6 +3,7 @@
 import type {
   assignedViews,
   FollowUpState,
+  PlaceState,
   responseViews,
   ResponseRoute,
 } from '../../contracts/index.ts';
@@ -16,6 +17,7 @@ export interface Filters {
   /** A day in the organisation's time zone, `2027-02-02`. */
   from: string;
   to: string;
+  place: '' | PlaceState;
   followUp: '' | FollowUpState;
   /** Mine, or nobody's. */
   assigned: '' | (typeof assignedViews)[number];
@@ -27,6 +29,7 @@ export const noFilters: Filters = {
   versionId: '',
   from: '',
   to: '',
+  place: '',
   followUp: '',
   assigned: '',
 };

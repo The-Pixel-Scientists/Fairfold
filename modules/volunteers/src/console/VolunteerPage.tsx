@@ -513,7 +513,7 @@ function VolunteerView({ initial, choices }: { initial: Volunteer; choices: Choi
         description={
           <>
             {`${onlyApplied ? 'Applied on' : 'Volunteering since'} ${formatDay(volunteer.sinceOn)}. `}
-            {person.current && crm && (
+            {person.current && person.personId !== null && crm && (
               <Link to={crmPersonPath(person.personId)}>Their record in CRM</Link>
             )}
           </>

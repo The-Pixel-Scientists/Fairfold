@@ -626,6 +626,7 @@ describe('the module compositions', () => {
       'forms.notice_scan',
       'forms.notice_send',
       'forms.receipt_send',
+      'forms.place_send',
       'privacy.request_reminder_scan',
       'privacy.request_reminder_send',
       'insight.publication_prepare',

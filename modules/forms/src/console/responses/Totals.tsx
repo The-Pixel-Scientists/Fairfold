@@ -17,10 +17,9 @@ function load(key: string): Promise<ResponseTotals> {
 }
 
 function itemsOf(totals: ResponseTotals, word: ReturnType<typeof useWording>): StatItem[] {
-  const { received, signedIn, anonymous, responseLimit, followUp } = totals;
+  const { received, signedIn, anonymous, responseLimit, places, followUp } = totals;
   const bothWays = signedIn > 0 && anonymous > 0;
   const details = [
-    responseLimit !== null && `of ${formatNumber(responseLimit)} places`,
     received > 0 && !bothWays && (anonymous > 0 ? 'All anonymous' : 'All signed in'),
   ].filter((detail) => detail !== false);
   const items: StatItem[] = [
@@ -30,6 +29,19 @@ function itemsOf(totals: ResponseTotals, word: ReturnType<typeof useWording>): S
       ...(details.length === 0 ? {} : { detail: details.join('. ') }),
     },
   ];
+  if (responseLimit !== null && places !== null) {
+    const others = [
+      places.waiting > 0 && `${formatNumber(places.waiting)} waiting`,
+      places.givenUp > 0 && `${formatNumber(places.givenUp)} given up`,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    items.push({
+      label: 'Places taken',
+      value: formatNumber(places.held),
+      detail: `of ${formatNumber(responseLimit)}${others === '' ? '' : ` (${others})`}`,
+    });
+  }
   if (followUp !== null) {
     items.push({
       label: 'To follow up',

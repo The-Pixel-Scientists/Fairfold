@@ -52,10 +52,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
-  it; the Google Cloud module and the demo do not yet. There is no waiting
-  list: when someone gives up a place, staff mark their response as spam or
-  raise the limit. Only people who sign in can be emailed a receipt or held
-  to one response.
+  it; the Google Cloud module and the demo do not yet. Only people
+  who sign in can be emailed a receipt, held to one response or put on a
+  waiting list, and staff give out each place that comes free by hand.
 - **Data Protection.** People send a request from the applicant portal, but
   the export does not come back to them there: staff check it and send it.
   Closed requests and breaches go after six years unless a funder sets its
@@ -119,9 +118,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
 - **Volunteers** (first version). Someone can add
-  their shifts to their own calendar, and adds a shift again if it moves. Records are kept until the person is erased, with no
-  retention period of their own. Fairfold records that a criminal record
-  check was seen, and never carries one out.
+  their shifts to their own calendar, and adds a shift again if it moves.
+  Fairfold records that a criminal record check was seen, and never carries one
+  out.
 - **Field App** (first version). Monitoring visits are the only records it takes out so far. A
   visit is planned in the office first, and work is sent back only while the
   page is open. It runs in the phone's browser: there is no app store version.
@@ -136,9 +135,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   bank statement's file: nothing is taken by card or Direct Debit, and Fairfold
   does not read a bank account. Prices are one amount, with no VAT worked
   out. Someone who is not a member books a place at a members' event through
-  Communications, where there is nothing to pay. Records are kept until the
-  person is erased, with no retention period of their own. The demo has no
-  evidence files and no application waiting for a colleague to approve it.
+  Communications, where there is nothing to pay. The demo has no evidence files
+  and no application waiting for a colleague to approve it.
 - **Case Management** (first version). Clients have no sign-in of their own, no
   reminders are sent, and an appointment added to a calendar does not move there
   by itself. Partners refer

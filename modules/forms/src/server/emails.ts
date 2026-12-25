@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The words of the two emails forms sends (issue 423), after
+// The words of the emails forms sends (issue 423), after
 // docs/CONTENT-STYLE.md: to a member who watches a form, that responses have
-// come in; and to someone who signed in to answer, that theirs has. Neither
-// holds an answer. A mailbox is a poorer place for one than the response's
+// come in; to someone who signed in to answer, that theirs has; and to
+// someone on a waiting list, that they have a place. None holds an answer. A mailbox is a poorer place for one than the response's
 // own page, which each email links to.
 
 import { formatNumber, momentWords, type FormatCountry } from '@pixel-scientists/domain/platform';
@@ -50,20 +50,53 @@ export function receiptEmail(input: {
   readonly givenName: string | null;
   /** The funder's own words of thanks. Empty for none. */
   readonly confirmationMessage: string;
+  /** Whether the places were taken, and they wait for one. */
+  readonly waiting: boolean;
   /** The person's copy of their response in the portal. */
   readonly link: string;
   readonly formats?: FormatCountry;
 }): Email {
   const { day, time } = momentWords(input.submittedAt, input.timeZone, input.formats);
   return {
-    subject: `We have your response: ${input.form}`,
+    subject: input.waiting
+      ? `You are on the waiting list: ${input.form}`
+      : `We have your response: ${input.form}`,
     text: [
       `Hello ${input.givenName ?? 'there'},`,
       '',
       `${input.funder} has your response to ${input.form}. You sent it on ${day} at ${time}.`,
-      ...(input.confirmationMessage === '' ? [] : ['', input.confirmationMessage]),
+      ...(input.waiting
+        ? [
+            '',
+            'All the places are taken, so you are on the waiting list. We will email you if we can give you a place.',
+          ]
+        : input.confirmationMessage === ''
+          ? []
+          : ['', input.confirmationMessage]),
       '',
       `Sign in to read what you sent: ${input.link}`,
+    ].join('\n'),
+  };
+}
+
+export function placeEmail(input: {
+  readonly form: string;
+  readonly funder: string;
+  readonly givenName: string | null;
+  /** The funder's own words, as somebody who had a place at once read them. Empty for none. */
+  readonly confirmationMessage: string;
+  /** The person's copy of their response in the portal, where they can give the place up. */
+  readonly link: string;
+}): Email {
+  return {
+    subject: `You have a place: ${input.form}`,
+    text: [
+      `Hello ${input.givenName ?? 'there'},`,
+      '',
+      `${input.funder} has given you a place on ${input.form}.`,
+      ...(input.confirmationMessage === '' ? [] : ['', input.confirmationMessage]),
+      '',
+      `If you cannot use it, sign in and give it up, so that somebody else can have it: ${input.link}`,
     ].join('\n'),
   };
 }

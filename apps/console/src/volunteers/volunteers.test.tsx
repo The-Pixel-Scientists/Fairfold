@@ -127,6 +127,144 @@ describe('the list of volunteers', () => {
   });
 });
 
+describe('bringing in the people who volunteer already', () => {
+  const CHECK = `POST ${BASE}/volunteer-imports/check`;
+  const BRING = `POST ${BASE}/volunteer-imports`;
+  const PATH = '/northfield/volunteers/people/import';
+  const [BUDDY, STEWARD, ACTIVE] = [uuid(1), uuid(18), uuid(115)];
+  const FILE = [
+    'Volunteer,E-mail,Role,Start date',
+    'Ada Morgan,ada@example.org,Digital buddy,01/05/2019',
+    'Noor Haddad,noor@example.org,Steward,2020-02-01',
+    'Noor Haddad,noor@example.org,digital buddy,2021-02-01',
+    'Sam Okoro,,Steward,',
+    'Ivy Chen,ivy@example.org,Steward,01/02/20',
+    'Lee Park,lee@example.org,Digital buddy,2018-01-01',
+  ].join('\n');
+  const none = { person: null, by: 'none', left: false, roles: [] };
+  const found = {
+    mayAddPeople: true,
+    rows: [
+      { ...none, person: { id: uuid(901), name: 'Ada Morgan' }, by: 'email' },
+      none,
+      none,
+      { ...none, person: { id: uuid(902), name: 'Sam Okoro' }, by: 'name' },
+      {
+        ...none,
+        person: { id: uuid(903), name: 'Lee Park' },
+        by: 'email',
+        roles: [{ id: BUDDY, kind: 'active' }],
+      },
+    ],
+  };
+  const add = async (user: ReturnType<typeof userEvent.setup>) => {
+    openConsole(PATH);
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE], 'volunteers.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+  };
+
+  it('reads a file, asks what its words for roles mean, and adds those a person keeps', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok(found),
+      [BRING]: { status: 201, body: { people: 2, skipped: 0 } },
+    });
+    await add(user);
+
+    // A word that is a role's own title is matched, and the other one is asked about.
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findAllByText('Choose the role it means.')).not.toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText(/“Steward” means/), 'Event steward');
+    await user.type(screen.getByLabelText(/^Volunteering since, where/), '2022-01-01');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    // Noor is in two roles, and is one volunteer.
+    expect(await screen.findByText('3 volunteers to add')).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
+      rows: [
+        { name: 'Ada Morgan', email: 'ada@example.org' },
+        { name: 'Noor Haddad', email: 'noor@example.org' },
+        { name: 'Noor Haddad', email: 'noor@example.org' },
+        { name: 'Sam Okoro', email: '' },
+        { name: 'Lee Park', email: 'lee@example.org' },
+      ],
+    });
+    expect(screen.getByText(/^Line 6: “01\/02\/20” is not a day we can read/)).toBeTruthy();
+    expect(screen.getByText('In this role already')).toBeTruthy();
+    expect(screen.getByText(/stage “Active”.*1 person will be added to CRM/)).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Line 5, add as'), 'Leave this row out');
+    await user.click(screen.getByRole('button', { name: 'Add 2 volunteers' }));
+    expect(await screen.findByText('2 volunteers added from volunteers.csv')).toBeTruthy();
+    const noor = { firstName: 'Noor', lastName: 'Haddad', email: 'noor@example.org' };
+    expect(sent.find(({ key }) => key === BRING)?.body).toEqual({
+      stageId: ACTIVE,
+      rows: [
+        { personId: uuid(901), newPerson: null, roleId: BUDDY, sinceOn: '2019-05-01' },
+        { personId: null, newPerson: noor, roleId: STEWARD, sinceOn: '2020-02-01' },
+        { personId: null, newPerson: noor, roleId: BUDDY, sinceOn: '2021-02-01' },
+      ],
+    });
+  });
+
+  it('leaves out who a person has to look at: left, applied, not in CRM, or one name twice', async () => {
+    const user = userEvent.setup();
+    stub({
+      [CHECK]: ok({
+        mayAddPeople: false,
+        rows: [
+          { ...found.rows[0], left: true },
+          none,
+          { ...found.rows[0], roles: [{ id: BUDDY, kind: 'applying' }] },
+          { ...none, by: 'several' },
+          none,
+        ],
+      }),
+    });
+    await add(user);
+    await user.selectOptions(screen.getByLabelText(/“Steward” means/), 'Event steward');
+    await user.type(screen.getByLabelText(/^Volunteering since, where/), '2022-01-01');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    expect(await screen.findByText('Nobody to add')).toBeTruthy();
+    expect(screen.getByText('Has left, so record that they are back by hand')).toBeTruthy();
+    expect(
+      screen.getByText('Asked for this role already, so answer their application'),
+    ).toBeTruthy();
+    expect(screen.getByText('More than one person has this name')).toBeTruthy();
+    expect(screen.getByText(/3 rows are for people not in CRM/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Add / })).toBeNull();
+  });
+
+  it('asks for the role and the day a file leaves out', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [CHECK]: ok(found) });
+    openConsole(PATH);
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File(['Volunteer\nAda Morgan'], 'v.csv'),
+    );
+    await screen.findByText('Which column holds what?');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findAllByText('Choose the role they are all in.')).not.toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText('Role everyone is in'), 'Digital buddy');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(
+      await screen.findAllByText('Enter the day they started, as the file does not say.'),
+    ).not.toHaveLength(0);
+    expect(sent.some(({ key }) => key === CHECK)).toBe(false);
+  });
+
+  it('asks for a role first where there is none to add anybody to', async () => {
+    stub({ [`${read}/roles`]: ok({ roles: [] }) });
+    openConsole(PATH);
+    expect(await screen.findByText('Make a role first')).toBeTruthy();
+  });
+});
+
 describe('a volunteer’s page', () => {
   const volunteer = answers[`GET ${BASE}/volunteers/${VOLUNTEER}` as never] as {
     involvements: { id: string; readiness: { met: boolean; good: number }[] }[];
@@ -217,6 +355,20 @@ describe('a role', () => {
 });
 
 describe('hours', () => {
+  it('of someone whose record was cleared stay, with nobody to open', async () => {
+    const page = answers[`GET ${BASE}/hours`];
+    const [first] = page.items;
+    stub({
+      [`${read}/hours`]: ok({
+        ...page,
+        items: [{ ...first, person: { personId: null, name: null, current: false } }],
+      }),
+    });
+    openConsole('/northfield/volunteers/hours');
+    const [name] = await screen.findAllByText('Someone no longer on record');
+    expect(name?.closest('a')).toBeNull();
+  });
+
   it('can choose only the entries waiting to be confirmed, and confirms them together', async () => {
     const user = userEvent.setup();
     const settle = `POST ${BASE}/hours/settle`;
@@ -411,6 +563,28 @@ describe('settings', () => {
     expect(document.activeElement).toBe(
       screen.getByLabelText('Months it stays good for (optional)'),
     );
+  });
+
+  it('say how many people a shorter keeping time clears, and save only once that is agreed', async () => {
+    const user = userEvent.setup();
+    const count = `${read}/settings/keeping?years=6`;
+    const sent = stub({ [save]: ok(settings), [count]: ok({ people: 14, unsettled: 1 }) }, [
+      'tenant_admin',
+    ]);
+    openConsole('/northfield/volunteers/settings');
+
+    await user.type(await screen.findByLabelText(/^Years to keep/), '6');
+    const press = () => user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await press();
+    const dialog = await screen.findByRole('dialog', { name: 'Clear 14 people’s records?' });
+    expect(within(dialog).getByText(/1 of them has a claim to settle/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    expect(sent.some(({ key }) => key === save)).toBe(false);
+
+    await press();
+    await user.click(await screen.findByRole('button', { name: 'Save and clear them' }));
+    expect(await screen.findByText('The settings are saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
   });
 
   it('are not shown to someone who may not change them', async () => {

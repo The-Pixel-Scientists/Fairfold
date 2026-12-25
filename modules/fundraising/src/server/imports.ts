@@ -5,6 +5,8 @@
 // pledge it belongs to. A second records what the person kept. The file
 // itself never reaches the server, and only its name is kept.
 
+import { toLookFor, whoIs } from '@pixel-scientists/domain/platform';
+
 import {
   fundraisingMessages,
   fundraisingRefusals,
@@ -111,20 +113,13 @@ export function importHandlers(deps: FundraisingDependencies) {
         byReference.set(reference, donorId);
       }
     }
-    const lower = (values: readonly string[]) =>
-      present(values.map((value) => value.trim().toLowerCase()).filter((value) => value !== ''));
-    const byEmail = await deps.byEmail(tx, lower(rows.map(({ email }) => email)));
-    const byName = await deps.byName(tx, lower(rows.map(({ name }) => name)));
-    const matched = rows.map(({ reference, email, name }) => {
-      const of = reference === null ? undefined : byReference.get(reference);
+    const byEmail = await deps.byEmail(tx, toLookFor(rows.map(({ email }) => email)));
+    const byName = await deps.byName(tx, toLookFor(rows.map(({ name }) => name)));
+    const matched = rows.map((row) => {
+      const of = row.reference === null ? undefined : byReference.get(row.reference);
       if (of !== undefined) return { donorId: of, by: 'reference' as const };
-      const emailed = byEmail.get(email.trim().toLowerCase());
-      if (emailed !== undefined) return { donorId: emailed, by: 'email' as const };
-      const named = byName.get(name.trim().toLowerCase()) ?? [];
-      // Two people with one name is a choice for a person to make.
-      return named.length === 1 && named[0] !== undefined
-        ? { donorId: named[0], by: 'name' as const }
-        : { donorId: null, by: named.length > 1 ? ('several' as const) : ('none' as const) };
+      const { id: donorId, by } = whoIs(row, byEmail, byName);
+      return { donorId, by };
     });
     const donors = await deps.supporters(tx, present(matched.map(({ donorId }) => donorId)));
     const { lateDays } = await readSettings(tx);

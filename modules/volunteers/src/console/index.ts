@@ -13,6 +13,7 @@ import {
   CLAIMS_PATH,
   FIGURES_PATH,
   HOURS_PATH,
+  IMPORT_VOLUNTEERS_PATH,
   NEW_CLAIM_PATH,
   NEW_ROLE_PATH,
   NEW_SHIFT_PATH,
@@ -37,6 +38,11 @@ export const volunteersConsoleRoutes: readonly RouteDefinition[] = [
     path: NEW_VOLUNTEER_PATH,
     title: 'Add a volunteer',
     load: () => import('./NewVolunteerPage.tsx'),
+  },
+  {
+    path: IMPORT_VOLUNTEERS_PATH,
+    title: 'Bring in volunteers',
+    load: () => import('./ImportVolunteersPage.tsx'),
   },
   {
     path: `${PEOPLE_PATH}/:volunteerId`,

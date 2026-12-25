@@ -43,6 +43,12 @@ import {
   settleHoursSchema,
   settledHoursSchema,
 } from './hours.ts';
+import {
+  volunteerImportCheckedSchema,
+  volunteerImportCheckSchema,
+  volunteerImportSchema,
+  volunteersImportedSchema,
+} from './imports.ts';
 import { figuresQuerySchema, figuresSchema, overviewSchema } from './overview.ts';
 import {
   applicationPageSchema,
@@ -69,7 +75,12 @@ import {
   roleSchema,
   roleStatusInputSchema,
 } from './roles.ts';
-import { settingsInputSchema, settingsSchema } from './settings.ts';
+import {
+  keepingQuerySchema,
+  keepingSchema,
+  settingsInputSchema,
+  settingsSchema,
+} from './settings.ts';
 import {
   attendanceInputSchema,
   bookingInputSchema,
@@ -142,6 +153,15 @@ export const saveVolunteerSettings = defineRoute({
   summary: 'Change how volunteering is set up',
   body: settingsInputSchema,
   responses: { 200: settingsSchema },
+});
+
+export const countVolunteersToClear = defineRoute({
+  ...configure,
+  method: 'GET',
+  path: '/console/volunteering/settings/keeping',
+  summary: 'Count whose records would be cleared if they were kept for so many years',
+  query: keepingQuerySchema,
+  responses: { 200: keepingSchema },
 });
 
 export const listVolunteerRoles = defineRoute({
@@ -227,6 +247,26 @@ export const addVolunteer = defineRoute({
   summary: 'Add someone from the shared record to a role',
   body: volunteerInputSchema,
   responses: { 201: volunteerSchema },
+});
+
+/** Reads what a file has against what is here, and changes nothing. */
+export const checkVolunteerImport = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/volunteering/volunteer-imports/check',
+  summary: 'Say who each volunteer in a file is on the shared record, and which roles they are in',
+  body: volunteerImportCheckSchema,
+  responses: { 200: volunteerImportCheckedSchema },
+});
+
+export const importVolunteers = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/volunteering/volunteer-imports',
+  summary: 'Add the people in a file who volunteer already, each to a role, and send nothing',
+  body: volunteerImportSchema,
+  responses: { 201: volunteersImportedSchema },
 });
 
 export const getVolunteer = defineRoute({
@@ -643,6 +683,7 @@ export const volunteersRoutes = {
   getVolunteerSettings,
   setUpVolunteering,
   saveVolunteerSettings,
+  countVolunteersToClear,
   listVolunteerRoles,
   getVolunteerRoleChoices,
   createVolunteerRole,
@@ -652,6 +693,8 @@ export const volunteersRoutes = {
   removeVolunteerRole,
   listVolunteers,
   addVolunteer,
+  checkVolunteerImport,
+  importVolunteers,
   getVolunteer,
   updateVolunteer,
   recordVolunteerLeft,
