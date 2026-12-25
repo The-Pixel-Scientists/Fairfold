@@ -38,6 +38,20 @@ async function withMeeting(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Winter meeting' })).toBeVisible();
 }
 
+/** Something that group is asked to decide between its meetings. */
+async function withProposal(page: Page) {
+  await withBoard(page);
+  await page.getByRole('button', { name: 'Ask the group to decide' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ask the group to decide' });
+  await dialog.getByLabel('What they are asked to decide').fill('Renew the lease on the hall');
+  await dialog.getByLabel('What they need to know').fill('Three more years at the same rent.');
+  await dialog.getByLabel('Answer by').fill('2026-12-10');
+  await dialog.getByRole('button', { name: 'Ask the group' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Renew the lease on the hall' }),
+  ).toBeVisible();
+}
+
 /** The add a member dialog with a person chosen from the search. */
 async function choosingMember(page: Page) {
   await withBoard(page);
@@ -116,6 +130,25 @@ const states = [
       await withMeeting(page);
       await page.getByRole('button', { name: 'Write the minutes' }).click();
       await expect(page.getByRole('dialog', { name: 'Minutes' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the ask a group to decide dialog with its problems',
+    open: async (page: Page) => {
+      await withBoard(page);
+      await page.getByRole('button', { name: 'Ask the group to decide' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Ask the group to decide' });
+      await dialog.getByRole('button', { name: 'Ask the group' }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+    },
+  },
+  { name: 'something a group is asked to decide', open: withProposal },
+  {
+    name: 'the record the outcome dialog',
+    open: async (page: Page) => {
+      await withProposal(page);
+      await page.getByRole('button', { name: 'Record the outcome' }).click();
+      await expect(page.getByRole('dialog', { name: 'Record the outcome' })).toBeVisible();
     },
   },
   { name: 'the add a member dialog with a person chosen', open: choosingMember },

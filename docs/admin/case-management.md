@@ -92,7 +92,8 @@ Your team does that.
   Your own actions are on the first page of Case Management.
 - **Appointments** are booked and changed here, and you say afterwards whether
   they came. **Add yours to your calendar** saves a file any calendar app opens.
-  It gives the time and the case reference, and leaves out the person's name,
+  A [private link](your-calendar.md) keeps your calendar right when they move.
+  Either gives the time and the case reference, and leaves out the person's name,
   the kind of appointment and where it is.
 - **Concerns** are risks and safeguarding worries, at one of three levels. A
   serious one shows at the top of the case and on every list until someone ends
@@ -176,11 +177,14 @@ Reporting gets counts by service and month, and nothing else. A count from 1
 to 4 is left out and marked as withheld, and so is the usual wait of fewer than
 5 cases.
 
+With Impact on, choose one service in **Figures** to record its numbers as
+results against the framework it works towards. A number from 1 to 4 cannot be
+recorded there either. See
+[Record results from casework](../../modules/impact/docs/targets-and-results.md#record-results-from-casework).
+
 ## Not yet available
 
 - Clients have no sign-in of their own, and no appointment reminders are sent.
-- An appointment you have added to your calendar does not move there by itself.
-  If it changes, add it again and the old entry moves.
 - Partners refer through a form. They cannot see what happened to a referral.
 - Nothing here can be taken out on a phone with [Field App](field-app.md).
 - No API client or AI agent can reach a case, whatever it is given.

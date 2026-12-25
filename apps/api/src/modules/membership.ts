@@ -38,6 +38,7 @@ import {
   personIdForUser,
 } from '@pixel-scientists/party/server';
 import {
+  memberEventEntry,
   membershipRoutes as routes,
   portalMembershipRoutes as portal,
   publicMembershipRoutes,
@@ -64,6 +65,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { certificatePdf } from './membership-certificate.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
 import { newPeople } from './new-people.ts';
 import { personEmails } from './person-email.ts';
@@ -118,6 +120,7 @@ export const membershipCompositionAt =
       personFor: personIdForUser,
       ensurePerson: ensurePersonForUser,
       memberNames,
+      certificatePdf: certificatePdf(now),
       forms: {
         options: (tx) => formInvitations.options(tx),
         takes: (tx, formId) => formInvitations.takes(tx, formId),
@@ -182,6 +185,17 @@ export const membershipCompositionAt =
     };
 
     return {
+      calendars: [
+        {
+          like: portal.listMyEvents,
+          entries: async ({ tx, context }) => {
+            const { coming } = await handlers.listMyEvents({ tx, context, input: undefined });
+            return coming
+              .filter((event) => event.mine !== null && !event.over && !event.cancelled)
+              .map((event) => memberEventEntry(event, '/my-membership/events'));
+          },
+        },
+      ],
       routes: [
         route(publicMembershipRoutes.getPublicMembership, async ({ input }) => {
           const found = await publicMembership(database.pool, input.params.slug);
@@ -220,6 +234,7 @@ export const membershipCompositionAt =
           ...IMPORT_BODY,
         }),
         route(routes.getMembershipMember, handlers.getMembershipMember),
+        route(routes.downloadMemberCertificate, handlers.downloadMemberCertificate),
         route(
           routes.updateMembershipMember,
           handlers.updateMembershipMember,
@@ -346,6 +361,7 @@ export const membershipCompositionAt =
               fileId: created(id),
             }),
         }),
+        route(portal.downloadMyCertificate, handlers.downloadMyCertificate),
         route(portal.getMyEvidence, handlers.getMyEvidence),
         route(portal.removeMyEvidence, handlers.removeMyEvidence),
         route(portal.sendMyReview, handlers.sendMyReview),

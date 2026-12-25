@@ -155,6 +155,7 @@ export function legacyHandlers(deps: FundraisingDependencies) {
         'note',
         eb.cast<string | null>('closed_on', 'text').as('closed_on'),
         'created_at',
+        'updated_at',
         'created_by',
       ])
       .where('id', '=', legacyId)
@@ -174,6 +175,7 @@ export function legacyHandlers(deps: FundraisingDependencies) {
       closedOn: row.closed_on,
       recordedBy: staffOf(await deps.memberNames(tx, [row.created_by]), row.created_by),
       recordedAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
     };
   }
 

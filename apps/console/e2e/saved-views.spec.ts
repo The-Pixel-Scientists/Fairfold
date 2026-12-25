@@ -158,6 +158,27 @@ test.describe('saved views on the submissions list', () => {
     ).toBeVisible();
   });
 
+  test('whoever manages programmes can delete a view', async ({ page }) => {
+    const sent = await open(page, exporter);
+    await page.route(`**/api/console/saved-views/${VIEW}`, async (route) => {
+      sent.push({ key: `${route.request().method()} /console/saved-views/:id`, body: null });
+      await route.fulfill({ status: 204 });
+    });
+    await chooser(page).selectOption({ label: 'Withdrawn this round' });
+    await page.getByRole('button', { name: 'Delete this view' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Delete view' });
+    await expect(dialog).toContainText('goes for everyone at your organisation');
+    await expectNoViolations(page);
+    await dialog.getByRole('button', { name: 'Delete view' }).click();
+    await expect(
+      page.getByRole('main').getByRole('status').filter({ hasText: 'View deleted.' }),
+    ).toBeVisible();
+    await expect(chooser(page).getByRole('option', { name: 'Withdrawn this round' })).toHaveCount(
+      0,
+    );
+    expect(sent).toEqual([{ key: 'DELETE /console/saved-views/:id', body: null }]);
+  });
+
   test('offers no export to someone without the export permission', async ({ page }) => {
     await open(page);
     await chooser(page).selectOption({ label: 'Withdrawn this round' });

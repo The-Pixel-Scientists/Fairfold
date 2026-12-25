@@ -32,7 +32,7 @@ export function TextField({
   max,
   ...field
 }: FieldProps & {
-  type?: 'text' | 'date' | 'time' | 'datetime-local' | 'number';
+  type?: 'text' | 'email' | 'date' | 'time' | 'datetime-local' | 'number';
   className?: string;
   max?: string;
 }) {

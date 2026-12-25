@@ -4,7 +4,7 @@
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import type pg from 'pg';
 
@@ -232,6 +232,39 @@ export const offerCheckRow = (
   candidate_id: parts.candidate,
   item_id: parts.item,
   ...by(parts.member),
+  ...change,
+});
+
+export const namedRefereeRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  candidate_id: parts.candidate,
+  name: 'Synthetic Referee',
+  email: 'referee@example.org',
+  capacity: 'Synthetic manager',
+  ask_first: false,
+  created_by: parts.member,
+  ...change,
+});
+
+export const referenceRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  candidate_id: parts.candidate,
+  name: 'Synthetic Referee',
+  email: 'referee@example.org',
+  token_hash: randomBytes(32),
+  ...by(parts.member),
+  ...change,
+});
+
+export const referenceAnswerRow = (
+  tenant: TestTenant,
+  reference: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  reference_id: reference,
+  position: 0,
+  question: 'Synthetic question',
   ...change,
 });
 

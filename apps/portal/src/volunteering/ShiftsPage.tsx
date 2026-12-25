@@ -9,11 +9,11 @@ import {
   formatShift,
   giveUpShift,
   listMyShifts,
+  shiftEntry,
   takeShift,
 } from '@pixel-scientists/volunteers/contracts';
 import type { MyShift, MyShiftList } from '@pixel-scientists/volunteers/contracts';
 import { AddToCalendar, Button, FormField, Select, Tag } from '@pixel-scientists/ui';
-import type { PageCalendarEntry } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -29,14 +29,7 @@ const readShifts = () => callApi(listMyShifts, {});
 /** How many shifts to take show at a time. */
 const STEP = 20;
 
-const calendarEntry = (shift: MyShift): PageCalendarEntry => ({
-  id: `shift-${shift.id}`,
-  title: `Volunteering: ${shift.role.title}`,
-  when: { startsAt: shift.startsAt, endsAt: shift.endsAt },
-  place: shift.place,
-  notes: shift.note,
-  to: VOLUNTEER_SHIFTS_PATH,
-});
+const calendarEntry = (shift: MyShift) => shiftEntry(shift, VOLUNTEER_SHIFTS_PATH);
 
 function Shift({ shift, change }: { shift: MyShift; change: Change<MyShiftList> }) {
   const when = formatShift(shift, change.data.timeZone);

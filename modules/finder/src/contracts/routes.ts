@@ -59,6 +59,7 @@ import {
   funderUpdateSchema,
   fundersQuerySchema,
   fundsQuerySchema,
+  organisationBidsSchema,
   suggestionListSchema,
 } from './funders.ts';
 import { figuresQuerySchema, figuresSchema, finderTodoSchema, overviewSchema } from './overview.ts';
@@ -177,6 +178,15 @@ export const getFunder = defineRoute({
   path: `${at}/funders/:funderId`,
   summary: 'Read a funder, its people, its funds and every bid to it',
   responses: { 200: funderSchema },
+});
+
+export const getOrganisationBids = defineRoute({
+  ...read,
+  method: 'GET',
+  path: `${at}/organisations/:organisationId`,
+  params: z.strictObject({ organisationId: idSchema }),
+  summary: 'Read the bids made to an organisation in the shared record',
+  responses: { 200: organisationBidsSchema },
 });
 
 export const updateFunder = defineRoute({
@@ -438,6 +448,7 @@ export const updateBidQuestion = defineRoute({
   ...manage,
   ...question,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/bids/:bidId/questions/:questionId`,
   summary: 'Change a question or its answer',
   body: questionUpdateSchema,
@@ -710,6 +721,7 @@ export const finderRoutes = {
   listSuggestions,
   addFunder,
   getFunder,
+  getOrganisationBids,
   updateFunder,
   getFunderHistory,
   addContact,

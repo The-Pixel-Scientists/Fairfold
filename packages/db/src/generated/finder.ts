@@ -231,6 +231,7 @@ export interface FinderFunder {
   id: Generated<string>;
   name: string;
   open_funder_id: string | null;
+  organisation_id: string | null;
   owner_id: string | null;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

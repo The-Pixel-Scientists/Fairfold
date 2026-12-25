@@ -256,6 +256,7 @@ const purchase = {
   ],
   contract: null,
   cancelReason: '',
+  updatedAt: '2026-12-04T09:00:00.000Z',
   documents: [],
 };
 
@@ -316,6 +317,7 @@ const contract = {
   viaPayments: true,
   documents: [],
   createdAt: '2026-06-01T09:00:00.000Z',
+  updatedAt: '2026-06-01T09:00:00.000Z',
 };
 
 const support = {
@@ -494,6 +496,7 @@ const oneProject = {
             outcome: 'People gain skills',
             unit: 'people',
             unitLabel: '',
+            currency: null,
             value: 41,
             resultCount: 1,
             latestPeriodEnd: '2026-09-30',

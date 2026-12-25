@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { restrictableRecords } from '@pixel-scientists/domain/platform';
+import { formatNumber, restrictableRecords } from '@pixel-scientists/domain/platform';
 import { getTeam } from '@pixel-scientists/domain/platform/team';
 import type { Invitation, Member, Team } from '@pixel-scientists/domain/platform/team';
 import {
@@ -52,7 +52,7 @@ type Open =
   | { kind: 'revoke'; invitation: Invitation };
 
 const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 function TeamView() {
   const { state: session, reload } = useSession();

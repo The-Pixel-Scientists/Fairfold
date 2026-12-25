@@ -50,8 +50,7 @@ export function rollupCsv(
     const indicator = framework.indicators[entry.indicatorId];
     if (indicator === undefined) continue;
     const outcome = framework.outcomes[indicator.outcomeId]?.name ?? '';
-    const figure = (value: number | null) =>
-      value === null ? null : figureText(indicator.unit, value);
+    const figure = (value: number | null) => (value === null ? null : figureText(indicator, value));
     const line = (programme: string, figures: Figures): CsvCell[] => {
       const percent = progressPercent(
         { indicatorId: entry.indicatorId, latestPeriodEnd: null, ...figures },

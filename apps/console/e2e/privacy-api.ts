@@ -169,13 +169,16 @@ export const hold = (changes: Record<string, unknown> = {}) => ({
   placedBy: northfield.id,
   liftedAt: null,
   liftedBy: null,
+  updatedAt: '2027-01-02T09:00:00.000Z',
   ...changes,
 });
 
-/** The same as the list gives it: without what it is about, or who placed or lifted it. */
+/** The same as the list gives it: without what it is about, who placed or lifted it, or when it last changed. */
 export const listedHold = (row: ReturnType<typeof hold>) =>
   Object.fromEntries(
-    Object.entries(row).filter(([key]) => !['details', 'placedBy', 'liftedBy'].includes(key)),
+    Object.entries(row).filter(
+      ([key]) => !['details', 'placedBy', 'liftedBy', 'updatedAt'].includes(key),
+    ),
   );
 
 export interface PrivacyStub {

@@ -6,10 +6,12 @@
 
 import { CELL_MAX_CHARACTERS, TABLE_MAX_ROWS } from '@pixel-scientists/domain/forms';
 import { Button, CheckboxGroup, FieldGroup, FormField, Input, Select } from '../index.ts';
+import { useBaseCurrency } from '../session/index.ts';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Arrange } from './Arrange.tsx';
 import { OptionList } from './Choices.tsx';
+import { CurrencyChoice } from './CurrencyChoice.tsx';
 import { MAX_COLUMNS, moved, newColumn, withColumnType } from './draft.ts';
 import type { Column, TableQuestion } from './draft.ts';
 import { Count, Settings } from './Settings.tsx';
@@ -36,6 +38,7 @@ function ColumnEditor({
   onRemove: () => void;
 }) {
   const { many } = useRespondents();
+  const currency = useBaseCurrency();
   const path = `columns.${String(index)}`;
   const id = `field-columns-${String(index)}`;
   const canTotal = column.type === 'number' || column.type === 'currency';
@@ -63,7 +66,7 @@ function ColumnEditor({
             value={column.type}
             onChange={(event) => {
               const type = columnTypes.find(({ value }) => value === event.currentTarget.value);
-              if (type !== undefined) onChange(withColumnType(column, type.value));
+              if (type !== undefined) onChange(withColumnType(column, type.value, currency));
             }}
           >
             {columnTypes.map((type) => (
@@ -95,6 +98,17 @@ function ColumnEditor({
             }}
             options={[{ value: 'total', label: 'Add up this column under the table' }]}
             error={errors.get(`${path}.total`)}
+          />
+        )}
+        {column.type === 'currency' && (
+          <CurrencyChoice
+            id={`${id}-currency`}
+            label={named('Currency')}
+            value={column.currency}
+            error={errors.get(`${path}.currency`)}
+            onChange={(next) => {
+              onChange({ ...column, currency: next, minMinor: 0, maxMinor: undefined });
+            }}
           />
         )}
         {column.type === 'short_text' && (

@@ -90,8 +90,8 @@ export const candidateQuerySchema = z.strictObject({
   words: z.string().trim().max(100).optional(),
   vacancy: idSchema.optional(),
   stage: idSchema.optional(),
-  /** `open` for those still in it; a kind for one part of it. */
-  standing: z.enum(['open', ...stageKinds]).optional(),
+  /** `open` for those still in it; a kind for one part of it; `reference` for those with one to read. */
+  standing: z.enum(['open', ...stageKinds, 'reference']).optional(),
   cursor: cursorSchema.optional(),
 });
 
@@ -184,6 +184,8 @@ export const candidateSchema = z.object({
   documentsWanted: z.array(
     z.object({ id: idSchema, name: z.string(), required: z.boolean(), sent: z.boolean() }),
   ),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   /** Staff's own note. Empty while hidden, because it may say who they are. */
   note: z.string(),
   criteria: z.array(

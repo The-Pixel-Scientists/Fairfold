@@ -68,6 +68,7 @@ export function projectOutcomeHandlers(deps: ImpactDependencies) {
             outcome: outcomes[indicator.outcomeId]?.name ?? '',
             unit: indicator.unit,
             unitLabel: indicator.unitLabel,
+            currency: indicator.currency,
             value: combine(
               indicator.aggregation,
               rows.map((row) => ({

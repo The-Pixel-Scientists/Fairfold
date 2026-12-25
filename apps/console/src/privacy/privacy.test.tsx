@@ -294,6 +294,26 @@ describe('the privacy screens', () => {
     expect(await screen.findByText('ICO deadline passed 25 days ago')).toBeTruthy();
   });
 
+  it('calls the regulator what the organisation does', async () => {
+    const signedIn = member(everything);
+    const read = signedIn['GET /auth/session'];
+    const wording = [{ key: 'regulator.short', text: 'Data Protection Commission' }];
+    stubApi({
+      ...signedIn,
+      'GET /auth/session': { ...read, body: { ...(read.body as object), wording } },
+      'GET /console/breaches': { status: 200, body: { breaches: [], nextCursor: null } },
+    });
+    openConsole('/northfield/privacy?view=breaches');
+    expect(
+      await screen.findByText(/The Data Protection Commission must be told within 72 hours/),
+    ).toBeTruthy();
+    const [record] = screen.getAllByRole('button', { name: 'Record breach' });
+    if (record === undefined) throw new Error('There is no button to record a breach.');
+    await userEvent.click(record);
+    expect(await screen.findByText(/sent to the Data Protection Commission/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('ICO');
+  });
+
   it('shows the not-found page for a screen the member may not use', async () => {
     stubApi(member(['privacy.requests.manage']));
     openConsole('/northfield/privacy?view=dpias');

@@ -58,9 +58,6 @@ built as it is.
 
 ## What is not built yet
 
-- Sign-off by a volunteer's own lead: anyone who may work with volunteers can
-  confirm hours.
-- A calendar feed of a volunteer's shifts for their phone.
 - Criminal record checks themselves. Fairfold records that a check was seen
   and never carries one out
   ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)).

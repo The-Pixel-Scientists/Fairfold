@@ -217,7 +217,7 @@ export function askHandlers(deps: FundraisingDependencies) {
     const db = fundraisingDb(tx);
     const row = await db
       .selectFrom('fundraising.ask')
-      .select(['campaign_id', 'fund_id', 'note', 'created_at', 'created_by'])
+      .select(['campaign_id', 'fund_id', 'note', 'created_at', 'updated_at', 'created_by'])
       .where('id', '=', askId)
       .executeTakeFirstOrThrow();
     const { gifts } = await db
@@ -249,6 +249,7 @@ export function askHandlers(deps: FundraisingDependencies) {
       closedOn: work.closedOn,
       createdBy: staffOf(await deps.memberNames(tx, [row.created_by]), row.created_by),
       createdAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
     };
   }
 

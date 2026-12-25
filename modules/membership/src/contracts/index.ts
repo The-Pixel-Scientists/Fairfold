@@ -262,6 +262,7 @@ export {
   getJoinState,
   getMyDevelopment,
   getMyEvidence,
+  downloadMyCertificate,
   getMyMemberships,
   gradeOnOfferSchema,
   gradeStateSchema,
@@ -345,6 +346,7 @@ export {
   getMembershipChargeHistory,
   getMembershipFigures,
   getMembershipMember,
+  downloadMemberCertificate,
   getMembershipMemberHistory,
   getMembershipOverview,
   getMembershipSettings,
@@ -391,4 +393,5 @@ export {
   formatInstantDay,
   formatWhen,
 } from './format.ts';
+export { memberEventEntry } from './calendar.ts';
 export { amountMinorSchema, type Named } from './schemas.ts';

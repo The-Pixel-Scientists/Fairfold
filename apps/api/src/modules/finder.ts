@@ -15,6 +15,7 @@ import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientist
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import { finderMessages, finderRoutes as routes } from '@pixel-scientists/finder/contracts';
 import {
+  bidCalendar,
   bidFile,
   bidTasks,
   finderErasure,
@@ -27,7 +28,13 @@ import {
   sendBidReminder,
   uploadedBidFile,
 } from '@pixel-scientists/finder/server';
-import { partiesGone, partyNewRecords, peopleByIds } from '@pixel-scientists/party/server';
+import { baseConverter } from '@pixel-scientists/grants/server';
+import {
+  organisationNames,
+  partiesGone,
+  partyNewRecords,
+  peopleByIds,
+} from '@pixel-scientists/party/server';
 import { profileFacts } from '@pixel-scientists/passport/server';
 import { z } from 'zod';
 
@@ -119,6 +126,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       if (alike.some(({ signals }) => signals.includes('email'))) return null;
       return records.create(tx, person, { membershipId, permission: MANAGE });
     },
+    organisations: organisationNames,
     members: memberNames,
     owners: (tx) => membersWith(tx, MANAGE),
     today: async (tx) =>
@@ -132,6 +140,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       const { base_currency: currency, fiscal_year_start_month: yearStart } = await tenant(tx);
       return { currency, yearStart };
     },
+    converter: baseConverter,
     openData: async (tx) =>
       (await toolOn(tx, 'atlas'))
         ? {
@@ -219,6 +228,13 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
     subjectData: [finderSubjectData],
     subjectRules: finderSubjectRules,
     taskOwners: [bidTasks],
+    calendars: [
+      {
+        like: routes.listBids,
+        entries: async ({ tx, context }) =>
+          bidCalendar(tx, context.membership.id, await funderToday(tx)),
+      },
+    ],
     routes: [
       route(routes.getOverview, handlers.getOverview),
       route(routes.getFinderTodo, handlers.getFinderTodo),
@@ -231,6 +247,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
         replay: ({ tx, id }) => handlers.readFunder(tx, created(id)),
       }),
       route(routes.getFunder, handlers.getFunder),
+      route(routes.getOrganisationBids, handlers.getOrganisationBids),
       route(routes.updateFunder, handlers.updateFunder, changeOf('finder.funder', 'funderId')),
       route(routes.getFunderHistory, recordHistory('finder.funder', 'funderId')),
       route(routes.addContact, handlers.addContact, {
@@ -269,7 +286,11 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.addBidQuestions, handlers.addBidQuestions, {
         replay: ({ tx, context, input }) => handlers.readBid({ tx, context }, input.params.bidId),
       }),
-      route(routes.updateBidQuestion, handlers.updateBidQuestion),
+      route(
+        routes.updateBidQuestion,
+        handlers.updateBidQuestion,
+        changeOf('finder.bid_question', 'questionId'),
+      ),
       route(routes.removeBidQuestion, handlers.removeBidQuestion),
       route(routes.orderBidQuestions, handlers.orderBidQuestions),
       route(routes.setBudget, handlers.setBudget),

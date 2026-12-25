@@ -29,7 +29,7 @@ export interface PeopleCandidate {
   applied_at: Generated<Timestamp>;
   cleared_at: Timestamp | null;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   ended_at: Timestamp | null;
   heard_id: string | null;
   id: Generated<string>;
@@ -42,7 +42,7 @@ export interface PeopleCandidate {
   stage_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   vacancy_id: string;
 }
 
@@ -97,6 +97,18 @@ export interface PeopleMonitoringResponse {
   vacancy_id: string;
 }
 
+export interface PeopleNamedReferee {
+  ask_first: boolean;
+  candidate_id: string;
+  capacity: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  id: Generated<string>;
+  name: string;
+  tenant_id: string;
+}
+
 export interface PeopleNotice {
   candidate_id: string;
   created_at: Generated<Timestamp>;
@@ -124,7 +136,7 @@ export interface PeopleOffer {
   tenant_id: string;
   terms: Generated<string>;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
 }
 
 export interface PeopleOfferCheck {
@@ -166,6 +178,37 @@ export interface PeopleQuestion {
   updated_by: string;
   vacancy_id: string;
   words: string;
+}
+
+export interface PeopleReference {
+  answered_at: Timestamp | null;
+  asked_at: Generated<Timestamp>;
+  asks: Generated<number>;
+  candidate_id: string;
+  capacity: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  name: string;
+  read_at: Timestamp | null;
+  status: Generated<string>;
+  tenant_id: string;
+  token_hash: Buffer | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface PeopleReferenceAnswer {
+  answer: Generated<string>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  position: number;
+  question: string;
+  reference_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface PeopleScore {
@@ -224,7 +267,7 @@ export interface PeopleSlot {
   starts_at: Timestamp;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   vacancy_id: string;
 }
 
@@ -245,7 +288,7 @@ export interface PeopleStage {
 export interface PeopleStageMove {
   candidate_id: string;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   from_stage_id: string | null;
   id: Generated<string>;
   note: Generated<string>;
@@ -274,6 +317,7 @@ export interface PeopleVacancy {
   opened_at: Timestamp | null;
   place: Generated<string>;
   posts: Generated<number>;
+  referees_wanted: Generated<number>;
   reference: Generated<string>;
   salary_from_minor: Int8 | null;
   salary_note: Generated<string>;
@@ -307,11 +351,14 @@ export interface DB {
   'people.document': PeopleDocument;
   'people.list_item': PeopleListItem;
   'people.monitoring_response': PeopleMonitoringResponse;
+  'people.named_referee': PeopleNamedReferee;
   'people.notice': PeopleNotice;
   'people.offer': PeopleOffer;
   'people.offer_check': PeopleOfferCheck;
   'people.panel_member': PeoplePanelMember;
   'people.question': PeopleQuestion;
+  'people.reference': PeopleReference;
+  'people.reference_answer': PeopleReferenceAnswer;
   'people.score': PeopleScore;
   'people.setting': PeopleSetting;
   'people.sheet': PeopleSheet;

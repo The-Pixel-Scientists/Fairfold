@@ -162,6 +162,7 @@ function sending(may: (membershipId: string) => boolean = () => true) {
     link: (_tx, subject, id) =>
       Promise.resolve(`https://console.example.org/funder/privacy?view=${subject}&id=${id}`),
     timeZone: () => Promise.resolve('Europe/London'),
+    regulator: () => Promise.resolve('ICO'),
     now: () => NOW,
     send: (email) => {
       sent.push(email);

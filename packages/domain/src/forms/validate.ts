@@ -58,7 +58,7 @@ const questionWords: AnswerWords = {
   numberBetween: m.numberBetween,
   numberAtLeast: m.numberAtLeast,
   numberAtMost: m.numberAtMost,
-  amountInPounds: messages.currency,
+  amountIn: m.amountIn,
   amountBetween: m.amountBetween,
   amountAtLeast: m.amountAtLeast,
   chooseOption: m.chooseOption,
@@ -117,7 +117,8 @@ type AmountRule = Pick<
 function amountProblem(field: AmountRule, value: unknown, say = questionWords) {
   const parsed = moneySchema.safeParse(value);
   // An amount in another currency than the question's is refused like one that is not an amount.
-  if (!parsed.success || parsed.data.currency !== field.currency) return say.amountInPounds;
+  if (!parsed.success || parsed.data.currency !== field.currency)
+    return say.amountIn(field.currency);
   const amount = parsed.data.amountMinor;
   const min = { amountMinor: field.minMinor, currency: field.currency };
   if (field.maxMinor === undefined)

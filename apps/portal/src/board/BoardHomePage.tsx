@@ -19,13 +19,15 @@ import {
   BOARD_INTERESTS_PATH,
   BOARD_MEETINGS_PATH,
   BOARD_POLICIES_PATH,
+  BOARD_PROPOSALS_PATH,
+  boardProposalPath,
 } from './paths.ts';
 
 const read = () => callApi(getTrusteeHome, {});
 
 function Asked({ home }: { home: TrusteeHome }) {
-  const { policiesToRead, confirmationDue, confirmedOn, interests } = home;
-  if (policiesToRead === 0 && !confirmationDue) {
+  const { proposals, policiesToRead, confirmationDue, confirmedOn, interests } = home;
+  if (proposals.length === 0 && policiesToRead === 0 && !confirmationDue) {
     return (
       <Notice tone="success" title="Nothing is waiting for you">
         You have read the policies you are asked to, and your interests are up to date.
@@ -34,6 +36,21 @@ function Asked({ home }: { home: TrusteeHome }) {
   }
   return (
     <ul role="list" className="flex flex-col gap-3">
+      {proposals.map((proposal) => (
+        <li key={proposal.id}>
+          <Notice
+            tone="warning"
+            title={`Decide: ${proposal.title}`}
+            action={
+              <Link to={boardProposalPath(proposal.id)} {...buttonLook('primary')}>
+                Answer <span className="sr-only">{proposal.title}</span>
+              </Link>
+            }
+          >
+            {proposal.board.name}. Answer by {dayOf(proposal.closesOn)}.
+          </Notice>
+        </li>
+      ))}
       {confirmationDue && (
         <li>
           <Notice
@@ -96,6 +113,11 @@ function Home({ home }: { home: TrusteeHome }) {
         <ul role="list" className="flex flex-col gap-2 text-body">
           {[
             [BOARD_DECISIONS_PATH, 'Decisions', 'what your groups decided, and when'],
+            [
+              BOARD_PROPOSALS_PATH,
+              'Decisions between meetings',
+              'what your groups are asked to decide now',
+            ],
             [BOARD_POLICIES_PATH, 'Policies', 'the ones in force'],
             [BOARD_INTERESTS_PATH, 'Your interests', 'what you have declared'],
           ].map(([to = '', label, what]) => (

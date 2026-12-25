@@ -8,7 +8,7 @@
 //
 // Sending a report never fails because of an indicator. An answer whose
 // indicator is gone, whose framework is archived or whose figure no longer
-// suits the unit stays in the report alone. A report sent back and sent
+// suits the unit or the currency stays in the report alone. A report sent back and sent
 // again changes the figures nobody has accepted, takes away those it no
 // longer gives, and leaves accepted ones as they are.
 
@@ -24,6 +24,8 @@ export interface ReportFigures {
     readonly frameworkId: string;
     readonly indicatorId: string;
     readonly value: number;
+    /** What an amount of money is in; null for any other figure. */
+    readonly currency: string | null;
   }[];
 }
 
@@ -78,17 +80,17 @@ export function reportFigureHandlers() {
         : await db
             .selectFrom('impact.indicator as i')
             .innerJoin('impact.framework as fw', 'fw.id', 'i.framework_id')
-            .select(['i.id', 'i.framework_id', 'i.unit'])
+            .select(['i.id', 'i.framework_id', 'i.unit', 'i.currency'])
             .where('i.id', 'in', ids)
             .where('fw.archived_at', 'is', null)
             .forShare()
             .execute();
     const indicators = new Map(open.map((row) => [row.id, row]));
 
-    for (const { indicatorId, value: given } of report.figures) {
+    for (const { indicatorId, value: given, currency } of report.figures) {
       const indicator = indicators.get(indicatorId);
       const value = rounded(given);
-      if (indicator === undefined) continue;
+      if (indicator === undefined || indicator.currency !== currency) continue;
       if (figureProblem(indicator.unit as IndicatorUnit, value) !== null) continue;
       const old = before.get(indicatorId);
       before.delete(indicatorId);

@@ -14,9 +14,10 @@
 // In Fundraising (ADR 0075) Callum raises the money and thanks people for
 // it, and Hannah claims the Gift Aid.
 //
-// The funder has also made one role of its own (issue 90), held by nobody,
-// so the Roles page shows one, and named one kind of review of its own
-// (issue 92). Rounds open now ask, optionally, where the work happens and
+// The funder has also made two roles of its own (issue 90), so the Roles page
+// shows them: one held by nobody, and one that lets Nadia Forster, who manages
+// casework, record its numbers in Impact (ADR 0092). It has named one kind of
+// review of its own too (issue 92). Rounds open now ask, optionally, where the work happens and
 // who benefits (issue 93). Report reminders stay off on purpose: the demo's
 // mail relay is a placeholder, so they would only queue mail that cannot go.
 
@@ -37,20 +38,23 @@ const extra: readonly (readonly [given: string, family: string, role: Role])[] =
   ['Hannah', 'Bell', 'gift_aid_claimer'],
 ];
 
-export async function writePaymentRoles(writer: PartWriter): Promise<void> {
+/** Gives a member of staff one more role. */
+async function giveRole(writer: PartWriter, given: string, family: string, role: string) {
   const { client, tenant, written } = writer;
-  for (const [given, family, role] of extra) {
-    const index = tenant.staff.findIndex(([g, f]) => g === given && f === family);
-    const id = written['app.membership']?.[index];
-    if (index < 0 || id === undefined) throw new Error(`${tenant.name} has no ${given} ${family}.`);
-    await client.query(
-      'UPDATE app.membership SET roles = array_append(roles, $2) WHERE id = $1 AND NOT $2 = ANY (roles)',
-      [id, role],
-    );
-  }
+  const index = tenant.staff.findIndex(([g, f]) => g === given && f === family);
+  const id = written['app.membership']?.[index];
+  if (index < 0 || id === undefined) throw new Error(`${tenant.name} has no ${given} ${family}.`);
+  await client.query(
+    'UPDATE app.membership SET roles = array_append(roles, $2) WHERE id = $1 AND NOT $2 = ANY (roles)',
+    [id, role],
+  );
 }
 
-/** A role the demo funder made itself, from permissions the shipped roles give. */
+export async function writePaymentRoles(writer: PartWriter): Promise<void> {
+  for (const [given, family, role] of extra) await giveRole(writer, given, family, role);
+}
+
+/** Roles the demo funder made itself, from permissions the shipped roles give. */
 export async function writeOwnRoles(writer: PartWriter): Promise<void> {
   const admin = writer.member('tenant_admin');
   await writer.insert('app.tenant_role', {
@@ -63,6 +67,17 @@ export async function writeOwnRoles(writer: PartWriter): Promise<void> {
     created_by: admin,
     updated_by: admin,
   });
+  await writer.insert('app.tenant_role', {
+    tenant_id: writer.tenantId,
+    key: 'custom_outcomes_recorder',
+    name: 'Outcomes recorder',
+    description:
+      'Records results against the outcomes the organisation has set. Cannot change what is measured.',
+    permissions: ['impact.frameworks.read', 'impact.results.manage'],
+    created_by: admin,
+    updated_by: admin,
+  });
+  await giveRole(writer, 'Nadia', 'Forster', 'custom_outcomes_recorder');
   await writer.insert('grants.review_kind', {
     tenant_id: writer.tenantId,
     key: 'community_panel',

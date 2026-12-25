@@ -4,15 +4,18 @@
 // with answers is the yearly grantee feedback survey: anonymous, so grantees
 // say what they think of the funder, and open since the autumn. The others
 // show what else a funder runs through Forms: a briefing registration with
-// places that run out, an enquiry form two members work through, an
-// expression of interest and a partner consultation. The people who answered
-// those are invented, at example.org addresses. Every time is counted from the day the seed runs;
-// the response table stamps its own times on insert, so the seed turns that
+// places that run out, a workshop with people waiting for a seat, an enquiry
+// form two members work through, an expression of interest, a partner
+// consultation and a monthly count that asks for one of the funder's
+// indicators. The people who answered those are invented, at example.org
+// addresses, or are the demo's own applicants. Every time is counted from the
+// day the seed runs; the response table stamps its own times on insert, so the seed turns that
 // trigger off for its own transaction, as desk.ts does.
 
 import { createHash } from 'node:crypto';
 
-import { parseDefinition } from '@pixel-scientists/domain/forms';
+import { parseDefinition, questionFromIndicator } from '@pixel-scientists/domain/forms';
+import type { MeasureUnit } from '@pixel-scientists/domain/forms';
 
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated, OFFICER, staffMember } from './desk.ts';
@@ -299,7 +302,7 @@ const responses: readonly Answer[] = [
 
 interface Sent {
   readonly days: number;
-  readonly answers: Readonly<Record<string, string>>;
+  readonly answers: Readonly<Record<string, string | number>>;
   /** How far staff have got; `new` with nobody when left out. */
   readonly followUp?: 'in_hand' | 'done';
   readonly who?: 'manager' | 'officer';
@@ -638,6 +641,37 @@ const others = [
   },
 ] as const;
 
+/** How many sessions each group ran in the month, one group a row, by the day it answered. */
+const counted: readonly (readonly [group: string, sessions: number, days: number])[] = [
+  ['Hollinsea Makerspace', 3, -17],
+  ['Brantmoor Parents Forum', 2, -17],
+  ['Kettlewick Library Friends', 4, -16],
+  ['Low Fellgate Youth Project', 2, -15],
+  ['Hollinsea Deaf Club', 1, -12],
+  ['Edderby Colliery Welfare Hall', 5, -12],
+  ['Coldwell Staithes Men in Sheds', 2, -9],
+  ['Hollinsea Sea Cadets', 1, -6],
+];
+
+/** Who asked for a seat at the workshop, by their portal address, in the order they asked. It has ten. */
+const seats: readonly (readonly [who: string, learn: string, days: number])[] = [
+  ['adam.snaith', 'How to work out a fair share of our rent.', -15],
+  ['celia.marsh', 'We have never costed volunteer time before.', -15],
+  ['derek.pattinson', 'What funders mean by overheads.', -14],
+  ['farah.nolan', 'How much detail to give for equipment.', -13],
+  ['gareth.lunn', 'Whether to add anything for prices going up.', -13],
+  ['isla.ridley', 'How to show money from another funder.', -12],
+  ['joanne.brough', 'Everything. I took over as treasurer last month.', -11],
+  ['kofi.mensah', 'How to cost a part-time worker.', -11],
+  ['moira.tait', 'What to do about VAT.', -10],
+  ['nell.garrity', 'How to set it out so our committee can follow it.', -9],
+  ['owen.batey', 'How to budget for a three-year project.', -7],
+  ['rosa.delgado', 'Which costs we are not allowed to ask for.', -4],
+  ['tomasz.wolny', 'How to cost a hall we already own.', -2],
+];
+/** Cannot come after all, so there is a seat for staff to give to somebody waiting. */
+const GAVE_UP = 'isla.ridley';
+
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
 interface FormRow {
@@ -648,6 +682,7 @@ interface FormRow {
   readonly opensAt: Date | null;
   readonly confirmation: string;
   readonly limit?: number | null;
+  readonly waitingList?: boolean;
   readonly closedMessage?: string;
   readonly followUp?: boolean;
 }
@@ -668,6 +703,8 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       retention_months: 12,
       confirmation_message: row.confirmation,
       response_limit: row.limit ?? null,
+      waiting_list: row.waitingList ?? false,
+      one_each: row.waitingList ?? false,
       closed_message: row.closedMessage ?? '',
       send_receipt: row.respondents !== 'anonymous',
       follow_up: row.followUp ?? false,
@@ -815,4 +852,140 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       });
     }
   }
+  // The workshop: every seat went, three people wait for one, and somebody has given theirs up.
+  const workshopId = await form({
+    kind: 'registration',
+    title: 'Workshop: write your first budget',
+    description:
+      'An evening with our finance officer for groups who have not applied before. Bring your own figures. Ropewalk Yard, 6pm to 8pm, tea and cake.',
+    respondents: 'signed_in',
+    opensAt: daysFromNow(-20),
+    confirmation: 'Thank you. We will write to you with the details the week before.',
+    limit: 10,
+    waitingList: true,
+    closedMessage:
+      'Every seat has gone. Join the waiting list, and we will write if one comes free.',
+  });
+  const workshopVersion = await publish(workshopId, {
+    sections: [
+      {
+        id: 's_seat',
+        title: 'Your seat',
+        fields: [
+          {
+            id: 'f_learn',
+            type: 'long_text',
+            label: 'What do you most want to learn?',
+            required: true,
+            classification: 'internal',
+            maxWords: 100,
+          },
+        ],
+      },
+    ],
+  });
+  let gaveUp = '';
+  await backdated(client, stamped, async () => {
+    for (const [index, [who, learn, days]] of seats.entries()) {
+      const { rows } = await client.query<{ id: string; membership_id: string }>(
+        `SELECT p.id, m.id AS membership_id
+           FROM party.person p
+           JOIN app.membership m ON m.tenant_id = p.tenant_id AND m.user_id = p.user_id
+          WHERE p.tenant_id = $1 AND p.email = $2`,
+        [tenantId, `${who}@applicants.${writer.tenant.slug}.example`],
+      );
+      const person = rows[0];
+      if (person === undefined) throw new Error(`The demo has no applicant called ${who}.`);
+      const submitted = daysFromNow(days);
+      submitted.setUTCHours(9 + index, (index * 19) % 60);
+      const retain = new Date(submitted);
+      retain.setUTCMonth(retain.getUTCMonth() + 12);
+      const responseId = await insert('forms.response', {
+        tenant_id: tenantId,
+        form_id: workshopId,
+        form_version_id: workshopVersion,
+        route: 'signed_in',
+        respondent_person_id: person.id,
+        status: 'submitted',
+        answers: JSON.stringify({ f_learn: learn }),
+        submitted_at: submitted,
+        retain_until: retain,
+        created_by: person.membership_id,
+        updated_by: person.membership_id,
+      });
+      if (who === GAVE_UP) gaveUp = responseId;
+    }
+    await client.query(
+      "UPDATE forms.response SET place = 'given_up' WHERE tenant_id = $1 AND id = $2",
+      [tenantId, gaveUp],
+    );
+  });
+
+  // The monthly count: its answers wait on the responses page to be recorded in Impact.
+  const { rows: found } = await client.query<{
+    id: string;
+    framework_id: string;
+    framework: string;
+    name: string;
+    unit: MeasureUnit;
+    unit_label: string;
+  }>(
+    `SELECT i.id, i.framework_id, f.name AS framework, i.name, i.unit, i.unit_label
+       FROM impact.indicator i JOIN impact.framework f ON f.id = i.framework_id
+      WHERE i.tenant_id = $1 AND i.name = 'Sessions that bring different groups together'`,
+    [tenantId],
+  );
+  const sessions = found[0];
+  if (sessions === undefined) throw new Error('The demo funder has no indicator for sessions.');
+  const countId = await form({
+    kind: 'survey',
+    title: 'Monthly count: sessions in your neighbourhood',
+    description:
+      'Two questions for every group we fund, so we can say how often neighbours met this month.',
+    respondents: 'anonymous',
+    opensAt: daysFromNow(-20),
+    confirmation: 'Thank you. That is all we need until next month.',
+  });
+  const countVersion = await publish(countId, {
+    sections: [
+      {
+        id: 's_count',
+        title: 'This month',
+        fields: [
+          {
+            id: 'f_group',
+            type: 'short_text',
+            label: 'Which group are you answering for?',
+            required: true,
+            classification: 'internal',
+          },
+          {
+            ...questionFromIndicator(
+              {
+                frameworkId: sessions.framework_id,
+                framework: sessions.framework,
+                indicatorId: sessions.id,
+                name: sessions.name,
+                unit: sessions.unit,
+                unitLabel: sessions.unit_label,
+                currency: null,
+              },
+              'f_sessions',
+            ),
+            label: 'How many of your sessions brought different groups together?',
+            required: true,
+          },
+        ],
+      },
+    ],
+  });
+  await send(
+    countId,
+    countVersion,
+    'count',
+    counted.map(([group, count, days]) => ({
+      days,
+      answers: { f_group: group, f_sessions: count },
+    })),
+  );
 }

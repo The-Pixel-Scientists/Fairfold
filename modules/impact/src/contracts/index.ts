@@ -85,6 +85,30 @@ export {
   type ResultUpdate,
 } from './results.ts';
 export {
+  formFigureInputSchema,
+  formFigureRules,
+  formFiguresQuerySchema,
+  formFiguresSchema,
+  MAX_FORM_RESULTS,
+  type FormFigureInput,
+  type FormFigureRule,
+  type FormFigures,
+  type FormFiguresQuery,
+} from './form-figures.ts';
+export {
+  CASEWORK_MONTHS,
+  caseworkFigureInputSchema,
+  caseworkFiguresQuerySchema,
+  caseworkFiguresSchema,
+  caseworkMeasures,
+  FEWEST_CASES,
+  MAX_CASEWORK_RESULTS,
+  type CaseworkFigureInput,
+  type CaseworkFigures,
+  type CaseworkFiguresQuery,
+  type CaseworkMeasure,
+} from './casework-figures.ts';
+export {
   acceptFigure,
   addFigureEvidence,
   archiveFramework,
@@ -98,6 +122,8 @@ export {
   downloadResultEvidence,
   exportResults,
   getApplicantFigures,
+  getCaseworkFigures,
+  getFormFigures,
   getFramework,
   getFrameworkHistory,
   getFrameworkSummary,
@@ -116,6 +142,8 @@ export {
   listResults,
   listTargets,
   queryFigure,
+  recordCaseworkFigure,
+  recordFormFigure,
   removeFigureEvidence,
   removeLearningNote,
   removeResult,

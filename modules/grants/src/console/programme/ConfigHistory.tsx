@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Disclosure, Panel, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import type { Currency } from '@pixel-scientists/domain/platform';
+import {
+  Button,
+  Disclosure,
+  Panel,
+  useBaseCurrency,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
 import type { ConfigHistory as History, ConfigVersion } from '../../contracts/index.ts';
@@ -15,10 +23,12 @@ function Version({
   version,
   names,
   timeZone,
+  currency,
 }: {
   version: ConfigVersion;
   names: Names;
   timeZone: string | undefined;
+  currency: Currency;
 }) {
   const summary = summarise(version, names);
   return (
@@ -36,7 +46,7 @@ function Version({
         }
       >
         <dl className="flex flex-col gap-2 border-l-2 border-divider pl-3 text-sm">
-          {describe(version.changes, names).map((change, index) => (
+          {describe(version.changes, names, currency).map((change, index) => (
             <div key={index} className="flex flex-col gap-0.5">
               <dt className="font-medium text-ink">{change.field}</dt>
               <dd className="break-words whitespace-pre-line text-muted">
@@ -55,10 +65,12 @@ function Versions({
   versions,
   names,
   timeZone,
+  currency,
 }: {
   versions: readonly ConfigVersion[];
   names: Names;
   timeZone: string | undefined;
+  currency: Currency;
 }) {
   const [showAll, setShowAll] = useState(false);
   const listId = useId();
@@ -69,7 +81,13 @@ function Versions({
     <>
       <ol id={listId} role="list" className="flex flex-col divide-y divide-divider">
         {(showAll ? versions : versions.slice(0, RECENT)).map((version) => (
-          <Version key={version.version} version={version} names={names} timeZone={timeZone} />
+          <Version
+            key={version.version}
+            version={version}
+            names={names}
+            timeZone={timeZone}
+            currency={currency}
+          />
         ))}
       </ol>
       {older > 0 && (
@@ -99,20 +117,31 @@ export function ConfigHistory({
   id,
   names = new Map(),
   timeZone,
+  currency,
 }: {
   load: (id: string) => Promise<History>;
   id: string;
   names?: Names;
   timeZone?: string;
+  /** What its amounts are in; the base currency where it has none of its own. */
+  currency?: Currency;
 }) {
   const { state, retry } = useLoad(load, id);
+  const base = useBaseCurrency();
   return (
     <Panel title="Configuration history">
       <p className="-mt-2 text-sm text-muted">
         Every change is saved as a version, with who made it and what changed.
       </p>
       <WhenLoaded state={state} label="Loading the history" retry={retry}>
-        {({ versions }) => <Versions versions={versions} names={names} timeZone={timeZone} />}
+        {({ versions }) => (
+          <Versions
+            versions={versions}
+            names={names}
+            timeZone={timeZone}
+            currency={currency ?? base}
+          />
+        )}
       </WhenLoaded>
     </Panel>
   );

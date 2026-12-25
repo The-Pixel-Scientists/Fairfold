@@ -15,7 +15,7 @@ export const financeMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   year: 'Enter a year from 2000 to 2100.',
   quarter: 'Choose a quarter from 1 to 4, or the whole year.',
-  amount: 'Enter an amount in pounds, such as 2500 or 2500.50.',
+  amount: 'Enter an amount, such as 2500 or 2500.50.',
   amountTooLarge: 'Enter an amount of 1,000,000,000 or less.',
   paymentAmount: 'Enter an amount of more than 0.',
   lineOnce: 'Each category appears once for each year or quarter. Add the amounts together.',

@@ -96,6 +96,8 @@ looks after your servers.
     thank them, run campaigns and claim Gift Aid.
 35. [Membership](membership.md): grades and prices, renewals, money, events,
     professional development and the directory.
+36. [Your dates in your own calendar](your-calendar.md): a private link that
+    keeps shifts, interviews, visits and meetings right when they move.
 
 17. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.

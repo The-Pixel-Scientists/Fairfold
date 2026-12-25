@@ -4,14 +4,14 @@
 // thing. Colour only ever backs the words up.
 
 import type { TagTone } from '@pixel-scientists/ui';
-import { dateFormatOf, numberFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber, numberFormatOf } from '@pixel-scientists/domain/platform';
 
 import { assignmentStatuses } from '../../contracts/index.ts';
 import type { AssignmentStatus, ReviewSummary } from '../../contracts/index.ts';
 
 /** "1 reviewer", "3 reviewers". */
 export function countOf(count: number, one: string, other = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : other}`;
+  return `${formatNumber(count)} ${count === 1 ? one : other}`;
 }
 
 /** The name of a member, or what to call one with no name on record. */

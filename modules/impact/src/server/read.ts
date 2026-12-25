@@ -9,13 +9,12 @@ import {
   impactMessages,
   impactRefusals,
   type Framework,
-  type FrameworkInput,
   type IndicatorAggregation,
   type IndicatorDirection,
   type IndicatorUnit,
   type ImpactMessage,
 } from '../contracts/index.ts';
-import { impactDb, iso, type ImpactDependencies, type Tx } from './context.ts';
+import { impactDb, iso, measureOf, type ImpactDependencies, type Tx } from './context.ts';
 
 export interface FrameworkRow {
   readonly id: string;
@@ -69,7 +68,7 @@ export async function frameworksInUse(
 export async function readItems(
   tx: Tx,
   frameworkId: string,
-): Promise<Pick<FrameworkInput, 'outcomes' | 'indicators'>> {
+): Promise<Pick<Framework, 'outcomes' | 'indicators'>> {
   const db = impactDb(tx);
   const outcomes = await db
     .selectFrom('impact.outcome')
@@ -80,7 +79,16 @@ export async function readItems(
     .execute();
   const indicators = await db
     .selectFrom('impact.indicator')
-    .select(['id', 'outcome_id', 'name', 'unit', 'unit_label', 'direction', 'aggregation'])
+    .select([
+      'id',
+      'outcome_id',
+      'name',
+      'unit',
+      'unit_label',
+      'currency',
+      'direction',
+      'aggregation',
+    ])
     .where('framework_id', '=', frameworkId)
     .orderBy('position')
     .orderBy('id')
@@ -95,8 +103,7 @@ export async function readItems(
         {
           outcomeId: indicator.outcome_id,
           name: indicator.name,
-          unit: indicator.unit as IndicatorUnit,
-          unitLabel: indicator.unit_label,
+          ...measureOf(indicator),
           direction: indicator.direction as IndicatorDirection,
           aggregation: indicator.aggregation as IndicatorAggregation,
         },

@@ -10,6 +10,7 @@ import { auditActionPattern } from '../audit.ts';
 /** Words written differently from their code. */
 const words: Readonly<Record<string, string>> = {
   'break glass': 'emergency access',
+  'calendar feed': 'calendar link',
   mfa: 'MFA',
   'portal css': 'portal CSS',
   reencrypted: 're-encrypted',

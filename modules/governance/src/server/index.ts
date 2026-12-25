@@ -10,6 +10,7 @@
 // `governanceWarehouse` feeds the warehouse.
 
 import { boardHandlers } from './boards.ts';
+import { meetingCommentHandlers } from './comments.ts';
 import type { GovernanceDependencies } from './context.ts';
 import { decisionHandlers } from './decisions.ts';
 import { delegationHandlers } from './delegations.ts';
@@ -22,7 +23,9 @@ import { ownInterestHandlers } from './own-interests.ts';
 import { packHandlers } from './pack.ts';
 import { policyHandlers } from './policies.ts';
 import { riskHandlers } from './risks.ts';
+import { proposalHandlers } from './proposals.ts';
 import { choiceHandlers, settingsHandlers } from './settings.ts';
+import { trusteeProposalHandlers } from './trustee-proposals.ts';
 import { trusteePageHandlers } from './trustee-pages.ts';
 import { trusteeAccessHandlers } from './trustees.ts';
 
@@ -33,9 +36,14 @@ export type {
   MemberLabel,
   PersonalContext,
   PersonLabel,
+  CommentedRecord,
+  CommentReader,
+  ProposalEmailKind,
   TeamName,
   TrusteeAccounts,
 } from './context.ts';
+export { sendCommentEmail } from './comment-emails.ts';
+export { sendProposalEmail, type ProposalEmailDependencies } from './proposal-emails.ts';
 export { isTrustee } from './trustees.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';
@@ -50,6 +58,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
   return {
     ...boardHandlers(deps),
     ...meetingHandlers(deps),
+    ...meetingCommentHandlers(deps),
     ...decisionHandlers(deps),
     ...delegationHandlers(deps),
     ...memberHandlers(deps),
@@ -64,6 +73,8 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...ownInterestHandlers(deps),
     ...trusteeAccessHandlers(deps),
     ...trusteePageHandlers(deps),
+    ...proposalHandlers(deps),
+    ...trusteeProposalHandlers(deps),
   };
 }
 export { incidentTasks, meetingTasks, riskTasks } from './tasks.ts';

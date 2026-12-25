@@ -190,6 +190,7 @@ const existing: Record<string, Handler> = {
   }),
   [`GET /console/form-responses/${responseId}`]: ok({
     ...responseSummary(),
+    respondent: { name: 'Rosa Delgado', email: 'rosa@example.org' },
     definition,
     answers: { f_helped: true, f_comment: 'The volunteers were kind.' },
   }),
@@ -219,8 +220,13 @@ async function open(
   path: string,
   more: Record<string, Handler> = {},
   modules = ['grants', 'forms'],
+  also: readonly string[] = [],
 ) {
-  const sent = await stubSignedIn(page, { permissions, modules }, { ...existing, ...more });
+  const sent = await stubSignedIn(
+    page,
+    { permissions: [...permissions, ...also], modules },
+    { ...existing, ...more },
+  );
   await page.goto(`/northfield${path}`);
   return sent;
 }
@@ -359,6 +365,7 @@ test.describe('forms: a waiting list', () => {
       }),
       [`GET /console/form-responses/${responseId}`]: ok({
         ...waiting,
+        respondent: null,
         definition,
         answers: { f_comment: 'The volunteers were kind.' },
       }),
@@ -457,6 +464,96 @@ test.describe('forms: following up and comparing', () => {
     for (const { viewport } of widths) {
       await page.setViewportSize(viewport);
       await expect(table).toBeVisible();
+      await expectNoViolations(page);
+      await expectNoHorizontalScroll(page);
+    }
+  });
+
+  test('@a11y records what the answers come to in Impact, with no axe violations at any width', async ({
+    page,
+  }) => {
+    const framework = '00000000-0000-4000-8000-000000000301';
+    const indicator = '00000000-0000-4000-8000-000000000302';
+    const recorded = {
+      id: '00000000-0000-4000-8000-000000000303',
+      frameworkId: framework,
+      indicatorId: indicator,
+      periodStart: '2027-01-01',
+      periodEnd: '2027-01-31',
+      value: 60,
+    };
+    let results: object[] = [];
+    const sent = await open(
+      page,
+      `/forms/${formId}/responses`,
+      {
+        'GET /console/outcome-programmes': ok({ programmes: [] }),
+        'GET /console/form-figures': () =>
+          ok({
+            title: form.title,
+            more: false,
+            indicators: [
+              {
+                frameworkId: framework,
+                framework: 'More time given to the community',
+                indicatorId: indicator,
+                name: 'Hours volunteered',
+                unit: 'hours',
+                unitLabel: '',
+                currency: null,
+                aggregation: 'sum',
+                question: 'How many hours did you give?',
+                answered: 3,
+                total: 60,
+                average: 20,
+              },
+            ],
+            results,
+            moreResults: 0,
+          }),
+        'POST /console/form-figures': () => {
+          results = [recorded];
+          return {
+            status: 201,
+            body: {
+              ...recorded,
+              programmeId: null,
+              applicationId: null,
+              reportId: null,
+              projectId: null,
+              formId,
+              caseServiceId: null,
+              source: 'form',
+              note: '',
+              evidence: [],
+              recordedAt: '2027-02-01T09:00:00Z',
+              updatedAt: '2027-02-01T09:00:00Z',
+            },
+          };
+        },
+      },
+      ['forms', 'impact'],
+      ['impact.frameworks.read', 'impact.results.manage'],
+    );
+    await page.getByRole('button', { name: 'Record a result for Hours volunteered' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Record a result' });
+    await dialog.getByLabel('Answers from').fill('2027-01-01');
+    await dialog.getByLabel('Answers to').fill('2027-01-31');
+    await expect(dialog.getByRole('radio', { name: 'The total: 60 hours' })).toBeChecked();
+    for (const { viewport } of widths) {
+      await page.setViewportSize(viewport);
+      await expectNoViolations(page);
+      await expectNoHorizontalScroll(page);
+    }
+    await dialog.getByRole('button', { name: 'Record result' }).click();
+    await expect(page.getByText('The result is recorded.')).toBeVisible();
+    expect(sent.find(({ key }) => key === 'POST /console/form-figures')?.body).toMatchObject({
+      formId,
+      indicatorId: indicator,
+      rule: 'total',
+    });
+    for (const { viewport } of widths) {
+      await page.setViewportSize(viewport);
       await expectNoViolations(page);
       await expectNoHorizontalScroll(page);
     }

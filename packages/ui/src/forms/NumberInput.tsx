@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { isCurrency } from '@pixel-scientists/domain/platform';
+import { currencyWords, isCurrency } from '@pixel-scientists/domain/platform';
 import { useId } from 'react';
 
 import { cx } from '../cx.ts';
 import { Input, useFormFieldControl } from '../FormField.tsx';
 
-import {
-  amountAnswer,
-  amountText,
-  currencySymbol,
-  currencyWords,
-  numberAnswer,
-  numberText,
-} from './numbers.ts';
+import { amountAnswer, amountText, currencySymbol, numberAnswer, numberText } from './numbers.ts';
 import { useDraft } from './useDraft.ts';
 
 interface InputProps {

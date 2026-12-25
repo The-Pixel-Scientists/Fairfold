@@ -186,6 +186,7 @@ export const gift = (change: Partial<Gift> = {}): Gift => ({
   voidedBy: null,
   voidedAt: null,
   fixed: false,
+  updatedAt: stamp,
   ...change,
 });
 
@@ -220,6 +221,7 @@ export const promise = (change: Partial<PromiseRecord> = {}): PromiseRecord => (
   waivedMinor: 0,
   recordedBy: staff,
   recordedAt: stamp,
+  updatedAt: stamp,
   ...change,
 });
 
@@ -248,6 +250,7 @@ export const ask = (change: Partial<Ask> = {}): Ask => ({
   closedOn: null,
   createdBy: staff,
   createdAt: stamp,
+  updatedAt: stamp,
   ...change,
 });
 

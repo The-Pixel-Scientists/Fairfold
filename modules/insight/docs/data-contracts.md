@@ -130,16 +130,18 @@ What the less obvious columns mean:
 
 ### `dca`, version 1
 
-| Table                  | One row for                                                                                                                | Columns                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dca_project`          | Each project of its own the organisation has, closed ones included                                                         | `id`, `reference`, `name`, `project_kind`, `stage`, `phase`, `activity`, `starts_on`, `ends_on`, `currency`, `closed_at`, `created_at`                |
-| `dca_milestone`        | Each milestone of a project                                                                                                | `id`, `project_id`, `name`, `due_on`, `done_on`                                                                                                       |
-| `dca_partner`          | Each organisation or person outside the staff on a project, once for each role                                             | `id`, `project_id`, `party_id`, `partner_role`, `from_on`, `to_on`                                                                                    |
-| `dca_budget_line`      | Each line of a project's budget                                                                                            | `id`, `project_id`, `category`, `support_cost`, `amount_minor`                                                                                        |
-| `dca_cost`             | Each cost recorded on a project, leaving out any taken out since. What is paid under a contract is in dca_contract_payment | `id`, `project_id`, `category`, `support_cost`, `spent_on`, `amount_minor`                                                                            |
-| `dca_contract`         | Each contract with a supplier, ended ones included                                                                         | `id`, `project_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `signed_on`, `starts_on`, `ends_on`, `ended_on` |
-| `dca_contract_payment` | Each payment planned or made under a contract                                                                              | `id`, `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                    |
-| `dca_support`          | Each time help was given to a grantee beside its money                                                                     | `id`, `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                             |
+| Table                  | One row for                                                                                                                | Columns                                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dca_project`          | Each project of its own the organisation has, closed ones included                                                         | `id`, `reference`, `name`, `project_kind`, `stage`, `phase`, `activity`, `starts_on`, `ends_on`, `currency`, `closed_at`, `created_at`                               |
+| `dca_milestone`        | Each milestone of a project                                                                                                | `id`, `project_id`, `name`, `due_on`, `done_on`                                                                                                                      |
+| `dca_partner`          | Each organisation or person outside the staff on a project, once for each role                                             | `id`, `project_id`, `party_id`, `partner_role`, `from_on`, `to_on`                                                                                                   |
+| `dca_budget_line`      | Each line of a project's budget                                                                                            | `id`, `project_id`, `category`, `support_cost`, `amount_minor`                                                                                                       |
+| `dca_cost`             | Each cost recorded on a project, leaving out any taken out since. What is paid under a contract is in dca_contract_payment | `id`, `project_id`, `category`, `support_cost`, `spent_on`, `amount_minor`                                                                                           |
+| `dca_purchase`         | Each thing a project needs to buy, cancelled ones included                                                                 | `id`, `project_id`, `title`, `category`, `state`, `estimate_minor`, `needed_by`, `approved_at`, `cancelled_at`, `created_at`                                         |
+| `dca_quote`            | Each quote recorded for a purchase                                                                                         | `id`, `purchase_id`, `supplier_party_id`, `amount_minor`, `received_on`, `valid_until`, `approved`                                                                   |
+| `dca_contract`         | Each contract with a supplier, ended ones included                                                                         | `id`, `project_id`, `purchase_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `signed_on`, `starts_on`, `ends_on`, `ended_on` |
+| `dca_contract_payment` | Each payment planned or made under a contract                                                                              | `id`, `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                                   |
+| `dca_support`          | Each time help was given to a grantee beside its money                                                                     | `id`, `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                                            |
 
 - `project_kind`, `stage`, `activity`, `partner_role`, `category` and
   `support_kind` are the organisation's own words. `phase` says where a stage
@@ -151,8 +153,12 @@ What the less obvious columns mean:
   rows that are `paid`, added together.
 - `grant_id` is the application's id in the grants tool. A payment asked for
   through Payments is in `finance_payment` too, joined by its `source_id`.
-- Quotes, notes, reasons and the names of staff are left out. Every column is
-  internal.
+- `state` is `open`, `waiting` for approval, `approved`, `contracted` or
+  `cancelled`. `approved` on a quote says it is the one that was approved. A
+  purchase below the amount that needs approval goes from `open` straight to
+  `contracted`, and none of its quotes is marked.
+- What a purchase is needed for, notes, reasons and the names of staff are
+  left out. Every column is internal.
 
 ### `fundraising`, version 1
 
@@ -405,9 +411,9 @@ you do not use Bid Manager.
 | ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                                |
 | `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                                            |
-| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                                            |
+| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `currency`, `direction`, `aggregation`, `position`                                |
 | `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                            |
-| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `project_id`, `form_id`, `case_service_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
 
@@ -419,19 +425,25 @@ What the less obvious columns mean:
   `latest`.
 - `value`, `target` and `baseline` are numbers with up to 2 decimal places.
   For the unit `money` they are whole minor units, as in every other
-  contract.
+  contract, and the indicator's `currency` says of which currency. It is empty
+  for any other unit.
 - `programme_id` joins to `programme`. It is empty for a target or a result
   about your work as a whole.
 - `source` is `manual` for your own measurement and `monitoring_report` for a
   figure from a grantee's report. `application_id` then joins to
   `grants_application`, and is empty otherwise. `report_id` is the same for
   every result that came in one progress report, and is empty where none is
-  recorded.
+  recorded. `source` is `project` for a figure from a project of your own, which
+  `project_id` names, `form` for one worked out from the answers to a form,
+  which `form_id` names, and `casework` for one counted from the cases in a
+  service, which `case_service_id` names.
 
 All of these columns are internal. A result goes as you recorded it, small
-figures included: it is your own total about your work, not a count the
-platform makes from people's answers, and it would no longer add up if part of
-it were withheld. The tables are empty if you do not use Impact.
+figures included: it is your own total about your work, and it would no longer
+add up if part of it were withheld. A figure worked out from a form's answers
+is one somebody who reads those answers chose to record, and never counts an
+answer staff may not read. One counted from cases is never from 1 to 4. The
+tables are empty if you do not use Impact.
 
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and

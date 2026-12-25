@@ -37,6 +37,9 @@ Your organisation's choice applies to:
 - your applicant portal and public pages;
 - emails, letters, board packs and other documents, always.
 
+It is also the country a new address starts in, and the first in every list of
+countries.
+
 Files for other systems do not change: CSV exports, the 360Giving file and the
 warehouse keep one fixed format, so an import that works today still works.
 
@@ -84,6 +87,10 @@ organisation names these differently, so you can replace any of them.
      Write these in lower case, because they appear inside sentences. A funder
      of UK charities might use "charity or group" and "charity or company
      number".
+   - **The data protection regulator**: who has to hear of a serious data
+     breach, such as "Data Protection Commission" in place of "ICO", and the
+     web page where people can complain to it. Data Protection's pages and
+     emails, the home page and the portal all use these.
 3. Under **Stages for new rounds**, list the stages every new round starts
    with, one on each line, in order. You can list up to 10. Leave the box
    empty to start rounds with Intake, Review and Decision. You can still
@@ -91,7 +98,8 @@ organisation names these differently, so you can replace any of them.
    theirs.
 4. Choose **Save wording**. The page says "Wording saved."
 
-A word has at most 60 characters and must contain a letter or number. Do not
+A word has at most 60 characters and must contain a letter or number. A web
+page has to start with https://. Do not
 put a person's name in a word. Each change is kept in the settings history
 and the audit log.
 

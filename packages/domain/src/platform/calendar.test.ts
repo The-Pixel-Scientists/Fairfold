@@ -97,4 +97,27 @@ describe('a calendar file', () => {
       'UID:shift-2@portal.example.org',
     ]);
   });
+
+  it('says its name and how often to look again when a calendar reads it by itself', () => {
+    const feed = lines(
+      calendarFile([], {
+        host: 'portal.example.org',
+        now,
+        feed: { name: 'The Example Trust, London', everyHours: 1 },
+      }),
+    );
+    expect(feed).toEqual([
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//The Pixel Scientists//Fairfold//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'NAME:The Example Trust\\, London',
+      'X-WR-CALNAME:The Example Trust\\, London',
+      'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+      'X-PUBLISHED-TTL:PT1H',
+      'END:VCALENDAR',
+      '',
+    ]);
+  });
 });

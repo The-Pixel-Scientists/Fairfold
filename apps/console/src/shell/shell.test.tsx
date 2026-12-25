@@ -219,8 +219,11 @@ describe('switching funder', () => {
     await user.keyboard('{Enter}');
 
     const dialog = await screen.findByRole('dialog', { name: 'Switch organisation' });
-    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
-    expect(within(dialog).getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeTruthy();
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Switch to Eastmere Trust', 'Cancel']);
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();

@@ -26,7 +26,7 @@ export const unitWords = {
   count: 'Count',
   people: 'People',
   percentage: 'Percentage',
-  money: 'Money in pounds',
+  money: 'Money',
   hours: 'Hours',
   number: 'Other number',
 } as const satisfies Record<IndicatorUnit, string>;

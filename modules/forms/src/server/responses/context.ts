@@ -255,6 +255,12 @@ export interface ResponseStore {
   ownOne(responseId: string, personId: string): Promise<OwnDetail | undefined>;
 }
 
+/** Who signed in to send a response, as their own record has them now. */
+export interface Respondent {
+  readonly name: string | null;
+  readonly email: string | null;
+}
+
 export interface ResponseDependencies<Tx> {
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
@@ -272,6 +278,15 @@ export interface ResponseDependencies<Tx> {
     tx: Tx,
     account: { readonly userId: string; readonly email: string },
   ) => Promise<{ readonly personId: string; readonly created: boolean }>;
+  /**
+   * Who signed in to send each response, by response id. One the member may
+   * not be told, such as a candidate they shortlist without names, is left out.
+   */
+  readonly respondents: (
+    tx: Tx,
+    membershipId: string,
+    responses: readonly { readonly id: string; readonly personId: string }[],
+  ) => Promise<ReadonlyMap<string, Respondent>>;
   /** The names of members, by membership id. */
   readonly memberNames: (
     tx: Tx,

@@ -14,6 +14,13 @@ export {
   requestEmailChange,
   startTotpChange,
 } from './account-routes.ts';
+export {
+  calendarLinkSchema,
+  getCalendarLink,
+  makeCalendarLink,
+  stopCalendarLink,
+  type CalendarLink,
+} from './calendar-routes.ts';
 export { countBackupCodes, generateBackupCodes, verifyBackupCode } from './backup-code-routes.ts';
 export {
   demoPersonas,

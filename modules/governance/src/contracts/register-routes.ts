@@ -251,6 +251,7 @@ export const savePolicyDraft = defineRoute({
   ...policies,
   ...policy,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/policies/:policyId/draft',
   summary: 'Write the draft of the next version, making one if there is none',
   body: policyDraftSchema,

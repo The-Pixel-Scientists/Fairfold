@@ -72,7 +72,9 @@ import { memberRoutes } from './shell/memberRoutes.tsx';
 import { SEARCH_PATH } from './shell/search/paths.ts';
 import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
 import { withProjectExtensions } from './activities/extensions.tsx';
+import { withCaseExtensions } from './cases/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
+import { withFormsExtensions } from './forms/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
 import { atlasConsoleRoutes } from '@pixel-scientists/atlas/console';
@@ -110,7 +112,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...withGrantExtensions(grantsRoutes),
     ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
-    ...toolRoutes('forms', formsRoutes),
+    ...toolRoutes('forms', withFormsExtensions(formsRoutes)),
     ...impactConsoleRoutes,
     ...toolRoutes('finance', financeConsoleRoutes),
     ...toolRoutes('governance', governanceConsoleRoutes),
@@ -122,7 +124,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
     ...toolRoutes('membership', membershipConsoleRoutes),
-    ...toolRoutes('cases', casesConsoleRoutes),
+    ...toolRoutes('cases', withCaseExtensions(casesConsoleRoutes)),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),
     ...toolRoutes('fundraising', fundraisingConsoleRoutes),

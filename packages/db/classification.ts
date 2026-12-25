@@ -231,6 +231,7 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * officer a public register names; `listed_person` is someone a published
  * sanctions list names. `donor` is anyone who gives the tenant money, and
  * `supplier` anyone it buys from or works with on a project of its own.
+ * `referee` is someone asked to speak for a `candidate`.
  * `member` is someone who has joined the organisation, or looks after an
  * organisation's membership of it; its own team are `staff_member`.
  * `client` is someone the organisation supports, and `client_contact` whoever
@@ -247,6 +248,7 @@ export const DATA_SUBJECTS = [
   'donor',
   'volunteer',
   'candidate',
+  'referee',
   'member',
   'client',
   'client_contact',

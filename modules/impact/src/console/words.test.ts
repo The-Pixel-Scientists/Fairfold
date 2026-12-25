@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { IndicatorUnit } from '../contracts/index.ts';
+import { unitWord } from '../contracts/index.ts';
+import type { IndicatorUnit, Measure } from '../contracts/index.ts';
 import {
   captionFrom,
   figureLabel,
@@ -15,6 +16,14 @@ import {
   scopeWords,
 } from './words.ts';
 
+const of = (unit: IndicatorUnit, unitLabel = ''): Measure => ({
+  unit,
+  unitLabel,
+  currency: unit === 'money' ? 'GBP' : null,
+});
+const euros: Measure = { ...of('money'), currency: 'EUR' };
+const yen: Measure = { ...of('money'), currency: 'JPY' };
+
 const summary = (value: number | null, target: number | null, baseline: number | null = null) => ({
   indicatorId: '5c0f2f0e-1c5b-4b0a-9a39-0c0c3f1f6d11',
   value,
@@ -26,7 +35,6 @@ const summary = (value: number | null, target: number | null, baseline: number |
 
 describe('figures', () => {
   it('shows money in pounds, percentages with a sign and other numbers with separators', () => {
-    const of = (unit: IndicatorUnit, unitLabel = '') => ({ unit, unitLabel });
     expect(formatFigure(of('money'), 2_500_000)).toBe('£25,000');
     expect(formatFigure(of('money'), 1250)).toBe('£12.50');
     expect(formatFigure(of('percentage'), 62.5)).toBe('62.5%');
@@ -36,12 +44,12 @@ describe('figures', () => {
   });
 
   it("shows a count with the funder's own word for it, and names it on the figure's box", () => {
-    const sessions = { unit: 'count', unitLabel: 'sessions' } as const;
+    const sessions = of('count', 'sessions');
     expect(formatFigure(sessions, 1200)).toBe('1,200 sessions');
-    expect(formatFigure({ unit: 'number', unitLabel: 'tonnes' }, 2.5)).toBe('2.5 tonnes');
+    expect(formatFigure(of('number', 'tonnes'), 2.5)).toBe('2.5 tonnes');
     expect(figureLabel('Result', sessions)).toBe('Result (sessions)');
-    expect(figureLabel('Target', { unit: 'money', unitLabel: '' })).toBe('Target (£)');
-    expect(figureLabel('Target', { unit: 'people', unitLabel: '' })).toBe('Target');
+    expect(figureLabel('Target', of('money'))).toBe('Target (£)');
+    expect(figureLabel('Target', of('people'))).toBe('Target');
     expect(figureLabel('Target', undefined)).toBe('Target');
   });
 
@@ -53,28 +61,43 @@ describe('figures', () => {
   });
 
   it('types money in pounds and everything else as stored', () => {
-    expect(figureText('money', 1250)).toBe('12.5');
-    expect(figureText('people', 40)).toBe('40');
+    expect(figureText(of('money'), 1250)).toBe('12.5');
+    expect(figureText(of('people'), 40)).toBe('40');
   });
 
   it('reads money in pounds into pence', () => {
-    expect(parseFigure('money', '£1,250.50'.replace('£', ''))).toEqual({ value: 125_050 });
-    expect(parseFigure('money', '3')).toEqual({ value: 300 });
+    expect(parseFigure(of('money'), '£1,250.50'.replace('£', ''))).toEqual({ value: 125_050 });
+    expect(parseFigure(of('money'), '3')).toEqual({ value: 300 });
   });
 
   it('says what is wrong with a figure, in words about the box', () => {
-    expect(parseFigure('count', '')).toEqual({ problem: 'Enter a figure, such as 120.' });
-    expect(parseFigure('count', 'lots')).toEqual({
+    expect(parseFigure(of('count'), '')).toEqual({ problem: 'Enter a figure, such as 120.' });
+    expect(parseFigure(of('count'), 'lots')).toEqual({
       problem: 'Enter a figure using digits only, such as 120.',
     });
-    expect(parseFigure('money', '1.234')).toEqual({
+    expect(parseFigure(of('money'), '1.234')).toEqual({
       problem: 'Enter an amount in pounds, with up to 2 decimal places, such as 2500.50.',
     });
-    expect(parseFigure('people', '1.5')).toEqual({ problem: 'Enter a whole number.' });
-    expect(parseFigure('percentage', '101')).toEqual({
+    expect(parseFigure(of('people'), '1.5')).toEqual({ problem: 'Enter a whole number.' });
+    expect(parseFigure(of('percentage'), '101')).toEqual({
       problem: 'Enter a percentage from 0 to 100, with up to 2 decimal places.',
     });
-    expect(parseFigure('hours', '7.25')).toEqual({ value: 7.25 });
+    expect(parseFigure(of('hours'), '7.25')).toEqual({ value: 7.25 });
+  });
+
+  it("keeps money in the indicator's own currency, with the places that currency has", () => {
+    expect(formatFigure(euros, 2_500_050)).toBe('€25,000.50');
+    expect(formatFigure(yen, 2500)).toBe('JP¥2,500');
+    expect(figureLabel('Result', euros)).toBe('Result (€)');
+    expect(unitWord(euros)).toBe('EUR');
+    expect(figureText(yen, 2500)).toBe('2500');
+    expect(parseFigure(yen, '2,500')).toEqual({ value: 2500 });
+    expect(parseFigure(yen, '2500.50')).toEqual({
+      problem: 'Enter an amount in Japanese Yen, as a whole number, such as 2500.',
+    });
+    expect(parseFigure(euros, '1.234')).toEqual({
+      problem: 'Enter an amount in Euro, with up to 2 decimal places, such as 2500.50.',
+    });
   });
 });
 

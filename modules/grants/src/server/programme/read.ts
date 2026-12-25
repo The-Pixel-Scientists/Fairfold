@@ -187,7 +187,7 @@ export async function readCriteria(
 export async function readTemplates(tx: Tx, programmeId: string): Promise<EmailTemplates> {
   const rows = await grantsDb(tx)
     .selectFrom('grants.email_template_version')
-    .select(['outcome', 'subject', 'body', 'version'])
+    .select(['id', 'outcome', 'subject', 'body', 'version'])
     .distinctOn('outcome')
     .where('programme_id', '=', programmeId)
     .orderBy('outcome')
@@ -195,7 +195,7 @@ export async function readTemplates(tx: Tx, programmeId: string): Promise<EmailT
     .execute();
   const latest = new Map(rows.map(({ outcome, ...template }) => [outcome, template]));
   const template = (outcome: Outcome) =>
-    latest.get(outcome) ?? { ...defaultEmailTemplates[outcome], version: 0 };
+    latest.get(outcome) ?? { id: null, ...defaultEmailTemplates[outcome], version: 0 };
   return {
     accepted: template('accepted'),
     waitlisted: template('waitlisted'),

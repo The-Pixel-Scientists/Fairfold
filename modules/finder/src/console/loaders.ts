@@ -4,7 +4,7 @@
 // again only when the page asks it to. A list's choices travel as the text
 // they make, which changes only when a choice does.
 
-import { call, upload } from '@pixel-scientists/domain/api';
+import { call, ProblemError, upload } from '@pixel-scientists/domain/api';
 
 import {
   answersQuerySchema,
@@ -17,6 +17,7 @@ import {
   getFigures,
   getFund,
   getFunder,
+  getOrganisationBids,
   getOverview,
   getSettings,
   listAnswers,
@@ -37,6 +38,7 @@ import type {
   FiguresQuery,
   FundersQuery,
   FundsQuery,
+  OrganisationBids,
 } from '../contracts/index.ts';
 
 /** Choices as they stand in an address, or none where somebody has edited it into nonsense. */
@@ -73,6 +75,17 @@ export const loadFunderNames = () => call(listFunderNames, {});
 
 export const loadBid = (bidId: string) => call(getBid, { params: { bidId } });
 export const loadFunder = (funderId: string) => call(getFunder, { params: { funderId } });
+/** The bids to an organisation, or null for one that is no funder of ours. */
+export async function findOrganisationBids(
+  organisationId: string,
+): Promise<OrganisationBids | null> {
+  try {
+    return await call(getOrganisationBids, { params: { organisationId } });
+  } catch (error) {
+    if (error instanceof ProblemError && error.status === 404) return null;
+    throw error;
+  }
+}
 export const loadFund = (fundId: string) => call(getFund, { params: { fundId } });
 export const loadAnswer = (answerId: string) => call(getAnswer, { params: { answerId } });
 

@@ -4,6 +4,7 @@
 // results. The term goes in the body of one POST at a time and nowhere else.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   SEARCH_TERM_MAX_CHARACTERS,
   SEARCH_TERM_MIN_CHARACTERS,
@@ -17,7 +18,7 @@ import { retryAfterSeconds } from '../../api.ts';
 import { addressFor, searchKinds } from './addresses.ts';
 
 const plural = (count: number, one: string, other: string) =>
-  `${String(count)} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 
 export interface Found {
   /** A group for each kind of record. An option's id is the address it opens. */

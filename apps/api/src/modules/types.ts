@@ -9,9 +9,12 @@
 import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
+import type { RouteContract } from '@pixel-scientists/domain/api';
 import type {
+  App,
   FieldProblem,
   ImportContribution,
+  PathCalendarEntry,
   ReadyModuleId,
 } from '@pixel-scientists/domain/platform';
 import type { FieldSource } from '@pixel-scientists/field/server';
@@ -165,6 +168,17 @@ export interface OpenToAll {
   readonly open: (slug: string) => Promise<boolean>;
 }
 
+/** A member's own dates, for their calendar link (ADR 0093). */
+export interface CalendarSource {
+  /** The route whose page shows them: the same member may read them, and no other. It takes no parameters. */
+  readonly like: Extract<RouteContract, { audience: App }>;
+  /** What is still to come. No entry names who a record is about. */
+  readonly entries: (args: {
+    readonly tx: TenantTransaction;
+    readonly context: MemberContext;
+  }) => Promise<readonly PathCalendarEntry[]>;
+}
+
 /** What one module adds to the platform. Each list may be left out. */
 export interface ModuleComposition {
   readonly routes?: readonly Route[];
@@ -192,6 +206,8 @@ export interface ModuleComposition {
   readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Whether the module has something anyone can read now, for the portal's front page. */
   readonly openToAll?: readonly OpenToAll[];
+  /** The module's dates in a member's own calendar (ADR 0093). */
+  readonly calendars?: readonly CalendarSource[];
   /** The module's records that are restricted to the people on them (ADR 0037). */
   readonly restricted?: readonly RestrictedRecord[];
 }

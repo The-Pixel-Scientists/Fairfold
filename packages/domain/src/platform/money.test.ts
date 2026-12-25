@@ -8,7 +8,9 @@ import {
   formatMoney,
   majorUnits,
   MAX_MONEY_MINOR,
+  minorFrom,
   moneySchema,
+  plainMoney,
   rateSchema,
   splitMinor,
   totalsByCurrency,
@@ -63,6 +65,18 @@ describe('other currencies (#144)', () => {
     expect(majorUnits({ amountMinor: 250_000, currency: 'JPY' })).toBe(250_000);
     expect(majorUnits({ amountMinor: 2_500_050, currency: 'EUR' })).toBe(25_000.5);
     expect(currencyName('EUR')).toBe('EUR, Euro');
+  });
+
+  it('writes and reads an amount with the decimal places its currency has', () => {
+    expect(plainMoney({ amountMinor: 125_005, currency: 'GBP' })).toBe('1250.05');
+    expect(plainMoney({ amountMinor: -5, currency: 'EUR' })).toBe('-0.05');
+    expect(plainMoney({ amountMinor: 125_000, currency: 'JPY' })).toBe('125000');
+    expect(minorFrom('1250.5', 'GBP')).toBe(125_050);
+    expect(minorFrom('1250', 'JPY')).toBe(1_250);
+    expect(minorFrom('1250.5', 'JPY')).toBeNull();
+    expect(minorFrom('1250.505', 'EUR')).toBeNull();
+    expect(minorFrom('-5', 'EUR')).toBeNull();
+    expect(minorFrom('ten', 'EUR')).toBeNull();
   });
 
   it('turns an amount into the base currency only by the rate given, exactly', () => {

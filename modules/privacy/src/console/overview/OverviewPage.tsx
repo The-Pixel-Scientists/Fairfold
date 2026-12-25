@@ -35,7 +35,7 @@ import type {
   DpiaOverview,
   RequestOverview,
 } from '../../contracts/index.ts';
-import { useRead, useZone } from '../hooks.ts';
+import { useRead, useRegulator, useZone } from '../hooks.ts';
 import type { Read } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
@@ -49,12 +49,13 @@ const loadConsent = (purpose: string | null) =>
   call(getConsentOverview, { query: purpose === null ? {} : { purpose } });
 const nothing = () => Promise.resolve(null);
 
-export const stepWords: Readonly<Record<BreachStep, string>> = {
+/** Each step a breach waits for. `regulator` is what the organisation calls it. */
+const stepWords = (regulator: string): Readonly<Record<BreachStep, string>> => ({
   assess: 'Waiting for an assessment',
-  tell_ico: 'Tell the ICO',
+  tell_ico: `Tell the ${regulator}`,
   tell_people: 'Tell the people affected',
   done: 'Nothing more to do',
-};
+});
 
 const channelWords: Readonly<Record<(typeof consentChannels)[number], string>> = {
   email: 'Email',
@@ -91,12 +92,14 @@ export function nextAction(parts: {
   dpias: DpiaOverview | null;
   /** Whether the member may open the legal holds. */
   holds: boolean;
+  /** What the organisation calls its data protection regulator. */
+  regulator: string;
 }): { text: string; to: string } | null {
-  const { requests, breaches, dpias } = parts;
+  const { requests, breaches, dpias, regulator } = parts;
   const clock = breaches?.clockRunning[0];
   if (clock !== undefined) {
     return {
-      text: `${stepWords[clock.step]}: the ICO must hear of a breach within ${plural(clock.hoursRemaining, 'hour', 'hours')}.`,
+      text: `${stepWords(regulator)[clock.step]}: the ${regulator} must hear of a breach within ${plural(clock.hoursRemaining, 'hour', 'hours')}.`,
       to: viewPath('breach', clock.id),
     };
   }
@@ -115,7 +118,10 @@ export function nextAction(parts: {
   }
   if (requests !== null && requests.awaitingFirst !== null) {
     return {
-      text: `Reply to ${plural(requests.awaitingReply, 'person', 'people')} waiting to hear from you about a request.`,
+      text:
+        requests.awaitingReply === 1
+          ? 'Reply to the person waiting to hear from you about their request.'
+          : `${formatNumber(requests.awaitingReply)} people are waiting to hear from you about a request. Reply first to the one due soonest.`,
       to: viewPath('request', requests.awaitingFirst),
     };
   }
@@ -199,25 +205,30 @@ function RequestsPart({ overview, linked }: { overview: RequestOverview; linked:
 }
 
 function BreachesPart({ overview, linked }: { overview: BreachOverview; linked: boolean }) {
+  const regulator = useRegulator();
+  const words = stepWords(regulator);
   const zone = useZone();
   return (
     <div className="flex flex-col gap-4">
       <Stats
         label="Breaches by the step they wait for"
         items={breachSteps.map((step) => ({
-          label: stepWords[step],
+          label: words[step],
           value: formatNumber(overview.steps[step]),
         }))}
       />
       {overview.clockRunning.length > 0 && (
-        <ul aria-label="Breaches the ICO has not yet been told of" className="flex flex-col gap-2">
+        <ul
+          aria-label={`Breaches the ${regulator} has not yet been told of`}
+          className="flex flex-col gap-2"
+        >
           {overview.clockRunning.map((breach) => (
             <li key={breach.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <To to={viewPath('breach', breach.id)} linked={linked}>
                 Breach found at {formatMoment(breach.becameAwareAt, zone)}
               </To>
               <Tag tone={breach.hoursRemaining < 24 ? 'danger' : 'warning'}>
-                {plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the ICO
+                {plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the {regulator}
               </Tag>
             </li>
           ))}
@@ -361,7 +372,9 @@ export function OverviewPage() {
   const consentNow = ready(consent.state);
   const [shown, setShown] = useState<ConsentOverview | null>(null);
   if (consentNow !== null && consentNow !== shown) setShown(consentNow);
+  const regulator = useRegulator();
   const next = nextAction({
+    regulator,
     requests: can.requests ? ready(requests.state) : null,
     breaches: can.breaches ? ready(breaches.state) : null,
     dpias: can.dpias ? ready(dpias.state) : null,

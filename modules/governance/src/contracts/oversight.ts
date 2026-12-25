@@ -166,6 +166,17 @@ export const governanceOverviewSchema = z.object({
   /** Meetings held, or due to have been, whose minutes are not approved, oldest first. */
   unfinished: z.array(overviewMeetingSchema),
   unfinishedCount: z.int().min(0),
+  /** What groups are asked to decide between meetings and have no outcome yet, soonest to close first. */
+  proposals: z.array(
+    z.object({
+      id: idSchema,
+      title: z.string(),
+      boardName: z.string(),
+      closesOn: dateSchema,
+      answered: z.int().min(0),
+      asked: z.int().min(0),
+    }),
+  ),
   /** Meetings held, and decisions recorded at them, since 1 January. */
   meetingsThisYear: z.int().min(0),
   decisionsThisYear: z.int().min(0),

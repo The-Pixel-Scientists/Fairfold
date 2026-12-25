@@ -226,6 +226,8 @@ export const contractRowSchema = z.object({
 export type ContractRow = z.infer<typeof contractRowSchema>;
 
 export const contractSchema = contractRowSchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   purchase: z.object({ id: idSchema, title: z.string() }).nullable(),
   signedOn: dateSchema.nullable(),
   noticeDays: z.int().nullable(),

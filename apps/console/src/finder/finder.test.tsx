@@ -17,6 +17,7 @@ import {
   board,
   fitQuestions,
   fund,
+  funder,
   ids,
   ME,
   overview,
@@ -63,6 +64,12 @@ describe('the first page', () => {
     expect(link.getAttribute('href')).toBe(`${AT}/funds/${ids.fund}`);
     expect(screen.getByText(/^Sign off, or turn back\. For Merrowdale Trust\./)).toBeTruthy();
     expect(screen.getByText('67%')).toBeTruthy();
+  });
+
+  it('says when money is left out because a currency has no rate', async () => {
+    stubApi({ [`GET ${API}`]: ok({ ...overview, missingRates: ['EUR', 'USD'] }) });
+    openConsole(AT);
+    expect(await screen.findByText(/No exchange rate is recorded yet for EUR, USD/)).toBeTruthy();
   });
 
   it('offers the usual setup to an administrator, and sends nothing until asked', async () => {
@@ -375,6 +382,48 @@ describe('somebody at a funder', () => {
     expect(dialog.queryByRole('combobox', { name: 'Person' })).toBeNull();
     expect(dialog.getByText(/You need a role that can view that record/)).toBeTruthy();
     expect(dialog.getByRole('textbox', { name: 'Last name' })).toBeTruthy();
+  });
+});
+
+describe("a funder's record in CRM", () => {
+  const withCrm = (...roles: ('bid_manager' | 'programme_manager')[]) => ({
+    'GET /auth/session': ok(consoleSession({ modules: ['finder', 'crm'], roles })),
+  });
+  const saved = { [`PUT ${API}/funders/${ids.funder}`]: ok(funder) };
+  const record = { id: funder.organisation?.id ?? '', name: funder.organisation?.name ?? '' };
+
+  it('is linked from its page, and can be taken away', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ ...withCrm('bid_manager', 'programme_manager'), ...saved });
+    openConsole(`${AT}/funders/${ids.funder}`);
+    const link = await screen.findByRole('link', { name: record.name });
+    expect(link.getAttribute('href')).toBe(`/northfield/crm/organisations/${record.id}`);
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    const dialog = await dialogNamed(`Change ${funder.name}`);
+    await user.click(dialog.getByRole('button', { name: 'Choose another' }));
+    expect(dialog.getByRole('combobox', { name: 'Their record in CRM (optional)' })).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Save funder' }));
+    await waitFor(() => {
+      expect(bodyOf(sent, `PUT ${API}/funders/${ids.funder}`)).toMatchObject({
+        organisationId: null,
+      });
+    });
+  });
+
+  it('is kept, and not offered, by somebody who cannot read CRM', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ ...withCrm('bid_manager'), ...saved });
+    openConsole(`${AT}/funders/${ids.funder}`);
+    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    expect(screen.queryByRole('link', { name: record.name })).toBeNull();
+    const dialog = await dialogNamed(`Change ${funder.name}`);
+    expect(dialog.queryByText(record.name)).toBeNull();
+    await user.click(dialog.getByRole('button', { name: 'Save funder' }));
+    await waitFor(() => {
+      expect(bodyOf(sent, `PUT ${API}/funders/${ids.funder}`)).toMatchObject({
+        organisationId: record.id,
+      });
+    });
   });
 });
 

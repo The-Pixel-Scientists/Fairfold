@@ -19,6 +19,7 @@ import { Find } from './Find.tsx';
 import { FunderDialog } from './FunderDialog.tsx';
 import { funderChoices, loadFunders } from './loaders.ts';
 import { Gate, LinkButton, More, None } from './Page.tsx';
+import { MissingRates } from './parts.tsx';
 import { FINDER_PATH, funderPath, SUGGESTIONS_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { useListChoices } from './useListChoices.ts';
@@ -112,8 +113,9 @@ function Page() {
         }}
       />
       <WhenLoaded state={state} label="Loading funders" retry={retry}>
-        {({ total, currency }) => (
+        {({ total, currency, missingRates }) => (
           <>
+            <MissingRates currencies={missingRates} />
             <p role="status" className="text-body text-muted">
               {count(total, 'funder')}
               {choices.search === undefined ? '' : ` matching “${choices.search}”`}

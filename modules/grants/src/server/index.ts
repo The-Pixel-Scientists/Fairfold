@@ -115,6 +115,7 @@ export {
   type PublicationPeriod,
   type PublicationThreeSixtyGiving,
 } from './export/publication.ts';
+export { baseConverter, type BaseConverter } from './currency.ts';
 export { grantsWarehouse } from './warehouse.ts';
 export { triageProposals } from './triage/proposals.ts';
 export { grantsErasure } from './erasure.ts';

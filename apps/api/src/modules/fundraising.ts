@@ -21,6 +21,7 @@ import {
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { fundraisingDependencies, letterEmailJob } from './fundraising-parts.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -47,7 +48,11 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         replay: ({ tx, id }) => handlers.readGift(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.getGift, handlers.getGift),
-      route(fundraisingRoutes.updateGift, handlers.updateGift),
+      route(
+        fundraisingRoutes.updateGift,
+        handlers.updateGift,
+        changeOf('fundraising.gift', 'giftId'),
+      ),
       route(fundraisingRoutes.voidGift, handlers.voidGift),
       route(fundraisingRoutes.getGiftHistory, recordHistory('fundraising.gift', 'giftId')),
       route(fundraisingRoutes.checkGiftImport, handlers.checkGiftImport, LARGE_BODY),
@@ -61,7 +66,11 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         replay: ({ tx, id }) => handlers.readPromise(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.getPromise, handlers.getPromise),
-      route(fundraisingRoutes.updatePromise, handlers.updatePromise),
+      route(
+        fundraisingRoutes.updatePromise,
+        handlers.updatePromise,
+        changeOf('fundraising.promise', 'promiseId'),
+      ),
       route(fundraisingRoutes.stopPromise, handlers.stopPromise),
       route(fundraisingRoutes.resumePromise, handlers.resumePromise),
       route(fundraisingRoutes.waivePromise, handlers.waivePromise),
@@ -71,14 +80,22 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         replay: ({ tx, id }) => handlers.readLegacy(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.getLegacy, handlers.getLegacy),
-      route(fundraisingRoutes.updateLegacy, handlers.updateLegacy),
+      route(
+        fundraisingRoutes.updateLegacy,
+        handlers.updateLegacy,
+        changeOf('fundraising.legacy', 'legacyId'),
+      ),
       route(fundraisingRoutes.getLegacyHistory, recordHistory('fundraising.legacy', 'legacyId')),
       route(fundraisingRoutes.listCampaigns, handlers.listCampaigns),
       route(fundraisingRoutes.createCampaign, handlers.createCampaign, {
         replay: ({ tx, id }) => handlers.readCampaign(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.getCampaign, handlers.getCampaign),
-      route(fundraisingRoutes.updateCampaign, handlers.updateCampaign),
+      route(
+        fundraisingRoutes.updateCampaign,
+        handlers.updateCampaign,
+        changeOf('fundraising.campaign', 'campaignId'),
+      ),
       route(fundraisingRoutes.closeCampaign, handlers.closeCampaign),
       route(fundraisingRoutes.reopenCampaign, handlers.reopenCampaign),
       route(
@@ -90,7 +107,7 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         replay: ({ tx, id }) => handlers.readAsk(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.getAsk, handlers.getAsk),
-      route(fundraisingRoutes.updateAsk, handlers.updateAsk),
+      route(fundraisingRoutes.updateAsk, handlers.updateAsk, changeOf('fundraising.ask', 'askId')),
       route(fundraisingRoutes.moveAsk, handlers.moveAsk),
       route(fundraisingRoutes.getAskHistory, recordHistory('fundraising.ask', 'askId')),
       route(fundraisingRoutes.recordDeclaration, handlers.recordDeclaration, {

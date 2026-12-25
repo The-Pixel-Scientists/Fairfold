@@ -3,10 +3,15 @@
 // What the trustees' pages share (#394): the signed-in frame, dates in
 // words, a card for a meeting and a decision, filters and pages of a list.
 
-import type { TrusteeDecision, TrusteeMeetingRow } from '@pixel-scientists/governance/contracts';
+import type {
+  TrusteeDecision,
+  TrusteeMeetingRow,
+  TrusteeProposalRow,
+  VoteChoice,
+} from '@pixel-scientists/governance/contracts';
 import { Button, FormField, Input, Link, Select, Tag, useNavigate } from '@pixel-scientists/ui';
 import type { BreadcrumbItem, TagTone } from '@pixel-scientists/ui';
-import { dateFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -36,7 +41,7 @@ const days = dateFormatOf({
 export const dayOf = (date: string) => days.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 /** How far off a day is, such as "Tomorrow" or "In 12 days". Empty once it has passed. */
 export function until(today: string, on: string): string {
@@ -100,6 +105,31 @@ export function MeetingCard({ meeting, today }: { meeting: TrusteeMeetingRow; to
         <MeetingTags meeting={meeting} {...(today === undefined ? {} : { today })} />
       </p>
     </li>
+  );
+}
+
+/** A trustee's own answer to a proposal, in words. */
+export const answerWords: Readonly<Record<VoteChoice, string>> = {
+  for: 'You voted for it.',
+  against: 'You voted against it.',
+  abstained: 'You abstained.',
+  recused: 'You took no part.',
+};
+
+/** Whether a proposal still needs the trustee's answer, or what came of it. */
+export function ProposalTags({ proposal, today }: { proposal: TrusteeProposalRow; today: string }) {
+  if (proposal.decision !== null) return <Tag tone="info">{proposal.decision.outcome}</Tag>;
+  if (proposal.status === 'withdrawn') return <Tag tone="neutral">Withdrawn</Tag>;
+  if (!proposal.open) return <Tag tone="neutral">Waiting for the outcome</Tag>;
+  return (
+    <>
+      <Tag tone="info">{until(today, proposal.closesOn)}</Tag>
+      {proposal.choice === null ? (
+        <Tag tone="warning">You have not answered</Tag>
+      ) : (
+        <Tag tone="success">You have answered</Tag>
+      )}
+    </>
   );
 }
 

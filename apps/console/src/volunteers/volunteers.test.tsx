@@ -62,7 +62,7 @@ describe('the overview', () => {
 
     await heading('Volunteers');
     const link = await screen.findByRole('link', { name: 'Hours to confirm' });
-    expect(link).toHaveProperty('search', '?status=logged');
+    expect(link).toHaveProperty('search', '?mine=yes');
     expect(within(link.closest('li') ?? link).getByText('4')).toBeTruthy();
     // Nothing of that kind is waiting, so it does not take up a line.
     expect(screen.queryByRole('link', { name: 'Never asked for' })).toBeNull();
@@ -391,6 +391,31 @@ describe('hours', () => {
         outcome: 'confirm',
         note: '',
       });
+    });
+  });
+
+  it('say who confirms them, and leave out of the choice what waits for a colleague', async () => {
+    const page = answers[`GET ${BASE}/hours`];
+    const waiting = page.items.filter(({ status }) => status === 'logged');
+    const [first] = waiting;
+    stub({
+      [`${read}/hours`]: ok({
+        ...page,
+        leadConfirms: true,
+        items: page.items.map((item) =>
+          item.id === first?.id
+            ? { ...item, waitsFor: { id: uuid(900), name: 'Sam Example' } }
+            : item,
+        ),
+      }),
+    });
+    openConsole('/northfield/volunteers/hours');
+    expect(await screen.findByText('Sam Example confirms these')).toBeTruthy();
+    // One for each of the others that wait, and one for them all.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(waiting.length);
+    await userEvent.selectOptions(screen.getByLabelText('Who confirms them'), 'yes');
+    await waitFor(() => {
+      expect(window.location.search).toBe('?mine=yes');
     });
   });
 });

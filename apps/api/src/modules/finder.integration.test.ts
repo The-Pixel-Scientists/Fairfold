@@ -16,12 +16,14 @@ import type {
   Board,
   Choice,
   Figures,
+  FinderSettings,
   FitQuestion,
   Fund,
   Funder,
   FunderList,
   FundList,
   Material,
+  OrganisationBids,
   Overview,
   Stage,
   SuggestionList,
@@ -30,9 +32,11 @@ import { finderRoutes } from '@pixel-scientists/finder/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addOrganisation } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { addActor, type Actor } from '../../test/approvals-support.ts';
@@ -62,6 +66,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n
 let api: FastifyInstance;
 let database: ApiDatabase;
 let tenant: TestTenant;
+let elsewhere: TestTenant;
 let admin: Actor;
 let writer: Actor;
 let signatory: Actor;
@@ -91,7 +96,7 @@ beforeAll(async () => {
   writer = await addActor(tenant, ['bid_manager']);
   signatory = await addActor(tenant, ['bid_signatory']);
   await switchModule(tenant, 'finder');
-  const elsewhere = await createTestTenant();
+  elsewhere = await createTestTenant();
   outsider = await addActor(elsewhere, ['tenant_admin']);
   await switchModule(elsewhere, 'finder');
 }, 60_000);
@@ -157,6 +162,7 @@ const funderBody = (change: object = {}) => ({
   about: '',
   ownerId: writer.id,
   openFunderId: null,
+  organisationId: null,
   ...change,
 });
 const fundFields = () => ({
@@ -490,6 +496,36 @@ describe('a funder and its funds', () => {
       archived: false,
     });
     expect(saved).toMatchObject({ about: 'Likes a call first.', openFunderId });
+  });
+
+  it('is linked to its organisation in the shared record, whose page then has the bids', async () => {
+    const [ours, theirs] = await Promise.all(
+      [tenant, elsewhere].map((each) =>
+        asMigratorIn(each.id, (client) => addOrganisation(client, each)),
+      ),
+    );
+    const link = (organisationId: string | null | undefined) => ({
+      ...funderBody({ organisationId }),
+      archived: false,
+    });
+    const bidsTo = (id: string | undefined) =>
+      ok<OrganisationBids>('GET', `/organisations/${String(id)}`);
+    const none = () => refused('GET', `/organisations/${String(ours)}`);
+    const [missing] = await none();
+    expect(missing).toBe(404);
+
+    const saved = await ok<Funder>('PUT', `/funders/${funder.id}`, link(ours));
+    expect(saved.organisation).toEqual({ id: ours, name: expect.any(String) as string });
+    expect((await bidsTo(ours)).funders).toEqual([{ id: funder.id, name: saved.name }]);
+    // Another workspace's organisation is no different from one that does not exist.
+    for (const id of [theirs, randomUUID()]) {
+      expect(await refused('PUT', `/funders/${funder.id}`, link(id))).toEqual([
+        expect.any(Number),
+        'Choose an organisation from the results.',
+      ]);
+    }
+    expect((await ok<Funder>('PUT', `/funders/${funder.id}`, link(null))).organisation).toBeNull();
+    expect((await none())[0]).toBe(404);
   });
 
   it('finds nobody to suggest while the Funding Map is off, and says so', async () => {
@@ -882,9 +918,29 @@ describe('a bid', () => {
     expect(await list(`?show=all&funder=${funder.id}&sort=asked`)).toHaveLength(3);
     expect(await list(`?show=all&owner=${admin.id}`)).toEqual([]);
     const board = await ok<Board>('GET', '/board');
-    expect(board.columns.filter(({ total }) => total > 0)).toMatchObject([
+    const planning = ({ columns }: Board) => columns.filter(({ total }) => total > 0);
+    expect(planning(board)).toMatchObject([
       { stage: { name: 'Planning' }, total: 1, askedMinor: 0 },
     ]);
+    // With no rate to turn it into pounds the money is left out, and the page is told.
+    expect(board.missingRates).toEqual(['EUR']);
+    expect((await overview()).missingRates).toEqual(['EUR']);
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.exchange_rate', {
+        tenant_id: tenant.id,
+        currency: 'EUR',
+        base_currency: 'GBP',
+        rate: '0.5',
+        effective_on: day(-1),
+        created_by: admin.id,
+      }),
+    );
+    const rated = await ok<Board>('GET', '/board');
+    expect(planning(rated)).toMatchObject([{ askedMinor: (euros.askedMinor ?? 0) / 2 }]);
+    expect(rated.missingRates).toEqual([]);
+    expect((await overview()).stages.find(({ bids }) => bids > 0)?.askedMinor).toBe(
+      (euros.askedMinor ?? 0) / 2,
+    );
     const dropped = await move(euros.id, 'dropped');
     expect(dropped.decidedOn).toBe(day(0));
     expect((await move(euros.id, 'preparing')).decidedOn).toBeNull();
@@ -901,7 +957,7 @@ describe('a bid', () => {
     expect(figures).toMatchObject({
       currency: 'GBP',
       daysToHear: 19,
-      otherCurrencies: 0,
+      missingRates: [],
     });
     const sum = (key: 'sent' | 'won' | 'lost' | 'wonMinor') =>
       figures.years.reduce((total, year) => total + year[key], 0);
@@ -911,6 +967,32 @@ describe('a bid', () => {
     const byOwner = await ok<Figures>('GET', '/figures?by=owner');
     expect(byOwner.rows).toMatchObject([{ id: writer.id, sent: 2 }]);
     expect((await refused('GET', '/figures?from=2026&to=2025'))[0]).toBe(400);
+  });
+
+  it('adds money won in another currency to its funder and its year', async () => {
+    const other = await ok<Funder>('POST', '/funders', funderBody({ name: 'A fund in euros' }));
+    const euros = await ok<Bid>(
+      'POST',
+      '/bids',
+      bidBody(other.id, { title: 'A twinning visit', currency: 'EUR', askedMinor: 90_000 }),
+    );
+    const rules = Object.fromEntries(
+      Object.entries(await ok<FinderSettings>('GET', '/settings')).filter(
+        ([key]) => key !== 'currency',
+      ),
+    );
+    await ok('PUT', '/settings', { ...rules, signOff: 'never', signOffOverMinor: null }, admin);
+    const { total: before } = await ok<Figures>('GET', '/figures');
+    await move(euros.id, 'sent', { sentOn: day(0) });
+    await move(euros.id, 'won', { sentOn: day(0), decidedOn: day(0), awardedMinor: 80_000 });
+    const { total: after, missingRates } = await ok<Figures>('GET', '/figures');
+    expect([after.askedMinor - before.askedMinor, after.wonMinor - before.wonMinor]).toEqual([
+      45_000, 40_000,
+    ]);
+    expect(missingRates).toEqual([]);
+    const { items } = await ok<FunderList>('GET', '/funders');
+    expect(items.find(({ id }) => id === other.id)?.wonMinor).toBe(40_000);
+    await ok('PUT', '/settings', rules, admin);
   });
 
   it('says who changed what, and never what a bid says', async () => {

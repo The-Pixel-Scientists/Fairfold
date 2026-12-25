@@ -39,7 +39,8 @@ Then open **Settings** and make it yours.
   withdrawn. **What they read on the portal** is what a candidate sees while
   they are there, so read it as they would.
 - **Lists.** Kinds of contract, where people heard of a job, why someone is
-  not taken further, what you see before someone starts, and files to ask for.
+  not taken further, what you see before someone starts, files to ask for, and
+  the questions a referee answers.
 
 ## Make a vacancy
 
@@ -51,7 +52,8 @@ Then open **Settings** and make it yours.
 3. Open **Criteria and panel**. Say what you are looking for, which parts are
    essential and how much each counts. Add the people who will shortlist and
    interview. If names are hidden, tick any other questions that could give
-   someone away, such as where they work now.
+   someone away, such as where they work now. Under **References**, say how many
+   referees each candidate names, or leave it at none.
 4. Choose **Ask for approval**. Someone else approves it on the vacancy's page.
    If you change the posts, the pay or the contract later, it needs approving
    again.
@@ -92,9 +94,38 @@ portal, or you book them in. They can change it while other times are free.
 A candidate can add their interview to their own calendar, and
 **Add the booked interviews to your calendar** under the list does it for you.
 Your entries give the job and link to it, and leave out who the candidate is.
+A [private link](your-calendar.md) keeps either calendar right when a time
+changes.
 
 After an interview, record whether they came. The panel then scores it the
 same way as shortlisting.
+
+## Ask for references
+
+If the vacancy asks for referees, candidates name them on their application's
+page once they have applied: a name, an email address, how they know them, and
+whether to be told before you make contact. Nobody is emailed when they do. They
+can take someone out until you have asked that person.
+
+Open the candidate and choose **References**. Anyone they named and you have not
+asked is under **Named by the candidate**, with a button that fills in the form
+for you to check and send. To ask somebody else, choose **Ask for a reference**
+and give a name and email address. Tell the candidate before you ask. You can ask
+at any point, and still ask once someone is hired.
+
+Fairfold emails them a link. The email says that someone who applied to you gave
+their name, and leaves out who, because other people may read it. The link opens
+a page that says who it is and asks your questions. They need no account, can
+answer once, and can say that they would rather not. The link works for 21 days.
+**Send a new link** ends the one before.
+
+What they write shows under **References**, to people who manage candidates and
+nobody else. Nobody can change it. The candidate does not see it, and a copy of
+what you hold about them leaves it out: UK law lets you hold back a reference
+given in confidence, and it is for you to decide whether to add it.
+
+Your questions are under **Settings**, in **Lists**. Changing them does not change
+what someone has been asked already.
 
 ## Offer the job
 
@@ -128,10 +159,10 @@ the year ends.
 
 The time starts when an application ends: when someone is hired, turned down or
 withdraws. After the number of months in **Settings**, Fairfold deletes their
-answers, message, files, what anyone wrote about them, what an offer said,
-checks and equality answers, and the link to who they were. The dates, stages
-and scores stay, with no name, so your figures still add up. Candidates can see
-the day on the portal.
+answers, message, files, what anyone wrote about them, the referees they named,
+their references and who gave them, what an offer said, checks and equality
+answers, and the link to who they were. The dates, stages and scores stay, with
+no name, so your figures still add up. Candidates can see the day on the portal.
 
 An application nobody has settled has not ended, so it is not deleted. The
 overview shows **Closed jobs with candidates not told the outcome** so you can

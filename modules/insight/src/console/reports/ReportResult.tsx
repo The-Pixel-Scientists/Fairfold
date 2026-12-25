@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatNumber, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  formatMoney,
+  isCurrency,
+  minorDigitsOf,
+} from '@pixel-scientists/domain/platform';
 import { DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -84,12 +89,16 @@ export function timeBucketOf(report: ReportDefinition, result: ReportResult): Ti
   return oneCurrency ? groupOf(time.group).bucket : null;
 }
 
+/** How many minor units make one of a currency: 100, or 1 for yen. 100 where the rows name none. */
+const scaleOf = (currency: Cell | undefined): number =>
+  typeof currency === 'string' && isCurrency(currency) ? 10 ** minorDigitsOf(currency) : 100;
+
 /** A measure's value: money kept in minor units shown in major units, with pence. */
 const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
   typeof value === 'number' && isMinorUnits(measure)
     ? typeof currency === 'string' && isCurrency(currency) && Number.isInteger(value)
       ? formatMoney({ amountMinor: value, currency })
-      : formatNumber(value / 100, {
+      : formatNumber(value / scaleOf(currency), {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })
@@ -178,7 +187,7 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
             groupCell(report, result, result.columns[index]?.itemId ?? '', cells[index] ?? null),
           )
           .join(', '),
-        value: money ? value / 100 : value,
+        value: money ? value / scaleOf(currency) : value,
         ...(money && typeof currency === 'string' && isCurrency(currency)
           ? { text: showMeasure(value, measure, currency) }
           : {}),

@@ -44,13 +44,15 @@ function PartnershipsTable({ rows }: { rows: readonly Partnership[] }) {
       header: 'Award',
       align: 'end',
       cell: (row) =>
-        row.submission.awardMinor === null ? 'Not awarded' : pounds(row.submission.awardMinor),
+        row.submission.awardMinor === null
+          ? 'Not awarded'
+          : pounds(row.submission.awardMinor, row.currency),
     },
     {
       key: 'share',
       header: 'Their share',
       align: 'end',
-      cell: (row) => (row.shareMinor === null ? 'Not set' : pounds(row.shareMinor)),
+      cell: (row) => (row.shareMinor === null ? 'Not set' : pounds(row.shareMinor, row.currency)),
     },
   ];
   return (

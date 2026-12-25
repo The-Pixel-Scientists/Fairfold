@@ -22,6 +22,7 @@ import {
   paragraphs,
   timestampSchema,
 } from './schemas.ts';
+import { MAX_NAMED_REFEREES } from './references.ts';
 import { scorersSchema, stageKinds } from './settings.ts';
 
 export const vacancyStatuses = [
@@ -117,6 +118,11 @@ export type PanelInput = z.infer<typeof panelInputSchema>;
 export const selectionInputSchema = z.strictObject({
   blind: z.boolean(),
   scorersNeeded: scorersSchema,
+  /** How many referees a candidate is asked to name. */
+  refereesWanted: z
+    .int(says(peopleMessages.refereesWanted))
+    .min(0, says(peopleMessages.refereesWanted))
+    .max(MAX_NAMED_REFEREES, says(peopleMessages.refereesWanted)),
   /** The ids of the form's questions the panel is not shown while it shortlists. */
   hiddenFields: z.array(z.string().max(100)).max(200),
   criteria: z.array(criterionInputSchema).max(MAX_CRITERIA),
@@ -276,6 +282,7 @@ export const vacancySchema = z.object({
   documents: z.array(z.object({ itemId: idSchema, name: z.string(), required: z.boolean() })),
   blind: z.boolean(),
   scorersNeeded: z.int(),
+  refereesWanted: z.int(),
   scoreWords: z.array(z.string()),
   hiddenFields: z.array(z.string()),
   formQuestions: z.array(formQuestionSchema),

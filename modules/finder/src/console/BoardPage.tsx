@@ -19,7 +19,7 @@ import { options } from './Fields.tsx';
 import { loadBoard, loadOwners } from './loaders.ts';
 import { MoveBidDialog } from './MoveBidDialog.tsx';
 import { Gate, RowButton, Said } from './Page.tsx';
-import { NextDate } from './parts.tsx';
+import { MissingRates, NextDate } from './parts.tsx';
 import { bidPath, BIDS_PATH, FINDER_PATH, withChoices } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { count, money, number, shortMoney } from './words.ts';
@@ -130,27 +130,30 @@ function Page() {
         </Select>
       </FormField>
       <WhenLoaded state={state} label="Loading the board" retry={retry}>
-        {({ columns, currency }) =>
+        {({ columns, currency, missingRates }) =>
           columns.length === 0 ? (
             <p className="text-body text-muted">
               There are no stages yet. The overview offers the usual ones.
             </p>
           ) : (
-            <div
-              role="region"
-              aria-label="Open bids by stage"
-              tabIndex={0}
-              className="relative flex items-start gap-4 overflow-x-auto pb-3"
-            >
-              {columns.map((column) => (
-                <BoardColumn
-                  key={column.stage.id}
-                  column={column}
-                  currency={currency}
-                  onMove={write ? setMoving : null}
-                />
-              ))}
-            </div>
+            <>
+              <MissingRates currencies={missingRates} />
+              <div
+                role="region"
+                aria-label="Open bids by stage"
+                tabIndex={0}
+                className="relative flex items-start gap-4 overflow-x-auto pb-3"
+              >
+                {columns.map((column) => (
+                  <BoardColumn
+                    key={column.stage.id}
+                    column={column}
+                    currency={currency}
+                    onMove={write ? setMoving : null}
+                  />
+                ))}
+              </div>
+            </>
           )
         }
       </WhenLoaded>

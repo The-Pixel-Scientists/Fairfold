@@ -166,7 +166,7 @@ function SentFigure({
 }) {
   const prefix = `figure-${figure.id}`;
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(figureText(indicator.unit, figure.value));
+  const [value, setValue] = useState(figureText(indicator, figure.value));
   const [note, setNote] = useState(figure.note);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -183,7 +183,7 @@ function SentFigure({
 
   async function send() {
     if (pending) return;
-    const parsed = parseFigure(indicator.unit, value);
+    const parsed = parseFigure(indicator, value);
     if ('problem' in parsed) {
       show([{ fieldId: `${prefix}-value`, message: parsed.problem }]);
       return;
@@ -391,7 +391,7 @@ function NewFigure({
         message: 'Enter an end date the same as or after the start date.',
       });
     }
-    const parsed = parseFigure(indicator.unit, value);
+    const parsed = parseFigure(indicator, value);
     if ('problem' in parsed) found.push({ fieldId: `${prefix}-value`, message: parsed.problem });
     if (found.length > 0 || 'problem' in parsed) {
       setProblems(found);

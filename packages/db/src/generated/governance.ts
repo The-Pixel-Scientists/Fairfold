@@ -189,6 +189,16 @@ export interface GovernanceMeetingAttendance {
   tenant_id: string;
 }
 
+export interface GovernanceMeetingComment {
+  body: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  meeting_id: string;
+  person_id: string | null;
+  tenant_id: string;
+}
+
 export interface GovernanceMeetingTask {
   id: Generated<string>;
   meeting_id: string;
@@ -240,6 +250,51 @@ export interface GovernancePolicyVersion {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
+}
+
+export interface GovernanceProposal {
+  board_id: string;
+  body: string;
+  closes_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  decision_id: string | null;
+  id: Generated<string>;
+  reminded_on: Timestamp | null;
+  status: Generated<string>;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernanceProposalAnswer {
+  choice: string;
+  conflict_interest_id: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  person_id: string;
+  proposal_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface GovernanceProposalComment {
+  body: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  person_id: string | null;
+  proposal_id: string;
+  tenant_id: string;
+}
+
+export interface GovernanceProposalSubject {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  organisation_id: string;
+  proposal_id: string;
+  tenant_id: string;
 }
 
 export interface GovernanceRegisterSetting {
@@ -346,10 +401,15 @@ export interface DB {
   'governance.interest_confirmation': GovernanceInterestConfirmation;
   'governance.meeting': GovernanceMeeting;
   'governance.meeting_attendance': GovernanceMeetingAttendance;
+  'governance.meeting_comment': GovernanceMeetingComment;
   'governance.meeting_task': GovernanceMeetingTask;
   'governance.policy': GovernancePolicy;
   'governance.policy_reading': GovernancePolicyReading;
   'governance.policy_version': GovernancePolicyVersion;
+  'governance.proposal': GovernanceProposal;
+  'governance.proposal_answer': GovernanceProposalAnswer;
+  'governance.proposal_comment': GovernanceProposalComment;
+  'governance.proposal_subject': GovernanceProposalSubject;
   'governance.register_setting': GovernanceRegisterSetting;
   'governance.risk': GovernanceRisk;
   'governance.risk_rating': GovernanceRiskRating;

@@ -76,6 +76,26 @@ describe('wording settings', () => {
   });
 });
 
+describe('a word that is the address of a page', () => {
+  const key = 'regulator.complaints';
+  const save = (text: string) =>
+    wordingSettingsSchema.safeParse({ words: [{ key, text }], defaultStages: [] });
+
+  it('is a whole https address, so that a page can link to it', () => {
+    expect(save('https://regulator.example.org/complain').success).toBe(true);
+    for (const text of [
+      'javascript:alert(1)',
+      'http://regulator.example.org',
+      'regulator.example.org',
+      'Their website',
+      'https://',
+    ]) {
+      expect(save(text).error?.issues[0]?.path, text).toEqual(['words', 0, 'text']);
+      expect(readWording({ [key]: text })).toEqual({});
+    }
+  });
+});
+
 describe('reading stored wording', () => {
   it('keeps words for keys the catalogue has and drops everything else', () => {
     const stored = {

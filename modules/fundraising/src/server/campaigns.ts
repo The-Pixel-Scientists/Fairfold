@@ -214,7 +214,7 @@ export function campaignHandlers(deps: FundraisingDependencies) {
     const db = fundraisingDb(tx);
     const row = await db
       .selectFrom('fundraising.campaign')
-      .select(['summary', 'fund_id', 'close_note', 'created_at', 'created_by'])
+      .select(['summary', 'fund_id', 'close_note', 'created_at', 'updated_at', 'created_by'])
       .where('id', '=', campaignId)
       .executeTakeFirstOrThrow();
     const ids = await family(tx, campaignId);
@@ -257,6 +257,7 @@ export function campaignHandlers(deps: FundraisingDependencies) {
       counted: await isCounted(tx, campaignId),
       createdBy: staffOf(await deps.memberNames(tx, [row.created_by]), row.created_by),
       createdAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
     };
   }
 

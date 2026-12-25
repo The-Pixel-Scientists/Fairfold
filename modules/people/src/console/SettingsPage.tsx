@@ -88,6 +88,12 @@ const listWords: Readonly<Record<ListName, { title: string; about: string; add: 
       'Such as the right to work or a criminal record check. Fairfold records that it was seen, by whom, the day and its level. It does not carry out checks, and never keeps what one says.',
     add: 'Add something to see',
   },
+  reference: {
+    title: 'What you ask a referee',
+    about:
+      'Each person you ask for a reference answers these. Someone asked already keeps the questions they were sent. Do not ask about health or time off sick: the law in Great Britain limits that before you offer someone the job.',
+    add: 'Add a question',
+  },
 };
 
 const ownLists = listNames.map((list) => ({ list, ...listWords[list] }));

@@ -29,7 +29,7 @@ import {
   updateDpia,
 } from '../../contracts/index.ts';
 import type { Dpia } from '../../contracts/index.ts';
-import { useOnce, useRead, useZone } from '../hooks.ts';
+import { useOnce, useRead, useRegulator, useZone } from '../hooks.ts';
 import { Options, Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import {
@@ -52,6 +52,7 @@ function Verdict({ draft }: { draft: Draft }) {
   const verdict = verdictOf(
     draft,
     screeningItems.map(({ id }) => id),
+    useRegulator(),
   );
   return (
     <Panel title="What it shows so far">

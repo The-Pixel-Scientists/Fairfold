@@ -9,6 +9,8 @@ import { randomUUID } from 'node:crypto';
 
 import { staleProblem } from '@pixel-scientists/domain/api';
 import type { Fund, FundInput } from '@pixel-scientists/funds/contracts';
+import type { Policy } from '@pixel-scientists/governance/contracts';
+import type { ProgrammeCase } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { composeModules } from '../src/modules.ts';
@@ -116,10 +118,71 @@ describe('a save from a copy that is out of date', () => {
   });
 });
 
+const at = (member: Member, url: string, change: object, openedAt: string) =>
+  t.send(member, 'PUT', url, change, 'console', null, randomUUID(), { 'opened-at': openedAt });
+
+const isRefused = async (response: ReturnType<typeof at>) => {
+  expect(await answer<Problem>(response, 409)).toMatchObject({ type: staleProblem.type });
+};
+
+it("a policy's draft is refused to the second person who started it, and to one who wrote over it", async () => {
+  await switchModule(t.tenantA, 'governance');
+  const url = '/console/policies';
+  const policy = await answer<Policy>(
+    t.send(t.adminA, 'POST', url, {
+      title: `Synthetic policy ${randomUUID()}`,
+      summary: '',
+      category: 'Finance',
+      ownerId: null,
+      boardId: null,
+      reviewMonths: 12,
+      nextReviewOn: null,
+      staffRead: true,
+      trusteesRead: false,
+    }),
+    201,
+  );
+  const draft = (words: string, openedAt: string) =>
+    at(
+      t.adminA,
+      `${url}/${policy.id}/draft`,
+      { body: words, fileId: null, changeNote: '' },
+      openedAt,
+    );
+  const drafted = await answer<Policy>(draft('The first.', policy.updatedAt));
+  await isRefused(draft('The second.', policy.updatedAt));
+  const version = drafted.versions[0]?.updatedAt ?? '';
+  const again = await answer<Policy>(draft('The first, longer.', version));
+  expect(again.versions[0]?.body).toBe('The first, longer.');
+  await isRefused(draft('The second.', version));
+});
+
+it("a programme's business case is refused to someone who opened it before it changed", async () => {
+  const { id } = await t.aProgramme();
+  const url = `/console/programmes/${id}/case`;
+  const written = (need: string) => ({
+    activity: 'direct_charitable',
+    need,
+    strategicFit: '',
+    outcomes: '',
+    indicators: '',
+    risks: '',
+    sponsorId: null,
+    budgetHolderId: null,
+    budgetMinor: null,
+    boardDecisionId: null,
+  });
+  const made = await answer<ProgrammeCase>(t.send(t.managerA, 'PUT', url, written('As it was.')));
+  const openedAt = made.updatedAt ?? '';
+  const changed = await answer<ProgrammeCase>(at(t.managerA, url, written('The first.'), openedAt));
+  expect(changed.need).toBe('The first.');
+  await isRefused(at(t.managerA, url, written('The second.'), openedAt));
+});
+
 it('every route that refuses one can say when its record last changed', async () => {
   const { routes } = composeModules({ publicTenants: t.database.publicTenants });
   const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
-  expect(guarded.length).toBeGreaterThan(30);
+  expect(guarded.length).toBeGreaterThan(45);
   await t.database.inTenant(tenantId(t.tenantA.id), async (tx) => {
     for (const { contract, lastChange } of guarded) {
       const params = Object.fromEntries(

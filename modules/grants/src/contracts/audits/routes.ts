@@ -13,6 +13,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 export const AUDIT_METHOD = 'sha256_rank_v1';
@@ -31,7 +32,10 @@ export const auditOutcomeSchema = z.enum(
   Object.keys(auditOutcomes) as [AuditOutcome, ...AuditOutcome[]],
 );
 
-/** The rules a draw keeps, all optional: a programme, a year of decision and an award band in pence. */
+/**
+ * The rules a draw keeps, all optional: a programme, a year of decision and an award band in the base
+ * currency's minor unit.
+ */
 export const auditRulesSchema = z.strictObject({
   programmeId: idSchema.nullable().default(null),
   decidedYear: z.int().min(2000).max(2100).nullable().default(null),
@@ -68,6 +72,8 @@ export const auditPickSchema = z.object({
     programme: z.object({ id: idSchema, title: z.string() }),
     round: z.object({ id: idSchema, title: z.string() }),
     awardMinor: z.int(),
+    /** The round's currency, which the award is in. */
+    currency: currencySchema,
     decidedOn: z.iso.date(),
   }),
 });
@@ -105,6 +111,10 @@ export const auditPoolSchema = z.object({
   /** Grants the rules keep, and what they were awarded. */
   population: z.int(),
   awardedMinor: z.int(),
+  /** The base currency, which `awardedMinor` and the band are in, at today's rates. */
+  currency: currencySchema,
+  /** Currencies with no rate recorded: their awards are left out of the sum, and fit no band. */
+  missingRates: z.array(currencySchema),
   /** Every programme and year of decision with a grant made, whatever the rules, to choose from. */
   programmes: z.array(z.object({ id: idSchema, title: z.string(), grants: z.int() })),
   years: z.array(z.int()),

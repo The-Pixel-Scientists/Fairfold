@@ -79,6 +79,16 @@ export const governanceMessages = {
   incidentRisk: 'Choose a risk from the register.',
   told: 'Enter who was told, such as the regulator or your insurer.',
   toldOn: 'Enter the date they were told, today or earlier.',
+  proposalTitle: 'Enter what the group is asked to decide, in a few words.',
+  proposalText: 'Enter what members need to know to decide.',
+  closesOn: 'Enter a day to answer by that is today or later.',
+  comment: 'Enter what you want to say.',
+  yourVote: 'Choose how you vote.',
+  answerWarn:
+    'You have declared an interest in an organisation this is about. Choose Take no part, or confirm that you still want to vote.',
+  answerStop:
+    "You have declared an interest in an organisation this is about. This group's rule is that you then take no part, so choose Take no part.",
+  otherVotes: 'Choose only members who have not answered here, once each.',
   email: 'Enter an email address in the correct format, such as name@example.com.',
   notInFuture: 'Enter a date that is today or earlier.',
 } as const;
@@ -120,4 +130,19 @@ export const governanceRefusals = {
     'This link has expired, was sent to another address or has been used. Ask the person who invited you for a new one.',
   notTrustee: 'Your access to these pages has ended.',
   interestEnded: 'This interest has already ended.',
+  noMoreComments:
+    'This meeting was cancelled or its minutes are approved, so it takes no more comments.',
+  proposalSettled: 'This was decided or withdrawn, so nothing about it can change.',
+  proposalClosed:
+    'The day to answer by has passed. Tell the person who sent it if you still want to.',
+  proposalReworded:
+    'What you are asked has changed since you opened this page. Reload it and read it again before you answer.',
+  proposalMoved:
+    'Somebody has answered, or something here has changed, since you opened this page. Reload it and look again before you record the outcome.',
+  proposalAnswered:
+    'Somebody has answered, so the wording stays as they read it. Change the day to answer by, or withdraw it and ask again.',
+  proposalConflict:
+    "Somebody who voted has declared an interest in an organisation this is about, and this group's rule is that they then take no part. Ask them to change their answer to Take no part first.",
+  nobodyToRemind: 'Nobody who can answer in the portal is still to answer.',
+  remindedToday: 'You have reminded them today. You can remind them again tomorrow.',
 } as const;

@@ -3,8 +3,9 @@
 // The governance module's contribution to subject access (ADR 0016, ADR
 // 0027): the person's seats on boards, the interests they declared, how
 // they voted, which meetings they attended, when they confirmed their
-// interests and their access to the trustees' pages, each classified column keyed by its field id with its
-// sensitivity. Minutes, agenda notes and a decision's wording link to no
+// interests, their access to the trustees' pages, and how they answered a
+// proposal and what they said about it, each classified column keyed by its
+// field id with its sensitivity. Minutes, agenda notes and a decision's wording link to no
 // party, so none is included: the module's README says to search those by
 // hand. The column lists copy the classification map, which a module may
 // not import; a test keeps them in step. Read in the caller's transaction,
@@ -83,6 +84,26 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     ['email', 'personal'],
     ...internal('expires_at', 'membership_id', 'accepted_at', 'ended_at'),
     ...stamps,
+  ],
+  'governance.proposal_answer': internal(
+    'tenant_id',
+    'id',
+    'proposal_id',
+    'person_id',
+    'choice',
+    'conflict_interest_id',
+    'created_at',
+    'updated_at',
+  ),
+  'governance.proposal_comment': [
+    ...internal('tenant_id', 'id', 'proposal_id', 'person_id'),
+    ['body', 'personal'],
+    ...internal('created_at', 'created_by'),
+  ],
+  'governance.meeting_comment': [
+    ...internal('tenant_id', 'id', 'meeting_id', 'person_id'),
+    ['body', 'personal'],
+    ...internal('created_at', 'created_by'),
   ],
 };
 

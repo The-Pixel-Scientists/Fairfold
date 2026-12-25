@@ -60,6 +60,16 @@ export function auditChanges(diff: readonly FrameworkChange[]): AuditChanges {
 
 type Items = Pick<FrameworkInput, 'outcomes' | 'indicators'>;
 
+/** An indicator's columns as a request gives them. Its currency is the table's own to set. */
+const indicatorValues = (indicator: FrameworkInput['indicators'][string]) => ({
+  outcome_id: indicator.outcomeId,
+  name: indicator.name,
+  unit: indicator.unit,
+  unit_label: indicator.unitLabel,
+  direction: indicator.direction,
+  aggregation: indicator.aggregation,
+});
+
 const sameOrder = (before: object, after: object): boolean =>
   Object.keys(before).join() === Object.keys(after).join();
 
@@ -118,24 +128,22 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         await db
           .insertInto('impact.indicator')
           .values((eb) =>
-            newIndicators.map(({ id, position, outcomeId, unitLabel, ...indicator }) => ({
+            newIndicators.map(({ id, position, ...indicator }) => ({
               tenant_id: eb.fn<string>('app.current_tenant_id', []),
               id,
               framework_id: frameworkId,
-              outcome_id: outcomeId,
-              ...indicator,
-              unit_label: unitLabel,
+              ...indicatorValues(indicator),
               position,
             })),
           )
           .execute();
       }
     });
-    for (const [position, [id, { outcomeId, unitLabel, ...indicator }]] of indicators.entries()) {
+    for (const [position, [id, indicator]] of indicators.entries()) {
       if (!Object.hasOwn(before.indicators, id)) continue;
       await db
         .updateTable('impact.indicator')
-        .set({ outcome_id: outcomeId, ...indicator, unit_label: unitLabel, position })
+        .set({ ...indicatorValues(indicator), position })
         .where('framework_id', '=', frameworkId)
         .where('id', '=', id)
         .execute();
@@ -202,6 +210,20 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         .executeTakeFirst();
       if (note !== undefined) throw deps.refuse(409, impactRefusals.outcomeInUse);
     }
+  }
+
+  /**
+   * The framework as saved. The table sets a currency itself (migration
+   * 0479), so a request that asked for another one is refused, not half
+   * done: a caller may send back what it read.
+   */
+  function saved(framework: Framework, { indicators }: Items): Framework {
+    const other = Object.entries(indicators).some(
+      ([id, { currency }]) =>
+        currency !== undefined && currency !== framework.indicators[id]?.currency,
+    );
+    if (other) throw deps.refuse(409, impactRefusals.currencyFixed);
+    return framework;
   }
 
   async function listFrameworks({ tx }: Args<unknown>): Promise<FrameworkList> {
@@ -277,7 +299,8 @@ export function frameworkHandlers(deps: ImpactDependencies) {
       entityId: id,
       changes: auditChanges(diff),
     });
-    return getFramework({ tx, context, input: { params: { frameworkId: id } } });
+    const made = await getFramework({ tx, context, input: { params: { frameworkId: id } } });
+    return saved(made, input.body);
   }
 
   async function updateFramework({
@@ -297,7 +320,7 @@ export function frameworkHandlers(deps: ImpactDependencies) {
     const reordered =
       !sameOrder(items.outcomes, input.body.outcomes) ||
       !sameOrder(items.indicators, input.body.indicators);
-    if (diff.length === 0 && !reordered) return toFramework(tx, found);
+    if (diff.length === 0 && !reordered) return saved(await toFramework(tx, found), input.body);
 
     await checkInUse(db, items, input.body);
     await writeItems(db, frameworkId, items, input.body);
@@ -328,7 +351,8 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         .where('id', '=', frameworkId)
         .execute();
     }
-    return getFramework({ tx, context, input: { params: { frameworkId } } });
+    const changed = await getFramework({ tx, context, input: { params: { frameworkId } } });
+    return saved(changed, input.body);
   }
 
   async function archiveFramework({

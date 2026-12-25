@@ -27,7 +27,7 @@ import type {
 import { refuseUnless } from '../programme/problems.ts';
 
 /** £2,500, or a dash for no amount; in the grant's own currency where it is not pounds (#144). */
-export const pounds = (amountMinor: number | null, currency: string = 'GBP'): string =>
+export const pounds = (amountMinor: number | null, currency: string): string =>
   amountMinor === null
     ? '–'
     : formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
@@ -58,7 +58,7 @@ export const LINE_BOXES = [
 
 export const lineBox = (index: number, box: string) => `line-${String(index)}-${box}`;
 
-export const lineDraftsOf = (lines: readonly BudgetLine[], currency = 'GBP'): LineDraft[] =>
+export const lineDraftsOf = (lines: readonly BudgetLine[], currency: string): LineDraft[] =>
   lines.map((line) => ({
     key: line.id,
     category: line.category,
@@ -81,7 +81,7 @@ function rankLine(field: string): number {
 }
 
 /** What CurrencyInput holds for an amount in pence, or null for none. */
-export const moneyOf = (amountMinor: number | null, currency: string = 'GBP') =>
+export const moneyOf = (amountMinor: number | null, currency: string) =>
   amountMinor === null
     ? null
     : { amountMinor, currency: isCurrency(currency) ? currency : ('GBP' as const) };
@@ -140,7 +140,7 @@ export const PAYMENT_BOXES = ['dueOn', 'amountMinor', 'basis', 'condition', 'pai
 
 export const paymentBox = (index: number, box: string) => `payment-${String(index)}-${box}`;
 
-export const paymentDraftsOf = (payments: readonly Payment[], currency = 'GBP'): PaymentDraft[] =>
+export const paymentDraftsOf = (payments: readonly Payment[], currency: string): PaymentDraft[] =>
   payments.map((payment) => ({
     key: payment.id,
     id: payment.id,

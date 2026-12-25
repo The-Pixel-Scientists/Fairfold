@@ -106,7 +106,7 @@ const paused: Readonly<Record<string, string>> = {
 };
 
 /** What is happening with a request, in a sentence or two, for its own page. */
-export function whatHappens(request: PortalRequest, funder: string): string {
+export function whatHappens(request: PortalRequest, funder: string, regulator: string): string {
   const { clock, clockEvents } = request;
   const last = (kind: 'closed' | 'paused') =>
     clockEvents.findLast((event) => event.kind === kind)?.reason ?? '';
@@ -118,7 +118,7 @@ export function whatHappens(request: PortalRequest, funder: string): string {
     case 'overdue':
       return clock.dueOn === null
         ? `${funder} should have answered by now.`
-        : `${funder} should have answered by ${dayOf(clock.dueOn)}. Write to them below. If that does not help, you can complain to the Information Commissioner.`;
+        : `${funder} should have answered by ${dayOf(clock.dueOn)}. Write to them below. If that does not help, you can complain to the ${regulator}.`;
     case 'extended':
       return clock.dueOn === null
         ? `${funder} needs longer to answer.`

@@ -20,6 +20,7 @@ import {
 } from '@pixel-scientists/engage/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
+import { OrganisationBidsPanel } from '@pixel-scientists/finder/console';
 import { OrganisationGivingPanel, PersonGivingPanel } from '@pixel-scientists/fundraising/console';
 import { OrganisationDecisionsPanel, PersonSeatsPanel } from '@pixel-scientists/governance/console';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
@@ -138,6 +139,10 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
       'fundraising.records.read',
       OrganisationGivingPanel,
     ),
+  },
+  {
+    key: 'finder',
+    Panels: onlyWhen<RecordPartProps>('finder', 'finder.bids.read', OrganisationBidsPanel),
   },
   {
     key: 'assure',

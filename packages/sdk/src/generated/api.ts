@@ -778,6 +778,62 @@ export interface Routes {
                   readonly measures?: {
                     readonly frameworkId: string;
                     readonly indicatorId: string;
+                    readonly currency?:
+                      | 'GBP'
+                      | 'EUR'
+                      | 'USD'
+                      | 'CAD'
+                      | 'AUD'
+                      | 'NZD'
+                      | 'CHF'
+                      | 'SEK'
+                      | 'NOK'
+                      | 'DKK'
+                      | 'PLN'
+                      | 'CZK'
+                      | 'HUF'
+                      | 'RON'
+                      | 'JPY'
+                      | 'KRW'
+                      | 'CNY'
+                      | 'HKD'
+                      | 'SGD'
+                      | 'TWD'
+                      | 'INR'
+                      | 'PKR'
+                      | 'BDT'
+                      | 'LKR'
+                      | 'NPR'
+                      | 'MYR'
+                      | 'IDR'
+                      | 'PHP'
+                      | 'THB'
+                      | 'VND'
+                      | 'AED'
+                      | 'SAR'
+                      | 'QAR'
+                      | 'ILS'
+                      | 'TRY'
+                      | 'EGP'
+                      | 'MAD'
+                      | 'NGN'
+                      | 'GHS'
+                      | 'KES'
+                      | 'UGX'
+                      | 'TZS'
+                      | 'RWF'
+                      | 'ETB'
+                      | 'ZAR'
+                      | 'ZMW'
+                      | 'MWK'
+                      | 'XOF'
+                      | 'XAF'
+                      | 'BRL'
+                      | 'MXN'
+                      | 'ARS'
+                      | 'CLP'
+                      | 'COP'
+                      | 'PEN';
                   };
                 }
               | {
@@ -860,6 +916,62 @@ export interface Routes {
                   readonly measures?: {
                     readonly frameworkId: string;
                     readonly indicatorId: string;
+                    readonly currency?:
+                      | 'GBP'
+                      | 'EUR'
+                      | 'USD'
+                      | 'CAD'
+                      | 'AUD'
+                      | 'NZD'
+                      | 'CHF'
+                      | 'SEK'
+                      | 'NOK'
+                      | 'DKK'
+                      | 'PLN'
+                      | 'CZK'
+                      | 'HUF'
+                      | 'RON'
+                      | 'JPY'
+                      | 'KRW'
+                      | 'CNY'
+                      | 'HKD'
+                      | 'SGD'
+                      | 'TWD'
+                      | 'INR'
+                      | 'PKR'
+                      | 'BDT'
+                      | 'LKR'
+                      | 'NPR'
+                      | 'MYR'
+                      | 'IDR'
+                      | 'PHP'
+                      | 'THB'
+                      | 'VND'
+                      | 'AED'
+                      | 'SAR'
+                      | 'QAR'
+                      | 'ILS'
+                      | 'TRY'
+                      | 'EGP'
+                      | 'MAD'
+                      | 'NGN'
+                      | 'GHS'
+                      | 'KES'
+                      | 'UGX'
+                      | 'TZS'
+                      | 'RWF'
+                      | 'ETB'
+                      | 'ZAR'
+                      | 'ZMW'
+                      | 'MWK'
+                      | 'XOF'
+                      | 'XAF'
+                      | 'BRL'
+                      | 'MXN'
+                      | 'ARS'
+                      | 'CLP'
+                      | 'COP'
+                      | 'PEN';
                   };
                 }
               | {
@@ -1679,6 +1791,65 @@ export interface Routes {
             readonly unitLabel: string;
             readonly direction: 'increase' | 'decrease';
             readonly aggregation: 'sum' | 'average' | 'latest';
+            readonly currency:
+              | (
+                  | 'GBP'
+                  | 'EUR'
+                  | 'USD'
+                  | 'CAD'
+                  | 'AUD'
+                  | 'NZD'
+                  | 'CHF'
+                  | 'SEK'
+                  | 'NOK'
+                  | 'DKK'
+                  | 'PLN'
+                  | 'CZK'
+                  | 'HUF'
+                  | 'RON'
+                  | 'JPY'
+                  | 'KRW'
+                  | 'CNY'
+                  | 'HKD'
+                  | 'SGD'
+                  | 'TWD'
+                  | 'INR'
+                  | 'PKR'
+                  | 'BDT'
+                  | 'LKR'
+                  | 'NPR'
+                  | 'MYR'
+                  | 'IDR'
+                  | 'PHP'
+                  | 'THB'
+                  | 'VND'
+                  | 'AED'
+                  | 'SAR'
+                  | 'QAR'
+                  | 'ILS'
+                  | 'TRY'
+                  | 'EGP'
+                  | 'MAD'
+                  | 'NGN'
+                  | 'GHS'
+                  | 'KES'
+                  | 'UGX'
+                  | 'TZS'
+                  | 'RWF'
+                  | 'ETB'
+                  | 'ZAR'
+                  | 'ZMW'
+                  | 'MWK'
+                  | 'XOF'
+                  | 'XAF'
+                  | 'BRL'
+                  | 'MXN'
+                  | 'ARS'
+                  | 'CLP'
+                  | 'COP'
+                  | 'PEN'
+                )
+              | null;
           }
         >
       >;
@@ -1727,14 +1898,18 @@ export interface Routes {
         readonly applicationId: string | null;
         readonly reportId: string | null;
         readonly projectId: string | null;
+        readonly formId: string | null;
+        readonly caseServiceId: string | null;
         readonly periodStart: string;
         readonly periodEnd: string;
         readonly value: number;
-        readonly source: 'manual' | 'monitoring_report' | 'project';
+        readonly source: 'manual' | 'monitoring_report' | 'project' | 'form' | 'casework';
         readonly recordedAt: string;
         readonly updatedAt: string;
         readonly evidenceCount: number;
         readonly report: string | null;
+        readonly form: string | null;
+        readonly caseService: string | null;
       }[];
       readonly nextCursor: string | null;
     };
@@ -1764,12 +1939,14 @@ export interface Routes {
       readonly applicationId: string | null;
       readonly reportId: string | null;
       readonly projectId: string | null;
+      readonly formId: string | null;
+      readonly caseServiceId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report' | 'project';
+      readonly source: 'manual' | 'monitoring_report' | 'project' | 'form' | 'casework';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1787,12 +1964,14 @@ export interface Routes {
       readonly applicationId: string | null;
       readonly reportId: string | null;
       readonly projectId: string | null;
+      readonly formId: string | null;
+      readonly caseServiceId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report' | 'project';
+      readonly source: 'manual' | 'monitoring_report' | 'project' | 'form' | 'casework';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1814,12 +1993,14 @@ export interface Routes {
       readonly applicationId: string | null;
       readonly reportId: string | null;
       readonly projectId: string | null;
+      readonly formId: string | null;
+      readonly caseServiceId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report' | 'project';
+      readonly source: 'manual' | 'monitoring_report' | 'project' | 'form' | 'casework';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1922,6 +2103,65 @@ export interface Routes {
           readonly name: string;
           readonly unit: 'count' | 'people' | 'percentage' | 'money' | 'hours' | 'number';
           readonly unitLabel: string;
+          readonly currency:
+            | (
+                | 'GBP'
+                | 'EUR'
+                | 'USD'
+                | 'CAD'
+                | 'AUD'
+                | 'NZD'
+                | 'CHF'
+                | 'SEK'
+                | 'NOK'
+                | 'DKK'
+                | 'PLN'
+                | 'CZK'
+                | 'HUF'
+                | 'RON'
+                | 'JPY'
+                | 'KRW'
+                | 'CNY'
+                | 'HKD'
+                | 'SGD'
+                | 'TWD'
+                | 'INR'
+                | 'PKR'
+                | 'BDT'
+                | 'LKR'
+                | 'NPR'
+                | 'MYR'
+                | 'IDR'
+                | 'PHP'
+                | 'THB'
+                | 'VND'
+                | 'AED'
+                | 'SAR'
+                | 'QAR'
+                | 'ILS'
+                | 'TRY'
+                | 'EGP'
+                | 'MAD'
+                | 'NGN'
+                | 'GHS'
+                | 'KES'
+                | 'UGX'
+                | 'TZS'
+                | 'RWF'
+                | 'ETB'
+                | 'ZAR'
+                | 'ZMW'
+                | 'MWK'
+                | 'XOF'
+                | 'XAF'
+                | 'BRL'
+                | 'MXN'
+                | 'ARS'
+                | 'CLP'
+                | 'COP'
+                | 'PEN'
+              )
+            | null;
         };
       }[];
     };
@@ -1943,6 +2183,65 @@ export interface Routes {
           readonly outcome: string;
           readonly unit: 'count' | 'people' | 'percentage' | 'money' | 'hours' | 'number';
           readonly unitLabel: string;
+          readonly currency:
+            | (
+                | 'GBP'
+                | 'EUR'
+                | 'USD'
+                | 'CAD'
+                | 'AUD'
+                | 'NZD'
+                | 'CHF'
+                | 'SEK'
+                | 'NOK'
+                | 'DKK'
+                | 'PLN'
+                | 'CZK'
+                | 'HUF'
+                | 'RON'
+                | 'JPY'
+                | 'KRW'
+                | 'CNY'
+                | 'HKD'
+                | 'SGD'
+                | 'TWD'
+                | 'INR'
+                | 'PKR'
+                | 'BDT'
+                | 'LKR'
+                | 'NPR'
+                | 'MYR'
+                | 'IDR'
+                | 'PHP'
+                | 'THB'
+                | 'VND'
+                | 'AED'
+                | 'SAR'
+                | 'QAR'
+                | 'ILS'
+                | 'TRY'
+                | 'EGP'
+                | 'MAD'
+                | 'NGN'
+                | 'GHS'
+                | 'KES'
+                | 'UGX'
+                | 'TZS'
+                | 'RWF'
+                | 'ETB'
+                | 'ZAR'
+                | 'ZMW'
+                | 'MWK'
+                | 'XOF'
+                | 'XAF'
+                | 'BRL'
+                | 'MXN'
+                | 'ARS'
+                | 'CLP'
+                | 'COP'
+                | 'PEN'
+              )
+            | null;
           readonly value: number | null;
           readonly resultCount: number;
           readonly latestPeriodEnd: string | null;

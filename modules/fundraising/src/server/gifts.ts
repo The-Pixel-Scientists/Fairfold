@@ -442,6 +442,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       importName: file?.file_name ?? null,
       recordedBy: staffOf(names, row.created_by),
       recordedAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
       voidedBy: row.voided_by === null ? null : staffOf(names, row.voided_by),
       voidedAt: isoOrNull(row.voided_at),
       fixed: row.claim_id !== null,

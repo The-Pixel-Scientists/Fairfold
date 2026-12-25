@@ -80,6 +80,8 @@ const TENANT = [
   'finance.accounts_scan',
   'finance.accounts_work',
   'fundraising.letter_email',
+  'governance.proposal_email',
+  'governance.comment_email',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',

@@ -80,10 +80,17 @@ the link shows as **Ended**. If its start date was still to come, the start
 moves to today as well. The page says, for example, "Ended: Trustee, Riverbank
 Community Garden."
 
-To record an end on another date, the API route "Change when a relationship
-started or ended" takes both dates. The screen ends a link today only.
-
 Relationships are never deleted. An ended link stays on both records.
+
+## Change a relationship's dates
+
+Choose **Change dates** on the link. Enter when it **Started** and when it
+**Ended**, then choose **Save dates**. Use it to put a wrong date right, to
+record an end that was some time ago, or to open a link again by emptying its
+end date. The dates change on both records.
+
+If somebody else changed the link while you had it open, CRM says so before it
+replaces anything.
 
 ## Add a kind of your own
 
@@ -97,10 +104,11 @@ Relationships are never deleted. An ended link stays on both records.
 A name already in use is refused: "There is already a kind of relationship with
 this name. Choose a different name."
 
-To stop offering one of your own kinds, an administrator calls the API route
-"Stop offering one of your own kinds of relationship". Links of that kind stay.
-The screen has no button for this yet. Fairfold's seven kinds cannot be
-removed, only renamed.
+To stop offering one of your own kinds, choose **Stop offering a kind** on any
+**Relationships** panel, choose the kind, then **Stop offering it**. Links of
+that kind stay. Nobody can choose it for a new one, and it cannot be brought
+back, though you can add a kind with the same name. Fairfold's seven kinds
+cannot be removed, only renamed.
 
 ## Find records by relationship
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, heading, manager, ok, programme, reads, templates } from './fixtures.ts';
+import { api, heading, ids, manager, ok, programme, reads, templates } from './fixtures.ts';
 import type { Handlers } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -92,9 +92,9 @@ describe('the outcome emails', () => {
       [api.setEmails]: (body) => {
         const sentEmails = body as typeof defaultEmailTemplates;
         return ok({
-          accepted: { ...sentEmails.accepted, version: 2 },
-          waitlisted: { ...sentEmails.waitlisted, version: 1 },
-          declined: { ...sentEmails.declined, version: 2 },
+          accepted: { id: ids.savedEmail, ...sentEmails.accepted, version: 2 },
+          waitlisted: { id: ids.waitlistedEmail, ...sentEmails.waitlisted, version: 1 },
+          declined: { id: ids.declinedEmail, ...sentEmails.declined, version: 2 },
         });
       },
     });
@@ -115,6 +115,41 @@ describe('the outcome emails', () => {
     expect(within(panel('Accepted email')).getByText(/Version 2\./)).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Back to programme' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('sends a test of the saved words, and never of words not saved yet', async () => {
+    const user = userEvent.setup();
+    let answers = 0;
+    const sent = await open({
+      [api.testEmail]: () => {
+        answers += 1;
+        return answers === 1
+          ? { status: 202 }
+          : problem(409, 'The test email was not sent. Check the email settings and try again.');
+      },
+    });
+    const test = within(panel('Declined email')).getByRole('button', {
+      name: 'Send me a test of the Declined email',
+    });
+
+    await user.click(test);
+    expect(await screen.findByText('Test email sent to your own address.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.testEmail)?.body).toEqual({
+      templateVersionId: ids.declinedEmail,
+    });
+
+    await user.click(test);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The test email was not sent. Check the email settings and try again.',
+    );
+
+    await user.type(text('Declined email'), ' More.');
+    expect(test.getAttribute('aria-disabled')).toBe('true');
+    expect(
+      within(panel('Declined email')).getByText(/Save the emails first\. A test is always/),
+    ).toBeTruthy();
+    await user.click(test);
+    expect(sent.filter(({ key }) => key === api.testEmail)).toHaveLength(2);
   });
 
   it('refuses a merge field the email may not use, with the contract words beside its box', async () => {

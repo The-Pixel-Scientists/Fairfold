@@ -7,6 +7,7 @@ import {
   age,
   formatDay,
   isStale,
+  money,
   outcomeWords,
   percent,
   reasonWords,
@@ -30,6 +31,12 @@ describe('words', () => {
     expect(formatDay('1970-05')).toBe('May 1970');
     expect(formatDay('1970')).toBe('1970');
     expect(percent(0.874)).toBe('87%');
+  });
+
+  it("writes money with its currency's own decimal places", () => {
+    expect(money(2_500_000, 'GBP')).toBe('£25,000');
+    expect(money(1_050, 'EUR')).toBe('€10.50');
+    expect(money(250_000, 'JPY')).toBe('JP¥250,000');
   });
 
   it('calls a lookup out of date after 30 days', () => {

@@ -16,3 +16,5 @@ export const responsesPath = (formId: string) => `/forms/${formId}/responses`;
 export const responsePath = (formId: string, responseId: string) =>
   `/forms/${formId}/responses/${responseId}`;
 export const formRetentionPath = (formId: string) => `/forms/${formId}/retention`;
+/** Someone's record in CRM, a page of another tool: an address and not an import. */
+export const crmPersonPath = (personId: string) => `/crm/people/${personId}`;

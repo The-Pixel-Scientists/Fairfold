@@ -7,6 +7,7 @@
 import '@pixel-scientists/domain/jitless';
 
 export { assureAuditActions, type AssureAuditAction } from './audit.ts';
+export { visitEntry } from './calendar.ts';
 export {
   answerKinds,
   applicationChecklistListSchema,

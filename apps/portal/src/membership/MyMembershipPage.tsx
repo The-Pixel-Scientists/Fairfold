@@ -4,7 +4,9 @@
 // a record asked for), then where each membership stands, and what it has
 // cost. Someone who looks after an organisation's membership has it here too.
 
+import { apiBasePath } from '@pixel-scientists/domain/api';
 import {
+  downloadMyCertificate,
   formatDay,
   formatInstantDay,
   formatPrice,
@@ -351,6 +353,18 @@ function Membership(props: PartProps) {
           <Tag tone={tone}>{words}</Tag>
         </div>
         <Facts facts={facts} className="flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-x-6" />
+        {membership.certificate && (
+          <div>
+            <a
+              href={`${apiBasePath}${downloadMyCertificate.path.replace(':memberId', membership.id)}`}
+              download
+              {...buttonLook('secondary', 'w-full sm:w-auto')}
+            >
+              Download your certificate (PDF){' '}
+              <span className="sr-only">for {titleOf(membership)}</span>
+            </a>
+          </div>
+        )}
         <ApplicationPart {...props} />
         <OwedPart {...props} />
         <RenewPart {...props} />

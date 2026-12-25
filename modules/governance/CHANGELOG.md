@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trustees and staff ask and answer questions about a meeting's papers (migration
+  0478, ADR 0091).
 - The way between Governance's own pages is a row of tabs under the title.
 - Registered the module, with four permissions and a switch under Settings,
   Tools.

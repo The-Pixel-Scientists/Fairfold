@@ -5,7 +5,7 @@
 // the server uses, and the server checks every step again as it imports.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Link, asProblem, useNavigate } from '@pixel-scientists/ui';
+import { Button, Checkbox, Dialog, Link, asProblem, useNavigate } from '@pixel-scientists/ui';
 import { useId, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -95,7 +95,8 @@ export function FullFile({ file }: { file: ProgrammeFile | null }) {
 }
 
 /**
- * Saves the programme's set-up as a file. Hands the file over through
+ * Saves the programme's set-up as a file, with its business case only if they
+ * say so: the file may be for somebody else. Hands the file over through
  * `onSaved`, or null as a download starts, and says what went wrong through
  * `onProblem`.
  */
@@ -110,7 +111,10 @@ export function DownloadSetUp({
   onSaved: (file: ProgrammeFile | null) => void;
   onProblem: (messages: string[]) => void;
 }) {
+  const [asking, setAsking] = useState(false);
+  const [withCase, setWithCase] = useState(false);
   const [pending, setPending] = useState(false);
+  const caseHint = useId();
 
   async function download() {
     if (pending) return;
@@ -118,20 +122,67 @@ export function DownloadSetUp({
     onProblem([]);
     onSaved(null);
     try {
-      const file = await call(exportProgrammeFile, { params: { programmeId } });
+      const file = await call(exportProgrammeFile, {
+        params: { programmeId },
+        query: withCase ? { case: 'true' } : {},
+      });
       saveText(fileName(title), `${JSON.stringify(file, null, 2)}\n`, 'application/json');
       onSaved(file);
     } catch (error) {
       onProblem([asProblem(error)?.detail ?? TRY_AGAIN]);
     } finally {
       setPending(false);
+      setAsking(false);
     }
   }
 
   return (
-    <Button aria-disabled={pending || undefined} onClick={() => void download()}>
-      {pending ? 'Downloading…' : 'Download set-up'}
-    </Button>
+    <>
+      <Button
+        onClick={() => {
+          setWithCase(false);
+          setAsking(true);
+        }}
+      >
+        Download set-up
+      </Button>
+      <Dialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Download set-up"
+        description="The file holds how the programme runs, for you or another funder to import. It holds nothing about who applied or voted."
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              data-autofocus
+              aria-disabled={pending || undefined}
+              onClick={() => void download()}
+            >
+              {pending ? 'Downloading…' : 'Download'}
+            </Button>
+          </>
+        }
+      >
+        <Checkbox
+          label="Include the business case"
+          checked={withCase}
+          onCheckedChange={setWithCase}
+          aria-describedby={caseHint}
+        />
+        <p id={caseHint} className="text-body text-muted">
+          Its words and its budget, if one is written. Leave it out of a file for another
+          organisation unless you want them to read it.
+        </p>
+      </Dialog>
+    </>
   );
 }
 

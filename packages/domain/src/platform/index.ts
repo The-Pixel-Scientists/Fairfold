@@ -119,6 +119,8 @@ export {
   momentWords,
   numberFormatOf,
   numberMarks,
+  countryOf,
+  homeCountry,
   organisationFormats,
   plainAmount,
   plainNumber,
@@ -164,11 +166,14 @@ export {
   currencyName,
   currencyOf,
   currencySchema,
+  currencyWords,
   formatMoney,
   isCurrency,
   majorUnits,
   MAX_MONEY_MINOR,
   minorDigitsOf,
+  minorFrom,
+  plainMoney,
   moneySchema,
   RATE_PLACES,
   rateSchema,
@@ -179,7 +184,14 @@ export {
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
 export { instantAt, localAt } from './clock.ts';
-export { CALENDAR_TYPE, calendarFile, type CalendarEntry, type CalendarWhen } from './calendar.ts';
+export {
+  CALENDAR_TYPE,
+  calendarFile,
+  type CalendarEntry,
+  type CalendarFeed,
+  type CalendarWhen,
+  type PathCalendarEntry,
+} from './calendar.ts';
 export type {
   NoticeOutcome,
   PersonEmail,

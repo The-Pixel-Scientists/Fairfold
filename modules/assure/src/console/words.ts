@@ -6,8 +6,9 @@
 import {
   formatDay as writeDay,
   momentWords,
-  numberFormatOf,
+  formatMoney,
   formatNumber,
+  isCurrency,
 } from '@pixel-scientists/domain/platform';
 import type {
   MatchOutcome,
@@ -144,19 +145,10 @@ export const visitTypeWords = {
 } as const satisfies Record<(typeof visitTypes)[number], string>;
 
 /** A sum in its currency's main unit, as the content style guide writes it: "£25,000". */
-export function money(minor: number, currency: string): string {
-  try {
-    const whole = minor % 100 === 0;
-    return numberFormatOf({
-      style: 'currency',
-      currency,
-      minimumFractionDigits: whole ? 0 : 2,
-      maximumFractionDigits: whole ? 0 : 2,
-    }).format(minor / 100);
-  } catch {
-    return `${formatNumber(minor / 100, { minimumFractionDigits: 2 })} ${currency}`;
-  }
-}
+export const money = (minor: number, currency: string): string =>
+  isCurrency(currency)
+    ? formatMoney({ amountMinor: minor, currency })
+    : `${formatNumber(minor / 100, { minimumFractionDigits: 2 })} ${currency}`;
 
 export const incomeSourceWords = {
   registry: 'From the register',

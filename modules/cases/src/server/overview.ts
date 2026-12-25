@@ -27,6 +27,7 @@ import {
   type FormResponse,
   type Tx,
 } from './context.ts';
+import { monthlyBreakdown, monthlyCounts } from './figures.ts';
 import { takesIn } from './intake.ts';
 import { asRows, casesFrom, count, hasFlag, isLate, listed, nameOf, within } from './rows.ts';
 import { fieldsIn } from './settings.ts';
@@ -342,58 +343,8 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
     const db = casesDb(tx);
     const ours = <T extends { service_id: string }>(rows: readonly T[]) =>
       serviceId === undefined ? rows : rows.filter((row) => row.service_id === serviceId);
-    const counts = ours(
-      await db
-        .selectFrom((eb) =>
-          eb
-            .fn<{
-              service_id: string;
-              month: Date;
-              referred: number;
-              opened: number;
-              closed: number;
-              declined: number;
-              waiting: number;
-              open: number;
-            }>('cases.counts', [eb.val(howMany)])
-            .as('c'),
-        )
-        .select((eb) => [
-          'c.service_id',
-          eb.fn<string>('to_char', ['c.month', eb.val('YYYY-MM')]).as('month'),
-          'c.referred',
-          'c.opened',
-          'c.closed',
-          'c.declined',
-          'c.waiting',
-          'c.open',
-        ])
-        .execute(),
-    );
-    const parts = ours(
-      await db
-        .selectFrom((eb) =>
-          eb
-            .fn<{
-              service_id: string;
-              month: Date;
-              kind: string;
-              code: string;
-              result: string | null;
-              cases: number;
-            }>('cases.breakdown', [eb.val(howMany)])
-            .as('b'),
-        )
-        .select((eb) => [
-          'b.service_id',
-          eb.fn<string>('to_char', ['b.month', eb.val('YYYY-MM')]).as('month'),
-          'b.kind',
-          'b.code',
-          'b.result',
-          'b.cases',
-        ])
-        .execute(),
-    );
+    const counts = ours(await monthlyCounts(tx, howMany));
+    const parts = ours(await monthlyBreakdown(tx, howMany));
     const services = await db
       .selectFrom('cases.service')
       .select(['id', 'name'])

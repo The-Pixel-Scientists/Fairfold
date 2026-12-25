@@ -513,6 +513,10 @@ function Choosing({
                 value: `${counted(vacancy.scorersNeeded, 'person', 'people')} for each candidate`,
               },
               {
+                term: 'Referees each candidate names',
+                value: vacancy.refereesWanted === 0 ? 'None' : String(vacancy.refereesWanted),
+              },
+              {
                 term: 'While shortlisting',
                 value: vacancy.blind
                   ? 'The panel is not told who candidates are'

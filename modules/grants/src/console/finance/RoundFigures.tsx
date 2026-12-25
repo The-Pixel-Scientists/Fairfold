@@ -10,7 +10,7 @@ import { FiguresToCome } from './FiguresToCome.tsx';
 
 /** "1 grant", "3 grants". */
 const counted = (count: number, one: string, other: string) =>
-  `${String(count)} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 const grantCount = (count: number) => counted(count, 'grant', 'grants');
 
 /** A round's headline figures: what came in, what it asks for and where the deciding is. */

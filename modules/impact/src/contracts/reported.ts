@@ -20,7 +20,7 @@ import { fileViewSchema } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import { figureSchema } from './figures.ts';
-import { indicatorUnits } from './frameworks.ts';
+import { measureShape } from './frameworks.ts';
 import { impactMessages, says } from './messages.ts';
 import {
   cursorSchema,
@@ -89,8 +89,7 @@ export const reportableIndicatorSchema = z.object({
   id: itemIdSchema,
   name: z.string(),
   outcome: z.string(),
-  unit: z.enum(indicatorUnits),
-  unitLabel: z.string(),
+  ...measureShape,
   targets: z.array(z.object({ ...periodShape, value: z.number() })),
 });
 
@@ -155,8 +154,7 @@ export const grantFiguresSchema = z.object({
       framework: z.object({ id: idSchema, name: z.string() }),
       indicator: z.object({
         name: z.string(),
-        unit: z.enum(indicatorUnits),
-        unitLabel: z.string(),
+        ...measureShape,
       }),
     }),
   ),

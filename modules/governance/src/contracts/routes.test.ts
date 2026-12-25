@@ -4,6 +4,8 @@ import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
 import { permissions, roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
+import { meetingCommentRoutes } from './comments.ts';
+import { proposalRoutes } from './proposals.ts';
 import { registerRoutes } from './register-routes.ts';
 import * as routes from './routes.ts';
 import { trusteeRoutes } from './trustee-routes.ts';
@@ -15,6 +17,8 @@ describe('governance routes', () => {
     const exported = [
       ...Object.values(routes).filter((value) => typeof value === 'object' && 'audience' in value),
       ...Object.values(registerRoutes),
+      ...Object.values(meetingCommentRoutes),
+      ...Object.values(proposalRoutes),
       ...Object.values(trusteeRoutes),
     ];
     expect(new Set(exported)).toEqual(new Set(governanceRoutes));
@@ -79,6 +83,7 @@ describe('governance routes', () => {
       '/console/policies',
       '/console/policy-files',
       '/console/incidents',
+      '/console/board-proposals',
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });

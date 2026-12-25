@@ -80,6 +80,9 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.membership.removed',
   // A member chose whose number and date formats they see (ADR 0064).
   'platform.membership.formats_changed',
+  // A member made or stopped their own calendar link (ADR 0093). It has no values.
+  'platform.calendar_feed.made',
+  'platform.calendar_feed.stopped',
   // A role the funder made, or a shipped role whose permissions it changed or
   // put back (issue 90). Values are the key, name and permissions.
   'platform.role.created',

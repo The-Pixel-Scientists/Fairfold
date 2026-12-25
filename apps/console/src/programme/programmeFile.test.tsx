@@ -88,12 +88,20 @@ describe('the set-up file name', () => {
 });
 
 describe('downloading a set-up', () => {
+  const download = async (withCase = false) => {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Download set-up' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    if (withCase) await user.click(dialog.getByRole('checkbox', { name: /business case/ }));
+    await user.click(dialog.getByRole('button', { name: 'Download' }));
+  };
+
   it('saves the programme as a file named after it', async () => {
     stubApi({ ...manager(), ...reads, [FILE]: ok(setUpFile) });
     openConsole(`/northfield/programmes/${programme.id}`);
     await heading('Community Spaces Fund');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download set-up' }));
+    await download();
 
     await waitFor(() => {
       expect(saved).toHaveLength(1);
@@ -103,6 +111,30 @@ describe('downloading a set-up', () => {
     expect(screen.queryByText(/any older rounds are not in it/)).toBeNull();
   });
 
+  it('has the business case in it only when they say so', async () => {
+    const asked = `${FILE}?case=true`;
+    const sent = stubApi({
+      ...manager(),
+      ...reads,
+      [FILE]: ok(setUpFile),
+      [asked]: ok(setUpFile),
+    });
+    openConsole(`/northfield/programmes/${programme.id}`);
+    await heading('Community Spaces Fund');
+
+    await download(true);
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Asked afresh each time, so one file with it does not mean the next.
+    await download();
+    await waitFor(() => {
+      expect(saved).toHaveLength(2);
+    });
+    expect(sent.map(({ key }) => key).filter((key) => key.startsWith(FILE))).toEqual([asked, FILE]);
+  });
+
   it('says that a full file leaves older rounds out', async () => {
     const [entry] = setUpFile.rounds;
     const rounds = Array.from({ length: MAX_FILE_ROUNDS }, () => entry);
@@ -110,7 +142,7 @@ describe('downloading a set-up', () => {
     openConsole(`/northfield/programmes/${programme.id}`);
     await heading('Community Spaces Fund');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download set-up' }));
+    await download();
 
     const note = await screen.findByText('The set-up file has the newest 10 rounds');
     expect(note.closest('[role="status"]')?.textContent).toContain(
@@ -124,7 +156,7 @@ describe('downloading a set-up', () => {
     openConsole(`/northfield/programmes/${programme.id}`);
     await heading('Community Spaces Fund');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download set-up' }));
+    await download();
 
     const alert = await screen.findByText('We could not download the set-up');
     expect(

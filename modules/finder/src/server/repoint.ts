@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// finder's part of a party merge (ADR 0025): somebody at a funder is moved to
-// the record that is kept. Where that record is listed for the same funder
+// finder's part of a party merge (ADR 0025): a funder that is one of two
+// organisations is moved to the one that is kept, and so is somebody at a
+// funder. Where that record is listed for the same funder
 // already, the loser's row goes, as one funder lists a person once, and the
 // one that stays is the main contact where either was.
 
@@ -19,8 +20,23 @@ async function repoint(
   tx: Tx,
   { loserId, survivorId, kind }: RepointInput,
 ): Promise<RepointResult> {
-  if (kind === 'organisation') return { ok: true, rows: [] };
   const db = finderDb(tx);
+  if (kind === 'organisation') {
+    const funders = await db
+      .updateTable('finder.funder')
+      .set({ organisation_id: survivorId })
+      .where('organisation_id', '=', loserId)
+      .returning('id')
+      .execute();
+    return {
+      ok: true,
+      rows: funders.map(({ id }) => ({
+        table: 'finder.funder',
+        rowId: id,
+        change: 'repointed' as const,
+      })),
+    };
+  }
   const table = 'finder.funder_contact';
   const gone = await db
     .deleteFrom(`${table} as gone`)
@@ -68,5 +84,8 @@ async function repoint(
 export const finderRepoint: RepointParty<Tx> = {
   module: 'finder',
   repoint,
-  restore: givesBack(moveRows, { person: { 'finder.funder_contact': 'person_id' } }),
+  restore: givesBack(moveRows, {
+    person: { 'finder.funder_contact': 'person_id' },
+    organisation: { 'finder.funder': 'organisation_id' },
+  }),
 };

@@ -20,7 +20,6 @@ import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
-  MAX_SUBJECTS,
   createDecision,
   removeDecision,
   suggestedOutcomes,
@@ -30,10 +29,10 @@ import {
 } from '../contracts/index.ts';
 import type { Decision, Member, VoteChoice } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
-import { OrganisationField } from './OrganisationField.tsx';
 import { FormDialog, RemoveDialog, Section } from './Page.tsx';
 import { meetingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
+import { SubjectsField } from './SubjectsField.tsx';
 import { formatDay, namedVotesLines, parseWhole, personWords, votesText } from './words.ts';
 
 /** A meeting a decision can be recorded at or is shown against. */
@@ -258,48 +257,12 @@ function DecisionDialog({
           }}
         />
       </FormField>
-      <fieldset id="subjectIds" tabIndex={-1} className="flex flex-col gap-2">
-        <legend className="text-body font-semibold text-ink">Who the decision is about</legend>
-        <p className="text-sm text-muted">
-          Optional. Name the organisations it concerns, such as an applicant. Members&apos; named
-          votes are checked against the interests they declared in them.
-        </p>
-        {form.errorFor('subjectIds') !== undefined && (
-          <p className="font-medium text-danger">{form.errorFor('subjectIds')}</p>
-        )}
-        {subjects.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {subjects.map((subject) => (
-              <li key={subject.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 break-words text-body text-ink">{subject.label}</span>
-                <button
-                  type="button"
-                  className="text-link underline"
-                  onClick={() => {
-                    setSubjects(subjects.filter(({ id }) => id !== subject.id));
-                  }}
-                >
-                  Remove <span className="sr-only">{subject.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {subjects.length < MAX_SUBJECTS && (
-          <OrganisationField
-            id="subjectSearch"
-            label="Add an organisation"
-            hint="Search the shared record by name. Choose from the results."
-            organisation={null}
-            onChange={(chosen) => {
-              if (chosen !== null && !subjects.some(({ id }) => id === chosen.id)) {
-                setSubjects([...subjects, chosen]);
-              }
-            }}
-            error={undefined}
-          />
-        )}
-      </fieldset>
+      <SubjectsField
+        legend="Who the decision is about"
+        subjects={subjects}
+        onChange={setSubjects}
+        error={form.errorFor('subjectIds')}
+      />
       {voters.length > 0 && (
         <fieldset id="namedVotes" tabIndex={-1} className="flex flex-col gap-2">
           <legend className="text-body font-semibold text-ink">How each member voted</legend>

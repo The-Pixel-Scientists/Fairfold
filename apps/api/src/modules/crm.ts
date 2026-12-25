@@ -71,6 +71,7 @@ import type { MemberContext } from '../context.ts';
 import { inboundMailRoutes } from '../email/inbound/receive.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
 
@@ -308,6 +309,7 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.changeRelationshipDates, handlers.changeRelationshipDates, {
       replay: ({ tx, input: { params } }) =>
         handlers.replayRelationship({ tx, id: params.relationshipId, partyId: params.partyId }),
+      ...changeOf('crm.relationship', 'relationshipId'),
     }),
     route(crmRoutes.listLists, handlers.listLists),
     route(crmRoutes.createList, handlers.createList, {
@@ -337,7 +339,7 @@ export const crmComposition: ModuleFactory = ({
           input: { params: { segmentId: platform.created(id) } },
         }),
     }),
-    route(crmRoutes.updateSegment, handlers.updateSegment),
+    route(crmRoutes.updateSegment, handlers.updateSegment, changeOf('crm.segment', 'segmentId')),
     route(crmRoutes.archiveSegment, handlers.archiveSegment),
     route(crmRoutes.segmentMembers, handlers.segmentMembers),
     route(crmRoutes.getMailLog, mailing.getMailLog),

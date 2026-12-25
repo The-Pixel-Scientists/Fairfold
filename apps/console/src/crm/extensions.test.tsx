@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import * as fixtures from '../finder/fixtures.ts';
 import { SESSION, ok } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -187,6 +188,49 @@ describe("an organisation's record in CRM", () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Funding at a glance' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Grants' })).toBeNull();
+  });
+
+  it('shows how our bids to it have gone, and nothing where it is not a funder of ours', async () => {
+    const key = `GET /console/bid-manager/organisations/${ORGANISATION}`;
+    const handlers = {
+      [SESSION]: ok(
+        consoleSession({ modules: ['crm', 'finder'], roles: ['programme_manager', 'bid_manager'] }),
+      ),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+    };
+    const { funder } = fixtures;
+    const found = {
+      funders: [{ id: funder.id, name: funder.name }],
+      openBids: 2,
+      won: 1,
+      lost: 0,
+      wonMinor: 800_000,
+      currency: 'GBP',
+      missingRates: [],
+      bids: funder.bids,
+    };
+    stubApi({ ...handlers, [key]: ok(found) });
+    openConsole(page);
+    const panel = within(await screen.findByRole('region', { name: 'Our bids to them' }));
+    expect(panel.getByRole('link', { name: 'Open in Bid Manager' }).getAttribute('href')).toBe(
+      `/northfield/bid-manager/funders/${funder.id}`,
+    );
+    expect(panel.getByText('£8k')).toBeTruthy();
+    expect(panel.getAllByRole('row')).toHaveLength(1 + funder.bids.length);
+    cleanup();
+
+    const sent = stubApi({
+      ...handlers,
+      [key]: problem(404, 'Not found.'),
+    });
+    openConsole(page);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
+    await waitFor(() => {
+      expect(sent.some((request) => request.key === key)).toBe(true);
+      expect(screen.queryByText('Loading our bids to them')).toBeNull();
+    });
+    expect(screen.queryByRole('region', { name: 'Our bids to them' })).toBeNull();
   });
 
   it('lists the due diligence checks kept on it, with their age', async () => {

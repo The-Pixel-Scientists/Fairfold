@@ -16,6 +16,8 @@
 // foundation keeps records has already been cleared, as the nightly job
 // would have done.
 
+import { createHash } from 'node:crypto';
+
 import { monitoringQuestions, parseDefinition } from '@pixel-scientists/domain/forms';
 import type { Question } from '@pixel-scientists/domain/forms';
 import { addDays, instantAt, todayIn } from '@pixel-scientists/domain/platform';
@@ -112,7 +114,45 @@ const LISTS = {
   ],
   offer_check: ['Right to work', 'Two references', 'Criminal record check'],
   document: ['CV', 'Covering letter'],
+  reference: [
+    'How do you know them, and for how long?',
+    'What was their role, and what were they responsible for?',
+    'What did they do well?',
+    'Where would they need support from us?',
+    'Would you work with them again?',
+    'Is there anything else we should know?',
+  ],
 } as const;
+
+/** Two people a candidate named, and what each wrote, in the order of the questions above. */
+const REFEREES = [
+  {
+    name: 'Bronwen Tallis',
+    email: 'bronwen.tallis@example.org',
+    capacity: 'Their manager at their last job',
+    answers: [
+      'I managed them for just over three years, until they left in the spring.',
+      'They ran the front desk and looked after a rota of six. By the end they trained everyone who joined.',
+      'They notice when someone is about to walk away without asking for what they came for. Complaints about the desk halved while they had it.',
+      'They take on too much and say so late. A regular catch-up in the first months would help.',
+      'Yes, without a second thought.',
+      '',
+    ],
+  },
+  {
+    name: 'Desmond Achterberg',
+    email: 'd.achterberg@example.org',
+    capacity: 'Chair of a group they volunteer for',
+    answers: [
+      'They have volunteered with our residents’ group for about four years.',
+      'They keep the bookings and the petty cash, and chair when I am away.',
+      'The books are right every month, and new volunteers stay because of them.',
+      'They have not managed a large budget with us, so I cannot speak to that.',
+      'Yes.',
+      'They asked me before giving my name, which is like them.',
+    ],
+  },
+] as const;
 
 const SCORE_WORDS = [
   'No evidence',
@@ -160,6 +200,8 @@ interface VacancyRow {
   readonly criteria: readonly CriterionRow[];
   readonly panel?: readonly ('callum' | 'grace' | 'dev' | 'maeve')[];
   readonly wants?: readonly (typeof LISTS.document)[number][];
+  /** How many referees each candidate is asked to name. */
+  readonly referees?: number;
   /** How many are at each stage, in the order they applied. */
   readonly candidates?: Readonly<Partial<Record<StageKey, number>>>;
   readonly form?: boolean;
@@ -207,6 +249,7 @@ const VACANCIES = {
       { name: 'Knows what running a small community group is like', essential: false },
     ],
     panel: ['grace', 'dev', 'callum'],
+    referees: 2,
     candidates: { sift: 15, withdrawn: 1 },
     form: true,
   },
@@ -250,6 +293,7 @@ const VACANCIES = {
       { name: 'Comfortable fixing everyday problems on a phone or tablet', essential: false },
     ],
     panel: ['callum', 'grace', 'maeve'],
+    referees: 2,
     candidates: { interview: 5, not_shortlisted: 13, withdrawn: 1 },
   },
   admin: {
@@ -316,6 +360,7 @@ const VACANCIES = {
     ],
     panel: ['callum', 'dev'],
     wants: ['CV'],
+    referees: 2,
     candidates: { sift: 6 },
   },
   youth: {
@@ -611,14 +656,18 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
         'slot',
         'offer',
         'offer_check',
+        'reference',
+        'reference_answer',
       ].flatMap((table) => [
         [`people.${table}`, 'set_created_at'] as const,
         [`people.${table}`, 'set_updated_at'] as const,
       ]),
       ['people.wanted_document', 'set_created_at'],
+      ['people.named_referee', 'set_created_at'],
       ['people.stage_move', 'set_created_at'],
       ['people.stage_move', 'keep_cleared'],
       ['people.score', 'keep_sent_score'],
+      ['people.reference_answer', 'keep_reference_answer'],
       ['forms.response', 'keep_response'],
       ['app.workflow_definition', 'set_created_at'],
       ['app.workflow_definition', 'check_workflow_definition'],
@@ -794,6 +843,7 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
           hidden_fields: row.form === true ? ['f_now'] : [],
           blind: true,
           scorers_needed: 2,
+          referees_wanted: row.referees ?? 0,
           score_words: SCORE_WORDS,
           lead_membership_id: lead,
           status: row.status,
@@ -920,7 +970,25 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
           if (!marks) await writeAnswers(vacancyId, candidateId, turn, applied, stage);
           if (['interview', 'offer', 'hired', 'not_appointed'].includes(stage))
             seen.push(candidateId);
-          if (stage === 'offer' || stage === 'hired') await writeOffer(row, candidateId, stage);
+          // Some have named their referees and some have still to.
+          if (row.referees !== undefined && !marks && turn % 3 !== 0) {
+            for (const { name, email, capacity } of REFEREES.slice(0, row.referees)) {
+              await insert('people.named_referee', {
+                tenant_id: tenantId,
+                candidate_id: candidateId,
+                name,
+                email,
+                capacity,
+                ask_first: turn % 2 === 0,
+                created_at: noon(day(applied)),
+                created_by: made(applied).created_by,
+              });
+            }
+          }
+          if (stage === 'offer' || stage === 'hired') {
+            await writeOffer(row, candidateId, stage);
+            await writeReferences(row.offered ?? 0, candidateId, stage);
+          }
         }
         await writeSlots(key, row, vacancyId, seen);
       }
@@ -1119,6 +1187,42 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
             seen_by: done ? lead : null,
             ...made(on),
           });
+        }
+      }
+
+      /** Both references are in for someone hired. For an open offer one is new and one is waited for. */
+      async function writeReferences(
+        offered: number,
+        candidateId: string,
+        stage: 'offer' | 'hired',
+      ) {
+        for (const [index, { answers, ...referee }] of REFEREES.entries()) {
+          const given = stage === 'hired' || index === 0;
+          const answered = noon(day(Math.min(offered + 2, -1)));
+          const reference = await insert('people.reference', {
+            tenant_id: tenantId,
+            candidate_id: candidateId,
+            ...referee,
+            status: given ? 'given' : 'asked',
+            // The hash of nothing a link could carry, so no link opens it.
+            token_hash: given ? null : createHash('sha256').update(candidateId).digest(),
+            asked_at: noon(day(offered)),
+            expires_at: at(day(offered + 21), '12:00'),
+            answered_at: given ? answered : null,
+            read_at: stage === 'hired' ? answered : null,
+            ...made(offered),
+          });
+          for (const [position, question] of LISTS.reference.entries()) {
+            await insert('people.reference_answer', {
+              tenant_id: tenantId,
+              reference_id: reference,
+              position,
+              question,
+              answer: given ? answers[position] : '',
+              created_at: noon(day(offered)),
+              updated_at: given ? answered : noon(day(offered)),
+            });
+          }
         }
       }
 

@@ -7,6 +7,7 @@
 import '@pixel-scientists/domain/jitless';
 
 export { caseAuditActions, type CaseAuditAction } from './audit.ts';
+export * from './calendar.ts';
 export * from './cases.ts';
 export { caseMessages, caseRefusals, type CaseMessage, type CaseRefusal } from './messages.ts';
 export * from './overview.ts';

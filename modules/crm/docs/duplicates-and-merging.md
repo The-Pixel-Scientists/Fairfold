@@ -55,6 +55,16 @@ import.
 
 Opening a page that holds people is recorded as a sensitive read.
 
+## See them on a record
+
+An organisation's or a person's own page says "There may be another record for
+this" when others look like the same one. It names up to three, says why each
+matches and links to **Compare them**. It shows to anyone who may review
+possible duplicates, on records in use. Someone who may review them but not
+merge gets a link to the list instead. A name that is only similar is left to
+the list, because it is so common. A pair you mark as not duplicates goes
+from here too.
+
 ## Mark a pair as not duplicates
 
 Each row has **Mark as not duplicates**. It asks "Why are they not

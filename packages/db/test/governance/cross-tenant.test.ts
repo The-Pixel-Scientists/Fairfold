@@ -4,6 +4,7 @@
 // each composite foreign key refusing another tenant's membership, board,
 // meeting, decision or person.
 
+import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
@@ -20,16 +21,20 @@ import {
   accessRow,
   addGovernanceParts,
   agendaItemRow,
+  answerRow,
   attendanceRow,
   boardRow,
+  commentRow,
   confirmationRow,
   decisionRow,
   incidentRow,
   insertOutcome,
   interestRow,
+  meetingCommentRow,
   meetingRow,
   noticeRow,
   policyRow,
+  proposalRow,
   ratingRow,
   riskRow,
   ruleRow,
@@ -39,6 +44,14 @@ import {
   voteRow,
   type GovernanceParts,
 } from './fixtures.ts';
+
+const addProposal = async (client: pg.ClientBase, tenant: TestTenant) => {
+  const parts = await addGovernanceParts(client, tenant);
+  return {
+    member: parts.member,
+    proposal: await insertRow(client, 'governance.proposal', proposalRow(tenant, parts)),
+  };
+};
 
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'governance.board': async (client, tenant) => boardRow(tenant, await addMember(client, tenant)),
@@ -131,6 +144,29 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     confirmationRow(tenant, await addMember(client, tenant), await addPerson(client, tenant)),
   'governance.trustee_access': async (client, tenant) =>
     accessRow(tenant, await addMember(client, tenant), await addPerson(client, tenant)),
+  'governance.proposal': async (client, tenant) =>
+    proposalRow(tenant, await addGovernanceParts(client, tenant)),
+  'governance.proposal_subject': async (client, tenant) => ({
+    tenant_id: tenant.id,
+    proposal_id: (await addProposal(client, tenant)).proposal,
+    organisation_id: await addOrganisation(client, tenant),
+  }),
+  'governance.proposal_answer': async (client, tenant) =>
+    answerRow(
+      tenant,
+      (await addProposal(client, tenant)).proposal,
+      await addPerson(client, tenant),
+    ),
+  'governance.proposal_comment': async (client, tenant) => {
+    const { member, proposal } = await addProposal(client, tenant);
+    return commentRow(tenant, member, proposal, await addPerson(client, tenant));
+  },
+  'governance.meeting_comment': async (client, tenant) =>
+    meetingCommentRow(
+      tenant,
+      await addGovernanceParts(client, tenant),
+      await addPerson(client, tenant),
+    ),
 };
 
 describe('governance cross-tenant denial', { timeout: 120_000 }, () => {
@@ -147,6 +183,8 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
   let otherPerson: string;
   let ownDecision: string;
   let otherDecision: string;
+  let ownProposal: string;
+  let otherProposal: string;
 
   beforeAll(async () => {
     const add = (tenant: TestTenant) =>
@@ -158,14 +196,21 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
           'governance.decision_record',
           decisionRow(tenant, parts),
         );
-        return { parts, person, decision };
+        const proposal = await insertRow(client, 'governance.proposal', proposalRow(tenant, parts));
+        return { parts, person, decision, proposal };
       });
     a = await createTestTenant();
-    ({ parts: own, person: ownPerson, decision: ownDecision } = await add(a));
+    ({
+      parts: own,
+      person: ownPerson,
+      decision: ownDecision,
+      proposal: ownProposal,
+    } = await add(a));
     ({
       parts: other,
       person: otherPerson,
       decision: otherDecision,
+      proposal: otherProposal,
     } = await add(await createTestTenant()));
   });
 
@@ -195,6 +240,16 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
     ['owner', 'governance.incident', incidentRow(a, own.member, { owner_id: other.member })],
     ['person', 'governance.interest_confirmation', confirmationRow(a, own.member, otherPerson)],
     ['person', 'governance.trustee_access', accessRow(a, own.member, otherPerson)],
+    ['board', 'governance.proposal', proposalRow(a, { ...own, board: other.board })],
+    ['person', 'governance.proposal_answer', answerRow(a, ownProposal, otherPerson)],
+    ['proposal', 'governance.proposal_answer', answerRow(a, otherProposal, ownPerson)],
+    ['person', 'governance.proposal_comment', commentRow(a, own.member, ownProposal, otherPerson)],
+    ['person', 'governance.meeting_comment', meetingCommentRow(a, own, otherPerson)],
+    [
+      'meeting',
+      'governance.meeting_comment',
+      meetingCommentRow(a, { ...own, meeting: other.meeting }, ownPerson),
+    ],
   ];
 
   it('refuse each reference to another tenant', async () => {

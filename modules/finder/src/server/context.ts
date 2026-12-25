@@ -6,7 +6,8 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/finder';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import { currencyOf } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, Money } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail, Governed } from '@pixel-scientists/domain/workflow';
 
 import type { FinderAuditAction, FinderMessage } from '../contracts/index.ts';
@@ -121,6 +122,11 @@ export interface FinderDependencies {
   ) => Promise<ReadonlyMap<string, PersonLabel>>;
   /** Adds somebody to the shared record; null when that address is on record already. */
   readonly addPerson: (tx: Tx, person: NewPerson, membershipId: string) => Promise<string | null>;
+  /** Names of organisations in the shared record. An id with no organisation is left out. */
+  readonly organisations: (
+    tx: Tx,
+    organisationIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
   /** Members' names by membership id; null for one with no name on record. */
   readonly members: (
     tx: Tx,
@@ -132,6 +138,13 @@ export interface FinderDependencies {
   readonly today: (tx: Tx) => Promise<string>;
   /** The tenant's own currency, and the month, 1 to 12, its financial year starts in. */
   readonly books: (tx: Tx) => Promise<{ readonly currency: string; readonly yearStart: number }>;
+  /** Turns money into the tenant's own currency, by the rate in use today. */
+  readonly converter: (tx: Tx) => Promise<{
+    readonly base: string;
+    /** Null where the currency has no rate, which `missing` then names. */
+    toBase(money: Money): Money | null;
+    readonly missing: readonly string[];
+  }>;
   /** The Funding Map's open data, or null where that tool is off. */
   readonly openData: (tx: Tx) => Promise<{
     suggest(about: {
@@ -205,3 +218,20 @@ export const addDays = (date: string, days: number): string =>
 
 const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 export const containing = (words: string): string => `%${escapeLike(words)}%`;
+
+/**
+ * Adds up money in the workspace's own currency. An amount in a currency with
+ * no rate is left out, and `missingRates` names it, so that a page can say so.
+ */
+export async function moneyIn(deps: FinderDependencies, tx: Tx) {
+  const converter = await deps.converter(tx);
+  return {
+    currency: converter.base,
+    minor: (amount: string | number | bigint | null, currency: string): number => {
+      const amountMinor = num(amount);
+      if (amountMinor === 0) return 0;
+      return converter.toBase({ amountMinor, currency: currencyOf(currency) })?.amountMinor ?? 0;
+    },
+    missingRates: (): string[] => [...converter.missing],
+  };
+}

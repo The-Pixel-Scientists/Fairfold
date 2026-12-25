@@ -198,7 +198,7 @@ describe('the columns of a table', () => {
     const user = userEvent.setup();
     const sent = await openBudget();
     await user.selectOptions(column(1).getByRole('combobox', { name: of('Type', 1) }), [
-      'Amount in pounds',
+      'Amount of money',
     ]);
     await user.click(
       column(1).getByRole('checkbox', { name: 'Add up this column under the table' }),

@@ -211,6 +211,22 @@ anyone, people can search it without signing in. Members who were in it before
 then are still shown to other members only, until they save their entry again. The
 portal tells them so.
 
+## Certificates
+
+Turn on **Members can download a certificate** in **Settings**. A member whose
+membership is running then has **Download your certificate** on the portal, and
+you have **Download certificate** on their page, to print or send.
+
+It is one page with your logo, their name, grade, member number, any letters
+after their name and the days their membership runs. You can add a sentence of
+your own and who it is from. That name is printed and is not a signature.
+
+Fairfold makes it from the record each time and keeps no copy, so a new name or
+grade is right the next time. Nobody has one while their membership is unpaid,
+late or over. A logo shows if it is a PNG. Names can be in the Latin, Greek or
+Cyrillic alphabet, with any accents. For a name in another script, such as
+Arabic or Chinese, Fairfold says it cannot make the certificate.
+
 ## Emails
 
 Members are told by email that there is something to read on the portal. The

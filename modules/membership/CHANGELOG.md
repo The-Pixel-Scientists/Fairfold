@@ -16,3 +16,4 @@
 - A person's or an organisation's membership on its CRM page, for staff who may
   see members.
 - Nine warehouse tables, at model version 26.
+- A certificate of membership as a PDF (migration 0477).

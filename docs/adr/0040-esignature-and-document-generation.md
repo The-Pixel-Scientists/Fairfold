@@ -647,9 +647,12 @@ a second, so a job, a stored file and its 7-day retention add nothing. Each
 download is audited as `governance.meeting.pack_downloaded`. The renderer is
 pdfkit 0.21.0 in PDF/UA mode, in `apps/api/src/platform/documents/generate/pdf.ts`,
 with the full regular and bold cuts of Atkinson Hyperlegible Next embedded
-and subset. A letter outside that typeface (for example, a script other
-than Latin, Greek or Cyrillic) is not yet drawn from a fallback font; that
-and the PDF/UA validator in CI stay open. Grants' selected-applications pack
+and subset. That typeface lacks letters of Yoruba, Igbo and Vietnamese and all
+of Greek and Cyrillic, so since 25 December 2026 a heading, paragraph, list or
+table cell with one of those is set in Noto Sans, embedded and subset the same
+way. A letter that neither has (Arabic, Hebrew, Chinese or an Indian script,
+for example) still has no shape. That and the PDF/UA validator in CI stay
+open. Grants' selected-applications pack
 keeps the job design above.
 
 The pin's ADR 0002 record (checked 13 December 2026, `pnpm check:licences`

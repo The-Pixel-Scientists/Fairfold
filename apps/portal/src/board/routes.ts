@@ -15,6 +15,8 @@ import {
   BOARD_PATH,
   BOARD_POLICIES_PATH,
   BOARD_POLICY_PATH,
+  BOARD_PROPOSAL_PATH,
+  BOARD_PROPOSALS_PATH,
 } from './paths.ts';
 
 const ids: SearchSchema<Params> = {
@@ -37,6 +39,17 @@ export const boardRoutes: readonly RouteDefinition[] = [
     path: BOARD_DECISIONS_PATH,
     title: 'Decisions',
     load: () => import('./BoardDecisionsPage.tsx'),
+  },
+  {
+    path: BOARD_PROPOSALS_PATH,
+    title: 'Decisions between meetings',
+    load: () => import('./BoardProposalsPage.tsx'),
+  },
+  {
+    path: BOARD_PROPOSAL_PATH,
+    title: 'A decision for your group',
+    params: ids,
+    load: () => import('./BoardProposalPage.tsx'),
   },
   { path: BOARD_POLICIES_PATH, title: 'Policies', load: () => import('./BoardPoliciesPage.tsx') },
   {

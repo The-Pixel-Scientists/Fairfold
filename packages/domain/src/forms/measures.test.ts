@@ -21,6 +21,7 @@ const indicator = (n: number, unit: MeasureUnit, unitLabel = ''): AskableIndicat
   name: `Indicator ${String(n)}`,
   unit,
   unitLabel,
+  currency: unit === 'money' ? 'GBP' : null,
 });
 
 function form(fields: object[]) {
@@ -72,7 +73,12 @@ describe('questions that ask for an indicator', () => {
         f_plain: 9,
       }),
     ).toEqual([
-      { frameworkId: FRAMEWORK, indicatorId: indicator(2, 'money').indicatorId, value: 125000 },
+      {
+        frameworkId: FRAMEWORK,
+        indicatorId: indicator(2, 'money').indicatorId,
+        value: 125000,
+        currency: 'GBP',
+      },
     ]);
     expect(
       measuredAnswers(definition, { f_ran: true, f_one: 0, f_three: 2.5 }).map(
@@ -97,6 +103,11 @@ describe('questions that ask for an indicator', () => {
     expect(euros.error?.issues.map(({ message }) => message)).toEqual([
       formMessages.measuresCurrency,
     ]);
+    const inEuros = { ...indicator(2, 'money'), currency: 'EUR' as const };
+    expect(form([questionFromIndicator(inEuros, 'f_two')]).sections[0]?.fields[0]).toMatchObject({
+      hint: 'Enter an amount in Euro.',
+      currency: 'EUR',
+    });
     const text = { id: 'f_text', type: 'short_text', label: 'Text' };
     const { measures } = one as { measures?: object };
     expect(

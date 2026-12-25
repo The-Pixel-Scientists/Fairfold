@@ -29,6 +29,7 @@ import {
   listFigureLists,
 } from '../contracts/index.ts';
 import type { CaseFigures, CaseFiguresQuery, CaseLists } from '../contracts/index.ts';
+import { useFiguresExtensions } from './extensions.tsx';
 import { CaseSections, Gate, None, SelectBox } from './Page.tsx';
 import { CASES_PATH, FIGURES_PATH } from './paths.ts';
 import { counted, formatMonth, labelOf } from './words.ts';
@@ -325,6 +326,7 @@ function Figures() {
   const found = search.success ? search.data : undefined;
   const query = useMemo<CaseFiguresQuery>(() => found ?? {}, [found]);
   const { state, retry } = useLoad(loadFigures, query);
+  const extensions = useFiguresExtensions();
   const services = state.status === 'ready' ? state.value.figures.services : [];
   const change = (next: { months?: string; serviceId?: string }) => {
     const wanted = { ...query, ...next };
@@ -367,7 +369,14 @@ function Figures() {
         />
       </div>
       <WhenLoaded state={state} label="Counting" retry={retry}>
-        {({ figures, lists }) => <Charts figures={figures} lists={lists} />}
+        {({ figures, lists }) => (
+          <>
+            <Charts figures={figures} lists={lists} />
+            {extensions.map(({ key, Panels }) => (
+              <Panels key={key} serviceId={query.serviceId} />
+            ))}
+          </>
+        )}
       </WhenLoaded>
     </>
   );

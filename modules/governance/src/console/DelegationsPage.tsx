@@ -13,6 +13,7 @@ import {
   Select,
   Tag,
   Textarea,
+  useBaseCurrency,
   useCan,
   useLoad,
   useSubmit,
@@ -84,7 +85,8 @@ function RuleDialog({
   const [action, setAction] = useState<DelegatedAction | typeof NO_ACTION>(
     rule?.action ?? NO_ACTION,
   );
-  const [ceiling, setCeiling] = useState(ceilingText(rule?.ceilingMinor ?? null));
+  const currency = useBaseCurrency();
+  const [ceiling, setCeiling] = useState(ceilingText(rule?.ceilingMinor ?? null, currency));
   const [approvers, setApprovers] = useState(String(rule?.approvers ?? DEFAULT_APPROVERS));
   const [holderKind, setHolderKind] = useState<HolderKind>(rule?.holderKind ?? 'role');
   const [holder, setHolder] = useState(rule?.holder ?? '');
@@ -96,7 +98,7 @@ function RuleDialog({
     FIELDS,
     naming(topField, async () => {
       const problems: FieldProblem[] = [];
-      const limit = parseCeiling(ceiling);
+      const limit = parseCeiling(ceiling, currency);
       if ('problem' in limit) problems.push({ field: 'ceilingMinor', message: limit.problem });
       const count = parseWhole(
         approvers,

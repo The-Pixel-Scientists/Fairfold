@@ -136,8 +136,8 @@ says how many days ahead to look.
 
 Every change is in the [audit log](audit-log.md). The
 [warehouse snapshot](exports.md) has projects, milestones, partners, budgets,
-costs, contracts and their payments, and help given, without notes, reasons or
-the names of people. Purchases and quotes stay in Fairfold. A
+costs, purchases and their quotes, contracts and their payments, and help
+given, without notes, reasons or the names of people. A
 person who is a partner, a supplier or a grantee gets what is recorded about
 them in a [subject access export](retention-and-subject-access.md). Erasing
 them empties the notes about them and keeps the amounts and dates, with no

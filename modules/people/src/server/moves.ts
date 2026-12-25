@@ -31,6 +31,7 @@ const columns = [
   'c.note',
   'c.stage_id',
   'c.applied_at',
+  'c.updated_at',
   'c.ended_at',
   'c.cleared_at',
   'c.created_by',

@@ -117,7 +117,7 @@ describe('the project budget page', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Enter a category, such as Staff or Equipment.');
-    expect(alert.textContent).toContain('Enter an amount in pounds, such as 2500 or 2500.50.');
+    expect(alert.textContent).toContain('Enter an amount, such as 2500 or 2500.50.');
     expect(alert.querySelector('a')?.getAttribute('href')).toBe('#line-0-category');
     expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
   });

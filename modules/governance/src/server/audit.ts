@@ -68,6 +68,38 @@ const access: SubjectRule = {
     )?.person_id ?? null,
 };
 
+/** The member of the group who answered, or who wrote a comment. */
+const answer: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.proposal_answer')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+const comment: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.proposal_comment')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+const meetingComment: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.meeting_comment')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
 const register: SubjectRule = { none: "The organisation's own risks, policies and settings." };
 const incident: SubjectRule = {
   none: 'An incident links to nobody on the shared record, though its words may name someone.',
@@ -121,4 +153,20 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.trustee_access.invited': access,
   'governance.trustee_access.accepted': access,
   'governance.trustee_access.ended': access,
+  'governance.proposal.opened': business,
+  'governance.proposal.changed': business,
+  'governance.proposal.withdrawn': business,
+  'governance.proposal.decided': business,
+  'governance.proposal.reopened': business,
+  'governance.proposal.reminded': business,
+  'governance.proposal.commented': business,
+  // The job names the member it wrote to.
+  'governance.proposal.emailed': business,
+  'governance.proposal.email_not_sent': business,
+  'governance.proposal_answer.given': answer,
+  'governance.proposal_comment.added': comment,
+  'governance.meeting_comment.added': meetingComment,
+  'governance.meeting.commented': business,
+  'governance.meeting.emailed': business,
+  'governance.meeting.email_not_sent': business,
 };

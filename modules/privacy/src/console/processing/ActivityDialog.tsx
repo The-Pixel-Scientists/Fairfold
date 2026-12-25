@@ -49,7 +49,8 @@ export function ActivityDialog({ target, processors, onClose, onSaved }: Props) 
       description="Saving records a new version of your records of processing."
       submit="Save activity"
       fields={FIELDS}
-      action={async (data, idempotencyKey) => {
+      record={current}
+      action={async (data, idempotencyKey, opened) => {
         const body = {
           name: text(data, 'name'),
           purpose: text(data, 'purpose'),
@@ -69,7 +70,9 @@ export function ActivityDialog({ target, processors, onClose, onSaved }: Props) 
             ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
           });
         } else {
-          await call(updateProcessingActivity, { params: { activityId: current.id }, body });
+          await opened((options) =>
+            call(updateProcessingActivity, { params: { activityId: current.id }, body }, options),
+          );
         }
         onSaved();
         onClose();

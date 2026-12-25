@@ -356,3 +356,109 @@ describe('someone who only sits on panels', () => {
     expect(screen.queryByRole('link', { name: 'Candidates' })).toBeNull();
   });
 });
+
+describe('references', () => {
+  const at = `${BASE}/candidates/${INTERVIEWING}/references`;
+  const told = answer(`${read}/candidates/${OFFERED}/references`) as {
+    references: { id: string; name: string }[];
+  };
+  const open = async (candidate: string) => {
+    openConsole(`/northfield/recruitment/candidates/${candidate}`);
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'References' }));
+  };
+
+  it('shows what each referee said, and what they left out', async () => {
+    stub();
+    await open(OFFERED);
+    expect(await screen.findByText('Yes, tomorrow.')).toBeTruthy();
+    expect(screen.getByText('They left this out.')).toBeTruthy();
+    // Someone who has answered or refused is not sent another link.
+    expect(screen.queryByRole('button', { name: 'Send a new link to Bronwen Achebe' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Send a new link to Dafydd Bellweather' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Send a new link to Marguerite Oyelaran' }),
+    ).toBeTruthy();
+  });
+
+  it('says what the email leaves out, sends one, and puts a refusal beside its field', async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    const sent = stub({
+      [`POST ${at}`]: () => {
+        asked += 1;
+        return asked === 1
+          ? problem(400, 'Check the form.', [
+              { field: 'body.email', message: 'You have asked this person already.' },
+            ])
+          : { status: 201, body: told };
+      },
+    });
+    await open(INTERVIEWING);
+
+    await user.click(await screen.findByRole('button', { name: 'Ask for a reference' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).getByText(/The email does not say who it is about/)).toBeTruthy();
+    expect(within(dialog).getByText('Would you work with them again?')).toBeTruthy();
+    await user.type(within(dialog).getByLabelText('Their name'), 'Bronwen Achebe');
+    await user.type(within(dialog).getByLabelText('Their email address'), 'b@example.org');
+    await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
+    expect(
+      (
+        await within(dialog).findByRole('link', { name: 'You have asked this person already.' })
+      ).getAttribute('href'),
+    ).toBe('#email');
+    await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
+
+    expect(await screen.findByText('We have emailed them a link.')).toBeTruthy();
+    expect(sent.findLast(({ key }) => key === `POST ${at}`)?.body).toEqual({
+      name: 'Bronwen Achebe',
+      email: 'b@example.org',
+      capacity: '',
+    });
+  });
+
+  it('asks someone the candidate named with what the candidate gave, and says to tell them', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [`POST ${at}`]: { status: 201, body: told } });
+    await open(INTERVIEWING);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).getByText('Tell the candidate first')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
+    expect(await screen.findByText('We have emailed them a link.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${at}`)?.body).toEqual({
+      name: 'Desmond Achterberg',
+      email: 'd.achterberg@example.org',
+      capacity: 'Chair of a group I volunteer for',
+    });
+  });
+
+  it('warns that what a referee wrote cannot be brought back, before removing it', async () => {
+    const user = userEvent.setup();
+    const [first] = told.references;
+    const gone = `DELETE ${BASE}/candidates/${OFFERED}/references/${first?.id ?? ''}`;
+    const sent = stub({ [gone]: ok({ ...told, references: told.references.slice(1) }) });
+    await open(OFFERED);
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove the reference from Bronwen Achebe' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/It cannot be brought back/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText('The reference is removed.')).toBeTruthy();
+    expect(screen.queryByText('Yes, tomorrow.')).toBeNull();
+    expect(sent.some(({ key }) => key === gone)).toBe(true);
+  });
+
+  it('are not offered while the candidate’s name is hidden', async () => {
+    stub();
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    await heading('Candidate 3');
+    expect(screen.queryByRole('tab', { name: 'References' })).toBeNull();
+  });
+});

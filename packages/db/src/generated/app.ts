@@ -121,6 +121,16 @@ export interface AppBreakGlassReview {
   tenant_id: string;
 }
 
+export interface AppCalendarFeed {
+  app: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  last_read_at: Timestamp | null;
+  membership_id: string;
+  tenant_id: string;
+  token_hash: Buffer;
+}
+
 export interface AppConfigVersion {
   author_id: string | null;
   author_kind: Generated<string>;
@@ -698,6 +708,7 @@ export interface DB {
   'app.audit_event': AppAuditEvent;
   'app.break_glass': AppBreakGlass;
   'app.break_glass_review': AppBreakGlassReview;
+  'app.calendar_feed': AppCalendarFeed;
   'app.config_version': AppConfigVersion;
   'app.document_template_version': AppDocumentTemplateVersion;
   'app.embed_origin': AppEmbedOrigin;

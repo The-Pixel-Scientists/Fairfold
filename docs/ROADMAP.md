@@ -149,7 +149,9 @@ What v1.0 adds to v0.12.3, beside the fixes:
 - **AI agents can propose a change** to a record, for a person to decide on
   ([guide](admin/ai-agents.md)).
 - **Governance** keeps registers of risks, policies and incidents, and trustees
-  read their papers on pages of their own ([guide](admin/governance-registers.md)).
+  read their papers, ask about them and decide things between meetings on pages of
+  their own
+  ([guide](admin/governance-registers.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.

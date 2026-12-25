@@ -30,6 +30,7 @@ import {
   portalVolunteerRoutes as portal,
   publicVolunteerRoleListSchema,
   publicVolunteerRoutes,
+  shiftEntry,
   volunteersRoutes as routes,
   type Named,
   type PublicVolunteerRoleList,
@@ -275,6 +276,15 @@ export const volunteersCompositionAt =
     };
 
     return {
+      calendars: [
+        {
+          like: portal.listMyShifts,
+          entries: async ({ tx, context }) =>
+            (await handlers.listMyShifts({ tx, context, input: undefined })).shifts
+              .filter((shift) => shift.mine && !shift.cancelled)
+              .map((shift) => shiftEntry(shift, '/volunteering/shifts')),
+        },
+      ],
       routes: [
         route(publicVolunteerRoutes.listPublicVolunteerRoles, async ({ input }) => {
           const list = await publicRoles(database.pool, input.params.slug);
@@ -382,7 +392,7 @@ export const volunteersCompositionAt =
 
         route(routes.listVolunteerHours, handlers.listVolunteerHours),
         route(routes.logVolunteerHours, handlers.logVolunteerHours, {
-          replay: ({ tx, id }) => handlers.replayHours(tx, created(id)),
+          replay: ({ tx, context, id }) => handlers.replayHours(tx, context, created(id)),
         }),
         route(routes.changeVolunteerHours, handlers.changeVolunteerHours),
         route(routes.removeVolunteerHours, handlers.removeVolunteerHours),

@@ -24,7 +24,8 @@ import {
 } from '@pixel-scientists/party/server';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import { readWording, wordFor } from '@pixel-scientists/domain/platform';
+import type { Permission, Wording } from '@pixel-scientists/domain/platform';
 import {
   calendarDateIn,
   privacyRoutes as routes,
@@ -97,7 +98,7 @@ const MANAGES = {
 } as const satisfies Record<DeadlineSubject, Permission>;
 
 type WorkerTables = {
-  'app.tenant': { timezone: string; name: string; slug: string };
+  'app.tenant': { timezone: string; name: string; slug: string; wording: unknown };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
@@ -109,6 +110,18 @@ const timeZoneOf = async (tx: TenantTransaction): Promise<string> =>
       .select('timezone')
       .executeTakeFirstOrThrow()
   ).timezone;
+
+/** The words the tenant uses in place of the shipped ones. */
+const ownWords = async (tx: TenantTransaction): Promise<Wording> =>
+  readWording(
+    (
+      await tx
+        .$extendTables<WorkerTables>()
+        .selectFrom('app.tenant')
+        .select('wording')
+        .executeTakeFirstOrThrow()
+    ).wording,
+  );
 
 /** Whether Data Protection is on for the tenant. */
 async function isOn(tx: TenantTransaction): Promise<boolean> {
@@ -296,6 +309,7 @@ export const privacyCompositionAt =
       link: (tx, subject, id) =>
         consoleLink(tx, mail.consoleAddress ?? null, `/privacy?view=${subject}&id=${id}`),
       timeZone: timeZoneOf,
+      regulator: async (tx) => wordFor(await ownWords(tx), 'regulator.short'),
       now,
       send: (email) => mail.sender.send(email),
       transient: (code) => TRANSIENT.has(code),
@@ -323,7 +337,11 @@ export const privacyCompositionAt =
         }),
         route(routes.getRightsRequest, handlers.getRightsRequest),
         route(routes.getRightsRequestHistory, recordHistory('privacy.rights_request', 'requestId')),
-        route(routes.updateRightsRequest, handlers.updateRightsRequest),
+        route(
+          routes.updateRightsRequest,
+          handlers.updateRightsRequest,
+          changeOf('privacy.rights_request', 'requestId'),
+        ),
         route(routes.pauseRightsRequest, handlers.pauseRightsRequest, {
           replay: handlers.replayRequest,
         }),
@@ -406,12 +424,16 @@ export const privacyCompositionAt =
         route(routes.placeLegalHold, handlers.placeLegalHold, { replay: handlers.replayHold }),
         route(routes.getLegalHold, handlers.getLegalHold),
         route(routes.getLegalHoldHistory, recordHistory('privacy.legal_hold', 'holdId')),
-        route(routes.updateLegalHold, handlers.updateLegalHold),
+        route(
+          routes.updateLegalHold,
+          handlers.updateLegalHold,
+          changeOf('privacy.legal_hold', 'holdId'),
+        ),
         route(routes.liftLegalHold, handlers.liftLegalHold, { replay: handlers.replayHold }),
         route(routes.listBreaches, handlers.listBreaches),
         route(routes.createBreach, handlers.createBreach, { replay: handlers.replayCreatedBreach }),
         route(routes.getBreach, handlers.getBreach),
-        route(routes.updateBreach, handlers.updateBreach),
+        route(routes.updateBreach, handlers.updateBreach, changeOf('privacy.breach', 'breachId')),
         route(routes.assessBreach, handlers.assessBreach, { replay: handlers.replayAssessment }),
         route(routes.recordIcoNotification, handlers.recordIcoNotification, {
           replay: handlers.replayBreach,
@@ -430,12 +452,20 @@ export const privacyCompositionAt =
           replay: handlers.replayActivity,
         }),
         route(routes.getProcessingActivity, handlers.getProcessingActivity),
-        route(routes.updateProcessingActivity, handlers.updateProcessingActivity),
+        route(
+          routes.updateProcessingActivity,
+          handlers.updateProcessingActivity,
+          changeOf('privacy.processing_activity', 'activityId'),
+        ),
         route(routes.listProcessors, handlers.listProcessors),
         route(routes.createProcessor, handlers.createProcessor, {
           replay: handlers.replayProcessor,
         }),
-        route(routes.updateProcessor, handlers.updateProcessor),
+        route(
+          routes.updateProcessor,
+          handlers.updateProcessor,
+          changeOf('privacy.processor', 'processorId'),
+        ),
         route(routes.getRequestOverview, overview.getRequestOverview),
         route(routes.getBreachOverview, overview.getBreachOverview),
         route(routes.getDpiaOverview, overview.getDpiaOverview),

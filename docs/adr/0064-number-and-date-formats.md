@@ -38,6 +38,8 @@ and a translated interface is a separate piece of work.
   the funder's under row-level security.
 - **Emails and documents use the organisation's choice**, never a member's. A
   board pack must read the same whoever made it.
+- **It also says where the organisation is.** A new address starts in that
+  country, and lists of countries put it first (`homeCountry()`).
 - **Typed amounts are read by the country's marks, and refused when unclear.**
   `1250.50` in a country that writes `1.250,50` is an error to correct, never
   a guess.

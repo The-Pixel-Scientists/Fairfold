@@ -21,6 +21,7 @@ const toDoWords: Readonly<Record<MyApplicationSummary['toDo'][number], string>> 
   offer: 'You have an offer to answer.',
   interview: 'Choose a time for your interview.',
   documents: 'There are files to add.',
+  referees: 'There are referees to name.',
 };
 
 function Application({ application }: { application: MyApplicationSummary }) {

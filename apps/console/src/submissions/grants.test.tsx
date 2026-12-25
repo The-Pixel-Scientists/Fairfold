@@ -290,7 +290,12 @@ describe('a grant’s page', () => {
             updatedAt: '2026-10-02T10:00:00.000Z',
             evidenceCount: 0,
             framework: { id: uuid(902), name: 'Connected communities' },
-            indicator: { name: 'Devices lent or given', unit: 'count', unitLabel: 'devices' },
+            indicator: {
+              name: 'Devices lent or given',
+              unit: 'count',
+              unitLabel: 'devices',
+              currency: null,
+            },
           },
         ],
       }),

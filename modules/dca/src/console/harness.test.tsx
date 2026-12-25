@@ -243,6 +243,7 @@ export const purchase = (change: Partial<Purchase> = {}): Purchase => ({
   contract: null,
   cancelReason: '',
   documents: [],
+  updatedAt: '2026-06-01T09:00:00.000Z',
   ...change,
 });
 
@@ -299,6 +300,7 @@ export const contract = (change: Partial<Contract> = {}): Contract => ({
   viaPayments: true,
   documents: [],
   createdAt: '2026-06-09T09:00:00.000Z',
+  updatedAt: '2026-06-01T09:00:00.000Z',
   ...change,
 });
 

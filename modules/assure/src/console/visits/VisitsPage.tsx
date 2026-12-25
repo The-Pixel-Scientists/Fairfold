@@ -13,11 +13,11 @@ import {
   useLoad,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
-import type { PageCalendarEntry } from '@pixel-scientists/ui';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { visitEntry } from '../../contracts/index.ts';
 import { Gate } from '../Gate.tsx';
 import { loadVisits } from '../loaders.ts';
 import { NEW_VISIT_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
@@ -40,13 +40,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
-
-const calendarEntry = (visit: Summary): PageCalendarEntry => ({
-  id: `visit-${visit.id}`,
-  title: `Monitoring visit: ${visit.organisationName}`,
-  when: { startsOn: visit.visitedOn },
-  to: visitPath(visit.id),
-});
 
 /** How far off a booked visit is, or that its day has passed without it being marked as made. */
 function Until({ on }: { on: string }) {
@@ -137,7 +130,10 @@ function List({ first: page }: { first: Page }) {
       {planned.length > 0 && (
         <Section title="Coming up">
           <Items visits={planned} aside={(visit) => <Until on={visit.visitedOn} />} />
-          <AddToCalendar label="Add these to your calendar" entries={ahead.map(calendarEntry)} />
+          <AddToCalendar
+            label="Add these to your calendar"
+            entries={ahead.map((visit) => visitEntry(visit, visitPath(visit.id)))}
+          />
         </Section>
       )}
       {made.length > 0 && (

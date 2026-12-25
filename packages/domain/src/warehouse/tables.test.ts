@@ -151,6 +151,8 @@ describe('the warehouse model', () => {
       'dca_partner',
       'dca_budget_line',
       'dca_cost',
+      'dca_purchase',
+      'dca_quote',
       'dca_contract',
       'dca_contract_payment',
       'dca_support',
@@ -261,6 +263,7 @@ describe('the warehouse model', () => {
     expect(impact_result.columns.programme_id.nullable).toBe(true);
     expect(impact_result.columns.application_id.nullable).toBe(true);
     expect(impact_indicator.columns.unit_label.nullable).toBe(true);
+    expect(impact_indicator.columns.currency.nullable).toBe(true);
     const sources = tables.flatMap(([, table]) =>
       columnsOf(table).flatMap(([, { from }]) => (from === 'module' ? [] : from)),
     );

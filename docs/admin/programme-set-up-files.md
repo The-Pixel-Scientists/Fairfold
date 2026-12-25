@@ -9,7 +9,8 @@ has.
 
 ## Download one
 
-Open the programme and choose **Download set-up**. The file holds:
+Open the programme and choose **Download set-up**, then **Download**. The file
+holds:
 
 - the programme's title, summary, description and kind, and its decision
   emails;
@@ -22,19 +23,26 @@ Open the programme and choose **Download set-up**. The file holds:
   one arrives in a stage;
 - the round's reminders, with their words;
 - the round's reviewers, if you may choose reviewers;
+- the round's community votes, if you may read submissions: the words, how people
+  vote, the dates and who may join. A cancelled vote stays behind;
 - the labels the programme uses;
 - your own fields on applications and programmes, and any other that a form or
   a flow uses;
 - the saved views of the programme's submissions, if you may read submissions.
 
-A file holds up to 1,000 labels, 1,000 saved views and 1,000 reviewers a round.
-Any past that stay behind, as do saved views of a round that is not in it.
+Tick **Include the business case** to put that in too, with its budget. It is
+left out unless you ask, because it says what your organisation thinks. Leave it
+out of a file for another funder unless you want them to read it.
 
-It holds no applications and nobody's name. A saved view that looks for one
+A file holds up to 1,000 labels, 1,000 saved views, and 1,000 reviewers and 10
+votes a round. Any past that stay behind, as do saved views of a round that is not in it.
+
+It holds no applications and nobody's name, except where somebody wrote one in
+the words of the set-up itself. A saved view that looks for one
 applicant or organisation, or that has words in its search, stays behind,
-because it is about somebody. So do the answers in your own fields on the
-programme itself, the settings of a community vote, and a programme's business
-case, risks and partners.
+because it is about somebody. So do a vote's ballot, voters and
+count, the answers in your own fields on the programme itself, and the board
+decision behind a business case.
 
 ## Import one
 
@@ -60,6 +68,8 @@ of yours is changed.
 | A team | It is matched by name. Teams are never added |
 | A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
 | A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |
+| A business case | It is a draft, to be approved again. Its sponsor and budget holder are kept only if they manage programmes in your organisation |
+| A community vote | It is being set up, with the dates it had. Add its ballot, check the dates, then set it |
 | A saved view with a name you use already | It is added with the programme's title after its name |
 
 A flow never ends up looser than it was. If a path or a rule depends on

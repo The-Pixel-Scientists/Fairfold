@@ -77,6 +77,7 @@ describe('applying', () => {
     const message = await screen.findByLabelText('Why are you applying for this job?');
     expect(screen.getByText(/shortlisting will not see your name/)).toBeTruthy();
     expect(screen.getByText('CV (optional)')).toBeTruthy();
+    expect(screen.getByText(/2 people who can give you a reference/)).toBeTruthy();
     await user.type(message, 'I kept the books for a food bank.');
     await user.selectOptions(
       screen.getByLabelText('How did you hear about this job? (optional)'),
@@ -185,6 +186,77 @@ describe('my applications', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
+  });
+
+  it('names a referee without emailing them, and takes one out only once asked twice', async () => {
+    const user = userEvent.setup();
+    const referees = `${MINE}/${SHORTLISTING}/referees`;
+    const before = answers[`GET ${MINE}/${SHORTLISTING}` as never] as {
+      referees: { id: string }[];
+    };
+    const [first] = before.referees;
+    const gone = `DELETE ${referees}/${first?.id ?? ''}`;
+    let added = 0;
+    const sent = stub({
+      [`POST ${referees}`]: () => {
+        added += 1;
+        return added === 1
+          ? problem(400, 'Check the form.', [
+              { field: 'body.email', message: 'You have named this person already.' },
+            ])
+          : ok({
+              ...before,
+              toDo: [],
+              referees: [...before.referees, { ...first, id: uuid(950), name: 'Ola Second' }],
+            });
+      },
+      [gone]: ok({ ...before, referees: [] }),
+    });
+    openPortal(`/northfield/job-applications/${SHORTLISTING}`);
+
+    expect(await screen.findByText(/Adding them here does not email them/)).toBeTruthy();
+    expect(screen.getByText('We will tell you before we contact them.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Their name'), 'Ola Second');
+    await user.type(screen.getByLabelText('Their email address'), 'ola@example.org');
+    await user.type(screen.getByLabelText('How they know you'), 'A trustee');
+    await user.click(screen.getByRole('button', { name: 'Add referee' }));
+    expect(
+      (
+        await screen.findByRole('link', { name: 'You have named this person already.' })
+      ).getAttribute('href'),
+    ).toBe('#referee-email');
+    await user.click(screen.getByRole('button', { name: 'Add referee' }));
+
+    expect(await screen.findByText('We have added your referee.')).toBeTruthy();
+    expect(sent.findLast(({ key }) => key === `POST ${referees}`)?.body).toEqual({
+      name: 'Ola Second',
+      email: 'ola@example.org',
+      capacity: 'A trustee',
+      askFirst: false,
+    });
+    // The job asked for two, so there is nobody left to name.
+    expect(screen.queryByRole('button', { name: 'Add referee' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^Take out.*Bronwen Tallis/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out Bronwen Tallis?' });
+    expect(sent.some(({ key }) => key === gone)).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Take out' }));
+    expect(
+      await screen.findByText('Bronwen Tallis is no longer one of your referees.'),
+    ).toBeTruthy();
+  });
+
+  it('leaves a referee who has been asked as they are', async () => {
+    const before = answers[`GET ${MINE}/${SHORTLISTING}` as never] as { referees: object[] };
+    stub({
+      [`GET ${MINE}/${SHORTLISTING}`]: ok({
+        ...before,
+        referees: before.referees.map((referee) => ({ ...referee, asked: true })),
+      }),
+    });
+    openPortal(`/northfield/job-applications/${SHORTLISTING}`);
+    expect(await screen.findByText('We have asked them')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Take out/ })).toBeNull();
   });
 
   it('withdraws an application only once asked twice', async () => {

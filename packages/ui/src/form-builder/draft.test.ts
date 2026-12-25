@@ -79,7 +79,7 @@ describe('changing the type of a question', () => {
       'yes_no',
       'uk_address',
     ] as const) {
-      expect(withType(question, type)).toMatchObject({
+      expect(withType(question, type, 'GBP')).toMatchObject({
         id: question.id,
         type,
         label: 'Contact',
@@ -92,7 +92,7 @@ describe('changing the type of a question', () => {
   });
 
   it('gives a choice question two blank choices, each with a value of its own', () => {
-    const changed = withType(question, 'single_choice') as ChoiceQuestion;
+    const changed = withType(question, 'single_choice', 'GBP') as ChoiceQuestion;
 
     expect(changed.options).toHaveLength(2);
     expect(changed.options.map((choice) => choice.label)).toEqual(['', '']);
@@ -101,21 +101,26 @@ describe('changing the type of a question', () => {
 
   it('keeps the choices between types that have them, and drops an eligibility rule', () => {
     const [field] = definition(spend).sections[0]?.fields ?? [];
-    const asDropdown = withType(field as Question, 'dropdown');
+    const asDropdown = withType(field as Question, 'dropdown', 'GBP');
 
     expect(asDropdown).toMatchObject({ type: 'dropdown', options: spend.options });
     expect(asDropdown).not.toHaveProperty('eligibility');
   });
 
+  it('asks for an amount in the currency it is given', () => {
+    expect(withType(question, 'currency', 'EUR')).toMatchObject({ currency: 'EUR', minMinor: 0 });
+    expect(withColumnType(newColumn(), 'currency', 'JPY')).toMatchObject({ currency: 'JPY' });
+  });
+
   it('starts limits again', () => {
     const limited = { ...question, type: 'short_text', maxWords: 10 } as Question;
 
-    expect(withType(limited, 'long_text')).not.toHaveProperty('maxWords');
+    expect(withType(limited, 'long_text', 'GBP')).not.toHaveProperty('maxWords');
   });
 });
 
 describe('a table question', () => {
-  const table = withType(blankQuestion(), 'table') as TableQuestion;
+  const table = withType(blankQuestion(), 'table', 'GBP') as TableQuestion;
 
   it('starts with a row noun, row limits and one blank column, and the form takes it once it is filled in', () => {
     expect(table).toMatchObject({ type: 'table', rowNoun: 'row', minRows: 0, maxRows: 20 });
@@ -129,7 +134,7 @@ describe('a table question', () => {
   });
 
   it('keeps what every question has when it changes type, and drops its rows and columns', () => {
-    const asText = withType({ ...table, label: 'Costs', required: false }, 'long_text');
+    const asText = withType({ ...table, label: 'Costs', required: false }, 'long_text', 'GBP');
 
     expect(asText).toMatchObject({ type: 'long_text', label: 'Costs', required: false });
     expect(asText).not.toHaveProperty('columns');
@@ -169,7 +174,7 @@ describe('a table column', () => {
     const column: Column = { ...newColumn(), label: 'Cost', required: false };
 
     for (const type of ['number', 'currency', 'dropdown', 'short_text'] as const) {
-      expect(withColumnType(column, type)).toMatchObject({
+      expect(withColumnType(column, type, 'GBP')).toMatchObject({
         id: column.id,
         type,
         label: 'Cost',
@@ -179,17 +184,17 @@ describe('a table column', () => {
   });
 
   it('keeps its total between a number and an amount, and loses it for any other type', () => {
-    const amount = withColumnType({ ...newColumn(), label: 'Cost' }, 'currency');
+    const amount = withColumnType({ ...newColumn(), label: 'Cost' }, 'currency', 'GBP');
     const total = { ...amount, total: true } as Column;
 
-    expect(withColumnType(total, 'number')).toMatchObject({ type: 'number', total: true });
-    expect(withColumnType(total, 'short_text')).toMatchObject({ total: false });
-    expect(withColumnType(total, 'dropdown')).toMatchObject({ total: false });
+    expect(withColumnType(total, 'number', 'GBP')).toMatchObject({ type: 'number', total: true });
+    expect(withColumnType(total, 'short_text', 'GBP')).toMatchObject({ total: false });
+    expect(withColumnType(total, 'dropdown', 'GBP')).toMatchObject({ total: false });
   });
 
   it('starts a dropdown with two blank choices of their own, and a text with the longest limit', () => {
-    const dropdown = withColumnType(newColumn(), 'dropdown');
-    const text = withColumnType(dropdown, 'short_text');
+    const dropdown = withColumnType(newColumn(), 'dropdown', 'GBP');
+    const text = withColumnType(dropdown, 'short_text', 'GBP');
 
     expect(dropdown).toMatchObject({ options: [{ label: '' }, { label: '' }] });
     if (dropdown.type !== 'dropdown') throw new Error('Expected a dropdown column.');
@@ -200,7 +205,7 @@ describe('a table column', () => {
 
 describe('a file question', () => {
   it('starts with every type the platform takes, its largest file and one file, and is a question the engine takes', () => {
-    const file = withType({ ...blankQuestion(), label: 'Accounts' }, 'file') as FileQuestion;
+    const file = withType({ ...blankQuestion(), label: 'Accounts' }, 'file', 'GBP') as FileQuestion;
 
     expect(file).toMatchObject({ type: 'file', maxBytes: 10 * 1024 * 1024, maxFiles: 1 });
     expect(file.allowedTypes).toHaveLength(7);
@@ -213,8 +218,8 @@ describe('a file question', () => {
     const staff = { ...blankQuestion(), audiences: ['applicant', 'staff'] } as Question;
     const totals = { ...blankQuestion(), audiences: 'aggregate_only' } as Question;
 
-    expect(withType(staff, 'file')).toMatchObject({ audiences: ['applicant', 'staff'] });
-    expect(withType(totals, 'file')).toMatchObject({
+    expect(withType(staff, 'file', 'GBP')).toMatchObject({ audiences: ['applicant', 'staff'] });
+    expect(withType(totals, 'file', 'GBP')).toMatchObject({
       audiences: ['applicant', 'staff', 'reviewer'],
     });
   });

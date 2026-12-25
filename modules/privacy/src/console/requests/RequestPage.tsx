@@ -138,17 +138,24 @@ function Request({ request, onChange, reload }: Props) {
         title="Edit request"
         submit="Save request"
         fields={REQUEST_FIELDS}
-        action={async (data) => {
+        record={request}
+        action={async (data, _key, opened) => {
           onChange(
-            await call(updateRightsRequest, {
-              params: { requestId: request.id },
-              body: {
-                kind: text(data, 'kind'),
-                channel: text(data, 'channel'),
-                identityCheck: text(data, 'identityCheck'),
-                summary: text(data, 'summary'),
-              },
-            }),
+            await opened((options) =>
+              call(
+                updateRightsRequest,
+                {
+                  params: { requestId: request.id },
+                  body: {
+                    kind: text(data, 'kind'),
+                    channel: text(data, 'channel'),
+                    identityCheck: text(data, 'identityCheck'),
+                    summary: text(data, 'summary'),
+                  },
+                },
+                options,
+              ),
+            ),
           );
           setEditing(false);
         }}

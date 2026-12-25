@@ -70,7 +70,7 @@ describe('a response for staff', () => {
   it('carries only the answers staff may see, never aggregate-only or special category ones', () => {
     const answers = projectedAnswers(definition, stored, 'staff');
     expect(answers).toEqual({ f_rating: true, f_staffonly: 'C-12' });
-    const parsed = responseSchema.parse({ ...summary, definition, answers });
+    const parsed = responseSchema.parse({ ...summary, respondent: null, definition, answers });
     expect(parsed.answers).not.toHaveProperty('f_health');
     expect(answerClassifications(definition)['f_health']).toBe('special_category');
   });

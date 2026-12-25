@@ -6,7 +6,7 @@
 // the count and totals of the runs paid in the last year, which the server
 // adds up so the figure holds however many runs there are (#276).
 
-import { Link, Notice, Stats, useCan, useSession } from '@pixel-scientists/ui';
+import { Link, Notice, Stats, useBaseCurrency, useCan, useSession } from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 
@@ -26,14 +26,18 @@ const DAY = 86_400_000;
 export const shift = (date: string, days: number): string =>
   new Date(Date.parse(`${date}T00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
-/** Amounts in more than one currency, each in its own: "£1,200.00 and €300.00". */
-export function amountsIn(items: readonly { amountMinor: number; currency: string }[]): string {
+/** Amounts in more than one currency, each in its own: "£1,200.00 and €300.00". Nothing at all is 0 in `base`. */
+export function amountsIn(
+  items: readonly { amountMinor: number; currency: string }[],
+  base: string,
+): string {
   const totals = new Map<string, number>();
   for (const { amountMinor, currency } of items) {
     totals.set(currency, (totals.get(currency) ?? 0) + amountMinor);
   }
-  if (totals.size === 0) return pounds(0);
-  return [...totals].map(([currency, minor]) => pounds(minor, currency)).join(' and ');
+  const held = [...totals].filter(([, minor]) => minor !== 0);
+  if (held.length === 0) return pounds(0, base);
+  return held.map(([currency, minor]) => pounds(minor, currency)).join(' and ');
 }
 
 const runsCount = (count: number): string => `${String(count)} ${count === 1 ? 'run' : 'runs'}`;
@@ -51,6 +55,7 @@ function besideSteps(
   owed: OwedOverview | null,
   accounts: AccountsOverview | null,
   can: { chase: boolean; writeOff: boolean; send: boolean },
+  currency: string,
 ): Step[] {
   const steps: Step[] = [];
   if (owed !== null && can.writeOff && owed.counts.writeOffsWaiting > 0) {
@@ -67,6 +72,7 @@ function besideSteps(
       owed.totals
         .filter(({ lateMinor }) => lateMinor > 0)
         .map(({ lateMinor, currency }) => ({ amountMinor: lateMinor, currency })),
+      currency,
     );
     steps.push({
       key: 'chase',
@@ -140,9 +146,13 @@ export function PaymentsOverview({
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
   const today = todayOnCalendar(now);
+  const currency = useBaseCurrency();
 
   const base = (list: readonly PaymentRequest[]) =>
-    amountsIn(list.map(({ base: { amountMinor, currency } }) => ({ amountMinor, currency })));
+    amountsIn(
+      list.map(({ base: { amountMinor, currency } }) => ({ amountMinor, currency })),
+      currency,
+    );
   const ready = requests.filter((request) => readinessOf(request) === 'ready');
   const again = requests.filter((request) => readinessOf(request) === 'same');
   const notReady = requests.filter((request) => !request.payable);
@@ -150,7 +160,10 @@ export function PaymentsOverview({
   const overdue = requests.filter((request) => request.dueOn < today);
   const inRun = runs.filter(({ status }) => ['submitted', 'approved', 'released'].includes(status));
   const runTotals = (list: readonly PaymentRunSummary[]) =>
-    amountsIn(list.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })));
+    amountsIn(
+      list.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })),
+      currency,
+    );
 
   const steps: Step[] = [];
   for (const run of inRun) {
@@ -207,7 +220,12 @@ export function PaymentsOverview({
   }
 
   steps.push(
-    ...besideSteps(owed, accounts, { chase: canChase, writeOff: canWriteOff, send: canSend }),
+    ...besideSteps(
+      owed,
+      accounts,
+      { chase: canChase, writeOff: canWriteOff, send: canSend },
+      currency,
+    ),
   );
 
   return (
@@ -240,6 +258,7 @@ export function PaymentsOverview({
                 amountMinor: totalMinor,
                 currency,
               })),
+              currency,
             ),
             detail: runsCount(paid.runs),
           },

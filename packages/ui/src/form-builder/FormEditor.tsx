@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../Button.tsx';
 import { EmptyState } from '../EmptyState.tsx';
+import { useBaseCurrency } from '../session/index.ts';
 import { blankQuestion, blankSection, conditionSources, moved, newFieldId } from './draft.ts';
 import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
@@ -65,7 +66,7 @@ export interface FormEditorProps {
   questionBank?: boolean;
   /** The funder's own fields the form can ask, and the records its answers are saved to. */
   library?: FieldLibrary;
-  /** The funder's indicators the form can ask for, on a progress report form alone. */
+  /** The organisation's indicators the form can ask for. */
   indicators?: readonly AskableIndicator[];
 }
 
@@ -84,6 +85,7 @@ export function FormEditor({
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
   const [banking, setBanking] = useState(false);
+  const currency = useBaseCurrency();
   const focusAfter = useRef<string | null>(null);
 
   useEffect(() => {
@@ -174,7 +176,7 @@ export function FormEditor({
 
   function addFromLibrary(from: CustomField, record: SavedRecord) {
     if (section === undefined) return;
-    const added = questionFromField(from, record, newFieldId());
+    const added = questionFromField(from, record, newFieldId(), currency);
     focusAfter.current = 'field-label';
     changeSection({ ...section, fields: [...section.fields, added] });
     setAnnouncement(`${from.label} added as a question`);
@@ -300,7 +302,12 @@ export function FormEditor({
           )}
           {indicators !== undefined && (
             <div className="mt-3 flex flex-col">
-              <AddIndicator indicators={indicators} definition={definition} onAdd={addIndicator} />
+              <AddIndicator
+                purpose={purpose}
+                indicators={indicators}
+                definition={definition}
+                onAdd={addIndicator}
+              />
             </div>
           )}
         </div>
@@ -318,7 +325,12 @@ export function FormEditor({
           ) : (
             <div className="flex flex-col gap-4">
               <LinkedField field={field} library={library} onChange={changeField} />
-              <LinkedIndicator field={field} indicators={indicators} onChange={changeField} />
+              <LinkedIndicator
+                purpose={purpose}
+                field={field}
+                indicators={indicators}
+                onChange={changeField}
+              />
               <FieldEditor
                 key={field.id}
                 field={field}

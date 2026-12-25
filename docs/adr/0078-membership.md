@@ -139,6 +139,15 @@ payments, because a professional body answers for who was a member many years
 later. Volunteers makes the other choice and takes the name off
 ([ADR 0076](0076-volunteers.md)).
 
+### A certificate is made, not kept
+
+A member can download a certificate if the organisation gives one (migration
+0477). It is made from the record when somebody asks, and never stored, so there
+is no second record of who is a member to put right or to erase. It says the day
+the membership runs to, and there is none once that day has gone. It carries no
+code to check it by: the directory answers for who is a member, for those who
+chose to be in it.
+
 ### The warehouse
 
 Members, terms, amounts, payments, places, activities and reviews go to the

@@ -146,6 +146,12 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
     internal: ['tenant_id', 'id', 'candidate_id', 'item_id', 'file_id', 'created_at', 'created_by'],
     personal: [],
   },
+  'people.named_referee': {
+    through: 'candidate_id',
+    parent: CANDIDATE,
+    internal: ['tenant_id', 'id', 'candidate_id', 'ask_first', 'created_at', 'created_by'],
+    personal: ['name', 'email', 'capacity'],
+  },
   'people.notice': {
     through: 'candidate_id',
     parent: CANDIDATE,
@@ -167,6 +173,10 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
 export const withheldTables: Readonly<Record<string, string>> = {
   'people.monitoring_response':
     'Equality answers are a separate output (ADR 0032), not part of this export.',
+  'people.reference':
+    'A reference is given in confidence and names someone else, so a member reads it first (ADR 0095).',
+  'people.reference_answer':
+    'A reference is given in confidence and names someone else, so a member reads it first (ADR 0095).',
 };
 
 type Tables = Record<string, Record<string, unknown>>;

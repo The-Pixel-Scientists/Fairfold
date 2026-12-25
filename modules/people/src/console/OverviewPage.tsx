@@ -86,6 +86,11 @@ const waitingOf = ({ waiting }: Overview): readonly WaitingItem[] => [
     n: waiting.checksToSee,
   },
   {
+    to: `${CANDIDATES_PATH}?standing=reference`,
+    label: 'References to read',
+    n: waiting.referencesToRead,
+  },
+  {
     to: `${CANDIDATES_PATH}?standing=open`,
     label: 'Closed jobs with candidates not told the outcome',
     n: waiting.noOutcome,

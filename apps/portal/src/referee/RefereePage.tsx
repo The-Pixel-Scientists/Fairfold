@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Where a referee gives their reference (ADR 0095). The link's key is taken
+// out of the address at once and kept in memory, and nothing typed is kept
+// on the device. A link that was used, ran out or was taken back all read
+// the same.
+
+import { ProblemError } from '@pixel-scientists/domain/api';
+import {
+  declineReference,
+  formatInstantDay,
+  giveReference,
+  MAX_REFERENCE_ANSWER,
+  peopleMessages,
+  readRefereePage,
+} from '@pixel-scientists/people/contracts';
+import type { RefereePage as Asked } from '@pixel-scientists/people/contracts';
+import {
+  Button,
+  ErrorSummary,
+  FormField,
+  LoadingState,
+  PageHeading,
+  Textarea,
+  useLeaveGuard,
+  useSubmit,
+} from '@pixel-scientists/ui';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { callApi } from '../api.ts';
+import { useFragmentToken } from '../auth/useFragmentToken.ts';
+import { PageColumn, PageIntro } from '../PageColumn.tsx';
+import { useRead } from '../party/useRead.ts';
+
+const ANONYMOUS = { anonymous: true } as const;
+const FAILED = 'We could not load this page. Check that you are online, then try again.';
+const LOST =
+  'We could not tell whether your reference arrived. Check that you are online, then send it again.';
+const GONE =
+  'This link does not work any more, so nothing was sent. If you pressed the button twice, your first one may have arrived.';
+const big = 'w-full sm:w-auto';
+
+const answerId = (index: number) => `answers-${String(index)}`;
+
+/** The end of the page: it says what happened, and takes the focus. */
+function Done({ title, words }: { title: string; words: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <PageColumn>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+      >
+        {title}
+      </h1>
+      <p className="max-w-prose text-lg text-ink">{words}</p>
+      <p className="max-w-prose text-body text-muted">You can close this page.</p>
+    </PageColumn>
+  );
+}
+
+function Answers({ asked, linkKey }: { asked: Asked; linkKey: string }) {
+  const { organisation, candidate, job, referee, questions, linkEndsAt, timeZone } = asked;
+  const [answers, setAnswers] = useState<readonly string[]>(() => questions.map(() => ''));
+  const [done, setDone] = useState<'given' | 'declined' | null>(null);
+  const [sure, setSure] = useState(false);
+  useLeaveGuard(done === null && answers.some((words) => words !== ''));
+
+  /** What went wrong, in the words of this page rather than of a missing record. */
+  const send = async (work: () => Promise<unknown>) => {
+    try {
+      await work();
+    } catch (error) {
+      if (!(error instanceof ProblemError) || error.status >= 500) {
+        throw new ProblemError(500, LOST);
+      }
+      throw error.status === 404 ? new ProblemError(404, GONE) : error;
+    }
+  };
+  const form = useSubmit(
+    questions.map((_, index) => answerId(index)),
+    async () => {
+      if (answers.every((words) => words.trim() === '')) {
+        throw new ProblemError(400, peopleMessages.oneAnswer, {
+          errors: [{ field: answerId(0), message: peopleMessages.oneAnswer }],
+        });
+      }
+      await send(() =>
+        callApi(giveReference, { body: { key: linkKey, answers: [...answers] } }, ANONYMOUS),
+      );
+      setDone('given');
+    },
+  );
+  const refusal = useSubmit([], async () => {
+    await send(() => callApi(declineReference, { body: { key: linkKey } }, ANONYMOUS));
+    setDone('declined');
+  });
+
+  if (done === 'given') {
+    return (
+      <Done
+        title="Thank you for your reference"
+        words={`It has been sent to ${organisation}. You cannot change it now, and your link has stopped working.`}
+      />
+    );
+  }
+  if (done === 'declined') {
+    return (
+      <Done
+        title="Thank you for telling us"
+        words={`We have told ${organisation} that you cannot give a reference. Your link has stopped working.`}
+      />
+    );
+  }
+  return (
+    <PageColumn>
+      <PageIntro title={`Give a reference for ${candidate}`}>
+        <p>
+          Hello {referee}. {candidate} has applied to {organisation} for this job: {job}. Your name
+          was given as someone who can speak about them.
+        </p>
+        <p>
+          Answer what you can by {formatInstantDay(linkEndsAt, timeZone)}. Leave a question empty if
+          you do not know. You can send your answers once.
+        </p>
+      </PageIntro>
+      <section aria-labelledby="who-reads" className="flex max-w-prose flex-col gap-3">
+        <h2 id="who-reads" className="text-2xl font-semibold tracking-tight text-ink">
+          Who reads what you write
+        </h2>
+        <p className="text-body text-ink">
+          Only the people at {organisation} who manage applications can read it. It is given in
+          confidence: {candidate} is not shown it here. People can ask an organisation for what it
+          holds about them, so write only what is fair and what you know to be true.
+        </p>
+        <p className="text-body text-ink">
+          Please do not write about their health or time off sick. {organisation} deletes your
+          reference, your name and your email address when it deletes their application.
+        </p>
+      </section>
+      <form
+        noValidate
+        aria-label="Your reference"
+        onSubmit={form.onSubmit}
+        className="flex flex-col gap-6"
+      >
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        {questions.map((question, index) => (
+          <FormField
+            key={answerId(index)}
+            id={answerId(index)}
+            label={question}
+            error={form.errorFor(answerId(index))}
+          >
+            <Textarea
+              rows={5}
+              maxLength={MAX_REFERENCE_ANSWER}
+              value={answers[index] ?? ''}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                setAnswers((before) => before.map((words, at) => (at === index ? value : words)));
+              }}
+            />
+          </FormField>
+        ))}
+        <div>
+          <Button
+            type="submit"
+            variant="primary"
+            className={big}
+            aria-disabled={form.pending || undefined}
+          >
+            Send my reference
+          </Button>
+        </div>
+      </form>
+      <form
+        noValidate
+        aria-label="If you cannot give a reference"
+        onSubmit={refusal.onSubmit}
+        className="flex flex-col gap-4 border-t border-divider pt-6"
+      >
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">
+          If you cannot give a reference
+        </h2>
+        <ErrorSummary key={refusal.attempt} errors={refusal.errors} />
+        <p className="max-w-prose text-body text-ink">
+          {sure
+            ? `We will tell ${organisation}, with no reason. You cannot change your mind on this page afterwards.`
+            : 'You do not have to give one, or say why.'}
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {sure ? (
+            <>
+              <Button
+                key="yes"
+                type="submit"
+                className={big}
+                aria-disabled={refusal.pending || undefined}
+              >
+                Tell them I cannot
+              </Button>
+              <Button
+                key="no"
+                className={big}
+                onClick={() => {
+                  setSure(false);
+                }}
+              >
+                Go back
+              </Button>
+            </>
+          ) : (
+            <Button
+              key="ask"
+              className={big}
+              onClick={() => {
+                setSure(true);
+              }}
+            >
+              I cannot give a reference
+            </Button>
+          )}
+        </div>
+      </form>
+    </PageColumn>
+  );
+}
+
+function NoLink() {
+  return (
+    <PageColumn>
+      <PageIntro title="This link does not work any more">
+        <p>
+          It may have been used already, or it may have run out. If you reloaded the page, open the
+          link in your email again.
+        </p>
+        <p>If you still want to give a reference, ask whoever emailed you for a new link.</p>
+      </PageIntro>
+    </PageColumn>
+  );
+}
+
+export default function RefereePage() {
+  const linkKey = useFragmentToken() ?? '';
+  const readPage = useCallback(
+    () => callApi(readRefereePage, { body: { key: linkKey } }, ANONYMOUS),
+    [linkKey],
+  );
+  const { read, retry } = useRead(readPage);
+  if (read.status === 'ready') return <Answers asked={read.data} linkKey={linkKey} />;
+  if (read.status === 'failed' && read.missing) return <NoLink />;
+  return (
+    <PageColumn>
+      <PageHeading className="text-3xl sm:text-4xl">Give a reference</PageHeading>
+      {read.status === 'loading' ? (
+        <LoadingState label="Loading what you are asked" />
+      ) : (
+        <>
+          <p className="text-lg text-ink">{read.limited ?? FAILED}</p>
+          <div>
+            <Button variant="primary" className={big} onClick={retry}>
+              Try again
+            </Button>
+          </div>
+        </>
+      )}
+    </PageColumn>
+  );
+}

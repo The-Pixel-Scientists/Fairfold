@@ -78,6 +78,79 @@ been archived or Impact has been switched off since the form was set.
 To stop an answer reaching Impact, open the question and choose **Stop sending
 answers to Impact**. Reports already scheduled keep the form they were given.
 
+## Ask for an indicator in a survey
+
+A survey or any other form in Forms can ask for an indicator, such as "How
+many hours did you volunteer this month?". You need to be able to build forms,
+and "View outcomes, indicators and results".
+
+1. Open the form in Forms. In the section the question belongs in, choose
+   **Add an indicator**, pick the indicator, and choose **Add this
+   indicator**.
+2. Change the wording as you would for any other question, then publish the
+   form.
+
+Nothing reaches Impact by itself. When you are ready to count the answers:
+
+1. Open the form's **Responses**. **Figures for Impact** shows, for each
+   indicator the form asks for, how many people have answered, the total of
+   their answers and the average.
+2. Choose **Record a result** beside an indicator, and enter the first and
+   last day to count.
+3. Choose **The total** or **The average**. It starts with the one that suits
+   how the indicator combines its results.
+4. Choose a programme if the figure is about one, change the note if you want
+   to, and choose **Record result**.
+
+The result names the form. The figure is worked out again from the answers as
+it is recorded, so nobody types it in. These are not counted:
+
+- responses marked as spam;
+- people on the form's waiting list, and people who gave up their place; and
+- answers staff cannot read, because the question's answers are only for
+  totals.
+
+Two results from one form for the same indicator cannot cover the same day, so
+no answer counts twice. If an answer is erased or marked as spam afterwards,
+the result stays as it was recorded: remove it and record it again if that
+matters.
+
+A result can be seen by colleagues who cannot open the form's responses. If
+fewer than five people answered, the page warns you that they may be able to
+work out what somebody said.
+
+A form adds up at most 5,000 responses at once. If a period had more, record
+shorter periods.
+
+## Record results from casework
+
+A service in Case Management can close its cases against a framework's
+outcomes. Its numbers can then be recorded as results: how many referrals came
+in, how many cases started or closed, and how many of those closed reached an
+outcome. You need "See totals for every service, without opening a case"
+and "Record results, evidence and learning notes". No built-in role holds both, so give someone the Case manager
+and Programme manager roles, or make a role of your own.
+
+1. Open **Case Management**, then **Figures**, and choose the service.
+2. Under **Results for Impact**, choose **Record a result**.
+3. Choose the first and last month to count. Only months that have finished
+   are offered, going back three years.
+4. Choose what to count, and the indicator it is a result for. Only
+   indicators that count things or people are offered.
+5. Check the number, change the note if you want to, and choose **Record
+   result**.
+
+The result names the service, and nothing in it leads to a case. A number from
+1 to 4 could point to a person, so it cannot be recorded, or typed in when you
+correct the result: choose more months.
+
+These are counts of cases. Someone with two cases in the same months counts
+twice.
+
+Two results from one service for the same indicator cannot cover the same
+month. If a case is reopened or its dates change afterwards, the result stays
+as it was recorded: remove it and record it again if that matters.
+
 ## Read progress
 
 The **Progress** table at the top of the framework's page has a row for each

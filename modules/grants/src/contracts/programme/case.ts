@@ -35,7 +35,7 @@ export const caseMessages = {
   tooLong: () => `Keep each part to ${formatNumber(MAX_CASE_WRITING)} characters.`,
   hidden: 'Remove hidden characters.',
   activity: 'Choose grant-making or direct charitable activity.',
-  budget: 'Enter the total budget in pounds, or leave it empty.',
+  budget: 'Enter the total budget, or leave it empty.',
   notStaff: 'Choose someone from your team who can see programmes.',
   noBoardDecision: 'Choose a board decision from the list, or leave it empty.',
   incomplete:
@@ -169,6 +169,7 @@ export const saveProgrammeCase = defineRoute({
   ...read,
   ...programme,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/programmes/:programmeId/case',
   summary: "Write or change a programme's case; an approved case goes back to draft",
   body: programmeCaseInputSchema,

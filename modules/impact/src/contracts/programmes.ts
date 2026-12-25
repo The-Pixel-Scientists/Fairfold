@@ -10,7 +10,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { indicatorUnits } from './frameworks.ts';
+import { measureShape } from './frameworks.ts';
 import { itemIdSchema } from './schemas.ts';
 
 /** By title. */
@@ -40,8 +40,7 @@ export const askableIndicatorListSchema = z.object({
       framework: z.string(),
       indicatorId: itemIdSchema,
       name: z.string(),
-      unit: z.enum(indicatorUnits),
-      unitLabel: z.string(),
+      ...measureShape,
     }),
   ),
 });

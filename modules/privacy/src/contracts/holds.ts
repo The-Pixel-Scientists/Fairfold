@@ -59,6 +59,8 @@ export const legalHoldSchema = z.strictObject({
   placedBy: idSchema,
   liftedAt: timestampSchema.nullable(),
   liftedBy: idSchema.nullable(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type LegalHold = z.infer<typeof legalHoldSchema>;
@@ -74,7 +76,9 @@ export type LegalHoldQuery = z.infer<typeof legalHoldQuerySchema>;
 
 /** The soonest review first; lifted ones last. */
 export const legalHoldPageSchema = z.strictObject({
-  holds: z.array(legalHoldSchema.omit({ details: true, placedBy: true, liftedBy: true })),
+  holds: z.array(
+    legalHoldSchema.omit({ details: true, placedBy: true, liftedBy: true, updatedAt: true }),
+  ),
   nextCursor: cursorSchema.nullable(),
 });
 
@@ -129,6 +133,7 @@ export const updateLegalHold = defineRoute({
   ...manage,
   ...hold,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/legal-holds/:holdId',
   summary: "Change an open hold's reason, details or review date",
   body: legalHoldUpdateSchema,

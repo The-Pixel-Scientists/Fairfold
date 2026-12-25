@@ -30,6 +30,8 @@ const heading = [
   'Grant',
   'Report',
   'Project',
+  'Form',
+  'Casework service',
   'Period start',
   'Period end',
   'Value',
@@ -69,6 +71,8 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         'r.application_id',
         'r.report_id',
         'r.project_id',
+        'r.form_id',
+        'r.case_service_id',
         eb.cast<string>('r.period_start', 'text').as('period_start'),
         eb.cast<string>('r.period_end', 'text').as('period_end'),
         'r.value',
@@ -105,6 +109,14 @@ export function resultExportHandlers(deps: ImpactDependencies) {
       ...new Set(rows.flatMap((row) => (row.project_id === null ? [] : [row.project_id]))),
     ]);
 
+    const forms = await deps.formTitles(tx, [
+      ...new Set(rows.flatMap((row) => (row.form_id === null ? [] : [row.form_id]))),
+    ]);
+    const services = await deps.caseServiceNames(tx, [
+      ...new Set(
+        rows.flatMap((row) => (row.case_service_id === null ? [] : [row.case_service_id])),
+      ),
+    ]);
     const reports = await deps.reportTitles(tx, [
       ...new Set(rows.flatMap((row) => (row.report_id === null ? [] : [row.report_id]))),
     ]);
@@ -120,9 +132,11 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         row.application_id === null ? '' : (grants.get(row.application_id) ?? ''),
         row.report_id === null ? '' : (reports.get(row.report_id) ?? ''),
         row.project_id === null ? '' : (projects.get(row.project_id)?.name ?? ''),
+        row.form_id === null ? '' : (forms.get(row.form_id) ?? ''),
+        row.case_service_id === null ? '' : (services.get(row.case_service_id) ?? ''),
         row.period_start,
         row.period_end,
-        indicator === undefined ? value : figureText(indicator.unit, value),
+        indicator === undefined ? value : figureText(indicator, value),
         resultSourceWords[row.source as ResultSource],
         row.note,
         Number(row.evidence_count ?? 0),

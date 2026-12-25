@@ -5,6 +5,7 @@
 // another organisation, a person, or an organisation with a contact person.
 // Changes are audited with ids, keys and amounts, never the note.
 
+import { currencyOf } from '@pixel-scientists/domain/platform';
 import { organisationNames, partiesGone, peopleByIds } from '@pixel-scientists/party/server';
 
 import { applicantNames, applicantParty } from '../applicants.ts';
@@ -18,6 +19,7 @@ import type {
   PartnershipsQuery,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { applicationCurrency } from '../currency.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -51,7 +53,7 @@ type PartnerTables = {
     round_id: string;
     status: string;
   };
-  'grants.round': { id: string; title: string; programme_id: string };
+  'grants.round': { id: string; title: string; currency: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.decision': {
     application_id: string;
@@ -129,7 +131,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
     ];
     const leadName = await applicantNames(tx, [application.organisation_id]);
     const personIds = rows.flatMap((row) => (row.person_id === null ? [] : [row.person_id]));
-    const [organisations, people, members, away, awardMinor] = await Promise.all([
+    const [organisations, people, members, away, awardMinor, currency] = await Promise.all([
       organisationNames(tx, organisationIds),
       peopleByIds(tx, personIds),
       namesOf(
@@ -138,6 +140,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
       ),
       gone(tx, organisationIds),
       awardOf(tx, application.id),
+      applicationCurrency(tx, application.id),
     ]);
     const partners = rows.map((row): Partner => ({
       id: row.id,
@@ -170,6 +173,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         name: leadName.get(application.organisation_id) ?? '',
       },
       partners,
+      currency,
       sharedMinor: partners.reduce((sum, partner) => sum + (partner.shareMinor ?? 0), 0),
       awardMinor,
     } satisfies PartnerList;
@@ -360,6 +364,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         'a.organisation_id',
         'r.id as round_id',
         'r.title as round_title',
+        'r.currency',
         'p.id as programme_id',
         'p.title as programme_title',
         'd.amount_minor',
@@ -376,6 +381,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
       partnerships: rows.map((row) => ({
         partnerId: row.id,
         role: row.role,
+        currency: currencyOf(row.currency),
         shareMinor: asMinor(row.share_minor),
         submission: {
           id: row.application_id,

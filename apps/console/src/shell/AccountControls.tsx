@@ -56,6 +56,11 @@ export function AccountControls({ session }: { session: SessionData }) {
   const dialogUp = useRef(false);
   const others = session.memberships.filter(({ id }) => id !== session.activeMembership?.id);
   const name = session.user.name ?? session.user.email;
+  const stopSwitching = () => {
+    setSwitching(false);
+    // After the dialog has given focus back, the list closes as usual again.
+    setTimeout(() => (dialogUp.current = false), 0);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -180,13 +185,10 @@ export function AccountControls({ session }: { session: SessionData }) {
       )}
       <Dialog
         open={switching}
-        onOpenChange={(now) => {
-          setSwitching(now);
-          // After the dialog has given focus back, the list closes as usual again.
-          if (!now) setTimeout(() => (dialogUp.current = false), 0);
-        }}
+        onOpenChange={stopSwitching}
         title="Switch organisation"
         description="Choose the organisation to work for. You will be taken to its console."
+        actions={<Button onClick={stopSwitching}>Cancel</Button>}
       >
         <FunderList memberships={others} />
       </Dialog>

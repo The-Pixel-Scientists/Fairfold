@@ -31,9 +31,14 @@ import {
   type Support,
   type SupportList,
 } from '@pixel-scientists/dca/contracts';
+import { dcaWarehouse } from '@pixel-scientists/dca/server';
 import type { Fund, UseDetail } from '@pixel-scientists/funds/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { createDatabase } from '../../../packages/db/src/database.ts';
+import { asWarehouseReader } from '../../../packages/db/src/operator.ts';
+import { trustedTenantId, withTenant } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { addReleased } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
@@ -529,6 +534,81 @@ describe('buying', () => {
     );
     const contract = await aContract(project, { purchaseId: purchase.id, valueMinor: 40_000 });
     expect(contract.warnings).toEqual([]);
+  });
+
+  it('goes into the warehouse with its quotes and which was approved, and never the reasons', async () => {
+    const project = await aProject();
+    const open = await aPurchase(project, 50_000);
+    const bought = await aPurchase(project, 200_000);
+    await aQuote(bought, suppliers[0], 190_000);
+    const { quoteList } = await aQuote(bought, suppliers[1], 180_000);
+    const quoteId = quoteList.find(({ amountMinor }) => amountMinor === 180_000)?.id;
+    const asked = await post<Purchase>(`/purchases/${bought.id}/approvals`, {
+      quoteId,
+      reason: 'Wording nobody outside should read.',
+    });
+    /** What the scheduled feed reads, as the role it reads as. */
+    const feed = async () => {
+      const { host, port, database, password } = databaseSettings('app_worker', 1);
+      const worker = createDatabase<unknown>({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_worker',
+        maxConnections: 1,
+        applicationName: 'tps-api-tests',
+      });
+      try {
+        return await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+          asWarehouseReader(tx, async (reader) => {
+            const calendar = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+            const { dca_purchase, dca_quote, dca_contract } = dcaWarehouse.tables;
+            const purchases = await dca_purchase(reader, calendar);
+            const mine = purchases.filter((row) => row.project_id === project.id);
+            const quotes = await dca_quote(reader, calendar);
+            const contracts = await dca_contract(reader, calendar);
+            return {
+              purchases: mine,
+              quotes: quotes.filter((row) => row.purchase_id === bought.id),
+              contracts: contracts.filter((row) => row.project_id === project.id),
+            };
+          }),
+        );
+      } finally {
+        await worker.destroy();
+      }
+    };
+    const waiting = await feed();
+    expect(waiting.purchases).toMatchObject([
+      { id: open.id, state: 'open', approved_at: null, estimate_minor: 50_000 },
+      { id: bought.id, state: 'waiting', approved_at: null },
+    ]);
+    expect(waiting.quotes.map(({ approved }) => approved)).toEqual([false, false]);
+
+    await answer(
+      call(
+        approver,
+        'POST',
+        `/purchases/${bought.id}/approvals/${asked.approvals[0]?.id ?? ''}/approve`,
+        undefined,
+        true,
+      ),
+    );
+    await aContract(project, {
+      purchaseId: bought.id,
+      supplierId: suppliers[1],
+      valueMinor: 180_000,
+    });
+    await post(`/purchases/${open.id}/cancel`, { reason: 'Wording for the file.' });
+    const after = await feed();
+    expect(after.purchases.map(({ state }) => state)).toEqual(['cancelled', 'contracted']);
+    expect(after.purchases[1]?.approved_at).toEqual(expect.any(String));
+    expect(after.quotes.filter(({ approved }) => approved)).toMatchObject([
+      { id: quoteId, supplier_party_id: suppliers[1], amount_minor: 180_000 },
+    ]);
+    expect(after.contracts).toMatchObject([{ purchase_id: bought.id }]);
+    expect(JSON.stringify(after)).not.toContain('Wording');
   });
 });
 

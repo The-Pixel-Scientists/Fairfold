@@ -30,7 +30,7 @@ import type {
   ResultPage,
   ResultSource,
 } from '../contracts/index.ts';
-import { figureIn, periodProblems, refuse } from './forms.ts';
+import { figureIn, periodProblems, plainFigure, refuse } from './forms.ts';
 import { saveText } from './download.ts';
 import {
   exportTheResults,
@@ -44,7 +44,7 @@ import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
-import { projectPath, submissionPath } from './paths.ts';
+import { caseFiguresPath, formResponsesPath, projectPath, submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import {
   figureLabel,
@@ -158,7 +158,7 @@ export function ResultDialog({
   const [periodEnd, setPeriodEnd] = useState(result?.periodEnd ?? '');
   const indicator = framework.indicators[indicatorId];
   const [value, setValue] = useState(
-    result === undefined || indicator === undefined ? '' : figureText(indicator.unit, result.value),
+    result === undefined || indicator === undefined ? '' : figureText(indicator, result.value),
   );
   const [note, setNote] = useState(result?.note ?? '');
   const [evidence, setEvidence] = useState<Evidence>(result?.evidence ?? []);
@@ -199,7 +199,7 @@ export function ResultDialog({
           message: 'Choose the application the report is for.',
         });
       }
-      const figure = figureIn('value', indicator?.unit ?? 'number', value, problems);
+      const figure = figureIn('value', indicator ?? plainFigure, value, problems);
       refuse(problems);
       if (result === undefined) {
         await call(createResult, {
@@ -506,6 +506,8 @@ export function ResultsSection({
   const [taken, setTaken] = useState<string | null>(null);
   const canReadGrants = useCan('grants.applications.read');
   const canReadProjects = useCan('dca.records.read');
+  const canReadResponses = useCan('forms.responses.read');
+  const canReadCaseFigures = useCan('cases.figures.read');
 
   const [reads, setReads] = useState(0);
   const refresh = () => {
@@ -617,12 +619,17 @@ export function ResultsSection({
             ? { path: submissionPath(row.applicationId), what: 'the application' }
             : row.projectId !== null && canReadProjects
               ? { path: projectPath(row.projectId), what: 'the project' }
-              : null;
+              : row.formId !== null && canReadResponses
+                ? { path: formResponsesPath(row.formId), what: 'the responses' }
+                : row.caseServiceId !== null && canReadCaseFigures
+                  ? { path: caseFiguresPath(row.caseServiceId), what: 'the figures' }
+                  : null;
+        const words = row.report ?? row.form ?? row.caseService ?? sourceWords[row.source];
         return from === null ? (
-          (row.report ?? sourceWords[row.source])
+          words
         ) : (
           <Link to={from.path}>
-            {row.report ?? sourceWords[row.source]}
+            {words}
             <span className="sr-only">
               , {from.what} for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
             </span>

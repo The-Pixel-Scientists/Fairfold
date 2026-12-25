@@ -5,6 +5,7 @@
 // apps see.
 
 import { formatCountrySchema } from '../platform/formats.ts';
+import { currencySchema } from '../platform/money.ts';
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
@@ -142,6 +143,11 @@ function signedIn<A extends App, const M extends readonly [SettledMfa, ...Settle
        * Left out by a server that does not report it.
        */
       timeZone: z.string().optional(),
+      /**
+       * The active tenant's base currency, which its own figures are in. Left
+       * out by a server that does not report it.
+       */
+      baseCurrency: currencySchema.optional(),
       /**
        * The country whose number and date formats the active tenant uses, and
        * the member's own choice, or null where they follow it (ADR 0064).

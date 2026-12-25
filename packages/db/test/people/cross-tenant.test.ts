@@ -27,8 +27,11 @@ import {
   monitoringRow,
   moveRow,
   noticeRow,
+  namedRefereeRow,
   offerCheckRow,
   offerRow,
+  referenceAnswerRow,
+  referenceRow,
   panelMemberRow,
   questionRow,
   scoreRow,
@@ -82,6 +85,17 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     offerRow(tenant, await addCandidateParts(client, tenant)),
   'people.offer_check': async (client, tenant) =>
     offerCheckRow(tenant, await addCandidateParts(client, tenant)),
+  'people.named_referee': async (client, tenant) =>
+    namedRefereeRow(tenant, await addCandidateParts(client, tenant)),
+  'people.reference': async (client, tenant) =>
+    referenceRow(tenant, await addCandidateParts(client, tenant)),
+  'people.reference_answer': async (client, tenant) => {
+    const parts = await addCandidateParts(client, tenant);
+    return referenceAnswerRow(
+      tenant,
+      await insertRow(client, 'people.reference', referenceRow(tenant, parts)),
+    );
+  },
   'people.document': async (client, tenant) => {
     const parts = await addCandidateParts(client, tenant);
     return documentRow(tenant, parts, await addFile(client, tenant, parts.member));
@@ -153,6 +167,12 @@ describe('people foreign keys across tenants', { timeout: 60_000 }, () => {
     ['stage', 'people.slot', slotRow(a, { ...own, stage: other.stage })],
     ['candidate', 'people.offer', offerRow(a, { ...own, candidate: other.candidate })],
     ['item', 'people.offer_check', offerCheckRow(a, { ...own, item: other.item })],
+    [
+      'candidate',
+      'people.named_referee',
+      namedRefereeRow(a, { ...own, candidate: other.candidate }),
+    ],
+    ['candidate', 'people.reference', referenceRow(a, { ...own, candidate: other.candidate })],
     [
       'candidate',
       'people.document',

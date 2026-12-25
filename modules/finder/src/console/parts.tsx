@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Pieces more than one page shows: a bid's stage, its next date, a table of
-// bids and a table of funds.
+// bids, a table of funds, and what an amount added up leaves out.
 
-import { DataTable, Link, Tag } from '@pixel-scientists/ui';
+import { DataTable, Link, Notice, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { BidSummary, FundSummary } from '../contracts/index.ts';
@@ -49,6 +49,18 @@ export function NextDate({ bid }: { bid: BidSummary }) {
       <span>{formatDay(next.on)}</span>
       <span className="text-sm text-muted">{next.words}</span>
     </span>
+  );
+}
+
+/** Says which bids an amount added up leaves out, for want of an exchange rate. */
+export function MissingRates({ currencies }: { currencies: readonly string[] }) {
+  if (currencies.length === 0) return null;
+  return (
+    <Notice tone="warning" title="Some bids are left out of the money">
+      No exchange rate is recorded yet for {currencies.join(', ')}, so bids in{' '}
+      {currencies.length === 1 ? 'it' : 'them'} are counted here with their money left out. Somebody
+      who looks after your settings can record a rate in Settings, Currencies.
+    </Notice>
   );
 }
 

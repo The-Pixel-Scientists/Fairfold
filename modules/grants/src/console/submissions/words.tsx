@@ -5,7 +5,7 @@
 
 import { Tag } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
-import { dateFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { eligibilityOutcomes, outcomes, submissionStatuses } from '../../contracts/index.ts';
 import type { EligibilityOutcome, Outcome, SubmissionSummary } from '../../contracts/index.ts';
@@ -19,7 +19,7 @@ const dayFormat = dateFormatOf({
 
 /** "1 submission", "5 submissions". */
 export const countOf = (count: number) =>
-  `${String(count)} ${count === 1 ? 'submission' : 'submissions'}`;
+  `${formatNumber(count)} ${count === 1 ? 'submission' : 'submissions'}`;
 
 /** "21 January 2027", in the browser's time zone. */
 export function formatDay(iso: string): string {

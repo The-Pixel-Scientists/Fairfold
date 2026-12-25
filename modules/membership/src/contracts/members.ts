@@ -338,6 +338,8 @@ export const memberSchema = z.object({
   places: z.array(memberPlaceSchema),
   /** Whether they chose to be in the directory. */
   listed: z.boolean(),
+  /** Whether a certificate can be made for them now. */
+  certificate: z.boolean(),
   /** What this member has logged in the current development year, for a person. */
   development: z
     .object({ done: z.number(), target: z.number().nullable(), unit: z.string() })

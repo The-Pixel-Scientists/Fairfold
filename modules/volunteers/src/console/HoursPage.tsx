@@ -59,17 +59,27 @@ import { hoursWords } from './words.ts';
 import { VolunteerField } from './VolunteerPicker.tsx';
 import type { ChosenVolunteer } from './VolunteerPicker.tsx';
 
-const known = { status: oneOf(hoursStatuses), role: anId, volunteer: anId, from: aDay, to: aDay };
+const known = {
+  status: oneOf(hoursStatuses),
+  mine: oneOf(['yes']),
+  role: anId,
+  volunteer: anId,
+  from: aDay,
+  to: aDay,
+};
 
 /** Logs hours for someone, or changes hours that are not confirmed. */
 function HoursDialog({
   entry,
   roles,
+  leadConfirms,
   onSaved,
   onClose,
 }: {
   entry?: HoursEntry;
   roles: readonly RoleSummary[];
+  /** Whether whoever looks after a role confirms its hours. */
+  leadConfirms: boolean;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -116,7 +126,11 @@ function HoursDialog({
     <FormDialog
       title={entry === undefined ? 'Log hours for a volunteer' : 'Change hours'}
       {...(entry === undefined
-        ? { description: 'Hours you log for someone else count as confirmed.' }
+        ? {
+            description: leadConfirms
+              ? 'Hours you log for someone else count as confirmed, unless a colleague looks after the role. Then they wait for that colleague.'
+              : 'Hours you log for someone else count as confirmed.',
+          }
         : {})}
       submit="Save hours"
       form={form}
@@ -271,6 +285,9 @@ function Table({
           {row.returnNote !== '' && row.status === 'returned' && (
             <span className="text-sm text-muted">{row.returnNote}</span>
           )}
+          {row.waitsFor !== null && (
+            <span className="text-sm text-muted">{`${row.waitsFor.name} confirms these`}</span>
+          )}
         </span>
       ),
     },
@@ -305,7 +322,8 @@ function Table({
         ]
       : []),
   ];
-  const waiting = paged.items.some(({ status }) => status === 'logged');
+  const confirmable = (row: HoursEntry) => row.status === 'logged' && row.waitsFor === null;
+  const waiting = paged.items.some(confirmable);
   return (
     <PagedTable
       paged={paged}
@@ -318,7 +336,7 @@ function Table({
             selection: {
               selected,
               onSelectedChange: setSelected,
-              selectable: (row: HoursEntry) => row.status === 'logged',
+              selectable: confirmable,
               label: (row: HoursEntry) =>
                 `Select ${nameOf(row.person)}, ${formatDay(row.workedOn)}`,
             },
@@ -342,6 +360,7 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
   const [round, setRound] = useState(0);
   // The round is part of the key only to read the list again after a change.
   const paged = usePaged(pageOfHours, `${JSON.stringify(filters)}${' '.repeat(round)}`);
+  const leadConfirms = paged.first?.leadConfirms ?? false;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState<Asking | null>(null);
   const [said, setSaid] = useState('');
@@ -384,6 +403,18 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
             change({ role });
           }}
         />
+        {manage && (leadConfirms || filters.mine !== undefined) && (
+          <FilterSelect
+            label="Who confirms them"
+            all="Anyone"
+            value={filters.mine}
+            options={[{ value: 'yes', label: 'I can confirm them now' }]}
+            onChange={(mine) => {
+              setSelected(new Set());
+              change({ mine });
+            }}
+          />
+        )}
         {filters.volunteer !== undefined && (
           <Button
             onClick={() => {
@@ -435,12 +466,18 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
       )}
       <Table paged={paged} selected={selected} setSelected={setSelected} ask={setAsking} />
       {asking?.kind === 'log' && (
-        <HoursDialog roles={roles} onSaved={done('The hours are logged.')} onClose={close} />
+        <HoursDialog
+          roles={roles}
+          leadConfirms={leadConfirms}
+          onSaved={done('The hours are logged.')}
+          onClose={close}
+        />
       )}
       {asking?.kind === 'change' && (
         <HoursDialog
           entry={asking.entry}
           roles={roles}
+          leadConfirms={leadConfirms}
           onSaved={done('The hours are changed.')}
           onClose={close}
         />

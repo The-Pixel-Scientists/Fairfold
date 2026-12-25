@@ -2,7 +2,9 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { countryChoices, countryCodes } from './countries.ts';
 import {
+  countryOf,
   currentFormats,
   dateFormatOf,
   editableNumber,
@@ -12,6 +14,7 @@ import {
   formatCountryOf,
   formatDay,
   formatNumber,
+  homeCountry,
   localWords,
   momentWords,
   numberFormatOf,
@@ -32,7 +35,7 @@ const inBrowser = () => {
 
 afterEach(() => {
   inBrowser();
-  setFormats({ funder: null, member: null });
+  setFormats({ funder: null, organisation: null, member: null });
   vi.unstubAllGlobals();
 });
 
@@ -154,6 +157,18 @@ describe('the formats in force', () => {
     expect(organisationFormats()).toBe('de-DE');
     setFormats({ member: null });
     expect(currentFormats()).toBe('de-DE');
+  });
+
+  it('say which country the organisation is in, whatever a member chose to read in', () => {
+    inBrowser();
+    expect([homeCountry(), countryChoices()[0]?.code]).toEqual(['GB', 'GB']);
+    setFormats({ organisation: 'en-IE', member: 'en-US' });
+    expect(organisationFormats()).toBe('en-IE');
+    expect(homeCountry()).toBe('IE');
+    const choices = countryChoices().map(({ code }) => code);
+    expect(choices.slice(0, 2)).toEqual(['IE', 'AF']);
+    expect(new Set(choices).size).toBe(countryCodes.length);
+    for (const formats of formatCountryIds) expect(countryCodes).toContain(countryOf(formats));
   });
 
   it('are never set on a server, which answers many people at once', () => {

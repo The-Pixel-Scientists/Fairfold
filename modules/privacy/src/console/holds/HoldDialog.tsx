@@ -34,7 +34,8 @@ export function HoldDialog({ open, onClose, onSaved, hold, person }: Props) {
       }
       submit={hold === undefined ? 'Place hold' : 'Save hold'}
       fields={['personId', 'reason', 'details', 'reviewOn']}
-      action={async (data, idempotencyKey) => {
+      record={hold}
+      action={async (data, idempotencyKey, opened) => {
         const reviewOn = text(data, 'reviewOn');
         if (reviewOn === '') throw refuse('reviewOn', 'Enter the date to look at this hold again.');
         const body = {
@@ -43,7 +44,11 @@ export function HoldDialog({ open, onClose, onSaved, hold, person }: Props) {
           reviewOn,
         };
         if (hold !== undefined) {
-          onSaved(await call(updateLegalHold, { params: { holdId: hold.id }, body }));
+          onSaved(
+            await opened((options) =>
+              call(updateLegalHold, { params: { holdId: hold.id }, body }, options),
+            ),
+          );
         } else {
           const personId = text(data, 'personId');
           if (personId === '') throw refuse('personId', 'Choose the person to hold.');

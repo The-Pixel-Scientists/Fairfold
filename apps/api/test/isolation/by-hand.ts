@@ -19,6 +19,9 @@ import type { ByHand } from './requests.ts';
 const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
 const TWO = '0190f0a0-0000-7000-8000-0000000000f2';
 
+/** A month that has finished, and is recent enough to count. */
+const lastYear = `${String(new Date().getUTCFullYear() - 1)}-06`;
+
 const oneOf =
   (part: 'query' | 'body', ...left: string[]): ByHand =>
   () => ({ [part]: Object.fromEntries(left.map((name) => [name, undefined])) });
@@ -146,6 +149,12 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PATCH /console/submissions/:submissionId/labels': labels,
   'POST /console/outcome-frameworks': framework,
   'PUT /console/outcome-frameworks/:frameworkId': framework,
+  'POST /console/casework-figures': body({
+    measure: 'closed',
+    outcomeId: null,
+    from: lastYear,
+    to: lastYear,
+  }),
   'POST /console/delegation-rules': delegation,
   'PUT /console/delegation-rules/:ruleId': delegation,
   'PUT /console/governance-settings': () => ({ body: registerDefaults }),

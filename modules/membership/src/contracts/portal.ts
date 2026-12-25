@@ -93,6 +93,8 @@ export const myMembershipSchema = z.object({
   terms: z.array(termSchema),
   canChangeGrade: z.boolean(),
   canLeave: z.boolean(),
+  /** Whether they can download a certificate now. */
+  certificate: z.boolean(),
   /** Their line in the directory, or null where the organisation has none. */
   directory: directoryEntryInputSchema.nullable(),
 });
@@ -312,6 +314,15 @@ export const leaveMyMembership = defineRoute({
   responses: { 200: myMembershipsSchema },
 });
 
+export const downloadMyCertificate = defineRoute({
+  ...own,
+  ...mine,
+  method: 'GET',
+  path: '/portal/membership/:memberId/certificate',
+  summary: 'Download a certificate of membership, made as the record stands',
+  responses: { 200: { raw: ['application/pdf'] } },
+});
+
 export const saveMyDirectoryEntry = defineRoute({
   ...own,
   ...mine,
@@ -480,6 +491,7 @@ export const portalMembershipRoutes = {
   withdrawMyMembershipApplication,
   renewMyMembership,
   leaveMyMembership,
+  downloadMyCertificate,
   saveMyDirectoryEntry,
   searchMembersDirectory,
   listMyEvents,

@@ -136,6 +136,8 @@ export type StageList = z.infer<typeof stageListSchema>;
 
 /** A template's latest version. Until the server records purposes (S12-53), none reads as a service email. */
 export const emailTemplateSchema = z.object({
+  /** The version's id, for sending a test of it; null for Fairfold's own words, never saved. */
+  id: idSchema.nullable(),
   subject: z.string(),
   body: z.string(),
   purpose: templatePurposeSchema.optional(),

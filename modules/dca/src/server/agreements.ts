@@ -145,6 +145,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         'c.reason',
         'c.end_note',
         'c.created_at',
+        'c.updated_at',
         'j.reference as project_reference',
         'j.name as project_name',
         'j.closed_at',
@@ -194,6 +195,7 @@ export function agreementHandlers(deps: DcaDependencies) {
       viaPayments: await deps.payments.on(tx),
       documents: await readDocuments(deps, tx, { contractId }),
       createdAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
     };
   }
 

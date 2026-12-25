@@ -4,11 +4,14 @@ Use this guide to record a personal data breach, assess it and record who you
 told. You need the `privacy.breaches.manage` permission. Under UK GDPR Article
 33 you must tell the ICO within 72 hours of becoming aware of a breach, unless
 it is unlikely to risk people. Article 34 covers telling the people affected.
+If you answer to another regulator, give its name under **Settings**, then
+[**Wording**](../../../docs/admin/settings-and-theme.md#use-your-own-words). The
+EU's GDPR sets the same 72 hours.
 Confirm what applies to you with your own data protection adviser.
 
 The tool records and counts the time, and reminds your colleagues of it. It
-sends nothing to the ICO or to the people affected. For what to do about the incident itself, follow your incident
-runbook.
+sends nothing to the ICO or to the people affected. For what to do about the
+incident itself, follow your incident runbook.
 
 ## Record a breach
 

@@ -32,6 +32,11 @@ published grants for others that have paid for work like yours, and **Add**
 puts one on your list. A funder's page holds what they are like, who you speak
 to, what they have open, and every bid you have made.
 
+If you also use CRM and the funder has a record there, choose it under
+**Change**. The funder's page then links to it, and their page in CRM shows how
+your bids to them have gone. You need a role that can read CRM to do this.
+Fairfold does not match them for you, and does not add a funder to CRM.
+
 A **fund** is something a funder has open, with its dates and how much it
 gives. On its page, **Check the fit** asks your own questions and adds the
 answers into a score. The score is a prompt. You then say whether to bid, wait
@@ -50,7 +55,8 @@ or leave it, and you can bid for something that scored badly.
    the phone. **Tasks** gives a piece of work to a colleague.
 
 **Add the deadline to your calendar** puts the day the funder must have it by in
-your own calendar.
+your own calendar. A [private link](your-calendar.md) puts in the deadline of
+every bid you own, and moves them when they change.
 
 **Before it goes** at the top of the page lists what is left to do. Leave out
 names, and anything else that says who a person you help is.
@@ -92,7 +98,9 @@ funder, reason or person.
 
 - A bid counts in the year it was sent, and a win in the year you heard.
 - The win rate leaves out bids you are still waiting on.
-- Bids in another currency are counted and left out of the money.
+- Bids in another currency are turned into yours at the rate in use today,
+  which somebody records in **Settings**, **Currencies**. Where there is no rate,
+  the bid is counted, its money is left out and the page says so.
 
 ## Who can do what
 

@@ -22,6 +22,13 @@ It is part of v1.0, and on the demo.
 - Indicators as questions in a progress report's form. A grantee's answer
   arrives as a figure over the period the report covers, waits for staff to
   accept it, and becomes a result that names the report.
+- Indicators as questions in Forms, for a survey or a public form. The form's
+  responses page adds the answers up or averages them, over the dates a
+  member chooses, and records the figure as a result that names the form.
+- Results from a project the charity runs itself, recorded in Activities.
+- Results counted from the cases in a service of Case Management: referrals,
+  cases started or closed, and cases that reached an outcome. A number from
+  1 to 4 is never recorded.
 - Progress for each indicator against its target, for every programme or
   one.
 - Learning notes on a framework or one of its outcomes.
@@ -34,9 +41,7 @@ It is part of v1.0, and on the demo.
 
 ## What comes later
 
-- Indicators as questions in Forms, for a survey or a public form. Only a
-  progress report's form asks for them now.
-- Activities and casework reporting against the same framework.
+- Results recorded by themselves on a schedule. Someone records each one now.
 
 ## Switching it on
 

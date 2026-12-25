@@ -2,7 +2,8 @@
 
 Governance keeps three registers beside your boards and their decisions: what
 could go wrong, the policies you work to, and what did go wrong. It also lets
-your trustees read their own papers in the portal, and tells you when a
+your trustees read their own papers in the portal and decide things there
+between meetings, and tells you when a
 reviewer has declared an interest in an applicant.
 
 All of it is under **Governance**. The links across the top of each page go
@@ -17,6 +18,7 @@ to every part you may open.
 | Write policies, record their approval, see who has read them | Administrator, Programme manager          |
 | Read the policies in force and say so                        | Every role on the team                    |
 | See, record and close incidents                              | Administrator, Due diligence officer      |
+| Ask a group to decide something between meetings             | Administrator, Programme manager          |
 | Invite trustees and end their access                         | Administrator                             |
 | Declare your own interests                                   | Every role on the team                    |
 | Change the registers' words, categories and rules            | Administrator                             |
@@ -117,13 +119,66 @@ They can then:
   pack, and read the minutes once
   they are approved. Draft minutes reach them in the pack for the next
   meeting, where they are asked to approve them;
+- ask a question about a meeting's papers, as set out below;
 - look up what their groups decided;
+- answer what a group is asked to decide between meetings, as set out below;
 - read the policies you ask trustees to read, and say that they have;
 - declare interests, end them, and confirm that the list is right.
 
 The page shows who has access, whose invitation has run out, and who has not
 confirmed their interests. **End access** stops it at once. Their seat and the
 record of their votes stay.
+
+## Answer questions about a meeting's papers
+
+A trustee can ask something on the meeting's page before you meet, and the whole
+group reads the question and the answer with the writer's name. You answer on
+the same meeting in Governance, under **Questions and comments**. The list of
+meetings on the group's page shows how many comments each one has.
+
+Everyone who may run meetings gets an email about ten minutes after a trustee
+writes something, unless somebody has answered by then. When you answer, each
+trustee who wrote there gets an email to say so. Neither email says what was
+written. The same goes for comments on something you ask a group to decide.
+
+Comments are not in the board pack or the minutes. They stay on the meeting's
+page, and it takes no more once the minutes are approved or the meeting is
+cancelled.
+
+## Decide something between meetings
+
+Some things cannot wait for the next meeting. Put the question to the group,
+and each member answers in the portal.
+
+Check first what your governing document says. Many ask that every trustee
+agrees in writing, or that a set number do. Fairfold counts the answers and
+does not decide for you.
+
+1. Open the group and choose **Ask the group to decide**.
+2. Say what you propose, why it cannot wait, and what happens if they do not
+   agree. Give a day to answer by.
+3. Name any organisation it is about. Members who declared an interest in it
+   are told so when they answer, and the group's own rule applies.
+
+Each member with access to the trustees' pages gets an email with a link. The
+email says which group is asked and by when, and not what it is about. The
+page names anybody who has no access, so you can invite them or ask them
+another way.
+
+Members choose **For**, **Against**, **Abstain** or **Take no part**, and can
+change their answer until the end of the closing day. They see how many have
+answered and not who voted which way. You see each answer. Anybody on the
+group can ask a question, and everybody on it can read the reply.
+
+**Remind** emails those who can answer and have not, once a day at most. Once
+somebody has answered, the wording is fixed and only the closing day can move.
+To change the wording, withdraw it and ask again.
+
+When you have what you need, choose **Record the outcome**. Add how anybody
+voted who told you another way, such as by phone. The decision goes on your
+register with each member's vote, and the members see the outcome and the
+count. If you record it by mistake, remove the decision from the group's page
+and the question opens again.
 
 ## When a reviewer has declared an interest
 

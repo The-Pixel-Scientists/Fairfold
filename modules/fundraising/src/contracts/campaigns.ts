@@ -88,6 +88,8 @@ export const campaignSchema = campaignRowSchema.extend({
   counted: z.boolean(),
   createdBy: staffSchema,
   createdAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Campaign = z.infer<typeof campaignSchema>;

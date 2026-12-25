@@ -27,9 +27,11 @@ import {
   Tag,
   useCan,
   useLoad,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { chosen } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -41,6 +43,7 @@ import {
   createWebhook,
   removeWebhook,
   revokeClient,
+  revokeClientSecret,
   rotateWebhookSecret,
   updateClient,
   updateWebhook,
@@ -54,12 +57,13 @@ import { MyDrafts } from './MyDrafts.tsx';
 import { ActionDialog, problemWords, text, texts, useStepUp } from './parts.tsx';
 import { ProposalsPanel } from './ProposalsPanel.tsx';
 import { deliveriesPath } from './paths.ts';
-import { eventWords, formatDay, permissionWords, statusWords } from './words.ts';
+import { eventWords, formatDay, formatMoment, permissionWords, statusWords } from './words.ts';
 
 type Open =
   | { kind: 'client' }
   | { kind: 'webhook' }
   | { kind: 'revoke'; client: Client }
+  | { kind: 'secret'; client: Client }
   | { kind: 'change'; client: Client }
   | { kind: 'approve'; client: Client }
   | { kind: 'remove'; webhook: Webhook }
@@ -71,10 +75,11 @@ interface Shown {
   value: string;
 }
 
-const liveSecrets = (client: Client): number =>
-  client.secrets.filter(
-    (secret) => secret.revokedAt === null && new Date(secret.expiresAt).getTime() > Date.now(),
-  ).length;
+/** The secrets that still work, the oldest first. */
+const liveSecrets = (client: Client): Client['secrets'] =>
+  client.secrets
+    .filter(({ revokedAt, expiresAt }) => revokedAt === null && Date.parse(expiresAt) > Date.now())
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 
 const changesARecord = (id: Client['permissions'][number]): boolean => changesRecords([id]);
 
@@ -137,6 +142,7 @@ interface LoadedProps {
 function Loaded({ data, reload, setShown }: LoadedProps) {
   const manage = useCan('connect.clients.manage');
   const stepUp = useStepUp();
+  const zone = useTenantTimeZone();
   const [open, setOpen] = useState<Open>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const close = () => {
@@ -200,7 +206,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
       cell: (row) =>
         row.revokedAt !== null ? (
           <Tag tone="neutral">Revoked</Tag>
-        ) : liveSecrets(row) === 0 ? (
+        ) : liveSecrets(row).length === 0 ? (
           <Tag tone="warning">Needs a secret</Tag>
         ) : row.changesApproved?.active === false ? (
           <Tag tone="warning">Needs approving again</Tag>
@@ -239,6 +245,16 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                   >
                     Make a secret
                   </Button>
+                  {liveSecrets(row).length > 0 && (
+                    <Button
+                      aria-label={`Revoke a secret of ${row.name}`}
+                      onClick={() => {
+                        setOpen({ kind: 'secret', client: row });
+                      }}
+                    >
+                      Revoke a secret
+                    </Button>
+                  )}
                   <Button
                     aria-label={`Change ${row.name}`}
                     onClick={() => {
@@ -524,6 +540,40 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
             : Promise.resolve()
         }
       />
+      {open?.kind === 'secret' && (
+        <ActionDialog
+          open
+          onClose={close}
+          title={`Revoke a secret of ${open.client.name}`}
+          description={
+            liveSecrets(open.client).length === 1
+              ? 'It is the only one the client has. The client stops within 15 minutes, until you make another secret and put it there.'
+              : 'Whatever still uses it stops within 15 minutes. The other secret goes on working, so move the client to that one first.'
+          }
+          submit="Revoke secret"
+          variant="danger"
+          fields={['secretId']}
+          action={async (form) => {
+            const secretId = chosen('secretId', text(form, 'secretId'), 'Choose a secret.');
+            await send(() =>
+              call(revokeClientSecret, { params: { clientId: open.client.id, secretId } }),
+            );
+          }}
+        >
+          {(errorFor) => (
+            <FormField label="Secret" id="secretId" error={errorFor('secretId')}>
+              <Select name="secretId" defaultValue="">
+                <option value="">Choose a secret</option>
+                {liveSecrets(open.client).map(({ id, createdAt, expiresAt }) => (
+                  <option key={id} value={id}>
+                    {`Made ${formatMoment(createdAt, zone)}, lasts until ${formatDay(expiresAt)}`}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
+        </ActionDialog>
+      )}
       <ActionDialog
         open={open?.kind === 'remove'}
         onClose={close}

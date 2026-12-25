@@ -22,6 +22,7 @@ import {
   useLoad,
   useWording,
   WhenLoaded,
+  useBaseCurrency,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -123,6 +124,7 @@ function CaseBody({
   const status = caseStatusWords[found.status];
   const decidable = canApprove && found.status === 'waiting' && found.approval?.canDecide === true;
   const board = found.boardDecision;
+  const currency = useBaseCurrency();
 
   return (
     <div className="flex flex-col gap-4">
@@ -135,7 +137,7 @@ function CaseBody({
               found.budgetMinor === null ? (
                 <None />
               ) : (
-                formatMoney({ amountMinor: found.budgetMinor, currency: 'GBP' })
+                formatMoney({ amountMinor: found.budgetMinor, currency })
               ),
             detail: words.activity(found.activity),
           },

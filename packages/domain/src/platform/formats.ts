@@ -85,19 +85,19 @@ export function formatCountryOf(...stored: readonly (string | null | undefined)[
   return (found as FormatCountry | undefined) ?? DEFAULT_FORMATS;
 }
 
-const ambient: { funder: FormatCountry | null; member: FormatCountry | null } = {
-  funder: null,
-  member: null,
-};
+interface Ambient {
+  /** The funder's, from its public page. */
+  readonly funder: FormatCountry | null;
+  /** The funder's, from the session of somebody signed in to it. */
+  readonly organisation: FormatCountry | null;
+  /** What the signed-in member chose for themselves. */
+  readonly member: FormatCountry | null;
+}
 
-/**
- * Sets the browser's formats: the funder's, from its public page, and the
- * signed-in member's, from the session, which wins. Null takes one away.
- */
-export function setFormats(chosen: {
-  readonly funder?: FormatCountry | null;
-  readonly member?: FormatCountry | null;
-}): void {
+const ambient: Ambient = { funder: null, organisation: null, member: null };
+
+/** Sets the browser's formats. The member's own wins over the funder's. Null takes one away. */
+export function setFormats(chosen: Partial<Ambient>): void {
   if (!('document' in globalThis)) {
     throw new Error('A server writes for many people: pass the country to each format instead.');
   }
@@ -105,14 +105,23 @@ export function setFormats(chosen: {
 }
 
 /** The formats in force where no country is passed. */
-export const currentFormats = (): FormatCountry =>
-  ambient.member ?? ambient.funder ?? DEFAULT_FORMATS;
+export const currentFormats = (): FormatCountry => ambient.member ?? organisationFormats();
 
 /**
  * The funder's own formats, whatever the member reading the screen chose: for
  * a letter or a document written in a browser and sent to somebody else.
  */
-export const organisationFormats = (): FormatCountry => ambient.funder ?? DEFAULT_FORMATS;
+export const organisationFormats = (): FormatCountry =>
+  ambient.funder ?? ambient.organisation ?? DEFAULT_FORMATS;
+
+/** The country of a choice of formats, by its two-letter code: every tag ends with it. */
+export const countryOf = (formats: FormatCountry): string => formats.slice(-2);
+
+/**
+ * The organisation's own country, where a new address starts and which a list
+ * of countries puts first, read as a screen is drawn.
+ */
+export const homeCountry = (): string => countryOf(organisationFormats());
 
 const conventionsOf = (country: FormatCountry): Conventions => formatCountries[country];
 

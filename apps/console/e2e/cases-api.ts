@@ -18,7 +18,7 @@ export const assessmentId = uuid(3);
 export const responseId = uuid(4);
 export const formId = uuid(5);
 export const grantId = uuid(6);
-const SERVICE = { id: uuid(7), name: 'One-to-one support' };
+export const SERVICE = { id: uuid(7), name: 'One-to-one support' };
 const ADA = { id: uuid(8), name: 'Ada Lovelace' };
 const GRACE = { id: uuid(9), name: 'Grace Hopper' };
 const TEAM = { id: uuid(10), name: 'Support intake' };
@@ -295,6 +295,8 @@ export const everything = [
   'cases.settings.manage',
   'platform.break_glass.use',
   'platform.break_glass.review',
+  'impact.frameworks.read',
+  'impact.results.manage',
 ];
 
 export async function stubCases(
@@ -419,6 +421,42 @@ export async function stubCases(
             results: { reached: 12, partly: 6, not_reached: 3 },
           },
         ],
+      }),
+      'GET /console/casework-figures': ok({
+        service: SERVICE.name,
+        framework: { id: uuid(23), name: 'What we want to change' },
+        lastMonth: '2026-11',
+        indicators: [
+          {
+            indicatorId: uuid(26),
+            name: 'People who feel safe',
+            outcome: 'Feels safe',
+            unit: 'people',
+            unitLabel: '',
+            currency: null,
+          },
+        ],
+        counts: [
+          { measure: 'referred', outcomeId: null, outcome: null, count: 21 },
+          { measure: 'opened', outcomeId: null, outcome: null, count: 18 },
+          { measure: 'closed', outcomeId: null, outcome: null, count: 15 },
+          { measure: 'reached', outcomeId, outcome: 'Feels safe', count: 12 },
+          { measure: 'reached_or_partly', outcomeId, outcome: 'Feels safe', count: 14 },
+        ],
+        results: [
+          {
+            id: uuid(27),
+            frameworkId: uuid(23),
+            indicator: 'People who feel safe',
+            unit: 'people',
+            unitLabel: '',
+            currency: null,
+            periodStart: '2026-07-01',
+            periodEnd: '2026-09-30',
+            value: 31,
+          },
+        ],
+        moreResults: 0,
       }),
       'GET /console/case-services': ok({ services: [service] }),
       'GET /console/case-set-up-choices': ok({

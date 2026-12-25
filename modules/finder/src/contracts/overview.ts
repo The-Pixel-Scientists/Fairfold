@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What needs doing, and how bids have gone over time. Money is added up in
-// the workspace's own currency; bids in another are counted and said so,
-// never converted. A win rate is bids won out of those won or lost: one
+// the workspace's own currency, at the rate in use today for bids in
+// another. A win rate is bids won out of those won or lost: one
 // that was dropped, or is still with the funder, is in neither.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { finderMessages, says } from './messages.ts';
-import { choice, currencySchema, dateSchema, minorSchema } from './schemas.ts';
+import { choice, currencySchema, dateSchema, minorSchema, missingRatesSchema } from './schemas.ts';
 import { stageLabelSchema } from './setup.ts';
 
 const count = z.int().min(0);
@@ -74,6 +74,7 @@ export const overviewSchema = z.strictObject({
   /** What bids with a funder now would bring if every one were won. */
   waitingMinor: minorSchema,
   waiting: count,
+  missingRates: missingRatesSchema,
 });
 export type Overview = z.infer<typeof overviewSchema>;
 
@@ -111,7 +112,6 @@ export const figuresSchema = z.strictObject({
       ...tallySchema.shape,
     }),
   ),
-  /** Bids in another currency, counted in the numbers and left out of the money. */
-  otherCurrencies: count,
+  missingRates: missingRatesSchema,
 });
 export type Figures = z.infer<typeof figuresSchema>;
