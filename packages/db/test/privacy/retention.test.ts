@@ -27,6 +27,7 @@ import {
   fromPortal,
   holdRow,
   messageRow,
+  reminderRow,
   requestFileRow,
   requestRow,
   taskRow,
@@ -253,12 +254,25 @@ describe('a file handed to the person', { timeout: 60_000 }, () => {
 });
 
 describe("app.apply_retention('privacy_breach')", { timeout: 60_000 }, () => {
-  it('deletes a breach, with its assessments, once nobody has touched it for the period', async () => {
-    const assessed = await asMigratorIn(tenant.id, (client) =>
-      insertRow(
+  it('deletes a breach, with its assessments and emails, once nobody has touched it for the period', async () => {
+    const [assessed, emailed] = await asMigratorIn(tenant.id, async (client) => [
+      await insertRow(
         client,
         'privacy.breach_assessment',
         assessmentRow(tenant, parts.breach, parts.member),
+      ),
+      await insertRow(
+        client,
+        'privacy.deadline_reminder',
+        reminderRow(tenant, { breach_id: parts.breach }, parts.member),
+      ),
+    ]);
+    // An email about something else stays until it is that old itself.
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'privacy.deadline_reminder',
+        reminderRow(tenant, { dpia_id: parts.dpia }, parts.member),
       ),
     );
     const age = (table: string, column: string, id: string) =>
@@ -270,9 +284,16 @@ describe("app.apply_retention('privacy_breach')", { timeout: 60_000 }, () => {
           [id, YEARS_7],
         ),
       );
+    expect(await apply('privacy_breach')).toEqual({
+      deadline_reminder: 0,
+      breach_assessment: 0,
+      breach: 0,
+    });
+    await age('deadline_reminder', 'updated_at', emailed);
+    expect(await apply('privacy_breach')).toMatchObject({ deadline_reminder: 1 });
     await age('breach', 'updated_at', parts.breach);
-    expect(await apply('privacy_breach')).toEqual({ breach_assessment: 0, breach: 0 });
+    expect(await apply('privacy_breach')).toMatchObject({ breach_assessment: 0, breach: 0 });
     await age('breach_assessment', 'created_at', assessed);
-    expect(await apply('privacy_breach')).toEqual({ breach_assessment: 1, breach: 1 });
+    expect(await apply('privacy_breach')).toMatchObject({ breach_assessment: 1, breach: 1 });
   });
 });

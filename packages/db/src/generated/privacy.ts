@@ -63,6 +63,21 @@ export interface PrivacyBreachAssessment {
   tenant_id: string;
 }
 
+export interface PrivacyDeadlineReminder {
+  breach_id: string | null;
+  created_at: Generated<Timestamp>;
+  dpia_id: string | null;
+  due_on: Timestamp;
+  hold_id: string | null;
+  id: Generated<string>;
+  kind: string;
+  outcome_code: string | null;
+  recipient_membership_id: string;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface PrivacyDpia {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -244,6 +259,7 @@ export interface PrivacyRightsRequest {
 export interface DB {
   'privacy.breach': PrivacyBreach;
   'privacy.breach_assessment': PrivacyBreachAssessment;
+  'privacy.deadline_reminder': PrivacyDeadlineReminder;
   'privacy.dpia': PrivacyDpia;
   'privacy.dpia_processing_activity': PrivacyDpiaProcessingActivity;
   'privacy.legal_hold': PrivacyLegalHold;

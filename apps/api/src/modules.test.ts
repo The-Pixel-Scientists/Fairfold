@@ -631,6 +631,7 @@ describe('the module compositions', () => {
       'forms.place_send',
       'privacy.request_reminder_scan',
       'privacy.request_reminder_send',
+      'privacy.deadline_reminder_send',
       'insight.publication_prepare',
       'insight.report_schedule_scan',
       'insight.report_email_send',

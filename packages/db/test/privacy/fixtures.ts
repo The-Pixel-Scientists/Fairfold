@@ -147,6 +147,21 @@ export const assessmentRow = (
   ...change,
 });
 
+/** An email about a breach, an impact assessment or a hold, given as its column and id. */
+export const reminderRow = (
+  tenant: TestTenant,
+  about: { breach_id: string } | { dpia_id: string } | { hold_id: string },
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  ...about,
+  kind: 'due_soon',
+  due_on: '2026-11-05',
+  recipient_membership_id: member,
+  ...change,
+});
+
 export const activityRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   name: `Synthetic activity ${randomUUID()}`,

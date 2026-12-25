@@ -27,10 +27,6 @@ seven. See [Team and roles](../../../docs/admin/team-and-roles.md).
 
 ## What the tool does not do yet
 
-- It does not hand an export to the person through the portal. You check the
-  file and send it.
-- It does not send reminders about breach deadlines, impact assessment reviews
-  or legal hold reviews. The overview shows what is due first.
 - It never sends anything to the ICO. You record that you told them.
 - Nothing is exported or erased without a named person choosing to do it.
 

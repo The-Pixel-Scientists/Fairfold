@@ -67,11 +67,11 @@ describe('the privacy schema', () => {
       );
       expect(rows).toEqual([
         {
-          name: 'privacy.deadline_reminder',
+          name: 'privacy.deadline_reminder_send',
           kind: 'tenant',
-          dead_letter: 'privacy.deadline_reminder.dead',
+          dead_letter: 'privacy.deadline_reminder_send.dead',
         },
-        { name: 'privacy.deadline_reminder.dead', kind: 'tenant', dead_letter: null },
+        { name: 'privacy.deadline_reminder_send.dead', kind: 'tenant', dead_letter: null },
         {
           name: 'privacy.request_reminder_scan',
           kind: 'tenant',

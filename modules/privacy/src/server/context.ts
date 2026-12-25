@@ -26,6 +26,7 @@ type PrivacyTables = Omit<
   | 'privacy.request_clock_event'
   | 'privacy.request_task'
   | 'privacy.request_reminder'
+  | 'privacy.deadline_reminder'
   | 'privacy.legal_hold'
   | 'privacy.dpia'
 > & {
@@ -33,6 +34,7 @@ type PrivacyTables = Omit<
   'privacy.request_clock_event': DateText<DB['privacy.request_clock_event'], 'occurred_on'>;
   'privacy.request_task': DateText<DB['privacy.request_task'], 'due_on'>;
   'privacy.request_reminder': DateText<DB['privacy.request_reminder'], 'due_on'>;
+  'privacy.deadline_reminder': DateText<DB['privacy.deadline_reminder'], 'due_on'>;
   'privacy.legal_hold': DateText<DB['privacy.legal_hold'], 'review_on'>;
   'privacy.dpia': DateText<DB['privacy.dpia'], 'review_on'>;
 } & {
@@ -122,6 +124,14 @@ export interface PrivacyDependencies {
   readonly requestManagers: (tx: Tx) => Promise<readonly string[]>;
   /** Queues the email for one `privacy.request_reminder` row, in the same transaction. */
   readonly queueReminder: (tx: Tx, context: PrivacyContext, reminderId: string) => Promise<void>;
+  /** The active members who may manage breaches today. */
+  readonly breachManagers: (tx: Tx) => Promise<readonly string[]>;
+  /** Queues the email for one `privacy.deadline_reminder` row, in the same transaction. */
+  readonly queueDeadlineReminder: (
+    tx: Tx,
+    context: PrivacyContext,
+    reminderId: string,
+  ) => Promise<void>;
   /** People's names by id, null where the record gives none. */
   readonly personNames: (
     tx: Tx,

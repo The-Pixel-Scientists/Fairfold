@@ -76,6 +76,7 @@ const TARGETS: readonly Target[] = [
     'rights_request',
     'legal_hold',
   ].map((table) => wholeTable('privacy_rights_request', `privacy.${table}`)),
+  wholeTable('privacy_breach', 'privacy.deadline_reminder'),
   wholeTable('privacy_breach', 'privacy.breach_assessment'),
   wholeTable('privacy_breach', 'privacy.breach'),
   emptied('bank_details', 'finance.bank_account_version'),

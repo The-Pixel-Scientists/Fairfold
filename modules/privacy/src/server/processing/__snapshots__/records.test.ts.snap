@@ -319,6 +319,7 @@ forms.response | forms | form_responses | legitimate_interests | special_categor
 forms.response_note | forms | form_responses | legitimate_interests | personal | fixed 1 | other | forms.response_note.response_id
 privacy.breach | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
 privacy.breach_assessment | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
+privacy.deadline_reminder | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | - | -
 privacy.dpia | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | other | -
 privacy.dpia_processing_activity | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.legal_hold | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | privacy.legal_hold.person_id

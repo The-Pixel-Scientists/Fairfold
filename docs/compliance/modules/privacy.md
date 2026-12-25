@@ -13,6 +13,7 @@ holds and records of processing. See the
 | `privacy.request_file` | Which files were handed to the person on the portal, and when they first downloaded each. The files hold their data | 90 days, and longer only while the person is on hold |
 | `privacy.legal_hold` | That their records are held, and why | Six years after it was lifted, or the funder's own period |
 | `privacy.breach` | A description, treated as special category text | Six years after its last change, or the funder's own period |
+| `privacy.deadline_reminder` | Which member of staff was emailed about a breach's 72 hours or a review, and when. Nothing about the person or the breach itself | Six years, or the period the funder chose for breaches, and never longer than its breach or hold |
 
 Every column's sensitivity and retention rule is in
 `packages/db/classification/privacy.ts`. An erasure clears what the person
@@ -41,4 +42,3 @@ breach write an audit event with ids and codes only.
 
 - Six years is a judgement, not a rule found in law. The funder's adviser
   confirms it.
-- Reminder emails cover requests only, not breaches or reviews.

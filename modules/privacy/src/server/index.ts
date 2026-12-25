@@ -6,9 +6,11 @@
 // view event. `privacySubjectRules` is for the platform's audit writer alone.
 // `privacyErasure` serves erasure, and `privacyHold` says whether a legal hold stops one (ADR 0070). `privacyRepoint` is privacy's entry in the party re-point registry.
 // `privacySubjectData` serves subject access, which runs as app_worker (migration 0120).
-// `scanRequestReminders` and `sendRequestReminder` are the worker's emailed
-// emails about a rights request: its due date
-// (migration 0390), and one that has arrived or been written to (0433).
+// `scanRequestReminders` and `sendRequestReminder` are the worker's emails
+// about a rights request: its due date (migration 0390), and one that has
+// arrived or been written to (0433). `scanDeadlineReminders` and
+// `sendDeadlineReminder` are its emails about a breach's 72 hours and the
+// reviews of impact assessments and legal holds (0469).
 
 import { breachHandlers } from './breaches/handlers.ts';
 import type { PrivacyDependencies } from './context.ts';
@@ -33,6 +35,13 @@ export { privacyRepoint } from './repoint.ts';
 export { privacySubjectData } from './subject-data.ts';
 export { privacyWarehouse } from './warehouse.ts';
 export { overviewHandlers, type ConsentCounts } from './overview/handlers.ts';
+export {
+  breachReminderKind,
+  deadlineReminderEmail,
+  scanDeadlineReminders,
+  sendDeadlineReminder,
+  type DeadlineSubject,
+} from './deadlines/reminders.ts';
 export {
   REMIND_DAYS,
   reminderKind,

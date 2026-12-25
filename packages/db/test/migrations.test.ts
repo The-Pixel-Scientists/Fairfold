@@ -284,7 +284,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       // which the privacy tests leave behind. Requests went with party.
       await sql`TRUNCATE privacy.breach, privacy.breach_assessment, privacy.processing_activity,
                          privacy.processor, privacy.processing_activity_processor, privacy.dpia,
-                         privacy.dpia_processing_activity`.execute(trx);
+                         privacy.dpia_processing_activity,
+                         privacy.deadline_reminder`.execute(trx);
       // And 0068's down cannot validate the outcome check while a reminder
       // template exists, which the reminder tests leave behind. Empty the
       // template versions and every table that refers to them.

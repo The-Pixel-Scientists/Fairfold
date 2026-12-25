@@ -55,6 +55,8 @@ export const deps: PrivacyDependencies = {
   ownPerson: () => Promise.reject(new Error('A test of the portal gives its own.')),
   requestManagers: () => Promise.resolve([]),
   queueReminder: () => Promise.resolve(),
+  breachManagers: () => Promise.resolve([]),
+  queueDeadlineReminder: () => Promise.resolve(),
   personNames: () => Promise.resolve(new Map()),
 };
 

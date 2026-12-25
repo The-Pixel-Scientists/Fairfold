@@ -151,6 +151,21 @@ export const privacy = {
     created_at: request('internal'),
     updated_at: request('internal'),
   },
+  // Emails about a breach's 72 hours and about reviews (migration 0469): ids, codes and dates.
+  // A row goes with its breach or hold, and none stays longer than a breach would.
+  'privacy.deadline_reminder': {
+    ...keyIn(breach('internal')),
+    breach_id: breach('internal'),
+    dpia_id: breach('internal'),
+    hold_id: breach('internal'),
+    kind: breach('internal'),
+    due_on: breach('internal'),
+    recipient_membership_id: breach('internal'),
+    status: breach('internal'),
+    outcome_code: breach('internal'),
+    created_at: breach('internal'),
+    updated_at: breach('internal'),
+  },
   'privacy.breach': {
     ...keyIn(breach('internal')),
     became_aware_at: breach('internal'),
@@ -263,6 +278,11 @@ export const privacySubjects: SubjectPathRegistry = {
   'privacy.legal_hold': { kind: 'party', column: 'person_id' },
   'privacy.portal_setting': register,
   'privacy.breach': incident,
+  'privacy.deadline_reminder': {
+    kind: 'none',
+    reason:
+      'It records which member of staff was emailed about a date, and holds nothing about a person whose data is involved.',
+  },
   'privacy.breach_assessment': incident,
   'privacy.dpia': {
     kind: 'none',
@@ -310,6 +330,7 @@ export const privacyProcessing: ProcessingRegistry<typeof privacy> = {
   'privacy.legal_hold': withText(['other']),
   'privacy.portal_setting': duties([]),
   'privacy.breach': withText(['other']),
+  'privacy.deadline_reminder': duties([]),
   'privacy.breach_assessment': withText(['other']),
   'privacy.processing_activity': duties([]),
   'privacy.processor': duties([]),

@@ -34,6 +34,7 @@ import {
   insertOutcome,
   messageRow,
   processorRow,
+  reminderRow,
   requestFileRow,
   requestRow,
   taskRow,
@@ -70,6 +71,14 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       due_on: '2026-12-24',
       recipient_membership_id: member,
     };
+  },
+  'privacy.deadline_reminder': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return reminderRow(
+      tenant,
+      { breach_id: await insertRow(client, 'privacy.breach', breachRow(tenant, member)) },
+      member,
+    );
   },
   'privacy.request_message': async (client, tenant) => {
     const member = await memberOf(client, tenant);
@@ -143,6 +152,7 @@ describe('privacy cross-tenant denial', { timeout: 180_000 }, () => {
 
 describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
+  let b: TestTenant;
   let own: PrivacyParts & { job: string; file: string; sent: string };
   let other: typeof own;
 
@@ -163,7 +173,8 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
       });
     a = await createTestTenant();
     own = await add(a);
-    other = await add(await createTestTenant());
+    b = await createTestTenant();
+    other = await add(b);
   });
 
   const link = (change: Row): Row => ({ tenant_id: a.id, created_by: own.member, ...change });
@@ -194,6 +205,16 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
     ['membership', 'privacy.breach', breachRow(a, other.member)],
     ['breach', 'privacy.breach_assessment', assessmentRow(a, other.breach, own.member)],
     ['membership', 'privacy.breach_assessment', assessmentRow(a, own.breach, other.member)],
+    [
+      'breach',
+      'privacy.deadline_reminder',
+      reminderRow(a, { breach_id: other.breach }, own.member),
+    ],
+    [
+      'membership',
+      'privacy.deadline_reminder',
+      reminderRow(a, { breach_id: own.breach }, other.member),
+    ],
     ['membership', 'privacy.processing_activity', activityRow(a, other.member)],
     ['membership', 'privacy.processor', processorRow(a, other.member)],
     [
@@ -224,6 +245,16 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
       expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe(
         '23503',
       );
+    }
+  });
+
+  it("refuse an email about another tenant's impact assessment or hold", async () => {
+    const hold = await asMigratorIn(b.id, (client) =>
+      insertRow(client, 'privacy.legal_hold', holdRow(b, other.person, other.member)),
+    );
+    for (const about of [{ dpia_id: other.dpia }, { hold_id: hold }]) {
+      const row = reminderRow(a, about, own.member);
+      expect(await insertOutcome('app_worker', a, 'privacy.deadline_reminder', row)).toBe('23503');
     }
   });
 
