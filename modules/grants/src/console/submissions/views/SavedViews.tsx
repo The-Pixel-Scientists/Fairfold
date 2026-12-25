@@ -4,18 +4,22 @@
 // it was saved, save the list's filters as a new view, and export the chosen
 // view as CSV. A view is shared by the whole funder. The address keeps only
 // the list's own filters and order, so the chosen view is held here; once the filters
-// differ from the view's, the export says it uses the saved version. A
-// view saved through the API with an owner or label filter exports with it,
+// differ from the view's, the export says it uses the saved version. Whoever
+// saved a view may rename it and give it the filters the list shows now; they
+// may delete it, and so may anyone who manages programmes. A view saved through the API with an owner or label filter exports with it,
 // though the list here cannot show that filter.
 
 import {
   Button,
+  Checkbox,
   Dialog,
   ErrorSummary,
   FormField,
   Input,
   Select,
+  useCan,
   useLoad,
+  useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -30,7 +34,7 @@ import type {
 } from '../../../contracts/index.ts';
 import { ExportCsv } from '../../export/ExportCsv.tsx';
 import { sortOf, withSort } from '../query.ts';
-import { addView, loadViews } from './loaders.ts';
+import { addView, changeView, loadViews, removeView } from './loaders.ts';
 
 /** The columns a view saved here shows: every one of the list's own, in its order. */
 export const DEFAULT_COLUMNS: ViewColumn[] = [
@@ -110,6 +114,12 @@ export function showsView(
   return KEYS.every((key) => query[key] === saved[key]);
 }
 
+/** The filters of a view that the list has none of its own for. */
+const without = (filter: SavedView['filter']): SavedView['filter'] =>
+  Object.fromEntries(
+    Object.entries(filter).filter(([key]) => !(KEYS as readonly string[]).includes(key)),
+  );
+
 interface SaveFormProps {
   query: SubmissionQuery;
   onSaved: (view: SavedView) => void;
@@ -147,6 +157,66 @@ function SaveForm({ query, onSaved }: SaveFormProps) {
   );
 }
 
+interface ChangeFormProps extends SaveFormProps {
+  view: SavedView;
+}
+
+function ChangeForm({ query, view, onSaved }: ChangeFormProps) {
+  const [relist, setRelist] = useState(false);
+  const form = useSubmit(['name'], async (data) => {
+    const name = data.get('name');
+    onSaved(
+      await changeView(view.id, {
+        name: typeof name === 'string' ? name : '',
+        // An owner or label filter came through the API, and the list cannot show it, so it stays.
+        filter: relist ? { ...without(view.filter), ...filterOf(query) } : view.filter,
+        sort: relist ? viewSortOf(query) : view.sort,
+        columns: view.columns,
+      }),
+    );
+  });
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField
+        id="name"
+        label="Name"
+        hint="Everyone at your organisation sees it. Do not put a person's name in it."
+        error={form.errorFor('name')}
+      >
+        <Input name="name" autoComplete="off" defaultValue={view.name} />
+      </FormField>
+      <Checkbox
+        label="Use the filters and the order the list shows now"
+        checked={relist}
+        onCheckedChange={setRelist}
+      />
+      <div>
+        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+          Save changes
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function DeleteForm({ view, onDeleted }: { view: SavedView; onDeleted: () => void }) {
+  const form = useSubmit([], async () => {
+    await removeView(view.id);
+    onDeleted();
+  });
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <div>
+        <Button type="submit" variant="danger" aria-disabled={form.pending || undefined}>
+          Delete view
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export interface SavedViewsProps {
   query: SubmissionQuery;
   /** Shows the list with these filters. */
@@ -155,9 +225,10 @@ export interface SavedViewsProps {
 
 export function SavedViews({ query, onOpen }: SavedViewsProps) {
   const { state, retry } = useLoad(loadViews);
-  const [added, setAdded] = useState<SavedView[]>([]);
+  // What was saved, changed (by id) or deleted (null) here since the views were read.
+  const [here, setHere] = useState<Readonly<Record<string, SavedView | null>>>({});
   const [chosenId, setChosenId] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [doing, setDoing] = useState<'save' | 'change' | 'delete' | null>(null);
   const [notice, setNotice] = useState({ text: '', count: 0 });
   const status = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -165,8 +236,28 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
   }, [notice.count]);
 
   const loaded = state.status === 'ready' ? state.value.views : [];
-  const views = [...loaded, ...added.filter(({ id }) => !loaded.some((view) => view.id === id))];
+  const views = Object.values({
+    ...Object.fromEntries(loaded.map((view) => [view.id, view])),
+    ...here,
+  }).filter((view) => view !== null);
   const chosen = views.find(({ id }) => id === chosenId) ?? null;
+
+  const session = useSession().state;
+  const manages = useCan('grants.programmes.manage');
+  const mine =
+    chosen !== null &&
+    session.status === 'ready' &&
+    session.session.activeMembership?.id === chosen.createdBy.membershipId;
+
+  const keep = (view: SavedView, text: string) => {
+    setHere((now) => ({ ...now, [view.id]: view }));
+    setChosenId(view.id);
+    setDoing(null);
+    setNotice(({ count }) => ({ text, count: count + 1 }));
+  };
+  const close = () => {
+    setDoing(null);
+  };
 
   return (
     <section aria-labelledby="saved-views" className="flex flex-col gap-3">
@@ -201,11 +292,29 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         </FormField>
         <Button
           onClick={() => {
-            setSaving(true);
+            setDoing('save');
           }}
         >
           Save this list as a view
         </Button>
+        {mine && (
+          <Button
+            onClick={() => {
+              setDoing('change');
+            }}
+          >
+            Change this view
+          </Button>
+        )}
+        {chosen !== null && (mine || manages) && (
+          <Button
+            onClick={() => {
+              setDoing('delete');
+            }}
+          >
+            Delete this view
+          </Button>
+        )}
         {state.status === 'failed' && <Button onClick={retry}>Load saved views again</Button>}
       </div>
       <p
@@ -221,19 +330,50 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         unsaved={chosen !== null && !showsView(query, chosen)}
       />
       <Dialog
-        open={saving}
-        onOpenChange={setSaving}
+        open={doing === 'save'}
+        onOpenChange={close}
         title="Save view"
         description="Saves the filters and the order the list shows now, with every column, so anyone at your organisation can open them again."
       >
-        {saving && (
+        {doing === 'save' && (
           <SaveForm
             query={query}
             onSaved={(view) => {
-              setAdded((current) => [...current, view]);
-              setChosenId(view.id);
-              setSaving(false);
-              setNotice((current) => ({ text: 'View saved.', count: current.count + 1 }));
+              keep(view, 'View saved.');
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog
+        open={doing === 'change' && chosen !== null}
+        onOpenChange={close}
+        title="Change view"
+        description="Everyone who opens this view gets the change."
+      >
+        {doing === 'change' && chosen !== null && (
+          <ChangeForm
+            query={query}
+            view={chosen}
+            onSaved={(view) => {
+              keep(view, 'View changed.');
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog
+        open={doing === 'delete' && chosen !== null}
+        onOpenChange={close}
+        title="Delete view"
+        description={`"${chosen?.name ?? ''}" goes for everyone at your organisation. No application changes.`}
+      >
+        {doing === 'delete' && chosen !== null && (
+          <DeleteForm
+            view={chosen}
+            onDeleted={() => {
+              setHere((now) => ({ ...now, [chosen.id]: null }));
+              setChosenId('');
+              setDoing(null);
+              setNotice(({ count }) => ({ text: 'View deleted.', count: count + 1 }));
             }}
           />
         )}

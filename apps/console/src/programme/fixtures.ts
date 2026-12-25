@@ -21,6 +21,10 @@ export const ids = {
   approach: 'a7b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b3',
   value: 'b8c9d0e1-f2a3-4b4c-9d6e-7f8091a2b3c4',
   author: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
+  acceptedEmail: 'c9d0e1f2-a3b4-4c5d-8e7f-8091a2b3c4d5',
+  waitlistedEmail: 'd0e1f2a3-b4c5-4d6e-9f80-91a2b3c4d5e6',
+  declinedEmail: 'e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7',
+  savedEmail: 'f2a3b4c5-d6e7-4f80-91a2-b3c4d5e6f708',
 } as const;
 
 export const pounds = (amount: number) => ({ amountMinor: amount * 100, currency: 'GBP' }) as const;
@@ -94,9 +98,9 @@ export const stages: Stage[] = [
 ];
 
 export const templates = {
-  accepted: { ...defaultEmailTemplates.accepted, version: 1 },
-  waitlisted: { ...defaultEmailTemplates.waitlisted, version: 1 },
-  declined: { ...defaultEmailTemplates.declined, version: 2 },
+  accepted: { id: ids.acceptedEmail, ...defaultEmailTemplates.accepted, version: 1 },
+  waitlisted: { id: ids.waitlistedEmail, ...defaultEmailTemplates.waitlisted, version: 1 },
+  declined: { id: ids.declinedEmail, ...defaultEmailTemplates.declined, version: 2 },
 };
 
 export const history: ConfigHistory = {
@@ -138,6 +142,7 @@ export const api = {
   setStages: `PUT /console/rounds/${ids.round}/stages`,
   setRubric: `PUT /console/stages/${ids.review}/rubric`,
   emails: `GET /console/programmes/${ids.programme}/email-templates`,
+  testEmail: 'POST /console/email-templates/test-sends',
   setEmails: `PUT /console/programmes/${ids.programme}/email-templates`,
   programmeHistory: `GET /console/programmes/${ids.programme}/history`,
   roundHistory: `GET /console/rounds/${ids.round}/history`,

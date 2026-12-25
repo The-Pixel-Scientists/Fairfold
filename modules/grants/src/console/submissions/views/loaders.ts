@@ -10,11 +10,13 @@ import {
   changeLabelsInBulk,
   createLabel,
   createSavedView,
+  deleteSavedView,
   listLabels,
   listMentionableMembers,
   listSavedViews,
   setOwners,
   updateLabel,
+  updateSavedView,
 } from '../../../contracts/index.ts';
 import type { LabelColour, ViewInput } from '../../../contracts/index.ts';
 
@@ -49,3 +51,9 @@ export const changeOwnerOf = (submissionIds: readonly string[], ownerId: string 
 export const loadViews = () => call(listSavedViews, {});
 
 export const addView = (view: ViewInput) => call(createSavedView, { body: view });
+
+/** Only the member who saved a view may change it. */
+export const changeView = (viewId: string, view: ViewInput) =>
+  call(updateSavedView, { params: { viewId }, body: view });
+
+export const removeView = (viewId: string) => call(deleteSavedView, { params: { viewId } });

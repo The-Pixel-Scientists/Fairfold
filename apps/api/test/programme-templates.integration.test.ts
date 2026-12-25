@@ -48,14 +48,17 @@ const storedVersionsOf = (programmeId: string) =>
     [programmeId],
   );
 
+/** Each saved version's own id, which a test email names. */
+const anId: unknown = expect.any(String);
+
 describe('reading the templates', () => {
   it('gives version 1 of each outcome’s default for a new programme', async () => {
     const programme = await t.aProgramme();
 
     expect(await answer(t.send(t.managerA, 'GET', url(programme.id)))).toEqual({
-      accepted: { ...defaultEmailTemplates.accepted, version: 1 },
-      waitlisted: { ...defaultEmailTemplates.waitlisted, version: 1 },
-      declined: { ...defaultEmailTemplates.declined, version: 1 },
+      accepted: { id: anId, ...defaultEmailTemplates.accepted, version: 1 },
+      waitlisted: { id: anId, ...defaultEmailTemplates.waitlisted, version: 1 },
+      declined: { id: anId, ...defaultEmailTemplates.declined, version: 1 },
     });
   });
 });
@@ -78,9 +81,9 @@ describe('saving the templates', () => {
     const saved = await answer<Templates>(t.send(t.ada, 'PUT', url(programme.id), body));
 
     expect(saved).toEqual({
-      accepted: { ...body.accepted, version: 2 },
-      waitlisted: { ...defaultEmailTemplates.waitlisted, version: 1 },
-      declined: { ...body.declined, version: 2 },
+      accepted: { id: anId, ...body.accepted, version: 2 },
+      waitlisted: { id: anId, ...defaultEmailTemplates.waitlisted, version: 1 },
+      declined: { id: anId, ...body.declined, version: 2 },
     });
     expect(await answer(t.send(t.managerA, 'GET', url(programme.id)))).toEqual(saved);
     expect(await storedVersionsOf(programme.id)).toEqual([

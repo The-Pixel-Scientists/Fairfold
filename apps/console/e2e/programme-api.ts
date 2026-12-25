@@ -110,10 +110,12 @@ export interface ProgrammeStub {
   sent: SentRequest[];
 }
 
+const uuidOf = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
 const defaultTemplates = (): EmailTemplates => ({
-  accepted: { ...defaultEmailTemplates.accepted, version: 1 },
-  waitlisted: { ...defaultEmailTemplates.waitlisted, version: 1 },
-  declined: { ...defaultEmailTemplates.declined, version: 1 },
+  accepted: { id: uuidOf(701), ...defaultEmailTemplates.accepted, version: 1 },
+  waitlisted: { id: uuidOf(702), ...defaultEmailTemplates.waitlisted, version: 1 },
+  declined: { id: uuidOf(703), ...defaultEmailTemplates.declined, version: 1 },
 });
 
 /** Nothing set up yet. */
@@ -365,6 +367,7 @@ export async function stubProgrammes(
       const sentTemplates = body as Record<keyof EmailTemplates, { subject: string; body: string }>;
       const before = setUp.programme && programmeConfig(setUp.programme, setUp.templates);
       const next = (name: keyof EmailTemplates) => ({
+        id: setUp.templates[name].id,
         ...sentTemplates[name],
         version:
           sentTemplates[name].subject === setUp.templates[name].subject &&
