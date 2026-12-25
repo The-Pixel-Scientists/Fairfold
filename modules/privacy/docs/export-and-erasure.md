@@ -82,7 +82,8 @@ Some records must stay for a time whatever the person asks, and the request
 shows them before you erase, under **What an erasure leaves in place**, with
 the law behind each and the day it ends:
 
-- bank details that money was paid to, for seven years from the payment;
+- bank details that money was paid to, for seven years from the last payment.
+  Fairfold then deletes them by itself;
 - the record that the person asked, and when you answered.
 
 Tell the person what stays and why. If you must keep something Fairfold does

@@ -51,6 +51,7 @@ describe('the sweep policies', () => {
   it('add the fixed-rule policies and a tool’s own to the settable ones, which the settings list keeps alone', () => {
     expect(sweepPolicies).toEqual([
       'audit',
+      'bank_details',
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
@@ -104,6 +105,7 @@ describe('the audit purge', () => {
     const { trx, policies } = fakeTransaction([0]);
     await sweepTenant(trx as never, 20);
     expect(policies).toEqual([
+      'bank_details',
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',

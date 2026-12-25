@@ -522,6 +522,21 @@ function retentionProblems(
         `${field} has a default of ${String(defaultDays)} days, not a whole number at or above its minimum.`,
       );
     }
+  } else if (retention.kind === 'last_use') {
+    if (retention.policy.trim() === '') {
+      problems.push(`${field} names an empty retention policy.`);
+    }
+    if (!isWholeDays(retention.days)) {
+      problems.push(
+        `${field} keeps values for ${String(retention.days)} days, not a whole number above 0.`,
+      );
+    }
+    const used = columns.find((row) => `${row.table}.${row.column}` === retention.used);
+    if (!used || !TIMESTAMP_TYPES.has(used.type)) {
+      problems.push(
+        `${field} counts its retention from ${retention.used}, which is not a date column.`,
+      );
+    }
   } else if (retention.kind === 'tool_setting') {
     if (retention.policy.trim() === '') {
       problems.push(`${field} names an empty retention policy.`);

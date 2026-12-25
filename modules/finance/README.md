@@ -45,8 +45,6 @@ or practice accounts can be linked.
 - Links to Sage Intacct and QuickBooks Online. Each is another adapter for
   `src/server/accounts/package.ts`.
 - Confirmation of Payee, once a provider is connected.
-- Deleting the bank details a payment used once the payment's record has
-  been kept long enough (at least 7 years).
 
 Like every Fairfold tool, Payments works on its own or alongside
 the others. It runs on the shared platform: accounts and permissions, an

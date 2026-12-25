@@ -107,7 +107,7 @@ describe('the events list', () => {
     openConsole('/northfield/communications/events');
 
     expect(await heading('Events')).toBeTruthy();
-    const figures = screen.getByRole('group', { name: 'Events at a glance' });
+    const figures = await screen.findByRole('group', { name: 'Events at a glance' });
     expect(figures.textContent).toContain('96');
     expect(figures.textContent).toContain('81%');
     const coming = screen.getByRole('table', { name: 'Events coming up' });

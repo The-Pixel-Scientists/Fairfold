@@ -22,7 +22,7 @@ const moduleOf = (table: string): ModuleId => moduleOfSchema(table.slice(0, tabl
 
 /** How long a rule keeps a value, and a rule that never ends as the longest. */
 const keptDays = (rule: RetentionRule): number | null =>
-  rule.kind === 'fixed'
+  rule.kind === 'fixed' || rule.kind === 'last_use'
     ? rule.days
     : rule.kind === 'tenant_policy'
       ? (rule.defaultDays ?? rule.minimumDays)

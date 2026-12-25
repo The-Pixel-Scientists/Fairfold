@@ -123,6 +123,9 @@ read. It does not say which case it was. Say whether it was justified. That is
 recorded with your name and cannot be changed. If you say no, every other
 administrator is told. If nobody checks within 3 days, all of them are told.
 
+The record of each emergency is deleted when the audit log's own time is up,
+which is a year unless you [keep that longer](retention-and-subject-access.md).
+
 ## Hand on a case that nobody can open
 
 This happens when everyone on a case has left, been suspended or changed role.

@@ -73,7 +73,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   to import, whose layouts were not tried in a live copy of each. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
-  money went, and nothing yet deletes them once that record's time is up.
+  money went, until seven years after the last payment. No funder can change
+  that period.
 - **Fund Accounting** (first version). It holds no income and no fund balances.
   The funds an award or a project draws on choose its accounts in the accounts
   package, but moves between budgets are not sent. A fund has one currency.
@@ -157,8 +158,6 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.
-- **Emergency access.** Each use of it is kept with the reason sealed, and
-  nothing yet deletes the record once its keeping time is up.
 - **Restoring a backup** is one command on the Compose kit only. Elsewhere it is
   a list of steps in the [restore runbook](../runbooks/restore.md), and an
   off-site backup cannot be loaded into Cloud SQL.

@@ -10,11 +10,10 @@
 // are about it. Everything else is ids, codes, amounts, dates and times,
 // which are internal. The free text is staff's own words about a payment or a debt.
 //
-// Every row is kept for the tenant's lifetime until the retention functions
-// for ADR 0043's table arrive: payments and the versions they paid for at
-// least 7 years from the payment date, a version no payment used for 12
-// months after it closed or was replaced. A rejected or withdrawn version's
-// details can be deleted now, which keeps the row with its ids and codes.
+// The details go seven years after the last payment that used them, or 12
+// months after they were closed or replaced where none did (migration 0468,
+// ADR 0043). Every row stays for the tenant's lifetime, with its ids and
+// codes. A rejected or withdrawn version's details can be deleted sooner.
 
 import type {
   ClassificationRegistry,
@@ -29,6 +28,16 @@ const internal: FieldClassification = {
   retention: { kind: 'tenant_lifetime' },
 };
 const personal: FieldClassification = { ...internal, sensitivity: 'personal' };
+/** What a payee is paid with. */
+const details: FieldClassification = {
+  sensitivity: 'personal',
+  retention: {
+    kind: 'last_use',
+    days: 2557,
+    used: 'finance.payment_run.paid_on',
+    policy: 'bank_details',
+  },
+};
 
 const key = { tenant_id: internal, id: internal } as const;
 const link = {
@@ -46,16 +55,16 @@ export const finance = {
     kind: internal,
     country: internal,
     bic: internal,
-    bank_code: personal,
-    account_name: personal,
-    sort_code: personal,
-    account_number: personal,
-    roll_number: personal,
+    bank_code: details,
+    account_name: details,
+    sort_code: details,
+    account_number: details,
+    roll_number: details,
     key_version: internal,
-    account_last4: personal,
-    fingerprint: personal,
+    account_last4: details,
+    fingerprint: details,
     cop_result: internal,
-    cop_name: personal,
+    cop_name: details,
     status: internal,
     proposed_by: internal,
     proposed_at: internal,
