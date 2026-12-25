@@ -16,6 +16,7 @@ import {
   MEMBERSHIP_SETTINGS_PATH,
   MONEY_PATH,
   NEW_EVENT_PATH,
+  IMPORT_MEMBERS_PATH,
   NEW_MEMBER_PATH,
   NEW_REVIEW_PATH,
   REVIEWS_PATH,
@@ -32,6 +33,11 @@ const params: SearchSchema<Params> = {
 export const membershipConsoleRoutes: readonly RouteDefinition[] = [
   { path: MEMBERS_PATH, title: 'Members', load: () => import('./MembersPage.tsx') },
   { path: NEW_MEMBER_PATH, title: 'Add a member', load: () => import('./NewMemberPage.tsx') },
+  {
+    path: IMPORT_MEMBERS_PATH,
+    title: 'Bring in members',
+    load: () => import('./ImportMembersPage.tsx'),
+  },
   {
     path: `${MEMBERS_PATH}/:memberId`,
     title: 'Member',

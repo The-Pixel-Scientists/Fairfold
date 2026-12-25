@@ -60,6 +60,123 @@ describe('the overview', () => {
   });
 });
 
+describe('bringing in the members there are already', () => {
+  const CHECK = `POST ${BASE}/member-imports/check`;
+  const BRING = `POST ${BASE}/member-imports`;
+  const FILE = [
+    'Member name,E-mail,Membership type,Joined,Expires',
+    'Ada Morgan,ada@example.org,Practitioner,01/05/2019,31/03/2027',
+    'Noor Haddad,noor@example.org,Standard,2020-02-01,2027-01-31',
+    'Sam Okoro,,practitioner,2021-06-01,31/05/2027',
+    'Lee Park,lee@example.org,Practitioner,2021-06-01,',
+    'Ivy Chen,ivy@example.org,Practitioner,2018-01-01,2027-01-31',
+  ].join('\n');
+  const none = { party: null, by: 'none', held: null, numberTaken: false };
+  const found = {
+    rows: [
+      { ...none, party: { id: uuid(901), name: 'Ada Morgan' }, by: 'email' },
+      none,
+      { ...none, party: { id: uuid(902), name: 'Sam Okoro' }, by: 'name' },
+      { ...none, party: { id: uuid(903), name: 'Ivy Chen' }, by: 'email', held: 'member' },
+    ],
+  };
+  const add = async (user: ReturnType<typeof userEvent.setup>) => {
+    openConsole('/northfield/membership/members/import');
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE], 'members.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+  };
+
+  it('reads a file, asks what its words for grades mean, and adds those a person keeps', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [CHECK]: ok(found), [BRING]: ok({ done: 3, skipped: 0 }) });
+    await add(user);
+
+    // A word that is a grade's own name is matched, and the other one is asked about.
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findAllByText('Choose the grade it means.')).not.toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    expect(await screen.findByText('3 members to add')).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
+      kind: 'person',
+      rows: [
+        { name: 'Ada Morgan', email: 'ada@example.org', number: null },
+        { name: 'Noor Haddad', email: 'noor@example.org', number: null },
+        { name: 'Sam Okoro', email: '', number: null },
+        { name: 'Ivy Chen', email: 'ivy@example.org', number: null },
+      ],
+    });
+    expect(
+      screen.getByText('Line 5: It has no last day, and Practitioner is not for life.'),
+    ).toBeTruthy();
+    expect(screen.getByText('A member already')).toBeTruthy();
+    expect(screen.getByText(/1 person will be added to CRM.*1 row matched by name/)).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Line 4, add as'), 'Leave this row out');
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    expect(await screen.findByText('3 members added from members.csv')).toBeTruthy();
+    expect(sent.find(({ key }) => key === BRING)?.body).toEqual({
+      kind: 'person',
+      rows: [
+        {
+          partyId: uuid(901),
+          newPerson: null,
+          gradeId: PRACTITIONER,
+          number: null,
+          joinedOn: '2019-05-01',
+          startsOn: '2026-04-01',
+          endsOn: '2027-03-31',
+        },
+        {
+          partyId: null,
+          newPerson: { firstName: 'Noor', lastName: 'Haddad', email: 'noor@example.org' },
+          gradeId: uuid(10),
+          number: null,
+          joinedOn: '2020-02-01',
+          startsOn: '2026-02-01',
+          endsOn: '2027-01-31',
+        },
+      ],
+    });
+  });
+
+  it('leaves out people CRM does not have, for someone who cannot add them there', async () => {
+    const user = userEvent.setup();
+    stub({
+      [`GET ${BASE}/choices`]: ok({ ...answer(`GET ${BASE}/choices`), mayAddPeople: false }),
+      [CHECK]: ok(found),
+    });
+    await add(user);
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findByText('2 members to add')).toBeTruthy();
+    expect(screen.getByText('Not in CRM')).toBeTruthy();
+    expect(
+      screen.getByText(/1 person is not in CRM, and you cannot add people there/),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Line 3, add as')).toBeNull();
+  });
+
+  it('asks for the columns and the grade a file of organisations leaves out', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [CHECK]: ok({ rows: [none] }) });
+    openConsole('/northfield/membership/members/import');
+    await user.selectOptions(await screen.findByLabelText('Who is in it'), 'Organisations');
+    await user.upload(screen.getByLabelText('CSV file'), new File(['Works\nMill Lane'], 'w.csv'));
+    await screen.findByText('Which column holds what?');
+    expect(screen.queryByLabelText(/^Email address/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(
+      await screen.findAllByText('Choose the column that says who they are.'),
+    ).not.toHaveLength(0);
+    expect(sent.some(({ key }) => key === CHECK)).toBe(false);
+  });
+});
+
 describe('the list of members', () => {
   it('sends a name searched for in the body, and never puts it in an address', async () => {
     const user = userEvent.setup();

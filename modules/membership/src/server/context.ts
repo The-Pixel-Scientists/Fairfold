@@ -24,6 +24,8 @@ import {
   type MembershipAuditAction,
   type MembershipRefusal,
   type Named,
+  type NewMemberPerson,
+  type PartyKind,
 } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
@@ -171,6 +173,25 @@ export interface MembershipDependencies {
   ) => Promise<ReadonlyMap<string, PartyLabel>>;
   /** The ids of the people and organisations whose names hold the words. */
   readonly partiesMatching: (tx: Tx, words: string) => Promise<readonly string[]>;
+  /** The one person each email address belongs to, in lower case. */
+  readonly peopleByEmail: (
+    tx: Tx,
+    emails: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
+  /** Everyone of one kind with one of these names, in lower case. */
+  readonly partiesNamed: (
+    tx: Tx,
+    kind: PartyKind,
+    names: readonly string[],
+  ) => Promise<ReadonlyMap<string, readonly string[]>>;
+  /** Whether the caller may add people to the shared record. */
+  readonly mayAddPeople: (context: MembershipContext) => boolean;
+  /** Adds a person to the shared record and answers with their id. */
+  readonly addPerson: (
+    tx: Tx,
+    context: MembershipContext,
+    person: NewMemberPerson,
+  ) => Promise<string>;
   /** Who the shared record says is a contact of which organisation now. */
   readonly contactsOf: (
     tx: Tx,

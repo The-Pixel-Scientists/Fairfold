@@ -29,6 +29,7 @@ import {
   type JoinState,
   type Member as Belongs,
   type MemberEvent,
+  type MemberImportChecked,
   type MemberPage,
   type MyDevelopment,
   type MyEvents,
@@ -535,6 +536,127 @@ describe('who may use it', () => {
       );
     }
     expect((await get<MyMemberships>('', stranger)).memberships).toEqual([]);
+  });
+});
+
+describe('bringing in the members there are already', () => {
+  const term = { number: null, joinedOn: day(-800), startsOn: day(-65), endsOn: day(299) };
+  const row = (change: object) => ({
+    partyId: null,
+    newPerson: null,
+    gradeId: grade('Member'),
+    ...term,
+    ...change,
+  });
+  const check = (kind: string, rows: object[], member?: Member) =>
+    answer<MemberImportChecked>(send('POST', '/member-imports/check', { kind, rows }, member));
+  const bring = (kind: string, rows: object[], member?: Member) =>
+    send('POST', '/member-imports', { kind, rows }, member);
+
+  it('finds each by email or by a name only they have, and says who belongs already', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const email = `import-${mark}@example.org`;
+    const byEmail = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { email, given_name: 'Ivy', family_name: mark }),
+    );
+    const byName = await aPerson(t.tenantA, 'Noor', mark);
+    await aPerson(t.tenantA, 'Same', mark);
+    await aPerson(t.tenantA, 'Same', mark);
+    const held = await aMember({}, `Held${mark}`);
+    const heldName = held.party.name ?? '';
+
+    const { rows } = await check('person', [
+      { name: 'Written differently', email: email.toUpperCase(), number: null },
+      { name: ` noor ${mark} `, email: '', number: held.number },
+      { name: `Same ${mark}`, email: '', number: null },
+      { name: heldName, email: '', number: null },
+    ]);
+    expect(rows).toEqual([
+      { party: { id: byEmail, name: `Ivy ${mark}` }, by: 'email', held: null, numberTaken: false },
+      { party: { id: byName, name: `Noor ${mark}` }, by: 'name', held: null, numberTaken: true },
+      { party: null, by: 'none', held: null, numberTaken: false },
+      expect.objectContaining({ by: 'name', held: 'member' }),
+    ]);
+  });
+
+  it('adds each with their own term, asks nobody to pay for it, and adds nobody twice', async () => {
+    const [first, last] = [await aPerson(t.tenantA), await aPerson(t.tenantA)];
+    const number = `OLD-${randomUUID().slice(0, 8)}`;
+    const rows = [
+      row({ partyId: first }),
+      row({ partyId: last, number, gradeId: grade('Honorary member'), endsOn: null }),
+      row({ partyId: first }),
+    ];
+    expect(await answer<Done>(bring('person', rows))).toEqual({ done: 2, skipped: 1 });
+    // The same file again, as after an answer that was lost.
+    expect(await answer<Done>(bring('person', rows))).toEqual({ done: 0, skipped: 3 });
+
+    const page = await answer<MemberPage>(send('POST', '/members/search', { words: number }));
+    const member = await get<Belongs>(`/members/${page.items[0]?.id ?? ''}`);
+    expect(member).toMatchObject({ number, joinedOn: term.joinedOn, standing: 'current' });
+    expect(member.terms).toMatchObject([{ startsOn: term.startsOn, endsOn: null }]);
+    expect(await chargesOf(member.id)).toEqual([]);
+    expect(member.emails).toEqual([]);
+  });
+
+  it('adds people to the shared record once each, for someone who may', async () => {
+    const newPerson = {
+      firstName: 'Asha',
+      lastName: 'Imported',
+      email: `new-${randomUUID()}@example.org`,
+    };
+    const rows = [
+      row({ newPerson }),
+      row({ newPerson: { ...newPerson, email: newPerson.email.toUpperCase() } }),
+    ];
+    await refused(bring('person', rows), 'newPeople');
+    const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
+    expect(await answer<Done>(bring('person', rows, adder))).toEqual({ done: 1, skipped: 1 });
+    const people = await rowsOf(
+      t.tenantA,
+      'SELECT given_name FROM party.person WHERE lower(email) = $1',
+      [newPerson.email],
+    );
+    expect(people).toEqual([{ given_name: 'Asha' }]);
+  });
+
+  it('finds organisations by name, and leaves staff to say who looks after each', async () => {
+    const name = `Synthetic Works ${randomUUID().slice(0, 8)}`;
+    const id = await anOrganisation(await aPerson(t.tenantA), name);
+    const { rows } = await check('organisation', [{ name, email: '', number: null }]);
+    expect(rows).toEqual([{ party: { id, name }, by: 'name', held: null, numberTaken: false }]);
+    const kept = [row({ partyId: id, gradeId: grade('Organisation') })];
+    expect(await answer<Done>(bring('organisation', kept))).toEqual({ done: 1, skipped: 0 });
+    const waiting = await answer<MemberPage>(
+      send('POST', '/members/search', { words: name, waiting: 'contact' }),
+    );
+    expect(waiting.items).toHaveLength(1);
+  });
+
+  it('adds nobody when a row cannot be right, and says which', async () => {
+    const number = `DUP-${randomUUID().slice(0, 8)}`;
+    const good = row({ partyId: await aPerson(t.tenantA) });
+    const partyId = await aPerson(t.tenantA);
+    const at = async (rows: object[], kind = 'person') => {
+      const answered = await bring(kind, rows);
+      expect(answered.statusCode, answered.body).toBe(400);
+      return answered.json<Problem>().errors?.map((error) => error.field);
+    };
+    expect(await at([good, row({ partyId, gradeId: grade('Organisation') })])).toEqual([
+      'body.rows.1.gradeId',
+    ]);
+    expect(await at([good, row({ partyId, joinedOn: day(1), startsOn: day(1) })])).toEqual([
+      'body.rows.1.joinedOn',
+    ]);
+    expect(await at([good, row({ partyId: randomUUID() })])).toEqual(['body.rows.1.partyId']);
+    expect(await at([{ ...good, number }, row({ partyId, number })])).toEqual([
+      'body.rows.1.number',
+    ]);
+    const elsewhere = await aPerson(t.tenantB);
+    expect(await at([row({ partyId: elsewhere })])).toEqual(['body.rows.0.partyId']);
+    const { rows } = await check('person', [{ name: 'Nobody', email: '', number }]);
+    expect(rows[0]?.numberTaken).toBe(false);
+    expect(await answer<Done>(bring('person', [good]))).toEqual({ done: 1, skipped: 0 });
   });
 });
 

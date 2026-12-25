@@ -247,6 +247,22 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
   'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
   'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'POST /console/membership/member-imports': (idFor) => ({
+    body: {
+      kind: 'person',
+      rows: [
+        {
+          partyId: idFor('personId'),
+          newPerson: null,
+          gradeId: idFor('gradeId'),
+          number: null,
+          joinedOn: '2026-04-01',
+          startsOn: '2026-04-01',
+          endsOn: '2027-03-31',
+        },
+      ],
+    },
+  }),
   'POST /console/membership/charges/:chargeId/payments': paidIn,
   'POST /console/membership/charges/:chargeId/refunds': paidIn,
   'PUT /portal/membership/:memberId/directory': body({ link: 'https://probe.example.org/' }),

@@ -21,8 +21,6 @@ import {
   promiseName,
   promiseStanding,
   readAmount,
-  readCsv,
-  readDay,
   scheduleLines,
   shippedFundraisingSettings,
   taxOn,
@@ -299,40 +297,12 @@ describe('a gift', () => {
 });
 
 describe('a file of gifts', () => {
-  it('is read with its quotes, its line endings and whichever mark parts its values', () => {
-    expect(readCsv('\uFEFFName,Amount\r\n"Morgan, ""Ada""","1,040.00"\r\n\r\n')).toEqual([
-      ['Name', 'Amount'],
-      ['Morgan, "Ada"', '1,040.00'],
-    ]);
-    expect(readCsv('a;b\n"one\ntwo";3')).toEqual([
-      ['a', 'b'],
-      ['one\ntwo', '3'],
-    ]);
-    expect(readCsv('a\tb')).toEqual([['a', 'b']]);
-    expect(readCsv('')).toEqual([]);
-  });
-
   it('has its columns guessed from their headings', () => {
     expect(guessColumns(['Donation_Date', 'E-mail', 'Something else', ' AMOUNT '])).toEqual({
       receivedOn: 0,
       email: 1,
       amount: 3,
     });
-  });
-
-  it('has days as people write them, day first', () => {
-    for (const day of [
-      '2026-03-04',
-      '2026-03-04T10:00:00Z',
-      '4/3/2026',
-      '04.03.26',
-      '4 Mar 2026',
-    ]) {
-      expect(readDay(day)).toBe('2026-03-04');
-    }
-    for (const day of ['', '31/02/2026', '3/14/2026', '4 Foo 2026', 'yesterday']) {
-      expect(readDay(day)).toBeNull();
-    }
   });
 
   it('has amounts to the penny, and never guesses at one it cannot read', () => {

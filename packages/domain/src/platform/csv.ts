@@ -62,3 +62,87 @@ export function distinctCells(
   }
   return [...words];
 }
+
+/** The rows of a file with values separated by commas, semicolons or tabs. */
+export function readCsv(file: string): string[][] {
+  const text = file.replace(/^\uFEFF/, '');
+  const first = text.slice(0, Math.max(0, text.search(/\r|\n/)) || undefined);
+  const counts = [',', ';', '\t'].map((mark) => [mark, first.split(mark).length] as const);
+  const [separator = ','] = counts.toSorted((a, b) => b[1] - a[1])[0] ?? [];
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let quoted = false;
+  const endRow = () => {
+    row.push(value);
+    if (row.some((cell) => cell.trim() !== '')) rows.push(row);
+    [row, value] = [[], ''];
+  };
+  for (let at = 0; at < text.length; at += 1) {
+    const letter = text.charAt(at);
+    if (quoted) {
+      if (letter !== '"') value += letter;
+      else if (text.charAt(at + 1) === '"') {
+        value += '"';
+        at += 1;
+      } else quoted = false;
+    } else if (letter === '"' && value === '') quoted = true;
+    else if (letter === separator) {
+      row.push(value);
+      value = '';
+    } else if (letter === '\n') endRow();
+    else if (letter !== '\r') value += letter;
+    else if (text.charAt(at + 1) !== '\n') endRow();
+  }
+  if (value !== '' || row.length > 0) endRow();
+  return rows;
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/**
+ * A day as a file writes it, or null. A day written with slashes is read
+ * day first, as it is written in the United Kingdom.
+ */
+export function readDay(value: string): string | null {
+  const text = value.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(text);
+  const uk = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?: .*)?$/.exec(text);
+  const named = /^(\d{1,2})[ -]([a-z]{3,9})[ -](\d{4}|\d{2})$/i.exec(text);
+  const parts =
+    iso !== null
+      ? [iso[1], iso[2], iso[3]]
+      : uk !== null
+        ? [uk[3], uk[2], uk[1]]
+        : named !== null
+          ? [
+              named[3],
+              String(MONTHS.indexOf((named[2] ?? '').slice(0, 3).toLowerCase()) + 1),
+              named[1],
+            ]
+          : null;
+  if (parts === null) return null;
+  const [year = '', month = '', on = ''] = parts;
+  const day = `${year.length === 2 ? `20${year}` : year}-${month.padStart(2, '0')}-${on.padStart(2, '0')}`;
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : null;
+}
+
+/** Which column each field is probably in, by the headings it is known by, counting from 0. */
+export function columnsNamed<Field extends string>(
+  row: readonly string[],
+  headings: Readonly<Record<Field, readonly string[]>>,
+): Partial<Record<Field, number>> {
+  const words = row.map((heading) =>
+    heading
+      .trim()
+      .toLowerCase()
+      .replaceAll(/[_\s]+/g, ' '),
+  );
+  const found: Partial<Record<Field, number>> = {};
+  for (const field of Object.keys(headings) as Field[]) {
+    const at = words.findIndex((heading) => headings[field].includes(heading));
+    if (at !== -1) found[field] = at;
+  }
+  return found;
+}

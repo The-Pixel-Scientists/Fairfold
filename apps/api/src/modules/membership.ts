@@ -29,9 +29,12 @@ import {
   ensurePersonForUser,
   isCurrentContact,
   organisationNames,
+  organisationsByName,
   organisationsOfContact,
   partiesGone,
+  peopleByEmail,
   peopleByIds,
+  peopleByName,
   personIdForUser,
 } from '@pixel-scientists/party/server';
 import {
@@ -62,6 +65,7 @@ import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
+import { newPeople } from './new-people.ts';
 import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -78,6 +82,9 @@ export const memberNoticeQueue = defineQueue(
   z.strictObject({ noticeId: idSchema }),
 );
 
+/** A file of 500 members is more than the API takes by default. The proxy lets 1 MiB through. */
+const IMPORT_BODY = { bodyLimit: 500_000 };
+
 type Tables = { 'app.tenant_module': { module: string; enabled: boolean } };
 
 /** Organisations by name, with whether each is still current, as people are read. */
@@ -91,12 +98,18 @@ async function organisationLabels(tx: TenantTransaction, ids: readonly string[])
 export const membershipCompositionAt =
   (now: () => Date): ModuleFactory =>
   ({ platform, database, jobs, mail }) => {
+    const people = newPeople(platform);
     const handlers = membershipHandlers({
       notFound: platform.notFound,
       refuse: platform.refuse,
       people: peopleByIds,
       organisations: organisationLabels,
       partiesMatching: applicantsMatching,
+      peopleByEmail,
+      partiesNamed: (tx, kind, names) =>
+        (kind === 'person' ? peopleByName : organisationsByName)(tx, names),
+      mayAddPeople: people.mayAdd,
+      addPerson: people.add,
       contactsOf: contactsOfEach,
       isContact: isCurrentContact,
       organisationsOf: async (tx, personId) =>
@@ -199,6 +212,8 @@ export const membershipCompositionAt =
               input: { params: { memberId: created(id) } },
             }),
         }),
+        route(routes.checkMemberImport, handlers.checkMemberImport, IMPORT_BODY),
+        route(routes.importMembers, handlers.importMembers, IMPORT_BODY),
         route(routes.getMembershipMember, handlers.getMembershipMember),
         route(
           routes.updateMembershipMember,

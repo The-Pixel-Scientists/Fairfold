@@ -54,6 +54,37 @@ grade.
 
 Taking a grade or a name off a list keeps it on the records that have it.
 
+## Bring in the members you have
+
+Open **Members** and choose **Bring in members**. Set up your grades first,
+because each member goes into one. You need a CSV file of up to 500 members,
+with the people in one file and the organisations in another. The file is read
+on your own computer and is not kept.
+
+1. Say who is in the file, choose it, and check which column holds what. The
+   day each member first joined and the last day of their term are the two that
+   matter most.
+2. Say which of your grades each word in the file means. If the file does not
+   say when a term started, Fairfold works it out from its last day and how
+   long the grade lasts.
+3. Choose **Check the file**. For each row you see who we think it is and why.
+4. Change any that are wrong. A row can go to the person found, add somebody
+   new to CRM, or be left out.
+5. Choose **Add**. Nobody is added before this.
+
+A row that matches by name alone is marked, because two people can share a
+name. Members keep the number in the file, and those without one are given the
+next. Anyone who is a member already, has applied or was a member once is left
+as they are, so you can bring in the same file again.
+
+Nobody is asked to pay for the term they are in, and nothing is sent when you
+add them. **Anyone close to the end of their term is then asked to renew as
+your settings say**, so check those settings first.
+
+Adding people to CRM needs the right to add and change CRM records too.
+Without it you can add only those CRM has already. An organisation has to be in
+CRM first ([Bringing data in](bringing-data-in.md)).
+
 ## Answer applications
 
 People apply on your portal, for themselves or for an organisation the shared

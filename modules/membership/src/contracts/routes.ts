@@ -43,6 +43,11 @@ import {
   recordAttendanceSchema,
 } from './events.ts';
 import {
+  memberImportCheckedSchema,
+  memberImportCheckSchema,
+  memberImportSchema,
+} from './imports.ts';
+import {
   applicationInputSchema,
   applicationPageSchema,
   applicationQuerySchema,
@@ -179,6 +184,25 @@ export const addMembershipMember = defineRoute({
   summary: 'Add someone who is a member already, with their current term',
   body: memberInputSchema,
   responses: { 201: memberSchema },
+});
+
+export const checkMemberImport = defineRoute({
+  ...write,
+  method: 'POST',
+  path: '/console/membership/member-imports/check',
+  summary: 'Look for the members in a file on the shared record, and add nobody',
+  body: memberImportCheckSchema,
+  responses: { 200: memberImportCheckedSchema },
+});
+
+export const importMembers = defineRoute({
+  ...write,
+  method: 'POST',
+  path: '/console/membership/member-imports',
+  summary:
+    'Add the members in a file, each with the term they are in, leaving out any already here',
+  body: memberImportSchema,
+  responses: { 200: doneSchema },
 });
 
 export const getMembershipMember = defineRoute({
@@ -590,6 +614,8 @@ export const membershipRoutes = {
   findOrganisationsToJoin,
   listOrganisationContacts,
   addMembershipMember,
+  checkMemberImport,
+  importMembers,
   getMembershipMember,
   updateMembershipMember,
   changeMemberGrade,
