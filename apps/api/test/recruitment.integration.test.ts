@@ -11,6 +11,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
+import type { FormResponse, ResponseExport } from '@pixel-scientists/forms/contracts';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
   peopleRefusals,
@@ -124,8 +125,13 @@ const worker = createDatabase<unknown>({
   maxConnections: 2,
 });
 
-const signedMember = async (tenant: TestTenant, role: string, given?: string): Promise<Signed> => {
-  const actor = await addActor(tenant, [role]);
+const signedMember = async (
+  tenant: TestTenant,
+  role: string,
+  given?: string,
+  ...more: readonly string[]
+): Promise<Signed> => {
+  const actor = await addActor(tenant, [role, ...more]);
   if (given !== undefined) {
     await asMigratorIn(tenant.id, (client) =>
       addPerson(client, tenant, {
@@ -685,11 +691,19 @@ describe('applying on the portal', () => {
       const version = await publishVersion(client, t.tenantA, form, recruiter.membershipId);
       return { member: applicant.membershipId, form, version };
     });
-    const vacancy = await anOpenJob({ formId: parts.form }, { hiddenFields: ['f_venue'] });
+    // Someone who shortlists and may also read the responses to forms, and someone who only reads.
+    const sifter = await signedMember(t.tenantA, 'reviewer', 'Sefa', 'programme_manager');
+    const reader = await signedMember(t.tenantA, 'programme_manager', 'Rafi');
+    const panel = [ann, sifter].map(({ membershipId }) => ({
+      membershipId,
+      sifts: true,
+      interviews: true,
+    }));
+    const vacancy = await anOpenJob({ formId: parts.form }, { hiddenFields: ['f_venue'], panel });
     expect(vacancy.formQuestions.find(({ id }) => id === 'f_venue')?.hidden).toBe(true);
     const path = `/jobs/${vacancy.id}/application`;
     await refused(send('POST', path, { message: '', heardId: null }, applicant), 'answerFirst');
-    await asMigratorIn(t.tenantA.id, (client) =>
+    const responseId = await asMigratorIn(t.tenantA.id, (client) =>
       insertRow(
         client,
         'forms.response',
@@ -699,14 +713,26 @@ describe('applying on the portal', () => {
     expect((await get<JobApplyState>(path, applicant)).answered).toBe(true);
     const mine = await applies(vacancy, applicant, '');
 
-    const panel = await get<ScoringPage>(`/scoring/${mine.id}?step=sift`, ann);
-    expect(panel.name).toBeNull();
-    expect(panel.answers?.answers).not.toHaveProperty('f_venue');
-    expect(JSON.stringify(panel)).not.toContain('Zebedee');
-    expect(panel.answers?.hidden).toBeGreaterThan(0);
+    const scoring = await get<ScoringPage>(`/scoring/${mine.id}?step=sift`, ann);
+    expect(scoring.name).toBeNull();
+    expect(scoring.answers?.answers).not.toHaveProperty('f_venue');
+    expect(JSON.stringify(scoring)).not.toContain('Zebedee');
+    expect(scoring.answers?.hidden).toBeGreaterThan(0);
     const staff = await get<Candidate>(`/candidates/${mine.id}`);
     expect(staff.answers?.answers).toHaveProperty('f_venue', 'north');
     expect(staff.person?.name).toBe('Zebedee Applicant');
+
+    // Forms keeps the same answers, and must not tell the panel what Recruitment does not.
+    const sentBy = async (member: Member) => {
+      const one = `/console/form-responses/${responseId}`;
+      const all = `/console/forms/${parts.form}/response-export`;
+      const read = await answer<FormResponse>(t.send(member, 'GET', one));
+      const file = await answer<ResponseExport>(t.send(member, 'GET', all));
+      return [read.respondent, file.responses.map(({ respondent }) => respondent)];
+    };
+    const zebedee = { name: 'Zebedee Applicant', email: applicant.email };
+    expect(await sentBy(reader)).toEqual([zebedee, [zebedee]]);
+    expect(await sentBy(sifter)).toEqual([null, [null]]);
   });
 
   it('reads a job that is not advertised as a missing one', async () => {

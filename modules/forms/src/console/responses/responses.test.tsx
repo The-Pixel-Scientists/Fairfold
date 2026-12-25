@@ -37,6 +37,7 @@ const followedUp = {
 };
 const ada = { membershipId: id(900), name: 'Ada Byron' };
 const ben = { membershipId: id(901), name: 'Ben Okoro' };
+const rosa = { name: 'Rosa Delgado', email: 'rosa@example.org' };
 
 const opening = {
   [`GET ${base}`]: ok(form),
@@ -232,7 +233,7 @@ describe('a form whose responses are followed up', () => {
     const text = downloadText(
       responseExportSchema.parse({
         fields: [],
-        responses: [{ ...responseSummary({ assignedTo: ben }), answers: {} }],
+        responses: [{ ...responseSummary({ assignedTo: ben }), respondent: rosa, answers: {} }],
         more: false,
       }),
       'Europe/London',
@@ -331,14 +332,15 @@ describe('a form with a waiting list', () => {
     const text = downloadText(
       responseExportSchema.parse({
         fields: [],
-        responses: [{ ...waiting, answers: {} }],
+        responses: [{ ...waiting, respondent: rosa, answers: {} }],
         more: false,
       }),
       'Europe/London',
       null,
       true,
     );
-    expect(text).toContain('State,Place');
+    expect(text).toContain('State,Sent by,Their email address,Place');
+    expect(text).toContain('Rosa Delgado,rosa@example.org,On the waiting list');
     expect(text).toContain('On the waiting list');
   });
 });
@@ -465,6 +467,30 @@ describe('reading one response', () => {
     expect(screen.queryByText('Do you have a long-term health condition?')).toBeNull();
     expect(screen.queryByText(/respondent|token|proof|client/i)).toBeNull();
     expect(screen.getByText(/Received 2 March 2027 at 10am, on version 1/)).toBeTruthy();
+  });
+
+  it('says who signed in to send it, with their record for those who may open it', async () => {
+    stubApi({ [key]: ok(response()) });
+    openForms(`/forms/${formId}/responses/${responseId}`, [
+      'forms.responses.read',
+      'crm.records.read',
+    ]);
+    const link = await screen.findByRole('link', { name: 'Rosa Delgado' });
+    expect(link.getAttribute('href')).toMatch(new RegExp(`/crm/people/${id(55)}$`));
+    expect(screen.getByText(/rosa@example\.org/)).toBeTruthy();
+  });
+
+  it('keeps the name from whoever shortlists without names, and gives an anonymous one none', async () => {
+    stubApi({ [key]: ok({ ...response(), respondent: null }) });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+    expect(await screen.findByText(/^Not shown to you/)).toBeTruthy();
+    cleanup();
+    stubApi({
+      [key]: ok({ ...response({ route: 'anonymous', personId: null }), respondent: null }),
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+    expect(await screen.findByText('Anonymous')).toBeTruthy();
+    expect(screen.queryByText('Sent by')).toBeNull();
   });
 
   it('marks a response as spam only with a reason, says it is kept, and offers no delete', async () => {
@@ -662,7 +688,7 @@ describe('answers at a glance', () => {
             options: [{ value: 'web', label: 'Our website' }],
           },
         ],
-        responses: [{ ...responseSummary(), answers: { f_where: 'web' } }],
+        responses: [{ ...responseSummary(), respondent: rosa, answers: { f_where: 'web' } }],
         more: false,
       }),
     });
