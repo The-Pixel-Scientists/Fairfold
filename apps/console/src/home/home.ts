@@ -487,7 +487,10 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       count: requests.awaitingReply,
       one: 'person is waiting for your reply about their data',
       other: 'people are waiting for your reply about their data',
-      detail: 'They wrote to you last, from the portal.',
+      detail:
+        requests.awaitingReply === 1
+          ? 'They wrote to you last, from the portal.'
+          : 'They wrote to you last, from the portal. The one due soonest opens first.',
       to:
         requests.awaitingFirst === null
           ? '/privacy?view=requests'

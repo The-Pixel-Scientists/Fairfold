@@ -23,7 +23,11 @@ it('puts a person waiting for a reply first, and a hold to look at only for some
   };
   const parts = { requests, breaches: null, dpias: null, holds: true };
   expect(nextAction(parts)).toEqual({
-    text: 'Reply to 1 person waiting to hear from you about a request.',
+    text: 'Reply to the person waiting to hear from you about their request.',
+    to: `/privacy?view=request&id=${ID}`,
+  });
+  expect(nextAction({ ...parts, requests: { ...requests, awaitingReply: 3 } })).toEqual({
+    text: '3 people are waiting to hear from you about a request. Reply first to the one due soonest.',
     to: `/privacy?view=request&id=${ID}`,
   });
   const answered = { ...requests, awaitingReply: 0, awaitingFirst: null };
