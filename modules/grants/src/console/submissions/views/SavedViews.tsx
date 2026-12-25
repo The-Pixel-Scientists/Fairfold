@@ -123,9 +123,10 @@ const without = (filter: SavedView['filter']): SavedView['filter'] =>
 interface SaveFormProps {
   query: SubmissionQuery;
   onSaved: (view: SavedView) => void;
+  onCancel: () => void;
 }
 
-function SaveForm({ query, onSaved }: SaveFormProps) {
+function SaveForm({ query, onSaved, onCancel }: SaveFormProps) {
   const form = useSubmit(['name'], async (data) => {
     const name = data.get('name');
     onSaved(
@@ -148,7 +149,8 @@ function SaveForm({ query, onSaved }: SaveFormProps) {
       >
         <Input name="name" autoComplete="off" />
       </FormField>
-      <div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save view
         </Button>
@@ -161,7 +163,7 @@ interface ChangeFormProps extends SaveFormProps {
   view: SavedView;
 }
 
-function ChangeForm({ query, view, onSaved }: ChangeFormProps) {
+function ChangeForm({ query, view, onSaved, onCancel }: ChangeFormProps) {
   const [relist, setRelist] = useState(false);
   const form = useSubmit(['name'], async (data) => {
     const name = data.get('name');
@@ -191,7 +193,8 @@ function ChangeForm({ query, view, onSaved }: ChangeFormProps) {
         checked={relist}
         onCheckedChange={setRelist}
       />
-      <div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save changes
         </Button>
@@ -200,7 +203,13 @@ function ChangeForm({ query, view, onSaved }: ChangeFormProps) {
   );
 }
 
-function DeleteForm({ view, onDeleted }: { view: SavedView; onDeleted: () => void }) {
+interface DeleteFormProps {
+  view: SavedView;
+  onDeleted: () => void;
+  onCancel: () => void;
+}
+
+function DeleteForm({ view, onDeleted, onCancel }: DeleteFormProps) {
   const form = useSubmit([], async () => {
     await removeView(view.id);
     onDeleted();
@@ -208,7 +217,8 @@ function DeleteForm({ view, onDeleted }: { view: SavedView; onDeleted: () => voi
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="danger" aria-disabled={form.pending || undefined}>
           Delete view
         </Button>
@@ -338,6 +348,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         {doing === 'save' && (
           <SaveForm
             query={query}
+            onCancel={close}
             onSaved={(view) => {
               keep(view, 'View saved.');
             }}
@@ -354,6 +365,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
           <ChangeForm
             query={query}
             view={chosen}
+            onCancel={close}
             onSaved={(view) => {
               keep(view, 'View changed.');
             }}
@@ -369,6 +381,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         {doing === 'delete' && chosen !== null && (
           <DeleteForm
             view={chosen}
+            onCancel={close}
             onDeleted={() => {
               setHere((now) => ({ ...now, [chosen.id]: null }));
               setChosenId('');

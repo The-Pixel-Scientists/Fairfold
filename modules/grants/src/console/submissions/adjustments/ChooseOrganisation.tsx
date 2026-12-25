@@ -47,6 +47,15 @@ export function ChooseOrganisation({ open, onOpenChange, onChosen }: ChooseOrgan
       onOpenChange={onOpenChange}
       title="Choose an organisation"
       description="Search by name or by a charity or company number."
+      actions={
+        <Button
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          Cancel
+        </Button>
+      }
     >
       <form
         noValidate
