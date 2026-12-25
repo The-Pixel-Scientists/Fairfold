@@ -892,7 +892,7 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
            FROM party.person p
            JOIN app.membership m ON m.tenant_id = p.tenant_id AND m.user_id = p.user_id
           WHERE p.tenant_id = $1 AND p.email = $2`,
-        [tenantId, `${who}@applicants.hollinsea.example`],
+        [tenantId, `${who}@applicants.${writer.tenant.slug}.example`],
       );
       const person = rows[0];
       if (person === undefined) throw new Error(`The demo has no applicant called ${who}.`);
