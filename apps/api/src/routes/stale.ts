@@ -7,7 +7,7 @@
 
 import type { IncomingHttpHeaders } from 'node:http';
 
-import { lockLastChange } from '@pixel-scientists/db';
+import { lockLastChange, type CheckedTable } from '@pixel-scientists/db';
 import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 
 import type { TenantTransaction } from '../database.ts';
@@ -21,7 +21,7 @@ export type LastChange = (
 
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
 export const changeOf = (
-  table: `${string}.${string}`,
+  table: CheckedTable,
   param: string,
 ): { lastChange: LastChange } => ({
   lastChange: (tx, params) => {

@@ -34,7 +34,7 @@ export {
 } from './database.ts';
 export { DEMO_MARK, isDemoDatabase } from './demo.ts';
 export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
-export { lockLastChange } from './last-change.ts';
+export { lockLastChange, type CheckedTable } from './last-change.ts';
 export { setLocalLockTimeout } from './lock-timeout.ts';
 export { nameLikeness, nameMatches } from './name-search.ts';
 export { offlineDatabase, offlineTransaction } from './offline.ts';

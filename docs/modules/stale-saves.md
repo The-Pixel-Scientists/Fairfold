@@ -35,6 +35,9 @@ Where the API registers the route, say which table and path parameter:
 route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundId')),
 ```
 
+The tables that can be named are listed in `packages/db/src/last-change.ts`.
+Add yours there first.
+
 If the row's id is not in the path, give `lastChange` a function of your own.
 `apps/api/src/modules/cases.ts` does this for a case's client.
 
