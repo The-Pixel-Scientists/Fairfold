@@ -44,6 +44,7 @@ const TABLES = {
   'party.person': sql.table('party.person'),
   'people.candidate': sql.table('people.candidate'),
   'people.vacancy': sql.table('people.vacancy'),
+  'privacy.breach': sql.table('privacy.breach'),
   'privacy.dpia': sql.table('privacy.dpia'),
   'privacy.legal_hold': sql.table('privacy.legal_hold'),
   'privacy.processing_activity': sql.table('privacy.processing_activity'),

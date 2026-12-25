@@ -419,7 +419,7 @@ export const privacyCompositionAt =
         route(routes.listBreaches, handlers.listBreaches),
         route(routes.createBreach, handlers.createBreach, { replay: handlers.replayCreatedBreach }),
         route(routes.getBreach, handlers.getBreach),
-        route(routes.updateBreach, handlers.updateBreach),
+        route(routes.updateBreach, handlers.updateBreach, changeOf('privacy.breach', 'breachId')),
         route(routes.assessBreach, handlers.assessBreach, { replay: handlers.replayAssessment }),
         route(routes.recordIcoNotification, handlers.recordIcoNotification, {
           replay: handlers.replayBreach,

@@ -18,8 +18,8 @@ volunteers, roles, shifts, vacancies, candidates, visits, mailings, templates,
 stories, events, outcomes, boards and their registers, and impact assessments.
 Also on gifts, promises, legacies, campaigns and asks; purchases and supplier
 contracts; the answers in a bid; a programme's business case; the draft of a
-policy; and the processing activities, processors, legal holds and requests in
-Data Protection. Settings pages and small lists do not have it.
+policy; and the breaches, processing activities, processors, legal holds and
+requests in Data Protection. Settings pages and small lists do not have it.
 
 ## How a module uses it
 

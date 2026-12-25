@@ -9,7 +9,7 @@ import { useNow, usePages, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { breachClockText, categoryWords, formatMoment, riskWords } from '../words.ts';
-import { RecordBreachDialog } from './RecordBreachDialog.tsx';
+import { BreachDialog } from './BreachDialog.tsx';
 import { PrivacySections } from '../PrivacySections.tsx';
 
 const load = (cursor: string | undefined) =>
@@ -130,12 +130,12 @@ export function BreachesPage() {
           </>
         )}
       </Reading>
-      <RecordBreachDialog
+      <BreachDialog
         open={recording}
         onClose={() => {
           setRecording(false);
         }}
-        onRecorded={reload}
+        onSaved={reload}
       />
     </div>
   );

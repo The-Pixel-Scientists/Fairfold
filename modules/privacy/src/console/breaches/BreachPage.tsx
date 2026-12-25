@@ -19,11 +19,12 @@ import {
   riskWords,
 } from '../words.ts';
 import { AssessDialog } from './AssessDialog.tsx';
+import { BreachDialog } from './BreachDialog.tsx';
 import { IcoDialog, SubjectsDialog } from './NotifyDialogs.tsx';
 
 const loadBreach = (breachId: string) => call(getBreach, { params: { breachId } });
 
-type Dialog = 'assess' | 'ico' | 'subjects';
+type Dialog = 'details' | 'assess' | 'ico' | 'subjects';
 
 function BreachDetail({
   breach,
@@ -98,7 +99,18 @@ function BreachDetail({
             : countdown}
         </p>
       </Notice>
-      <Panel title="What happened">
+      <Panel
+        title="What happened"
+        actions={
+          <Button
+            onClick={() => {
+              setDialog('details');
+            }}
+          >
+            Change details
+          </Button>
+        }
+      >
         <SummaryList
           items={[
             { term: 'Found', value: formatMoment(breach.discoveredAt, zone) },
@@ -221,6 +233,12 @@ function BreachDetail({
           ]}
         />
       </Panel>
+      <BreachDialog
+        open={dialog === 'details'}
+        onClose={close}
+        breach={breach}
+        onSaved={onChange}
+      />
       <AssessDialog
         open={dialog === 'assess'}
         onClose={close}

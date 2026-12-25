@@ -480,6 +480,49 @@ test.describe('breaches and the 72-hour clock', () => {
     ).toHaveCount(1);
   });
 
+  test('changes the details of a breach as more is known, and leaves the clock alone', async ({
+    page,
+  }) => {
+    await fixClock(page, '2026-12-07T15:30:00.000Z');
+    const path = `/console/breaches/${uid(300)}`;
+    const learned = breach({ approximateSubjects: 40, updatedAt: '2026-12-07T15:30:00.000Z' });
+    const stub = await stubPrivacy(
+      page,
+      {},
+      { [`GET ${path}`]: ok(breach()), [`PUT ${path}`]: ok(learned) },
+    );
+    await page.goto(screen('breach', uid(300)));
+    await page.getByRole('button', { name: 'Change details' }).click(slow);
+    const form = dialog(page, 'Change details');
+    await expect(form.getByLabel('When you became aware')).toHaveCount(0);
+    await expect(form.getByRole('checkbox', { name: 'Contact details' })).toBeChecked();
+    const people = form.getByLabel('People affected, roughly');
+    await expect(people).toHaveValue('12');
+
+    await people.fill('about forty');
+    await form.getByRole('button', { name: 'Save details' }).click();
+    await expect(
+      form.getByRole('link', { name: 'Enter a whole number of 0 or more' }),
+    ).toBeVisible();
+    expect(sentWith(stub, `PUT ${path}`)).toBeUndefined();
+
+    await people.fill('40');
+    const saving = page.waitForRequest((sent) => sent.method() === 'PUT');
+    await form.getByRole('button', { name: 'Save details' }).click();
+    expect((await saving).headers()['opened-at']).toBe(breach().updatedAt);
+    await expect(form).toBeHidden();
+    expect(sentWith(stub, `PUT ${path}`)?.body).toEqual({
+      discoveredAt: breach().discoveredAt,
+      description: breach().description,
+      dataCategories: ['contact', 'health'],
+      approximateSubjects: 40,
+      approximateRecords: 12,
+      likelyConsequences: breach().likelyConsequences,
+      measuresTaken: breach().measuresTaken,
+    });
+    await expect(page.getByText('40', { exact: true })).toBeVisible();
+  });
+
   test('refuses a late record of telling the ICO until there is a reason', async ({ page }) => {
     await fixClock(page, '2026-12-10T12:00:00.000Z');
     const reason =
