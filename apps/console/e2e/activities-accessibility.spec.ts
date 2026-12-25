@@ -493,6 +493,7 @@ const oneProject = {
             outcome: 'People gain skills',
             unit: 'people',
             unitLabel: '',
+            currency: null,
             value: 41,
             resultCount: 1,
             latestPeriodEnd: '2026-09-30',

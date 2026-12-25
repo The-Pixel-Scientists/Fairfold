@@ -25,6 +25,7 @@ import {
 } from '../contracts/index.ts';
 import {
   impactDb,
+  measureOf,
   type Args,
   type CaseworkCounts,
   type ImpactContext,
@@ -134,7 +135,7 @@ export function caseworkFigureHandlers(
         ? []
         : await db
             .selectFrom('impact.indicator')
-            .select(['id', 'name', 'outcome_id', 'unit', 'unit_label'])
+            .select(['id', 'name', 'outcome_id', 'unit', 'unit_label', 'currency'])
             .where('framework_id', '=', framework.id)
             .where('unit', 'in', [...COUNTED])
             .orderBy('position')
@@ -149,6 +150,7 @@ export function caseworkFigureHandlers(
         'i.name',
         'i.unit',
         'i.unit_label',
+        'i.currency',
         eb.cast<string>('r.period_start', 'text').as('period_start'),
         eb.cast<string>('r.period_end', 'text').as('period_end'),
         'r.value',
@@ -169,8 +171,7 @@ export function caseworkFigureHandlers(
             indicatorId: row.id,
             name: row.name,
             outcome: outcome.name,
-            unit: row.unit as IndicatorUnit,
-            unitLabel: row.unit_label,
+            ...measureOf(row),
           })),
       ),
       counts: countsOf(found, outcomes),
@@ -178,8 +179,7 @@ export function caseworkFigureHandlers(
         id: row.id,
         frameworkId: row.framework_id,
         indicator: row.name,
-        unit: row.unit as IndicatorUnit,
-        unitLabel: row.unit_label,
+        ...measureOf(row),
         periodStart: row.period_start,
         periodEnd: row.period_end,
         value: Number(row.value),

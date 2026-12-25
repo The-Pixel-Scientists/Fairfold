@@ -263,6 +263,7 @@ describe('the warehouse model', () => {
     expect(impact_result.columns.programme_id.nullable).toBe(true);
     expect(impact_result.columns.application_id.nullable).toBe(true);
     expect(impact_indicator.columns.unit_label.nullable).toBe(true);
+    expect(impact_indicator.columns.currency.nullable).toBe(true);
     const sources = tables.flatMap(([, table]) =>
       columnsOf(table).flatMap(([, { from }]) => (from === 'module' ? [] : from)),
     );

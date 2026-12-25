@@ -20,7 +20,7 @@ const line: LineDraft = {
   category: 'Staff',
   year: '2027',
   quarter: '2',
-  plannedMinor: moneyOf(500_000),
+  plannedMinor: moneyOf(500_000, 'GBP'),
   contractedMinor: null,
   actualMinor: null,
 };
@@ -28,7 +28,7 @@ const line: LineDraft = {
 const payment: PaymentDraft = {
   key: 'new-1',
   dueOn: '2027-04-15',
-  amountMinor: moneyOf(100_000),
+  amountMinor: moneyOf(100_000, 'GBP'),
   basis: 'liability',
   condition: 'Left over from a contingent payment',
   paidOn: null,
@@ -95,8 +95,9 @@ describe('the words', () => {
   it('write a period and an amount', () => {
     expect(periodOf({ year: 2027, quarter: 3 })).toBe('Q3 2027');
     expect(periodOf({ year: 2027, quarter: null })).toBe('2027');
-    expect(pounds(250_050)).toBe('£2,500.50');
-    expect(pounds(null)).toBe('–');
-    expect(financeMessages.amount).toContain('pounds');
+    expect(pounds(250_050, 'GBP')).toBe('£2,500.50');
+    expect(pounds(250_050, 'EUR')).toBe('€2,500.50');
+    expect(pounds(null, 'GBP')).toBe('–');
+    expect(financeMessages.amount).not.toContain('pounds');
   });
 });

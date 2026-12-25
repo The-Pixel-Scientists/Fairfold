@@ -55,6 +55,8 @@ export const impactTables = {
       unit: column('text', 'impact.indicator.unit'),
       // The funder's own word for what a count or another number counts; null when it has none.
       unit_label: nullable('text', 'impact.indicator.unit_label'),
+      // The ISO 4217 code of an indicator of money; null for any other unit.
+      currency: nullable('text', 'impact.indicator.currency'),
       direction: column('text', 'impact.indicator.direction'),
       aggregation: column('text', 'impact.indicator.aggregation'),
       position: column('integer', 'impact.indicator.position'),

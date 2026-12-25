@@ -113,8 +113,18 @@ export async function stubImpact(
               ],
       }),
     'POST /console/outcome-frameworks': (body) => {
+      const { indicators, ...asked } = body as Pick<
+        Stored,
+        'name' | 'description' | 'outcomes' | 'indicators'
+      >;
       framework = {
-        ...(body as Pick<Stored, 'name' | 'description' | 'outcomes' | 'indicators'>),
+        ...asked,
+        indicators: Object.fromEntries(
+          Object.entries(indicators).map(([id, indicator]) => {
+            const { unit } = indicator as { unit: string };
+            return [id, { ...(indicator as object), currency: unit === 'money' ? 'GBP' : null }];
+          }),
+        ),
         id: frameworkId,
         version: 1,
         archivedAt: null,

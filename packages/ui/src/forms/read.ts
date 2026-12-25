@@ -3,7 +3,7 @@
 // How the parts of an answer are read for display. A value that does not fit
 // its field is no answer, so a wrong answer is never shown as a right one.
 
-import { numberFormatOf } from '@pixel-scientists/domain/platform';
+import { isCurrency, numberFormatOf } from '@pixel-scientists/domain/platform';
 import type { FormMoney } from './types.ts';
 
 const numberFormat = numberFormatOf({ maximumFractionDigits: 20 });
@@ -16,7 +16,7 @@ export function isMoney(value: unknown): value is FormMoney {
   const { amountMinor, currency } = (
     typeof value === 'object' && value !== null ? value : {}
   ) as Partial<FormMoney>;
-  return typeof amountMinor === 'number' && currency === 'GBP';
+  return typeof amountMinor === 'number' && typeof currency === 'string' && isCurrency(currency);
 }
 
 /** A number as people read it, or null when the value is not a number. */

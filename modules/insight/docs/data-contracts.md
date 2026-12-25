@@ -411,7 +411,7 @@ you do not use Bid Manager.
 | ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                                |
 | `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                                            |
-| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                                            |
+| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `currency`, `direction`, `aggregation`, `position`                                |
 | `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                            |
 | `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `project_id`, `form_id`, `case_service_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
@@ -425,7 +425,8 @@ What the less obvious columns mean:
   `latest`.
 - `value`, `target` and `baseline` are numbers with up to 2 decimal places.
   For the unit `money` they are whole minor units, as in every other
-  contract.
+  contract, and the indicator's `currency` says of which currency. It is empty
+  for any other unit.
 - `programme_id` joins to `programme`. It is empty for a target or a result
   about your work as a whole.
 - `source` is `manual` for your own measurement and `monitoring_report` for a

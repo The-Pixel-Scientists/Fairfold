@@ -12,6 +12,7 @@ import {
   impactMessages,
   impactRefusals,
   type FormFigures,
+  type Framework,
   type Result,
   type ResultExport,
   type ResultPage,
@@ -104,9 +105,9 @@ async function aFramework() {
   return { id, hours, score, saved };
 }
 
-type Framework = Awaited<ReturnType<typeof aFramework>>;
+type Made = Awaited<ReturnType<typeof aFramework>>;
 
-const definition = (framework: Framework) => ({
+const definition = (framework: Made, currency: 'GBP' | 'EUR' = 'GBP') => ({
   sections: [
     {
       id: 's_about',
@@ -127,6 +128,7 @@ const definition = (framework: Framework) => ({
             name,
             unit,
             unitLabel: '',
+            currency: unit === 'money' ? currency : null,
           },
           id,
         ),
@@ -136,12 +138,16 @@ const definition = (framework: Framework) => ({
 });
 
 /** A published survey that asks for the framework's indicators, with these answers sent today. */
-async function aSurvey(framework: Framework, answers: readonly object[]): Promise<FormsParts> {
+async function aSurvey(
+  framework: Made,
+  answers: readonly object[],
+  currency: 'GBP' | 'EUR' = 'GBP',
+): Promise<FormsParts> {
   return asMigratorIn(t.tenantA.id, async (client) => {
     const parts = await addFormsParts(client, t.tenantA, { title: 'Volunteer survey' });
     const version = await publishVersion(client, t.tenantA, parts.form, parts.member, {
       version: 2,
-      definition: JSON.stringify(definition(framework)),
+      definition: JSON.stringify(definition(framework, currency)),
     });
     const made = { ...parts, version };
     for (const given of answers) {
@@ -209,6 +215,62 @@ describe("what a form's answers come to", () => {
       [0, null],
       [0, null],
     ]);
+  });
+
+  it("counts money in the organisation's own currency, and no answer in another", async () => {
+    const inBase = (currency: string) =>
+      rowsOf(t.tenantA, 'UPDATE app.tenant SET base_currency = $2 WHERE id = $1', [
+        t.tenantA.id,
+        currency,
+      ]);
+    await inBase('EUR');
+    const framework = await aFramework();
+    // An indicator keeps the currency it was made in.
+    await inBase('GBP');
+    const { name, description, outcomes, indicators } = await answer<Framework>(
+      send('GET', `/console/outcome-frameworks/${framework.id}`),
+    );
+    expect(indicators[framework.saved]?.currency).toBe('EUR');
+    expect(indicators[framework.hours]?.currency).toBeNull();
+    // What was read can be sent back as it is, but not with another currency.
+    const save = (currency: string) =>
+      send('PUT', `/console/outcome-frameworks/${framework.id}`, {
+        name,
+        description,
+        outcomes,
+        indicators: {
+          ...indicators,
+          [framework.saved]: { ...indicators[framework.saved], currency },
+        },
+      });
+    expect((await save('EUR')).statusCode).toBe(200);
+    expect((await save('GBP')).statusCode).toBe(409);
+
+    const euros = { f_saved: { amountMinor: 1250, currency: 'EUR' } };
+    const asked = await aSurvey(framework, [euros, euros], 'EUR');
+    expect((await read(asked.form)).indicators.at(-1)).toMatchObject({
+      name: 'Money saved',
+      currency: 'EUR',
+      answered: 2,
+      total: 2500,
+    });
+    const made = await answer<Result>(
+      send('POST', FIGURES, body(asked.form, framework.saved)),
+      201,
+    );
+    expect(made.value).toBe(2500);
+    const file = await answer<ResultExport>(
+      send('GET', `/console/indicator-results-export?frameworkId=${framework.id}`),
+    );
+    expect(file.csv).toMatch(/Money saved,EUR,.*,25,/);
+
+    const inPounds = await aSurvey(framework, given);
+    expect((await read(inPounds.form)).indicators.map(({ name }) => name)).toEqual([
+      'Hours volunteered',
+      'Confidence score',
+    ]);
+    const refused = await send('POST', FIGURES, body(inPounds.form, framework.saved));
+    expect(refused.statusCode).toBe(400);
   });
 
   it('records a figure once for a day, says where it came from and takes it out as CSV', async () => {

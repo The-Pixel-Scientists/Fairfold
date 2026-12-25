@@ -11,7 +11,7 @@ import type { BudgetLine, SpendReport } from '@pixel-scientists/grants/contracts
 import { RunningTotalChart, cx } from '@pixel-scientists/ui';
 
 /** An amount in the grant's currency (#144), or "Not set". */
-export const pounds = (amountMinor: number | null, currency: string = 'GBP') =>
+export const pounds = (amountMinor: number | null, currency: string) =>
   amountMinor === null
     ? 'Not set'
     : formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });

@@ -94,7 +94,7 @@ export async function buildForm(page: Page): Promise<void> {
 
   await addSection(page, 'Your budget');
   question = await firstQuestion(page, 'How much are you asking for?');
-  await question.getByRole('combobox', { name: 'Type' }).selectOption('Amount in pounds');
+  await question.getByRole('combobox', { name: 'Type' }).selectOption('Amount of money');
 }
 
 /** Saves the draft and waits for the page to say so. */

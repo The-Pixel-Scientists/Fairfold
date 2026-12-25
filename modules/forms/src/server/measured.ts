@@ -13,7 +13,7 @@ import {
   formDefinitionSchema,
   measuresOf,
   questionsOf,
-  type Measures,
+  type Question,
 } from '@pixel-scientists/domain/forms';
 
 type Definition = ReturnType<typeof formDefinitionSchema.parse>;
@@ -29,14 +29,22 @@ export interface StoredAnswers {
   readonly answers: unknown;
 }
 
-export interface MeasuredQuestion extends Measures {
+export interface MeasuredQuestion {
+  readonly frameworkId: string;
+  readonly indicatorId: string;
   /** The question, as the newest version asking it words it. */
   readonly question: string;
   /** How many responses answered it. */
   readonly answered: number;
   /** Their answers added up; money is in minor units. */
   readonly total: number;
+  /** What an amount of money is in; null for any other number. */
+  readonly currency: string | null;
 }
+
+/** What a question's answers are in: money in two currencies is never added up. */
+const currencyAsked = (question: Question) =>
+  question.type === 'currency' ? question.currency : null;
 
 const asking = (definition: Definition) =>
   questionsOf(definition).flatMap((question) => {
@@ -76,10 +84,12 @@ export function measuredForm(versions: readonly StoredVersion[]) {
       for (const { question, measures } of asked) {
         if (found.has(measures.indicatorId)) continue;
         found.set(measures.indicatorId, {
-          ...measures,
+          frameworkId: measures.frameworkId,
+          indicatorId: measures.indicatorId,
           question: question.label,
           answered: 0,
           total: 0,
+          currency: currencyAsked(question),
         });
       }
     }
@@ -89,7 +99,7 @@ export function measuredForm(versions: readonly StoredVersion[]) {
       for (const { question, measures } of byVersion.get(formVersionId) ?? []) {
         const so = found.get(measures.indicatorId);
         const value = numberIn(parsed.data[question.id]);
-        if (so === undefined || value === null) continue;
+        if (so === undefined || value === null || so.currency !== currencyAsked(question)) continue;
         found.set(measures.indicatorId, {
           ...so,
           answered: so.answered + 1,

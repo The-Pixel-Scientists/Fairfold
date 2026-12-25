@@ -16,8 +16,15 @@ const people: AskableIndicator = {
   name: 'People helped',
   unit: 'people',
   unitLabel: '',
+  currency: null,
 };
-const saved: AskableIndicator = { ...people, indicatorId: SAVED, name: 'Saved', unit: 'money' };
+const saved: AskableIndicator = {
+  ...people,
+  indicatorId: SAVED,
+  name: 'Saved',
+  unit: 'money',
+  currency: 'EUR',
+};
 
 const form = (...fields: object[]) => ({
   sections: [{ id: 's_one', title: 'About you', fields }],
@@ -46,7 +53,7 @@ describe('measuredForm', () => {
         { formVersionId: 'v1', answers: { f_old: 4 } },
         {
           formVersionId: 'v2',
-          answers: { f_new: 3, f_saved: { amountMinor: 1250, currency: 'GBP' } },
+          answers: { f_new: 3, f_saved: { amountMinor: 1250, currency: 'EUR' } },
         },
         // Nothing answered, and an answer under a question this version does not ask.
         { formVersionId: 'v2', answers: { f_old: 100 } },
@@ -58,8 +65,16 @@ describe('measuredForm', () => {
         question: 'People helped',
         answered: 2,
         total: 7,
+        currency: null,
       },
-      { frameworkId: FRAMEWORK, indicatorId: SAVED, question: 'Saved', answered: 1, total: 1250 },
+      {
+        frameworkId: FRAMEWORK,
+        indicatorId: SAVED,
+        question: 'Saved',
+        answered: 1,
+        total: 1250,
+        currency: 'EUR',
+      },
     ]);
   });
 

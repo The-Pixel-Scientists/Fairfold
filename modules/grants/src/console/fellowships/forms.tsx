@@ -713,7 +713,7 @@ export function StipendForm({
         error={form.errorFor(boxId('totalMinor'))}
         className="w-56"
       >
-        <CurrencyInput value={total} onChange={setTotal} />
+        <CurrencyInput value={total} onChange={setTotal} currency={currency} />
       </FormField>
       <DateInput
         legend="First instalment"

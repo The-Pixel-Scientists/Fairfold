@@ -142,6 +142,7 @@ const indicator = {
   name: HOSTILE[5],
   unit: 'hours',
   unit_label: null,
+  currency: null,
   direction: 'increase',
   aggregation: 'sum',
   position: 0,

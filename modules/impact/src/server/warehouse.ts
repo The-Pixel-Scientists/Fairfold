@@ -49,6 +49,7 @@ export const impactWarehouse: WarehouseContribution<'impact', Tx> = {
           'name',
           'unit',
           'unit_label',
+          'currency',
           'direction',
           'aggregation',
           'position',

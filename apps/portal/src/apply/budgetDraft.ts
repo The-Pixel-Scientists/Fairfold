@@ -25,7 +25,7 @@ export const LINE_BOXES = ['category', 'year', 'quarter', 'plannedMinor'] as con
 
 export const lineBox = (index: number, box: string) => `line-${String(index)}-${box}`;
 
-export const lineDraftsOf = (lines: ApplicantBudget['lines'], currency = 'GBP'): LineDraft[] =>
+export const lineDraftsOf = (lines: ApplicantBudget['lines'], currency: string): LineDraft[] =>
   lines.map((line, index) => ({
     key: `saved-${String(index)}`,
     category: line.category,

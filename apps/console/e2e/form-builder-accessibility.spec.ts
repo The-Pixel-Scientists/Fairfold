@@ -83,6 +83,7 @@ const stubReportForm = (page: Page) => {
           name: 'Walks led',
           unit: 'count',
           unitLabel: 'walks',
+          currency: null,
         },
       ],
     }),

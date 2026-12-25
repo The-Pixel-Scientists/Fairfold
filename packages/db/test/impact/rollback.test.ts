@@ -132,3 +132,21 @@ describe('migration 0473 down', { timeout: 30_000 }, () => {
     });
   });
 });
+
+describe('migration 0479 down', { timeout: 30_000 }, () => {
+  it("refuses while an indicator is in another currency, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0479_impact_indicator_currency', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query("UPDATE app.tenant SET base_currency = 'EUR' WHERE id = $1", [tenant.id]);
+      const { indicator } = await addImpactParts(client, tenant);
+      await client.query("UPDATE impact.indicator SET unit = 'money' WHERE id = $1", [indicator]);
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow('indicator_in_pounds');
+    });
+  });
+});

@@ -25,6 +25,7 @@ const saved: Framework = {
       name: 'Walks led',
       unit: 'count',
       unitLabel: '',
+      currency: null,
       direction: 'increase',
       aggregation: 'sum',
     },

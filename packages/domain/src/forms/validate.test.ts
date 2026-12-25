@@ -55,8 +55,8 @@ describe('validateAnswers', () => {
       expect(withAnswer('f_people', '   ', mode)).toEqual(
         problem('f_people', messages.enterNumber),
       );
-      expect(withAnswer('f_amount', '', mode)).toEqual(problem('f_amount', messages.currency));
-      expect(withAnswer('f_amount', [], mode)).toEqual(problem('f_amount', messages.currency));
+      expect(withAnswer('f_amount', '', mode)).toEqual(problem('f_amount', m.amountIn('GBP')));
+      expect(withAnswer('f_amount', [], mode)).toEqual(problem('f_amount', m.amountIn('GBP')));
       expect(withAnswer('f_address', [], mode)).toEqual(problem('f_address', m.address));
       expect(withAnswer('f_address', '', mode)).toEqual(problem('f_address', m.address));
       expect(withAnswer('f_charity', '', mode)).toEqual(problem('f_charity', m.yesOrNo));
@@ -98,7 +98,7 @@ describe('validateAnswers', () => {
     expect(withAnswer('f_people', '250')).toEqual(problem('f_people', messages.enterNumber));
     expect(withAnswer('f_charity', 'true')).toEqual(problem('f_charity', m.yesOrNo));
     expect(withAnswer('f_charity', 1)).toEqual(problem('f_charity', m.yesOrNo));
-    expect(withAnswer('f_amount', 15_000)).toEqual(problem('f_amount', messages.currency));
+    expect(withAnswer('f_amount', 15_000)).toEqual(problem('f_amount', m.amountIn('GBP')));
     expect(withAnswer('f_groups', 'young')).toEqual(problem('f_groups', m.chooseOption));
   });
 
@@ -132,10 +132,10 @@ describe('validateAnswers', () => {
     expect(pence(499_999)).toEqual(range);
     expect(pence(2_500_001)).toEqual(range);
     expect(pence(-1)).toEqual(range);
-    expect(pence(500_000.5)).toEqual(problem('f_amount', messages.currency));
-    expect(pence(1_000_000, 'USD')).toEqual(problem('f_amount', messages.currency));
+    expect(pence(500_000.5)).toEqual(problem('f_amount', m.amountIn('GBP')));
+    expect(pence(1_000_000, 'USD')).toEqual(problem('f_amount', m.amountIn('GBP')));
     expect(withAnswer('f_amount', { amountMinor: 1_000_000, currency: 'GBP', note: 'x' })).toEqual(
-      problem('f_amount', messages.currency),
+      problem('f_amount', m.amountIn('GBP')),
     );
   });
 

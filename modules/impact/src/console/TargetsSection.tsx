@@ -16,7 +16,7 @@ import { useState } from 'react';
 
 import { createTarget, removeTarget, updateTarget } from '../contracts/index.ts';
 import type { Framework, ProgrammeChoiceList, Target } from '../contracts/index.ts';
-import { figureIn, periodProblems, refuse } from './forms.ts';
+import { figureIn, periodProblems, plainFigure, refuse } from './forms.ts';
 import { FormDialog, None, RemoveDialog, RowButton, Section } from './Page.tsx';
 import { naming, topField } from './problems.ts';
 import { figureLabel, figureText, formatFigure, formatPeriod, scopeWords } from './words.ts';
@@ -47,12 +47,10 @@ function TargetDialog({
   const [baseline, setBaseline] = useState(
     target?.baseline === undefined || target.baseline === null || indicator === undefined
       ? ''
-      : figureText(indicator.unit, target.baseline),
+      : figureText(indicator, target.baseline),
   );
   const [figure, setFigure] = useState(
-    target === undefined || indicator === undefined
-      ? ''
-      : figureText(indicator.unit, target.target),
+    target === undefined || indicator === undefined ? '' : figureText(indicator, target.target),
   );
 
   const form = useSubmit(
@@ -63,9 +61,10 @@ function TargetDialog({
         problems.push({ field: 'indicatorId', message: 'Choose an indicator.' });
       }
       if (target === undefined) problems.push(...periodProblems(periodStart, periodEnd));
-      const unit = indicator?.unit ?? 'number';
-      const goal = figureIn('target', unit, figure, problems);
-      const start = baseline.trim() === '' ? null : figureIn('baseline', unit, baseline, problems);
+      const measure = indicator ?? plainFigure;
+      const goal = figureIn('target', measure, figure, problems);
+      const start =
+        baseline.trim() === '' ? null : figureIn('baseline', measure, baseline, problems);
       refuse(problems);
       if (target === undefined) {
         await call(createTarget, {

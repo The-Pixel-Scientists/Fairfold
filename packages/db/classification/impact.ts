@@ -71,6 +71,7 @@ export const impact = {
     name: internal,
     unit: internal,
     unit_label: internal,
+    currency: internal,
     direction: internal,
     aggregation: internal,
     position: internal,

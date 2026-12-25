@@ -9,7 +9,7 @@
 // audited with keys only, never the note.
 
 import { drawSample, randomSeed } from '@pixel-scientists/db';
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import { AUDIT_METHOD, auditMessages, auditRulesSchema } from '../../contracts/index.ts';
 import type {
@@ -25,6 +25,7 @@ import type {
 import { namesOf } from '../assessment/names.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { submittedApplication } from '../notes/application.ts';
+import { baseConverter, type BaseConverter } from '../currency.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -72,7 +73,7 @@ type AuditTables = {
     applicant_person_id: string;
     round_id: string;
   };
-  'grants.round': { id: string; title: string; programme_id: string };
+  'grants.round': { id: string; title: string; currency: string; programme_id: string };
   'grants.programme': { id: string; title: string };
 };
 
@@ -85,6 +86,7 @@ interface PoolRow {
   id: string;
   organisation_id: string;
   amount_minor: string | null;
+  currency: string;
   recorded_at: Date;
   round_id: string;
   round_title: string;
@@ -110,6 +112,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         'd.recorded_at',
         'r.id as round_id',
         'r.title as round_title',
+        'r.currency',
         'p.id as programme_id',
         'p.title as programme_title',
       ])
@@ -123,14 +126,20 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     return query.execute();
   }
 
-  function keeps(rules: AuditRules) {
+  /** The award in the base currency, or null where its own has no rate recorded. */
+  const inBase = (converter: BaseConverter, row: PoolRow): number | null =>
+    converter.toBase({ amountMinor: Number(row.amount_minor), currency: currencyOf(row.currency) })
+      ?.amountMinor ?? null;
+
+  /** Whether the rules keep a grant. One whose award cannot be compared fits no band. */
+  function keeps(rules: AuditRules, converter: BaseConverter) {
     return (row: PoolRow) => {
-      const amount = Number(row.amount_minor);
+      const amount = inBase(converter, row);
       return (
         (rules.programmeId === null || row.programme_id === rules.programmeId) &&
         (rules.decidedYear === null || row.recorded_at.getUTCFullYear() === rules.decidedYear) &&
-        (rules.minAwardMinor === null || amount >= rules.minAwardMinor) &&
-        (rules.maxAwardMinor === null || amount <= rules.maxAwardMinor)
+        (rules.minAwardMinor === null || (amount !== null && amount >= rules.minAwardMinor)) &&
+        (rules.maxAwardMinor === null || (amount !== null && amount <= rules.maxAwardMinor))
       );
     };
   }
@@ -264,6 +273,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
               programme: { id: row.programme_id, title: row.programme_title },
               round: { id: row.round_id, title: row.round_title },
               awardMinor: Number(row.amount_minor),
+              currency: currencyOf(row.currency),
               decidedOn: row.recorded_at.toISOString().slice(0, 10),
             },
           },
@@ -282,7 +292,8 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
   }: NoteArgs<{ body: AuditRules }>): Promise<AuditPool> {
     checkBand(input.body);
     const made = await grantsMade(tx);
-    const pool = made.filter(keeps(input.body));
+    const converter = await baseConverter(tx);
+    const pool = made.filter(keeps(input.body, converter));
     const programmes = new Map<string, { id: string; title: string; grants: number }>();
     for (const row of made) {
       const held = programmes.get(row.programme_id);
@@ -294,7 +305,9 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     }
     return {
       population: pool.length,
-      awardedMinor: pool.reduce((sum, row) => sum + Number(row.amount_minor), 0),
+      awardedMinor: pool.reduce((sum, row) => sum + (inBase(converter, row) ?? 0), 0),
+      currency: converter.base,
+      missingRates: [...converter.missing],
       programmes: [...programmes.values()].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE)),
       years: [...new Set(made.map((row) => row.recorded_at.getUTCFullYear()))].sort(
         (a, b) => b - a,
@@ -309,7 +322,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
   }: NoteArgs<{ body: DrawInput }>): Promise<AuditSample> {
     const rules = auditRulesSchema.parse(input.body.rules);
     checkBand(rules);
-    const pool = (await grantsMade(tx)).filter(keeps(rules));
+    const pool = (await grantsMade(tx)).filter(keeps(rules, await baseConverter(tx)));
     if (pool.length === 0) throw deps.refuse(409, auditMessages.emptyPool);
     const seed = input.body.seed ?? randomSeed();
     const picked = await drawSample(

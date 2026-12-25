@@ -88,6 +88,7 @@ describe('AnswerView', () => {
         question({ id: 'f_story', type: 'long_text', label: 'Story' }),
         question({ id: 'f_people', type: 'number', label: 'People', wholeNumber: false }),
         question({ id: 'f_amount', type: 'currency', label: 'Amount', currency: 'GBP' }),
+        question({ id: 'f_euros', type: 'currency', label: 'In euros', currency: 'EUR' }),
         question({ id: 'f_start', type: 'date', label: 'Start' }),
         question({ id: 'f_region', type: 'single_choice', label: 'Region', options }),
         question({ id: 'f_drop', type: 'dropdown', label: 'Drop', options }),
@@ -98,6 +99,7 @@ describe('AnswerView', () => {
         f_story: 'One\nTwo',
         f_people: 12_500.25,
         f_amount: { amountMinor: 2_500_000, currency: 'GBP' },
+        f_euros: { amountMinor: 1250, currency: 'EUR' },
         f_start: '2027-04-01',
         f_region: 'south',
         f_drop: 'north',
@@ -109,6 +111,7 @@ describe('AnswerView', () => {
     expect(answerTo('Story')).toBe('One\nTwo');
     expect(answerTo('People')).toBe('12,500.25');
     expect(answerTo('Amount')).toBe('£25,000');
+    expect(answerTo('In euros')).toBe('€12.50');
     expect(answerTo('Start')).toBe('1 April 2027');
     expect(answerTo('Region')).toBe('South');
     expect(answerTo('Drop')).toBe('North');

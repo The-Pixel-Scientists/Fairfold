@@ -81,7 +81,7 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Type | "Payment", "Returned" for a payment the bank sent back, "Repayment" or "Commitment". |
 | Due date | When the payment was or is due. |
 | Paid date | When the bank paid it, or the money came back or the repayment arrived. Empty for a commitment. |
-| Amount | In pounds with two decimals, or in pence, as chosen. A return or a repayment is negative. |
+| Amount | With decimals, or in pence or cents, as chosen. A return or a repayment is negative. |
 | Currency | The three-letter currency code, such as GBP. |
 | Payee | The name of the organisation or person paid. |
 | Payee id | Fairfold's id for the payee. |
@@ -103,10 +103,11 @@ when a reference is missing.
 | Setting | Choices |
 | --- | --- |
 | Dates | Year first, like `2027-03-31`, or day first, like `31/03/2027` |
-| Amounts | In pounds, like `1250.00`, or in pence, like `125000` |
+| Amounts | With decimals, like `1250.00`, or in pence or cents, like `125000` |
 
-Amounts have no thousands separators or currency symbols, so any ledger
-reads them as numbers.
+Amounts are in the currency the row names, with the decimal places that
+currency has: none for yen, whichever you choose. They have no thousands
+separators or currency symbols, so any ledger reads them as numbers.
 
 ## The file itself
 

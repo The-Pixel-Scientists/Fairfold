@@ -17,7 +17,7 @@
 // at any time.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { impactMessages, says } from './messages.ts';
@@ -32,8 +32,9 @@ import {
 
 /**
  * What an indicator's figures measure. `count`, `people` and `money` are
- * whole numbers, money in minor units of GBP (ADR 0041); `percentage` runs
- * from 0 to 100; `hours` and `number` take up to 2 decimal places.
+ * whole numbers, money in minor units of the indicator's own currency (ADR
+ * 0041); `percentage` runs from 0 to 100; `hours` and `number` take up to 2
+ * decimal places.
  */
 export const indicatorUnits = [
   'count',
@@ -45,6 +46,18 @@ export const indicatorUnits = [
 ] as const;
 
 export type IndicatorUnit = (typeof indicatorUnits)[number];
+
+/** What an indicator's figures are of, wherever they are shown. */
+export const measureShape = {
+  unit: z.enum(indicatorUnits),
+  /** What a count or another number counts, in the funder's words; empty for none. */
+  unitLabel: z.string(),
+  /**
+   * What an indicator of money is in: the organisation's base currency on the
+   * day it was made, for good (migration 0479). Null for any other unit.
+   */
+  currency: currencySchema.nullable(),
+};
 
 /** Whether a higher or a lower figure is better. */
 export const indicatorDirections = ['increase', 'decrease'] as const;
@@ -106,6 +119,8 @@ export const frameworkInputSchema = z
           name: line(200, impactMessages.indicatorName),
           unit: choice(indicatorUnits, impactMessages.unit),
           unitLabel: optionalLine(MAX_UNIT_LABEL).default(''),
+          /** The organisation decides it. One that is sent must be the one it is saved in. */
+          currency: currencySchema.nullable().optional(),
           direction: choice(indicatorDirections, impactMessages.direction),
           aggregation: choice(indicatorAggregations, impactMessages.aggregation),
         }),
@@ -137,7 +152,7 @@ export const frameworkSchema = z.object({
   name: z.string(),
   description: z.string(),
   outcomes: z.record(itemIdSchema, outcomeSchema),
-  indicators: z.record(itemIdSchema, indicatorSchema),
+  indicators: z.record(itemIdSchema, indicatorSchema.extend(measureShape)),
   version: z.int().min(1),
   archivedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,

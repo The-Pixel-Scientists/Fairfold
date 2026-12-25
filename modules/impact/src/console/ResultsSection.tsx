@@ -30,7 +30,7 @@ import type {
   ResultPage,
   ResultSource,
 } from '../contracts/index.ts';
-import { figureIn, periodProblems, refuse } from './forms.ts';
+import { figureIn, periodProblems, plainFigure, refuse } from './forms.ts';
 import { saveText } from './download.ts';
 import {
   exportTheResults,
@@ -158,7 +158,7 @@ export function ResultDialog({
   const [periodEnd, setPeriodEnd] = useState(result?.periodEnd ?? '');
   const indicator = framework.indicators[indicatorId];
   const [value, setValue] = useState(
-    result === undefined || indicator === undefined ? '' : figureText(indicator.unit, result.value),
+    result === undefined || indicator === undefined ? '' : figureText(indicator, result.value),
   );
   const [note, setNote] = useState(result?.note ?? '');
   const [evidence, setEvidence] = useState<Evidence>(result?.evidence ?? []);
@@ -199,7 +199,7 @@ export function ResultDialog({
           message: 'Choose the application the report is for.',
         });
       }
-      const figure = figureIn('value', indicator?.unit ?? 'number', value, problems);
+      const figure = figureIn('value', indicator ?? plainFigure, value, problems);
       refuse(problems);
       if (result === undefined) {
         await call(createResult, {

@@ -63,10 +63,15 @@ A form has sections, and each section has questions.
    order. Removing a section asks you to confirm, because its questions go
    with it.
 
-The types are short text, long text, number, amount in pounds, date, email
+The types are short text, long text, number, amount of money, date, email
 address, phone number, web address, choose one, choose one from a list, choose
 several, yes or no, UK address, address in any country, table and file upload.
 A form can also hold plain text for people to read.
+
+An amount of money is asked for in your organisation's base currency. Under
+**Currency** you can choose another, and a table's amount column has its own.
+A question that asks for an indicator is in the indicator's currency, and one
+that saves to a money field of yours is in your base currency.
 
 An address in any country asks for the country from a list, with the UK first
 and chosen. A UK address there needs a real postcode, as a UK address question

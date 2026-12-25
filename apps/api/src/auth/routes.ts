@@ -30,6 +30,8 @@ import {
   type ReadyModuleId,
   type WordingEntry,
   formatCountryOf,
+  currencyOf,
+  type Currency,
 } from '@pixel-scientists/domain/platform';
 
 import type { MfaState, RequestContext, RequestSession } from '../context.ts';
@@ -80,6 +82,7 @@ interface Active {
   readonly permissions: Permission[];
   readonly modules: ReadyModuleId[];
   readonly timeZone: string;
+  readonly baseCurrency: Currency;
   readonly formats: { readonly organisation: FormatCountry; readonly own: FormatCountry | null };
   readonly wording: WordingEntry[];
   readonly navigation: NavigationLayout;
@@ -138,6 +141,7 @@ async function activeMembership(
         't.slug',
         't.name',
         't.timezone',
+        't.base_currency',
         't.formats',
         't.wording',
         't.navigation',
@@ -167,6 +171,7 @@ async function activeMembership(
       permissions: onModulePermissions(permissionsFor(held, app, funder), stored),
       modules: onModules(stored),
       timeZone: row.timezone,
+      baseCurrency: currencyOf(row.base_currency),
       formats: {
         organisation: formatCountryOf(row.formats),
         own: row.own_formats === null ? null : formatCountryOf(row.own_formats, row.formats),
@@ -243,6 +248,7 @@ export async function sessionBody(api: Kysely<unknown>, view: SessionView): Prom
     modules: active?.modules ?? [],
     ...(active && {
       timeZone: active.timeZone,
+      baseCurrency: active.baseCurrency,
       formats: active.formats,
       wording: active.wording,
       navigation: active.navigation,

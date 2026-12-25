@@ -69,6 +69,8 @@ export const impactRefusals = {
     "This indicator has results or targets, so it can't be removed. Remove those first, or keep the indicator.",
   unitFixed:
     "An indicator's unit can't be changed once it has results or targets. Add a new indicator instead.",
+  currencyFixed:
+    "An indicator of money is in the base currency your organisation had when it was added. That can't be changed here.",
   targetExists:
     'This indicator already has a target for this programme and period. Change that target instead.',
   valueForUnit: "This figure doesn't fit the indicator's unit. Check the unit and enter it again.",

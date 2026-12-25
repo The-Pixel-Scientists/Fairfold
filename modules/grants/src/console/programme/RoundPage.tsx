@@ -402,6 +402,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
                       id={roundId}
                       names={namesOf(stages)}
                       timeZone={round.timeZone}
+                      currency={round.budget.currency}
                     />
                   </div>
                 ),

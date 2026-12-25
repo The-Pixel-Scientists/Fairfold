@@ -254,10 +254,10 @@ On the round page, under **Work on this round**, choose **Application form**.
 3. Choose **Add section** twice more:
    - `Your project`: a question `What will you do with the money?`, **Type**
      **Long text**, with a **Word limit** of 300.
-   - `Your budget`: `How much are you asking for?` as **Amount in pounds**; then
+   - `Your budget`: `How much are you asking for?` as **Amount of money**; then
      `What will it cost?` as **Table**, with **Name for one row** `cost`,
      **Fewest rows** 1 and **Most rows** 8, and columns `Item` (text), `Cost`
-     (amount in pounds, with **Add up this column under the table** ticked) and
+     (amount of money, with **Add up this column under the table** ticked) and
      `Kind` (choose one: `Staff`, `Equipment`); and `Latest accounts` as **File
      upload**, allowed as PDF and Word document only, **Largest file** 5 MB and
      **Most files** 2.

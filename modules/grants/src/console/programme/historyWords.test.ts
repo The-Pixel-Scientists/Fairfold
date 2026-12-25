@@ -19,6 +19,11 @@ function version(number: number, changes: ConfigDiff): ConfigVersion {
 }
 
 describe('a change in words', () => {
+  it("says money in the round's own currency", () => {
+    const changes = [{ path: 'budget.amountMinor', from: null, to: 17_500_000 }];
+    expect(describeChanges(changes, new Map(), 'EUR')[0]?.after).toBe('€175,000');
+  });
+
   it('says money as pounds, dates as dates and choices by their labels', () => {
     const words = describeChanges(
       [
@@ -28,6 +33,7 @@ describe('a change in words', () => {
         { path: 'status', from: 'draft', to: 'open' },
       ],
       new Map(),
+      'GBP',
     );
 
     expect(words).toEqual([
@@ -56,6 +62,7 @@ describe('a change in words', () => {
         { path: 'description', from: 'A fund', to: '' },
       ],
       new Map(),
+      'GBP',
     );
 
     expect(added).toMatchObject({ before: 'Not set', after: 'Review' });
@@ -70,12 +77,12 @@ describe('a change in words', () => {
       { path: `stages.${REVIEW}.criteria.${NEED}.scaleMax`, from: 5, to: 10 },
     ];
 
-    const [rename, weight, scale] = describeChanges(changes, new Map([[NEED, 'Need']]));
+    const [rename, weight, scale] = describeChanges(changes, new Map([[NEED, 'Need']]), 'GBP');
 
     expect(rename?.field).toBe('Stage “Assessment”: name');
     expect(weight?.field).toBe('Criterion “Need” in stage “Assessment”: weight');
     expect(scale?.field).toBe('Criterion “Need” in stage “Assessment”: highest score');
-    expect(describeChanges(changes.slice(1, 2), new Map())[0]?.field).toBe(
+    expect(describeChanges(changes.slice(1, 2), new Map(), 'GBP')[0]?.field).toBe(
       'A criterion in a stage: weight',
     );
   });
@@ -87,6 +94,7 @@ describe('a change in words', () => {
         { path: 'emailTemplates.waitlisted.body', from: 'Old', to: 'New' },
       ],
       new Map(),
+      'GBP',
     );
 
     expect(subject?.field).toBe('Accepted email subject');
@@ -111,6 +119,7 @@ describe('a change in words', () => {
     for (const { field } of describeChanges(
       paths.map((path) => ({ path, from: null, to: '1' })),
       new Map(),
+      'GBP',
     )) {
       expect(field).not.toMatch(/[a-z]\.[a-z]|amountMinor|scaleM/);
     }

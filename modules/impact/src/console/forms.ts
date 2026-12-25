@@ -7,7 +7,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
-import type { IndicatorUnit } from '../contracts/index.ts';
+import type { Measure } from '../contracts/index.ts';
 import { parseFigure } from './words.ts';
 
 /** Stops a save with these problems, as call() does for input it refuses. Does nothing when there are none. */
@@ -15,14 +15,17 @@ export function refuse(problems: readonly FieldProblem[]): void {
   if (problems.length > 0) throw new ProblemError(400, messages.fixFields, { errors: problems });
 }
 
+/** What a box takes while no indicator is chosen. */
+export const plainFigure: Measure = { unit: 'number', unitLabel: '', currency: null };
+
 /** A figure typed in a box, as a stored figure; a problem is added to `problems` and 0 is returned. */
 export function figureIn(
   field: string,
-  unit: IndicatorUnit,
+  measure: Pick<Measure, 'unit' | 'currency'>,
   text: string,
   problems: FieldProblem[],
 ): number {
-  const figure = parseFigure(unit, text);
+  const figure = parseFigure(measure, text);
   if ('problem' in figure) {
     problems.push({ field, message: figure.problem });
     return 0;

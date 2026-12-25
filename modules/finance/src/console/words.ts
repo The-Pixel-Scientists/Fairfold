@@ -26,11 +26,11 @@ import type {
 import type { RunRejection } from './loaders.ts';
 
 /** £2,500.00, or the amount in its own currency where it is not pounds (#144). */
-export const pounds = (amountMinor: number, currency: string = 'GBP'): string =>
+export const pounds = (amountMinor: number, currency: string): string =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 /** An amount for a spreadsheet: a plain number in its currency's units, such as 2500.00. */
-export const plainAmount = (amountMinor: number, currency: string = 'GBP'): string => {
+export const plainAmount = (amountMinor: number, currency: string): string => {
   const digits = isCurrency(currency) ? minorDigitsOf(currency) : 2;
   return (amountMinor / 10 ** digits).toFixed(digits);
 };

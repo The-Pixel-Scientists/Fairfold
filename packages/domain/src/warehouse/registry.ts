@@ -260,6 +260,7 @@ const impactContract = defineDataContract('impact', 1, {
     name: 'internal',
     unit: 'internal',
     unit_label: 'internal',
+    currency: 'internal',
     direction: 'internal',
     aggregation: 'internal',
     position: 'internal',

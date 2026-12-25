@@ -118,6 +118,7 @@ export type TenantTables = {
     name: string;
     status: string;
     timezone: string;
+    base_currency: string;
     /** A country's tag: read it with formatCountryOf(). */
     formats: string;
     /** Unchecked jsonb: read it with readWording() before use. */

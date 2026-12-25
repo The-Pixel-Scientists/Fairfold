@@ -5,7 +5,6 @@
 // the engine says what is wrong and the person's words stay on screen.
 
 import {
-  LANGUAGE,
   editableNumber,
   isCurrency,
   currencySign,
@@ -28,13 +27,6 @@ function withoutSign(text: string, currency: Currency): string {
     if (text.endsWith(sign)) return text.slice(0, -sign.length).trim();
   }
   return text;
-}
-
-/** The currency in words for a screen reader: "pounds", "euros". */
-export function currencyWords(currency: Currency): string {
-  if (currency === 'GBP') return 'pounds';
-  const name = new Intl.DisplayNames([LANGUAGE], { type: 'currency' }).of(currency);
-  return name ?? currency;
 }
 
 const digitsOf = (currency: string): number => (isCurrency(currency) ? minorDigitsOf(currency) : 2);

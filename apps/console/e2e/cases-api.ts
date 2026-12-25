@@ -433,6 +433,7 @@ export async function stubCases(
             outcome: 'Feels safe',
             unit: 'people',
             unitLabel: '',
+            currency: null,
           },
         ],
         counts: [
@@ -449,6 +450,7 @@ export async function stubCases(
             indicator: 'People who feel safe',
             unit: 'people',
             unitLabel: '',
+            currency: null,
             periodStart: '2026-07-01',
             periodEnd: '2026-09-30',
             value: 31,

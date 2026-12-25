@@ -7,7 +7,7 @@
 // becomes what a person would say, with stages and criteria named when
 // their names are known.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 
 import {
   budgetRequests,
@@ -124,13 +124,18 @@ function labelOf(path: readonly string[], names: Names): { subject: string; fiel
   return { subject: label, field: capitalise(label) };
 }
 
-function valueWords(path: readonly string[], value: ConfigValue, missing: string): string {
+function valueWords(
+  path: readonly string[],
+  value: ConfigValue,
+  missing: string,
+  currency: Currency,
+): string {
   const [first = ''] = path;
   const last = path[path.length - 1] ?? '';
   if (value === null) return missing;
   if (value === '') return 'Empty';
   if (typeof value === 'number' && first in MONEY && last === 'amountMinor') {
-    return formatMoney({ amountMinor: value, currency: 'GBP' });
+    return formatMoney({ amountMinor: value, currency });
   }
   if (typeof value !== 'string') return String(value);
   if (last === 'opensAt' || last === 'closesAt') return formatLocal(value);
@@ -150,14 +155,14 @@ function valueWords(path: readonly string[], value: ConfigValue, missing: string
 }
 
 /** Each change in words. A value that was not there is "Not set", and one that is gone is "Removed". */
-export function describe(changes: ConfigDiff, names: Names): ChangeWords[] {
+export function describe(changes: ConfigDiff, names: Names, currency: Currency): ChangeWords[] {
   const all = namesIn(changes, names);
   return changes.map(({ path, from, to }) => {
     const parts = path.split('.');
     return {
       ...labelOf(parts, all),
-      before: valueWords(parts, from, 'Not set'),
-      after: valueWords(parts, to, 'Removed'),
+      before: valueWords(parts, from, 'Not set', currency),
+      after: valueWords(parts, to, 'Removed', currency),
     };
   });
 }
@@ -167,7 +172,10 @@ export function summarise(version: ConfigVersion, names: Names): string {
   if (version.version === 1 && version.changes.every((change) => change.from === null)) {
     return 'Created';
   }
-  const subjects = [...new Set(describe(version.changes, names).map(({ subject }) => subject))];
+  const all = namesIn(version.changes, names);
+  const subjects = [
+    ...new Set(version.changes.map(({ path }) => labelOf(path.split('.'), all).subject)),
+  ];
   const shown = subjects.slice(0, 3);
   const more = subjects.length - shown.length;
   return `Changed ${more > 0 ? `${shown.join(', ')} and ${String(more)} more` : list(shown)}`;

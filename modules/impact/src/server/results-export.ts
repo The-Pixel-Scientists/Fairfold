@@ -136,7 +136,7 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         row.case_service_id === null ? '' : (services.get(row.case_service_id) ?? ''),
         row.period_start,
         row.period_end,
-        indicator === undefined ? value : figureText(indicator.unit, value),
+        indicator === undefined ? value : figureText(indicator, value),
         resultSourceWords[row.source as ResultSource],
         row.note,
         Number(row.evidence_count ?? 0),

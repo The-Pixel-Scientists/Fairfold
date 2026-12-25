@@ -1444,6 +1444,7 @@ const additions: Record<string, Record<number, string[]>> = {
   // a form, or a casework service (ADR 0092).
   impact: {
     1: [
+      'impact_indicator.currency',
       'impact_result.report_id',
       'impact_result.project_id',
       'impact_result.form_id',

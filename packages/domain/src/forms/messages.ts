@@ -6,7 +6,7 @@
 
 import { formatNumber } from '../platform/formats.ts';
 import { fileTypeLabels, type FileType } from '../files/types.ts';
-import { formatMoney, type Money } from '../platform/money.ts';
+import { currencyWords, formatMoney, type Currency, type Money } from '../platform/money.ts';
 
 /** The most questions one form may hold. */
 export const MAX_FIELDS = 300;
@@ -62,7 +62,7 @@ function cellMessages(row: string) {
       `Enter a number from ${count(min)} to ${count(max)} for ${row}.`,
     numberAtLeast: (min: number) => `Enter ${count(min)} or more for ${row}.`,
     numberAtMost: (max: number) => `Enter ${count(max)} or less for ${row}.`,
-    amountInPounds: `Enter the amount for ${row} in pounds.`,
+    amountIn: (currency: Currency) => `Enter the amount for ${row} in ${currencyWords(currency)}.`,
     amountBetween: (min: Money, max: Money) =>
       `Enter an amount from ${formatMoney(min)} to ${formatMoney(max)} for ${row}.`,
     amountAtLeast: (min: Money) => `Enter an amount of ${formatMoney(min)} or more for ${row}.`,
@@ -97,6 +97,7 @@ export const formMessages = {
   amountAtLeast: (min: Money) => `Enter an amount of ${formatMoney(min)} or more.`,
   realDate: 'Enter a real date: a day, a month and a year.',
   phone: 'Enter a phone number, like 01632 960 001 or +44 7700 900 982.',
+  amountIn: (currency: Currency) => `Enter an amount in ${currencyWords(currency)}, such as 2500.`,
   webAddress: 'Enter a web address that starts with https://, like https://www.example.org.',
   address: 'Enter the address in the boxes given, with no more than 100 characters in each.',
   addressLine1: 'Enter the first line of the address.',
@@ -130,7 +131,7 @@ export const formMessages = {
     'Another question already saves to this field. Remove one of them, or unlink this one from the field.',
   measuresTwice:
     'Another question already asks for this indicator. Remove one of them, or unlink this one.',
-  measuresCurrency: 'Ask for this indicator in pounds, which Impact counts money in.',
+  measuresCurrency: 'Ask for this indicator in the currency Impact counts it in.',
   conditionSource: 'Choose a question that comes before this one.',
   conditionType: 'Choose a choice or yes or no question to control when this one shows.',
   conditionValue: 'Choose an answer that question can have.',

@@ -30,6 +30,7 @@ const indicator = {
   outcome: 'Better wellbeing',
   unit: 'people',
   unitLabel: '',
+  currency: null,
   targets: [{ periodStart: '2027-04-01', periodEnd: '2028-03-31', value: 400 }],
 };
 

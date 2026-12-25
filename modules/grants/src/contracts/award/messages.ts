@@ -63,12 +63,12 @@ export const awardMessages = {
   paymentsOnTheirWay:
     'A payment is still with Payments. Wait for it to be paid, or take it back, before you close the award.',
   underspendTooLarge: 'The underspend cannot be more than was paid.',
-  underspend: 'Enter the underspend in pounds, or 0.',
+  underspend: 'Enter the underspend, such as 1250 or 1250.50, or 0.',
   moveKeepsAward:
     'Moving money keeps the award as it is. Change the payments only, or ask for a change of award instead.',
   writebackLowers:
     'A writeback lowers the award. Enter an award below what it is now, or ask for a change of award instead.',
-  repaymentAmount: 'Enter the amount repaid in pounds, such as 1250 or 1250.50.',
+  repaymentAmount: 'Enter the amount repaid, such as 1250 or 1250.50.',
   repaymentTooLarge:
     'More cannot come back than was paid. Check the amount, or void a repayment recorded in error.',
   receivedOn: 'Enter the date the money arrived, such as 30 11 2026. It cannot be in the future.',

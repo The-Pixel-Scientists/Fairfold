@@ -27,6 +27,7 @@ const hours = {
   name: 'Hours volunteered',
   unit: 'hours',
   unitLabel: '',
+  currency: null,
   aggregation: 'sum',
   question: 'How many hours did you give?',
   answered: 23,

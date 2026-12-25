@@ -171,6 +171,26 @@ describe('a round in euros', () => {
     expect(noRate.statusCode).toBe(409);
     expect(noRate.json<Problem>().detail).toBe(noRateMessage('EUR'));
 
+    // Partners' shares are in the award's currency. A random audit compares awards in the base
+    // currency, so it leaves this one out until there is a rate, and says which rate is missing.
+    const partners = await answer<{ currency: string; awardMinor: number }>(
+      t.send(t.managerA, 'GET', `/console/submissions/${submissionId}/partners`),
+    );
+    expect(partners).toMatchObject({ currency: 'EUR', awardMinor: 1_000_000 });
+    const programmeId = open.open.programmeId;
+    const auditPool = (rules: object) =>
+      answer<{
+        population: number;
+        awardedMinor: number;
+        currency: string;
+        missingRates: string[];
+      }>(t.send(t.managerA, 'POST', '/console/audit-samples/pool', { programmeId, ...rules }));
+    expect(await auditPool({ minAwardMinor: 1 })).toMatchObject({
+      population: 0,
+      currency: 'GBP',
+      missingRates: ['EUR'],
+    });
+
     // A rate for the base, or for a currency not awarded in, is refused; one for euros is kept.
     const forPounds = await t.send(t.adminA, 'POST', RATES, {
       currency: 'GBP',
@@ -214,6 +234,23 @@ describe('a round in euros', () => {
       },
     ]);
     expect(rates.history.map(({ rate }) => rate)).toEqual(['0.9', '0.85125']);
+
+    // €10,000 is £8,512.50 at today's rate: inside a band up to £9,000, outside one from it.
+    expect(await auditPool({ maxAwardMinor: 900_000 })).toMatchObject({
+      population: 1,
+      awardedMinor: 851_250,
+      missingRates: [],
+    });
+    expect((await auditPool({ minAwardMinor: 900_000 })).population).toBe(0);
+    const sample = await answer<{ grants: { submission: { currency: string } }[] }>(
+      t.send(t.managerA, 'POST', '/console/audit-samples', {
+        title: 'Euro awards',
+        rules: { programmeId },
+        size: 1,
+      }),
+      201,
+    );
+    expect(sample.grants[0]?.submission.currency).toBe('EUR');
 
     // A round's dashboard is in its own currency; its programme's, in pounds at today's rate (#354).
     type Dashboard = {

@@ -8,6 +8,7 @@
 import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { CELL_MAX_CHARACTERS, fieldAudiences, fieldsOf } from '@pixel-scientists/domain/forms';
 import type { Condition, FormDefinition, Question } from '@pixel-scientists/domain/forms';
+import type { Currency } from '@pixel-scientists/domain/platform';
 
 export type Section = FormDefinition['sections'][number];
 export type EditableType = Question['type'];
@@ -42,8 +43,8 @@ export const newColumn = (): Column => ({
   maxCharacters: CELL_MAX_CHARACTERS,
 });
 
-/** The column as another type. Its id, label and whether it is required stay; a total stays between number and amount columns. */
-export function withColumnType(column: Column, type: ColumnType): Column {
+/** The column as another type, an amount being in `currency`. Its id, label and whether it is required stay; a total stays between number and amount columns. */
+export function withColumnType(column: Column, type: ColumnType, currency: Currency): Column {
   const { id, label, required } = column;
   const common = { id, label, required };
   switch (type) {
@@ -52,7 +53,7 @@ export function withColumnType(column: Column, type: ColumnType): Column {
     case 'number':
       return { ...common, type, total: column.total, wholeNumber: false };
     case 'currency':
-      return { ...common, type, total: column.total, currency: 'GBP', minMinor: 0 };
+      return { ...common, type, total: column.total, currency, minMinor: 0 };
     case 'dropdown':
       return { ...common, type, total: false, options: [newChoice(), newChoice()] };
   }
@@ -82,9 +83,9 @@ export function blankSection(): Section {
 /**
  * The question as another type. What every question has stays, and so do the
  * choices between types that have them; limits and eligibility rules belong
- * to their type and start again. A file question is never "only in totals".
+ * to their type and start again. An amount is in `currency`. A file question is never "only in totals".
  */
-export function withType(question: Question, type: EditableType): Question {
+export function withType(question: Question, type: EditableType, currency: Currency): Question {
   const { id, label, hint, required, identity, audiences, conditions, classification } = question;
   // A level the manager never chose stays unwritten, so an old draft is not changed by saving it.
   const common = {
@@ -106,7 +107,7 @@ export function withType(question: Question, type: EditableType): Question {
     case 'number':
       return { ...common, type, wholeNumber: false };
     case 'currency':
-      return { ...common, type, currency: 'GBP', minMinor: 0 };
+      return { ...common, type, currency, minMinor: 0 };
     case 'date':
     case 'email':
     case 'phone':

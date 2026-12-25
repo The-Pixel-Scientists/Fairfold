@@ -15,7 +15,7 @@
 //   - a file question lists each type once, is never aggregate only, and
 //     controls no condition or eligibility rule;
 //   - each of the funder's own fields, questions from the bank and indicators
-//     is asked once, and an indicator of money in pounds;
+//     is asked once, and an indicator of money in the currency it is counted in;
 //   - identity and file questions are personal or above, and a question is
 //     special category exactly when it is aggregate only (ADRs 0030, 0032).
 
@@ -194,7 +194,7 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
           problems.push({ path: [...here, 'measures'], message: m.measuresTwice });
         }
         measured.add(field.measures.indicatorId);
-        if (field.type === 'currency' && field.currency !== 'GBP') {
+        if (field.type === 'currency' && field.currency !== (field.measures.currency ?? 'GBP')) {
           problems.push({ path: [...here, 'currency'], message: m.measuresCurrency });
         }
       }

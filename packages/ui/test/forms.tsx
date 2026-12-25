@@ -3,6 +3,7 @@
 // Definitions and a harness shared by the form components' tests. The
 // harness keeps the answers, as an app would. Not exported from the package.
 
+import { formatMoney } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 
@@ -19,7 +20,7 @@ import type {
 export const helpers: FormHelpers = {
   countWords: (text) => text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
   countCharacters: (text) => Array.from(text).length,
-  formatMoney: ({ amountMinor }) => `£${(amountMinor / 100).toLocaleString('en-GB')}`,
+  formatMoney,
   // Blank cells count as nothing; a cell that is not a figure leaves its column with no total.
   tableTotals: (field, rows) => {
     const totals: Record<string, number | FormMoney | null> = {};

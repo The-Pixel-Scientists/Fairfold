@@ -498,6 +498,7 @@ test.describe('forms: following up and comparing', () => {
                 name: 'Hours volunteered',
                 unit: 'hours',
                 unitLabel: '',
+                currency: null,
                 aggregation: 'sum',
                 question: 'How many hours did you give?',
                 answered: 3,

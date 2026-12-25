@@ -7,6 +7,7 @@ export { PermittedLink } from './PermittedLink.tsx';
 export type { PermittedLinkProps } from './PermittedLink.tsx';
 export {
   SessionProvider,
+  useBaseCurrency,
   useCan,
   useSession,
   useTenantTimeZone,

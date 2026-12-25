@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../Button.tsx';
 import { EmptyState } from '../EmptyState.tsx';
+import { useBaseCurrency } from '../session/index.ts';
 import { blankQuestion, blankSection, conditionSources, moved, newFieldId } from './draft.ts';
 import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
@@ -84,6 +85,7 @@ export function FormEditor({
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
   const [banking, setBanking] = useState(false);
+  const currency = useBaseCurrency();
   const focusAfter = useRef<string | null>(null);
 
   useEffect(() => {
@@ -174,7 +176,7 @@ export function FormEditor({
 
   function addFromLibrary(from: CustomField, record: SavedRecord) {
     if (section === undefined) return;
-    const added = questionFromField(from, record, newFieldId());
+    const added = questionFromField(from, record, newFieldId(), currency);
     focusAfter.current = 'field-label';
     changeSection({ ...section, fields: [...section.fields, added] });
     setAnnouncement(`${from.label} added as a question`);
