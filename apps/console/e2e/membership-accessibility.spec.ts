@@ -35,6 +35,16 @@ const press = (name: string | RegExp) => async (page: Page) => {
   await expect(dialog(page)).toBeVisible();
 };
 
+/** Chooses a CSV file made of these lines, and waits until its columns are read. */
+const choose = async (page: Page, lines: readonly string[]) => {
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'synthetic.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(lines.join('\n')),
+  });
+  await expect(page.getByText('Which column holds what?')).toBeVisible();
+};
+
 interface State {
   name: string;
   path: string;
@@ -62,6 +72,21 @@ const states: State[] = [
     },
   },
   { name: 'the add a member form', path: '/members/new', heading: 'Add a member' },
+  {
+    name: 'a file of members, checked',
+    path: '/members/import',
+    heading: 'Bring in members',
+    then: async (page) => {
+      await choose(page, [
+        'Name,Email,Grade,Joined,Expires',
+        'Ada Morgan,ada@example.org,Practitioner,01/05/2019,31/03/2027',
+        'Noor Haddad,noor@example.org,Practitioner,01/05/2020,31/03/2027',
+        'Lee Park,lee@example.org,Practitioner,01/06/2021,',
+      ]);
+      await page.getByRole('button', { name: 'Check the file' }).click();
+      await expect(page.getByText('2 members to add')).toBeVisible();
+    },
+  },
   { name: 'a member', ...person },
   { name: 'a member’s money', ...person, then: tab('Money') },
   { name: 'a member’s events', ...person, then: tab('Events') },
@@ -86,6 +111,20 @@ const states: State[] = [
     then: press('Accept'),
   },
   { name: 'the money list', path: '/money', heading: 'Money' },
+  {
+    name: 'a bank statement, matched',
+    path: '/money/statement',
+    heading: 'Match a bank statement',
+    then: async (page) => {
+      await choose(page, [
+        'Date,Description,Money in',
+        '02/11/2026,ADA MORGAN HCF-0001,60.00',
+        '03/11/2026,A HADDAD,60.00',
+      ]);
+      await page.getByRole('button', { name: 'Find who paid' }).click();
+      await expect(page.getByText('1 payment to record, £60 together')).toBeVisible();
+    },
+  },
   { name: 'an amount asked for', ...charge },
   {
     name: 'the record a payment dialog with a problem',
@@ -127,9 +166,64 @@ const states: State[] = [
       await expect(page.getByLabel('Price of a term')).toBeVisible();
     },
   },
+  {
+    name: 'the question before a time to keep records is saved',
+    path: '/settings',
+    heading: 'Membership settings',
+    then: async (page) => {
+      await page.getByLabel(/^Years to keep/).fill('6');
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(dialog(page)).toBeVisible();
+    },
+  },
 ];
 
+const ada = {
+  id: memberIds.person,
+  number: 'HCF-0001',
+  party: { id: memberIds.organisation, kind: 'person', name: 'Ada Morgan', current: true },
+};
+const nobody = { party: null, by: 'none', held: null, numberTaken: false };
+
 const stubbed = {
+  'GET /console/membership/settings/keeping': { status: 200, body: { members: 19, unsettled: 1 } },
+  'POST /console/membership/member-imports/check': {
+    status: 200,
+    body: {
+      rows: [
+        { ...nobody, party: { id: memberIds.organisation, name: 'Ada Morgan' }, by: 'email' },
+        nobody,
+      ],
+    },
+  },
+  'POST /console/membership/statements/check': {
+    status: 200,
+    body: {
+      rows: [
+        {
+          matches: [
+            {
+              member: ada,
+              by: 'number',
+              owedMinor: 6000,
+              pays: [
+                {
+                  chargeId,
+                  kind: 'subscription',
+                  words: 'Practitioner, 2026',
+                  amountMinor: 6000,
+                  leftMinor: 0,
+                },
+              ],
+            },
+          ],
+          suggested: ada.id,
+          recorded: null,
+        },
+        { matches: [], suggested: null, recorded: null },
+      ],
+    },
+  },
   [`POST /console/membership/charges/${chargeId}/payments`]: problem(400, 'Check the amount.', [
     { field: 'body.amountMinor', message: 'Enter an amount they still owe.' },
   ]),
