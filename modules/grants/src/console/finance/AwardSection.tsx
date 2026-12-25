@@ -773,7 +773,7 @@ function VariationsPanel({
                   const next = Object.keys(variationKinds).find((key) => key === value);
                   if (next === undefined) return;
                   setKind(next as VariationKind);
-                  if (next === 'move') setAmount(moneyOf(award.awardMinor));
+                  if (next === 'move') setAmount(moneyOf(award.awardMinor, award.currency));
                 }}
                 options={(Object.keys(variationKinds) as VariationKind[]).map((key) => ({
                   value: key,
@@ -826,7 +826,7 @@ function VariationsPanel({
               submissionId,
               variationBody(
                 reason,
-                kind === 'move' ? moneyOf(award.awardMinor) : amount,
+                kind === 'move' ? moneyOf(award.awardMinor, award.currency) : amount,
                 drafts,
                 kind,
               ),

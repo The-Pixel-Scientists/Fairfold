@@ -19,9 +19,15 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useBaseCurrency,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
-import { formatNumber, formatMoney } from '@pixel-scientists/domain/platform';
+import {
+  currencyWords,
+  formatMoney,
+  formatNumber,
+  type Currency,
+} from '@pixel-scientists/domain/platform';
 
 import {
   MAX_CASE_WRITING,
@@ -74,7 +80,7 @@ interface Draft {
   boardDecisionId: string;
 }
 
-const draftOf = (found: ProgrammeCase): Draft => ({
+const draftOf = (found: ProgrammeCase, currency: Currency): Draft => ({
   activity: found.activity,
   need: found.need,
   strategicFit: found.strategicFit,
@@ -83,7 +89,7 @@ const draftOf = (found: ProgrammeCase): Draft => ({
   risks: found.risks,
   sponsorId: found.sponsor?.membershipId ?? '',
   budgetHolderId: found.budgetHolder?.membershipId ?? '',
-  budget: found.budgetMinor === null ? null : { amountMinor: found.budgetMinor, currency: 'GBP' },
+  budget: found.budgetMinor === null ? null : { amountMinor: found.budgetMinor, currency },
   boardDecisionId: found.boardDecision?.id ?? '',
 });
 
@@ -127,7 +133,8 @@ function CaseForm({
 }) {
   const navigate = useNavigate();
   const words = useCaseWords();
-  const [initial] = useState(() => draftOf(found));
+  const currency = useBaseCurrency();
+  const [initial] = useState(() => draftOf(found, currency));
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(false);
   useLeaveGuard(!saved && JSON.stringify(draft) !== JSON.stringify(initial));
@@ -183,7 +190,7 @@ function CaseForm({
           ? [
               {
                 field: 'body.budgetMinor',
-                message: `Enter the budget in pounds, like ${formatMoney({ amountMinor: 25_000_000, currency: 'GBP' })}.`,
+                message: `Enter the budget in ${currencyWords(currency)}, like ${formatMoney({ amountMinor: 25_000_000, currency })}.`,
               },
             ]
           : [],
@@ -280,10 +287,11 @@ function CaseForm({
       <FormField
         id="budgetMinor"
         label="Total budget"
-        hint="Across every round, in pounds."
+        hint={`Across every round, in ${currencyWords(currency)}, your base currency.`}
         error={form.errorFor('budgetMinor')}
       >
         <CurrencyInput
+          currency={currency}
           value={draft.budget}
           onChange={(budget) => {
             edit({ budget });

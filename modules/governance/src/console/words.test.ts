@@ -18,9 +18,10 @@ describe('governance words', () => {
     expect(formatDay('soon')).toBe('soon');
   });
 
-  it('writes a ceiling in pounds, and no ceiling as any amount', () => {
-    expect(formatCeiling(1_000_000)).toBe('Up to £10,000');
-    expect(formatCeiling(null)).toBe('Any amount');
+  it('writes a ceiling in its currency, and no ceiling as any amount', () => {
+    expect(formatCeiling(1_000_000, 'GBP')).toBe('Up to £10,000');
+    expect(formatCeiling(1_000_000, 'EUR')).toBe('Up to €10,000');
+    expect(formatCeiling(null, 'GBP')).toBe('Any amount');
     expect(ceilingText(250_050)).toBe('2500.5');
     expect(ceilingText(null)).toBe('');
   });

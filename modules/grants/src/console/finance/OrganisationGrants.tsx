@@ -91,6 +91,7 @@ export function OrganisationFunding({ organisationId }: OrganisationGrantsProps)
   const applied = applications?.total ?? 0;
   if (applied === 0 && (totals === undefined || totals.grants === 0)) return null;
   const items = [];
+  const currency = register?.currency ?? 'GBP';
   if (applications !== null && applied > 0) {
     // One tile for applications, so the record's figures sit on one row.
     const { decided, funded } = decisionsIn(applications);
@@ -108,16 +109,20 @@ export function OrganisationFunding({ organisationId }: OrganisationGrantsProps)
   }
   if (totals !== undefined && totals.grants > 0) {
     items.push(
-      { label: 'Awarded', value: pounds(totals.awardedMinor), detail: grantsWords(totals) },
+      {
+        label: 'Awarded',
+        value: pounds(totals.awardedMinor, currency),
+        detail: grantsWords(totals),
+      },
       {
         label: 'Paid',
-        value: pounds(totals.paidMinor),
+        value: pounds(totals.paidMinor, currency),
         detail: `${String(share(totals.paidMinor, totals.awardedMinor))}% of the awards`,
       },
       {
         label: 'Still to pay',
-        value: pounds(totals.remainingMinor),
-        detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+        value: pounds(totals.remainingMinor, currency),
+        detail: `${pounds(totals.dueSoonMinor, currency)} due in the next 90 days`,
       },
       {
         label: 'Late reports',
@@ -151,8 +156,13 @@ const columns: readonly Column<GrantRow>[] = [
     header: 'Status',
     cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
   },
-  { key: 'award', header: 'Awarded', align: 'end', cell: (row) => pounds(row.awardMinor) },
-  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+  {
+    key: 'award',
+    header: 'Awarded',
+    align: 'end',
+    cell: (row) => pounds(row.awardMinor, row.currency),
+  },
+  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor, row.currency) },
   {
     key: 'report',
     header: 'Reports',

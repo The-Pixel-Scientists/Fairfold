@@ -42,7 +42,7 @@ export function formatDay(date: string): string {
 }
 
 /** A rule's ceiling as people read it. No ceiling is any amount. */
-export function formatCeiling(ceilingMinor: number | null, currency: Currency = 'GBP'): string {
+export function formatCeiling(ceilingMinor: number | null, currency: Currency): string {
   return ceilingMinor === null
     ? 'Any amount'
     : `Up to ${formatMoney({ amountMinor: ceilingMinor, currency })}`;

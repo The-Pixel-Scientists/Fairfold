@@ -109,7 +109,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
     steps.push({
       tone: 'info',
       title: 'Send the decision to the applicant',
-      detail: `The award of ${pounds(award.awardMinor)} is recorded but the applicant has not been told.`,
+      detail: `The award of ${pounds(award.awardMinor, award.currency)} is recorded but the applicant has not been told.`,
       place: 'decision',
       action: 'Send the decision',
     });
@@ -177,7 +177,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
       steps.push({
         tone: 'warning',
         title: 'A variation is waiting for approval',
-        detail: `From ${pounds(variation.awardBeforeMinor)} to ${pounds(variation.awardAfterMinor)}: ${variation.reason}`,
+        detail: `From ${pounds(variation.awardBeforeMinor, award.currency)} to ${pounds(variation.awardAfterMinor, award.currency)}: ${variation.reason}`,
         place: 'finance',
         action: 'Decide on the variation',
       });
@@ -185,7 +185,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
       steps.push({
         tone: 'warning',
         title: 'Apply the approved variation',
-        detail: `The award becomes ${pounds(variation.awardAfterMinor)} once it is applied.`,
+        detail: `The award becomes ${pounds(variation.awardAfterMinor, award.currency)} once it is applied.`,
         place: 'finance',
         action: 'Apply the variation',
       });
@@ -206,7 +206,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
       steps.push({
         tone: until <= 14 ? 'warning' : 'info',
         title: `Check the conditions on the next payment`,
-        detail: `${pounds(next.amountMinor)} ${when}, and ${String(open)} condition${open === 1 ? ' is' : 's are'} not met yet.`,
+        detail: `${pounds(next.amountMinor, award.currency)} ${when}, and ${String(open)} condition${open === 1 ? ' is' : 's are'} not met yet.`,
         place: 'finance',
         action: 'Check the conditions',
       });
@@ -214,7 +214,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
       steps.push({
         tone: 'warning',
         title: 'Check whether the next payment can go',
-        detail: `${pounds(next.amountMinor)} ${when}. It depends on this: ${lowerFirst(next.condition).replace(/[.]?$/, '.')}`,
+        detail: `${pounds(next.amountMinor, award.currency)} ${when}. It depends on this: ${lowerFirst(next.condition).replace(/[.]?$/, '.')}`,
         place: 'finance',
         action: schedule.paymentsOn ? 'Send the payment' : 'Record the payment',
       });
@@ -224,7 +224,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
         title: schedule.paymentsOn
           ? `Send the next payment to Payments`
           : `Record the next payment when it is made`,
-        detail: `${pounds(next.amountMinor)} ${when}.`,
+        detail: `${pounds(next.amountMinor, award.currency)} ${when}.`,
         place: 'finance',
         action: schedule.paymentsOn ? 'Send the payment' : 'Record the payment',
       });

@@ -22,6 +22,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useBaseCurrency,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -122,6 +123,7 @@ function RecordForm({
 }
 
 function SampleView({ initial }: { initial: AuditSample }) {
+  const currency = useBaseCurrency();
   const canRecord = useCan('grants.decisions.record');
   const [sample, setSample] = useState(initial);
   const [editing, setEditing] = useState<string | null>(null);
@@ -145,7 +147,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
       key: 'award',
       header: 'Award',
       align: 'end',
-      cell: (pick) => pounds(pick.submission.awardMinor),
+      cell: (pick) => pounds(pick.submission.awardMinor, pick.submission.currency),
     },
     {
       key: 'decided',
@@ -242,7 +244,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
       <Panel title="How the grants were picked">
         <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-[auto_1fr]">
           <dt className="font-semibold">Rules</dt>
-          <dd>{rulesText(sample.rules, sample.programmeTitle)}</dd>
+          <dd>{rulesText(sample.rules, sample.programmeTitle, currency)}</dd>
           <dt className="font-semibold">Pool</dt>
           <dd>{formatNumber(sample.population)} grants made matched the rules when drawn</dd>
           <dt className="font-semibold">Asked for</dt>

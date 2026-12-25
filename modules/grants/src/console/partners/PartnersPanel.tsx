@@ -6,6 +6,7 @@
 // remove partners here.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { Currency } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -40,8 +41,8 @@ function toMinor(value: unknown): number | null {
   return null;
 }
 
-const money = (minor: number | null) =>
-  minor === null ? null : { amountMinor: minor, currency: 'GBP' };
+const money = (minor: number | null, currency: Currency) =>
+  minor === null ? null : { amountMinor: minor, currency };
 
 const nameOf = (partner: Partner) =>
   partner.organisation === null
@@ -144,10 +145,12 @@ function Problem({ text }: { text: string }) {
 
 function AddForm({
   submissionId,
+  currency,
   onSaved,
   onCancel,
 }: {
   submissionId: string;
+  currency: Currency;
   onSaved: Save;
   onCancel: () => void;
 }) {
@@ -231,8 +234,8 @@ function AddForm({
       />
       <div className="grid gap-4 md:grid-cols-2">
         <RoleSelect id="partner-role" value={role} onChange={setRole} />
-        <FormField id="partner-share" label="Share of the grant" hint="Optional. In pounds.">
-          <CurrencyInput value={share} onChange={setShare} />
+        <FormField id="partner-share" label="Share of the grant" hint="Optional.">
+          <CurrencyInput value={share} onChange={setShare} currency={currency} />
         </FormField>
       </div>
       <FormField id="partner-note" label="Note" hint="Optional. What the partner does.">
@@ -260,11 +263,13 @@ function AddForm({
 function ChangeForm({
   submissionId,
   partner,
+  currency,
   onSaved,
   onCancel,
 }: {
   submissionId: string;
   partner: Partner;
+  currency: Currency;
   onSaved: Save;
   onCancel: () => void;
 }) {
@@ -274,7 +279,7 @@ function ChangeForm({
   const [role, setRole] = useState<PartnerRole>(
     partnerRoleKeys.find((key) => key === partner.role) ?? 'collaborator',
   );
-  const [share, setShare] = useState<unknown>(money(partner.shareMinor));
+  const [share, setShare] = useState<unknown>(money(partner.shareMinor, currency));
   const [note, setNote] = useState(partner.note);
   const [confirming, setConfirming] = useState(false);
   const { busy, problem, run } = useSaving(onSaved);
@@ -299,12 +304,8 @@ function ChangeForm({
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <RoleSelect id={`partner-role-${partner.id}`} value={role} onChange={setRole} />
-        <FormField
-          id={`partner-share-${partner.id}`}
-          label="Share of the grant"
-          hint="Optional. In pounds."
-        >
-          <CurrencyInput value={share} onChange={setShare} />
+        <FormField id={`partner-share-${partner.id}`} label="Share of the grant" hint="Optional.">
+          <CurrencyInput value={share} onChange={setShare} currency={currency} />
         </FormField>
       </div>
       <FormField id={`partner-note-${partner.id}`} label="Note" hint="Optional.">
@@ -349,7 +350,7 @@ function ChangeForm({
   );
 }
 
-function PartnerItem({ partner }: { partner: Partner }) {
+function PartnerItem({ partner, currency }: { partner: Partner; currency: Currency }) {
   const roleWord = usePartnerRoleWord();
   const name = nameOf(partner);
   return (
@@ -363,7 +364,7 @@ function PartnerItem({ partner }: { partner: Partner }) {
         <span className="text-sm text-muted">Contact: {partner.person.name || 'Name gone'}</span>
       )}
       {partner.shareMinor !== null && (
-        <span className="text-sm">Share: {pounds(partner.shareMinor)}</span>
+        <span className="text-sm">Share: {pounds(partner.shareMinor, currency)}</span>
       )}
       {partner.note !== '' && (
         <LongText as="span" lines={3} label="the note" className="text-body">
@@ -398,7 +399,7 @@ function PartnersView({ submissionId, initial }: { submissionId: string; initial
           label="Shared with partners"
           value={Math.min(list.sharedMinor, list.awardMinor)}
           max={Math.max(list.awardMinor, 1)}
-          valueText={`${pounds(list.sharedMinor)} of ${pounds(list.awardMinor)}`}
+          valueText={`${pounds(list.sharedMinor, list.currency)} of ${pounds(list.awardMinor, list.currency)}`}
           tone={list.sharedMinor > list.awardMinor ? 'danger' : 'accent'}
         />
       )}
@@ -410,6 +411,7 @@ function PartnersView({ submissionId, initial }: { submissionId: string; initial
                 <ChangeForm
                   submissionId={submissionId}
                   partner={partner}
+                  currency={list.currency}
                   onSaved={saved}
                   onCancel={() => {
                     setEditing(null);
@@ -417,7 +419,7 @@ function PartnersView({ submissionId, initial }: { submissionId: string; initial
                 />
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <PartnerItem partner={partner} />
+                  <PartnerItem partner={partner} currency={list.currency} />
                   {canChange && (
                     <Button
                       variant="secondary"
@@ -440,6 +442,7 @@ function PartnersView({ submissionId, initial }: { submissionId: string; initial
         (adding ? (
           <AddForm
             submissionId={submissionId}
+            currency={list.currency}
             onSaved={saved}
             onCancel={() => {
               setAdding(false);

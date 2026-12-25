@@ -18,6 +18,7 @@ import {
   Select,
   Tag,
   asProblem,
+  useBaseCurrency,
   useLoad,
   useSubmit,
   useWording,
@@ -133,7 +134,7 @@ function IncomeForm({
   onCancel: () => void;
 }) {
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('GBP');
+  const [currency, setCurrency] = useState<string>(useBaseCurrency());
   const [yearEnd, setYearEnd] = useState<string | null>(null);
   const [source, setSource] = useState<IncomeInput['source']>('annual_accounts');
   const form = useSubmit(INCOME_BOXES, async () => {

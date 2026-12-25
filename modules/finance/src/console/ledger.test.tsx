@@ -104,13 +104,17 @@ describe('the payments ledger', () => {
 
   it('totals an export in each currency it holds', () => {
     expect(
-      totalWords([
-        { amountMinor: 425_000, currency: 'GBP' },
-        { amountMinor: 100_000, currency: 'EUR' },
-        { amountMinor: 50_000, currency: 'GBP' },
-      ]),
+      totalWords(
+        [
+          { amountMinor: 425_000, currency: 'GBP' },
+          { amountMinor: 100_000, currency: 'EUR' },
+          { amountMinor: 50_000, currency: 'GBP' },
+        ],
+        'GBP',
+      ),
     ).toBe('£4,750 and €1,000');
-    expect(totalWords([])).toBe('£0');
+    expect(totalWords([], 'GBP')).toBe('£0');
+    expect(totalWords([], 'EUR')).toBe('€0');
   });
 
   it('shows a payee what they have been paid, with a way to the whole ledger', async () => {

@@ -257,9 +257,10 @@ function Months({ overview: { months, currency } }: { overview: OwedOverview }) 
 function Figures({ overview }: { overview: OwedOverview }) {
   const { totals, received, counts, currency } = overview;
   const across = (read: (total: (typeof totals)[number]) => number) =>
-    totals.length === 0
-      ? pounds(0, currency)
-      : amountsIn(totals.map((total) => ({ currency: total.currency, amountMinor: read(total) })));
+    amountsIn(
+      totals.map((total) => ({ currency: total.currency, amountMinor: read(total) })),
+      currency,
+    );
   return (
     <Stats
       label="Money owed"
@@ -280,7 +281,7 @@ function Figures({ overview }: { overview: OwedOverview }) {
         },
         {
           label: 'Received in the last 12 months',
-          value: received.length === 0 ? pounds(0, currency) : amountsIn(received),
+          value: amountsIn(received, currency),
         },
       ]}
     />
@@ -344,7 +345,9 @@ function Owed({
             },
           ]}
           found={`${count(found.total, 'record')}${
-            found.left.length === 0 ? '' : `, ${amountsIn(found.left)} still owed`
+            found.left.length === 0
+              ? ''
+              : `, ${amountsIn(found.left, overview.currency)} still owed`
           }`}
         />
         <DataTable

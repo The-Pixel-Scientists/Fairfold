@@ -94,12 +94,14 @@ export function RepaymentsPanel({
   if (award.awardMinor === null || !award.released) return null;
   if (award.paidMinor === 0 && award.repayments.length === 0) return null;
 
+  const money = (minor: number) => pounds(minor, award.currency);
+
   async function voidOne(repayment: Repayment) {
     setSaid('');
     setProblem('');
     try {
       setAward(await voidTheRepayment(submissionId, repayment.id));
-      setSaid(`Repayment of ${pounds(repayment.amountMinor)} voided.`);
+      setSaid(`Repayment of ${money(repayment.amountMinor)} voided.`);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
     }
@@ -112,7 +114,7 @@ export function RepaymentsPanel({
       rowHeader: true,
       cell: (row) => formatDate(row.receivedOn),
     },
-    { key: 'amount', header: 'Amount', align: 'end', cell: (row) => pounds(row.amountMinor) },
+    { key: 'amount', header: 'Amount', align: 'end', cell: (row) => money(row.amountMinor) },
     {
       key: 'reference',
       header: 'Reference',
@@ -152,7 +154,7 @@ export function RepaymentsPanel({
                   Void
                   <span className="sr-only">
                     {' '}
-                    the repayment of {pounds(row.amountMinor)} received {formatDate(row.receivedOn)}
+                    the repayment of {money(row.amountMinor)} received {formatDate(row.receivedOn)}
                   </span>
                 </Button>
               ) : null,
@@ -173,9 +175,9 @@ export function RepaymentsPanel({
         <Stats
           label="Money paid and paid back"
           items={[
-            { label: 'Paid', value: pounds(award.paidMinor) },
-            { label: 'Paid back', value: pounds(award.repaidMinor) },
-            { label: 'Paid, less paid back', value: pounds(award.paidMinor - award.repaidMinor) },
+            { label: 'Paid', value: money(award.paidMinor) },
+            { label: 'Paid back', value: money(award.repaidMinor) },
+            { label: 'Paid, less paid back', value: money(award.paidMinor - award.repaidMinor) },
           ]}
         />
         <p role="status" className="text-body text-ink empty:hidden">
@@ -199,11 +201,11 @@ export function RepaymentsPanel({
             <FormField
               id="repayment-amount"
               label="Amount paid back"
-              hint={`Up to ${pounds(award.paidMinor - award.repaidMinor)}, what was paid less what has come back.`}
+              hint={`Up to ${money(award.paidMinor - award.repaidMinor)}, what was paid less what has come back.`}
               error={form.errorFor('repayment-amount')}
               className="w-56"
             >
-              <CurrencyInput value={amount} onChange={setAmount} />
+              <CurrencyInput value={amount} onChange={setAmount} currency={award.currency} />
             </FormField>
             <DateInput
               legend="Date the money arrived"

@@ -22,10 +22,11 @@ import {
   useLoad,
   useNavigate,
   WhenLoaded,
+  useBaseCurrency,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
-import { formatNumber } from '@pixel-scientists/domain/platform';
+import { currencyWords, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { drawAuditSample } from '../../contracts/index.ts';
 import type { AuditPool, AuditRules, AuditSampleSummary } from '../../contracts/index.ts';
@@ -46,6 +47,7 @@ function toMinor(value: unknown): number | null {
 }
 
 function DrawForm({ onCancel }: { onCancel: () => void }) {
+  const currency = useBaseCurrency();
   const navigate = useNavigate();
   const [rules, setRules] = useState<AuditRules>(nobody);
   const [pool, setPool] = useState<AuditPool | null>(null);
@@ -152,8 +154,13 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
             ))}
           </Select>
         </FormField>
-        <FormField id="audit-min" label="Smallest award" hint="Optional. In pounds.">
+        <FormField
+          id="audit-min"
+          label="Smallest award"
+          hint={`Optional. In ${currencyWords(currency)}, your base currency.`}
+        >
           <CurrencyInput
+            currency={currency}
             value={min}
             onChange={(next) => {
               setMin(next);
@@ -161,8 +168,13 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
             }}
           />
         </FormField>
-        <FormField id="audit-max" label="Largest award" hint="Optional. In pounds.">
+        <FormField
+          id="audit-max"
+          label="Largest award"
+          hint={`Optional. In ${currencyWords(currency)}, your base currency.`}
+        >
           <CurrencyInput
+            currency={currency}
             value={max}
             onChange={(next) => {
               setMax(next);
@@ -178,7 +190,9 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
         >
           {pool.population === 0
             ? 'No grants match these rules yet.'
-            : `${formatNumber(pool.population)} grant${pool.population === 1 ? '' : 's'} match, awarded ${pounds(pool.awardedMinor)} in all.`}
+            : `${formatNumber(pool.population)} grant${pool.population === 1 ? '' : 's'} match, awarded ${pounds(pool.awardedMinor, pool.currency)} in all.`}
+          {pool.missingRates.length > 0 &&
+            ` No exchange rate is recorded yet for ${pool.missingRates.join(', ')}, so awards in ${pool.missingRates.length === 1 ? 'it' : 'them'} are not in that figure and fit no award band.`}
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -219,6 +233,7 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
 }
 
 function SamplesView({ samples }: { samples: readonly AuditSampleSummary[] }) {
+  const currency = useBaseCurrency();
   const columns: readonly Column<AuditSampleSummary>[] = [
     {
       key: 'title',
@@ -228,7 +243,7 @@ function SamplesView({ samples }: { samples: readonly AuditSampleSummary[] }) {
         <span className="block min-w-40 whitespace-normal">
           <Link to={auditPath(sample.id)}>{sample.title}</Link>
           <span className="block text-sm text-muted">
-            {rulesText(sample.rules, sample.programmeTitle)}
+            {rulesText(sample.rules, sample.programmeTitle, currency)}
           </span>
         </span>
       ),

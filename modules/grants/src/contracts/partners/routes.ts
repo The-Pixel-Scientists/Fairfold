@@ -10,6 +10,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** The partner roles every funder starts with, and the words shipped for each. */
@@ -56,7 +57,9 @@ export const partnerListSchema = z.object({
   /** The applying organisation, which leads the work. */
   lead: z.object({ id: idSchema, name: z.string() }),
   partners: z.array(partnerSchema),
-  /** What the partners' shares add up to, and the award where there is one, both in pence. */
+  /** The round's currency, which every amount here is in. */
+  currency: currencySchema,
+  /** What the partners' shares add up to, and the award where there is one, both in minor units. */
   sharedMinor: z.int(),
   awardMinor: z.int().nullable(),
 });
@@ -103,6 +106,8 @@ export type PartnershipsQuery = z.input<typeof partnershipsQuerySchema>;
 export const partnershipSchema = z.object({
   partnerId: idSchema,
   role: z.string(),
+  /** The round's currency, which the share and the award are in. */
+  currency: currencySchema,
   shareMinor: z.int().nullable(),
   submission: z.object({
     id: idSchema,

@@ -20,6 +20,7 @@ import {
   RadioGroup,
   Select,
   Stats,
+  useBaseCurrency,
   useCan,
   useLoad,
   WhenLoaded,
@@ -55,13 +56,17 @@ const SHOWN = 100;
 /**
  * What the rows come to. Rows of one export can be in different currencies (#144), which
  * cannot be added up as they stand, so there is a total for each: "£4,250 and €1,000".
+ * No rows come to 0 in `base`.
  */
-export function totalWords(rows: readonly Pick<LedgerRow, 'amountMinor' | 'currency'>[]): string {
+export function totalWords(
+  rows: readonly Pick<LedgerRow, 'amountMinor' | 'currency'>[],
+  base: string,
+): string {
   const totals = new Map<string, number>();
   for (const row of rows) {
     totals.set(row.currency, (totals.get(row.currency) ?? 0) + row.amountMinor);
   }
-  if (totals.size === 0) return pounds(0);
+  if (totals.size === 0) return pounds(0, base);
   return [...totals].map(([currency, minor]) => pounds(minor, currency)).join(' and ');
 }
 
@@ -76,6 +81,7 @@ function quarterBefore(day: string): string {
 }
 
 function ExportPanel() {
+  const currency = useBaseCurrency();
   const [what, setWhat] = useState<'payments' | 'commitments'>('payments');
   const [from, setFrom] = useState<unknown>(quarterBefore(today()));
   const [to, setTo] = useState<unknown>(today());
@@ -197,7 +203,7 @@ function ExportPanel() {
               label="This export"
               items={[
                 { label: 'Rows', value: String(made.rows.length) },
-                { label: 'Total', value: totalWords(made.rows) },
+                { label: 'Total', value: totalWords(made.rows, currency) },
                 {
                   label: 'With a grant reference',
                   value: String(made.rows.filter((row) => row.grantReference !== null).length),

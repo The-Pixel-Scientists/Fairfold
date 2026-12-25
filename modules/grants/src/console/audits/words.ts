@@ -29,18 +29,24 @@ export const outcomeTones: Record<AuditOutcome, TagTone> = {
 
 export const outcomeKeys = Object.keys(auditOutcomes) as AuditOutcome[];
 
-/** The rules of a draw in words, such as "Community Grants, decided in 2026, £5,000 to £20,000". */
-export function rulesText(rules: AuditRules, programmeTitle: string | null): string {
+/** The rules of a draw in words, such as "Community Grants, decided in 2026, £5,000 to £20,000". The band is in the base currency. */
+export function rulesText(
+  rules: AuditRules,
+  programmeTitle: string | null,
+  currency: string,
+): string {
   const parts = [
     rules.programmeId === null ? 'Every programme' : (programmeTitle ?? 'One programme'),
     rules.decidedYear === null ? 'any year' : `decided in ${String(rules.decidedYear)}`,
   ];
   if (rules.minAwardMinor !== null && rules.maxAwardMinor !== null) {
-    parts.push(`${pounds(rules.minAwardMinor)} to ${pounds(rules.maxAwardMinor)}`);
+    parts.push(
+      `${pounds(rules.minAwardMinor, currency)} to ${pounds(rules.maxAwardMinor, currency)}`,
+    );
   } else if (rules.minAwardMinor !== null) {
-    parts.push(`${pounds(rules.minAwardMinor)} or more`);
+    parts.push(`${pounds(rules.minAwardMinor, currency)} or more`);
   } else if (rules.maxAwardMinor !== null) {
-    parts.push(`up to ${pounds(rules.maxAwardMinor)}`);
+    parts.push(`up to ${pounds(rules.maxAwardMinor, currency)}`);
   } else {
     parts.push('any amount');
   }
