@@ -281,6 +281,7 @@ export function promiseHandlers(deps: FundraisingDependencies) {
         'p.note',
         'p.stop_reason',
         'p.created_at',
+        'p.updated_at',
         'p.created_by',
         'k.id as ask_id',
         'k.name as ask_name',
@@ -309,6 +310,7 @@ export function promiseHandlers(deps: FundraisingDependencies) {
       waivedMinor: work.facts.waivedMinor,
       recordedBy: staffOf(await deps.memberNames(tx, [row.created_by]), row.created_by),
       recordedAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
     };
   }
 

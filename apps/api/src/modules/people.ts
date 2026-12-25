@@ -394,7 +394,11 @@ export const peopleCompositionAt =
         }),
         route(routes.moveCandidates, handlers.moveCandidates),
         route(routes.getCandidate, handlers.getCandidate),
-        route(routes.updateCandidate, handlers.updateCandidate),
+        route(
+          routes.updateCandidate,
+          handlers.updateCandidate,
+          changeOf('people.candidate', 'candidateId'),
+        ),
         route(routes.getCandidateHistory, async (args) => {
           // An event on a hidden candidate's application would say when they applied, and from where.
           await handlers.requireNamed(args.tx, args.context, args.input.params.candidateId);

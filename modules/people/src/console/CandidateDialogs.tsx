@@ -26,6 +26,7 @@ import {
   refuseFields,
   TextField,
   topField,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -420,14 +421,21 @@ export function DetailsDialog({
 }: DialogProps & { settings: Settings }) {
   const [heardId, setHeardId] = useState(candidate.heard?.id ?? '');
   const [note, setNote] = useState(candidate.note);
+  const opened = useOpened(candidate);
   const form = useSubmit(
     ['heardId', 'note'],
     naming(topField, async () => {
       onSaved(
-        await call(updateCandidate, {
-          params: { candidateId: candidate.id },
-          body: { heardId: heardId === '' ? null : heardId, note },
-        }),
+        await opened((options) =>
+          call(
+            updateCandidate,
+            {
+              params: { candidateId: candidate.id },
+              body: { heardId: heardId === '' ? null : heardId, note },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

@@ -24,6 +24,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -177,6 +178,7 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
   const amountMinor = minorOf(amount);
   const fixed = gift?.fixed ?? false;
 
+  const opened = useOpened(gift);
   const form = useSubmit(FIELDS, async () => {
     const body: GiftInput = {
       donorId: donor?.id ?? null,
@@ -199,7 +201,7 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
       thanksWanted,
       note,
     };
-    const saved = await saveGift(gift?.id ?? null, body);
+    const saved = await opened((options) => saveGift(gift?.id ?? null, body, options));
     navigate(giftPath(saved.id));
   });
 

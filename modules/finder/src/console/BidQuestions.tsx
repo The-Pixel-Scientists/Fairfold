@@ -18,6 +18,7 @@ import {
   useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -282,20 +283,27 @@ function AnswerDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(question);
   const form = useSubmit(
     ['question', 'limitKind', 'limitCount', 'answer', 'ready'],
     naming(questionField, async () => {
       onSaved(
-        await call(updateBidQuestion, {
-          params: { bidId, questionId: question.id },
-          body: {
-            question: draft.question,
-            limit: limitOf(draft.kind, draft.most),
-            answer: draft.answer,
-            ready: draft.ready,
-            fromVersionId: draft.fromVersionId,
-          },
-        }),
+        await opened((options) =>
+          call(
+            updateBidQuestion,
+            {
+              params: { bidId, questionId: question.id },
+              body: {
+                question: draft.question,
+                limit: limitOf(draft.kind, draft.most),
+                answer: draft.answer,
+                ready: draft.ready,
+                fromVersionId: draft.fromVersionId,
+              },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

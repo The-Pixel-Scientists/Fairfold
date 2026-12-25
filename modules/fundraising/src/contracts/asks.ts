@@ -85,6 +85,8 @@ export const askSchema = askRowSchema.extend({
   closedOn: dateSchema.nullable(),
   createdBy: staffSchema,
   createdAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Ask = z.infer<typeof askSchema>;

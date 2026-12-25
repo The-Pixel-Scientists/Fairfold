@@ -251,6 +251,7 @@ export const updateRightsRequest = defineRoute({
   ...manage,
   ...request,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rights-requests/:requestId',
   summary: "Change a rights request's kind, channel, summary or identity check",
   body: rightsRequestUpdateSchema,

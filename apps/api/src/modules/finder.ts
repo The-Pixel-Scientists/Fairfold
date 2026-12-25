@@ -279,7 +279,11 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.addBidQuestions, handlers.addBidQuestions, {
         replay: ({ tx, context, input }) => handlers.readBid({ tx, context }, input.params.bidId),
       }),
-      route(routes.updateBidQuestion, handlers.updateBidQuestion),
+      route(
+        routes.updateBidQuestion,
+        handlers.updateBidQuestion,
+        changeOf('finder.bid_question', 'questionId'),
+      ),
       route(routes.removeBidQuestion, handlers.removeBidQuestion),
       route(routes.orderBidQuestions, handlers.orderBidQuestions),
       route(routes.setBudget, handlers.setBudget),

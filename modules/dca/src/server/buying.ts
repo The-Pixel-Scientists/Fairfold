@@ -100,6 +100,7 @@ async function readRows(
       'p.cancelled_at',
       'p.cancel_reason',
       'p.created_at',
+      'p.updated_at',
       'j.reference as project_reference',
       'j.name as project_name',
       'j.currency',
@@ -335,6 +336,7 @@ export function purchaseHandlers(deps: DcaDependencies) {
           ? null
           : { id: row.contract_id, reference: row.contract_reference },
       cancelReason: row.cancel_reason,
+      updatedAt: iso(row.updated_at),
       documents: await readDocuments(deps, tx, { purchaseId }),
     };
   }

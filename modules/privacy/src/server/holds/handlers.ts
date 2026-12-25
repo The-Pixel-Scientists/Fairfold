@@ -46,6 +46,7 @@ const selectHolds = (db: PrivacyDb) =>
       'h.created_by',
       'h.lifted_at',
       'h.lifted_by',
+      'h.updated_at',
     ]);
 
 type HoldRow = Awaited<ReturnType<ReturnType<typeof selectHolds>['executeTakeFirstOrThrow']>>;
@@ -66,6 +67,7 @@ const toHold = (
   placedBy: row.created_by,
   liftedAt: row.lifted_at === null ? null : iso(row.lifted_at),
   liftedBy: row.lifted_by,
+  updatedAt: iso(row.updated_at),
 });
 
 export function holdHandlers(deps: PrivacyDependencies) {

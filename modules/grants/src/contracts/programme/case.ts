@@ -169,6 +169,7 @@ export const saveProgrammeCase = defineRoute({
   ...read,
   ...programme,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/programmes/:programmeId/case',
   summary: "Write or change a programme's case; an approved case goes back to draft",
   body: programmeCaseInputSchema,

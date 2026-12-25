@@ -323,7 +323,11 @@ export const privacyCompositionAt =
         }),
         route(routes.getRightsRequest, handlers.getRightsRequest),
         route(routes.getRightsRequestHistory, recordHistory('privacy.rights_request', 'requestId')),
-        route(routes.updateRightsRequest, handlers.updateRightsRequest),
+        route(
+          routes.updateRightsRequest,
+          handlers.updateRightsRequest,
+          changeOf('privacy.rights_request', 'requestId'),
+        ),
         route(routes.pauseRightsRequest, handlers.pauseRightsRequest, {
           replay: handlers.replayRequest,
         }),
@@ -406,7 +410,11 @@ export const privacyCompositionAt =
         route(routes.placeLegalHold, handlers.placeLegalHold, { replay: handlers.replayHold }),
         route(routes.getLegalHold, handlers.getLegalHold),
         route(routes.getLegalHoldHistory, recordHistory('privacy.legal_hold', 'holdId')),
-        route(routes.updateLegalHold, handlers.updateLegalHold),
+        route(
+          routes.updateLegalHold,
+          handlers.updateLegalHold,
+          changeOf('privacy.legal_hold', 'holdId'),
+        ),
         route(routes.liftLegalHold, handlers.liftLegalHold, { replay: handlers.replayHold }),
         route(routes.listBreaches, handlers.listBreaches),
         route(routes.createBreach, handlers.createBreach, { replay: handlers.replayCreatedBreach }),
@@ -430,12 +438,20 @@ export const privacyCompositionAt =
           replay: handlers.replayActivity,
         }),
         route(routes.getProcessingActivity, handlers.getProcessingActivity),
-        route(routes.updateProcessingActivity, handlers.updateProcessingActivity),
+        route(
+          routes.updateProcessingActivity,
+          handlers.updateProcessingActivity,
+          changeOf('privacy.processing_activity', 'activityId'),
+        ),
         route(routes.listProcessors, handlers.listProcessors),
         route(routes.createProcessor, handlers.createProcessor, {
           replay: handlers.replayProcessor,
         }),
-        route(routes.updateProcessor, handlers.updateProcessor),
+        route(
+          routes.updateProcessor,
+          handlers.updateProcessor,
+          changeOf('privacy.processor', 'processorId'),
+        ),
         route(routes.getRequestOverview, overview.getRequestOverview),
         route(routes.getBreachOverview, overview.getBreachOverview),
         route(routes.getDpiaOverview, overview.getDpiaOverview),

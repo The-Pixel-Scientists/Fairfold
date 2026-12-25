@@ -256,6 +256,7 @@ const purchase = {
   ],
   contract: null,
   cancelReason: '',
+  updatedAt: '2026-12-04T09:00:00.000Z',
   documents: [],
 };
 
@@ -316,6 +317,7 @@ const contract = {
   viaPayments: true,
   documents: [],
   createdAt: '2026-06-01T09:00:00.000Z',
+  updatedAt: '2026-06-01T09:00:00.000Z',
 };
 
 const support = {

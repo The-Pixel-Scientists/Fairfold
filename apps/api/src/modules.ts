@@ -221,6 +221,7 @@ import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
+import { policyDraftChange, programmeCaseChange } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
@@ -1046,7 +1047,7 @@ export function composeModules(
       route(partnerRoutes.listPartnerships, grants.listPartnerships),
       route(programmeCaseRoutes.getProgrammeCase, grants.getProgrammeCase),
       route(programmeCaseRoutes.listProgrammeCaseChoices, grants.listProgrammeCaseChoices),
-      route(programmeCaseRoutes.saveProgrammeCase, grants.saveProgrammeCase),
+      route(programmeCaseRoutes.saveProgrammeCase, grants.saveProgrammeCase, programmeCaseChange),
       route(programmeCaseRoutes.submitProgrammeCase, grants.submitProgrammeCase),
       route(programmeCaseRoutes.withdrawProgrammeCase, grants.withdrawProgrammeCase),
       route(programmeCaseRoutes.approveProgrammeCase, grants.approveProgrammeCase),
@@ -1487,7 +1488,7 @@ export function composeModules(
         governance.updatePolicy,
         changeOf('governance.policy', 'policyId'),
       ),
-      route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft),
+      route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft, policyDraftChange),
       route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
       route(governanceRoutes.approvePolicy, governance.approvePolicy),
       route(governanceRoutes.retirePolicy, governance.retirePolicy),

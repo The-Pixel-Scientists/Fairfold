@@ -21,6 +21,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -68,25 +69,32 @@ function LegacyForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadLegacyFo
   const [fundId, setFundId] = useState(legacy?.fund?.id ?? '');
   const [note, setNote] = useState(legacy?.note ?? '');
 
+  const opened = useOpened(legacy);
   const form = useSubmit(FIELDS, async () => {
     const estimateMinor = minorOf(estimate);
     if (estimateMinor === null && estimate !== null && estimate !== '') {
       return refuse('estimateMinor', fundraisingMessages.amount);
     }
-    const saved = await saveLegacy(legacy?.id ?? null, {
-      estateName,
-      donorId: donor?.id ?? null,
-      contactId: contact?.id ?? null,
-      share,
-      stageKey,
-      toldOn: toldOn ?? '',
-      estimateMinor,
-      currency: currency as LegacyInput['currency'],
-      expectedOn,
-      campaignId: chosen(campaignId),
-      fundId: chosen(fundId),
-      note,
-    });
+    const saved = await opened((options) =>
+      saveLegacy(
+        legacy?.id ?? null,
+        {
+          estateName,
+          donorId: donor?.id ?? null,
+          contactId: contact?.id ?? null,
+          share,
+          stageKey,
+          toldOn: toldOn ?? '',
+          estimateMinor,
+          currency: currency as LegacyInput['currency'],
+          expectedOn,
+          campaignId: chosen(campaignId),
+          fundId: chosen(fundId),
+          note,
+        },
+        options,
+      ),
+    );
     navigate(legacyPath(saved.id));
   });
 

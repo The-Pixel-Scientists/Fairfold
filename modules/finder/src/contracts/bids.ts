@@ -50,6 +50,8 @@ export const bidQuestionSchema = z.strictObject({
   limit: z.strictObject({ kind: z.enum(limitKinds), count: z.int().min(1) }).nullable(),
   answer: z.string().nullable(),
   ready: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   /** The version of a kept answer it started from, and whether there is a newer one now. */
   from: z
     .strictObject({

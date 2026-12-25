@@ -14,9 +14,12 @@ The design is in [ADR 0089](../adr/0089-telling-someone-a-record-has-changed.md)
 
 On the edit forms for organisations, people, programmes, rounds, funds,
 projects, bids, funders, kept answers, cases and their clients, members,
-volunteers, roles, shifts, vacancies, visits, mailings, templates, stories,
-events, outcomes, boards and their registers, and impact assessments. Settings
-pages and small lists do not have it.
+volunteers, roles, shifts, vacancies, candidates, visits, mailings, templates,
+stories, events, outcomes, boards and their registers, and impact assessments.
+Also on gifts, promises, legacies, campaigns and asks; purchases and supplier
+contracts; the answers in a bid; a programme's business case; the draft of a
+policy; and the processing activities, processors, legal holds and requests in
+Data Protection. Settings pages and small lists do not have it.
 
 ## How a module uses it
 
@@ -39,7 +42,9 @@ The tables that can be named are listed in `packages/db/src/last-change.ts`.
 Add yours there first.
 
 If the row's id is not in the path, give `lastChange` a function of your own.
-`apps/api/src/modules/cases.ts` does this for a case's client.
+`apps/api/src/modules/cases.ts` does this for a case's client, and
+`apps/api/src/modules/last-changes.ts` for a policy's draft and a programme's
+business case.
 
 ### 3. Send it from the form
 

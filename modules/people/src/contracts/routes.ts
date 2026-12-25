@@ -328,6 +328,7 @@ export const updateCandidate = defineRoute({
   ...manage,
   ...candidate,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/recruitment/candidates/:candidateId',
   summary: 'Change the note on a candidate and where they heard of the job',
   body: candidateChangeSchema,

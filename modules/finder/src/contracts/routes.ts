@@ -438,6 +438,7 @@ export const updateBidQuestion = defineRoute({
   ...manage,
   ...question,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/bids/:bidId/questions/:questionId`,
   summary: 'Change a question or its answer',
   body: questionUpdateSchema,

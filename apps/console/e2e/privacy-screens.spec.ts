@@ -825,6 +825,11 @@ test.describe('requests from the portal', () => {
     // Where it came from is a fact, so it is not offered as a choice.
     await page.getByRole('button', { name: 'Edit request' }).click();
     await expect(dialog(page, 'Edit request').getByLabel('How it arrived')).toHaveCount(0);
+
+    // The save says which copy it changed, so that a colleague's change is not replaced unseen.
+    const saving = page.waitForRequest((sent) => sent.method() === 'PUT');
+    await dialog(page, 'Edit request').getByRole('button', { name: 'Save request' }).click();
+    expect((await saving).headers()['opened-at']).toBe(portal().updatedAt);
   });
 
   test('changes how the portal takes them', async ({ page }) => {

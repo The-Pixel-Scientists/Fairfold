@@ -16,6 +16,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useId, useState } from 'react';
 
 import { savePolicyDraft, uploadPolicyFile } from '../../contracts/index.ts';
@@ -122,14 +123,22 @@ function Draft({ policy }: { policy: Policy }) {
   const first = policy.versions.every((version) => version.approvedOn === null);
   const number =
     draft?.number ?? Math.max(0, ...policy.versions.map((version) => version.number)) + 1;
+  // With no draft yet it is what this one starts from, so that two people never start two.
+  const opened = useOpened(before ?? policy);
   const form = useSubmit(
     ['body', 'changeNote', 'fileId'],
     naming(topField, async () => {
       if (busy) throw new ProblemError(400, 'Wait for the file to finish uploading.');
-      await call(savePolicyDraft, {
-        params: { policyId: policy.id },
-        body: { body, fileId: file?.id ?? null, changeNote },
-      });
+      await opened((options) =>
+        call(
+          savePolicyDraft,
+          {
+            params: { policyId: policy.id },
+            body: { body, fileId: file?.id ?? null, changeNote },
+          },
+          options,
+        ),
+      );
       setSaved(true);
     }),
   );

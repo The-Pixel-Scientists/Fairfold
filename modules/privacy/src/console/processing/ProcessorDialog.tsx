@@ -25,7 +25,8 @@ export function ProcessorDialog({ target, onClose, onSaved }: Props) {
       description="Saving records a new version of your records of processing."
       submit="Save processor"
       fields={['name', 'service', 'countryCode', 'contractSignedOn', 'transferSafeguard']}
-      action={async (data, idempotencyKey) => {
+      record={current}
+      action={async (data, idempotencyKey, opened) => {
         const body = {
           name: text(data, 'name'),
           service: text(data, 'service'),
@@ -39,7 +40,9 @@ export function ProcessorDialog({ target, onClose, onSaved }: Props) {
             ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
           });
         } else {
-          await call(updateProcessor, { params: { processorId: current.id }, body });
+          await opened((options) =>
+            call(updateProcessor, { params: { processorId: current.id }, body }, options),
+          );
         }
         onSaved();
         onClose();
