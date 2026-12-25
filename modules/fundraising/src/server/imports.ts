@@ -175,7 +175,15 @@ export function importHandlers(deps: FundraisingDependencies) {
     context: FundraisingContext,
     wanted: readonly NewDonor[],
   ): Promise<ReadonlyMap<string, string>> {
-    const people = new Map(wanted.map((person) => [donorKey(person), person]));
+    // Two people can share an address, and a gift is never put down to the wrong one.
+    const people = new Map<string, NewDonor>();
+    for (const person of wanted) {
+      const earlier = people.get(donorKey(person));
+      if (earlier !== undefined && fullName(earlier) !== fullName(person)) {
+        throw deps.refuse(409, fundraisingRefusals.addressHeld);
+      }
+      people.set(donorKey(person), person);
+    }
     if (people.size === 0) return new Map();
     if (!deps.mayAddPeople(context)) throw deps.refuse(409, fundraisingRefusals.newPeople);
     const ids = new Map(
@@ -188,7 +196,6 @@ export function importHandlers(deps: FundraisingDependencies) {
     for (const [key, person] of people) {
       const holder = ids.get(key);
       if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-      // Two people can share an address, and a gift is never put down to the wrong one.
       else if (names.get(holder)?.name.toLowerCase() !== fullName(person)) {
         throw deps.refuse(409, fundraisingRefusals.addressHeld);
       }

@@ -776,6 +776,19 @@ describe('a file of gifts', () => {
       }),
       fundraisingRefusals.addressHeld,
     );
+    // Nor are two new people taken for one because the file gives them one address.
+    const couple = ['Jo', 'Kim'].map((firstName) =>
+      row({
+        donorId: null,
+        newDonor: { ...newDonor, firstName, email: 'the.household@example.org' },
+        promiseId: null,
+        reference: `HOUSE ${firstName}`,
+      }),
+    );
+    await refused(
+      call(fundraiser, 'POST', '/gift-imports', { ...file, rows: couple }),
+      fundraisingRefusals.addressHeld,
+    );
   });
 
   it('adds a donor who has no email address once, who is then thanked by letter', async () => {

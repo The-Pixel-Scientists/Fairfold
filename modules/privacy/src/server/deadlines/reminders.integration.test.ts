@@ -130,6 +130,17 @@ const breach = (fixture: Fixture, hours: number, change: Record<string, unknown>
     }),
   );
 
+/** As many more breaches as `id`'s, for a scan with a great deal to look at. */
+const copies = (fixture: Fixture, id: string, count: number) =>
+  asMigratorIn(fixture.tenant.id, (client) =>
+    client.query(
+      `INSERT INTO privacy.breach
+       SELECT (jsonb_populate_record(b, jsonb_build_object('id', gen_random_uuid()))).*
+         FROM privacy.breach b, generate_series(1, $2) WHERE b.id = $1`,
+      [id, count],
+    ),
+  );
+
 const assess = (fixture: Fixture, id: string, notifyIco: boolean) =>
   add(
     fixture,
@@ -265,6 +276,15 @@ describe('scanDeadlineReminders', { timeout: 60_000 }, () => {
     // The next look adds nothing, and nobody is told where nobody may be.
     expect(await scan(b)).toEqual([]);
     expect(await scan(a, NOW, [])).toEqual([]);
+  });
+
+  it('still reaches a new breach behind more old ones than one morning takes', async () => {
+    const c = await addFixture();
+    await copies(c, await breach(c, 100), 1_000);
+    expect(await scan(c)).toHaveLength(1_000);
+    const newest = await breach(c, 40);
+    expect(await scan(c)).toHaveLength(2);
+    expect((await rowsOf(c)).find(({ about }) => about === newest)?.kind).toBe('due_soon');
   });
 
   it('sends a date and a link, and skips what has been dealt with since', async () => {

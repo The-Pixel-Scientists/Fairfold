@@ -115,6 +115,8 @@ ALTER TABLE privacy.request_reminder
   ADD CONSTRAINT request_reminder_outcome_code_check
     CHECK (outcome_code IN
       ('request_closed', 'date_moved', 'no_recipient', 'delivery_failed', 'file_gone'));
+-- So that a file added later that day sends the email that did not go.
+GRANT SELECT (status), UPDATE (status, outcome_code) ON privacy.request_reminder TO app_api;
 
 GRANT SELECT (tenant_id, id, request_id, created_at), DELETE
    ON privacy.request_file TO owner_app_apply_retention;

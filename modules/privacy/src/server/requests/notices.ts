@@ -6,8 +6,9 @@
 // waiting for them. `file` tells the person that a file has been added for
 // them to download (migration 0467). Each is one `privacy.request_reminder` row for one
 // member, whose key holds the day, so a busy conversation sends each person
-// one email a day at most. The worker sends them (reminders.ts), and none
-// says what was asked or written.
+// one email a day at most. An email about a file that did not go, because the
+// file was taken back first, is sent for the next one that day. The worker
+// sends them (reminders.ts), and none says what was asked or written.
 
 import { privacyDb, type PrivacyContext, type PrivacyDependencies, type Tx } from '../context.ts';
 
@@ -36,9 +37,14 @@ async function tell(
         recipient_membership_id: membershipId,
       })),
     )
-    .onConflict((oc) =>
-      oc.columns(['request_id', 'kind', 'due_on', 'recipient_membership_id']).doNothing(),
-    )
+    .onConflict((oc) => {
+      const once = oc.columns(['request_id', 'kind', 'due_on', 'recipient_membership_id']);
+      return notice.kind === 'file'
+        ? once
+            .doUpdateSet({ status: 'pending', outcome_code: null })
+            .where('privacy.request_reminder.status', 'in', ['skipped', 'failed'])
+        : once.doNothing();
+    })
     .returning('id')
     .execute();
   for (const { id } of rows) await deps.queueReminder(tx, context, id);

@@ -58,7 +58,7 @@ interface Reminder {
   readonly dueOn: string;
 }
 
-/** The most rows written for one kind of record in one scan; the rest wait for the next morning. */
+/** Rows go in this many at a time, and a scan stops once it has written as many of one kind; the rest wait for the next morning. */
 const SCAN_LIMIT = 1_000;
 
 /** Writes a row for each reminder and recipient that has none yet, and answers the new ones' ids. */
@@ -67,29 +67,31 @@ async function write(
   reminders: readonly Reminder[],
   recipients: readonly string[],
 ): Promise<string[]> {
-  const values = reminders
-    .flatMap(({ subject, id, kind, dueOn }) =>
-      recipients.map((membershipId) => ({
-        [columns[subject]]: id,
-        kind,
-        due_on: dueOn,
-        recipient_membership_id: membershipId,
-      })),
-    )
-    .slice(0, SCAN_LIMIT);
-  if (values.length === 0) return [];
-  const rows = await privacyDb(tx)
-    .insertInto('privacy.deadline_reminder')
-    .values((eb) =>
-      values.map((value) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        ...value,
-      })),
-    )
-    .onConflict((oc) => oc.constraint('deadline_reminder_once').doNothing())
-    .returning('id')
-    .execute();
-  return rows.map(({ id }) => id);
+  const values = reminders.flatMap(({ subject, id, kind, dueOn }) =>
+    recipients.map((membershipId) => ({
+      [columns[subject]]: id,
+      kind,
+      due_on: dueOn,
+      recipient_membership_id: membershipId,
+    })),
+  );
+  const ids: string[] = [];
+  // Only new rows count towards the limit, or old ones still open would use it up every morning.
+  for (let from = 0; from < values.length && ids.length < SCAN_LIMIT; from += SCAN_LIMIT) {
+    const rows = await privacyDb(tx)
+      .insertInto('privacy.deadline_reminder')
+      .values((eb) =>
+        values.slice(from, from + SCAN_LIMIT).map((value) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          ...value,
+        })),
+      )
+      .onConflict((oc) => oc.constraint('deadline_reminder_once').doNothing())
+      .returning('id')
+      .execute();
+    ids.push(...rows.map(({ id }) => id));
+  }
+  return ids;
 }
 
 /** Breaches the regulator may still need telling of: not told, and no assessment says there is no need. */

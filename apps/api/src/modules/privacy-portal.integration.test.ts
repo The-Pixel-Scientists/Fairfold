@@ -368,6 +368,37 @@ describe('a file handed to the person', () => {
     ]);
   });
 
+  it('is emailed about again that day where the first email never went', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const wrong = await hand(id);
+    expect((await t.send(t.adminA, 'DELETE', `${files(id)}/${wrong.id}`)).statusCode).toBe(204);
+    const email = () =>
+      rowsOf<{ id: string; status: string; outcome_code: string | null }>(
+        t.tenantA,
+        `SELECT id, status, outcome_code FROM privacy.request_reminder
+          WHERE request_id = $1 AND kind = 'file'`,
+        [id],
+      );
+    // As the worker leaves it when it finds no file to tell of.
+    const settle = (status: string, code: string | null) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query(
+          `UPDATE privacy.request_reminder SET status = $2, outcome_code = $3
+            WHERE request_id = $1 AND kind = 'file'`,
+          [id, status, code],
+        ),
+      );
+    const [first] = await email();
+    await settle('skipped', 'file_gone');
+    await hand(id);
+    expect(await email()).toEqual([{ id: first?.id, status: 'pending', outcome_code: null }]);
+
+    await settle('sent', null);
+    await hand(id, 'notes.pdf');
+    expect(await email()).toMatchObject([{ status: 'sent' }]);
+  });
+
   it('is nobody else’s to see, open, add to or take back', async () => {
     const person = await newApplicant();
     const id = await asked(person);

@@ -36,8 +36,10 @@ interface PartyCaller {
   };
 }
 
-const sameName = ({ firstName, lastName }: NewPerson, name: string | null | undefined): boolean =>
-  `${firstName.trim()} ${lastName.trim()}`.toLowerCase() === name?.trim().toLowerCase();
+const nameOf = ({ firstName, lastName }: NewPerson): string =>
+  `${firstName.trim()} ${lastName.trim()}`;
+const sameName = (person: NewPerson, name: string | null | undefined): boolean =>
+  nameOf(person).toLowerCase() === name?.trim().toLowerCase();
 
 export function newPeople(platform: ModuleDependencies['platform']) {
   const records = partyNewRecords({
@@ -78,7 +80,8 @@ export function newPeople(platform: ModuleDependencies['platform']) {
      * The id of each of these people, adding the ones whose address nobody
      * has. Two people can share a name, so nobody without an address is taken
      * for another. Two can share an address as well: somebody whose address a
-     * person of another name has already is left out, for the caller to refuse.
+     * person of another name has already, on record or earlier in the file, is
+     * left out, for the caller to refuse.
      */
     addEach: async <Person extends NewPerson>(
       tx: TenantTransaction,
@@ -88,13 +91,18 @@ export function newPeople(platform: ModuleDependencies['platform']) {
       const added = new Map<Person, string>();
       const held = await peopleByEmail(tx, toLookFor(people.map(({ email }) => email)));
       const names = await peopleByIds(tx, [...held.values()]);
-      const here = new Map<string, string>();
+      const here = new Map<string, Person>();
       for (const person of people) {
         const email = person.email.trim().toLowerCase();
         const holder = held.get(email);
         if (holder !== undefined && !sameName(person, names.get(holder)?.name)) continue;
-        const id = holder ?? here.get(email) ?? (await add(tx, context, person));
-        if (email !== '') here.set(email, id);
+        const earlier = here.get(email);
+        if (earlier !== undefined && !sameName(person, nameOf(earlier))) continue;
+        const id =
+          holder ??
+          (earlier === undefined ? undefined : added.get(earlier)) ??
+          (await add(tx, context, person));
+        if (email !== '') here.set(email, person);
         added.set(person, id);
       }
       return added;

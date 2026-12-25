@@ -825,6 +825,17 @@ describe('bringing in the people who volunteer already', () => {
     expect(refusedOther.json<Problem>().errors).toEqual([
       { field: 'body.rows.0.newPerson.email', message: volunteersRefusals.addressHeld },
     ]);
+    // Nor are two new people taken for one because the file gives them one address.
+    const couple = ['Jo', 'Kim'].map((firstName) =>
+      row(garden, {
+        newPerson: { ...newPerson, firstName, email: 'the.household@example.org' },
+      }),
+    );
+    const refusedCouple = await bring(couple, member);
+    expect(refusedCouple.statusCode, refusedCouple.body).toBe(400);
+    expect(refusedCouple.json<Problem>().errors).toEqual([
+      { field: 'body.rows.1.newPerson.email', message: volunteersRefusals.addressHeld },
+    ]);
   });
 
   it('adds nobody when a row cannot be right, and says which', async () => {

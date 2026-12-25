@@ -107,6 +107,9 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'due_on',
       'recipient_membership_id',
     ]),
+    // Sending an email again whose file was taken back before it went (migration 0467).
+    ...columns('SELECT', 'request_reminder', ['status']),
+    ...columns('UPDATE', 'request_reminder', ['status', 'outcome_code']),
     // Telling colleagues of a new breach (migration 0469).
     ...columns('SELECT', 'deadline_reminder', [
       'tenant_id',

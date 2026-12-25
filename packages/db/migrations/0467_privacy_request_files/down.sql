@@ -13,6 +13,7 @@ EXCEPTION WHEN check_violation THEN
 END
 $refuse$;
 
+REVOKE SELECT (status), UPDATE (status, outcome_code) ON privacy.request_reminder FROM app_api;
 -- An email about a file that has gone says nothing worth keeping.
 ALTER TABLE privacy.request_reminder NO FORCE ROW LEVEL SECURITY;
 DELETE FROM privacy.request_reminder WHERE kind = 'file';

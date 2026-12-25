@@ -44,7 +44,7 @@ export function reminderKind(today: string, dueOn: string): RequestReminderKind 
   return left <= REMIND_DAYS ? 'due_soon' : null;
 }
 
-/** The most rows one scan writes; the rest wait for the next morning. */
+/** A scan stops once it has written this many rows; the rest wait for the next morning. */
 const SCAN_LIMIT = 2_000;
 
 /**
@@ -80,11 +80,11 @@ export async function scanRequestReminders(
         }));
   });
   let written = 0;
-  for (let start = 0; start < Math.min(values.length, SCAN_LIMIT); start += 500) {
+  for (let start = 0; start < values.length && written < SCAN_LIMIT; start += 500) {
     const rows = await db
       .insertInto('privacy.request_reminder')
       .values((eb) =>
-        values.slice(start, Math.min(start + 500, SCAN_LIMIT)).map((value) => ({
+        values.slice(start, start + 500).map((value) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           ...value,
         })),

@@ -110,7 +110,7 @@ export const membershipRefusals = {
   newPeople:
     'You cannot add people to the shared record. Leave out the ones it does not have, or ask someone who can.',
   addressHeld:
-    'Somebody else on the shared record has the email address in this row. Leave the row out, or check the file again.',
+    'Somebody else has the email address in this row. Leave the row out, or take the address out of the file and check it again.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
   leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',
