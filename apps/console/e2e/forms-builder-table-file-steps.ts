@@ -63,7 +63,7 @@ export async function addBudgetTable(page: Page): Promise<void> {
   await column(question, 1)
     .getByRole('textbox', { name: 'Character limit of column 1' })
     .fill('80');
-  await addColumn(page, question, 2, 'Cost', 'Amount in pounds');
+  await addColumn(page, question, 2, 'Cost', 'Amount of money');
   await column(question, 2)
     .getByRole('checkbox', { name: 'Add up this column under the table' })
     .check();

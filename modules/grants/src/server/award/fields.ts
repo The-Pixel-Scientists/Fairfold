@@ -217,7 +217,7 @@ export async function saveFormAnswers(
 ): Promise<void> {
   const fields = await tenantFields(tx);
   if (fields.length === 0) return;
-  const saved = savedValues(sent.definition, sent.answers, fields);
+  const saved = savedValues(sent.definition, sent.answers, fields, await baseCurrency(tx));
   const organisationId =
     sent.organisationId !== undefined
       ? sent.organisationId

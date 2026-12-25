@@ -53,6 +53,15 @@ async function definitions(tx: Tx) {
   return readCustomFields(row?.custom_fields);
 }
 
+/** The funder's base currency, which its money fields are in (#238). */
+async function baseCurrency(tx: Tx) {
+  const row = await fieldsDb(tx)
+    .selectFrom('app.tenant')
+    .select('base_currency')
+    .executeTakeFirst();
+  return currencyOf(row?.base_currency ?? 'GBP');
+}
+
 /** The record's fields and values, or null for an id this tenant does not hold. */
 /** A record's stored values for the funder's own fields, for another module's rules to read. */
 export async function storedCustomValues(
@@ -78,14 +87,10 @@ export async function partyFields(
   const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
   if (row === undefined) return null;
   const all = await definitions(tx);
-  const tenant = await fieldsDb(tx)
-    .selectFrom('app.tenant')
-    .select('base_currency')
-    .executeTakeFirst();
   return {
     fields: fieldsFor(all, record),
     values: shownCustomValues(all, record, row.custom),
-    currency: currencyOf(tenant?.base_currency ?? 'GBP'),
+    currency: await baseCurrency(tx),
     stored: row.custom,
   };
 }
@@ -167,7 +172,7 @@ export async function savePartyAnswers(
 ): Promise<void> {
   const all = await definitions(context.tx);
   if (all.length === 0) return;
-  const saved = savedValues(definition, answers, all);
+  const saved = savedValues(definition, answers, all, await baseCurrency(context.tx));
   if (to.personId !== null && to.personId !== undefined) {
     await saveAnsweredFields(context, 'person', to.personId, saved.person);
   }

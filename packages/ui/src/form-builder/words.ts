@@ -13,7 +13,11 @@ export const questionTypes = [
   { value: 'short_text', label: 'Short text', note: 'People type a short answer on one line.' },
   { value: 'long_text', label: 'Long text', note: 'People type as much as the limits allow.' },
   { value: 'number', label: 'Number', note: 'People enter a number.' },
-  { value: 'currency', label: 'Amount in pounds', note: 'People enter an amount in pounds.' },
+  {
+    value: 'currency',
+    label: 'Amount of money',
+    note: 'People enter an amount in the currency you choose.',
+  },
   { value: 'date', label: 'Date', note: 'People enter a day, month and year.' },
   {
     value: 'email',
@@ -77,7 +81,7 @@ export function typeLabel(type: FormField['type']): string {
 export const columnTypes = [
   { value: 'short_text', label: 'Short text' },
   { value: 'number', label: 'Number' },
-  { value: 'currency', label: 'Amount in pounds' },
+  { value: 'currency', label: 'Amount of money' },
   { value: 'dropdown', label: 'Choose one from a list' },
 ] as const satisfies readonly { value: ColumnType; label: string }[];
 

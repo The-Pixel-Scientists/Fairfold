@@ -56,7 +56,7 @@ describe('askableFields', () => {
 
 describe('questionFromField', () => {
   it('asks a field with the question that suits it, linked back to the field', () => {
-    expect(questionFromField(byKey('region'), 'grant', 'f_region')).toMatchObject({
+    expect(questionFromField(byKey('region'), 'grant', 'f_region', 'GBP')).toMatchObject({
       type: 'single_choice',
       options: [
         { value: 'north', label: 'North' },
@@ -65,11 +65,11 @@ describe('questionFromField', () => {
       savesTo: { record: 'grant', key: 'region' },
       classification: 'internal',
     });
-    expect(questionFromField(byKey('match'), 'grant', 'f_match')).toMatchObject({
+    expect(questionFromField(byKey('match'), 'grant', 'f_match', 'GBP')).toMatchObject({
       type: 'currency',
       currency: 'GBP',
     });
-    expect(questionFromField(byKey('pronouns'), 'person', 'f_pronouns')).toMatchObject({
+    expect(questionFromField(byKey('pronouns'), 'person', 'f_pronouns', 'GBP')).toMatchObject({
       type: 'short_text',
       classification: 'personal',
     });
@@ -78,9 +78,9 @@ describe('questionFromField', () => {
 
 describe('savedValues', () => {
   const definition = form([
-    questionFromField(byKey('region'), 'organisation', 'f_region'),
-    questionFromField(byKey('match'), 'grant', 'f_match'),
-    questionFromField(byKey('pronouns'), 'person', 'f_pronouns'),
+    questionFromField(byKey('region'), 'organisation', 'f_region', 'GBP'),
+    questionFromField(byKey('match'), 'grant', 'f_match', 'GBP'),
+    questionFromField(byKey('pronouns'), 'person', 'f_pronouns', 'GBP'),
   ]);
 
   it('saves each answered field to its record, money by its pence', () => {
@@ -93,6 +93,7 @@ describe('savedValues', () => {
           f_pronouns: ' they ',
         },
         fields,
+        'GBP',
       ),
     ).toEqual({
       organisation: { region: 'south' },
@@ -103,7 +104,14 @@ describe('savedValues', () => {
 
   it('skips a blank answer, one that no longer suits the field, and a removed field', () => {
     expect(
-      savedValues(definition, { f_region: 'east', f_pronouns: '  ' }, fields.slice(1)),
+      savedValues(definition, { f_region: 'east', f_pronouns: '  ' }, fields.slice(1), 'GBP'),
     ).toEqual({ organisation: {}, grant: {}, person: {} });
+  });
+
+  it("leaves out an amount that is not in the funder's own currency", () => {
+    const inEuros = form([questionFromField(byKey('match'), 'grant', 'f_match', 'EUR')]);
+    const answers = { f_match: { amountMinor: 250000, currency: 'EUR' } };
+    expect(savedValues(inEuros, answers, fields, 'EUR').grant).toEqual({ match: 250000 });
+    expect(savedValues(inEuros, answers, fields, 'GBP').grant).toEqual({});
   });
 });

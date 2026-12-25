@@ -185,6 +185,7 @@ describe('reading a session', { timeout: 30_000 }, () => {
       memberships: [{ id: member.membershipId }],
       modules: ['grants'],
       timeZone: 'Europe/London',
+      baseCurrency: 'GBP',
       wording: [],
     });
     expect(body['permissions']).toEqual(

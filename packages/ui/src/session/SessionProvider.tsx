@@ -2,6 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { setFormats, wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
+import type { Currency } from '@pixel-scientists/domain/platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -196,6 +197,12 @@ export function useSession(): SessionContextValue {
 export function useSignedInEmail(): string | null {
   const value = useContext(SessionContext);
   return value?.state.status === 'ready' ? value.state.session.user.email : null;
+}
+
+/** The active funder's base currency: pounds outside a session, or where the API does not report it. */
+export function useBaseCurrency(): Currency {
+  const value = useContext(SessionContext);
+  return (value?.state.status === 'ready' ? value.state.session.baseCurrency : undefined) ?? 'GBP';
 }
 
 /** True when the signed-in person holds the permission in the active funder. */

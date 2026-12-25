@@ -6,11 +6,14 @@
 
 import { classificationOf } from '@pixel-scientists/domain/forms';
 import type { FormField, Question } from '@pixel-scientists/domain/forms';
+import type { Currency } from '@pixel-scientists/domain/platform';
 import { CheckboxGroup, FormField as Field, Input, Panel, Select, Textarea } from '../index.ts';
+import { useBaseCurrency } from '../session/index.ts';
 
 import { Arrange } from './Arrange.tsx';
 import { Choices } from './Choices.tsx';
 import { Conditions } from './Conditions.tsx';
+import { CurrencyChoice } from './CurrencyChoice.tsx';
 import { withType } from './draft.ts';
 import { Eligibility } from './Eligibility.tsx';
 import { FileSettings } from './FileSettings.tsx';
@@ -183,6 +186,49 @@ function Visibility({
   );
 }
 
+type AmountQuestion = Extract<Question, { type: 'currency' }>;
+
+/** Why a question's currency cannot be chosen: its answers go where one is set already. */
+function fixedBy({ measures, savesTo, currency }: AmountQuestion, base: Currency) {
+  if (measures !== undefined) return 'The indicator this question asks for sets its currency.';
+  if (savesTo !== undefined && currency === base) {
+    return 'Your own money fields are in your base currency.';
+  }
+  return undefined;
+}
+
+function AmountSettings({
+  question,
+  errors,
+  onChange,
+}: {
+  question: AmountQuestion;
+  errors: Errors;
+  onChange: (question: Question) => void;
+}) {
+  const base = useBaseCurrency();
+  return (
+    <Settings heading="Currency">
+      <CurrencyChoice
+        id="field-currency"
+        label="Currency people answer in"
+        value={question.currency}
+        fixed={fixedBy(question, base)}
+        hint={
+          question.savesTo === undefined
+            ? undefined
+            : 'Choose your base currency, which your own money fields are in. Until then no answer is saved to the field.'
+        }
+        error={errors.get('currency')}
+        onChange={(currency) => {
+          // A limit was an amount of the other currency, so it starts again.
+          onChange({ ...question, currency, minMinor: 0, maxMinor: undefined });
+        }}
+      />
+    </Settings>
+  );
+}
+
 function TypeSettings({
   question,
   errors,
@@ -225,6 +271,9 @@ function TypeSettings({
   ) {
     return <Choices question={question} errors={errors} onChange={onChange} />;
   }
+  if (question.type === 'currency') {
+    return <AmountSettings question={question} errors={errors} onChange={onChange} />;
+  }
   if (question.type === 'table') {
     return <TableSettings question={question} errors={errors} onChange={onChange} />;
   }
@@ -247,6 +296,7 @@ export function FieldEditor({
   purpose = 'application',
   questionBank = false,
 }: FieldEditorProps) {
+  const currency = useBaseCurrency();
   const arrange = (name: string) => (
     <Arrange
       name={name}
@@ -310,7 +360,7 @@ export function FieldEditor({
           value={field.type}
           onChange={(event) => {
             const type = questionTypes.find(({ value }) => value === event.currentTarget.value);
-            if (type !== undefined) onChange(withType(field, type.value));
+            if (type !== undefined) onChange(withType(field, type.value, currency));
           }}
         >
           {questionTypes.map((type) => (

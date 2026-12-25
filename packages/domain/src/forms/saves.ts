@@ -22,6 +22,7 @@ import {
   type CustomValue,
   type CustomValues,
 } from '../platform/fields.ts';
+import type { Currency } from '../platform/money.ts';
 import {
   fieldAudiences,
   type FormField,
@@ -61,9 +62,15 @@ export function askableFields(
 /**
  * A new question asking the field, saved to `record`. Its id is the caller's,
  * because ids are made once, by the builder. Personal fields are classified
- * personal; the rest internal.
+ * personal; the rest internal. `base` is the funder's base currency, which
+ * its money fields are in (#238).
  */
-export function questionFromField(field: CustomField, record: SavedRecord, id: string): Question {
+export function questionFromField(
+  field: CustomField,
+  record: SavedRecord,
+  id: string,
+  base: Currency,
+): Question {
   const common = {
     id,
     label: field.label,
@@ -85,7 +92,7 @@ export function questionFromField(field: CustomField, record: SavedRecord, id: s
     case 'number':
       return { ...common, type: 'number', wholeNumber: false };
     case 'currency':
-      return { ...common, type: 'currency', currency: 'GBP', minMinor: 0 };
+      return { ...common, type: 'currency', currency: base, minMinor: 0 };
     case 'single_choice':
       return { ...common, type: 'single_choice', options };
     case 'dropdown':
@@ -131,18 +138,22 @@ export function savesToOf(field: FormField): SavesTo | undefined {
 /**
  * The values a sent form saves to each record: one per question that is a
  * field, is shown for these answers and was answered, and whose answer suits
- * the field as defined now. Fields the funder has since removed are skipped.
+ * the field as defined now. Fields the funder has since removed are skipped,
+ * and so is an amount in another currency than `base`, the funder's own, which
+ * its money fields are in: saved, it would read as another amount.
  */
 export function savedValues(
   definition: FormDefinition,
   answers: Answers,
   fields: readonly CustomField[],
+  base: Currency,
 ): Record<SavedRecord, CustomValues> {
   const saved: Record<SavedRecord, CustomValues> = { organisation: {}, person: {}, grant: {} };
   const shown = visibleFields(definition, answers);
   for (const question of shown) {
     const link = savesToOf(question);
     if (link === undefined) continue;
+    if (question.type === 'currency' && question.currency !== base) continue;
     const field = fieldsFor(fields, link.record).find(({ key }) => key === link.key);
     const value = valueOf(answers[question.id]);
     if (field === undefined || value === undefined) continue;

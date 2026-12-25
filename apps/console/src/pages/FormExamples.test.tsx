@@ -356,7 +356,7 @@ describe('table questions', () => {
       formMessages.chooseCell('cost 1'),
       cost1.amountAtLeast({ amountMinor: 100, currency: 'GBP' }),
       formMessages.enterCell('cost 2'),
-      formMessages.cell('cost 2').amountInPounds,
+      formMessages.cell('cost 2').amountIn('GBP'),
       formMessages.emptyRow('cost 3'),
     ]);
     expect(cost(2, 'Cost').getAttribute('aria-invalid')).toBe('true');
