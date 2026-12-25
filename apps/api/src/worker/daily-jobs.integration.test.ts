@@ -192,7 +192,10 @@ describe('scheduled scans', () => {
         [tenant.id],
       );
     });
-    const [reminder] = rows as { id: string }[];
+    // Everyone who may manage breaches has a row, in no order: this one has an address.
+    const reminder = (rows as { id: string; recipient_membership_id: string }[]).find(
+      ({ recipient_membership_id }) => recipient_membership_id === admin.membershipId,
+    );
     expect(await run('privacy.deadline_reminder_send', { reminderId: reminder?.id })).toEqual([]);
     expect(emails.at(-1)?.subject).toContain('tell the Data Protection Commission by');
   });
