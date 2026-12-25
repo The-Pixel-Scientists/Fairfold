@@ -3,7 +3,12 @@
 // The words and formats the privacy screens use. Dates and times are shown in
 // the funder's time zone, never the browser's, and every status is text.
 
-import { momentWords, wallClock, dateFormatOf } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatNumber,
+  momentWords,
+  wallClock,
+} from '@pixel-scientists/domain/platform';
 import type {
   Breach,
   DataCategory,
@@ -221,7 +226,8 @@ export const safeguardWords: Words<typeof transferSafeguards> = {
   binding_corporate_rules: 'Binding corporate rules',
 };
 
-const plural = (count: number, unit: string) => `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
+const plural = (count: number, unit: string) =>
+  `${formatNumber(count)} ${unit}${count === 1 ? '' : 's'}`;
 
 const DAY = 86_400_000;
 

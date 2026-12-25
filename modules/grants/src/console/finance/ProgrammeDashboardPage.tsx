@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   ChartPanel,
   DataTable,
@@ -76,7 +77,7 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
       takeaway={
         busiest === undefined || busiest.submitted === 0
           ? 'No round has had applications yet.'
-          : `${busiest.title} drew the most applications (${String(busiest.submitted)}), with ${busiest.awardRate} awarded.`
+          : `${busiest.title} drew the most applications (${formatNumber(busiest.submitted)}), with ${busiest.awardRate} awarded.`
       }
       summary={`${asks ? 'Paired bars' : 'Bars'} for ${rows.length === 1 ? 'one round' : `${String(rows.length)} rounds, oldest first`}. ${rows
         .map(
@@ -113,7 +114,7 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
             <>
               <span className="font-medium">{row.title}</span>
               <span className="block text-sm text-muted tabular-nums">
-                {`${String(row.submitted)} sent, budget ${pounds(row.budgetMinor, dashboard.currency)}`}
+                {`${formatNumber(row.submitted)} sent, budget ${pounds(row.budgetMinor, dashboard.currency)}`}
               </span>
             </>
           ),

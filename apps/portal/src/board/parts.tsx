@@ -11,7 +11,7 @@ import type {
 } from '@pixel-scientists/governance/contracts';
 import { Button, FormField, Input, Link, Select, Tag, useNavigate } from '@pixel-scientists/ui';
 import type { BreadcrumbItem, TagTone } from '@pixel-scientists/ui';
-import { dateFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -41,7 +41,7 @@ const days = dateFormatOf({
 export const dayOf = (date: string) => days.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 /** How far off a day is, such as "Tomorrow" or "In 12 days". Empty once it has passed. */
 export function until(today: string, on: string): string {

@@ -6,7 +6,7 @@
 // is the workflow's next version, needs a recent sign-in, and applies to
 // requests made from then on.
 
-import { messages } from '@pixel-scientists/domain/platform';
+import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
 import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
 import { Button, FormField, Select, asProblem } from '@pixel-scientists/ui';
@@ -17,7 +17,7 @@ import { useStepUp } from '../team/useStepUp.tsx';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
 
-const people = (count: number) => `${String(count)} ${count === 1 ? 'person' : 'people'}`;
+const people = (count: number) => `${formatNumber(count)} ${count === 1 ? 'person' : 'people'}`;
 
 /** The numbers a step may take, fewest first. */
 const choices = (step: ApprovalStepSetting): number[] =>

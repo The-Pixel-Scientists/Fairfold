@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
 import {
   BulkActionBar,
   Button,
@@ -153,7 +153,7 @@ function Decisions({
             { label: 'Declined', value: counts.declined },
             {
               label: 'Decided',
-              value: `${String(total - counts.undecided)} of ${String(total)}`,
+              value: `${formatNumber(total - counts.undecided)} of ${formatNumber(total)}`,
               detail: `${String(counts.released)} released, ${String(counts.unreleased)} private`,
             },
           ]}

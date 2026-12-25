@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -78,7 +79,7 @@ function Details({ report }: { report: ReportDefinition }) {
 function done(outcome: Outcome): string {
   if (outcome.status === 'warehouse') {
     const rows = outcome.result.rows.length;
-    return `Report run. ${String(rows)} ${rows === 1 ? 'row' : 'rows'} shown.`;
+    return `Report run. ${formatNumber(rows)} ${rows === 1 ? 'row' : 'rows'} shown.`;
   }
   if (outcome.status === 'monitoring') {
     return outcome.report.result.status === 'withheld'

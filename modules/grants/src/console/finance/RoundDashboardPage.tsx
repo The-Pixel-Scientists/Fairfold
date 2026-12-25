@@ -15,7 +15,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, FunnelStep } from '@pixel-scientists/ui';
-import { LANGUAGE, dateFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { RoundDashboard } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -143,7 +143,7 @@ function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
           ? 'Nothing has been sent yet.'
           : `${percent(inLast, total)} arrived in the last ${String(LAST_DAYS)} days before closing.`
       }
-      summary={`Columns for each day from ${formatDate(days[0]?.day ?? closing)} to ${formatDate(days.at(-1)?.day ?? closing)}. ${String(inLast)} of ${String(total)} arrived in the last ${String(LAST_DAYS)} days before the round closed on ${formatDate(closing)}.`}
+      summary={`Columns for each day from ${formatDate(days[0]?.day ?? closing)} to ${formatDate(days.at(-1)?.day ?? closing)}. ${formatNumber(inLast)} of ${formatNumber(total)} arrived in the last ${String(LAST_DAYS)} days before the round closed on ${formatDate(closing)}.`}
       numbers={
         <DataTable
           caption="Applications sent on each day of the round"
@@ -159,7 +159,7 @@ function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
         max={Math.max(5, Math.ceil(peak / 5) * 5)}
         unit="sent a day"
         emphasisFrom={from}
-        bracket={`${String(inLast)} of ${String(total)} in the last ${String(LAST_DAYS)} days`}
+        bracket={`${formatNumber(inLast)} of ${formatNumber(total)} in the last ${String(LAST_DAYS)} days`}
         ticks={[
           { index: 0, label: shortDay(days[0]?.day ?? closing), anchor: 'start' },
           ...middle.map((index) => ({
@@ -190,10 +190,10 @@ function CountriesPanel({ dashboard }: { dashboard: RoundDashboard }) {
       takeaway={
         top === undefined
           ? ''
-          : `${countryName(top.code)} is named on the most applications (${String(top.applications)} of ${String(dashboard.figures.submitted)}).`
+          : `${countryName(top.code)} is named on the most applications (${formatNumber(top.applications)} of ${formatNumber(dashboard.figures.submitted)}).`
       }
       summary={`Bars for the ${String(shown.length)} countries named on the most applications. ${shown
-        .map((row) => `${countryName(row.code)} ${String(row.applications)}`)
+        .map((row) => `${countryName(row.code)} ${formatNumber(row.applications)}`)
         .join(', ')}.`}
       footnote={
         rest > 0
@@ -216,7 +216,7 @@ function CountriesPanel({ dashboard }: { dashboard: RoundDashboard }) {
         rows={shown.map((row) => ({
           key: row.code,
           label: <span className="font-medium">{countryName(row.code)}</span>,
-          values: [{ value: row.applications, text: String(row.applications) }],
+          values: [{ value: row.applications, text: formatNumber(row.applications) }],
         }))}
       />
     </ChartPanel>

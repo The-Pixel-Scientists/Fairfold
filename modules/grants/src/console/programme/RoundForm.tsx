@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { currencyName, minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
+import {
+  type Currency,
+  currencyName,
+  currencyWords,
+  minorDigitsOf,
+} from '@pixel-scientists/domain/platform';
 import {
   CurrencyInput,
   ErrorSummary,
@@ -225,7 +230,7 @@ export function RoundForm({
       <FormField
         id="budget"
         label="Budget"
-        hint={`The most you plan to award in this round, in ${draft.currency}.`}
+        hint={`The most you plan to award in this round, in ${currencyWords(draft.currency)}.`}
         error={form.errorFor('budget')}
       >
         <CurrencyInput

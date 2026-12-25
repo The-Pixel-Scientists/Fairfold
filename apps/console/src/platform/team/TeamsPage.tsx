@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { listTeams } from '@pixel-scientists/domain/platform/team';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { TeamSummary } from '@pixel-scientists/domain/platform/team';
 import {
   AccessAdvice,
@@ -29,7 +30,7 @@ type Open = { kind: 'create' } | { kind: 'rename' | 'archive'; team: TeamSummary
 const loadTeams = () => callApi(listTeams, {}).then(({ teams }) => teams);
 
 const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 function TeamsView() {
   const { state, retry } = useLoad(loadTeams);

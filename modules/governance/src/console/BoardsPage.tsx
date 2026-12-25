@@ -13,6 +13,7 @@ import {
   useNavigate,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -93,7 +94,7 @@ const daysFrom = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
 const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 const delegationColumns: readonly Column<DelegationRule>[] = [
   { key: 'duty', header: 'What is approved', rowHeader: true, cell: (rule) => rule.duty },
