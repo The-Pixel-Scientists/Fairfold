@@ -20,10 +20,7 @@ export type LastChange = (
 ) => Promise<Date | null>;
 
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
-export const changeOf = (
-  table: CheckedTable,
-  param: string,
-): { lastChange: LastChange } => ({
+export const changeOf = (table: CheckedTable, param: string): { lastChange: LastChange } => ({
   lastChange: (tx, params) => {
     const id = params[param];
     if (id === undefined) throw new Error(`The route has no parameter ${param}.`);
