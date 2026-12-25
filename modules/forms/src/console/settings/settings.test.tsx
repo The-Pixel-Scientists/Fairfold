@@ -96,6 +96,19 @@ describe('the settings page', () => {
     });
   });
 
+  it('says that the link changes with whether people must sign in', async () => {
+    const user = userEvent.setup();
+    stubApi({ [`GET ${base}`]: ok(form) });
+    openForms(`/forms/${formId}/settings`);
+
+    await user.click(await screen.findByLabelText('Anyone, without signing in'));
+    expect(screen.getByText('The form’s link will change')).toBeTruthy();
+    expect(screen.getByText(/To keep a waiting list, let only people who sign in/)).toBeTruthy();
+
+    await user.click(screen.getByLabelText('People who sign in'));
+    expect(screen.queryByText('The form’s link will change')).toBeNull();
+  });
+
   it('closes a form only after asking, and shows the time it closed', async () => {
     const user = userEvent.setup();
     const open = { ...form, status: 'published', latestVersion: 1 };
