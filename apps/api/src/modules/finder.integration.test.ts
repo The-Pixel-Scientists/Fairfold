@@ -515,7 +515,7 @@ describe('a funder and its funds', () => {
     expect(missing).toBe(404);
 
     const saved = await ok<Funder>('PUT', `/funders/${funder.id}`, link(ours));
-    expect(saved.organisation).toEqual({ id: ours, name: expect.any(String) });
+    expect(saved.organisation).toEqual({ id: ours, name: expect.any(String) as string });
     expect((await bidsTo(ours)).funders).toEqual([{ id: funder.id, name: saved.name }]);
     // Another workspace's organisation is no different from one that does not exist.
     for (const id of [theirs, randomUUID()]) {

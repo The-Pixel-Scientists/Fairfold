@@ -307,7 +307,9 @@ describe('the privacy screens', () => {
     expect(
       await screen.findByText(/The Data Protection Commission must be told within 72 hours/),
     ).toBeTruthy();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Record breach' })[0]!);
+    const [record] = screen.getAllByRole('button', { name: 'Record breach' });
+    if (record === undefined) throw new Error('There is no button to record a breach.');
+    await userEvent.click(record);
     expect(await screen.findByText(/sent to the Data Protection Commission/)).toBeTruthy();
     expect(document.body.textContent).not.toContain('ICO');
   });

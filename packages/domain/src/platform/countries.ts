@@ -280,7 +280,7 @@ export function countryChoices(current?: string): { code: string; name: string }
   const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
   const home = homeCountry();
   const named = countryCodes
-    .map((code) => ({ code: code as string, name: names.of(code) ?? code }))
+    .map((code) => ({ code, name: names.of(code) ?? code }))
     .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
   const choices = [
     ...named.filter(({ code }) => code === home),
