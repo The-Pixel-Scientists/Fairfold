@@ -53,12 +53,10 @@ function LetterRecord({ letter }: { letter: Letter }) {
         {(status === 'failed' || status === 'skipped') && (
           <Notice tone="warning" title="This did not go">
             {status === 'failed'
-              ? 'Their mail server would not take it, so check the address in CRM.'
+              ? 'It was not sent, or their mail server would not take it. Check the address in CRM.'
               : 'They cannot be written to by email.'}{' '}
             {isOnRecord(letter.donor) && (
-              <Link to={withQuery(THANKS_PATH, { donor: letter.donor.id })}>
-                Thank them another way
-              </Link>
+              <Link to={withQuery(THANKS_PATH, { donor: letter.donor.id })}>Thank them again</Link>
             )}
           </Notice>
         )}

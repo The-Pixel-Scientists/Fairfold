@@ -15,6 +15,7 @@ import {
   type AidStanding,
 } from '../contracts/index.ts';
 import { fundraisingDb, readTenant, type FundraisingDependencies, type Tx } from './context.ts';
+import { thankingLetters } from './thanking.ts';
 
 /** What a gift's standing depends on beside its own row. */
 export interface AidFacts {
@@ -69,11 +70,9 @@ export function giftsStanding(tx: Tx, { cutoff, notPeople }: AidFacts) {
         .exists(
           eb
             .selectFrom('fundraising.letter_gift as t')
-            .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
+            .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
             .select('t.id')
-            .whereRef('t.gift_id', '=', 'g.id')
-            // An email that did not go has thanked nobody.
-            .where('l.status', 'not in', ['skipped', 'failed']),
+            .whereRef('t.gift_id', '=', 'g.id'),
         )
         .as('thanked'),
       eb
