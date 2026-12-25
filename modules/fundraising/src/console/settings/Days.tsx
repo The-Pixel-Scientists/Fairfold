@@ -45,21 +45,27 @@ const parts: readonly { key: Day; label: string; hint: string; unit: string; wro
   },
 ];
 
+const typedFrom = (settings: Pick<FundraisingSettings, Day>): Readonly<Record<Day, string>> => ({
+  thankDays: String(settings.thankDays),
+  warnDays: String(settings.warnDays),
+  lateDays: String(settings.lateDays),
+  lapseMonths: String(settings.lapseMonths),
+});
+
 /** How long to wait before the tool says something. */
 export function Days({ settings, canManage, action, onSaved }: SettingsPartProps) {
-  const [typed, setTyped] = useState<Readonly<Record<Day, string>>>({
-    thankDays: String(settings.thankDays),
-    warnDays: String(settings.warnDays),
-    lateDays: String(settings.lateDays),
-    lapseMonths: String(settings.lapseMonths),
-  });
+  const [filled, setFilled] = useState(settings);
+  const [typed, setTyped] = useState(() => typedFrom(settings));
   const form = useSubmit(
     parts.map(({ key }) => key),
     async () => {
       const read = Object.fromEntries(
         parts.map(({ key, wrong }) => [key, wholeOf(key, typed[key], wrong) ?? refuse(key, wrong)]),
       ) as Pick<FundraisingSettings, Day>;
-      onSaved(await saveSettings(settings, read));
+      const saved = await saveSettings(filled, read);
+      setFilled(saved);
+      setTyped(typedFrom(saved));
+      onSaved(saved);
       action.say('Reminders saved.');
     },
   );

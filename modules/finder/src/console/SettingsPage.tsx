@@ -111,18 +111,22 @@ const saveSettings = keepingOthers<FinderSettings, Rules>({
     call(updateSettings, { body: { ...signing, ...rules } }, options),
 });
 
+const draftOf = (settings: FinderSettings) => ({
+  signOff: settings.signOff,
+  signOffOverMinor: settings.signOffOverMinor as Typed,
+  closingDays: String(settings.closingDays),
+  reportDays: String(settings.reportDays),
+  lookingFor: settings.lookingFor.join('\n'),
+  lookingIn: settings.lookingIn,
+  remindDays: String(settings.remindDays ?? ''),
+  remindAgainDays: String(settings.remindAgainDays ?? ''),
+});
+
 function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: () => void }) {
   const { currency } = settings;
-  const [draft, setDraft] = useState({
-    signOff: settings.signOff,
-    signOffOverMinor: settings.signOffOverMinor as Typed,
-    closingDays: String(settings.closingDays),
-    reportDays: String(settings.reportDays),
-    lookingFor: settings.lookingFor.join('\n'),
-    lookingIn: settings.lookingIn,
-    remindDays: String(settings.remindDays ?? ''),
-    remindAgainDays: String(settings.remindAgainDays ?? ''),
-  });
+  // Saving a list on another tab reads the settings again, but not into this form.
+  const [filled, setFilled] = useState(settings);
+  const [draft, setDraft] = useState(() => draftOf(settings));
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
@@ -138,7 +142,7 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
       'lookingIn',
     ],
     naming(topField, async () => {
-      await saveSettings(settings, {
+      const saved = await saveSettings(filled, {
         signing: [
           {
             signOff: draft.signOff,
@@ -157,6 +161,8 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
         remindDays: wholeOrNone(draft.remindDays),
         remindAgainDays: wholeOrNone(draft.remindAgainDays),
       });
+      setFilled(saved);
+      setDraft(draftOf(saved));
       onSaved();
     }),
   );

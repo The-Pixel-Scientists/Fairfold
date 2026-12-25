@@ -19,14 +19,15 @@ import type { SettingsPartProps } from './shared.ts';
 /** How far ahead a milestone, a payment or the end of a contract is said to be coming up. */
 export function WarnDays({ settings, canManage, action, onSaved }: SettingsPartProps) {
   const [days, setDays] = useState(String(settings.warnDays));
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['warnDays'], async () => {
-    onSaved(
-      await saveSettings(settings, {
-        warnDays:
-          wholeOf('warnDays', days, dcaMessages.warnDays) ??
-          refuse('warnDays', dcaMessages.warnDays),
-      }),
-    );
+    const saved = await saveSettings(filled, {
+      warnDays:
+        wholeOf('warnDays', days, dcaMessages.warnDays) ?? refuse('warnDays', dcaMessages.warnDays),
+    });
+    setFilled(saved);
+    setDays(String(saved.warnDays));
+    onSaved(saved);
     action.say('Days saved.');
   });
   return (

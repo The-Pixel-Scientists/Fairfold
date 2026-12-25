@@ -19,8 +19,12 @@ export function Purposes({
   purposes,
 }: SettingsPartProps & { purposes: FundraisingChoices['purposes'] }) {
   const [chosen, setChosen] = useState<string[]>(settings.contactPurposes);
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['contactPurposes'], async () => {
-    onSaved(await saveSettings(settings, { contactPurposes: chosen }));
+    const saved = await saveSettings(filled, { contactPurposes: chosen });
+    setFilled(saved);
+    setChosen(saved.contactPurposes);
+    onSaved(saved);
     action.say('Contact purposes saved.');
   });
   const names = purposes.filter(({ key }) => settings.contactPurposes.includes(key));

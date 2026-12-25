@@ -274,9 +274,13 @@ function WarnDays({
   onSaved: (settings: SavedFundSettings) => void;
 }) {
   const [days, setDays] = useState(String(settings.warnDays));
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['warnDays'], async () => {
     if (!/^\d{1,4}$/.test(days.trim())) refuse('warnDays', fundsMessages.warnDays);
-    onSaved(await saveSettings(settings, { warnDays: Number(days) }));
+    const saved = await saveSettings(filled, { warnDays: Number(days) });
+    setFilled(saved);
+    setDays(String(saved.warnDays));
+    onSaved(saved);
   });
   return (
     <Panel title="Last days to spend">

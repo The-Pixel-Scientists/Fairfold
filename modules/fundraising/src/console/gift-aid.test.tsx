@@ -375,16 +375,24 @@ describe('the settings', () => {
       'GET /fundraising-settings': () => ok(kept),
       'PUT /fundraising-settings': (body) => {
         saves += 1;
-        // They saved a letter first, so the first save is refused.
-        if (saves === 1)
+        // They saved first, and both forms were filled in before that.
+        if (saves === 1 || saves === 3)
           return { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
-        kept = { ...(body as FundraisingSettingsInput), updatedAt: '2026-12-01T11:00:00.000Z' };
+        kept = {
+          ...(body as FundraisingSettingsInput),
+          updatedAt: `2026-12-01T11:0${String(saves)}:00.000Z`,
+        };
         return ok(kept);
       },
     });
     open('/fundraising/settings', fundraiser);
     const name = await screen.findByLabelText('Charity name, as HMRC knows it');
-    kept = { ...settings, letters: theirs, updatedAt: '2026-12-01T10:00:00.000Z' };
+    kept = {
+      ...settings,
+      letters: theirs,
+      thankDays: 21,
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
     await userEvent.type(name, ' Trust');
     await userEvent.click(screen.getByRole('button', { name: 'Save Gift Aid details' }));
     expect(await screen.findByText('Gift Aid details saved.')).toBeTruthy();
@@ -392,6 +400,21 @@ describe('the settings', () => {
       letters: theirs,
       giftAid: { charityName: 'Northfield Foundation Trust' },
     });
+
+    // The reminders still show the old number of days, which must not go back over theirs.
+    const late = screen.getByLabelText('Days before a promised payment counts as missed');
+    await userEvent.clear(late);
+    await userEvent.type(late, '9');
+    await userEvent.click(screen.getByRole('button', { name: 'Save reminders' }));
+    expect(await screen.findByText('Reminders saved.')).toBeTruthy();
+    expect(sent.to('PUT /fundraising-settings').at(-1)).toMatchObject({
+      thankDays: 21,
+      lateDays: 9,
+      giftAid: { charityName: 'Northfield Foundation Trust' },
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Days before a thank-you is late').value).toBe(
+      '21',
+    );
   });
 
   it('can be read by someone who may not change them', async () => {

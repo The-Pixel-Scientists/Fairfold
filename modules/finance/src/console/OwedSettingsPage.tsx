@@ -384,9 +384,13 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
 
 function ChaseDays({ settings, canManage, action, onSaved }: PartProps) {
   const [days, setDays] = useState(String(settings.chaseDays));
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['chaseDays'], async () => {
     if (!/^\d{1,3}$/.test(days.trim())) refuse('chaseDays', financeMessages.owedChaseDays);
-    onSaved(await saveOwedSettings(settings, { chaseDays: Number(days) }));
+    const saved = await saveOwedSettings(filled, { chaseDays: Number(days) });
+    setFilled(saved);
+    setDays(String(saved.chaseDays));
+    onSaved(saved);
     action.say('Days saved.');
   });
   return (

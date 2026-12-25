@@ -99,8 +99,12 @@ export const saveSettings = keepingOthers<SavedDcaSettings, DcaSettingsInput>({
 ```
 
 Then `await saveSettings(settings, { warnDays })`, where `settings` is what the
-page was filled from, and go on from what it answers. A list is merged a line at
-a time where every line has a `key`, `code` or `id`, and is taken whole where not.
+form was filled from. A form that stays open is filled again from what it
+answers, and keeps that. Where a page has several forms, each keeps its own copy,
+as another form's save can bring in a colleague's change to what this one shows.
+A list is merged a line at a time where every line has a `key`, `code` or `id`,
+and is taken whole where not. Two values that only make sense together go in as
+a list of one: see `signing` in the Bid Manager's settings.
 
 ## What breaks if you go around it
 

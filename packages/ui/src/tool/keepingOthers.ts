@@ -131,7 +131,9 @@ const TRIES = 3;
  * `const saveSettings = keepingOthers({ load, input, send })`. `input` is what
  * is sent for settings nobody has changed. Then
  * `await saveSettings(settings, { warnDays })`, where `settings` is what the
- * page was filled from. Go on from what it answers.
+ * form was filled from. A form that stays open is filled again from what it
+ * answers, and keeps that. Where a page has several forms, each keeps its own
+ * copy: another form's save can bring in a change to what this one shows.
  */
 export function keepingOthers<S extends Settings, I>({
   load,
