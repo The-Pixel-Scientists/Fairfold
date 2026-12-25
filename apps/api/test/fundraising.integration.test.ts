@@ -880,6 +880,26 @@ describe('saying thank you', () => {
     expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
   });
 
+  it('puts an email on the queue for every donor thanked at once', async () => {
+    const donors = [await aPerson(), await aPerson(), await aPerson()];
+    const letters = [];
+    for (const { id } of donors) letters.push(letter(id, [(await aGift(id)).id], id));
+    expect(
+      await post('/supporter-thanks', { way: 'email', templateKey: 'thank_you', letters }),
+    ).toEqual({ letters: 3, gifts: 3 });
+    const { rows } = await asMigratorIn(t.tenantA.id, (client) =>
+      client.query<{ donor: string }>(
+        `SELECT l.donor_party_id AS donor
+           FROM pgboss.job j JOIN fundraising.letter l ON l.id = (j.data ->> 'letterId')::uuid
+          WHERE j.name = 'fundraising.letter_email' AND l.donor_party_id = ANY ($1)`,
+        [donors.map(({ id }) => id)],
+      ),
+    );
+    expect(rows.map(({ donor }) => donor).toSorted()).toEqual(
+      donors.map(({ id }) => id).toSorted(),
+    );
+  });
+
   it('leaves out a donor who has been erased, whose gifts still count', async () => {
     const donor = await aPerson();
     const gift = await aGift(donor.id);
