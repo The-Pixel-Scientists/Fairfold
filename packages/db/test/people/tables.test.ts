@@ -11,7 +11,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { addErasureRequest, callAs, erase, rowsOf } from '../erasure/fixtures.ts';
 import { addFormsParts, responseRow } from '../forms/fixtures.ts';
 import { addFile } from '../grants/application-fixtures.ts';
+import { addPerson } from '../party/fixtures.ts';
 import {
+  addMember,
   asMigratorIn,
   asRoleIn,
   createTestTenant,
@@ -22,6 +24,7 @@ import {
 } from '../tenants.ts';
 import {
   addCandidateParts,
+  addVacancyParts,
   candidateRow,
   documentRow,
   insertOutcome,
@@ -267,6 +270,65 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       row: { cleared: false },
     });
   });
+
+  it.each(['portal', 'staff'])(
+    'takes away their own account, and keeps what staff did, for one added by %s',
+    async (source) => {
+      const parts = await asMigratorIn(tenant.id, async (client) => {
+        const staff = await addVacancyParts(client, tenant);
+        const own = await addMember(client, tenant, ['applicant']);
+        const { rows } = await client.query<{ user_id: string }>(
+          'SELECT user_id FROM app.membership WHERE id = $1',
+          [own],
+        );
+        const person = await addPerson(client, tenant, { user_id: rows[0]?.user_id });
+        const adder = source === 'portal' ? own : staff.member;
+        const candidate = await insertRow(
+          client,
+          'people.candidate',
+          candidateRow(tenant, staff, person, {
+            source,
+            created_by: adder,
+            updated_by: own,
+            ended_at: '2025-01-01T09:00:00Z',
+          }),
+        );
+        const at = { ...staff, person, candidate };
+        const theirs = { updated_by: own };
+        await insertRow(client, 'people.stage_move', moveRow(tenant, at, { created_by: own }));
+        await insertRow(client, 'people.stage_move', moveRow(tenant, at));
+        await insertRow(client, 'people.offer', offerRow(tenant, at, theirs));
+        // One they came to, and one they booked and gave back.
+        await insertRow(
+          client,
+          'people.slot',
+          slotRow(tenant, at, {
+            candidate_id: candidate,
+            booked_at: '2024-11-20T09:00:00Z',
+            ...theirs,
+          }),
+        );
+        await insertRow(client, 'people.slot', slotRow(tenant, at, theirs));
+        return { ...at, own, adder };
+      });
+      expect(await callAs('app_worker', tenant, CLEAR, [parts.candidate])).toEqual({
+        row: { cleared: true },
+      });
+      expect(await rowsOf(tenant, 'people.candidate', 'id', parts.candidate)).toMatchObject([
+        { created_by: source === 'portal' ? null : parts.member, updated_by: null },
+      ]);
+      const moves = await rowsOf(tenant, 'people.stage_move', 'candidate_id', parts.candidate);
+      expect(moves.map((row) => row['created_by'])).toEqual(
+        expect.arrayContaining([null, parts.member]),
+      );
+      const offers = await rowsOf(tenant, 'people.offer', 'candidate_id', parts.candidate);
+      const slots = await rowsOf(tenant, 'people.slot', 'vacancy_id', parts.vacancy);
+      expect(slots).toHaveLength(2);
+      for (const row of [...offers, ...slots]) {
+        expect(row).toMatchObject({ created_by: parts.member, updated_by: null });
+      }
+    },
+  );
 
   it('happens at once when they are erased, after which nothing is written about them', async () => {
     const own = await addFull('sift', null);

@@ -103,8 +103,9 @@ holds back small groups for a grant round.
 The organisation sets how many months to keep someone who was not hired and
 someone who was. Each morning the worker deletes what is held about each
 candidate whose time is up: their answers, message, files, what anyone wrote
-about them, what an offer said, checks and equality answers, and the link to
-the person. The dates, stages and scores that stay say nothing about who they
+about them, what an offer said, checks and equality answers, the link to the
+person, and their own account where a row says it was they who made or changed
+it. The dates, stages and scores that stay say nothing about who they
 were, and the figures rest on them. `people.clear_candidate()` checks the time
 for itself, so nobody can delete a record early. Erasing the person does the
 same at once.

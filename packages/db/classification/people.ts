@@ -14,9 +14,10 @@
 //
 // The tenant's own setting decides how long a candidate's record is kept
 // once their application ends. people.clear_candidate() then removes every
-// personal and special category value, the files and the link to the person,
-// and the ids, dates and scores that stay are kept for the tenant's
-// lifetime, for its figures. The daily job calls it, and so does erasure.
+// personal and special category value, the files, the link to the person and
+// their own account from what they did (migration 0472), and the ids, dates
+// and scores that stay are kept for the tenant's lifetime, for its figures.
+// The daily job calls it, and so does erasure.
 //
 // Equality answers are special category data given under their own consent
 // (ADR 0032). That someone gave them, when, and against which notice is

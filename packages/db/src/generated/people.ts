@@ -29,7 +29,7 @@ export interface PeopleCandidate {
   applied_at: Generated<Timestamp>;
   cleared_at: Timestamp | null;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   ended_at: Timestamp | null;
   heard_id: string | null;
   id: Generated<string>;
@@ -42,7 +42,7 @@ export interface PeopleCandidate {
   stage_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   vacancy_id: string;
 }
 
@@ -124,7 +124,7 @@ export interface PeopleOffer {
   tenant_id: string;
   terms: Generated<string>;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
 }
 
 export interface PeopleOfferCheck {
@@ -224,7 +224,7 @@ export interface PeopleSlot {
   starts_at: Timestamp;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   vacancy_id: string;
 }
 
@@ -245,7 +245,7 @@ export interface PeopleStage {
 export interface PeopleStageMove {
   candidate_id: string;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   from_stage_id: string | null;
   id: Generated<string>;
   note: Generated<string>;

@@ -349,11 +349,13 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const themselves = row.source === 'portal' ? row.created_by : null;
     const members = await deps.memberNames(
       tx,
-      unique([
-        ...moves.map((line) => line.created_by),
-        ...offers.map((offer) => offer.created_by),
-        ...checks.flatMap((check) => (check.seen_by === null ? [] : [check.seen_by])),
-      ]).filter((id) => id !== themselves),
+      unique(
+        [
+          ...moves.map((line) => line.created_by),
+          ...offers.map((offer) => offer.created_by),
+          ...checks.map((check) => check.seen_by),
+        ].flatMap((id) => (id === null || id === themselves ? [] : [id])),
+      ),
     );
     const by = (id: string | null) => (id === null ? null : (members.get(id) ?? null));
     const rules = await readRules(tx);
