@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { countryChoices } from '@pixel-scientists/domain/platform';
+import { countryChoices, homeCountry } from '@pixel-scientists/domain/platform';
 import { useMemo, type ReactNode } from 'react';
 
 import { FieldGroup } from '../FieldGroup.tsx';
@@ -80,13 +80,15 @@ function partsOf(answer: unknown): AnyAddress {
   const given =
     typeof answer === 'object' && answer !== null ? (answer as Record<string, unknown>) : {};
   const text = (part: Part | 'country') => (typeof given[part] === 'string' ? given[part] : '');
+  // An answer that names no country was given where only a UK address was asked for.
+  const unnamed = PARTS.some((part) => text(part) !== '') ? 'GB' : homeCountry();
   return {
     line1: text('line1'),
     line2: text('line2'),
     town: text('town'),
     county: text('county'),
     postcode: text('postcode'),
-    country: text('country') === '' ? 'GB' : text('country'),
+    country: text('country') === '' ? unnamed : text('country'),
   };
 }
 

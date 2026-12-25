@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { currentFormats } from '@pixel-scientists/domain/platform';
+import { currentFormats, organisationFormats } from '@pixel-scientists/domain/platform';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -370,6 +370,8 @@ describe('number and date formats', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save formats' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(currentFormats()).toBe('en-US');
+    // What the organisation writes to somebody else, such as a letter, still follows its own.
+    expect(organisationFormats()).toBe('de-DE');
     expect(screen.getByText('Formats saved.')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'End session' }));

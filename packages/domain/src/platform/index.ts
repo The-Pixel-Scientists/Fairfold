@@ -119,6 +119,8 @@ export {
   momentWords,
   numberFormatOf,
   numberMarks,
+  countryOf,
+  homeCountry,
   organisationFormats,
   plainAmount,
   plainNumber,

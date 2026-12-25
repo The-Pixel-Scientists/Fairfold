@@ -76,7 +76,9 @@ export type LegalHoldQuery = z.infer<typeof legalHoldQuerySchema>;
 
 /** The soonest review first; lifted ones last. */
 export const legalHoldPageSchema = z.strictObject({
-  holds: z.array(legalHoldSchema.omit({ details: true, placedBy: true, liftedBy: true, updatedAt: true })),
+  holds: z.array(
+    legalHoldSchema.omit({ details: true, placedBy: true, liftedBy: true, updatedAt: true }),
+  ),
   nextCursor: cursorSchema.nullable(),
 });
 

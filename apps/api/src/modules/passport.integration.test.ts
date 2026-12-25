@@ -190,6 +190,9 @@ describe("an organisation's profile", () => {
   it('is empty until somebody starts it, once, with the usual kinds of document', async () => {
     expect(await profile()).toMatchObject({ details: null, todo: [], ready: { done: 0, of: 0 } });
     expect((await send(admin, 'PUT', AT, details)).statusCode).toBe(404);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(`UPDATE app.tenant SET formats = 'en-IE' WHERE id = $1`, [tenant.id]),
+    );
     const key = randomUUID();
     const first = await send(admin, 'POST', AT, { name: 'Quillfeather Trust' }, key);
     expect(first.statusCode, first.body).toBe(201);
@@ -197,7 +200,8 @@ describe("an organisation's profile", () => {
     expect(again.json()).toEqual(first.json());
     expect((await send(admin, 'POST', AT, { name: 'Another' })).statusCode).toBe(409);
     const started = await profile();
-    expect(started.details?.name).toBe('Quillfeather Trust');
+    // The address starts in the country the organisation is in.
+    expect(started.details).toMatchObject({ name: 'Quillfeather Trust', country: 'IE' });
     expect(kinds(started)).toEqual(
       expect.arrayContaining(['document_missing', 'details_missing', 'no_bank', 'not_confirmed']),
     );

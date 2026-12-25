@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { countryChoices, homeCountry } from '@pixel-scientists/domain/platform';
 import { FormField, Input, Select } from '@pixel-scientists/ui';
 
 import { createProcessor, updateProcessor } from '../../contracts/index.ts';
@@ -30,7 +31,7 @@ export function ProcessorDialog({ target, onClose, onSaved }: Props) {
         const body = {
           name: text(data, 'name'),
           service: text(data, 'service'),
-          countryCode: text(data, 'countryCode').trim().toUpperCase(),
+          countryCode: text(data, 'countryCode'),
           contractSignedOn: text(data, 'contractSignedOn') || null,
           transferSafeguard: text(data, 'transferSafeguard') || null,
         };
@@ -56,18 +57,14 @@ export function ProcessorDialog({ target, onClose, onSaved }: Props) {
           <FormField label="What they do for you" id="service" error={errorFor('service')}>
             <Input name="service" defaultValue={current?.service ?? ''} />
           </FormField>
-          <FormField
-            label="Country"
-            id="countryCode"
-            hint="The two-letter country code, such as GB."
-            error={errorFor('countryCode')}
-          >
-            <Input
-              name="countryCode"
-              defaultValue={current?.countryCode ?? 'GB'}
-              maxLength={2}
-              autoComplete="off"
-            />
+          <FormField label="Country" id="countryCode" error={errorFor('countryCode')}>
+            <Select name="countryCode" defaultValue={current?.countryCode ?? homeCountry()}>
+              {countryChoices(current?.countryCode).map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </Select>
           </FormField>
           <FormField
             label="Contract signed on"

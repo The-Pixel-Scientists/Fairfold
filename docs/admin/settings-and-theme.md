@@ -37,6 +37,9 @@ Your organisation's choice applies to:
 - your applicant portal and public pages;
 - emails, letters, board packs and other documents, always.
 
+It is also the country a new address starts in, and the first in every list of
+countries.
+
 Files for other systems do not change: CSV exports, the 360Giving file and the
 warehouse keep one fixed format, so an import that works today still works.
 

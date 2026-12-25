@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { homeCountry } from '@pixel-scientists/domain/platform';
 import {
   askForOrganisationChange,
   changeRequestStates,
@@ -66,7 +67,7 @@ interface Values {
   website: string;
 }
 
-const blank: Values = {
+const blank = (): Values => ({
   name: '',
   legalForm: '',
   identifiers: [],
@@ -74,9 +75,9 @@ const blank: Values = {
   line2: '',
   town: '',
   postcode: '',
-  countryCode: 'GB',
+  countryCode: homeCountry(),
   website: '',
-};
+});
 
 function valuesOf(organisation: PortalOrganisation): Values {
   const { registeredAddress: address } = organisation;
@@ -455,6 +456,7 @@ const crumbs = (title: string) => [
 
 function AddOrganisation() {
   const title = 'Add your organisation';
+  const [saved] = useState(blank);
   return (
     <PageColumn>
       <PageIntro title={title} breadcrumbs={crumbs(title)}>
@@ -463,7 +465,7 @@ function AddOrganisation() {
           charity or company number if it has one.
         </p>
       </PageIntro>
-      <OrganisationForm saved={blank} />
+      <OrganisationForm saved={saved} />
     </PageColumn>
   );
 }
