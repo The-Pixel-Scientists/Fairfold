@@ -176,6 +176,15 @@ jobs:
         run: pnpm db:migrate && pnpm db:types --check
       - name: Run the roles, schema lint, tenant and round-trip tests
         run: pnpm test:db
+      # A test sees only a 500 when a statement passes its time limit. The
+      # server's log names the statement, and what it was waiting for.
+      - name: Show the statements PostgreSQL stopped or kept waiting
+        if: failure()
+        run: |
+          docker compose --file infra/compose/compose.dev.yaml logs --no-log-prefix postgres |
+            grep --extended-regexp --after-context 25 \
+              'canceling statement|still waiting|deadlock detected' |
+            tail --lines 400 || echo 'None.'
 
   # Playwright splits the tests between the shards one by one (fullyParallel
   # in playwright.config.ts). It counts tests, not minutes, so with equal
