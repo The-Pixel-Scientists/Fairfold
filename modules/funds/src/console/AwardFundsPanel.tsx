@@ -8,7 +8,7 @@
 import { buttonClassName, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
 
 import { useStateLabels } from '../contracts/index.ts';
-import { loadAward } from './loaders.ts';
+import { findAward } from './loaders.ts';
 import { awardFundsPath, fundPath } from './paths.ts';
 import { money, useNouns, useStateTones } from './words.ts';
 
@@ -21,9 +21,9 @@ export const ProjectFundsPanel = ({ projectId }: { projectId: string }) => (
 );
 
 function UseFunds({ useId }: { useId: string }) {
-  const { state } = useLoad(loadAward, useId);
+  const { state } = useLoad(findAward, useId);
   const canChange = useCan('funds.uses.manage');
-  if (state.status !== 'ready') return null;
+  if (state.status !== 'ready' || state.value === null) return null;
   const award = state.value;
   const choose = canChange && !award.closed;
   return (

@@ -112,6 +112,11 @@ export const saveSettings = (body: FundSettingsInput) => call(routes.setFundSett
 export const loadAwards = (search: string) =>
   call(routes.listAwardFunds, { query: queryFrom(useQuerySchema, search) });
 export const loadAward = (awardId: string) => call(routes.getAwardFunds, { params: { awardId } });
+/** An award or a project, or null until Fund Accounting knows of it. */
+export async function findAward(awardId: string) {
+  const { total } = await call(routes.listAwardFunds, { query: { use: awardId, show: 'all' } });
+  return total === 0 ? null : loadAward(awardId);
+}
 export const checkAward = (awardId: string, body: UseInput) =>
   call(routes.checkAwardFunds, { params: { awardId }, body });
 export const saveAward = (awardId: string, body: UseInput) =>

@@ -464,6 +464,7 @@ const oneProject = {
   'GET /console/purchases': ok({ ...page60, purchases: [purchaseRow] }),
   'GET /console/supplier-contracts': ok({ ...page60, contracts: [contractRow] }),
   'GET /console/grantee-support': ok({ ...page60, support: [support], minutes: 90, grantees: 1 }),
+  'GET /console/award-funds': ok({ uses: [], total: 1, page: 1, pageSize: 50 }),
   [`GET /console/award-funds/${PROJECT}`]: ok({
     id: PROJECT,
     name: 'Harbour hub',

@@ -74,6 +74,8 @@ export const supporterQuerySchema = z.strictObject({
   q: searchSchema,
   show: z.enum(supporterShows).default('all'),
   sort: z.enum(supporterSorts).default('given'),
+  /** Only this person or organisation: nobody, when no fundraising record names them. */
+  supporter: idSchema.optional(),
   page: pageSchema,
   all: allSchema,
 });

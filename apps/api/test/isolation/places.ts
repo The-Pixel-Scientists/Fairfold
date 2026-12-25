@@ -1107,6 +1107,8 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   payer: 'partyId',
   party: 'partyId',
   donor: 'partyId',
+  supporter: 'supporterId',
+  use: 'awardId',
   contactId: 'partyId',
   campaign: 'campaignId',
   promise: 'promiseId',

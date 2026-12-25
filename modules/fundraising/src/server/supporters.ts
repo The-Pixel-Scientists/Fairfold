@@ -151,15 +151,15 @@ export function supporterHandlers(deps: FundraisingDependencies) {
     tx,
     input,
   }: Args<{ query: SupporterFilter }>): Promise<SupporterList> {
-    const { q, show, sort, page, all } = input.query;
+    const { q, show, sort, supporter, page, all } = input.query;
     const pageSize = all === 'yes' ? MAX_LIST_ROWS : SUPPORTERS_PAGE_SIZE;
     const settings = await readSettings(tx);
     const { base, startMonth } = await readTenant(tx);
     const today = await deps.today(tx);
     const year = financialYearOf(today, startMonth);
     const lapsedBefore = monthsAfter(today, -settings.lapseMonths);
-    const giving = await readGiving(tx, base, year.startsOn);
-    const ids = await everyone(tx);
+    const giving = await readGiving(tx, base, year.startsOn, supporter);
+    const ids = await everyone(tx, supporter);
     const names = await deps.supporters(tx, ids);
     const declared = await declaredDonors(tx);
     const regular = new Set(

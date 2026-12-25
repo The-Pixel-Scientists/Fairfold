@@ -3,7 +3,7 @@
 // What each page reads from the API and asks of it. Defined once, here, so
 // useLoad reads again only when the page asks it to.
 
-import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { call } from '@pixel-scientists/domain/api';
 import { idSchema } from '@pixel-scientists/domain';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 
@@ -80,12 +80,8 @@ export const loadSupporter = (supporterId: string) =>
   call(routes.getSupporter, { params: { supporterId } });
 /** A supporter, or null for someone with no fundraising history yet. */
 export async function findSupporter(supporterId: string): Promise<Supporter | null> {
-  try {
-    return await loadSupporter(supporterId);
-  } catch (error) {
-    if (error instanceof ProblemError && error.status === 404) return null;
-    throw error;
-  }
+  const { total } = await call(routes.listSupporters, { query: { supporter: supporterId } });
+  return total === 0 ? null : loadSupporter(supporterId);
 }
 /** Who a form starts with, if they are a supporter already. */
 const loadDonor = async (supporterId: string) =>
