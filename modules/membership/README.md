@@ -60,6 +60,6 @@ built as it is.
 - Reading a bank account by itself. Payments come from a file somebody chooses.
 - VAT. A price is what a member pays, with no tax worked out or shown.
 - Cards. A certificate is one page to print, with no code to check it by.
-- Certificates for names in scripts the document typeface does not cover, such
-  as Greek, Cyrillic or Vietnamese.
+- Certificates for names in scripts the document typefaces do not cover, such
+  as Arabic, Chinese or Hindi.
 - Branches or regions, each with members of its own.

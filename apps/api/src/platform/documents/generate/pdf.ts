@@ -6,8 +6,8 @@
 // one H1, an H2 and bookmark-worthy heading for each section, and each block
 // as its structure element (headings, paragraphs, lists, and tables whose
 // first row is header cells). Every character is set in the embedded,
-// subset Atkinson Hyperlegible Next (ADR 0045), and the model's text is set
-// as text, never read as markup or a link. Nothing names an author, a
+// subset Atkinson Hyperlegible Next (ADR 0045), or in Noto Sans where that
+// lacks a letter of the text, and the model's text is set as text, never read as markup or a link. Nothing names an author, a
 // tenant or a version. This is the only file that imports pdfkit.
 
 import { readFile } from 'node:fs/promises';
@@ -26,21 +26,30 @@ import {
  * The static regular and bold cuts of the console's typeface, in full (the
  * console's file is a Latin subset without Welsh letters such as ŵ, and a
  * variable font pdfkit cannot subset). From Google Fonts, v7, under the OFL
- * in fonts/OFL.txt.
+ * in fonts/OFL.txt. It lacks letters that many names are written with: Yoruba,
+ * Igbo and Vietnamese ones, and all of Greek and Cyrillic. Text with one of
+ * those is set in Noto Sans, from the Noto Project under the OFL in
+ * fonts/OFL-noto-sans.txt.
  */
 const FONTS = {
   body: new URL('fonts/atkinson-hyperlegible-next-regular.ttf', import.meta.url),
   bold: new URL('fonts/atkinson-hyperlegible-next-bold.ttf', import.meta.url),
+  bodyWide: new URL('fonts/noto-sans-regular.ttf', import.meta.url),
+  boldWide: new URL('fonts/noto-sans-bold.ttf', import.meta.url),
 } as const;
 
-let fonts: Promise<{ body: Uint8Array; bold: Uint8Array }> | undefined;
+type Face = keyof typeof FONTS;
 
-/** The typeface's bytes, read once. */
+let fonts: Promise<[Face, Uint8Array][]> | undefined;
+
+/** Each typeface's bytes, read once. */
 const fontBytes = () =>
-  (fonts ??= Promise.all([readFile(FONTS.body), readFile(FONTS.bold)]).then(([body, bold]) => ({
-    body,
-    bold,
-  })));
+  (fonts ??= Promise.all(
+    Object.entries(FONTS).map(async ([face, at]): Promise<[Face, Uint8Array]> => [
+      face as Face,
+      await readFile(at),
+    ]),
+  ));
 
 const INK = '#1b1b1f';
 const SIZE = { h1: 22, h2: 16, h3: 13, h4: 12, body: 11 } as const;
@@ -50,30 +59,62 @@ const headingSize = (level: number) => (level <= 3 ? SIZE.h3 : SIZE.h4);
 type Doc = InstanceType<typeof PDFDocument>;
 type Parent = ReturnType<Doc['struct']>;
 
+/** How many letters of the text a face has no shape for. Spaces and line breaks need none. */
+function lacks(doc: Doc, face: Face, text: string): number {
+  const { font } = doc.font(face)._font;
+  return Array.from(text).filter(
+    (letter) => /\S/u.test(letter) && !font.hasGlyphForCodePoint(letter.codePointAt(0) ?? 0),
+  ).length;
+}
+
+/** The face to set the text in: the console's own, unless Noto Sans has a letter of it that lacks. */
+function faceFor(doc: Doc, weight: 'body' | 'bold', text: string): Face {
+  const lacking = lacks(doc, weight, text);
+  if (lacking === 0) return weight;
+  const wide = `${weight}Wide` as const;
+  return lacks(doc, wide, text) < lacking ? wide : weight;
+}
+
+const setFace = (doc: Doc, weight: 'body' | 'bold', text: string): Doc =>
+  doc.font(faceFor(doc, weight, text));
+
 function block(doc: Doc, parent: Parent, item: DocumentBlock) {
   switch (item.type) {
     case 'heading':
-      doc.moveDown(0.5).font('bold').fontSize(headingSize(item.level));
+      doc.moveDown(0.5);
+      setFace(doc, 'bold', item.text).fontSize(headingSize(item.level));
       doc.text(item.text, { structParent: parent, structType: `H${String(item.level)}` });
       doc.font('body').fontSize(SIZE.body);
       return;
     case 'paragraph':
       if (item.text === '') return;
+      setFace(doc, 'body', item.text);
       doc.text(item.text, { structParent: parent, structType: 'P', paragraphGap: 6 });
+      doc.font('body');
       return;
     case 'list': {
       const list = doc.struct('L');
       parent.add(list);
+      setFace(doc, 'body', item.items.join(''));
       doc.list(item.items, {
         structParent: list,
         listType: item.ordered ? 'numbered' : 'bullet',
         paragraphGap: 2,
       });
       list.end();
-      doc.moveDown(0.5);
+      doc.font('body').moveDown(0.5);
       return;
     }
-    case 'table':
+    case 'table': {
+      const cell = (text: string) => {
+        const src = faceFor(doc, 'body', text);
+        return src === 'body' ? { text } : { text, font: { src } };
+      };
+      const data = [
+        item.header.map((text) => ({ ...cell(text), type: 'TH', scope: 'Column' }) as const),
+        ...item.rows.map((row) => row.map(cell)),
+      ];
+      doc.font('body');
       doc.table({
         structParent: parent,
         // A wide table gives its first column, which names the row, more room than
@@ -81,13 +122,11 @@ function block(doc: Doc, parent: Parent, item: DocumentBlock) {
         ...(item.header.length >= 4
           ? { columnStyles: (column: number) => (column === 0 ? { width: '28%' } : '*') }
           : {}),
-        data: [
-          item.header.map((text) => ({ text, type: 'TH', scope: 'Column' }) as const),
-          ...item.rows,
-        ],
+        data,
       });
       doc.moveDown(0.5);
       return;
+    }
   }
 }
 
@@ -113,9 +152,7 @@ async function openDocument(
       Creator: 'Fairfold',
     },
   });
-  const { body, bold } = await fontBytes();
-  doc.registerFont('body', body);
-  doc.registerFont('bold', bold);
+  for (const [face, bytes] of await fontBytes()) doc.registerFont(face, bytes);
   doc.fillColor(INK);
   return doc;
 }
@@ -128,13 +165,14 @@ export const renderPdf: DocumentRenderer = (model, createdAt) => {
 
     const document = doc.struct('Document');
     doc.addStructure(document);
-    doc.font('bold').fontSize(SIZE.h1);
+    setFace(doc, 'bold', checked.title).fontSize(SIZE.h1);
     doc.text(checked.title, { structParent: document, structType: 'H1' });
     doc.font('body').fontSize(SIZE.body).moveDown(0.5);
     for (const section of checked.sections) {
       const part = doc.struct('Sect');
       document.add(part);
-      doc.moveDown(0.5).font('bold').fontSize(SIZE.h2);
+      doc.moveDown(0.5);
+      setFace(doc, 'bold', section.heading).fontSize(SIZE.h2);
       doc.text(section.heading, { structParent: part, structType: 'H2' });
       doc.font('body').fontSize(SIZE.body).moveDown(0.25);
       for (const item of section.blocks) block(doc, part, item);
@@ -179,7 +217,7 @@ function fitting(doc: Doc, text: string, sizes: readonly number[], width: number
 }
 
 /**
- * The page as a PDF, or null when the typeface lacks a letter of what it
+ * The page as a PDF, or null when no typeface here has a letter of what it
  * says: a name with a box in it is worse than no certificate.
  */
 export async function renderCertificate(
@@ -187,12 +225,9 @@ export async function renderCertificate(
   createdAt: Date,
 ): Promise<Uint8Array | null> {
   const doc = await openDocument(page.title, createdAt, 'landscape');
-  doc.font('body');
   const all = [page.name, page.statement, page.words, page.signer, page.made];
   for (const text of [...all, ...page.facts.map(({ value }) => value)]) {
-    for (const letter of text) {
-      if (!doc._font.font.hasGlyphForCodePoint(letter.codePointAt(0) ?? 0)) return null;
-    }
+    if (lacks(doc, faceFor(doc, 'body', text), text) > 0) return null;
   }
   const { width, height } = doc.page;
   // The frame is decoration, so a screen reader is not told of it.
@@ -215,7 +250,7 @@ export async function renderCertificate(
     { sizes, bold = false, colour = INK, gap, lines = 1 }: LineLook,
   ) => {
     if (text === '') return;
-    doc.font(bold ? 'bold' : 'body').fillColor(colour);
+    setFace(doc, bold ? 'bold' : 'body', text).fillColor(colour);
     doc.fontSize(fitting(doc, text, sizes, across, lines));
     doc.text(text, left, doc.y, {
       width: across,
@@ -256,7 +291,7 @@ export async function renderCertificate(
     list.add(item);
     doc.font('body').fillColor(PALE).fontSize(10);
     doc.text(term, at + 6, height - 172, { ...set, structParent: item, structType: 'Lbl' });
-    doc.font('bold').fillColor(INK);
+    setFace(doc, 'bold', value).fillColor(INK);
     doc.fontSize(fitting(doc, value, [13, 11, 9], column - 12, 2));
     doc.text(value, at + 6, height - 156, { ...set, structParent: item });
     item.end();

@@ -89,8 +89,7 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Impact.** A form's answers, or a casework service's numbers, become a
   result only when somebody records them; there is no schedule that does it.
 - **Governance.** Trustees answer in the portal what they are asked between
-  meetings. They cannot vote there on something raised at a meeting, and nobody
-  is emailed when somebody comments on its papers. An interest somebody declares in their own words is checked
+  meetings. They cannot vote there on something raised at a meeting. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.
@@ -116,7 +115,8 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Bid Manager** (first version). It keeps a bid and does not send it: the
   charity sends it the way the funder asks. A bid's owner is emailed before
   its deadline and its reports; funds nobody has started a bid for show on Home
-  only. Money in other currencies is counted and not added up. In the demo no
+  only. Money in another currency is left out of a total, which says so, until
+  the organisation keeps a rate for it. In the demo no
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
 - **Volunteers** (first version). How soon a shift
@@ -130,8 +130,7 @@ than it is. Each module's own readme has the same list for that tool, and the
   not post them to jobs websites. Interview times are not sent as calendar
   invitations: each person adds them to their own calendar, or links it. Names are hidden by leaving out names, contact details, files
   and the questions you pick: Fairfold does not read an answer to look for a
-  name someone wrote in it, though the portal asks people not to. Staff type in
-  who to ask for a reference: candidates do not name them on the portal. It ends at an accepted
+  name someone wrote in it, though the portal asks people not to. It ends at an accepted
   offer, with no staff records.
 - **Membership** (first version). Payments are recorded by hand, or matched from a
   bank statement's file: nothing is taken by card or Direct Debit, and Fairfold

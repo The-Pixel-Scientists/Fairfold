@@ -223,8 +223,9 @@ your own and who it is from. That name is printed and is not a signature.
 
 Fairfold makes it from the record each time and keeps no copy, so a new name or
 grade is right the next time. Nobody has one while their membership is unpaid,
-late or over. A logo shows if it is a PNG. If a name has a letter that the
-certificate's typeface does not have, Fairfold says so and makes nothing.
+late or over. A logo shows if it is a PNG. Names can be in the Latin, Greek or
+Cyrillic alphabet, with any accents. For a name in another script, such as
+Arabic or Chinese, Fairfold says it cannot make the certificate.
 
 ## Emails
 
