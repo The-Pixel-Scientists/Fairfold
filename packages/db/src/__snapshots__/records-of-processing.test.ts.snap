@@ -53203,7 +53203,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53259,7 +53261,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53499,7 +53503,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53615,7 +53621,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53680,7 +53688,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53795,7 +53805,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53887,7 +53899,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -53943,7 +53957,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -54035,7 +54051,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -55203,7 +55221,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -55424,6 +55444,14 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "back_on",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "cleared_at",
         "perField": false,
         "retention": {
@@ -55443,7 +55471,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },
@@ -55519,7 +55549,9 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "kind": "tool_setting",
+          "policy": "volunteer_records",
+          "setting": "volunteers.setting.keep_years",
         },
         "sensitivity": "internal",
       },

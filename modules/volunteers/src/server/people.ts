@@ -596,7 +596,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const names = await deps.memberNames(
       tx,
       unique([
-        ...moves.map((move) => move.created_by),
+        ...moves.flatMap((move) => (move.created_by === null ? [] : [move.created_by])),
         ...thanks.map((entry) => entry.created_by),
         ...evidence.flatMap((entry) => (entry.seen_by === null ? [] : [entry.seen_by])),
       ]),
@@ -664,7 +664,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
             missing: move.missing,
             note: move.note,
             at: iso(move.created_at),
-            by: names.get(move.created_by) ?? null,
+            by: move.created_by === null ? null : (names.get(move.created_by) ?? null),
           })),
       })),
       evidence: evidence.map((entry) =>
@@ -916,15 +916,25 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId } = input.params;
     const row = await readVolunteer(tx, volunteerId, true);
     if (row.left_on === null) throw refuse('notLeft');
+    // Their record is kept from today, whether or not they are given a role.
+    const backOn = await funderToday(tx, now());
     await volunteersDb(tx)
       .updateTable('volunteers.volunteer')
-      .set({ left_on: null, leaving_reason_id: null, updated_by: context.membership.id })
+      .set({
+        left_on: null,
+        back_on: backOn,
+        leaving_reason_id: null,
+        updated_by: context.membership.id,
+      })
       .where('id', '=', volunteerId)
       .execute();
     await context.audit.record({
       action: 'volunteers.volunteer.returned',
       entityId: volunteerId,
-      changes: { 'volunteers.volunteer.left_on': { before: row.left_on, after: null } },
+      changes: {
+        'volunteers.volunteer.left_on': { before: row.left_on, after: null },
+        'volunteers.volunteer.back_on': { after: backOn },
+      },
     });
     return toVolunteer(tx, volunteerId);
   }

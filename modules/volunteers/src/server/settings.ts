@@ -315,7 +315,12 @@ export function settingsHandlers(deps: VolunteersDependencies) {
       .where('v.cleared_at', 'is', null)
       .where((eb) =>
         eb(
-          eb.fn<string | null>('volunteers.stopped_on', ['v.tenant_id', 'v.id', 'v.left_on']),
+          eb.fn<string | null>('volunteers.stopped_on', [
+            'v.tenant_id',
+            'v.id',
+            'v.left_on',
+            'v.back_on',
+          ]),
           '<',
           eb.cast<string>(
             eb.fn<Date>('date_subtract', [

@@ -6,7 +6,19 @@
 
 ALTER TABLE volunteers.volunteer
   DROP CONSTRAINT volunteer_cleared,
-  ALTER COLUMN person_id SET NOT NULL;
+  ALTER COLUMN person_id SET NOT NULL,
+  ALTER COLUMN created_by SET NOT NULL,
+  ALTER COLUMN updated_by SET NOT NULL;
+ALTER TABLE volunteers.involvement
+  ALTER COLUMN created_by SET NOT NULL, ALTER COLUMN updated_by SET NOT NULL;
+ALTER TABLE volunteers.stage_move ALTER COLUMN created_by SET NOT NULL;
+ALTER TABLE volunteers.booking
+  ALTER COLUMN created_by SET NOT NULL, ALTER COLUMN updated_by SET NOT NULL;
+ALTER TABLE volunteers.hours
+  ALTER COLUMN created_by SET NOT NULL, ALTER COLUMN updated_by SET NOT NULL;
+ALTER TABLE volunteers.expense_claim
+  ALTER COLUMN created_by SET NOT NULL, ALTER COLUMN updated_by SET NOT NULL;
+ALTER TABLE volunteers.expense_item ALTER COLUMN created_by SET NOT NULL;
 
 GRANT CREATE ON SCHEMA app TO owner_app_apply_retention;
 SET LOCAL ROLE owner_app_apply_retention;
@@ -327,18 +339,21 @@ DROP POLICY retention_clear ON volunteers.involvement;
 DROP POLICY retention_clear ON volunteers.stage_move;
 DROP POLICY retention_clear ON volunteers.evidence;
 DROP POLICY retention_clear ON volunteers.thanks;
+DROP POLICY retention_clear ON volunteers.booking;
 DROP POLICY retention_clear ON volunteers.hours;
 DROP POLICY retention_clear ON volunteers.expense_item;
 DROP POLICY retention_clear ON volunteers.receipt;
 DROP POLICY retention_clear ON volunteers.expense_claim;
 REVOKE ALL ON ALL TABLES IN SCHEMA volunteers FROM owner_app_apply_retention;
 REVOKE USAGE ON SCHEMA volunteers FROM owner_app_apply_retention;
+REVOKE SELECT (tenant_id, id, user_id) ON app.membership FROM owner_app_apply_retention;
+REVOKE SELECT (tenant_id, id, user_id) ON party.person FROM owner_app_apply_retention;
 SET LOCAL ROLE owner_party_is_erased;
 REVOKE EXECUTE ON FUNCTION party.is_erased(uuid, uuid) FROM owner_app_apply_retention;
 RESET ROLE;
 
 DROP FUNCTION volunteers.is_cleared(uuid, uuid);
-DROP FUNCTION volunteers.stopped_on(uuid, uuid, date);
+DROP FUNCTION volunteers.stopped_on(uuid, uuid, date, date);
 
 CREATE OR REPLACE FUNCTION volunteers.keep_erased()
   RETURNS trigger
@@ -428,5 +443,50 @@ BEGIN
 END
 $function$;
 
-ALTER TABLE volunteers.volunteer DROP COLUMN cleared_at;
+CREATE OR REPLACE TRIGGER keep_erased BEFORE UPDATE ON volunteers.volunteer
+  FOR EACH ROW EXECUTE FUNCTION
+    volunteers.keep_erased('{"note": ""}', 'id', 'left_on');
+CREATE OR REPLACE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.involvement
+  FOR EACH ROW EXECUTE FUNCTION
+    volunteers.keep_erased('{"message": "", "response_id": null}', 'volunteer_id', 'ended_on');
+CREATE OR REPLACE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.hours
+  FOR EACH ROW EXECUTE FUNCTION
+    volunteers.keep_erased('{"note": "", "return_note": ""}', 'volunteer_id');
+CREATE OR REPLACE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.expense_claim
+  FOR EACH ROW EXECUTE FUNCTION
+    volunteers.keep_erased('{"note": "", "return_note": ""}', 'volunteer_id');
+
+CREATE OR REPLACE FUNCTION volunteers.check_item_change()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  item volunteers.expense_item;
+  claim_status text;
+  person uuid;
+BEGIN
+  item := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'UPDATE' AND NEW.detail = ''
+     AND pg_catalog.to_jsonb(NEW) - 'detail' = pg_catalog.to_jsonb(OLD) - 'detail' THEN
+    RETURN NEW;
+  END IF;
+  SELECT c.status, v.person_id INTO claim_status, person
+    FROM volunteers.expense_claim AS c
+    JOIN volunteers.volunteer AS v ON v.tenant_id = c.tenant_id AND v.id = c.volunteer_id
+   WHERE c.tenant_id = item.tenant_id AND c.id = item.claim_id;
+  IF claim_status NOT IN ('claimed', 'returned') THEN
+    RAISE EXCEPTION 'A claim that was asked for keeps its lines.'
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'expense_item_fixed';
+  END IF;
+  IF person IS NOT NULL AND party.is_erased(item.tenant_id, person) THEN
+    RAISE EXCEPTION 'An erased party''s data never changes.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN item;
+END
+$function$;
+
+ALTER TABLE volunteers.volunteer DROP COLUMN cleared_at, DROP COLUMN back_on;
 ALTER TABLE volunteers.setting DROP COLUMN keep_years;

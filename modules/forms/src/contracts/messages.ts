@@ -55,6 +55,8 @@ export const formsMessages = {
     'People are on this form’s waiting list. Set a higher number of places instead, so that they keep their turn.',
   placesTaken:
     'All the places are taken. Free one, or raise the number of places in the settings of the form.',
+  placeElsewhere:
+    'This person has answered again since, and this form takes one response from each person. Change the place on their newer response instead.',
   formAnsweredTitle: 'You have already answered',
   formAnswered: 'This form takes one response from each person, and we already have yours.',
   proofInvalidTitle: 'Browser check not finished',

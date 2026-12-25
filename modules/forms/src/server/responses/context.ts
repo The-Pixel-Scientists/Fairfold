@@ -205,8 +205,15 @@ export interface ResponseStore {
   setSpam(responseId: string, reason: SpamReason | null, actor: string): Promise<void>;
   /** Sets how far staff have got and who has it; answers the time the database gave the change. */
   setFollowUp(responseId: string, change: FollowUpInput, actor: string): Promise<Date>;
-  /** Gives the response a place or takes it back, by `actor`'s membership; `full` where there is none to give. */
-  setPlace(responseId: string, place: PlaceInput['place'], actor: string): Promise<'ok' | 'full'>;
+  /**
+   * Gives the response a place or takes it back, by `actor`'s membership; `full` where there is
+   * none to give, `answered` where they have answered again since on a form that takes one each.
+   */
+  setPlace(
+    responseId: string,
+    place: PlaceInput['place'],
+    actor: string,
+  ): Promise<'ok' | 'full' | 'answered'>;
   /** The forms in use with a place free that somebody waits for. */
   freePlaces(): Promise<readonly FreePlaces[]>;
   /** The responses still to follow up that the member has, and that nobody has, by form. */

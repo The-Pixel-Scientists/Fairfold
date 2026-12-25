@@ -198,7 +198,8 @@ is erased.
 
 The time runs from the day someone left. If nobody marked them as left, it
 runs from the day their last part in a role ended. Someone who still has a
-part in a role is never cleared.
+part in a role is never cleared. If someone left and came back, it never runs
+from before the day they came back.
 
 The nightly job then clears each record whose time is up, and it cannot be
 undone:
@@ -207,7 +208,11 @@ undone:
 - References, checks, training, thanks, receipts and everything anyone wrote
   about them are deleted.
 - The days, hours and amounts stay, with nobody's name on them, so your totals
-  do not change.
+  do not change. If they applied, booked or claimed on the portal, their
+  account comes off those rows too.
+- The audit log still says which account did what on the portal, until its own
+  keeping time is up. Your bank and your accounts hold their own record of what
+  you paid them.
 - Their contact record is not touched, and nor is what they sent through a
   form, which is kept for as long as that form says.
 

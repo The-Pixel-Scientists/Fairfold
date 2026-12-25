@@ -10,7 +10,7 @@ export const volunteers: SchemaCatalogue = {
     ['volunteers.public_roles(text)', ['app_api']],
     // The day someone's keeping time runs from. The other two are the
     // retention function's owner's alone (migration 0465).
-    ['volunteers.stopped_on(uuid, uuid, date)', ['app_api']],
+    ['volunteers.stopped_on(uuid, uuid, date, date)', ['app_api']],
   ],
   definerFunctions: [
     [

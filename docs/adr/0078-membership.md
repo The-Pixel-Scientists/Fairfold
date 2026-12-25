@@ -131,8 +131,10 @@ trigger refuses any other change to an erased member's rows.
 An organisation can say how many years to keep what a former member wrote
 (migration 0466). The nightly retention job then clears the words, evidence,
 directory entry and contacts of anyone who left, lapsed or was turned away
-longer ago than that. It waits for a legal hold, an amount still owed or an
-open application. The person stays named, with their number, grades, dates and
+longer ago than that. Someone who left and was turned away on coming back is
+counted from that decision. It waits for a legal hold, on them or on somebody
+who looks after an organisation's membership, an amount still owed or an open
+application. The person stays named, with their number, grades, dates and
 payments, because a professional body answers for who was a member many years
 later. Volunteers makes the other choice and takes the name off
 ([ADR 0076](0076-volunteers.md)).

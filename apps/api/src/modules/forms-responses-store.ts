@@ -467,7 +467,8 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         return 'ok';
       } catch (error) {
         // The transaction is over; the handler answers with why.
-        if ((error as { constraint?: unknown }).constraint === 'response_places') return 'full';
+        const refused = NO_ROOM.get(String((error as { constraint?: unknown }).constraint));
+        if (refused !== undefined) return refused;
         throw error;
       }
     },

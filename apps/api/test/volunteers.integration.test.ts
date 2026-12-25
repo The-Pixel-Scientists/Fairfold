@@ -662,6 +662,12 @@ describe('from first contact to active', () => {
     );
     const back = await answer<Volunteer>(send('POST', `${path}/return`));
     expect(back.leftOn).toBeNull();
+    // Their record is kept from the day they came back.
+    expect(
+      await rowsOf(t.tenantA, 'SELECT back_on::text FROM volunteers.volunteer WHERE id = $1', [
+        volunteer.id,
+      ]),
+    ).toEqual([{ back_on: TODAY }]);
     await refused(send('POST', `${path}/return`), 'notLeft');
 
     const history = await get<{ events: unknown[] }>(`${path}/history`);

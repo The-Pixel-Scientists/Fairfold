@@ -57,6 +57,7 @@ type PlatformTables = {
 
 /** The columns that hold a day. Compared and written as `YYYY-MM-DD`, and read through a cast to text. */
 type DayColumn =
+  | 'back_on'
   | 'closes_on'
   | 'day'
   | 'ended_on'

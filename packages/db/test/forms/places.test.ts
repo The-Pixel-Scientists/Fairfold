@@ -246,6 +246,18 @@ describe('a waiting list', { timeout: 60_000 }, () => {
     expect(await answer(again)).toBe('ok');
     const places = await asApi((client) => placesOf(client, parts.form));
     expect(places.map(({ place }) => place).toSorted()).toEqual(['given_up', 'waiting', 'waiting']);
+    // They have one response that counts, so the one they gave up takes no place beside it.
+    const [first] = places;
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query('UPDATE forms.form SET response_limit = 9 WHERE id = $1', [parts.form]);
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const said = await client.query(SET, [first?.id, 'held']).then(
+        () => 'ok',
+        (error: unknown) => (error as { constraint?: string }).constraint,
+      );
+      expect(said).toBe('response_one_each');
+    });
   });
 
   it('is only for a form with places that people sign in to answer', async () => {

@@ -18,8 +18,9 @@
 // An insurer or an inquiry may ask years later who volunteered and what was
 // checked, so how long someone's record is kept after they stop is the
 // organisation's to say (volunteers.setting.keep_years). Then who they were,
-// what was written about them, their checks, thank-yous and receipts go. The
-// roles, days, hours and amounts name nobody by then, and stay.
+// what was written about them, their checks, thank-yous and receipts go, and
+// their own account on what they did for themselves on the portal. The roles,
+// days, hours and amounts name nobody by then, and stay.
 
 import type {
   ClassificationRegistry,
@@ -51,6 +52,9 @@ const clearedChanged = {
 } as const;
 
 const key = { tenant_id: internal, id: internal } as const;
+/** On a row someone may make about themselves on the portal: their own account goes, a member's stays. */
+const madeByThem = { created_at: internal, created_by: cleared } as const;
+const changedByThem = { ...madeByThem, updated_at: internal, updated_by: cleared } as const;
 const changed = {
   created_at: internal,
   created_by: internal,
@@ -130,10 +134,11 @@ export const volunteers = {
     person_id: cleared,
     since_on: internal,
     left_on: internal,
+    back_on: internal,
     leaving_reason_id: internal,
     note: personal,
     cleared_at: internal,
-    ...changed,
+    ...changedByThem,
   },
   'volunteers.involvement': {
     ...key,
@@ -145,7 +150,7 @@ export const volunteers = {
     message: personal,
     started_on: internal,
     ended_on: internal,
-    ...changed,
+    ...changedByThem,
   },
   'volunteers.stage_move': {
     ...key,
@@ -154,8 +159,7 @@ export const volunteers = {
     to_stage_id: internal,
     missing: internal,
     note: personal,
-    created_at: internal,
-    created_by: internal,
+    ...madeByThem,
   },
   'volunteers.evidence': {
     ...clearedKey,
@@ -199,7 +203,7 @@ export const volunteers = {
     volunteer_id: internal,
     status: internal,
     source: internal,
-    ...changed,
+    ...changedByThem,
   },
   'volunteers.hours': {
     ...key,
@@ -213,7 +217,7 @@ export const volunteers = {
     return_note: personal,
     decided_at: internal,
     decided_by: internal,
-    ...changed,
+    ...changedByThem,
   },
   'volunteers.expense_claim': {
     ...key,
@@ -229,7 +233,7 @@ export const volunteers = {
     paid_on: internal,
     paid_by: internal,
     paid_reference: internal,
-    ...changed,
+    ...changedByThem,
   },
   'volunteers.receipt': {
     ...clearedKey,
@@ -248,8 +252,7 @@ export const volunteers = {
     quantity: internal,
     amount_minor: internal,
     receipt_seen: internal,
-    created_at: internal,
-    created_by: internal,
+    ...madeByThem,
   },
   'volunteers.reminder': {
     ...key,

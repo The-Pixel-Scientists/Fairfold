@@ -347,7 +347,12 @@ export function portalHandlers(deps: VolunteersDependencies) {
     if (volunteer.left) {
       await volunteersDb(tx)
         .updateTable('volunteers.volunteer')
-        .set({ left_on: null, leaving_reason_id: null, updated_by: context.membership.id })
+        .set({
+          left_on: null,
+          back_on: today,
+          leaving_reason_id: null,
+          updated_by: context.membership.id,
+        })
         .where('id', '=', volunteer.id)
         .execute();
       await context.audit.record({

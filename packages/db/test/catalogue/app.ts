@@ -19,6 +19,9 @@ export const CURRENT_TENANT_ID_DEFINITION = `CREATE OR REPLACE FUNCTION app.curr
 RETURN (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid
 `;
 
+/** Who made and last changed a row: a volunteer's own account goes when they are cleared. */
+const OWN = ['created_by', 'updated_by'];
+
 export const app: SchemaCatalogue = {
   executableBy: [
     // Every tenant policy calls it, whichever role runs the query.
@@ -233,27 +236,34 @@ export const app: SchemaCatalogue = {
           'EXECUTE on function party.is_erased(uuid,uuid)',
           'EXECUTE on function volunteers.clear_due_records(integer)',
           'EXECUTE on function volunteers.is_cleared(uuid,uuid)',
-          'EXECUTE on function volunteers.stopped_on(uuid,uuid,date)',
+          'EXECUTE on function volunteers.stopped_on(uuid,uuid,date,date)',
           ...Object.entries({
             setting: [['tenant_id', 'keep_years'], []],
             volunteer: [
-              ['tenant_id', 'id', 'person_id', 'left_on', 'note', 'cleared_at'],
-              ['person_id', 'note', 'cleared_at'],
+              ['tenant_id', 'id', 'person_id', 'left_on', 'back_on', 'note', 'cleared_at', ...OWN],
+              ['person_id', 'note', 'cleared_at', ...OWN],
             ],
             involvement: [
-              ['tenant_id', 'id', 'volunteer_id', 'ended_on', 'message', 'response_id'],
-              ['message', 'response_id'],
+              ['tenant_id', 'id', 'volunteer_id', 'ended_on', 'message', 'response_id', ...OWN],
+              ['message', 'response_id', ...OWN],
             ],
-            stage_move: [['tenant_id', 'id', 'involvement_id', 'note'], ['note']],
+            stage_move: [
+              ['tenant_id', 'id', 'involvement_id', 'note', 'created_by'],
+              ['note', 'created_by'],
+            ],
+            booking: [['tenant_id', 'id', 'volunteer_id', ...OWN], [...OWN]],
             hours: [
-              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note'],
-              ['note', 'return_note'],
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note', ...OWN],
+              ['note', 'return_note', ...OWN],
             ],
             expense_claim: [
-              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note'],
-              ['note', 'return_note'],
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note', ...OWN],
+              ['note', 'return_note', ...OWN],
             ],
-            expense_item: [['tenant_id', 'id', 'claim_id', 'detail'], ['detail']],
+            expense_item: [
+              ['tenant_id', 'id', 'claim_id', 'detail', 'created_by'],
+              ['detail', 'created_by'],
+            ],
             evidence: [['tenant_id', 'id', 'volunteer_id'], []],
             thanks: [['tenant_id', 'id', 'volunteer_id'], []],
             receipt: [['tenant_id', 'id', 'claim_id'], []],
@@ -262,6 +272,10 @@ export const app: SchemaCatalogue = {
             ...cleared.map((column) => `UPDATE on column volunteers.${table}.${column}`),
           ]),
           ...['evidence', 'thanks', 'receipt'].map((table) => `DELETE on volunteers.${table}`),
+          // Whose own account is whose, to take it off a cleared volunteer's rows.
+          ...['app.membership', 'party.person'].flatMap((table) =>
+            ['tenant_id', 'id', 'user_id'].map((column) => `SELECT on column ${table}.${column}`),
+          ),
           'USAGE on schema membership',
           'EXECUTE on function membership.clear_due_writing(integer)',
           'EXECUTE on function membership.is_due(uuid,uuid)',
@@ -310,7 +324,7 @@ export const app: SchemaCatalogue = {
               ['tenant_id', 'member_id', 'answer', 'note'],
               ['answer', 'note'],
             ],
-            contact: [['tenant_id', 'member_id'], []],
+            contact: [['tenant_id', 'member_id', 'person_id'], []],
             evidence: [['tenant_id', 'member_id', 'file_id'], []],
             directory_entry: [['tenant_id', 'member_id'], []],
           }).flatMap(([table, [read = [], cleared = []]]) => [

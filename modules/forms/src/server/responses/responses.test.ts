@@ -453,14 +453,20 @@ describe('a place on a form that has a number of them', () => {
     });
   });
 
-  it('is refused when there is none, and left alone when nothing changes', async () => {
+  it('is refused when there is none, or they have answered again, and left alone when nothing changes', async () => {
+    let outcome: 'full' | 'answered' = 'full';
     const { handlers, args, written, queuePlace } = setup({
-      find: () => Promise.resolve(detail({ place: 'waiting' })),
-      setPlace: () => Promise.resolve('full'),
+      find: () => Promise.resolve(detail({ place: 'given_up' })),
+      setPlace: () => Promise.resolve(outcome),
     });
     await expect(handlers.setResponsePlace(args(change('held')))).rejects.toMatchObject({
       status: 409,
       message: formsMessages.placesTaken,
+    });
+    outcome = 'answered';
+    await expect(handlers.setResponsePlace(args(change('held')))).rejects.toMatchObject({
+      status: 409,
+      message: formsMessages.placeElsewhere,
     });
     const settled = setup({ find: () => Promise.resolve(detail({ place: 'held' })) });
     await settled.handlers.setResponsePlace(settled.args(change('held')));

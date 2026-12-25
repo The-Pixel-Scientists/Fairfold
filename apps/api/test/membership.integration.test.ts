@@ -496,6 +496,11 @@ describe('who may use it', () => {
       `UPDATE membership.member SET joined_on = '2015-01-05', ended_on = '2016-03-01' WHERE id = $1`,
       [memberId],
     );
+    await rowsOf(
+      t.tenantA,
+      `UPDATE membership.application SET decided_at = '2015-01-05T12:00:00Z' WHERE member_id = $1`,
+      [memberId],
+    );
     const count = () => get<Keeping>('/settings/keeping?years=6');
     const owed = (await chargesOf(memberId)).filter(({ owedMinor }) => owedMinor > 0);
     expect(owed).not.toEqual([]);

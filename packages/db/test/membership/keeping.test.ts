@@ -249,6 +249,47 @@ describe("app.apply_retention('member_writing')", { timeout: 60_000 }, () => {
     expect(await noteOf(gone)).toBe('');
   });
 
+  it('counts from the day somebody who had gone was turned away on coming back', async () => {
+    const tenant = await createTestTenant();
+    const turnedAway = (daysAgo: string, held: Held) =>
+      asMigratorIn(tenant.id, (client) =>
+        insertRow(
+          client,
+          'membership.application',
+          rows.application(tenant, held, {
+            message: 'May I come back?',
+            status: 'refused',
+            decided_at: `${daysAgo}T12:00:00Z`,
+            decided_by: held.staff,
+          }),
+        ),
+      );
+    const lately = await addRecord(tenant, { ended: await ago(9) });
+    await turnedAway(await ago(1), lately);
+    const longAgo = await addRecord(tenant, { ended: await ago(9) });
+    await turnedAway(await ago(6, 3), longAgo);
+    await keepFor(tenant, lately.staff, 6);
+    await asMigratorIn(tenant.id, (client) =>
+      // Cleared once already, before they asked to come back.
+      client.query(
+        `UPDATE membership.member SET cleared_at = now() - interval '8 years' WHERE id = $1`,
+        [longAgo.member],
+      ),
+    );
+    expect(await apply(tenant)).toMatchObject({ 'membership.member': 1 });
+    const messages = async ({ member }: Held) =>
+      (
+        await all(tenant, 'SELECT message FROM membership.application WHERE member_id = $1', [
+          member,
+        ])
+      ).map((row) => row['message']);
+    expect(await messages(longAgo)).toEqual(['', '']);
+    expect((await messages(lately)).toSorted()).toEqual([
+      'I like synthetic learning',
+      'May I come back?',
+    ]);
+  });
+
   it('clears nobody while no years are given', async () => {
     const tenant = await createTestTenant();
     const gone = await addRecord(tenant, { ended: past });
@@ -277,11 +318,37 @@ describe("app.apply_retention('member_writing')", { timeout: 60_000 }, () => {
         [owes.charge],
       );
       await client.query(
-        `UPDATE membership.application SET status = 'withdrawn', decided_at = now() WHERE member_id = $1`,
-        [applying.member],
+        `UPDATE membership.application SET status = 'withdrawn', decided_at = $2 WHERE member_id = $1`,
+        [applying.member, `${past}T12:00:00Z`],
       );
     });
     expect(await apply(tenant)).toMatchObject({ 'membership.member': 3 });
+  });
+
+  it('leaves a membership that somebody under a legal hold looks after', async () => {
+    const tenant = await createTestTenant();
+    const gone = await addRecord(tenant, { ended: past });
+    await keepFor(tenant, gone.staff, 6);
+    const [contact] = await all(
+      tenant,
+      'SELECT person_id FROM membership.contact WHERE member_id = $1',
+      [gone.member],
+    );
+    const hold = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'privacy.legal_hold',
+        holdRow(tenant, String(contact?.['person_id']), gone.staff),
+      ),
+    );
+    expect(await apply(tenant)).toEqual(NOTHING);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE privacy.legal_hold SET lifted_by = $1 WHERE id = $2', [
+        gone.staff,
+        hold,
+      ]),
+    );
+    expect(await apply(tenant)).toEqual(ALL);
   });
 
   it('holds even its owner to members whose time is up, and nobody else may call it', async () => {

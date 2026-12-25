@@ -4,8 +4,9 @@
 -- (ADR 0078). Until now it was kept until they were erased.
 --
 -- An organisation may say how many years. With none given nothing goes. The
--- years run from the day a membership lapsed or somebody left, or, for
--- somebody turned away, from the day of the last decision on them.
+-- years run from the day a membership lapsed or somebody left, or from the
+-- day of the last decision on them if that is later, as it is for somebody
+-- turned away.
 --
 -- membership.clear_due_writing() then takes away what they wrote and what was
 -- written about them: the working note, what they said when they applied,
@@ -13,11 +14,12 @@
 -- review, their directory entry, and who looked after an organisation's
 -- membership. The register stays, as a professional body answers for it many
 -- years later: who was a member, their number and grade, the days, and what
--- was asked for and paid. It leaves anyone under a legal hold, and anyone who
--- still owes something or has an application open. The nightly sweep reaches
--- it through app.apply_retention('member_writing'), whose owner alone may
--- call it. The answers sent with a form are Forms' own, and go when that
--- form's keeping time is up.
+-- was asked for and paid. It leaves anyone under a legal hold, an organisation
+-- whose membership somebody under one looks after, and anyone who still owes
+-- something or has an application open. The nightly sweep reaches it through
+-- app.apply_retention('member_writing'), whose owner alone may call it. The
+-- answers sent with a form are Forms' own, and go when that form's keeping
+-- time is up.
 
 ALTER TABLE membership.setting
   ADD COLUMN keep_years integer CONSTRAINT setting_keep_years CHECK (keep_years BETWEEN 1 AND 50);
@@ -27,7 +29,9 @@ GRANT INSERT (keep_years), UPDATE (keep_years) ON membership.setting TO app_api;
 -- again is cleared again, years after that.
 ALTER TABLE membership.member ADD COLUMN cleared_at timestamptz;
 
--- The day the years run from, or null for someone who has not stopped.
+-- The day the years run from, or null for someone who has not stopped. Being
+-- turned away on coming back leaves them as they were, so the last decision
+-- counts for them too.
 CREATE FUNCTION membership.stopped_on(tenant_id uuid, member_id uuid)
   RETURNS date
   LANGUAGE sql
@@ -35,11 +39,10 @@ CREATE FUNCTION membership.stopped_on(tenant_id uuid, member_id uuid)
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT CASE
-           WHEN m.status IN ('lapsed', 'left') THEN m.ended_on
-           WHEN m.status = 'refused' THEN
-             (SELECT max(a.decided_at)::date FROM membership.application AS a
-               WHERE a.tenant_id = m.tenant_id AND a.member_id = m.id)
+  SELECT CASE WHEN m.status IN ('lapsed', 'left', 'refused') THEN
+           GREATEST(m.ended_on,
+                    (SELECT max(a.decided_at)::date FROM membership.application AS a
+                      WHERE a.tenant_id = m.tenant_id AND a.member_id = m.id))
          END
     FROM membership.member AS m
    WHERE m.tenant_id = stopped_on.tenant_id AND m.id = stopped_on.member_id;
@@ -75,7 +78,7 @@ GRANT SELECT (tenant_id, id, person_id, organisation_id, status, ended_on, note,
 GRANT SELECT (tenant_id, member_id, status, decided_at, message, response_id, decision_words),
       UPDATE (message, response_id, decision_words)
    ON membership.application TO owner_app_apply_retention;
-GRANT SELECT (tenant_id, member_id),
+GRANT SELECT (tenant_id, member_id, person_id),
       DELETE
    ON membership.contact TO owner_app_apply_retention;
 GRANT SELECT (tenant_id, member_id, aims, looking_back),
@@ -152,8 +155,11 @@ BEGIN
                             AND p.id = COALESCE(m.person_id, m.organisation_id)
                             AND p.status = 'erased')
          AND NOT EXISTS (SELECT FROM privacy.legal_hold AS h
-                          WHERE h.tenant_id = m.tenant_id AND h.person_id = m.person_id
-                            AND h.lifted_at IS NULL)
+                          WHERE h.tenant_id = m.tenant_id AND h.lifted_at IS NULL
+                            AND (h.person_id = m.person_id
+                                 OR h.person_id IN (SELECT x.person_id FROM membership.contact AS x
+                                                     WHERE x.tenant_id = m.tenant_id
+                                                       AND x.member_id = m.id)))
          AND NOT EXISTS (SELECT FROM membership.charge AS c
                           WHERE c.tenant_id = m.tenant_id AND c.member_id = m.id
                             AND c.status = 'open')

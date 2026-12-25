@@ -60,12 +60,13 @@ BEGIN
   END IF;
   SELECT f.response_limit, f.one_each, f.waiting_list INTO places, once, waits
     FROM forms.form f WHERE f.tenant_id = NEW.tenant_id AND f.id = NEW.form_id;
-  IF places IS NULL AND NOT (sent AND COALESCE(once, false)) THEN
+  IF places IS NULL AND NOT COALESCE(once, false) THEN
     RETURN NEW;
   END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('forms.places:' || NEW.form_id::text, 0));
-  IF sent AND once THEN
+  -- Whoever gave up their place may have answered again since.
+  IF once THEN
     PERFORM FROM forms.response r
       WHERE r.tenant_id = NEW.tenant_id AND r.form_id = NEW.form_id AND r.status = 'submitted'
         AND r.spam_reason IS NULL AND r.place <> 'given_up' AND r.id <> NEW.id

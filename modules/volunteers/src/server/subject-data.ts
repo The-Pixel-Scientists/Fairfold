@@ -41,6 +41,7 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
       'person_id',
       'since_on',
       'left_on',
+      'back_on',
       'leaving_reason_id',
       ...changed,
     ],

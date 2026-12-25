@@ -79,9 +79,15 @@ const TARGETS: readonly Target[] = [
   wholeTable('privacy_breach', 'privacy.breach'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
-  ...['volunteer', 'involvement', 'stage_move', 'hours', 'expense_item', 'expense_claim'].map(
-    (table) => emptied('volunteer_records', `volunteers.${table}`),
-  ),
+  ...[
+    'volunteer',
+    'involvement',
+    'stage_move',
+    'booking',
+    'hours',
+    'expense_item',
+    'expense_claim',
+  ].map((table) => emptied('volunteer_records', `volunteers.${table}`)),
   ...['evidence', 'thanks', 'receipt'].map((table) =>
     wholeTable('volunteer_records', `volunteers.${table}`),
   ),

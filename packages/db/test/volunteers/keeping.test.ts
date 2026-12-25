@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { withClient } from '../connect.ts';
 import { holdRow } from '../privacy/fixtures.ts';
 import {
+  addMember,
   asMigratorIn,
   createTestTenant,
   insertRow,
@@ -22,6 +23,7 @@ import {
 import { addFile } from '../grants/application-fixtures.ts';
 import {
   addVolunteerParts,
+  bookingRow,
   claimItemRow,
   claimRow,
   evidenceRow,
@@ -30,6 +32,7 @@ import {
   moveRow,
   receiptRow,
   settingRow,
+  shiftRow,
   thanksRow,
   type VolunteerParts,
 } from './fixtures.ts';
@@ -47,12 +50,17 @@ const NOTHING = {
   'volunteers.stage_move': 0,
   'volunteers.evidence': 0,
   'volunteers.thanks': 0,
+  'volunteers.booking': 0,
   'volunteers.hours': 0,
   'volunteers.expense_item': 0,
   'volunteers.receipt': 0,
   'volunteers.expense_claim': 0,
 };
-const ALL = Object.fromEntries(Object.keys(NOTHING).map((table) => [table, 1]));
+/** No place on a shift: staff made every row here, so none holds the volunteer's own account. */
+const ALL = {
+  ...Object.fromEntries(Object.keys(NOTHING).map((table) => [table, 1])),
+  'volunteers.booking': 0,
+};
 
 /** Somebody with one of everything, who left so many days before today, if they did. */
 async function addRecord(
@@ -235,6 +243,82 @@ describe("app.apply_retention('volunteer_records')", { timeout: 60_000 }, () => 
     expect(await apply(tenant)).toMatchObject({ 'volunteers.volunteer': 1 });
     expect(await named(turnedAway)).toBeNull();
     expect(await named(still)).toBe(still.person);
+  });
+
+  it('takes their own account off what they did on the portal, and leaves a member of staff there', async () => {
+    const tenant = await createTestTenant();
+    const gone = await addRecord(tenant, { left: past });
+    await keepFor(tenant, gone.member, 6);
+    const own = await asMigratorIn(tenant.id, async (client) => {
+      const account = await addMember(client, tenant, ['applicant']);
+      await client.query(
+        `UPDATE party.person SET user_id = (SELECT user_id FROM app.membership WHERE id = $2)
+          WHERE id = $1`,
+        [gone.person, account],
+      );
+      const shift = await insertRow(client, 'volunteers.shift', shiftRow(tenant, gone));
+      await insertRow(client, 'volunteers.booking', bookingRow(tenant, gone, shift));
+      for (const [table, column, id, both] of [
+        ['volunteer', 'id', gone.volunteer, true],
+        ['involvement', 'volunteer_id', gone.volunteer, true],
+        ['stage_move', 'involvement_id', gone.involvement, false],
+        ['booking', 'volunteer_id', gone.volunteer, true],
+        ['expense_claim', 'id', gone.claim, true],
+        ['expense_item', 'claim_id', gone.claim, false],
+      ] as const) {
+        await client.query(`ALTER TABLE volunteers.${table} DISABLE TRIGGER USER`);
+        await client.query(
+          `UPDATE volunteers.${table} SET created_by = $2${both ? ', updated_by = $2' : ''} WHERE ${column} = $1`,
+          [id, account],
+        );
+        await client.query(`ALTER TABLE volunteers.${table} ENABLE TRIGGER USER`);
+      }
+      // They logged the hours and a member confirmed them.
+      await client.query('UPDATE volunteers.hours SET created_by = $2 WHERE volunteer_id = $1', [
+        gone.volunteer,
+        account,
+      ]);
+      return account;
+    });
+    expect(await apply(tenant)).toEqual({ ...ALL, 'volunteers.booking': 1 });
+    const found = await asMigratorIn(tenant.id, async (client) => {
+      const tables = ['volunteer', 'involvement', 'stage_move', 'booking', 'hours'];
+      const rows: Row[] = [];
+      for (const table of [...tables, 'expense_claim', 'expense_item']) {
+        const { rows: some } = await client.query<Row>(
+          `SELECT to_jsonb(t) AS kept FROM volunteers.${table} AS t`,
+        );
+        rows.push(...some);
+      }
+      return rows;
+    });
+    expect(found).toHaveLength(7);
+    expect(JSON.stringify(found)).not.toContain(own);
+    expect(JSON.stringify(found)).not.toContain(gone.person);
+    expect(await all(tenant, 'SELECT created_by, updated_by FROM volunteers.hours', [])).toEqual([
+      { created_by: null, updated_by: gone.member },
+    ]);
+  });
+
+  it('counts from the day somebody came back who was given no role', async () => {
+    const tenant = await createTestTenant();
+    const back = await addRecord(tenant, { ended: await ago(8) });
+    const long = await addRecord(tenant, { ended: await ago(9) });
+    await keepFor(tenant, back.member, 6);
+    for (const [held, day] of [
+      [back, await ago(0)],
+      [long, past],
+    ] as const) {
+      await asMigratorIn(tenant.id, (client) =>
+        client.query('UPDATE volunteers.volunteer SET back_on = $2 WHERE id = $1', [
+          held.volunteer,
+          day,
+        ]),
+      );
+    }
+    expect(await apply(tenant)).toMatchObject({ 'volunteers.volunteer': 1 });
+    expect(await named(back)).toBe(back.person);
+    expect(await named(long)).toBeNull();
   });
 
   it('clears nobody while no years are given', async () => {

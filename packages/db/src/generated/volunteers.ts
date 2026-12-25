@@ -15,14 +15,14 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface VolunteersBooking {
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   id: Generated<string>;
   shift_id: string;
   source: string;
   status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   volunteer_id: string;
 }
 
@@ -48,7 +48,7 @@ export interface VolunteersEvidence {
 export interface VolunteersExpenseClaim {
   approval_request_id: string | null;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   currency: string;
   definition_key: Generated<string>;
   id: Generated<string>;
@@ -62,7 +62,7 @@ export interface VolunteersExpenseClaim {
   tenant_id: string;
   total_minor: Int8;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   volunteer_id: string;
 }
 
@@ -70,7 +70,7 @@ export interface VolunteersExpenseItem {
   amount_minor: Int8;
   claim_id: string;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   detail: Generated<string>;
   id: Generated<string>;
   kind_id: string;
@@ -84,7 +84,7 @@ export interface VolunteersExpenseItem {
 export interface VolunteersHours {
   booking_id: string | null;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   decided_at: Timestamp | null;
   decided_by: string | null;
   id: Generated<string>;
@@ -95,14 +95,14 @@ export interface VolunteersHours {
   status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   volunteer_id: string;
   worked_on: Timestamp;
 }
 
 export interface VolunteersInvolvement {
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   ended_on: Timestamp | null;
   id: Generated<string>;
   message: Generated<string>;
@@ -113,7 +113,7 @@ export interface VolunteersInvolvement {
   started_on: Timestamp | null;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
   volunteer_id: string;
 }
 
@@ -265,7 +265,7 @@ export interface VolunteersStage {
 
 export interface VolunteersStageMove {
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   from_stage_id: string | null;
   id: Generated<string>;
   involvement_id: string;
@@ -290,9 +290,10 @@ export interface VolunteersThanks {
 }
 
 export interface VolunteersVolunteer {
+  back_on: Timestamp | null;
   cleared_at: Timestamp | null;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   id: Generated<string>;
   leaving_reason_id: string | null;
   left_on: Timestamp | null;
@@ -301,7 +302,7 @@ export interface VolunteersVolunteer {
   since_on: Timestamp;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
-  updated_by: string;
+  updated_by: string | null;
 }
 
 export interface DB {

@@ -242,7 +242,8 @@ choose **Save settings**. If anyone has already been gone that long, Fairfold
 tells you how many former members it would clear and asks you to confirm.
 
 The time runs from the day someone left or lapsed. For an applicant you turned
-down, it runs from the day of the decision. The nightly job then clears each
+down, it runs from the day of the decision, and so it does for a former member
+you turned down when they asked to come back. The nightly job then clears each
 one whose time is up, and it cannot be undone:
 
 - **What goes.** What they said when they applied and what you told them, their
@@ -254,7 +255,8 @@ one whose time is up, and it cannot be undone:
   asked for and paid, with any words on it.
 
 Fairfold waits for anyone who still owes something, has an application open or
-is under a legal hold. A member's page says when it was cleared. A note your
+is under a legal hold. For an organisation, it also waits while anyone who
+looks after its membership is under one. A member's page says when it was cleared. A note your
 staff add after that stays until the person is erased, or until they come back
 and leave again.
 

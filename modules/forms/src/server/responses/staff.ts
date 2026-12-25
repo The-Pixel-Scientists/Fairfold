@@ -275,9 +275,9 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     const found = await read(tx, input.params.responseId, true);
     if (found.place !== place) {
       const by = context.membership.id;
-      if ((await deps.store(tx).setPlace(found.id, place, by)) === 'full') {
-        throw deps.refuse(409, formsMessages.placesTaken);
-      }
+      const outcome = await deps.store(tx).setPlace(found.id, place, by);
+      if (outcome === 'full') throw deps.refuse(409, formsMessages.placesTaken);
+      if (outcome === 'answered') throw deps.refuse(409, formsMessages.placeElsewhere);
       await context.audit.record({
         action: 'forms.response.place_changed',
         entityId: found.id,

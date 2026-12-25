@@ -113,7 +113,9 @@ An insurer or an inquiry may ask, years later, who volunteered and what was
 checked. Volunteer records are kept until the person is erased, unless the
 organisation sets how many years to keep them after someone stops
 (migration 0465). The nightly retention job then unlinks the person from the
-record and deletes what was written about them. It waits for a legal hold, an
+record, takes their own account off the rows they made on the portal, and
+deletes what was written about them. The audit log keeps its own record of who
+did what until its own time is up. The job waits for a legal hold, an
 unfinished claim or unconfirmed hours. The contact record stays. Erasure
 clears everything written about them and ends what was open, and leaves the
 days, hours and amounts that the organisation's own accounts rest on.
