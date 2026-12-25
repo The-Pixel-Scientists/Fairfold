@@ -14,6 +14,11 @@
 // Cross-Origin-Opener-Policy, which moves the page out of about:blank's
 // browsing context group, and Chromium and WebKit never lost one. A page that
 // really does not load still fails, as the second try waits the full timeout.
+//
+// In WebKit, a navigation is sent again, once, if it fails with "WebKit
+// encountered an internal error". That is what WebKit says when its network
+// process has died, and it starts another for the next request. In CI, one
+// page in some 1,600 met it. A page that causes it fails the second time too.
 
 import { test as base, errors, expect, type BrowserContext, type Page } from '@playwright/test';
 
@@ -21,6 +26,9 @@ export { expect };
 
 /** How long Firefox has to report the first navigation of a page before it is sent again. */
 const FIRST_NAVIGATION_MS = 15_000;
+
+/** WebKit's words for a request its network process died under. */
+const NETWORK_LOST = 'WebKit encountered an internal error';
 
 /** The function each page calls to report a violation. */
 const REPORT = '__tpsSecurityPolicyViolation';
@@ -101,16 +109,35 @@ export function retryFirstNavigation(page: Page): void {
   };
 }
 
-/** A page of a context a spec opened itself, whose first navigation is retried as the `page` fixture's is. */
+/** Send a navigation of `page` again, once, if WebKit's network process died under it. */
+export function retryLostNetwork(page: Page): void {
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    try {
+      return await goto(url, options);
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes(NETWORK_LOST))) throw error;
+      return goto(url, options);
+    }
+  };
+}
+
+/** What a browser's driver needs to be asked twice for. */
+function retryNavigation(page: Page, browserName: string | undefined): void {
+  if (browserName === 'firefox') retryFirstNavigation(page);
+  if (browserName === 'webkit') retryLostNetwork(page);
+}
+
+/** A page of a context a spec opened itself, whose navigations are retried as the `page` fixture's are. */
 export async function newPage(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
-  if (context.browser()?.browserType().name() === 'firefox') retryFirstNavigation(page);
+  retryNavigation(page, context.browser()?.browserType().name());
   return page;
 }
 
 export const test = base.extend<{ contentSecurityPolicy: undefined }>({
   page: async ({ page, browserName }, use) => {
-    if (browserName === 'firefox') retryFirstNavigation(page);
+    retryNavigation(page, browserName);
     await use(page);
   },
   contentSecurityPolicy: [
