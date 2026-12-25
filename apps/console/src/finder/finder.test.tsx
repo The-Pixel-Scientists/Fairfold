@@ -425,10 +425,32 @@ describe('the settings', () => {
     });
   });
 
+  it('take the days to email a bid’s owner, and none for an empty box', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ [`PUT ${API}/settings`]: ok(settings) }, 'tenant_admin');
+    openConsole(`${AT}/settings`);
+    const first = await screen.findByLabelText(/^First email, how many days before/);
+    expect((first as HTMLInputElement).value).toBe('14');
+    await user.clear(first);
+    await user.type(first, '21');
+    await user.clear(screen.getByLabelText(/^Second email, how many days before/));
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    expect(bodyOf(sent, `PUT ${API}/settings`)).toMatchObject({
+      remindDays: 21,
+      remindAgainDays: null,
+    });
+  });
+
   it('are shown to a bid writer, who cannot change the rule they work under', async () => {
     stubApi();
     openConsole(`${AT}/settings`);
     expect(await screen.findByRole('heading', { name: 'How we bid' })).toBeTruthy();
+    expect(
+      screen.getByText(
+        '14 days before a date, again 3 days before, and the day after if it is missed',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
   });
 });

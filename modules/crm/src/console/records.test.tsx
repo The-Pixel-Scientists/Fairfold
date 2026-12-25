@@ -619,7 +619,7 @@ describe('adding a record by hand', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Given name'), 'Ada');
     await user.type(screen.getByLabelText('Family name'), 'King');
-    await user.type(screen.getByLabelText('Email address'), 'ada@example.org');
+    await user.type(screen.getByLabelText(/^Email address/), 'ada@example.org');
     await user.click(screen.getByRole('button', { name: 'Add the person' }));
 
     const similar = await screen.findByRole('region', { name: 'One record looks like this one' });

@@ -735,7 +735,7 @@ describe('a file of gifts', () => {
     expect(checked.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
       ['email', known.id],
       ['name', known.id],
-      ['none', null],
+      ['several', null],
     ]);
 
     const email = `${randomUUID()}@example.test`;
@@ -762,6 +762,30 @@ describe('a file of gifts', () => {
     expect((await get<GiftList>('/gifts?show=unnamed')).total).toBeGreaterThan(0);
 
     await refused(call(fundraiser, 'POST', '/gift-imports', file), fundraisingRefusals.importTaken);
+  });
+
+  it('adds a donor who has no email address once, who is then thanked by letter', async () => {
+    const lastName = `Moss${randomUUID().slice(0, 8)}`;
+    const newDonor = { firstName: 'Edna', lastName, email: '' };
+    await post<GiftImported>(
+      '/gift-imports',
+      {
+        ...shared,
+        fileName: 'cheques.csv',
+        rows: [
+          row({ donorId: null, newDonor, promiseId: null }),
+          row({ donorId: null, newDonor: { ...newDonor, firstName: 'EDNA' }, promiseId: null }),
+        ],
+      },
+      201,
+    );
+    const { supporters } = await get<SupporterList>(`/supporters?q=${lastName}`);
+    expect(supporters).toMatchObject([{ gifts: 2, givenMinor: 5_000 }]);
+    const again = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [row({ name: `Edna ${lastName}`, email: '' })],
+    });
+    expect(again.rows).toMatchObject([{ by: 'name', donor: { id: supporters[0]?.supporter.id } }]);
   });
 
   it('takes a thousand gifts at once', async () => {

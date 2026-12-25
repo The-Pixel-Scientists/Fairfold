@@ -119,7 +119,14 @@ export function ColumnFields({
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-2">
-        {importFields[target].map((each) => field(each))}
+        {importFields[target].map((each) =>
+          field(
+            each,
+            each === 'email' && !updates
+              ? 'Someone with no email address is added without one, and is not emailed.'
+              : undefined,
+          ),
+        )}
       </div>
       {own.length > 0 && (
         <>

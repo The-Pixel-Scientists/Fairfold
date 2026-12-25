@@ -14,6 +14,8 @@ export { CheckboxGroup } from './CheckboxGroup.tsx';
 export type { CheckboxGroupProps, CheckboxOption } from './CheckboxGroup.tsx';
 export { EmptyState } from './EmptyState.tsx';
 export type { EmptyStateProps } from './EmptyState.tsx';
+export { AddToCalendar } from './AddToCalendar.tsx';
+export type { AddToCalendarProps, PageCalendarEntry } from './AddToCalendar.tsx';
 export { ErrorSummary, labelledProblem } from './ErrorSummary.tsx';
 export type { ErrorSummaryItem, ErrorSummaryProps } from './ErrorSummary.tsx';
 export { FieldGroup } from './FieldGroup.tsx';

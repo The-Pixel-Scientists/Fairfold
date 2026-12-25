@@ -33,7 +33,7 @@ const refuse = (code: Extract<MayContact, { allowed: false }>['code']): MayConta
 });
 
 interface CheckRow {
-  readonly email: string;
+  readonly email: string | null;
   readonly state: string | null;
   readonly suppressed: boolean | null;
   readonly erased: boolean;
@@ -73,7 +73,8 @@ async function checkRows(
 /** The answer for one person's row; no row is another tenant's person or none, read as erased. */
 function answer(row: CheckRow | undefined, { channel, message }: Checked): MayContact {
   if (row === undefined || row.erased) return refuse('person_erased');
-  if (channel !== 'email' || row.email === '') return refuse('no_contact_point');
+  if (channel !== 'email' || row.email === null || row.email === '')
+    return refuse('no_contact_point');
   if (message.kind === 'transactional') return { allowed: true };
   if (row.suppressed === true) return refuse('suppressed');
   if (row.state === 'withdrawn') return refuse('consent_withdrawn');
@@ -130,5 +131,7 @@ export async function emailRecipient(
     .select(['tenant_id', 'email'])
     .where('id', '=', personId)
     .executeTakeFirst();
-  return row === undefined ? null : { tenantId: row.tenant_id, address: row.email };
+  return row === undefined || row.email === null
+    ? null
+    : { tenantId: row.tenant_id, address: row.email };
 }

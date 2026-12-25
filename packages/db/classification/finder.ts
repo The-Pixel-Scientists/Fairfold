@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the finder schema (migrations 0442 and 0443, ADR
-// 0016, ADR 0087). A bid is the organisation's own account of its work and
+// Field classification for the finder schema (migrations 0442, 0443 and
+// 0461, ADR 0016, ADR 0087). A bid is the organisation's own account of its work and
 // its money, written for a funder to read, so every column is internal. The
 // words of a bid, an answer, a note or a funder's feedback must not name the
 // people the organisation helps; the screens say so beside each box.
@@ -36,6 +36,8 @@ export const finder = {
     report_days: internal,
     looking_for: internal,
     looking_in: internal,
+    remind_days: internal,
+    remind_again_days: internal,
     ...changed,
   },
   'finder.stage': {
@@ -198,6 +200,18 @@ export const finder = {
     sent_on: internal,
     ...changed,
   },
+  'finder.reminder': {
+    ...key,
+    bid_id: internal,
+    report_id: internal,
+    step: internal,
+    due_on: internal,
+    recipient_membership_id: internal,
+    status: internal,
+    outcome_code: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   'finder.bid_approval': {
     ...key,
     bid_id: internal,
@@ -243,5 +257,6 @@ export const finderProcessing: ProcessingRegistry<typeof finder> = {
   'finder.bid_task': raising,
   'finder.bid_file': raising,
   'finder.bid_report': raising,
+  'finder.reminder': raising,
   'finder.bid_approval': raising,
 };

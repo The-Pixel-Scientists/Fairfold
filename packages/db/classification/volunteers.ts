@@ -214,6 +214,13 @@ export const volunteers = {
     paid_reference: internal,
     ...changed,
   },
+  'volunteers.receipt': {
+    ...key,
+    claim_id: internal,
+    file_id: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'volunteers.expense_item': {
     ...key,
     claim_id: internal,
@@ -272,6 +279,11 @@ export const volunteersSubjects: SubjectPathRegistry = {
   'volunteers.hours': viaVolunteer,
   'volunteers.expense_claim': viaVolunteer,
   'volunteers.notice': viaVolunteer,
+  'volunteers.receipt': {
+    kind: 'join',
+    column: 'claim_id',
+    table: 'volunteers.expense_claim',
+  },
   'volunteers.expense_item': {
     kind: 'join',
     column: 'claim_id',
@@ -311,6 +323,10 @@ export const volunteersProcessing: ProcessingRegistry<typeof volunteers> = {
   'volunteers.hours': about('other'),
   'volunteers.expense_claim': about('financial', 'other'),
   'volunteers.expense_item': about('financial', 'other'),
+  'volunteers.receipt': {
+    ...about('financial', 'other'),
+    processors: ['hosting', 'backup', 'malware_scanning'],
+  },
   'volunteers.reminder': { ...setUp, processors: ['hosting', 'backup', 'email'] },
   'volunteers.notice': { ...about('other'), processors: ['hosting', 'backup', 'email'] },
 };

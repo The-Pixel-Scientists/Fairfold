@@ -505,6 +505,17 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'email_id', 'party_id'].map(
             (column) => `SELECT on column crm.logged_email_party.${column}`,
           ),
+          // A receipt with a volunteer's expense claim (migration 0462).
+          'USAGE on schema volunteers',
+          ...['tenant_id', 'claim_id', 'file_id'].map(
+            (column) => `SELECT on column volunteers.receipt.${column}`,
+          ),
+          ...['tenant_id', 'id', 'volunteer_id'].map(
+            (column) => `SELECT on column volunteers.expense_claim.${column}`,
+          ),
+          ...['tenant_id', 'id', 'person_id'].map(
+            (column) => `SELECT on column volunteers.volunteer.${column}`,
+          ),
         ],
         policies: ['app.restore_mode policy restore_mode_select'],
       },

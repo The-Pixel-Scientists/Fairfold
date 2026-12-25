@@ -10,7 +10,8 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { addErasureRequest, erase } from '../erasure/fixtures.ts';
+import { addErasureRequest, callAs, erase, rowsOf } from '../erasure/fixtures.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import {
   asMigratorIn,
   asRoleIn,
@@ -29,6 +30,7 @@ import {
   involvementRow,
   listItemRow,
   moveRow,
+  receiptRow,
   shiftRow,
   stageRow,
   type VolunteerParts,
@@ -213,6 +215,67 @@ describe('work', { timeout: 60_000 }, () => {
         [claim],
       ),
     ).toBe('ok');
+  });
+});
+
+describe('a claim’s receipts', { timeout: 60_000 }, () => {
+  const REMOVE = 'DELETE FROM volunteers.receipt WHERE claim_id = $1';
+  const add = () =>
+    asMigratorIn(tenant.id, async (client) => {
+      const own = await addVolunteerParts(client, tenant);
+      const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, own));
+      const file = await addFile(client, tenant, own.member);
+      await insertRow(client, 'volunteers.receipt', receiptRow(tenant, own, claim, file));
+      return { ...own, claim, file, spare: await addFile(client, tenant, own.member) };
+    });
+
+  it('come and go until approval is asked for, and are fixed after that', async () => {
+    const own = await add();
+    const another = () =>
+      insertOutcome(
+        'app_api',
+        tenant,
+        'volunteers.receipt',
+        receiptRow(tenant, own, own.claim, own.spare),
+      );
+    expect(await another()).toBe('ok');
+    await asMigratorIn(tenant.id, (client) =>
+      client.query("UPDATE volunteers.expense_claim SET status = 'withdrawn' WHERE id = $1", [
+        own.claim,
+      ]),
+    );
+    expect(await run('app_api', REMOVE, [own.claim])).toBe(CHECK);
+    expect(await another()).toBe(CHECK);
+  });
+
+  it('lose their files once the person is erased, and nobody else’s do', async () => {
+    const own = await add();
+    const kept = await add();
+    const request = await asMigratorIn(tenant.id, (client) =>
+      addErasureRequest(client, tenant, own.member, own.person),
+    );
+    expect(await erase(tenant, own.person, request)).toHaveProperty('row');
+    expect(await run('app_worker', REMOVE, [kept.claim])).toBe(REFUSED);
+    expect(
+      await callAs('app_worker', tenant, 'SELECT app.erase_file($1, $2) AS erased', [
+        own.file,
+        request,
+      ]),
+    ).toEqual({ row: { erased: true } });
+    const erasedAt = async (id: string) =>
+      (await rowsOf(tenant, 'app.file', 'id', id))[0]?.['erased_at'];
+    expect(await erasedAt(own.file)).not.toBeNull();
+    expect(await erasedAt(kept.file)).toBeNull();
+    // Neither the link nor what it leads to changes again.
+    expect(await run('app_api', REMOVE, [own.claim])).toBe(ERASED);
+    expect(
+      await insertOutcome(
+        'app_api',
+        tenant,
+        'volunteers.receipt',
+        receiptRow(tenant, own, own.claim, own.spare),
+      ),
+    ).toBe(ERASED);
   });
 });
 

@@ -40,8 +40,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   by points; transferable votes are not offered.
 - **CRM.** It sends nothing back to another system. A merge cannot be undone
   where a tool held records of both and joined them into one; the review before
-  a merge says so. An import never changes a
-  person's email address or a registered number already on a record, and cannot
+  a merge says so. Someone added without an email address who later signs up on
+  the portal starts a second record, for staff to merge. An import never changes an
+  email address or a registered number already on a record, and cannot
   empty a field.
 - **Due Diligence.** No politically exposed person or adverse-media checks.
   Screening reads
@@ -83,8 +84,7 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Fundraising** (first version). It takes no card or Direct Debit payments and
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
-  Scheme is not covered. The shared record needs an email address for a person,
-  so a donor without one cannot be named on a gift or have Gift Aid claimed.
+  Scheme is not covered.
   Its front page takes two or three seconds with 45,000 gifts.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
@@ -108,18 +108,18 @@ than it is. Each module's own readme has the same list for that tool, and the
   the same install, and a profile does not fill in an application's answers.
   In the demo no file is stored, so a profile's documents show their dates
   and versions and cannot be downloaded.
-- **Funding Map** (first version). It goes no smaller than a nation or region, and
-  reads JSON and CSV, not the spreadsheets most single funders publish. Funders
+- **Funding Map** (first version). It goes no smaller than a nation or region.
+  Whoever runs the install chooses which published files it reads. Funders
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 - **Bid Manager** (first version). It keeps a bid and does not send it: the
-  charity sends it the way the funder asks. Nobody is emailed about a
-  deadline; Home and the tool's first page show them. Money in other currencies
-  is counted and not added up. In the demo no file is stored, so files on a bid
-  show their names and cannot be downloaded, and bids have no history from
-  before the last reset.
-- **Volunteers** (first version). An expense claim takes no receipts, and there is no calendar
-  feed of someone's shifts. Records are kept until the person is erased, with no
+  charity sends it the way the funder asks. A bid's owner is emailed before
+  its deadline and its reports; funds nobody has started a bid for show on Home
+  only. Money in other currencies is counted and not added up. In the demo no
+  file is stored, so files on a bid show their names and cannot be downloaded,
+  and bids have no history from before the last reset.
+- **Volunteers** (first version). Someone can add
+  their shifts to their own calendar, and adds a shift again if it moves. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.
 - **Field App** (first version). Monitoring visits are the only records it takes out so far. A
@@ -127,20 +127,21 @@ than it is. Each module's own readme has the same list for that tool, and the
   page is open. It runs in the phone's browser: there is no app store version.
 - **Recruitment** (first version). Jobs are advertised on your own portal, and Fairfold does
   not post them to jobs websites. Interview times are not sent as calendar
-  invitations. Names are hidden by leaving out names, contact details, files
+  invitations: each person adds them to their own calendar. Names are hidden by leaving out names, contact details, files
   and the questions you pick: Fairfold does not read an answer to look for a
   name someone wrote in it, though the portal asks people not to. References
   are recorded as seen, and are not collected here. It ends at an accepted
   offer, with no staff records.
-- **Membership** (first version). Payments are recorded by hand, one by one or several
-  together: nothing is taken by card or Direct Debit, and a bank statement
-  cannot be brought in from a file. Prices are one amount, with no VAT worked
+- **Membership** (first version). Payments are recorded by hand, or matched from a
+  bank statement's file: nothing is taken by card or Direct Debit, and Fairfold
+  does not read a bank account. Prices are one amount, with no VAT worked
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. Records are kept until the
   person is erased, with no retention period of their own. The demo has no
   evidence files and no application waiting for a colleague to approve it.
 - **Case Management** (first version). Clients have no sign-in of their own, no
-  reminders are sent, and appointments do not reach a calendar. Partners refer
+  reminders are sent, and an appointment added to a calendar does not move there
+  by itself. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and
   handed over by a person: Fairfold does not black out other people's names.
 

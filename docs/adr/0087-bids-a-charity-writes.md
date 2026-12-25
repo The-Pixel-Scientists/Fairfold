@@ -119,5 +119,6 @@ and kept as long as the workspace is.
   deliberate, and the settings page says so.
 - A bid to a funder who uses Fairfold is not sent through Fairfold. The two
   records are separate, and joining them is a later decision.
-- Dates are shown on Home and on the tool's own first page. Nobody is emailed
-  about them yet.
+- Dates are shown on Home and on the tool's own first page. A bid's owner is
+  also emailed before its deadline and its reports, on the days the settings
+  give; where they no longer work on bids, whoever runs the settings is.

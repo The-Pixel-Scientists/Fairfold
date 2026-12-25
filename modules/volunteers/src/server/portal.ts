@@ -6,6 +6,7 @@
 // Staff's notes, and what was not accepted and by whom, are never here.
 
 import { funderToday } from '@pixel-scientists/db';
+import type { FileView } from '@pixel-scientists/domain/files';
 import { addDays } from '@pixel-scientists/domain/platform';
 
 import type {
@@ -32,6 +33,7 @@ import {
   type VolunteersDependencies,
 } from './context.ts';
 import { claimRules, readLines } from './expenses.ts';
+import { receiptRules, receiptsOf, type OnReceipt } from './receipts.ts';
 import { hoursRules } from './hours.ts';
 import { addInvolvement, applyMove, ensureVolunteer, openInvolvement } from './people.ts';
 import { askedByRoles, readEvidence, readinessOf } from './readiness.ts';
@@ -56,6 +58,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
   const takePlace = placeTaker(deps);
   const hours = hoursRules(deps);
   const claims = claimRules(deps);
+  const receipts = receiptRules(deps);
 
   /** The caller's own volunteer row, or null for someone who has never volunteered. */
   async function me(tx: Tx, context: VolunteersContext) {
@@ -583,10 +586,9 @@ export function portalHandlers(deps: VolunteersDependencies) {
       .orderBy('id')
       .limit(200)
       .execute();
-    const lines = await readLines(
-      tx,
-      rows.map((row) => row.id),
-    );
+    const claimIds = rows.map((row) => row.id);
+    const lines = await readLines(tx, claimIds);
+    const files = await receiptsOf(tx, claimIds);
     return {
       ...base,
       claims: rows.map((row) => ({
@@ -606,6 +608,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
           quantity: line.quantity,
           amountMinor: line.amountMinor,
         })),
+        receipts: [...(files.get(row.id) ?? [])],
       })),
     };
   }
@@ -647,6 +650,45 @@ export function portalHandlers(deps: VolunteersDependencies) {
     return toClaims(tx, volunteerId);
   }
 
+  /** A claim of the caller's own, held for change, or the answer a missing one gets. */
+  const myClaim = async (tx: Tx, context: VolunteersContext, claimId: string) =>
+    claims.lock(tx, claimId, await mine(tx, context));
+
+  async function addMyReceipt({
+    tx,
+    context,
+    input,
+  }: Args<{
+    params: { claimId: string };
+    body: { name: string; bytes: Uint8Array };
+  }>): Promise<FileView> {
+    const row = await myClaim(tx, context, input.params.claimId);
+    return receipts.add(tx, context, row, input.body);
+  }
+
+  async function getMyReceipt({ tx, context, input }: Args<{ params: OnReceipt }>) {
+    await myClaim(tx, context, input.params.claimId);
+    return receipts.send(tx, context, input.params, { audit: false });
+  }
+
+  async function removeMyReceipt({
+    tx,
+    context,
+    input,
+  }: Args<{ params: OnReceipt }>): Promise<undefined> {
+    const row = await myClaim(tx, context, input.params.claimId);
+    return receipts.remove(tx, context, row, input.params.fileId);
+  }
+
+  async function readMyReceiptAgain(
+    tx: Tx,
+    context: VolunteersContext,
+    on: OnReceipt,
+  ): Promise<FileView> {
+    await myClaim(tx, context, on.claimId);
+    return receipts.again(tx, on);
+  }
+
   return {
     getMyVolunteering,
     getApplyState,
@@ -663,5 +705,10 @@ export function portalHandlers(deps: VolunteersDependencies) {
     makeMyClaim,
     changeMyClaim,
     withdrawMyClaim,
+    addMyReceipt,
+    getMyReceipt,
+    removeMyReceipt,
+    /** One receipt, for an upload sent again with the same key. */
+    readMyReceiptAgain,
   };
 }

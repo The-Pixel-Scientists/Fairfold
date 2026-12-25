@@ -92,7 +92,8 @@ const contactSchema = z.object({
   personId: idSchema,
   givenName: z.string().nullable(),
   familyName: z.string().nullable(),
-  email: z.string(),
+  /** Null for somebody staff added who has none. */
+  email: z.string().nullable(),
   /** The "contact for" link, which staff end to take the person's access away. */
   relationshipId: idSchema,
   /** When the link began, if anyone said. */
@@ -115,7 +116,8 @@ export const consolePersonSchema = z.object({
   id: idSchema,
   givenName: z.string().nullable(),
   familyName: z.string().nullable(),
-  email: z.string(),
+  /** Null for somebody staff added who has none. */
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   /** Organisations the person is a current contact for. */
   organisations: z.array(z.object({ id: idSchema, name: z.string() })),
@@ -136,7 +138,7 @@ export interface PersonName {
   readonly familyName: string | null;
 }
 
-/** Enough to email a person. */
+/** Enough to email a person. Nobody without an address has any. */
 export interface ContactDetails {
   readonly givenName: string | null;
   readonly email: string;

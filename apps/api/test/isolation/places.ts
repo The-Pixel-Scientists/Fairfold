@@ -461,6 +461,11 @@ export const places: Readonly<Record<string, Place>> = {
 
   // Volunteers.
   '/console/volunteering/claims/:claimId': of('volunteers.expense_claim', { claimId: 'id' }),
+  '/console/volunteering/claims/:claimId/receipts/:fileId': evidence(
+    'volunteers.receipt',
+    'claimId',
+    'claim_id',
+  ),
   '/console/volunteering/hours/:hoursId': of('volunteers.hours', {
     hoursId: 'id',
     volunteerId: 'volunteer_id',
@@ -483,6 +488,10 @@ export const places: Readonly<Record<string, Place>> = {
     thanksId: 'id',
   }),
   '/portal/volunteering/claims/:claimId': ofVolunteer('volunteers.expense_claim', 'claimId'),
+  '/portal/volunteering/claims/:claimId/receipts/:fileId': {
+    ...ofVolunteer('volunteers.receipt r JOIN volunteers.expense_claim c ON c.id = r.claim_id', ''),
+    ids: { claimId: 'r.claim_id', fileId: 'r.file_id' },
+  },
   '/portal/volunteering/hours/:hoursId': ofVolunteer('volunteers.hours', 'hoursId'),
   '/portal/volunteering/involvements/:involvementId': ofVolunteer(
     'volunteers.involvement',

@@ -19,7 +19,9 @@ you text to start an answer from.
    put forward. If you work alone, choose none.
 4. Under **What you look for**, list the words your work goes by and the places
    it happens. **Find funders** uses both.
-5. Under **Stages**, **Fit questions** and **Lists**, change the words to yours.
+5. Under **Reminder emails**, say how many days before a date a bid's owner is
+   emailed, and emailed again. Leave both empty to send none.
+6. Under **Stages**, **Fit questions** and **Lists**, change the words to yours.
    Each stage has a meaning beside its name, which is what the figures count
    by. You can change it only while no bid is in the stage.
 
@@ -47,6 +49,9 @@ or leave it, and you can bid for something that scored badly.
 5. Under **Files and notes**, keep the funder's guidance and what they said on
    the phone. **Tasks** gives a piece of work to a colleague.
 
+**Add the deadline to your calendar** puts the day the funder must have it by in
+your own calendar.
+
 **Before it goes** at the top of the page lists what is left to do. Leave out
 names, and anything else that says who a person you help is.
 
@@ -67,6 +72,17 @@ are now what the funder has.
 When you hear, choose **Move** again and say what you were awarded, the main
 reason, what the funder said and what to do differently. For a bid you won, add
 each report the funder expects under **Reports to the funder**.
+
+## Get emailed before a date
+
+Each morning, just after eight, Fairfold emails the owner of a bid whose
+deadline is close, and the owner of a won bid with a report coming due. As
+shipped that is 14 days before and again 3 days before. One more email goes the
+day after a date passes with nothing marked as sent.
+
+Move the date and the emails follow it. Mark the bid or report as sent and they
+stop. If the owner has left or no longer works on bids, whoever can change the
+settings is emailed instead, so give the bid a new owner on its page.
 
 ## See how you are doing
 

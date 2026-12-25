@@ -649,6 +649,8 @@ describe('the module compositions', () => {
       'membership.daily_scan',
       'membership.notice_send',
       'cases.erase_due',
+      'finder.reminder_scan',
+      'finder.reminder_send',
       'fundraising.letter_email',
     ]);
   });

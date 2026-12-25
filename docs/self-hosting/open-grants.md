@@ -17,8 +17,9 @@ as **JSON** or **CSV**, at an `https` address:
   offers everything UK funders have published as one file, several hundred
   megabytes long and refreshed overnight. Copy the address of its JSON or CSV
   download from the site.
-- **One publisher's own file**, if it is JSON or CSV. Most publish
-  spreadsheets, which Fairfold does not read.
+- **One publisher's own file**, as JSON, CSV or an Excel workbook (`.xlsx`),
+  which is what most publish. A workbook may have other sheets: the first with
+  360Giving's column titles is read. Its `Award Date` column has to hold dates.
 
 Read the source's terms before you name it. You are the one using the data,
 and most licences ask for credit, which Fairfold prints under every page and
@@ -36,7 +37,7 @@ needs it.
 | `key`        | Your short name for it, such as `grantnav`. Keep it: a new key is a new source.              |
 | `title`      | What people see it called.                                                                   |
 | `url`        | The file's `https` address.                                                                  |
-| `format`     | `json` or `csv`.                                                                             |
+| `format`     | `json`, `csv` or `xlsx`.                                                                     |
 | `licence`    | The licence's name.                                                                          |
 | `licenceUrl` | Where the licence can be read.                                                               |
 | `credit`     | The words the licence asks for.                                                              |
@@ -55,7 +56,8 @@ Where the same grant is in two sources, the one listed first is used.
 
 - Every morning at 04:45, UK time, the worker asks each source whether its
   file has changed, one at a time, and downloads it if so. A file may be up to
-  1 GB and take 30 minutes. It is read as it arrives and never written to disk.
+  1 GB and take 30 minutes, or 30 MB for a workbook, which holds well over
+  100,000 grants. It is never written to disk.
 - The new data replaces the old in one step once the file has been read to
   the end. If anything goes wrong, people keep seeing the last good copy with
   its date, and an administrator sees why on **Funding Map**, **Where it comes

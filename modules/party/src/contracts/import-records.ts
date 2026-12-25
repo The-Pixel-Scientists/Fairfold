@@ -4,14 +4,14 @@
 // with, and the staff change it makes of the ones that differ, in the
 // caller's tenant transaction. A change stands under `crm.imports.run`,
 // which party asks the database about again, as a staff create does. It never
-// changes a person's email address or an identifier a record already holds,
+// changes an email address or an identifier a record already holds,
 // and never verifies one. The answers hold personal data and go to no log.
 
 import type { Id } from '@pixel-scientists/domain';
 import type { CustomValues } from '@pixel-scientists/domain/platform';
 
 import type { IdentifierInput } from './identifiers.ts';
-import type { OrganisationInput, ProfileInput } from './inputs.ts';
+import type { OrganisationInput, PersonChange } from './inputs.ts';
 import type { PartyKind } from './lists.ts';
 import type { OrganisationDetailsInput } from './records.ts';
 
@@ -35,7 +35,7 @@ export interface ExistingPerson {
   readonly details: {
     readonly givenName: string;
     readonly familyName: string;
-    readonly email: string;
+    readonly email: string | null;
     readonly phone: string;
   };
   readonly own: CustomValues;
@@ -56,7 +56,7 @@ export type PartyImportChange = {
       /** An identifier of a type the organisation does not hold yet, added unverified. */
       readonly identifier?: IdentifierInput;
     }
-  | { readonly kind: 'person'; readonly details?: ProfileInput }
+  | { readonly kind: 'person'; readonly details?: PersonChange }
 );
 
 /** The columns a change touched, for the caller's audit events; `closed` for a merged or erased record. */

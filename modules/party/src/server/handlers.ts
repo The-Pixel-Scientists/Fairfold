@@ -125,7 +125,8 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     return {
       givenName: person.given_name,
       familyName: person.family_name,
-      email: person.email,
+      // Somebody with an account always has one (migration 0463).
+      email: person.email ?? '',
       phone: person.phone,
       consents: await currentConsents(db, personId),
     };

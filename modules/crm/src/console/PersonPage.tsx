@@ -117,7 +117,7 @@ function Loaded({ personId }: { personId: string }) {
                 >
                   <SummaryList
                     items={[
-                      { term: 'Email address', value: person.email },
+                      { term: 'Email address', value: person.email ?? 'None on record' },
                       { term: 'Phone number', value: person.phone ?? 'Not given' },
                     ]}
                   />

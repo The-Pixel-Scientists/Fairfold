@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
@@ -28,6 +29,7 @@ import {
   listItemRow,
   moveRow,
   noticeRow,
+  receiptRow,
   reminderRow,
   requirementRow,
   roleRow,
@@ -88,6 +90,11 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts));
     return claimItemRow(tenant, parts, claim);
   },
+  'volunteers.receipt': async (client, tenant) => {
+    const parts = await addVolunteerParts(client, tenant);
+    const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts));
+    return receiptRow(tenant, parts, claim, await addFile(client, tenant, parts.member));
+  },
   'volunteers.reminder': async (client, tenant) =>
     reminderRow(tenant, await addMember(client, tenant)),
   'volunteers.notice': async (client, tenant) => {
@@ -108,6 +115,7 @@ describe('volunteers foreign keys across tenants', { timeout: 60_000 }, () => {
     readonly part: string;
     readonly shift: string;
     readonly claim: string;
+    readonly file: string;
     readonly spare: string;
   }
   let a: TestTenant;
@@ -123,6 +131,7 @@ describe('volunteers foreign keys across tenants', { timeout: 60_000 }, () => {
           part: await insertRow(client, 'volunteers.involvement', involvementRow(tenant, parts)),
           shift: await insertRow(client, 'volunteers.shift', shiftRow(tenant, parts)),
           claim: await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts)),
+          file: await addFile(client, tenant, parts.member),
           spare: await addPerson(client, tenant),
         };
       });
@@ -159,6 +168,8 @@ describe('volunteers foreign keys across tenants', { timeout: 60_000 }, () => {
     ['volunteer', 'volunteers.hours', hoursRow(a, { ...own, volunteer: other.volunteer })],
     ['volunteer', 'volunteers.expense_claim', claimRow(a, { ...own, volunteer: other.volunteer })],
     ['kind', 'volunteers.expense_item', claimItemRow(a, { ...own, kind: other.kind }, own.claim)],
+    ['claim', 'volunteers.receipt', receiptRow(a, own, other.claim, own.file)],
+    ['file', 'volunteers.receipt', receiptRow(a, own, own.claim, other.file)],
     ['shift', 'volunteers.notice', noticeRow(a, own, other.shift)],
     [
       'volunteer',

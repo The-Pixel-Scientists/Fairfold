@@ -4,9 +4,11 @@
 // again only when the page asks it to. A paged list's key is its filters as
 // JSON, which stay in memory.
 
-import { call } from '@pixel-scientists/domain/api';
+import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 
 import {
+  addClaimReceipt,
+  downloadClaimReceipt,
   getExpenseClaim,
   getVolunteer,
   getVolunteerFigures,
@@ -33,6 +35,15 @@ import type {
   ShiftQuery,
   VolunteerQuery,
 } from '../contracts/index.ts';
+
+export const uploadReceipt = (claimId: string, file: File) =>
+  upload(addClaimReceipt, { params: { claimId } }, file);
+
+/** Where a receipt opens, which the audit log records. */
+export const receiptHref = (claimId: string, fileId: string): string =>
+  `${apiBasePath}${downloadClaimReceipt.path
+    .replace(':claimId', encodeURIComponent(claimId))
+    .replace(':fileId', encodeURIComponent(fileId))}`;
 
 export const loadOverview = () => call(getVolunteerOverview, {});
 

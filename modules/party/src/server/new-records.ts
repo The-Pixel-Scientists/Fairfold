@@ -23,8 +23,9 @@ import {
   type NewParty,
   type NewPartyPermission,
   type PartyNewRecords,
+  type StaffPersonInput,
 } from '../contracts/index.ts';
-import { NOT_GONE, rankMatches, type Match } from './duplicates.ts';
+import { namesakes, NOT_GONE, rankMatches, type Match } from './duplicates.ts';
 import { organisationColumns } from './organisations.ts';
 import { addIdentifier } from './records.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -80,7 +81,10 @@ async function organisationMatches(db: PartyDb, input: Organisation): Promise<Ma
   return matches;
 }
 
-async function personMatches(db: PartyDb, email: string): Promise<Match[]> {
+async function personMatches(db: PartyDb, input: StaffPersonInput): Promise<Match[]> {
+  const { email, givenName, familyName } = input;
+  const names = await namesakes(db, { name: `${givenName} ${familyName}`, email });
+  if (email === null) return names;
   const found = await db
     .selectFrom('party.person as o')
     .innerJoin('party.party as p', 'p.id', 'o.id')
@@ -88,7 +92,7 @@ async function personMatches(db: PartyDb, email: string): Promise<Match[]> {
     .where('o.email', '=', email)
     .where('p.status', 'not in', NOT_GONE)
     .execute();
-  return found.map(({ id }): Match => [id, 'email']);
+  return [...found.map(({ id }): Match => [id, 'email']), ...names];
 }
 
 function checked(party: unknown, { invalid }: NewRecordDependencies): NewParty {
@@ -128,7 +132,7 @@ export function partyNewRecords(deps: NewRecordDependencies): PartyNewRecords<Tx
       return rankMatches(
         record.kind === 'organisation'
           ? await organisationMatches(db, record.input)
-          : await personMatches(db, record.input.email),
+          : await personMatches(db, record.input),
       );
     },
 

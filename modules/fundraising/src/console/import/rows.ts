@@ -2,7 +2,9 @@
 //
 // A file's rows read into gifts, in the browser, before anything is sent.
 
-import { readAmount, readDay, REFERENCE_PATTERN } from '../../contracts/index.ts';
+import { readDay } from '@pixel-scientists/domain/platform';
+
+import { readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
 
 /** Which column holds each part of a gift, counting from 0. */

@@ -4,14 +4,20 @@
 // with where it stands. A claim can be changed or withdrawn until a member
 // of staff has checked it.
 
+import { apiBasePath, upload } from '@pixel-scientists/domain/api';
 import { currencySchema, formatMoney, todayIn } from '@pixel-scientists/domain/platform';
 import {
   MAX_CLAIM_ITEMS,
+  MAX_RECEIPTS,
+  addMyReceipt,
   changeMyClaim,
   formatDay,
   formatInstantDay,
+  getMyReceipt,
   listMyClaims,
   makeMyClaim,
+  receiptTypes,
+  removeMyReceipt,
   withdrawMyClaim,
 } from '@pixel-scientists/volunteers/contracts';
 import type { MyClaim, MyClaims } from '@pixel-scientists/volunteers/contracts';
@@ -28,6 +34,7 @@ import {
   expenseLineOf,
   expenseLineProblems,
   newExpenseLine,
+  useLeaveGuard,
   useSubmit,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
@@ -36,6 +43,8 @@ import { useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
+import { useOwnFiles } from '../own/files.ts';
+import { OwnFiles } from '../own/OwnFiles.tsx';
 import { useRead } from '../party/useRead.ts';
 import { AskFirst, Card, Said, OwnScreen, naming, refuseFields, useChange } from '../own/parts.tsx';
 import { VolunteerPage } from './parts.tsx';
@@ -108,7 +117,7 @@ function ClaimForm({
       <FormField
         id="note"
         label="Note (optional)"
-        hint="Anything that helps us check the claim. Keep your receipts, as we may ask to see them."
+        hint="Anything that helps us check the claim. You can add photos of your receipts once the claim is sent."
         error={form.errorFor('note')}
       >
         <Textarea
@@ -137,6 +146,29 @@ function ClaimForm({
   );
 }
 
+/** The receipts with one claim, sent and taken out one at a time. */
+function useReceipts({ id, receipts }: MyClaim) {
+  const attached = useOwnFiles(
+    {
+      send: async (fieldId, file, options) => ({
+        fieldId,
+        ...(await upload(addMyReceipt, { params: { claimId: id } }, file, options)),
+      }),
+      remove: (fileId) => callApi(removeMyReceipt, { params: { claimId: id, fileId } }),
+      hrefFor: (fileId) =>
+        `${apiBasePath}${getMyReceipt.path
+          .replace(':claimId', encodeURIComponent(id))
+          .replace(':fileId', encodeURIComponent(fileId))}`,
+    },
+    receipts.map((file) => ({ ...file, fieldId: id })),
+  );
+  useLeaveGuard(
+    attached.uploading,
+    'A receipt is still being added. If you leave this page, it will not be.',
+  );
+  return attached;
+}
+
 function Claim({
   claim,
   timeZone,
@@ -151,6 +183,8 @@ function Claim({
   const { tone, words } = standing[claim.status];
   const total = money(claim.totalMinor, claim.currency);
   const what = `claim for ${total}`;
+  const open = claim.status === 'claimed' || claim.status === 'returned';
+  const attached = useReceipts(claim);
   return (
     <Card>
       <div className="flex flex-col items-start gap-1">
@@ -184,7 +218,18 @@ function Claim({
           </li>
         ))}
       </ul>
-      {(claim.status === 'claimed' || claim.status === 'returned') && (
+      {(open || attached.form.files.length > 0) && (
+        <OwnFiles
+          id={claim.id}
+          label="Receipts"
+          hint="A photo or a PDF of each one. You can add them until we check the claim."
+          types={receiptTypes}
+          max={MAX_RECEIPTS}
+          attached={attached}
+          open={open}
+        />
+      )}
+      {open && (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button className="w-full sm:w-auto" onClick={onChange}>
             Change <span className="sr-only">{what}</span>
@@ -245,7 +290,7 @@ function Claims({ first }: { first: MyClaims }) {
               setEditing(null);
               void change.run(
                 () => Promise.resolve(saved),
-                'Your claim is sent. We will check it and show here once it is approved.',
+                'Your claim is sent. Add your receipts to it below. We will check it and show here once it is approved.',
               );
             }}
             onCancel={() => {

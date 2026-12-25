@@ -131,7 +131,6 @@ describe('checkRow', () => {
     expect(checkRow('person', mapping, row).errors.map(({ field }) => field)).toEqual([
       'given_name',
       'family_name',
-      'email',
     ]);
   });
 
@@ -161,8 +160,21 @@ describe('checkRow', () => {
   it('treats a short row as missing its later fields', () => {
     expect(checkRow('person', person, ['Ada'], nothingSeen()).errors).toEqual([
       { field: 'family_name', code: 'required' },
-      { field: 'email', code: 'required' },
     ]);
+  });
+
+  it('takes people with no email address, and refuses the same name and phone number twice', () => {
+    const seen = nothingSeen();
+    const errors = (row: string[]) => checkRow('person', person, row, seen).errors;
+    expect(errors(['Edna', 'Moss', '', '01632 960 001'])).toEqual([]);
+    expect(errors(['Edna', 'Moss', '', '01632 960 002'])).toEqual([]);
+    expect(errors(['edna', 'MOSS', ' ', '01632 960 001'])).toEqual([
+      { field: 'family_name', code: 'repeated_in_file' },
+    ]);
+    const { cells } = checkRow('person', person, ['Edna', 'Moss', '', ''], nothingSeen());
+    expect(readStored('person', cells, plainRules)?.party).toMatchObject({
+      input: { givenName: 'Edna', familyName: 'Moss', email: null },
+    });
   });
 });
 

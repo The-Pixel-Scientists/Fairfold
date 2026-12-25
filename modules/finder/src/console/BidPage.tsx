@@ -2,6 +2,7 @@
 
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
+  AddToCalendar,
   Button,
   Link,
   LongText,
@@ -30,7 +31,7 @@ import { loadBid } from './loaders.ts';
 import { MoveBidDialog } from './MoveBidDialog.tsx';
 import { Gate, LinkButton, Said, useParam } from './Page.tsx';
 import { Due, StageTag } from './parts.tsx';
-import { BIDS_PATH, editBidPath, FINDER_PATH, funderPath, fundPath } from './paths.ts';
+import { bidPath, BIDS_PATH, editBidPath, FINDER_PATH, funderPath, fundPath } from './paths.ts';
 import { SignOffPanel } from './SignOffPanel.tsx';
 import { formatDay, gapWords, money, number } from './words.ts';
 
@@ -74,7 +75,26 @@ function About({ bid }: { bid: Bid }) {
     { term: 'Started', value: formatDay(bid.createdAt) },
   ];
   return (
-    <Panel title="About it">
+    <Panel
+      title="About it"
+      actions={
+        bid.stage.kind === 'preparing' &&
+        bid.deadlineOn !== null &&
+        (bid.daysLeft ?? -1) >= 0 && (
+          <AddToCalendar
+            label="Add the deadline to your calendar"
+            entries={[
+              {
+                id: `bid-${bid.id}`,
+                title: `Bid due: ${bid.title}, ${bid.funder.name}`,
+                when: { startsOn: bid.deadlineOn },
+                to: bidPath(bid.id),
+              },
+            ]}
+          />
+        )
+      }
+    >
       <SummaryList items={items} />
     </Panel>
   );

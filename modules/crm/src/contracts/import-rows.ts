@@ -123,13 +123,13 @@ function organisationInput(values: Values) {
   };
 }
 
-const personInputSchema = profileInputSchema.extend({ email: emailSchema });
+const personInputSchema = profileInputSchema.extend({ email: emailSchema.nullable() });
 
 function personInput(values: Values) {
   return {
     givenName: values.given_name ?? '',
     familyName: values.family_name ?? '',
-    email: values.email ?? '',
+    email: filled(values.email) ?? null,
     phone: filled(values.phone),
   };
 }

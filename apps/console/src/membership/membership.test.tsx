@@ -60,6 +60,282 @@ describe('the overview', () => {
   });
 });
 
+describe('bringing in the members there are already', () => {
+  const CHECK = `POST ${BASE}/member-imports/check`;
+  const BRING = `POST ${BASE}/member-imports`;
+  const FILE = [
+    'Member name,E-mail,Membership type,Joined,Expires',
+    'Ada Morgan,ada@example.org,Practitioner,01/05/2019,31/03/2027',
+    'Noor Haddad,noor@example.org,Standard,2020-02-01,2027-01-31',
+    'Sam Okoro,,practitioner,2021-06-01,31/05/2027',
+    'Lee Park,lee@example.org,Practitioner,2021-06-01,',
+    'Ivy Chen,ivy@example.org,Practitioner,2018-01-01,2027-01-31',
+  ].join('\n');
+  const none = { party: null, by: 'none', held: null, numberTaken: false };
+  const found = {
+    rows: [
+      { ...none, party: { id: uuid(901), name: 'Ada Morgan' }, by: 'email' },
+      none,
+      { ...none, party: { id: uuid(902), name: 'Sam Okoro' }, by: 'name' },
+      { ...none, party: { id: uuid(903), name: 'Ivy Chen' }, by: 'email', held: 'member' },
+    ],
+  };
+  const add = async (user: ReturnType<typeof userEvent.setup>) => {
+    openConsole('/northfield/membership/members/import');
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE], 'members.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+  };
+
+  it('reads a file, asks what its words for grades mean, and adds those a person keeps', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok(found),
+      [BRING]: { ...ok({ done: 3, skipped: 0 }), status: 201 },
+    });
+    await add(user);
+
+    // A word that is a grade's own name is matched, and the other one is asked about.
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findAllByText('Choose the grade it means.')).not.toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    expect(await screen.findByText('3 members to add')).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
+      kind: 'person',
+      rows: [
+        { name: 'Ada Morgan', email: 'ada@example.org', number: null },
+        { name: 'Noor Haddad', email: 'noor@example.org', number: null },
+        { name: 'Sam Okoro', email: '', number: null },
+        { name: 'Ivy Chen', email: 'ivy@example.org', number: null },
+      ],
+    });
+    expect(
+      screen.getByText('Line 5: It has no last day, and Practitioner is not for life.'),
+    ).toBeTruthy();
+    expect(screen.getByText('A member already')).toBeTruthy();
+    expect(screen.getByText(/1 person will be added to CRM.*1 row matched by name/)).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Line 4, add as'), 'Leave this row out');
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    expect(await screen.findByText('3 members added from members.csv')).toBeTruthy();
+    expect(sent.find(({ key }) => key === BRING)?.body).toEqual({
+      kind: 'person',
+      rows: [
+        {
+          partyId: uuid(901),
+          newPerson: null,
+          gradeId: PRACTITIONER,
+          number: null,
+          joinedOn: '2019-05-01',
+          startsOn: '2026-04-01',
+          endsOn: '2027-03-31',
+        },
+        {
+          partyId: null,
+          newPerson: { firstName: 'Noor', lastName: 'Haddad', email: 'noor@example.org' },
+          gradeId: uuid(10),
+          number: null,
+          joinedOn: '2020-02-01',
+          startsOn: '2026-02-01',
+          endsOn: '2027-01-31',
+        },
+      ],
+    });
+  });
+
+  it('adds someone with no email address, unless others have their name, and sends a lost request again', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok({ rows: [{ ...none, by: 'several' }, none, none, found.rows[3]] }),
+      [BRING]: problem(503, 'Try again.'),
+    });
+    openConsole('/northfield/membership/members/import');
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE.replace('ada@example.org', '')], 'members.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    expect(await screen.findByText('2 members to add')).toBeTruthy();
+    expect(screen.getByText('More than one person has this name')).toBeTruthy();
+    expect(screen.getByText('Has no email address, so is not emailed')).toBeTruthy();
+
+    const keys = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => (url as string).endsWith('/member-imports'))
+        .map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === BRING).length).toBeGreaterThan(1);
+    });
+    expect(new Set(keys()).size).toBe(1);
+    await waitFor(() => {
+      const button = screen.getByRole('button', { name: 'Add 2 members' });
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+    });
+    await user.selectOptions(screen.getByLabelText('Line 2, add as'), 'new');
+    await user.click(screen.getByRole('button', { name: 'Add 3 members' }));
+    await waitFor(() => {
+      expect(new Set(keys()).size).toBe(2);
+    });
+  });
+
+  it('leaves out people CRM does not have, for someone who cannot add them there', async () => {
+    const user = userEvent.setup();
+    stub({
+      [`GET ${BASE}/choices`]: ok({ ...answer(`GET ${BASE}/choices`), mayAddPeople: false }),
+      [CHECK]: ok(found),
+    });
+    await add(user);
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(await screen.findByText('2 members to add')).toBeTruthy();
+    expect(screen.getByText('Not in CRM')).toBeTruthy();
+    expect(
+      screen.getByText(/1 person is not in CRM, and you cannot add people there/),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Line 3, add as')).toBeNull();
+  });
+
+  it('asks for the columns and the grade a file of organisations leaves out', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [CHECK]: ok({ rows: [none] }) });
+    openConsole('/northfield/membership/members/import');
+    await user.selectOptions(await screen.findByLabelText('Who is in it'), 'Organisations');
+    await user.upload(screen.getByLabelText('CSV file'), new File(['Works\nMill Lane'], 'w.csv'));
+    await screen.findByText('Which column holds what?');
+    expect(screen.queryByLabelText(/^Email address/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+    expect(
+      await screen.findAllByText('Choose the column that says who they are.'),
+    ).not.toHaveLength(0);
+    expect(sent.some(({ key }) => key === CHECK)).toBe(false);
+  });
+});
+
+describe('matching a bank statement', () => {
+  const CHECK = `POST ${BASE}/statements/check`;
+  const RECORD = `POST ${BASE}/statements`;
+  const FILE = [
+    'Account:,Members',
+    'Date,Description,Money out,Money in',
+    '02/11/2026,ADA MORGAN HCF-0001,,60.00',
+    '03/11/2026,RENT,300.00,',
+    '03/11/2026,A HADDAD,,60.00',
+    '04/11/2026,RAFFLE,,12.50',
+    '05/11/2026,ADA MORGAN HCF-0001,,60.00',
+    '05/11/2026,OKORO,,75.00',
+  ].join('\n');
+  const who = (n: number, name: string) => ({
+    id: uuid(n),
+    number: `HCF-000${String(n - 950)}`,
+    party: { id: uuid(n + 10), kind: 'person', name, current: true },
+  });
+  const [ada, noor, sam] = [who(951, 'Ada Morgan'), who(952, 'Noor Haddad'), who(953, 'Sam Okoro')];
+  const match = (member: typeof ada, by: string, amountMinor: number, leftMinor = 0) => ({
+    member,
+    by,
+    owedMinor: 6000,
+    pays:
+      amountMinor === 0
+        ? []
+        : [
+            {
+              chargeId: uuid(970),
+              kind: 'subscription',
+              words: 'Practitioner, 2026',
+              amountMinor,
+              leftMinor,
+            },
+          ],
+  });
+  const found = {
+    rows: [
+      { matches: [match(ada, 'number', 6000)], suggested: ada.id, recorded: null },
+      {
+        matches: [match(noor, 'name', 6000), match(who(954, 'Amy Haddad'), 'name', 6000)],
+        suggested: null,
+        recorded: null,
+      },
+      { matches: [], suggested: null, recorded: null },
+      { matches: [match(ada, 'number', 6000)], suggested: null, recorded: ada },
+      { matches: [match(sam, 'name', 0)], suggested: null, recorded: null },
+    ],
+  };
+
+  it('sends only what came in, and records what a person keeps', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok(found),
+      [RECORD]: { status: 201, body: { done: 2, skipped: 0 } },
+    });
+    openConsole('/northfield/membership/money');
+    await user.click(await screen.findByRole('link', { name: 'Match a bank statement' }));
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE], 'november.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+    await user.click(screen.getByRole('button', { name: 'Find who paid' }));
+
+    expect(await screen.findByText('1 payment to record, £60 together')).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
+      rows: [
+        { paidOn: '2026-11-02', amountMinor: 6000, words: 'ADA MORGAN HCF-0001' },
+        { paidOn: '2026-11-03', amountMinor: 6000, words: 'A HADDAD' },
+        { paidOn: '2026-11-04', amountMinor: 1250, words: 'RAFFLE' },
+        { paidOn: '2026-11-05', amountMinor: 6000, words: 'ADA MORGAN HCF-0001' },
+        { paidOn: '2026-11-05', amountMinor: 7500, words: 'OKORO' },
+      ],
+    });
+    expect(screen.getByText('More than one member it could be')).toBeTruthy();
+    expect(screen.getByText('Recorded already for Ada Morgan')).toBeTruthy();
+    expect(screen.getByText('More than they owe')).toBeTruthy();
+    expect(screen.queryByText('RAFFLE')).toBeNull();
+
+    // A second payment would take Ada past what is owed, so it is refused before it is sent.
+    await user.selectOptions(
+      screen.getByLabelText('Line 7, record it for'),
+      'Ada Morgan, HCF-0001',
+    );
+    await user.click(screen.getByRole('button', { name: 'Record 2 payments' }));
+    expect(await screen.findByText(/Line 7 brings what is recorded for Ada Morgan/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === RECORD)).toBe(false);
+    await user.selectOptions(
+      screen.getByLabelText('Line 7, record it for'),
+      'Leave this payment out',
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText('Line 5, record it for'),
+      'Noor Haddad, HCF-0002',
+    );
+    await user.click(screen.getByRole('button', { name: 'Record 2 payments' }));
+    expect(await screen.findByText('2 payments recorded from november.csv')).toBeTruthy();
+    expect(sent.find(({ key }) => key === RECORD)?.body).toEqual({
+      methodId: null,
+      rows: [
+        {
+          memberId: ada.id,
+          paidOn: '2026-11-02',
+          amountMinor: 6000,
+          reference: 'ADA MORGAN HCF-0001',
+        },
+        { memberId: noor.id, paidOn: '2026-11-03', amountMinor: 6000, reference: 'A HADDAD' },
+      ],
+    });
+  });
+});
+
 describe('the list of members', () => {
   it('sends a name searched for in the body, and never puts it in an address', async () => {
     const user = userEvent.setup();

@@ -29,6 +29,7 @@ import {
   MEMBERSHIP_SETTINGS_PATH,
   MONEY_PATH,
   NEW_EVENT_PATH,
+  IMPORT_MEMBERS_PATH,
   NEW_MEMBER_PATH,
   REVIEWS_PATH,
 } from './paths.ts';
@@ -106,8 +107,8 @@ function FirstSteps() {
         )}
         {manage && (
           <li>
-            <Link to={NEW_MEMBER_PATH}>Add the members you have already</Link>, with the day their
-            term ends, so Fairfold can ask them to renew.
+            <Link to={IMPORT_MEMBERS_PATH}>Bring in the members you have already</Link>, with the
+            day their term ends, so Fairfold can ask them to renew.
           </li>
         )}
         {events && (

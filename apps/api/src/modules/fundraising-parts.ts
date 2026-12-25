@@ -28,7 +28,6 @@ import {
   mayContactEach,
   organisationNames,
   organisationsByName,
-  partyNewRecords,
   peopleByEmail,
   peopleByIds,
   peopleByName,
@@ -39,6 +38,7 @@ import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { newPeople } from './new-people.ts';
 import { switchedOn } from './switched-on.ts';
 import { transactionalSender } from './transactional-email.ts';
 import type { ModuleDependencies } from './types.ts';
@@ -49,9 +49,6 @@ export const letterEmailQueue = defineQueue(
   'tenant',
   z.strictObject({ letterId: idSchema }),
 );
-
-/** What a member needs to add someone to the shared record, as in the address book. */
-const ADD_PEOPLE = 'crm.records.manage';
 
 /** How many ids one query takes: PostgreSQL allows 65,535 values, and a list of donors can be longer. */
 const IDS_AT_ONCE = 10_000;
@@ -118,10 +115,7 @@ export function fundraisingDependencies({
   platform,
   jobs,
 }: Pick<ModuleDependencies, 'platform' | 'jobs'>): FundraisingDependencies {
-  const records = partyNewRecords({
-    forbidden: platform.forbidden,
-    invalid: () => platform.refuse(400, 'One of the new people is not valid. Check the file.'),
-  });
+  const people = newPeople(platform);
   return {
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -130,27 +124,8 @@ export function fundraisingDependencies({
     search: applicantsMatching,
     byEmail: peopleByEmail,
     byName,
-    mayAddPeople: (context) => context.membership.permissions.has(ADD_PEOPLE),
-    async addPerson(tx, context, { firstName, lastName, email }) {
-      const id = await records.create(
-        tx,
-        { kind: 'person', input: { givenName: firstName, familyName: lastName, email } },
-        { membershipId: context.membership.id, permission: ADD_PEOPLE },
-      );
-      // The context is the request's own, whose audit takes any module's
-      // actions; Fundraising sees it narrowed to its own.
-      await (context as unknown as PartyCaller).audit.record({
-        action: 'party.person.created',
-        entityId: id,
-        subjectPartyId: id,
-        changes: {
-          'party.person.given_name': {},
-          'party.person.family_name': {},
-          'party.person.email': {},
-        },
-      });
-      return id;
-    },
+    mayAddPeople: people.mayAdd,
+    addPerson: people.add,
     people: contactPeople,
     async queueLetter(tx, context, letterId) {
       await sendJob(
@@ -167,18 +142,6 @@ export function fundraisingDependencies({
     staff: (tx) => platform.membersWith(tx, 'fundraising.records.read'),
     funds: async (tx) => ((await switchedOn(tx, 'funds')) ? namedFunds(tx) : []),
     today: funderToday,
-  };
-}
-
-/** The request's audit writer, as the shared record's own server sees it. */
-interface PartyCaller {
-  readonly audit: {
-    record(event: {
-      readonly action: 'party.person.created';
-      readonly entityId: string;
-      readonly subjectPartyId: string;
-      readonly changes: Readonly<Record<string, Record<string, never>>>;
-    }): Promise<void>;
   };
 }
 

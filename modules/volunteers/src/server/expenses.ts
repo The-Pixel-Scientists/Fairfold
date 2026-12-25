@@ -7,6 +7,7 @@
 // approves a claim of their own. Paying is recorded, never made (ADR 0041).
 
 import { funderToday } from '@pixel-scientists/db';
+import type { FileView } from '@pixel-scientists/domain/files';
 
 import type {
   Claim,
@@ -36,6 +37,7 @@ import {
   type VolunteersDependencies,
 } from './context.ts';
 import { volunteerTeller } from './notices.ts';
+import { receiptRules, receiptsOf, type OnReceipt } from './receipts.ts';
 import { readLists, readRules } from './settings.ts';
 
 export interface ClaimParams {
@@ -265,6 +267,7 @@ export function claimRules(deps: VolunteersDependencies) {
 export function expenseHandlers(deps: VolunteersDependencies) {
   const { refuse, field, place, now, personOf } = helpers(deps);
   const rules = claimRules(deps);
+  const receipts = receiptRules(deps);
 
   /** Refuses a member who would check, approve or pay a claim of their own. */
   async function notOwn(tx: Tx, context: VolunteersContext, volunteerId: string): Promise<void> {
@@ -359,6 +362,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
       note: row.note,
       returnNote: row.return_note,
       lines: (await readLines(tx, [claimId])).get(claimId) ?? [],
+      receipts: [...((await receiptsOf(tx, [claimId])).get(claimId) ?? [])],
       paidReference: row.paid_reference,
       approval:
         row.approval_request_id === null
@@ -443,6 +447,28 @@ export function expenseHandlers(deps: VolunteersDependencies) {
     const row = await held(tx, context, input.params.claimId);
     await rules.change(tx, context, row, input.body);
     return toClaim(tx, context, row.id);
+  }
+
+  async function addClaimReceipt({
+    tx,
+    context,
+    input,
+  }: Args<ClaimParams & { body: { name: string; bytes: Uint8Array } }>): Promise<FileView> {
+    const row = await held(tx, context, input.params.claimId);
+    return receipts.add(tx, context, row, input.body);
+  }
+
+  async function downloadClaimReceipt({ tx, context, input }: Args<{ params: OnReceipt }>) {
+    return receipts.send(tx, context, input.params, { audit: true });
+  }
+
+  async function removeClaimReceipt({
+    tx,
+    context,
+    input,
+  }: Args<{ params: OnReceipt }>): Promise<undefined> {
+    const row = await held(tx, context, input.params.claimId);
+    return receipts.remove(tx, context, row, input.params.fileId);
   }
 
   async function returnExpenseClaim({
@@ -555,6 +581,11 @@ export function expenseHandlers(deps: VolunteersDependencies) {
     makeExpenseClaim,
     getExpenseClaim,
     changeExpenseClaim,
+    addClaimReceipt,
+    downloadClaimReceipt,
+    removeClaimReceipt,
+    /** One receipt, for an upload sent again with the same key. */
+    readReceiptAgain: receipts.again,
     returnExpenseClaim,
     checkExpenseClaim,
     decideExpenseClaim,

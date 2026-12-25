@@ -30,7 +30,7 @@ import type { MemberChoices, MemberSummary } from '../contracts/index.ts';
 import { loadChoices, pageOfMembers } from './loaders.ts';
 import { AskMoneyDialog, LapseDialog, RenewDialog } from './MemberDialogs.tsx';
 import { Gate } from './Page.tsx';
-import { NEW_MEMBER_PATH } from './paths.ts';
+import { IMPORT_MEMBERS_PATH, NEW_MEMBER_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { memberColumns } from './tables.tsx';
 import { nameOf, standingWords } from './words.ts';
@@ -205,15 +205,18 @@ function List({ choices }: { choices: MemberChoices }) {
               title="No members yet"
               action={
                 manage && (
-                  <LinkButton to={NEW_MEMBER_PATH} variant="primary">
-                    Add a member
-                  </LinkButton>
+                  <span className="flex flex-wrap gap-3">
+                    <LinkButton to={IMPORT_MEMBERS_PATH} variant="primary">
+                      Bring in members
+                    </LinkButton>
+                    <LinkButton to={NEW_MEMBER_PATH}>Add a member</LinkButton>
+                  </span>
                 )
               }
             >
               <p>
-                People who join on the portal appear here. Add the members you have already from
-                your shared record.
+                People who join on the portal appear here. Bring in the members you have already
+                from a spreadsheet, or add them one at a time.
               </p>
             </EmptyState>
           )
@@ -242,7 +245,14 @@ export default function MembersPage() {
       <PageHeader
         title="Members"
         description="Every person and organisation that belongs, has applied or once did."
-        actions={manage && <LinkButton to={NEW_MEMBER_PATH}>Add a member</LinkButton>}
+        actions={
+          manage && (
+            <>
+              <LinkButton to={IMPORT_MEMBERS_PATH}>Bring in members</LinkButton>
+              <LinkButton to={NEW_MEMBER_PATH}>Add a member</LinkButton>
+            </>
+          )
+        }
       >
         <SectionNav />
       </PageHeader>

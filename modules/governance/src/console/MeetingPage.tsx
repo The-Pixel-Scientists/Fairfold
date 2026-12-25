@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { apiBasePath, call } from '@pixel-scientists/domain/api';
+import { todayIn } from '@pixel-scientists/domain/platform';
 import {
+  AddToCalendar,
   Button,
   buttonClassName,
   EmptyState,
@@ -15,6 +17,7 @@ import {
   useCan,
   useLoad,
   useSubmit,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -34,7 +37,7 @@ import { loadMeetingPage } from './loaders.ts';
 import type { MeetingPageData } from './loaders.ts';
 import { MeetingDialog } from './MeetingDialog.tsx';
 import { FormDialog, Gate, RemoveDialog, Section, useParam } from './Page.tsx';
-import { boardPath, GOVERNANCE_PATH } from './paths.ts';
+import { boardPath, GOVERNANCE_PATH, meetingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import { formatDay, statusWords } from './words.ts';
 
@@ -106,6 +109,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'minutes' | 'approve' | null>(null);
   const { meeting, board, members, decisions } = data;
+  const today = todayIn(useTenantTimeZone());
   const approved = meeting.minutesApprovedAt !== null;
   const canRun = useCan('governance.meetings.manage') && board.archivedAt === null && !approved;
 
@@ -152,6 +156,19 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
               >
                 Change this meeting
               </Button>
+            )}
+            {meeting.status === 'planned' && meeting.heldOn >= today && (
+              <AddToCalendar
+                entries={[
+                  {
+                    id: `meeting-${meeting.id}`,
+                    title: `${board.name}: ${meeting.title}`,
+                    when: { startsOn: meeting.heldOn },
+                    place: meeting.location,
+                    to: meetingPath(meeting.id),
+                  },
+                ]}
+              />
             )}
           </div>
         }

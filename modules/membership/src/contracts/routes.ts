@@ -43,6 +43,11 @@ import {
   recordAttendanceSchema,
 } from './events.ts';
 import {
+  memberImportCheckedSchema,
+  memberImportCheckSchema,
+  memberImportSchema,
+} from './imports.ts';
+import {
   applicationInputSchema,
   applicationPageSchema,
   applicationQuerySchema,
@@ -77,6 +82,11 @@ import {
 } from './money.ts';
 import { figuresQuerySchema, figuresSchema, overviewSchema } from './overview.ts';
 import { settingsInputSchema, settingsSchema } from './settings.ts';
+import {
+  statementCheckedSchema,
+  statementCheckSchema,
+  statementPaymentsSchema,
+} from './statements.ts';
 
 const base = { audience: 'console', module: 'membership', scope: 'tenant' } as const;
 const read = { ...base, permission: 'membership.records.read' } as const;
@@ -179,6 +189,27 @@ export const addMembershipMember = defineRoute({
   summary: 'Add someone who is a member already, with their current term',
   body: memberInputSchema,
   responses: { 201: memberSchema },
+});
+
+export const checkMemberImport = defineRoute({
+  ...write,
+  method: 'POST',
+  path: '/console/membership/member-imports/check',
+  summary: 'Look for the members in a file on the shared record, and add nobody',
+  body: memberImportCheckSchema,
+  responses: { 200: memberImportCheckedSchema },
+});
+
+export const importMembers = defineRoute({
+  ...write,
+  method: 'POST',
+  // Somebody with no email address could not be told from themselves in a file sent twice.
+  idempotent: true,
+  path: '/console/membership/member-imports',
+  summary:
+    'Add the members in a file, each with the term they are in, leaving out any already here',
+  body: memberImportSchema,
+  responses: { 201: doneSchema },
 });
 
 export const getMembershipMember = defineRoute({
@@ -340,6 +371,25 @@ export const payMembershipCharges = defineRoute({
   summary: 'Record several amounts as paid in full on one day',
   body: payChargesSchema,
   responses: { 200: doneSchema },
+});
+
+export const checkStatement = defineRoute({
+  ...money,
+  method: 'POST',
+  path: '/console/membership/statements/check',
+  summary: 'Look for the members payments on a bank statement are from, and record nothing',
+  body: statementCheckSchema,
+  responses: { 200: statementCheckedSchema },
+});
+
+export const recordStatement = defineRoute({
+  ...money,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/membership/statements',
+  summary: 'Record payments from a bank statement, each towards what its member owes',
+  body: statementPaymentsSchema,
+  responses: { 201: doneSchema },
 });
 
 export const writeOffMembershipCharges = defineRoute({
@@ -590,6 +640,8 @@ export const membershipRoutes = {
   findOrganisationsToJoin,
   listOrganisationContacts,
   addMembershipMember,
+  checkMemberImport,
+  importMembers,
   getMembershipMember,
   updateMembershipMember,
   changeMemberGrade,
@@ -607,6 +659,8 @@ export const membershipRoutes = {
   searchMembershipCharges,
   addMembershipCharges,
   payMembershipCharges,
+  checkStatement,
+  recordStatement,
   writeOffMembershipCharges,
   getMembershipCharge,
   changeMembershipCharge,

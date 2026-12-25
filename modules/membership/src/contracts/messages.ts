@@ -42,12 +42,17 @@ export const membershipMessages = {
   members: 'Choose from 1 to 100 members.',
   outcome: 'Choose accept or do not accept.',
   search: 'Enter at least 2 letters of the name.',
+  importRows: 'Bring in from 1 to 500 members at a time.',
+  personName: 'Enter a first name and a last name.',
+  personEmail: 'Enter an email address, such as name@example.org.',
   // Money.
   money: 'Enter an amount above nought.',
   chargeWords: 'Say what it is for.',
   dueOn: 'Enter the day it is due.',
   paidOn: 'Enter the day it was paid.',
   charges: 'Choose from 1 to 100 amounts.',
+  statementRows: 'Match from 1 to 1,000 payments at a time.',
+  statementPayments: 'Record from 1 to 200 payments at a time.',
   // Events.
   eventTitle: 'Enter a title for the event.',
   eventKind: 'Choose what kind of event it is.',
@@ -101,6 +106,8 @@ export const membershipRefusals = {
   alreadyMember: 'They are a member already.',
   alreadyApplied: 'They have an application waiting for an answer already.',
   numberTaken: 'Another member has that number.',
+  newPeople:
+    'You cannot add people to the shared record. Leave out the ones it does not have, or ask someone who can.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
   leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AddToCalendar,
   Button,
   EmptyState,
   Link,
@@ -12,6 +13,7 @@ import {
   useLoad,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
+import type { PageCalendarEntry } from '@pixel-scientists/ui';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -38,6 +40,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
+
+const calendarEntry = (visit: Summary): PageCalendarEntry => ({
+  id: `visit-${visit.id}`,
+  title: `Monitoring visit: ${visit.organisationName}`,
+  when: { startsOn: visit.visitedOn },
+  to: visitPath(visit.id),
+});
 
 /** How far off a booked visit is, or that its day has passed without it being marked as made. */
 function Until({ on }: { on: string }) {
@@ -88,6 +97,7 @@ function List({ first: page }: { first: Page }) {
   const [cursor, setCursor] = useState(page.nextCursor);
   const [failed, setFailed] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  const today = todayIn(useTenantTimeZone());
 
   function more() {
     if (cursor === null) return;
@@ -120,12 +130,14 @@ function List({ first: page }: { first: Page }) {
   }
   // Booked visits lead, soonest first; the ones made follow, newest first as the list reads.
   const planned = visits.filter((visit) => visit.planned).toReversed();
+  const ahead = planned.filter(({ visitedOn }) => visitedOn >= today);
   const made = visits.filter((visit) => !visit.planned);
   return (
     <>
       {planned.length > 0 && (
         <Section title="Coming up">
           <Items visits={planned} aside={(visit) => <Until on={visit.visitedOn} />} />
+          <AddToCalendar label="Add these to your calendar" entries={ahead.map(calendarEntry)} />
         </Section>
       )}
       {made.length > 0 && (

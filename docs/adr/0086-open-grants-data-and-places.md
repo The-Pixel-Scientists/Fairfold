@@ -61,15 +61,18 @@ Options 1 and 4.
 ### Sources
 
 - An operator lists the sources in `TPS_OPEN_GRANTS_SOURCES`: for each a key,
-  a title, an `https` address, a format (`json` or `csv`), a licence with its
-  address, the credit it asks for and, if wanted, the first award date to
+  a title, an `https` address, a format (`json`, `csv` or `xlsx`), a licence
+  with its address, the credit it asks for and, if wanted, the first award date to
   keep. With none set the tool works and says there is no data yet. Nothing
   is fetched by default, so no install calls anybody it was not told to.
 - A licence that forbids commercial use or changed copies stops start-up.
 - The worker fetches each source once a day, one at a time, with a client
   pinned to that source's host. It asks only for a newer copy where the server
   can say. A file may be up to 1 GB and take 30 minutes. It is read as it
-  arrives and never held whole or stored. Showing a new file and clearing the
+  arrives and never held whole or stored. An Excel workbook is a zip, whose
+  directory comes last, so it is held in memory, up to 30 MB, and each sheet
+  is read as it unpacks. Fairfold reads it with code of its own that knows only
+  the parts a workbook of grants uses, and refuses one with a document type. Showing a new file and clearing the
   old one is one statement over every grant, so the job has a connection of its
   own whose statements may run for 30 minutes, not the worker's 30 seconds.
 - A source is replaced whole, in one step, when its new file has been read to

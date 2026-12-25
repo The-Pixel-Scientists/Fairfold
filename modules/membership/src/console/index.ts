@@ -16,9 +16,11 @@ import {
   MEMBERSHIP_SETTINGS_PATH,
   MONEY_PATH,
   NEW_EVENT_PATH,
+  IMPORT_MEMBERS_PATH,
   NEW_MEMBER_PATH,
   NEW_REVIEW_PATH,
   REVIEWS_PATH,
+  STATEMENT_PATH,
 } from './paths.ts';
 
 /** Only real ids are the addresses of records, so `/membership/members/new` and typing mistakes never reach them. */
@@ -32,6 +34,11 @@ const params: SearchSchema<Params> = {
 export const membershipConsoleRoutes: readonly RouteDefinition[] = [
   { path: MEMBERS_PATH, title: 'Members', load: () => import('./MembersPage.tsx') },
   { path: NEW_MEMBER_PATH, title: 'Add a member', load: () => import('./NewMemberPage.tsx') },
+  {
+    path: IMPORT_MEMBERS_PATH,
+    title: 'Bring in members',
+    load: () => import('./ImportMembersPage.tsx'),
+  },
   {
     path: `${MEMBERS_PATH}/:memberId`,
     title: 'Member',
@@ -56,6 +63,11 @@ export const membershipConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./ApplicationPage.tsx'),
   },
   { path: MONEY_PATH, title: 'Membership money', load: () => import('./MoneyPage.tsx') },
+  {
+    path: STATEMENT_PATH,
+    title: 'Match a bank statement',
+    load: () => import('./StatementPage.tsx'),
+  },
   {
     path: `${MONEY_PATH}/:chargeId`,
     title: 'Amount asked for',

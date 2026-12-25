@@ -168,6 +168,42 @@ describe('shifts', () => {
   });
 });
 
+describe('shifts in a calendar', () => {
+  const list = answers['GET /portal/volunteering/shifts'];
+  const own = list.shifts.find((shift) => shift.mine);
+  if (own === undefined) throw new Error('The fixture has no shift of theirs.');
+  const page = '/northfield/volunteering/shifts';
+
+  it('offers each shift they have, and all of them together', async () => {
+    const second = { ...own, id: uuid(901), startsAt: '2027-02-02T14:00:00.000Z' };
+    stub({
+      'GET /portal/volunteering/shifts': ok({
+        ...list,
+        shifts: [{ ...own, cancelled: false }, second],
+      }),
+    });
+    openPortal(page);
+    expect(await screen.findAllByRole('button', { name: /^Add to your calendar: / })).toHaveLength(
+      2,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Add all your shifts to your calendar' }),
+    ).toBeTruthy();
+  });
+
+  it('does not offer a cancelled shift, or one they have no place on', async () => {
+    stub({
+      'GET /portal/volunteering/shifts': ok({
+        ...list,
+        shifts: [{ ...own, cancelled: true }, ...list.shifts.filter((shift) => !shift.mine)],
+      }),
+    });
+    openPortal(page);
+    expect(await screen.findByText('Cancelled')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /calendar/ })).toBeNull();
+  });
+});
+
 describe('hours', () => {
   const hours = answers['GET /portal/volunteering/hours'];
 
@@ -231,5 +267,45 @@ describe('expenses', () => {
         },
       ],
     });
+  });
+
+  const [aClaim] = claims.claims;
+  const receipt = {
+    id: uuid(901),
+    name: 'car-park.jpg',
+    type: 'image/jpeg',
+    bytes: 240_000,
+    uploadedAt: '2026-12-21T10:00:00.000Z',
+  };
+  const REMOVE = `DELETE /portal/volunteering/claims/${aClaim?.id ?? ''}/receipts/${receipt.id}`;
+  const withReceipt = (status: string) =>
+    ok({ ...claims, claims: [{ ...aClaim, status, paidOn: null, receipts: [receipt] }] });
+
+  it('keeps receipts with a claim, to add to and take out until it is checked', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      'GET /portal/volunteering/claims': withReceipt('claimed'),
+      [REMOVE]: { status: 204, body: undefined },
+    });
+    openPortal('/northfield/volunteering/expenses');
+
+    const link = await screen.findByRole('link', { name: /car-park\.jpg/ });
+    expect(link.getAttribute('href')).toBe(
+      `/api/portal/volunteering/claims/${aClaim?.id ?? ''}/receipts/${receipt.id}`,
+    );
+    expect(document.querySelector('input[type=file]')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Remove/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: /car-park\.jpg/ })).toBeNull();
+    });
+    expect(sent.some(({ key }) => key === REMOVE)).toBe(true);
+  });
+
+  it('only shows the receipts once the claim is being approved', async () => {
+    stub({ 'GET /portal/volunteering/claims': withReceipt('asked') });
+    openPortal('/northfield/volunteering/expenses');
+    expect(await screen.findByRole('link', { name: /car-park\.jpg/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(document.querySelector('input[type=file]')).toBeNull();
   });
 });

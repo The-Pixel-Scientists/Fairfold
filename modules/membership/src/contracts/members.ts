@@ -218,30 +218,43 @@ export const applicationInputSchema = z.strictObject({
 
 export type ApplicationInput = z.infer<typeof applicationInputSchema>;
 
+export const memberNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9/-]{1,30}$/, says(membershipMessages.number));
+
+/** What is said about a term someone is part way through. */
+export const termShape = {
+  /** Their own number, or null for the next one. */
+  number: memberNumberSchema.nullable(),
+  joinedOn: z.iso.date(says(membershipMessages.joinedOn)),
+  startsOn: z.iso.date(says(membershipMessages.startsOn)),
+  /** Null for life. */
+  endsOn: z.iso.date(says(membershipMessages.endsOn)).nullable(),
+};
+
+type InTerm = {
+  readonly joinedOn: string;
+  readonly startsOn: string;
+  readonly endsOn: string | null;
+};
+
+/** Refuses a term that starts before they joined, or ends before it starts. */
+export const termsInOrder = <T extends z.ZodType<InTerm>>(schema: T) =>
+  schema
+    .refine((input) => input.joinedOn <= input.startsOn, {
+      ...says(membershipMessages.startsOn),
+      path: ['startsOn'],
+    })
+    .refine((input) => input.endsOn === null || input.endsOn >= input.startsOn, {
+      ...says(membershipMessages.endsOn),
+      path: ['endsOn'],
+    });
+
 /** Someone who is a member already, brought in with the term they are part way through. */
-export const memberInputSchema = z
-  .strictObject({
-    ...partyShape,
-    /** Their own number, or null for the next one. */
-    number: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9/-]{1,30}$/, says(membershipMessages.number))
-      .nullable(),
-    joinedOn: z.iso.date(says(membershipMessages.joinedOn)),
-    startsOn: z.iso.date(says(membershipMessages.startsOn)),
-    /** Null for life. */
-    endsOn: z.iso.date(says(membershipMessages.endsOn)).nullable(),
-    note: paragraphs(MAX_NOTE),
-  })
-  .refine((input) => input.joinedOn <= input.startsOn, {
-    ...says(membershipMessages.startsOn),
-    path: ['startsOn'],
-  })
-  .refine((input) => input.endsOn === null || input.endsOn >= input.startsOn, {
-    ...says(membershipMessages.endsOn),
-    path: ['endsOn'],
-  });
+export const memberInputSchema = termsInOrder(
+  z.strictObject({ ...partyShape, ...termShape, note: paragraphs(MAX_NOTE) }),
+);
 
 export type MemberInput = z.infer<typeof memberInputSchema>;
 
@@ -366,6 +379,8 @@ export const memberChoicesSchema = z.object({
   writeOffReasons: z.array(namedSchema),
   activityKinds: z.array(namedSchema),
   currency: z.string(),
+  /** Whether the reader may add people to the shared record. */
+  mayAddPeople: z.boolean(),
   /** The next number a new member would be given. */
   nextNumber: z.string(),
   today: daySchema,

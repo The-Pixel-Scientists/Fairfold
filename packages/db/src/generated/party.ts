@@ -128,7 +128,7 @@ export interface PartyPerson {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   custom: Generated<Json>;
-  email: string;
+  email: string | null;
   family_name: string | null;
   given_name: string | null;
   id: string;

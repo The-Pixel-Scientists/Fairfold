@@ -4,8 +4,9 @@
 // larger than the worker's memory can be read (ADR 0086). A JSON file is a
 // 360Giving package, an object with a `grants` list, or the list alone; the
 // scanner finds where each grant starts and ends and leaves the rest to
-// JSON.parse. A CSV file has 360Giving's column titles. Either reader throws
-// UnreadableFile for a file that is not one or that stops part way.
+// JSON.parse. A CSV file has 360Giving's column titles, as a workbook's sheet
+// does (xlsx.ts). Each reader throws UnreadableFile for a file that is not one
+// or that stops part way.
 
 export class UnreadableFile extends Error {
   constructor() {
@@ -214,27 +215,49 @@ function grantOfRow(row: Row): unknown {
   };
 }
 
+export interface GrantRows {
+  /** Whether these are the titles of a file of grants. */
+  fits(titles: readonly string[]): boolean;
+  /** Whether the titles have been read. */
+  begun(): boolean;
+  /** The grants in the file's next rows. The first row of all has the titles. */
+  take(rows: readonly (readonly string[])[]): unknown[];
+}
+
+/** Rows of cells under 360Giving's column titles, as grants. */
+export function grantRows(): GrantRows {
+  let titles: readonly string[] | null = null;
+  const titlesIn = (cells: readonly string[]) =>
+    cells.map((cell) => column(cell.replace(/^\uFEFF/, '')));
+  const fits = (cells: readonly string[]) => {
+    const found = titlesIn(cells);
+    return found.includes('identifier') && found.includes('amount awarded');
+  };
+  return {
+    fits,
+    begun: () => titles !== null,
+    take: (rows) =>
+      rows.flatMap((cells) => {
+        if (titles === null) {
+          if (!fits(cells)) throw new UnreadableFile();
+          titles = titlesIn(cells);
+          return [];
+        }
+        // A line with nothing in it.
+        if (cells.every((cell) => cell.trim() === '')) return [];
+        return [grantOfRow(new Map(titles.map((title, index) => [title, cells[index] ?? ''])))];
+      }),
+  };
+}
+
 export function csvReader(): GrantReader {
   const rows = csvRows();
-  let titles: readonly string[] | null = null;
-  const grants = (found: string[][]): unknown[] =>
-    found.flatMap((cells) => {
-      if (titles === null) {
-        titles = cells.map((cell) => column(cell.replace(/^\uFEFF/, '')));
-        if (!titles.includes('identifier') || !titles.includes('amount awarded')) {
-          throw new UnreadableFile();
-        }
-        return [];
-      }
-      // A line with nothing in it.
-      if (cells.every((cell) => cell.trim() === '')) return [];
-      return [grantOfRow(new Map(titles.map((title, index) => [title, cells[index] ?? ''])))];
-    });
+  const grants = grantRows();
   return {
-    push: (text) => grants(rows.push(text)),
+    push: (text) => grants.take(rows.push(text)),
     end() {
-      const last = grants(rows.end());
-      if (titles === null) throw new UnreadableFile();
+      const last = grants.take(rows.end());
+      if (!grants.begun()) throw new UnreadableFile();
       return last;
     },
   };

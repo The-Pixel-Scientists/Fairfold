@@ -5,6 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  AddToCalendar,
   Button,
   DataTable,
   EmptyState,
@@ -35,6 +36,7 @@ import {
   SelectBox,
   TextBox,
 } from '../Page.tsx';
+import { calendarEntry, CALENDAR_HINT } from '../calendar.ts';
 import { instantIn, localAt } from '../times.ts';
 import { appointmentWords, counted, formatMoment, labelOf, offered } from '../words.ts';
 import type { PartProps } from './CasePage.tsx';
@@ -192,6 +194,8 @@ export function Appointments(part: PartProps) {
   const ahead = record.appointments
     .filter(({ state, startsAt }) => state === 'booked' && Date.parse(startsAt) >= now)
     .reverse();
+  const mine = useMe(choices.options.members);
+  const withMe = ahead.filter(({ member }) => member.id === mine);
   const past = record.appointments.filter((item) => !ahead.includes(item));
   const columns: readonly Column<CaseAppointment>[] = [
     {
@@ -281,6 +285,15 @@ export function Appointments(part: PartProps) {
               <p className="text-body text-muted">Nothing is booked.</p>
             ) : (
               table('Appointments ahead, soonest first', ahead)
+            )}
+            {withMe.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <AddToCalendar
+                  label="Add yours to your calendar"
+                  entries={withMe.map((item) => calendarEntry(item, record))}
+                />
+                <p className="text-sm text-muted">{CALENDAR_HINT}</p>
+              </div>
             )}
           </Section>
           {past.length > 0 && (

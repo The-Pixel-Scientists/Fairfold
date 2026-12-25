@@ -25,7 +25,7 @@ export const sourceSettingSchema = z.strictObject({
   key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
   title: words(200),
   url: address,
-  format: z.enum(['json', 'csv']),
+  format: z.enum(['json', 'csv', 'xlsx']),
   licence: words(200),
   licenceUrl: z
     .string()

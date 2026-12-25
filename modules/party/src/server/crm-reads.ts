@@ -90,7 +90,7 @@ type Tables = {
     id: string;
     given_name: string | null;
     family_name: string | null;
-    email: string;
+    email: string | null;
     phone: string | null;
     user_id: string | null;
   };
@@ -282,7 +282,7 @@ async function findPeople(tx: Tx, q: Query) {
   return rows.map((row) => ({
     id: row.id,
     kind: 'person' as const,
-    label: [row.given_name, row.family_name].filter(Boolean).join(' ') || row.email,
+    label: [row.given_name, row.family_name].filter(Boolean).join(' ') || (row.email ?? ''),
     status: row.status,
     mergedInto: row.merged_into,
     verification: 'none' as const,

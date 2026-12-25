@@ -4,8 +4,8 @@
 // records. The details are checked against the records already there
 // first: when any look like the new one, the member sees them and either
 // opens one of them or adds the new record anyway. Changing a detail after
-// the check means the next save checks again. A new person needs an email
-// address, which is how the record is told apart and how they would sign in.
+// the check means the next save checks again. A new person's email address is
+// how the record is told apart, so one added without is checked by name.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -89,7 +89,7 @@ function AddRecord({ kind }: { kind: 'organisation' | 'person' }) {
           input: {
             givenName: person.givenName,
             familyName: person.familyName,
-            email: person.email,
+            email: person.email.trim() === '' ? null : person.email,
             ...(person.phone === '' ? {} : { phone: person.phone }),
           },
         };
@@ -166,6 +166,8 @@ function AddRecord({ kind }: { kind: 'organisation' | 'person' }) {
               <FormField
                 id={personFieldIds.email}
                 label="Email address"
+                optional
+                hint="Leave it empty if they have none. You can add one later, and until then nothing is emailed to them."
                 error={form.errorFor(personFieldIds.email)}
               >
                 <Input

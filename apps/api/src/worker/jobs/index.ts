@@ -89,6 +89,9 @@ export const membershipFanOutQueue = defineFanOut('platform.membership_fan_out',
   'membership.daily_scan',
 ]);
 
+/** Migration 0461's daily fan-out, which sends each tenant the scan for bids and reports coming due. */
+export const finderFanOutQueue = defineFanOut('platform.finder_fan_out', ['finder.reminder_scan']);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -108,6 +111,7 @@ export function platformHandlers(
     fanOutHandler(formsFanOutQueue, logger),
     fanOutHandler(volunteersFanOutQueue, logger),
     fanOutHandler(passportFanOutQueue, logger),
+    fanOutHandler(finderFanOutQueue, logger),
     fanOutHandler(financeFanOutQueue, logger),
     fanOutHandler(peopleFanOutQueue, logger),
     fanOutHandler(membershipFanOutQueue, logger),

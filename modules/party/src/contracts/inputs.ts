@@ -5,6 +5,7 @@
 // An optional field left blank may be sent empty or left out; both mean
 // none.
 
+import { emailSchema } from '@pixel-scientists/domain/auth';
 import { z } from 'zod';
 
 import { isCountryCode } from './countries.ts';
@@ -140,6 +141,14 @@ export const profileInputSchema = z.strictObject({
 });
 
 export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+/**
+ * What staff change about a person. An email address can be added to a record
+ * that has none. One that is there is the person's own, and is not changed here.
+ */
+export const personChangeSchema = profileInputSchema.extend({ email: emailSchema.optional() });
+
+export type PersonChange = z.infer<typeof personChangeSchema>;
 
 /** A consent choice, recorded as a new row. The portal offers email only in MVP1. */
 export const consentChangeSchema = z.strictObject({

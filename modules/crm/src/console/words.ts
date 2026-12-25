@@ -93,8 +93,8 @@ export function formatMoment(iso: string): string {
 export function personName(person: {
   givenName: string | null;
   familyName: string | null;
-  email: string;
+  email: string | null;
 }): string {
   const name = [person.givenName, person.familyName].filter(Boolean).join(' ');
-  return name === '' ? person.email : name;
+  return name === '' ? (person.email ?? 'No name') : name;
 }

@@ -16,8 +16,11 @@ import { organisationInputSchema, profileInputSchema } from './inputs.ts';
 import type { DuplicateCandidate } from './merge.ts';
 import type { ReadTerms } from './reads.ts';
 
-/** A person staff add: their names, email and an optional phone. */
-export const staffPersonInputSchema = profileInputSchema.extend({ email: emailSchema });
+/**
+ * A person staff add: their names, and an email and a phone if they have them.
+ * An email left out is said to be null, so nobody is added without one by accident.
+ */
+export const staffPersonInputSchema = profileInputSchema.extend({ email: emailSchema.nullable() });
 
 export type StaffPersonInput = z.infer<typeof staffPersonInputSchema>;
 

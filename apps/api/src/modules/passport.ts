@@ -135,7 +135,8 @@ export const passportComposition: ModuleFactory = ({
         kind: 'person',
         input: { givenName, familyName, email, phone: '' },
       } as const;
-      if ((await records.duplicates(tx, person)).length > 0) return null;
+      const alike = await records.duplicates(tx, person);
+      if (alike.some(({ signals }) => signals.includes('email'))) return null;
       return records.create(tx, person, { membershipId, permission: MANAGE });
     },
     organisations: organisationNames,

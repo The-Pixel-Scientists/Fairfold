@@ -7,6 +7,9 @@
 // erased, they name nobody. What was still open ends, so an erased person
 // is on nobody's list of volunteers, rota or reminders.
 //
+// A receipt's file is erased through app.erase_file() (ADR 0030), and its link
+// to the claim stays.
+//
 // It runs as the erasure job, after the party module's contribution. The
 // worker holds the right to write those columns and no other (migrations
 // 0410 and 0411), and the database refuses any other change to a row about
@@ -16,6 +19,7 @@
 
 import { funderToday } from '@pixel-scientists/db';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
+import { fileErasureRequest } from '@pixel-scientists/party/server';
 
 import { volunteersDb, type Tx } from './context.ts';
 
@@ -33,6 +37,29 @@ async function isErased(tx: Tx, partyId: string): Promise<boolean> {
   return erased;
 }
 
+/** Erases the files of every receipt with the volunteer's claims. */
+async function eraseReceipts(tx: Tx, partyId: string, volunteerId: string): Promise<number> {
+  const files = await volunteersDb(tx)
+    .selectFrom('volunteers.receipt as r')
+    .innerJoin('volunteers.expense_claim as c', 'c.id', 'r.claim_id')
+    .select('r.file_id')
+    .where('c.volunteer_id', '=', volunteerId)
+    .orderBy('r.file_id')
+    .execute();
+  if (files.length === 0) return 0;
+  const requestId = await fileErasureRequest(tx, [partyId]);
+  let erased = 0;
+  for (const { file_id } of files) {
+    const { done } = await tx
+      .selectNoFrom((eb) =>
+        eb.fn<boolean>('app.erase_file', [eb.val(file_id), eb.val(requestId)]).as('done'),
+      )
+      .executeTakeFirstOrThrow();
+    if (done) erased++;
+  }
+  return erased;
+}
+
 const COUNTED = [
   'volunteers.volunteer',
   'volunteers.involvement',
@@ -43,6 +70,7 @@ const COUNTED = [
   'volunteers.hours',
   'volunteers.expense_claim',
   'volunteers.expense_item',
+  'app.file',
 ] as const;
 
 export const volunteersErasure: ErasureContribution<'volunteers', Tx> = {
@@ -185,6 +213,7 @@ export const volunteersErasure: ErasureContribution<'volunteers', Tx> = {
           .returning('id')
           .execute(),
       );
+      cleared['app.file'] += await eraseReceipts(tx, partyId, id);
     }
     return cleared;
   },

@@ -18,7 +18,7 @@ import {
   type OrganisationDetailsInput,
   type PartyKind,
   type PartyMessage,
-  type ProfileInput,
+  type PersonChange,
   type RelationshipInput,
 } from '../contracts/index.ts';
 import { fieldChanges, writeHistory } from './history.ts';
@@ -76,19 +76,27 @@ export async function changeOrganisation(
   return changes;
 }
 
-/** Change a person's name and phone number. The email address and the account link are not staff's to change. */
-export async function changePerson(tx: Tx, memberId: string, id: string, input: ProfileInput) {
+/**
+ * Change a person's name and phone number, or null where it would replace an
+ * email address. One can be added where there is none. After that it is the
+ * person's own, and like the account link is not staff's to change.
+ */
+export async function changePerson(tx: Tx, memberId: string, id: string, input: PersonChange) {
   const db = partyDb(tx);
+  const current = await db
+    .selectFrom('party.person')
+    .select(['given_name', 'family_name', 'phone', 'email'])
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirstOrThrow();
+  const email = input.email ?? current.email;
+  if (current.email !== null && email !== current.email) return null;
   const next = {
     given_name: input.givenName,
     family_name: input.familyName,
     phone: blankAsNull(input.phone),
+    email,
   };
-  const current = await db
-    .selectFrom('party.person')
-    .select(['given_name', 'family_name', 'phone'])
-    .where('id', '=', id)
-    .executeTakeFirstOrThrow();
   const changes = fieldChanges('person', current, next);
   if (changes.length === 0) return changes;
   await db

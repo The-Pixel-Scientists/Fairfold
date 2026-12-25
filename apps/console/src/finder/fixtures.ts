@@ -453,6 +453,8 @@ export const settings: FinderSettings = {
   reportDays: 30,
   lookingFor: ['digital', 'laptops'],
   lookingIn: ['E12000001'],
+  remindDays: 14,
+  remindAgainDays: 3,
   currency,
 };
 export const suggestions: SuggestionList = {

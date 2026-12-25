@@ -54,6 +54,41 @@ grade.
 
 Taking a grade or a name off a list keeps it on the records that have it.
 
+## Bring in the members you have
+
+Open **Members** and choose **Bring in members**. Set up your grades first,
+because each member goes into one. You need a CSV file of up to 500 members,
+with the people in one file and the organisations in another. The file is read
+on your own computer and is not kept.
+
+1. Say who is in the file, choose it, and check which column holds what. The
+   day each member first joined and the last day of their term are the two that
+   matter most.
+2. Say which of your grades each word in the file means. If the file does not
+   say when a term started, Fairfold works it out from its last day and how
+   long the grade lasts.
+3. Choose **Check the file**. For each row you see who we think it is and why.
+4. Change any that are wrong. A row can go to the person found, add somebody
+   new to CRM, or be left out.
+5. Choose **Add**. Nobody is added before this.
+
+A row that matches by name alone is marked, because two people can share a
+name. Members keep the number in the file, and those without one are given the
+next. Anyone who is a member already, has applied or was a member once is left
+as they are, so you can bring in the same file again.
+
+Somebody with no email address is added without one, and is not emailed about
+their membership. If more than one person in CRM has their name, the row is
+left out until you say who they are.
+
+Nobody is asked to pay for the term they are in, and nothing is sent when you
+add them. **Anyone close to the end of their term is then asked to renew as
+your settings say**, so check those settings first.
+
+Adding people to CRM needs the right to add and change CRM records too.
+Without it you can add only those CRM has already. An organisation has to be in
+CRM first ([Bringing data in](bringing-data-in.md)).
+
 ## Answer applications
 
 People apply on your portal, for themselves or for an organisation the shared
@@ -99,14 +134,32 @@ or read your bank account.
 
 Every subscription, joining fee and event place is an amount under **Money**.
 Open one to record a payment, a refund or a change. Paying part leaves the rest
-owed. To go through a bank statement, tick several amounts and choose **Record
-as paid**.
+owed. You can also tick several amounts and choose **Record as paid**.
 
 - If you made a mistake, choose **Take back** beside the payment. The payment
   and the correction both stay in the history.
 - **Write off** ends an amount without a payment. Tick **They still get the
   membership it was for** when you waive a fee.
 - Refunding everything that was paid cancels the amount.
+
+### From a bank statement
+
+Choose **Match a bank statement** and pick a CSV file from your bank. The file
+is read on your own computer. Only the money coming in is sent to be matched,
+and only the payments you record are kept.
+
+1. Check which column holds the day, the money coming in and the description.
+2. Choose **Find who paid**. A payment is matched by the member's number, or by
+   a name in the description. It goes towards an amount it pays exactly, or
+   else the one due longest, and one payment can cover several.
+3. Look at the ones to check. Banks shorten names, so a match by name alone is
+   marked. Where it could be more than one member, you choose.
+4. Choose **Record**. Nothing is recorded before this.
+
+Ask members to put their member number in the reference: it is the surest match.
+A payment that is more than they owe is left for you to record by hand, and so
+is one with nothing to say who sent it, such as cash paid in. A payment recorded
+already is marked, so statements can overlap.
 
 Do not type card numbers anywhere. A reference is only for finding the payment
 on your statement. Prices include whatever tax you charge: Fairfold does not
@@ -120,7 +173,8 @@ both. Say how many places there are, when booking closes and what each grade
 pays. Someone who has a place and something to pay finds it with the rest of
 what they owe.
 
-Members book on the portal while they are up to date or late to renew.
+Members book on the portal while they are up to date or late to renew. Someone
+with a place can add the event to their own calendar.
 For an organisation, choose which of its contacts is coming. Afterwards, tick
 who came and choose what to record. People who came can add the event to their
 development record.

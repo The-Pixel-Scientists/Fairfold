@@ -61,6 +61,7 @@ import {
   claimRow,
   hoursRow,
   involvementRow,
+  receiptRow,
   volunteerRow,
 } from '../../../../packages/db/test/volunteers/fixtures.ts';
 import type { Order } from './order.ts';
@@ -577,6 +578,10 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   }
   const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts));
   await insertRow(client, 'volunteers.expense_item', claimItemRow(tenant, parts, claim));
+  // Two, for staff to remove one and the volunteer the other.
+  for (let files = 0; files < 2; files += 1) {
+    await insertRow(client, 'volunteers.receipt', receiptRow(tenant, parts, claim, await file()));
+  }
 
   // Recruitment. The demo's applicant is asked to choose an interview time, for a job wanting no file.
   const jobApplication = await one(

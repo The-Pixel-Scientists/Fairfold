@@ -144,7 +144,7 @@ somebody who looks after it.
   post and has none cannot be on it, so their gift is recorded with nobody
   named and cannot carry Gift Aid. This is the largest gap. It belongs to the
   shared record, and is worth settling before a charity with many older donors
-  moves in.
+  moves in. _Settled by [ADR 0090](0090-people-without-an-email-address.md)._
 - Gift Aid is for gifts in pounds. The Gift Aid Small Donations Scheme, which
   needs no declaration, is not covered.
 - HMRC takes only its own spreadsheet, so somebody copies the values across.

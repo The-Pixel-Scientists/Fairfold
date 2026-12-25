@@ -29,6 +29,7 @@ import {
   type JoinState,
   type Member as Belongs,
   type MemberEvent,
+  type MemberImportChecked,
   type MemberPage,
   type MyDevelopment,
   type MyEvents,
@@ -42,6 +43,7 @@ import {
   type Review,
   type Rules,
   type Settings,
+  type StatementChecked,
 } from '@pixel-scientists/membership/contracts';
 import {
   membershipErasure,
@@ -307,6 +309,12 @@ const pay = (chargeId: string, amountMinor: number, paidOn = today) =>
     reference: 'STMT 12',
   });
 
+/** How many amounts a member has still to pay, and what they come to. */
+const owing = async (memberId: string): Promise<[number, number]> => {
+  const open = (await chargesOf(memberId)).filter(({ owedMinor }) => owedMinor > 0);
+  return [open.length, open.reduce((sum, { owedMinor }) => sum + owedMinor, 0)];
+};
+
 const mineNow = async (account: Member): Promise<MyMembership> => {
   const [first] = (await get<MyMemberships>('', account)).memberships;
   if (first === undefined) throw new Error('No membership of their own.');
@@ -535,6 +543,138 @@ describe('who may use it', () => {
       );
     }
     expect((await get<MyMemberships>('', stranger)).memberships).toEqual([]);
+  });
+});
+
+describe('bringing in the members there are already', () => {
+  const term = { number: null, joinedOn: day(-800), startsOn: day(-65), endsOn: day(299) };
+  const row = (change: object) => ({
+    partyId: null,
+    newPerson: null,
+    gradeId: grade('Member'),
+    ...term,
+    ...change,
+  });
+  const check = (kind: string, rows: object[], member?: Member) =>
+    answer<MemberImportChecked>(send('POST', '/member-imports/check', { kind, rows }, member));
+  const bring = (kind: string, rows: object[], member?: Member) =>
+    send('POST', '/member-imports', { kind, rows }, member);
+
+  it('finds each by email or by a name only they have, and says who belongs already', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const email = `import-${mark}@example.org`;
+    const byEmail = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { email, given_name: 'Ivy', family_name: mark }),
+    );
+    const byName = await aPerson(t.tenantA, 'Noor', mark);
+    await aPerson(t.tenantA, 'Same', mark);
+    await aPerson(t.tenantA, 'Same', mark);
+    const held = await aMember({}, `Held${mark}`);
+    const heldName = held.party.name ?? '';
+
+    const { rows } = await check('person', [
+      { name: 'Written differently', email: email.toUpperCase(), number: null },
+      { name: ` noor ${mark} `, email: '', number: held.number },
+      { name: `Same ${mark}`, email: '', number: null },
+      { name: heldName, email: '', number: null },
+    ]);
+    expect(rows).toEqual([
+      { party: { id: byEmail, name: `Ivy ${mark}` }, by: 'email', held: null, numberTaken: false },
+      { party: { id: byName, name: `Noor ${mark}` }, by: 'name', held: null, numberTaken: true },
+      { party: null, by: 'several', held: null, numberTaken: false },
+      expect.objectContaining({ by: 'name', held: 'member' }),
+    ]);
+  });
+
+  it('adds each with their own term, asks nobody to pay for it, and adds nobody twice', async () => {
+    const [first, last] = [await aPerson(t.tenantA), await aPerson(t.tenantA)];
+    const number = `OLD-${randomUUID().slice(0, 8)}`;
+    const rows = [
+      row({ partyId: first }),
+      row({ partyId: last, number, gradeId: grade('Honorary member'), endsOn: null }),
+      row({ partyId: first }),
+    ];
+    expect(await answer<Done>(bring('person', rows), 201)).toEqual({ done: 2, skipped: 1 });
+    // The same file again, as after an answer that was lost.
+    expect(await answer<Done>(bring('person', rows), 201)).toEqual({ done: 0, skipped: 3 });
+
+    const page = await answer<MemberPage>(send('POST', '/members/search', { words: number }));
+    const member = await get<Belongs>(`/members/${page.items[0]?.id ?? ''}`);
+    expect(member).toMatchObject({ number, joinedOn: term.joinedOn, standing: 'current' });
+    expect(member.terms).toMatchObject([{ startsOn: term.startsOn, endsOn: null }]);
+    expect(await chargesOf(member.id)).toEqual([]);
+    expect(member.emails).toEqual([]);
+  });
+
+  it('adds two people of one name with no email address as two, and a file sent twice once', async () => {
+    const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
+    const newPerson = { firstName: 'Edna', lastName: `Moss${randomUUID().slice(0, 8)}`, email: '' };
+    const rows = [row({ newPerson }), row({ newPerson })];
+    expect(await answer<Done>(bring('person', rows, adder), 201)).toEqual({ done: 2, skipped: 0 });
+    const { rows: found } = await check('person', [
+      { name: `Edna ${newPerson.lastName}`, email: '', number: null },
+    ]);
+    expect(found).toMatchObject([{ party: null, by: 'several' }]);
+  });
+
+  it('adds people to the shared record once each, for someone who may', async () => {
+    const newPerson = {
+      firstName: 'Asha',
+      lastName: 'Imported',
+      email: `new-${randomUUID()}@example.org`,
+    };
+    const rows = [
+      row({ newPerson }),
+      row({ newPerson: { ...newPerson, email: newPerson.email.toUpperCase() } }),
+    ];
+    await refused(bring('person', rows), 'newPeople');
+    const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
+    expect(await answer<Done>(bring('person', rows, adder), 201)).toEqual({ done: 1, skipped: 1 });
+    const people = await rowsOf(
+      t.tenantA,
+      'SELECT given_name FROM party.person WHERE lower(email) = $1',
+      [newPerson.email],
+    );
+    expect(people).toEqual([{ given_name: 'Asha' }]);
+  });
+
+  it('finds organisations by name, and leaves staff to say who looks after each', async () => {
+    const name = `Synthetic Works ${randomUUID().slice(0, 8)}`;
+    const id = await anOrganisation(await aPerson(t.tenantA), name);
+    const { rows } = await check('organisation', [{ name, email: '', number: null }]);
+    expect(rows).toEqual([{ party: { id, name }, by: 'name', held: null, numberTaken: false }]);
+    const kept = [row({ partyId: id, gradeId: grade('Organisation') })];
+    expect(await answer<Done>(bring('organisation', kept), 201)).toEqual({ done: 1, skipped: 0 });
+    const waiting = await answer<MemberPage>(
+      send('POST', '/members/search', { words: name, waiting: 'contact' }),
+    );
+    expect(waiting.items).toHaveLength(1);
+  });
+
+  it('adds nobody when a row cannot be right, and says which', async () => {
+    const number = `DUP-${randomUUID().slice(0, 8)}`;
+    const good = row({ partyId: await aPerson(t.tenantA) });
+    const partyId = await aPerson(t.tenantA);
+    const at = async (rows: object[], kind = 'person') => {
+      const answered = await bring(kind, rows);
+      expect(answered.statusCode, answered.body).toBe(400);
+      return answered.json<Problem>().errors?.map((error) => error.field);
+    };
+    expect(await at([good, row({ partyId, gradeId: grade('Organisation') })])).toEqual([
+      'body.rows.1.gradeId',
+    ]);
+    expect(await at([good, row({ partyId, joinedOn: day(1), startsOn: day(1) })])).toEqual([
+      'body.rows.1.joinedOn',
+    ]);
+    expect(await at([good, row({ partyId: randomUUID() })])).toEqual(['body.rows.1.partyId']);
+    expect(await at([{ ...good, number }, row({ partyId, number })])).toEqual([
+      'body.rows.1.number',
+    ]);
+    const elsewhere = await aPerson(t.tenantB);
+    expect(await at([row({ partyId: elsewhere })])).toEqual(['body.rows.0.partyId']);
+    const { rows } = await check('person', [{ name: 'Nobody', email: '', number }]);
+    expect(rows[0]?.numberTaken).toBe(false);
+    expect(await answer<Done>(bring('person', [good]), 201)).toEqual({ done: 1, skipped: 0 });
   });
 });
 
@@ -816,6 +956,74 @@ describe('money', () => {
     for (const path of [`/charges/${subscription}/history`, `/members/${memberId}/history`]) {
       expect((await get<{ events: unknown[] }>(path)).events.length).toBeGreaterThan(1);
     }
+  });
+
+  it('is found on a bank statement by number or by name, and only a clear match is suggested', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const { memberId, member } = await joined(`Stella${mark}`);
+    const [owes, sum] = await owing(memberId);
+    const line = (words: string, amountMinor: number) => ({ paidOn: today, amountMinor, words });
+    const { rows } = await answer<StatementChecked>(
+      send('POST', '/statements/check', {
+        rows: [
+          line('RENT MILL LANE', 6000),
+          line(`FPI ${member.number ?? ''} SUBS`, 6000),
+          line(`APPLICANT STELLA${mark}`, sum - 6000),
+          line(`APPLICANT STELLA${mark}`, 1),
+          line(`${member.number ?? ''} TOO MUCH`, sum + 1),
+        ],
+      }),
+    );
+    expect(rows.map(({ suggested, recorded }) => [suggested, recorded])).toEqual([
+      [null, null],
+      [memberId, null],
+      [memberId, null],
+      // The two before it have paid everything they owe.
+      [null, null],
+      [null, null],
+    ]);
+    expect(rows[0]?.matches).toEqual([]);
+    expect(rows[1]?.matches).toEqual([
+      expect.objectContaining({
+        by: 'number',
+        owedMinor: sum,
+        pays: [expect.objectContaining({ kind: 'subscription', amountMinor: 6000, leftMinor: 0 })],
+      }),
+    ]);
+    expect(rows[2]?.matches[0]).toMatchObject({ by: 'name', owedMinor: sum - 6000 });
+    // Nothing was recorded by looking.
+    expect(await owing(memberId)).toEqual([owes, sum]);
+  });
+
+  it('pays everything one payment covers, once, and is known when the statement comes again', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const { memberId } = await joined(`Petra${mark}`);
+    const [owes, sum] = await owing(memberId);
+    expect(owes).toBeGreaterThan(1);
+    const words = `PETRA${mark} APPLICANT`;
+    const row = { memberId, paidOn: today, amountMinor: sum, reference: words };
+    const record = (rows: object[], member?: Member) =>
+      send('POST', '/statements', { methodId: item('Bank transfer'), rows }, member);
+    // More than there is to pay refuses the lot.
+    const refusedAt = await record([row, { ...row, amountMinor: 1 }]);
+    expect(refusedAt.statusCode).toBe(400);
+    expect(refusedAt.json<{ errors: { field: string }[] }>().errors[0]?.field).toBe(
+      'body.rows.1.amountMinor',
+    );
+    expect(await owing(memberId)).toEqual([owes, sum]);
+
+    expect(await answer<Done>(record([row]), 201)).toEqual({ done: 1, skipped: 0 });
+    expect(await owing(memberId)).toEqual([0, 0]);
+    expect((await get<Belongs>(`/members/${memberId}`)).standing).toBe('current');
+    const again = await answer<StatementChecked>(
+      send('POST', '/statements/check', { rows: [{ paidOn: today, amountMinor: sum, words }] }),
+    );
+    expect(again.rows).toHaveLength(1);
+    expect(again.rows[0]).toMatchObject({
+      matches: [],
+      suggested: null,
+      recorded: { id: memberId },
+    });
   });
 
   it('is settled when a refund entered by mistake is taken back after the rest came in', async () => {

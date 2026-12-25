@@ -5,7 +5,6 @@
 
 import {
   Button,
-  DataTable,
   ErrorSummary,
   FormField,
   Notice,
@@ -15,6 +14,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { RowsInPages, UnreadRows } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import { newDonorSchema } from '../../contracts/index.ts';
@@ -53,9 +53,6 @@ const showLabels: Readonly<Record<Show, string>> = {
   skip: 'Left out',
 };
 
-const PAGE = 25;
-const UNREAD_SHOWN = 20;
-
 const rowsFrom = ({ read, found }: CheckedFile, mayAdd: boolean): Row[] =>
   read.flatMap((row, index) => {
     const match = found.rows[index];
@@ -68,8 +65,13 @@ const rowsFrom = ({ read, found }: CheckedFile, mayAdd: boolean): Row[] =>
 const firstChoice = ({ found, person, repeated }: Row): Choice => {
   if (found.duplicate || repeated) return 'skip';
   if (found.donor !== null) return 'found';
-  return person === null ? 'unnamed' : 'new';
+  // A bank writes a name its own way, so nobody is added by name alone unless a person says so.
+  return person === null || person.email === '' ? 'unnamed' : 'new';
 };
+
+/** Two rows with one key add one person. */
+const personKey = ({ firstName, lastName, email }: NonNullable<Row['person']>) =>
+  (email === '' ? `${firstName} ${lastName}` : email).toLowerCase();
 
 const byName = (row: Row) => row.found.by === 'name';
 
@@ -88,7 +90,6 @@ export function Checked({
   const [rows] = useState(() => rowsFrom(file, mayAdd));
   const [choices, setChoices] = useState<readonly Choice[]>(() => rows.map(firstChoice));
   const [show, setShow] = useState<Show>('all');
-  const [page, setPage] = useState(1);
   const key = useRef(crypto.randomUUID());
   const { shared } = file;
   const choiceOf = (row: Row): Choice => choices[row.index] ?? 'skip';
@@ -97,14 +98,12 @@ export function Checked({
   const guesses = kept.filter((row) => choiceOf(row) === 'found' && byName(row)).length;
   const people = new Set(
     kept.flatMap((row) =>
-      choiceOf(row) === 'new' && row.person !== null ? [row.person.email.toLowerCase()] : [],
+      choiceOf(row) === 'new' && row.person !== null ? [personKey(row.person)] : [],
     ),
   ).size;
   const shown = rows.filter((row) =>
     show === 'all' ? true : show === 'check' ? byName(row) : choiceOf(row) === show,
   );
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
-  const at = Math.min(page, pages);
 
   const form = useSubmit(['rows'], async () => {
     const body: GiftImport = {
@@ -159,26 +158,27 @@ export function Checked({
       key: 'choice',
       header: 'Record it as from',
       cell: (row) => (
-        <Select
-          aria-label={`Line ${String(row.line)}, record it as from`}
-          className="min-w-56"
-          value={choiceOf(row)}
-          onChange={(event) => {
-            const choice = event.currentTarget.value as Choice;
-            // What is sent has changed, so it is a different request.
-            key.current = crypto.randomUUID();
-            setChoices((now) => now.map((each, index) => (index === row.index ? choice : each)));
-          }}
-        >
-          {row.found.donor !== null && <option value="found">{row.found.donor.name}</option>}
-          {row.person !== null && (
-            <option value="new">
-              Add {row.person.firstName} {row.person.lastName}
-            </option>
-          )}
-          <option value="unnamed">Nobody named</option>
-          <option value="skip">Leave this row out</option>
-        </Select>
+        <span className="block min-w-56">
+          <Select
+            aria-label={`Line ${String(row.line)}, record it as from`}
+            value={choiceOf(row)}
+            onChange={(event) => {
+              const choice = event.currentTarget.value as Choice;
+              // What is sent has changed, so it is a different request.
+              key.current = crypto.randomUUID();
+              setChoices((now) => now.map((each, index) => (index === row.index ? choice : each)));
+            }}
+          >
+            {row.found.donor !== null && <option value="found">{row.found.donor.name}</option>}
+            {row.person !== null && (
+              <option value="new">
+                Add {row.person.firstName} {row.person.lastName}
+              </option>
+            )}
+            <option value="unnamed">Nobody named</option>
+            <option value="skip">Leave this row out</option>
+          </Select>
+        </span>
       ),
     },
     {
@@ -191,6 +191,12 @@ export function Checked({
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
           {row.found.by === 'email' && 'Same email address'}
           {row.found.by === 'reference' && 'Same reference as an earlier gift'}
+          {row.found.by === 'several' && (
+            <Tag tone="warning">More than one person has this name</Tag>
+          )}
+          {row.found.by === 'none' && row.person?.email === '' && (
+            <span className="text-muted">Not known, with no email address in the file</span>
+          )}
           {row.found.by === 'none' && row.person === null && row.name !== '' && (
             <span className="text-muted">
               {mayAdd ? 'Not known, with too little to add them' : 'Not known'}
@@ -224,24 +230,7 @@ export function Checked({
           .filter(Boolean)
           .join(' ')}
       </Notice>
-      {file.unread.length > 0 && (
-        <Panel title={`${count(file.unread.length, 'row')} we could not read`}>
-          <p className="text-body text-muted">
-            These are left out. Put them right in the file and choose it again, or record them by
-            hand.
-          </p>
-          <ul className="flex flex-col gap-1 text-body">
-            {file.unread.slice(0, UNREAD_SHOWN).map(({ line, why }) => (
-              <li key={line}>
-                Line {String(line)}: {why}
-              </li>
-            ))}
-            {file.unread.length > UNREAD_SHOWN && (
-              <li>and {String(file.unread.length - UNREAD_SHOWN)} more</li>
-            )}
-          </ul>
-        </Panel>
-      )}
+      <UnreadRows rows={file.unread} byHand="record them by hand" />
       <Panel title="Check each row">
         <div className="flex flex-wrap items-end gap-3">
           <FormField id="show" label="Show" className="w-60 max-w-full">
@@ -249,7 +238,6 @@ export function Checked({
               value={show}
               onChange={(event) => {
                 setShow(event.currentTarget.value as Show);
-                setPage(1);
               }}
             >
               {shows.map((each) => (
@@ -263,37 +251,13 @@ export function Checked({
             {count(shown.length, 'row')}
           </p>
         </div>
-        <DataTable
+        <RowsInPages
+          key={show}
           caption="Rows of the file, and who each gift is from"
-          captionHidden
           columns={columns}
-          rows={shown.slice((at - 1) * PAGE, at * PAGE)}
+          rows={shown}
           rowKey={(row) => String(row.line)}
-          empty={<p className="text-body text-muted">No rows like that.</p>}
         />
-        {pages > 1 && (
-          <nav aria-label="Pages of rows" className="flex flex-wrap items-center gap-4 text-body">
-            <Button
-              aria-disabled={at === 1 || undefined}
-              onClick={() => {
-                if (at > 1) setPage(at - 1);
-              }}
-            >
-              Previous page
-            </Button>
-            <span role="status" className="text-muted">
-              Page {String(at)} of {String(pages)}
-            </span>
-            <Button
-              aria-disabled={at === pages || undefined}
-              onClick={() => {
-                if (at < pages) setPage(at + 1);
-              }}
-            >
-              Next page
-            </Button>
-          </nav>
-        )}
       </Panel>
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>

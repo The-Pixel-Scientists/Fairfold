@@ -5,7 +5,8 @@
 // phone number, and an organisation's identifiers. Each form opens in its
 // panel, sends the change through party's record routes and, once saved,
 // the page reads the record again, so its value history shows the change.
-// An email address is not changed here: it is how the person signs in.
+// An email address can be added where there is none. One that is there is not
+// changed here: it is how the person signs in.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -214,13 +215,19 @@ export function OrganisationDetailsForm({
   );
 }
 
-const personIds = { givenName: 'givenName', familyName: 'familyName', phone: 'phone' } as const;
+const personIds = {
+  givenName: 'givenName',
+  familyName: 'familyName',
+  email: 'email',
+  phone: 'phone',
+} as const;
 
-/** A person's name and phone number. */
+/** A person's name and phone number, and an email address where they have none. */
 export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<ConsolePerson>) {
   const [values, setValues] = useState({
     givenName: record.givenName ?? '',
     familyName: record.familyName ?? '',
+    email: '',
     phone: record.phone ?? '',
   });
   const opened = useOpened(record);
@@ -233,6 +240,7 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
           body: {
             givenName: values.givenName,
             familyName: values.familyName,
+            ...(values.email.trim() === '' ? {} : { email: values.email }),
             ...(values.phone === '' ? {} : { phone: values.phone }),
           },
         },
@@ -260,6 +268,23 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
       <FormField id={personIds.familyName} label="Last name" error={form.errorFor('familyName')}>
         <Input autoComplete="off" {...set('familyName')} />
       </FormField>
+      {record.email === null && (
+        <FormField
+          id={personIds.email}
+          label="Email address"
+          optional
+          hint="Check it before you save: after that, only they can change it."
+          error={form.errorFor('email')}
+        >
+          <Input
+            type="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            {...set('email')}
+          />
+        </FormField>
+      )}
       <FormField id={personIds.phone} label="Phone number" optional error={form.errorFor('phone')}>
         <Input type="tel" autoComplete="off" className="max-w-xs" {...set('phone')} />
       </FormField>

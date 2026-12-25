@@ -68,7 +68,7 @@ export interface Routes {
         readonly personId: string;
         readonly givenName: string | null;
         readonly familyName: string | null;
-        readonly email: string;
+        readonly email: string | null;
         readonly relationshipId: string;
         readonly startsOn: string | null;
       }[];
@@ -156,7 +156,7 @@ export interface Routes {
       readonly id: string;
       readonly givenName: string | null;
       readonly familyName: string | null;
-      readonly email: string;
+      readonly email: string | null;
       readonly phone: string | null;
       readonly organisations: readonly { readonly id: string; readonly name: string }[];
       readonly consents: readonly {
@@ -169,16 +169,21 @@ export interface Routes {
       readonly updatedAt: string;
     };
   };
-  /** Change a person's name and phone number */
+  /** Change a person's name and phone number, or add an email address where there is none */
   'PUT /console/people/{personId}': {
     params: { readonly personId: string };
     query: undefined;
-    body: { readonly givenName: string; readonly familyName: string; readonly phone?: string };
+    body: {
+      readonly givenName: string;
+      readonly familyName: string;
+      readonly phone?: string;
+      readonly email?: string;
+    };
     answer: {
       readonly id: string;
       readonly givenName: string | null;
       readonly familyName: string | null;
-      readonly email: string;
+      readonly email: string | null;
       readonly phone: string | null;
       readonly relationships: readonly {
         readonly id: string;
@@ -1995,7 +2000,7 @@ export interface Routes {
               readonly personId: string;
               readonly givenName: string | null;
               readonly familyName: string | null;
-              readonly email: string;
+              readonly email: string | null;
               readonly relationshipId: string;
               readonly startsOn: string | null;
             }[];
@@ -2028,7 +2033,7 @@ export interface Routes {
             readonly id: string;
             readonly givenName: string | null;
             readonly familyName: string | null;
-            readonly email: string;
+            readonly email: string | null;
             readonly phone: string | null;
             readonly organisations: readonly { readonly id: string; readonly name: string }[];
             readonly consents: readonly {
@@ -2241,7 +2246,7 @@ export interface Routes {
             readonly givenName: string;
             readonly familyName: string;
             readonly phone?: string;
-            readonly email: string;
+            readonly email: string | null;
           };
         };
     answer: {
@@ -2299,7 +2304,7 @@ export interface Routes {
             readonly givenName: string;
             readonly familyName: string;
             readonly phone?: string;
-            readonly email: string;
+            readonly email: string | null;
           };
         };
     answer: { readonly id: string; readonly kind: 'organisation' | 'person' };

@@ -201,7 +201,11 @@ export const hoursRow = (tenant: TestTenant, parts: VolunteerParts, change: Row 
   ...change,
 });
 
-export const claimRow = (tenant: TestTenant, parts: VolunteerParts, change: Row = {}): Row => ({
+export const claimRow = (
+  tenant: TestTenant,
+  parts: Pick<VolunteerParts, 'volunteer' | 'member'>,
+  change: Row = {},
+): Row => ({
   tenant_id: tenant.id,
   volunteer_id: parts.volunteer,
   currency: 'GBP',
@@ -225,6 +229,13 @@ export const claimItemRow = (
   created_by: parts.member,
   ...change,
 });
+
+export const receiptRow = (
+  tenant: TestTenant,
+  parts: Pick<VolunteerParts, 'member'>,
+  claim: string,
+  file: string,
+): Row => ({ tenant_id: tenant.id, claim_id: claim, file_id: file, created_by: parts.member });
 
 export const reminderRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,

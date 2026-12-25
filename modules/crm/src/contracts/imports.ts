@@ -104,7 +104,7 @@ const importColumnFieldSchema = z
 /** The fields every new record must fill. */
 export const requiredImportFields = {
   organisation: ['name', 'legal_form', 'address_line1', 'town', 'postcode'],
-  person: ['given_name', 'family_name', 'email'],
+  person: ['given_name', 'family_name'],
 } as const satisfies { [K in PartyKind]: readonly (typeof importFields)[K][number][] };
 
 export const importRowErrorCodes = Object.keys(importRowMessages) as [

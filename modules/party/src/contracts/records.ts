@@ -55,7 +55,7 @@ export const managedPersonSchema = z.strictObject({
   id: idSchema,
   givenName: z.string().nullable(),
   familyName: z.string().nullable(),
-  email: z.string(),
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   relationships: z.array(consoleRelationshipSchema),
 });

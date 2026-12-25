@@ -261,6 +261,7 @@
       }
     ],
     "currency": "GBP",
+    "mayAddPeople": true,
     "nextNumber": "H1178",
     "today": "2026-12-22",
     "developmentStarts": "2026-04-01"

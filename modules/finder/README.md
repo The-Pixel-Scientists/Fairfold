@@ -47,7 +47,6 @@ The reasoning is in
 
 - Sending a bid. The organisation sends it the way the funder asks, and records
   the day.
-- Emailing anybody about a deadline.
 - Adding up amounts in different currencies. Bids in others are counted, and
   the page says they are left out of the money.
 - Linking a funder here to an organisation in CRM.

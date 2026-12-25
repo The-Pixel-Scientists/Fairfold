@@ -37,6 +37,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { sheetOf, workbook } from '../../../../modules/atlas/src/server/fixtures/workbook.test.ts';
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addReleased } from '../../../../packages/db/test/grants/decision-fixtures.ts';
@@ -381,6 +382,43 @@ describe('loading open grants data', () => {
       refresh({ first: whole }, { fails: { ...adding, code: '57P01' } }),
     ).rejects.toMatchObject({ code: '57P01' });
     expect((await facts('year')).total.grants).toBe(6);
+  });
+
+  it('loads an Excel workbook as it does the same rows in a CSV file', async () => {
+    const list = sources.map((source) =>
+      source.format === 'csv' ? { ...source, format: 'xlsx' as const } : source,
+    );
+    const rows = [
+      ['Identifier', 'Title', 'Currency', 'Amount Awarded', 'Award Date'],
+      ['360G-made-up-1', 'A second copy', 'GBP', '8000', inYear(0)],
+      ['360G-made-up-8', 'Swimming and diving', 'GBP', '3000', inYear(0)],
+    ].map((row, index) => [
+      ...row,
+      ...(index === 0
+        ? ['Recipient Org:Name', 'Funding Org:Identifier', 'Funding Org:Name']
+        : ['Brackenfold Swimmers', 'GB-CHC-0000003', 'Brackenfold Fund']),
+    ]);
+    const spreadsheet =
+      (type: string): Answer =>
+      (_, headers) => {
+        expect(headers.get('accept')).toContain('spreadsheetml');
+        return new Response(new Uint8Array(workbook([sheetOf(rows)], [])), {
+          headers: { 'content-type': type },
+        });
+      };
+    const excel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    expect(await refresh({ second: spreadsheet(excel) }, { list })).toEqual([
+      'unchanged',
+      'loaded',
+    ]);
+    const { grants: listed } = await read<GrantList>('/grants');
+    expect(listed.map(({ title }) => title)).toContain('Swimming and diving');
+    expect(listed).toHaveLength(6);
+    expect(await refresh({ second: spreadsheet('text/html') }, { list })).toEqual([
+      'unchanged',
+      'refused',
+    ]);
+    expect(await refresh()).toEqual(['unchanged', 'loaded']);
   });
 
   it('stops reading a file at the size limit', async () => {

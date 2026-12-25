@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { currencyOf, momentWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, momentWords, minorDigitsOf, readCsv } from '@pixel-scientists/domain/platform';
 import {
   Button,
-  Checkbox,
   ChoiceField,
   DataTable,
   ErrorSummary,
@@ -20,6 +19,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { columnId, FileColumns } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -28,7 +28,6 @@ import {
   importFieldLabels,
   importFields,
   MAX_IMPORT_ROWS,
-  readCsv,
 } from '../contracts/index.ts';
 import type { GiftImport, GiftImported, ImportField } from '../contracts/index.ts';
 import { Checked } from './import/Checked.tsx';
@@ -45,21 +44,12 @@ const TITLE = 'Import gifts';
 const MAX_BYTES = 5 * 1024 * 1024;
 const REQUIRED: readonly ImportField[] = ['receivedOn', 'amount'];
 
-const columnId = (field: ImportField) => `column-${field}`;
-
 interface Chosen {
   readonly name: string;
   readonly rows: readonly (readonly string[])[];
 }
 
 type Loaded = Awaited<ReturnType<typeof loadImport>>;
-
-/** "Column 2: Amount" where the first row names the columns. */
-const columnLabel = (index: number, first: readonly string[], headings: boolean) => {
-  const heading = (first[index] ?? '').trim();
-  const name = `Column ${String(index + 1)}`;
-  return heading === '' ? name : `${name}: ${headings ? '' : 'such as '}${heading.slice(0, 40)}`;
-};
 
 function ChooseFile({
   loaded: { settings, choices },
@@ -79,8 +69,6 @@ function ChooseFile({
   const [methodKey, setMethodKey] = useState('');
   const [campaignId, setCampaignId] = useState('');
   const [fundId, setFundId] = useState('');
-  const first = file?.rows[0] ?? [];
-  const wide = Math.max(0, ...(file?.rows.slice(0, 20).map((row) => row.length) ?? []));
 
   const form = useSubmit(
     ['file', ...importFields.map(columnId), 'currency', 'methodKey', 'campaignId', 'fundId'],
@@ -175,46 +163,17 @@ function ChooseFile({
             />
           </FormField>
           {file !== null && (
-            <>
-              <Checkbox
-                id="headings"
-                label="The first row names the columns"
-                checked={headings}
-                onCheckedChange={setHeadings}
-              />
-              <fieldset className="flex flex-col gap-4">
-                <legend className="mb-2 text-body font-medium text-ink">
-                  Which column holds what?
-                </legend>
-                <p className="text-body text-muted">
-                  We guessed from the first row, so check each one. Days with slashes are read day
-                  first.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {importFields.map((field) => (
-                    <ChoiceField
-                      key={field}
-                      form={form}
-                      id={columnId(field)}
-                      label={importFieldLabels[field]}
-                      optional={!REQUIRED.includes(field)}
-                      value={columns[field] === undefined ? '' : String(columns[field])}
-                      onChange={(value) => {
-                        setColumns({
-                          ...columns,
-                          [field]: value === '' ? undefined : Number(value),
-                        });
-                      }}
-                      options={Array.from({ length: wide }, (_, index) => ({
-                        value: String(index),
-                        label: columnLabel(index, first, headings),
-                      }))}
-                      none="Not in the file"
-                    />
-                  ))}
-                </div>
-              </fieldset>
-            </>
+            <FileColumns
+              form={form}
+              rows={file.rows}
+              fields={importFields}
+              labels={importFieldLabels}
+              required={REQUIRED}
+              columns={columns}
+              onColumns={setColumns}
+              headings={headings}
+              onHeadings={setHeadings}
+            />
           )}
         </div>
       </Panel>

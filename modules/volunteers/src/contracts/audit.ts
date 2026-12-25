@@ -40,6 +40,8 @@ export const volunteersAuditActions = defineAuditActions('volunteers', [
   'volunteers.hours.removed',
   'volunteers.expense_claim.made',
   'volunteers.expense_claim.changed',
+  'volunteers.receipt.added',
+  'volunteers.receipt.removed',
   'volunteers.expense_claim.returned',
   'volunteers.expense_claim.withdrawn',
   // A member checked it and asked for approval; the approval engine records each decision.

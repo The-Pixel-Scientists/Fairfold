@@ -19,6 +19,7 @@ import type { z } from 'zod';
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { runJob } from '../../../../packages/db/src/jobs/handler.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addBidParts, bidRow } from '../../../../packages/db/test/finder/fixtures.ts';
 import {
   addCleanFile,
   documentRow,
@@ -93,6 +94,7 @@ describe('scheduled scans', () => {
     expect(scans.map(({ queue }) => queue.name)).toEqual(
       expect.arrayContaining([
         'finance.accounts_scan',
+        'finder.reminder_scan',
         'membership.daily_scan',
         'passport.document_reminder_scan',
         'people.clear_scan',
@@ -126,5 +128,19 @@ describe('scheduled scans', () => {
       client.query('SELECT kind, recipient_membership_id FROM passport.document_reminder'),
     );
     expect(rows).toEqual([{ kind: 'run_out', recipient_membership_id: by }]);
+  });
+
+  it('find a bid whose deadline is near', async () => {
+    const owner = await asMigratorIn(tenant.id, async (client) => {
+      const parts = await addBidParts(client, tenant);
+      const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+      await insertRow(client, 'finder.bid', bidRow(tenant, parts, { deadline_on: soon }));
+      return parts.member;
+    });
+    expect(await run('finder.reminder_scan')).toEqual([]);
+    const { rows } = await asMigratorIn(tenant.id, (client) =>
+      client.query('SELECT step, recipient_membership_id FROM finder.reminder'),
+    );
+    expect(rows).toEqual([{ step: 'again', recipient_membership_id: owner }]);
   });
 });

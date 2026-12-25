@@ -183,7 +183,7 @@ mailLog:
   localPart: log
 
 # Where the Funding Map's open grants data comes from (ADR 0086): a list of
-# sources, each with key, title, url, format (json or csv), licence,
+# sources, each with key, title, url, format (json, csv or xlsx), licence,
 # licenceUrl and credit, and a since date if older grants should stay out.
 # The worker downloads each one every morning. Empty: nothing is fetched.
 openGrants:

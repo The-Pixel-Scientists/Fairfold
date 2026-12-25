@@ -136,13 +136,16 @@ export async function personAccounts(
   return new Map(rows.map((row) => [row.id, { email: row.email, userId: row.user_id }]));
 }
 
+/** What an email to the person needs, or null where there is no such person or they have no address. */
 export async function contactDetails(tx: Tx, personId: string): Promise<ContactDetails | null> {
   const row = await partyDb(tx)
     .selectFrom('party.person')
     .select(['given_name', 'email'])
     .where('id', '=', personId)
     .executeTakeFirst();
-  return row === undefined ? null : { givenName: row.given_name, email: row.email };
+  return row === undefined || row.email === null
+    ? null
+    : { givenName: row.given_name, email: row.email };
 }
 
 export async function isCurrentContact(

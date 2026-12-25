@@ -188,6 +188,24 @@ describe('partyNewRecords.duplicates', { timeout: 30_000 }, () => {
     expect(await check(b, bakery)).toHaveLength(1);
   });
 
+  it('compares names where one of the two has no email address, and only then', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const [without, withOne] = await asMigratorIn(a.id, async (client) => [
+      await addPerson(client, a, { given_name: 'Edna', family_name: mark, email: null }),
+      await addPerson(client, a, {
+        given_name: 'Edna',
+        family_name: mark,
+        email: `${mark}@example.test`,
+      }),
+    ]);
+    const edna = (email: string | null) =>
+      check(a, person({ givenName: 'edna', familyName: mark, email }));
+    expect(await edna('another@example.test')).toEqual([{ partyId: without, signals: ['name'] }]);
+    const both = await edna(null);
+    expect(both.map(({ partyId }) => partyId).toSorted()).toEqual([without, withOne].toSorted());
+    expect(both.every(({ signals }) => signals.join() === 'name')).toBe(true);
+  });
+
   it('refuses a record that does not match party’s schema, with no value in the error', async () => {
     await expect(check(a, person({ email: 'not an address' }))).rejects.toBe(invalid);
     await expect(check(a, organisation({ name: '' }))).rejects.toBe(invalid);

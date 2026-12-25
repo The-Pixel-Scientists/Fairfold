@@ -19,6 +19,10 @@ own can too, once it has the right "Bring data in from other systems". What some
 Everyone who can open the page sees every past import, with who ran it and how
 many rows it added, changed and refused. It never shows what a row held.
 
+Two tools bring in lists of their own, once the people and organisations are
+here: members in [Membership](membership.md#bring-in-the-members-you-have) and
+gifts in [Fundraising](fundraising.md#from-a-file).
+
 ## The order to work in
 
 1. **Organisations.** Everything else looks for them.
@@ -77,14 +81,21 @@ already in Fairfold and those with a problem.
 [Import from a CSV file](../../modules/crm/docs/csv-import.md) has the detail for
 organisations and people: every column, every message and what to do about it.
 
+### People with no email address
+
+Leave the cell empty. They are added without one and are not emailed. If a
+record here has a similar name, the row says **Likely duplicate**, so check it.
+You can add an address later on the person's page in CRM, or with another
+import. After that only they can change it.
+
 ## Run it again later
 
 Export the file again and import it the same way. Rows are matched by their
 reference.
 
 - **A blank cell changes nothing.** A file cannot empty a field.
-- **Some things are never changed by a file:** a person's email address, because
-  they may sign in with it, and a charity or company number the record already
+- **Some things are never changed by a file:** a person's email address once the
+  record has one, because they may sign in with it, and a charity or company number the record already
   has. The row tells you when the file says something different.
 - **If a colleague changes a record between the trial run and your
   confirmation,** that row is left alone and counted. Import the file again to

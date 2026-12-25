@@ -70,10 +70,12 @@ export {
   organisationInputSchema,
   organisationQuerySchema,
   partyCursorSchema,
+  personChangeSchema,
   profileInputSchema,
   type ConsentChange,
   type OrganisationInput,
   type OrganisationQuery,
+  type PersonChange,
   type ProfileInput,
 } from './inputs.ts';
 export {

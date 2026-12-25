@@ -23,7 +23,7 @@ import {
   type ManagedPerson,
   type OrganisationDetailsInput,
   type PartyKind,
-  type ProfileInput,
+  type PersonChange,
   type RelationshipInput,
   type ValueHistoryPage,
 } from '../contracts/index.ts';
@@ -185,10 +185,11 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     tx,
     context,
     input,
-  }: Args<{ params: { personId: string }; body: ProfileInput }>): Promise<ManagedPerson> {
+  }: Args<{ params: { personId: string }; body: PersonChange }>): Promise<ManagedPerson> {
     const { personId } = input.params;
     await writable(tx, personId, 'person');
     const changes = await changePerson(tx, context.membership.id, personId, input.body);
+    if (changes === null) throw refuse(409, partyMessages.emailHeld);
     if (changes.length > 0) {
       await context.audit.record({
         action: 'party.person.updated',

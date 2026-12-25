@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Calendar files (iCalendar, RFC 5545), which every calendar app opens. A
+// screen makes one from what it already shows, so nothing new is asked of the
+// API and no calendar is ever read. Each entry keeps the same id every time,
+// so adding it again after a change moves the one a person has.
+//
+// A calendar is often shared, and kept by another company. An entry therefore
+// never names somebody a record is about: it says what and when, and links to
+// the page that says who.
+
+import { addDays } from './today.ts';
+
+/** When it is: two instants, or days on the wall calendar with the times if there are any. */
+export type CalendarWhen =
+  | { readonly startsAt: string; readonly endsAt: string }
+  | {
+      readonly startsOn: string;
+      /** The last day, when it is not the first. */
+      readonly endsOn?: string | null;
+      /** `09:30`. Without it the entry takes the whole day. */
+      readonly startsTime?: string | null;
+      readonly endsTime?: string | null;
+    };
+
+export interface CalendarEntry {
+  /** What the entry is of and the record's id, such as `shift-6f1c…`. The same each time. */
+  readonly id: string;
+  readonly title: string;
+  readonly when: CalendarWhen;
+  readonly place?: string;
+  readonly notes?: string;
+  /** The page it came from, in full. */
+  readonly url?: string;
+}
+
+export const CALENDAR_TYPE = 'text/calendar;charset=utf-8';
+
+const LINE_OCTETS = 75;
+
+/** 1 December 2026, in minutes, so a sequence number starts small. */
+const FIRST_MINUTE = Date.UTC(2026, 11, 1) / 60_000;
+
+/** Text as a property takes it: its own marks escaped, and no control character that is not a line break. */
+const escaped = (text: string): string =>
+  text
+    .replace(/\r\n?/gu, '\n')
+    .replace(/[^\P{Cc}\n]/gu, '')
+    .replace(/[\\;,]/gu, (mark) => `\\${mark}`)
+    .replace(/\n/gu, '\\n');
+
+/** How many octets a character takes in UTF-8. */
+function octetsOf(character: string): number {
+  const code = character.codePointAt(0) ?? 0;
+  return code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x1_0000 ? 3 : 4;
+}
+
+/** A long line folded on to more, each at most 75 octets and none cutting a character in two. */
+function folded(line: string): string {
+  const lines: string[] = [];
+  let current = '';
+  let octets = 0;
+  for (const character of line) {
+    const size = octetsOf(character);
+    if (octets + size > LINE_OCTETS) {
+      lines.push(current);
+      // The space that marks a line carried on counts towards its length.
+      current = ' ';
+      octets = 1;
+    }
+    current += character;
+    octets += size;
+  }
+  return [...lines, current].join('\r\n');
+}
+
+/** An instant as `20270116T093000Z`. */
+const instant = (at: Date): string => `${at.toISOString().slice(0, 19).replace(/[-:]/gu, '')}Z`;
+
+const day = (on: string): string => on.replaceAll('-', '');
+
+/** A time with no zone, which a calendar shows as it stands wherever it is read. */
+const wallTime = (on: string, time: string): string =>
+  `${day(on)}T${time.slice(0, 5).replace(':', '')}00`;
+
+function whenLines(when: CalendarWhen): string[] {
+  if ('startsAt' in when) {
+    return [
+      `DTSTART:${instant(new Date(when.startsAt))}`,
+      `DTEND:${instant(new Date(when.endsAt))}`,
+    ];
+  }
+  const { startsOn, startsTime = null, endsTime = null } = when;
+  const endsOn = when.endsOn ?? startsOn;
+  if (startsTime === null) {
+    // The end is the first day after it. A whole day blocks nobody's time.
+    return [
+      `DTSTART;VALUE=DATE:${day(startsOn)}`,
+      `DTEND;VALUE=DATE:${day(addDays(endsOn, 1))}`,
+      'TRANSP:TRANSPARENT',
+    ];
+  }
+  const start = wallTime(startsOn, startsTime);
+  // An event over several days with no time to end would otherwise fill the nights between.
+  const end = endsTime === null ? null : wallTime(endsOn, endsTime);
+  return [`DTSTART:${start}`, ...(end === null || end <= start ? [] : [`DTEND:${end}`])];
+}
+
+/**
+ * The calendar file for these entries. `host` is the console's or the
+ * portal's own, and makes each entry's id its own among everyone's.
+ */
+export function calendarFile(
+  entries: readonly CalendarEntry[],
+  { host, now = new Date() }: { host: string; now?: Date },
+): string {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//The Pixel Scientists//Fairfold//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...entries.flatMap(({ id, title, when, place = '', notes = '', url }) => [
+      'BEGIN:VEVENT',
+      `UID:${escaped(`${id}@${host}`)}`,
+      `DTSTAMP:${instant(now)}`,
+      // Later files win over earlier ones, so an entry added again takes its new time.
+      `SEQUENCE:${String(Math.floor(now.getTime() / 60_000) - FIRST_MINUTE)}`,
+      ...whenLines(when),
+      `SUMMARY:${escaped(title)}`,
+      ...(place === '' ? [] : [`LOCATION:${escaped(place)}`]),
+      ...(notes === '' ? [] : [`DESCRIPTION:${escaped(notes)}`]),
+      ...(url === undefined ? [] : [`URL:${url}`]),
+      'END:VEVENT',
+    ]),
+    'END:VCALENDAR',
+  ];
+  return `${lines.map(folded).join('\r\n')}\r\n`;
+}

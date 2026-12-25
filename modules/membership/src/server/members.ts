@@ -260,7 +260,7 @@ export function memberHandlers(deps: MembershipDependencies) {
     };
   }
 
-  async function getMemberChoices({ tx }: Args<unknown>): Promise<MemberChoices> {
+  async function getMemberChoices({ tx, context }: Args<unknown>): Promise<MemberChoices> {
     const today = await todayFor(tx);
     const rules = await readRules(tx);
     const lists = await readLists(tx);
@@ -280,6 +280,7 @@ export function memberHandlers(deps: MembershipDependencies) {
       writeOffReasons: inUse(lists, 'write_off_reason'),
       activityKinds: inUse(lists, 'activity_kind'),
       currency: rules?.currency ?? (await currencyOf(tx)),
+      mayAddPeople: deps.mayAddPeople(context),
       nextNumber: rules === null ? '' : `${rules.number_prefix}${rules.next_number}`,
       today,
       developmentStarts:
@@ -396,54 +397,68 @@ export function memberHandlers(deps: MembershipDependencies) {
     return held === undefined ? null : reads.hold(tx, held.id);
   }
 
+  /** Refuses a term nobody could be part way through, naming its field under `at`. */
+  function checkTerm(today: string, term: Pick<MemberInput, 'joinedOn' | 'endsOn'>, at = ''): void {
+    if (term.joinedOn > today) throw field(`${at}joinedOn`, 'paidAhead');
+    if (term.endsOn !== null && term.endsOn > addDays(today, MOST_DAYS_AHEAD)) {
+      throw field(`${at}endsOn`, 'termLong');
+    }
+  }
+
+  /** Adds someone who is a member already, with the term they are in. The caller has checked them. */
+  async function bringIn(
+    tx: Tx,
+    context: MembershipContext,
+    who: Omit<MemberInput, 'contactIds'>,
+  ): Promise<string> {
+    const by = context.membership.id;
+    const number = who.number ?? (await bills.takeNumber(tx));
+    const { id } = await membershipDb(tx)
+      .insertInto('membership.member')
+      .values((eb) => ({
+        tenant_id: tenant(eb),
+        [who.kind === 'person' ? 'person_id' : 'organisation_id']: who.partyId,
+        number,
+        status: 'member',
+        grade_id: who.gradeId,
+        joined_on: who.joinedOn,
+        note: who.note,
+        created_by: by,
+        updated_by: by,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({ action: 'membership.member.added', entityId: id });
+    await bills.startTerm(tx, context, id, who.gradeId, {
+      startsOn: who.startsOn,
+      endsOn: who.endsOn,
+    });
+    return id;
+  }
+
   async function addMembershipMember({
     tx,
     context,
     input,
   }: Args<{ body: MemberInput }>): Promise<Member> {
     const { body } = input;
-    const by = context.membership.id;
     await bills.rulesNow(tx);
-    const grade = await gradeFor(tx, body.gradeId, body.kind);
+    await gradeFor(tx, body.gradeId, body.kind);
     await checkParty(tx, body);
-    const today = await todayFor(tx);
-    if (body.joinedOn > today) throw field('joinedOn', 'paidAhead');
-    if (body.endsOn !== null && body.endsOn > addDays(today, MOST_DAYS_AHEAD)) {
-      throw field('endsOn', 'termLong');
-    }
+    checkTerm(await todayFor(tx), body);
     if ((await heldFor(tx, body.kind, body.partyId)) !== null) {
       throw field('partyId', 'alreadyMember');
     }
-    const number = body.number ?? (await bills.takeNumber(tx));
     let id: string;
     try {
-      ({ id } = await membershipDb(tx)
-        .insertInto('membership.member')
-        .values((eb) => ({
-          tenant_id: tenant(eb),
-          [body.kind === 'person' ? 'person_id' : 'organisation_id']: body.partyId,
-          number,
-          status: 'member',
-          grade_id: grade.id,
-          joined_on: body.joinedOn,
-          note: body.note,
-          created_by: by,
-          updated_by: by,
-        }))
-        .returning('id')
-        .executeTakeFirstOrThrow());
+      id = await bringIn(tx, context, body);
     } catch (error) {
       if (constraintOf(error) === 'member_tenant_id_number_key') {
         throw field('number', 'numberTaken');
       }
       throw error;
     }
-    await context.audit.record({ action: 'membership.member.added', entityId: id });
     await writeContacts(tx, context, id, body.contactIds);
-    await bills.startTerm(tx, context, id, grade.id, {
-      startsOn: body.startsOn,
-      endsOn: body.endsOn,
-    });
     return toMember(tx, id);
   }
 
@@ -756,6 +771,8 @@ export function memberHandlers(deps: MembershipDependencies) {
     checkParty,
     writeContacts,
     heldFor,
+    checkTerm,
+    bringIn,
     changeGrade,
     recordLeaving,
     readyToRenew,

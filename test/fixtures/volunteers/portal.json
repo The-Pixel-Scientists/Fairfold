@@ -179,6 +179,7 @@
         "paidOn": null,
         "note": "",
         "returnNote": "Could you add which day this was for? The ticket says the 3rd but you gave the 10th.",
+        "receipts": [],
         "lines": [
           {
             "id": "00000000-0000-4000-8000-000000000171",
@@ -203,6 +204,7 @@
         "paidOn": "2026-12-03",
         "note": "",
         "returnNote": "",
+        "receipts": [],
         "lines": [
           {
             "id": "00000000-0000-4000-8000-000000000172",
@@ -227,6 +229,7 @@
         "paidOn": "2026-03-05",
         "note": "",
         "returnNote": "",
+        "receipts": [],
         "lines": [
           {
             "id": "00000000-0000-4000-8000-000000000174",

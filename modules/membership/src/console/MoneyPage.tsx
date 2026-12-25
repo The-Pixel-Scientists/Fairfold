@@ -15,6 +15,7 @@ import {
 } from '@pixel-scientists/ui';
 import {
   FilterSelect,
+  LinkButton,
   money,
   oneOf,
   PagedTable,
@@ -29,6 +30,7 @@ import type { ChargeSummary, MemberChoices } from '../contracts/index.ts';
 import { loadChoices, pageOfCharges } from './loaders.ts';
 import { PayAllDialog, WriteOffDialog } from './MoneyDialogs.tsx';
 import { Gate } from './Page.tsx';
+import { STATEMENT_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { chargeColumns } from './tables.tsx';
 import { chargeKindWords, chargeStatusWords, chargeWords, nameOf } from './words.ts';
@@ -202,11 +204,13 @@ function Body() {
 }
 
 export default function MoneyPage() {
+  const collect = useCan('membership.money.manage');
   return (
     <Gate permission="membership.records.read" title="Money">
       <PageHeader
         title="Money"
         description="What members were asked for and what they have paid. Fairfold records payments and does not take them."
+        actions={collect && <LinkButton to={STATEMENT_PATH}>Match a bank statement</LinkButton>}
       >
         <SectionNav />
       </PageHeader>

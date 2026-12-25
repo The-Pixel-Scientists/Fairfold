@@ -16,7 +16,7 @@ import {
 import { z } from 'zod';
 
 import { identifierInputSchema } from './identifiers.ts';
-import { profileInputSchema } from './inputs.ts';
+import { personChangeSchema, profileInputSchema } from './inputs.ts';
 import {
   consoleIdentifierSchema,
   managedOrganisationSchema,
@@ -76,8 +76,8 @@ export const updatePerson = defineRoute({
   refusesStale: true,
   path: '/console/people/:personId',
   outside: { carries: 'personal' },
-  summary: "Change a person's name and phone number",
-  body: profileInputSchema,
+  summary: "Change a person's name and phone number, or add an email address where there is none",
+  body: personChangeSchema,
   // An agent proposes one, for a person to decide on (ADR 0082).
   proposes: {
     carries: 'personal',

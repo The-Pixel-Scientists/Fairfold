@@ -37,7 +37,7 @@ export {
   type PlatformAuditAction,
 } from './audit.ts';
 export { productName, suiteName } from './brand.ts';
-export { csvRecords, distinctCells } from './csv.ts';
+export { columnsNamed, csvRecords, distinctCells, readCsv, readCsvRows, readDay } from './csv.ts';
 export {
   dateOrders,
   importKindIds,
@@ -170,6 +170,7 @@ export {
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
 export { instantAt, localAt } from './clock.ts';
+export { CALENDAR_TYPE, calendarFile, type CalendarEntry, type CalendarWhen } from './calendar.ts';
 export type {
   NoticeOutcome,
   PersonEmail,

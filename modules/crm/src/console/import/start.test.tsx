@@ -85,22 +85,22 @@ describe('starting an import', () => {
     await user.click(await screen.findByRole('radio', { name: 'People' }));
     await user.upload(
       screen.getByLabelText('CSV file'),
-      csvFile('First name,Surname,Telephone\r\nAmara,Testfield,0100\r\n'),
+      csvFile('First name,Telephone\r\nAmara,0100\r\n'),
     );
 
     const given = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'First name' });
     expect(given.value).toBe('1');
-    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Last name' }).value).toBe('2');
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Last name' }).value).toBe('');
     expect(
       screen.getByRole<HTMLSelectElement>('combobox', { name: 'Phone number (optional)' }).value,
-    ).toBe('3');
-    expect(within(given).getByRole('option', { name: 'Column 2: Surname' })).toBeTruthy();
+    ).toBe('2');
+    expect(within(given).getByRole('option', { name: 'Column 2: Telephone' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Upload and check the file' }));
     const summary = await screen.findByRole('alert');
-    expect(
-      within(summary).getByText('Choose the column that holds the email address.'),
-    ).toBeTruthy();
+    expect(within(summary).getByText('Choose the column that holds the last name.')).toBeTruthy();
+    // A file may hold people with no email address, so its column is not asked for.
+    expect(within(summary).queryByText(/email address/)).toBeNull();
   });
 
   it('refuses one column for two fields', async () => {

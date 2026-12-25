@@ -72,7 +72,8 @@ type PartyTables = {
     tenant_id: string;
     given_name: string | null;
     family_name: string | null;
-    email: string;
+    /** Null for somebody staff added who has none, and never for somebody with an account. */
+    email: string | null;
     phone: string | null;
     user_id: string | null;
     created_by: string | null;

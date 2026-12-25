@@ -45,9 +45,14 @@ export function readStored(
 /** What identifies a new record within its file, to refuse the same one twice. */
 function sameRecord(target: PartyKind, cells: Cells): string {
   const text = (value: string | undefined) => (value ?? '').trim().toLowerCase();
-  return target === 'person'
-    ? text(cells.email)
-    : `${text(cells.name)}|${text(cells.postcode).replace(/\s+/g, '')}`;
+  if (target === 'organisation') {
+    return `${text(cells.name)}|${text(cells.postcode).replace(/\s+/g, '')}`;
+  }
+  // Without an address, the same name and phone number is the same person twice.
+  return (
+    text(cells.email) ||
+    [cells.given_name, cells.family_name, cells.phone].map((cell) => text(cell)).join('|')
+  );
 }
 
 const NOT_STORED: readonly string[] = ['formula', 'hidden_characters'];
@@ -117,8 +122,15 @@ export function checkRow(
   }
   if (codes.size === 0 && match === undefined) {
     const key = sameRecord(target, raw);
-    if (seen.records.has(key))
-      codes.set(target === 'person' ? 'email' : 'name', 'repeated_in_file');
+    if (seen.records.has(key)) {
+      const field =
+        target === 'organisation'
+          ? 'name'
+          : (raw.email ?? '').trim() === ''
+            ? 'family_name'
+            : 'email';
+      codes.set(field, 'repeated_in_file');
+    }
     seen.records.add(key);
   }
   const cells: Cells = {};

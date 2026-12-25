@@ -61,7 +61,6 @@ says so.
 ## What is not built yet
 
 - Places smaller than a nation or region.
-- Reading spreadsheets, which is how most single publishers put out their files.
 - Adding up amounts in different currencies. Grants in others are counted, and
   the page says how many are left out of the money.
 

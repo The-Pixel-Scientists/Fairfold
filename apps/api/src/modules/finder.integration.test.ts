@@ -288,8 +288,22 @@ describe('setting up', () => {
       lookingFor: ['youth', 'digital skills'],
       lookingIn: [],
     };
-    expect(await ok('PUT', '/settings', change, admin)).toEqual({ ...change, currency: 'GBP' });
-    expect(await ok('GET', '/settings')).toEqual({ ...change, currency: 'GBP' });
+    // The reminder emails a caller does not mention stay as they were.
+    const usual = { remindDays: 14, remindAgainDays: 3, currency: 'GBP' };
+    expect(await ok('PUT', '/settings', change, admin)).toEqual({ ...change, ...usual });
+    expect(await ok('GET', '/settings')).toEqual({ ...change, ...usual });
+    const none = { ...change, remindDays: null, remindAgainDays: null };
+    expect(await ok('PUT', '/settings', none, admin)).toMatchObject(none);
+    for (const days of [
+      { remindDays: 5, remindAgainDays: 5 },
+      { remindDays: null, remindAgainDays: 2 },
+      { remindAgainDays: 2 },
+    ]) {
+      expect(await refused('PUT', '/settings', { ...change, ...days }, admin)).toEqual([
+        400,
+        'Enter fewer days than the first email, or leave it empty.',
+      ]);
+    }
     expect(await refused('PUT', '/settings', { ...change, signOffOverMinor: null }, admin)).toEqual(
       [400, 'Enter the amount above which a bid must be signed off.'],
     );

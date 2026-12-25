@@ -52,7 +52,7 @@ type Values = Partial<Record<ImportField, string>>;
 export function valuesOf(party: ExistingParty): Values {
   if (party.kind === 'person') {
     const { givenName, familyName, email, phone } = party.details;
-    return { given_name: givenName, family_name: familyName, email, phone };
+    return { given_name: givenName, family_name: familyName, email: email ?? '', phone };
   }
   const { name, legalForm, registeredAddress: address, website } = party.details;
   return {
@@ -133,8 +133,7 @@ function identifierChange(existing: ExistingOrganisation, party: NewParty) {
 }
 
 const emailDiffers = (existing: ExistingPerson, party: NewParty) =>
-  party.kind === 'person' &&
-  party.input.email.toLowerCase() !== existing.details.email.toLowerCase();
+  party.kind === 'person' && party.input.email !== existing.details.email?.toLowerCase();
 
 /** What the row would change on `existing`. The row was read over that record, so has no error. */
 export function compare(
@@ -155,6 +154,8 @@ export function compare(
   const own = ownChanges(existing, read.own, rules);
   const notes: ImportRowNote[] = [];
   let identifier: IdentifierInput | undefined;
+  /** For a record that has none. One that is there is the person's own. */
+  let addedEmail: string | undefined;
   if (existing.kind === 'organisation') {
     const { add, kept } = identifierChange(existing, read.party);
     identifier = add;
@@ -163,7 +164,10 @@ export function compare(
     }
     if (kept) notes.push('identifier_kept');
   } else if (filled(cells.email) !== undefined && emailDiffers(existing, read.party)) {
-    notes.push('email_kept');
+    if (existing.details.email === null && read.party.kind === 'person') {
+      addedEmail = read.party.input.email ?? undefined;
+      changes.push({ field: 'email', before: '', after: addedEmail ?? '' });
+    } else notes.push('email_kept');
   }
   changes.push(
     ...own.map(({ field, before: was, after: is }) => ({ field, before: was, after: is })),
@@ -180,7 +184,16 @@ export function compare(
       change: {
         kind: 'person',
         id: existing.id,
-        ...(details ? { details: { givenName, familyName, phone } } : {}),
+        ...(details || addedEmail !== undefined
+          ? {
+              details: {
+                givenName,
+                familyName,
+                phone,
+                ...(addedEmail === undefined ? {} : { email: addedEmail }),
+              },
+            }
+          : {}),
         ...extra,
       },
     };

@@ -58,6 +58,7 @@ import { loadClaimPage } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { CLAIMS_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
 import { nameOf } from './PersonName.tsx';
+import { ReceiptLink, Receipts } from './Receipts.tsx';
 import { claimWords } from './words.ts';
 
 interface DialogProps {
@@ -89,6 +90,18 @@ function CheckDialog({ claim, onSaved, onClose }: DialogProps) {
       form={form}
       onClose={onClose}
     >
+      {claim.receipts.length > 0 && (
+        <div className="text-body">
+          <p className="font-medium text-ink">Receipts with this claim</p>
+          <ul className="mt-1 list-disc pl-5">
+            {claim.receipts.map((receipt) => (
+              <li key={receipt.id}>
+                <ReceiptLink claimId={claim.id} receipt={receipt} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {receipts.length > 0 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-body font-medium text-ink">Receipts seen</legend>
@@ -381,6 +394,13 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           )}
         </Panel>
       )}
+      <Receipts
+        claim={claim}
+        onChange={(receipts, words) => {
+          setClaim({ ...claim, receipts });
+          setSaid(words);
+        }}
+      />
       <Panel title="Where it stands">
         <SummaryList
           items={[

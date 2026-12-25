@@ -139,7 +139,8 @@ describe('migrations', { timeout: 300_000 }, () => {
                          volunteers.volunteer, volunteers.involvement, volunteers.stage_move,
                          volunteers.evidence, volunteers.thanks, volunteers.shift,
                          volunteers.booking, volunteers.hours, volunteers.expense_claim,
-                         volunteers.expense_item, volunteers.reminder, volunteers.notice,
+                         volunteers.expense_item, volunteers.receipt, volunteers.reminder,
+                         volunteers.notice,
                          people.setting, people.stage, people.list_item, people.vacancy,
                          people.panel_member, people.criterion, people.wanted_document,
                          people.question, people.candidate, people.stage_move, people.sheet,
@@ -266,7 +267,10 @@ describe('migrations', { timeout: 300_000 }, () => {
                          finder.funder, finder.funder_contact, finder.fund, finder.fit_check,
                          finder.answer, finder.answer_version, finder.bid, finder.bid_question,
                          finder.budget_line, finder.bid_note, finder.bid_task, finder.bid_file,
-                         finder.bid_report, finder.bid_approval`.execute(trx);
+                         finder.bid_report, finder.reminder, finder.bid_approval`.execute(trx);
+      // And 0461's down refuses while a reminder job waits.
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'finder.%' OR name LIKE 'platform.finder_fan_out%'`.execute(trx);
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,

@@ -14,6 +14,7 @@ import {
 } from '@pixel-scientists/membership/contracts';
 import type { MyEvent, MyEvents, MyPlace } from '@pixel-scientists/membership/contracts';
 import {
+  AddToCalendar,
   Button,
   Dialog,
   EmptyState,
@@ -31,7 +32,7 @@ import { standaloneLink } from '../links.ts';
 import { AskFirst, Card, OwnScreen, Said, useChange } from '../own/parts.tsx';
 import type { Change } from '../own/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { MY_MEMBERSHIP_PATH, logEventPath } from '../paths.ts';
+import { MEMBER_EVENTS_PATH, MY_MEMBERSHIP_PATH, logEventPath } from '../paths.ts';
 import { MemberPage } from './parts.tsx';
 
 const readEvents = () => callApi(listMyEvents, {});
@@ -162,6 +163,22 @@ function Place({
           <h4 className="text-body font-semibold text-ink">Joining</h4>
           <Paragraphs text={event.joiningWords} />
         </div>
+      )}
+      {!event.over && !event.cancelled && (
+        <AddToCalendar
+          entries={[
+            {
+              id: `member-event-${event.id}`,
+              title: event.title,
+              when: event,
+              place: event.place,
+              notes: event.joiningWords,
+              to: MEMBER_EVENTS_PATH,
+            },
+          ]}
+          about={event.title}
+          className="w-full sm:w-auto"
+        />
       )}
       {place.canCancel && (
         <div>

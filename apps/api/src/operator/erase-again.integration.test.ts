@@ -55,7 +55,11 @@ import {
   type Row,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
-import { volunteerRow } from '../../../../packages/db/test/volunteers/fixtures.ts';
+import {
+  claimRow,
+  receiptRow,
+  volunteerRow,
+} from '../../../../packages/db/test/volunteers/fixtures.ts';
 import { smtpTestSettings } from '../../test/support.ts';
 import { erasureContributions } from '../modules.ts';
 import { runEraseAgain } from './erase-again-command.ts';
@@ -86,7 +90,7 @@ async function run(
 interface Held {
   readonly person: string;
   readonly rows: Record<string, { table: string; id: string; column: string; value: unknown }>;
-  readonly files: { application: string; email: string };
+  readonly files: { application: string; email: string; receipt: string };
 }
 
 /** A person with an application, and rows in every tool that erasure clears. */
@@ -138,6 +142,19 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
       column,
       value,
     });
+    const volunteers = await row(
+      'volunteers.volunteer',
+      volunteerRow(tenant, member, person, { note: 'Needs a lift home.' }),
+      'note',
+      'Needs a lift home.',
+    );
+    const claim = await insertRow(
+      client,
+      'volunteers.expense_claim',
+      claimRow(tenant, { volunteer: volunteers.id, member }),
+    );
+    const receipt = await addFile(client, tenant, member);
+    await insertRow(client, 'volunteers.receipt', receiptRow(tenant, { member }, claim, receipt));
     return {
       person,
       rows: {
@@ -183,14 +200,9 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
           'body',
           MESSAGE_TEXT,
         ),
-        volunteers: await row(
-          'volunteers.volunteer',
-          volunteerRow(tenant, member, person, { note: 'Needs a lift home.' }),
-          'note',
-          'Needs a lift home.',
-        ),
+        volunteers,
       },
-      files: { application: file, email: attachment },
+      files: { application: file, email: attachment, receipt },
     };
   });
   const { version } = await proposeVersion(tenant, workflows, maker, held.person);
@@ -235,6 +247,7 @@ const EVERY_TOOL = [
   'governance',
   'messages',
   'privacy',
+  'receipt file',
   'volunteers',
 ];
 
@@ -328,7 +341,8 @@ describe('restore:erase-again', { timeout: 60_000 }, () => {
       'crm.interaction.id': { after: 1 },
       'governance.declared_interest.id': { after: 1 },
       'privacy.rights_request.id': { after: 1 },
-      'app.file.id': { after: 1 },
+      // The email's attachment and the receipt.
+      'app.file.id': { after: 2 },
     });
 
     const second = await run(['--tenant', tenant.id]);

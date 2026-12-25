@@ -30,6 +30,7 @@ import {
   funderRow,
   fundRow,
   questionRow,
+  reminderRow,
   reportRow,
   stageRow,
   type BidParts,
@@ -124,6 +125,8 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   },
   'finder.bid_report': async (client, tenant) =>
     reportRow(tenant, await addBidParts(client, tenant)),
+  'finder.reminder': async (client, tenant) =>
+    reminderRow(tenant, await addBidParts(client, tenant)),
   'finder.bid_approval': async (client, tenant) => ({
     tenant_id: tenant.id,
     bid_id: (await addBidParts(client, tenant)).bid,
@@ -201,9 +204,12 @@ describe('finder foreign keys across tenants', { timeout: 60_000 }, () => {
       ['answer', 'finder.bid_question', questionRow(a, own, { answer_version_id: theirs.answer })],
       ['heading', 'finder.budget_line', budgetRow(a, own, { heading_id: theirs.choice })],
       ['bid', 'finder.bid_report', reportRow(a, { ...own, bid: theirs.bid })],
+      ['bid', 'finder.reminder', reminderRow(a, { ...own, bid: theirs.bid })],
+      ['member', 'finder.reminder', reminderRow(a, { ...own, member: theirs.member })],
     ];
     for (const [what, table, row] of cases) {
-      const answer = await asRoleIn('app_api', a.id, (client) => {
+      const role = table === 'finder.reminder' ? 'app_worker' : 'app_api';
+      const answer = await asRoleIn(role, a.id, (client) => {
         const { text, values } = insertStatement(client, table, row);
         return outcome(client, text, values);
       });

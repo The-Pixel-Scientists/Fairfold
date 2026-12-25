@@ -13,6 +13,7 @@ export const finderMessages = {
   amount: 'Enter an amount, such as 5,000 or 5,000.50.',
   amountAsked: 'Enter an amount above 0.',
   days: 'Enter a whole number of days from 1 to 180.',
+  remindAgain: 'Enter fewer days than the first email, or leave it empty.',
   signOffOver: 'Enter the amount above which a bid must be signed off.',
   words: 'Keep each word or phrase to 60 characters, with a letter or number in it.',
   nameTaken: 'There is already one with this name.',

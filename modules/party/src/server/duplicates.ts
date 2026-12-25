@@ -3,8 +3,9 @@
 // Duplicate candidates (ADR 0025): suggestions for staff, never an action.
 // Nothing here links, merges or flags anyone, and nothing is stored. The
 // signals are verified or claimed identifier equality, trigram name
-// similarity, and postcode; for people, the same email, or a similar name
-// with a current link to the same organisation. Similarity is the
+// similarity, and postcode; for people, the same email, a similar name with a
+// current link to the same organisation, or a similar name where one of the two
+// has no email address to compare. Similarity is the
 // schema-qualified `ext.similarity()` with the thresholds as parameters, and
 // no setting is changed for the session. Row-level security keeps every
 // candidate in the caller's tenant, and applies before the similarity test,
@@ -12,6 +13,7 @@
 // never candidates.
 
 import type { Id } from '@pixel-scientists/domain';
+import type { ExpressionBuilder } from '@pixel-scientists/db';
 
 import {
   duplicateThresholds,
@@ -35,6 +37,16 @@ const strength: readonly DuplicateSignal[] = [
 ];
 
 export type Match = readonly [id: Id, signal: DuplicateSignal];
+
+/** How alike the full name of the person `o` is to this one. */
+const personSimilarity = (
+  eb: ExpressionBuilder<{ o: { given_name: string | null; family_name: string | null } }, 'o'>,
+  name: string,
+) =>
+  eb.fn<number>('ext.similarity', [
+    eb.fn<string>('concat_ws', [eb.val(' '), eb.ref('o.given_name'), eb.ref('o.family_name')]),
+    eb.val(name),
+  ]);
 
 export const NOT_GONE = ['merged', 'erased'] as const;
 
@@ -92,6 +104,28 @@ async function organisationMatches(db: PartyDb, id: string): Promise<Match[]> {
   return matches;
 }
 
+/**
+ * People with a similar name, where either they or this person have no email
+ * address. Two people with an address each are told apart by it.
+ */
+export async function namesakes(
+  db: PartyDb,
+  subject: { readonly name: string; readonly email: string | null; readonly id?: string },
+): Promise<Match[]> {
+  if (subject.name === '') return [];
+  const { id, name, email } = subject;
+  const found = await db
+    .selectFrom('party.person as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select('o.id')
+    .where('p.status', 'not in', NOT_GONE)
+    .$if(email !== null, (query) => query.where('o.email', 'is', null))
+    .$if(id !== undefined, (query) => query.where('o.id', '<>', id ?? ''))
+    .where((eb) => eb(personSimilarity(eb, name), '>=', duplicateThresholds.name))
+    .execute();
+  return found.map(({ id: other }): Match => [other, 'name']);
+}
+
 async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
   const subject = await db
     .selectFrom('party.person')
@@ -100,18 +134,21 @@ async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
     .executeTakeFirstOrThrow();
   const matches: Match[] = [];
 
-  const emails = await db
-    .selectFrom('party.person as o')
-    .innerJoin('party.party as p', 'p.id', 'o.id')
-    .select('o.id')
-    .where('o.id', '<>', id)
-    .where('o.email', '=', subject.email)
-    .where('p.status', 'not in', NOT_GONE)
-    .execute();
-  matches.push(...emails.map(({ id: other }): Match => [other, 'email']));
+  if (subject.email !== null) {
+    const emails = await db
+      .selectFrom('party.person as o')
+      .innerJoin('party.party as p', 'p.id', 'o.id')
+      .select('o.id')
+      .where('o.id', '<>', id)
+      .where('o.email', '=', subject.email)
+      .where('p.status', 'not in', NOT_GONE)
+      .execute();
+    matches.push(...emails.map(({ id: other }): Match => [other, 'email']));
+  }
 
   const name = [subject.given_name, subject.family_name].filter(Boolean).join(' ');
   if (name === '') return matches;
+  matches.push(...(await namesakes(db, { name, email: subject.email, id })));
   const colleagues = await db
     .selectFrom('party.relationship as mine')
     .innerJoin('party.relationship as theirs', (join) =>
@@ -127,20 +164,7 @@ async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
     .where('mine.ends_on', 'is', null)
     .where('theirs.ends_on', 'is', null)
     .where('p.status', 'not in', NOT_GONE)
-    .where((eb) =>
-      eb(
-        eb.fn<number>('ext.similarity', [
-          eb.fn<string>('concat_ws', [
-            eb.val(' '),
-            eb.ref('o.given_name'),
-            eb.ref('o.family_name'),
-          ]),
-          eb.val(name),
-        ]),
-        '>=',
-        duplicateThresholds.nameAndOrganisation,
-      ),
-    )
+    .where((eb) => eb(personSimilarity(eb, name), '>=', duplicateThresholds.nameAndOrganisation))
     .execute();
   matches.push(...colleagues.map(({ id: other }): Match => [other, 'name_and_organisation']));
   return matches;

@@ -4,9 +4,13 @@
 // contributions, built from the platform's dependencies and the two tools
 // beside it. Every handler runs in the request's transaction, so row-level
 // security keeps each answer in the caller's tenant, and the platform has
-// checked the module switch and the permission before it runs.
+// checked the module switch and the permission before it runs. Job payloads
+// hold ids only (ADR 0009).
 
 import { openFunderKnown, suggestFunders } from '@pixel-scientists/atlas/server';
+import { funderToday } from '@pixel-scientists/db';
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
+import { idSchema } from '@pixel-scientists/domain';
 import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import { finderMessages, finderRoutes as routes } from '@pixel-scientists/finder/contracts';
@@ -19,20 +23,41 @@ import {
   finderSubjectData,
   finderSubjectRules,
   finderWarehouse,
+  scanBidReminders,
+  sendBidReminder,
   uploadedBidFile,
 } from '@pixel-scientists/finder/server';
 import { partiesGone, partyNewRecords, peopleByIds } from '@pixel-scientists/party/server';
 import { profileFacts } from '@pixel-scientists/passport/server';
+import { z } from 'zod';
 
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { membersWith } from '../platform/members.ts';
+import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
+import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
+
+/** Migration 0461's queues: the morning scan holds a slot, the send one reminder row's id. */
+export const bidReminderScanQueue = defineQueue(
+  'finder.reminder_scan',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+export const bidReminderSendQueue = defineQueue(
+  'finder.reminder_send',
+  'tenant',
+  z.strictObject({ reminderId: idSchema }),
+);
+
+/** Mail server failures worth another try. */
+const TRANSIENT = new Set(['connection_failed', 'timeout']);
 
 const MANAGE = 'finder.bids.manage';
 
@@ -64,7 +89,7 @@ const toolOn = async (tx: TenantTransaction, module: ModuleId): Promise<boolean>
       .executeTakeFirst()
   )?.enabled === true;
 
-export const finderComposition: ModuleFactory = ({ platform }) => {
+export const finderComposition: ModuleFactory = ({ mail, platform }) => {
   const records = partyNewRecords({
     forbidden: platform.forbidden,
     invalid: () =>
@@ -90,7 +115,8 @@ export const finderComposition: ModuleFactory = ({ platform }) => {
         kind: 'person',
         input: { givenName, familyName, email, phone: '' },
       } as const;
-      if ((await records.duplicates(tx, person)).length > 0) return null;
+      const alike = await records.duplicates(tx, person);
+      if (alike.some(({ signals }) => signals.includes('email'))) return null;
       return records.create(tx, person, { membershipId, permission: MANAGE });
     },
     members: memberNames,
@@ -140,7 +166,53 @@ export const finderComposition: ModuleFactory = ({ platform }) => {
     return stored.file;
   };
 
+  /** Who works on bids, and who runs the settings, as roles stand now. */
+  const colleagues = async (tx: TenantTransaction) => ({
+    bidders: await membersWith(tx, MANAGE),
+    stewards: await membersWith(tx, 'finder.settings.manage'),
+  });
+  const reminderScanJob: ModuleJob = {
+    queue: bidReminderScanQueue,
+    handler: async (trx, job) => {
+      if (!bidReminderScanQueue.data.safeParse(job.data).success) {
+        throw new JobError('invalid_payload');
+      }
+      if (!(await toolOn(trx, 'finder'))) return;
+      await scanBidReminders(
+        trx,
+        { today: await funderToday(trx), colleagues: await colleagues(trx) },
+        async (tx, reminderId) => {
+          await sendJob(tx, bidReminderSendQueue, { reminderId }, job.context, {
+            singletonOn: ['reminderId'],
+          });
+        },
+      );
+    },
+  };
+  const sendReminder = sendBidReminder({
+    recipient: (tx, membershipId) => memberContact(tx, membershipId, 'finder.bids.read'),
+    colleagues,
+    bidLink: (tx, bidId) =>
+      consoleLink(tx, mail.consoleAddress ?? null, `/bid-manager/bids/${bidId}`),
+    send: (email) => mail.sender.send(email),
+    transient: (code) => TRANSIENT.has(code),
+  });
+  const reminderSendJob: ModuleJob = {
+    queue: bidReminderSendQueue,
+    handler: async (trx, job) => {
+      const payload = bidReminderSendQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      const outcome = await sendReminder(trx, {
+        reminderId: payload.data.reminderId,
+        requestId: job.context.requestId,
+      });
+      if (outcome === 'missing') throw new JobError('not_found');
+      if (outcome === 'retry') throw new JobError('internal');
+    },
+  };
+
   return {
+    jobs: [reminderScanJob, reminderSendJob],
     erasure: [finderErasure],
     warehouse: [finderWarehouse],
     repoints: [finderRepoint],
