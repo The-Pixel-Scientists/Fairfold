@@ -107,6 +107,7 @@ export async function stubGovernance(
         id: proposalId,
         title,
         text,
+        reading: 'as-first-put',
         closesOn,
         status: 'open',
         answered: 1,

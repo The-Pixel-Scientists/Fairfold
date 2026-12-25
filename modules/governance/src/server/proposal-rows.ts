@@ -138,6 +138,22 @@ export async function subjectIdsOf(tx: Tx, proposalId: string): Promise<string[]
   return rows.map((row) => row.organisation_id);
 }
 
+/** Stands for what a proposal asks, and for the answers where the caller was shown them. */
+export async function readingOf(
+  proposal: Pick<StoredProposal, 'title' | 'body'>,
+  subjectIds: readonly string[],
+  answers: readonly Pick<Answer, 'person_id' | 'choice'>[] = [],
+): Promise<string> {
+  const parts = [
+    proposal.title,
+    proposal.body,
+    subjectIds.toSorted(),
+    answers.map(({ person_id: personId, choice }) => `${personId} ${choice}`).toSorted(),
+  ];
+  const bytes = new TextEncoder().encode(JSON.stringify(parts));
+  return Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('base64url');
+}
+
 /** What was said about a proposal, oldest first. */
 export const commentsOn = async (deps: GovernanceDependencies, tx: Tx, proposalId: string) =>
   signed(

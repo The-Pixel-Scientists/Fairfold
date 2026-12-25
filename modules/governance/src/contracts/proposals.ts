@@ -29,6 +29,13 @@ import {
   timestampSchema,
 } from './schemas.ts';
 
+/**
+ * Stands for what the caller was shown. It comes with a proposal and goes
+ * back with an answer or an outcome, so nobody votes on wording they have
+ * not read, or records an outcome on answers they have not seen.
+ */
+const readingSchema = z.string().min(1).max(64);
+
 export const proposalStatuses = ['open', 'decided', 'withdrawn'] as const;
 export type ProposalStatus = (typeof proposalStatuses)[number];
 
@@ -59,6 +66,7 @@ export const proposalDecisionSchema = z.strictObject({
   decidedOn: decisionInputSchema.shape.decidedOn,
   otherVotes: decisionUpdateSchema.shape.namedVotes,
   conflictsConfirmed: decisionInputSchema.shape.conflictsConfirmed,
+  reading: readingSchema,
 });
 export type ProposalDecision = z.infer<typeof proposalDecisionSchema>;
 
@@ -95,6 +103,8 @@ export const proposalSchema = z.object({
     archived: z.boolean(),
   }),
   text: z.string(),
+  /** Changes with the wording, what it is about and every answer. */
+  reading: readingSchema,
   subjects: z.array(z.object({ id: idSchema, name: z.string().nullable() })),
   /** The last day members were reminded. */
   remindedOn: dateSchema.nullable(),
@@ -142,6 +152,8 @@ export type TrusteeProposals = z.infer<typeof trusteeProposalsSchema>;
 export const trusteeProposalSchema = trusteeProposalRowSchema.extend({
   today: dateSchema,
   text: z.string(),
+  /** Changes with the wording and what it is about. */
+  reading: readingSchema,
   subjects: z.array(z.string()),
   answeredAt: timestampSchema.nullable(),
   /**
@@ -160,6 +172,7 @@ export const proposalAnswerSchema = z.strictObject({
   choice: choice(voteChoices, governanceMessages.yourVote),
   /** That a trustee with a declared interest means to vote all the same. */
   conflictConfirmed: z.boolean().default(false),
+  reading: readingSchema,
 });
 export type ProposalAnswer = z.infer<typeof proposalAnswerSchema>;
 

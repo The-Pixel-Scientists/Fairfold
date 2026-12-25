@@ -38,6 +38,7 @@ import {
   commentsOn,
   inOrder,
   lockOpen,
+  readingOf,
   seatedOn,
   selectProposals,
   subjectIdsOf,
@@ -108,6 +109,7 @@ export function proposalHandlers(deps: GovernanceDependencies) {
         archived: board.archived_at !== null,
       },
       text: row.body,
+      reading: await readingOf(row, subjectIds, answers),
       subjects: subjectIds.map((id) => ({ id, name: organisations.get(id) ?? null })),
       remindedOn: row.reminded_on,
       people: personIds.map((personId) => {
@@ -324,13 +326,16 @@ export function proposalHandlers(deps: GovernanceDependencies) {
     input,
   }: Args<ProposalParams & { body: ProposalDecision }>): Promise<Proposal> {
     const { proposalId } = input.params;
-    const { outcome, decidedOn, otherVotes, conflictsConfirmed } = input.body;
+    const { outcome, decidedOn, otherVotes, conflictsConfirmed, reading } = input.body;
     const found = await lockOpen(deps, tx, proposalId, 'update');
     const board = await openBoard(deps, tx, found.board_id);
     const [answers, subjectIds] = await Promise.all([
       answersTo(tx, [found]),
       subjectIdsOf(tx, proposalId),
     ]);
+    if (reading !== (await readingOf(found, subjectIds, answers))) {
+      throw deps.refuse(409, governanceRefusals.proposalMoved);
+    }
     if (otherVotes.some(({ personId }) => answers.some((each) => each.person_id === personId))) {
       throw field('otherVotes', governanceMessages.otherVotes);
     }

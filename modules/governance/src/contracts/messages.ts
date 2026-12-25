@@ -135,6 +135,10 @@ export const governanceRefusals = {
   proposalSettled: 'This was decided or withdrawn, so nothing about it can change.',
   proposalClosed:
     'The day to answer by has passed. Tell the person who sent it if you still want to.',
+  proposalReworded:
+    'What you are asked has changed since you opened this page. Reload it and read it again before you answer.',
+  proposalMoved:
+    'Somebody has answered, or something here has changed, since you opened this page. Reload it and look again before you record the outcome.',
   proposalAnswered:
     'Somebody has answered, so the wording stays as they read it. Change the day to answer by, or withdraw it and ask again.',
   proposalConflict:

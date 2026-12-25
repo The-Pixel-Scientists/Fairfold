@@ -271,6 +271,7 @@ describe('something to decide between meetings', () => {
     choice: null,
     today: '2026-12-22',
     text: 'Three more years at the same rent.',
+    reading: 'as-first-put',
     subjects: ['Harbour Trust'],
     answeredAt: null,
     conflict: null,
@@ -320,7 +321,11 @@ describe('something to decide between meetings', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(said);
     });
-    expect(sent.at(-1)?.body).toEqual({ choice: 'for', conflictConfirmed: false });
+    expect(sent.at(-1)?.body).toEqual({
+      choice: 'for',
+      conflictConfirmed: false,
+      reading: 'as-first-put',
+    });
     expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
 
     await user.type(
@@ -347,7 +352,11 @@ describe('something to decide between meetings', () => {
     await user.click(screen.getByRole('checkbox', { name: /still want to vote/ }));
     await user.click(screen.getByRole('button', { name: 'Send your answer' }));
     expect(await screen.findByText('Your answer is in. You voted against it.')).toBeTruthy();
-    expect(sent.at(-1)?.body).toEqual({ choice: 'against', conflictConfirmed: true });
+    expect(sent.at(-1)?.body).toEqual({
+      choice: 'against',
+      conflictConfirmed: true,
+      reading: 'as-first-put',
+    });
   });
 
   it('offers only taking no part where the rule of the group is that they step back', async () => {

@@ -32,6 +32,7 @@ import {
   commentsOn,
   inOrder,
   lockOpen,
+  readingOf,
   selectProposals,
   subjectIdsOf,
   toRow,
@@ -124,6 +125,7 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
       ...row,
       today: trustee.today,
       text: stored.body,
+      reading: await readingOf(stored, subjectIds),
       subjects: subjectIds.flatMap((id) => organisations.get(id) ?? []),
       answeredAt: own === undefined ? null : iso(own.updated_at),
       conflict: interestId === null ? null : rule,
@@ -158,12 +160,20 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
     args: Args<ProposalParams & { body: ProposalAnswer }>,
   ): Promise<TrusteeProposal> {
     const { tx, context, input } = args;
-    const { choice, conflictConfirmed } = input.body;
+    const { choice, conflictConfirmed, reading } = input.body;
     const { trustee, proposal } = await takePart(args);
     if (proposal.closes_on < trustee.today) {
       throw deps.refuse(409, governanceRefusals.proposalClosed);
     }
-    const { interestId, rule } = await conflictOf(tx, trustee, proposal.id, proposal.board_id);
+    const { subjectIds, interestId, rule } = await conflictOf(
+      tx,
+      trustee,
+      proposal.id,
+      proposal.board_id,
+    );
+    if (reading !== (await readingOf(proposal, subjectIds))) {
+      throw deps.refuse(409, governanceRefusals.proposalReworded);
+    }
     if (interestId !== null && choice !== 'recused') {
       if (rule === 'stop') throw field('choice', governanceMessages.answerStop);
       if (!conflictConfirmed) throw field('conflictConfirmed', governanceMessages.answerWarn);

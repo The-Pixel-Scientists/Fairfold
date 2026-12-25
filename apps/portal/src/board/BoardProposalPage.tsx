@@ -52,7 +52,11 @@ function Answer({ proposal, onSaved }: Props) {
     const next = await callApi(answerProposal, {
       params: { proposalId: proposal.id },
       // An empty choice is refused by the contract, in its own words.
-      body: { choice: choice, conflictConfirmed: voting && confirmed },
+      body: {
+        choice: choice,
+        conflictConfirmed: voting && confirmed,
+        reading: proposal.reading,
+      },
     });
     setConfirmed(false);
     onSaved(next, `Your answer is in. ${answerWords[next.choice ?? 'recused']}`);

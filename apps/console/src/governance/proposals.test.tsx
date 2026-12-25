@@ -42,6 +42,7 @@ const proposal: Proposal = {
   today: '2026-12-03',
   board: { id: BOARD, name: 'Trustees', quorum: 2, conflictRule: 'warn', archived: false },
   text: 'Three more years at the same rent.',
+  reading: 'as-first-put',
   subjects: [{ id: uuid(6), name: 'Harbour Trust' }],
   remindedOn: null,
   people: [
@@ -238,6 +239,7 @@ describe('something a group is asked to decide', () => {
         { personId: NOOR, choice: 'against' },
       ]) as unknown,
       conflictsConfirmed: true,
+      reading: 'as-first-put',
     });
   });
 

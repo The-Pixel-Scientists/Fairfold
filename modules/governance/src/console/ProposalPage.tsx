@@ -92,6 +92,7 @@ function DecideDialog({
             decidedOn,
             otherVotes: Object.entries(others).map(([personId, choice]) => ({ personId, choice })),
             conflictsConfirmed: conflicted && confirmed,
+            reading: proposal.reading,
           },
         }),
       );

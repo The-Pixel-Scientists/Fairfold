@@ -181,8 +181,17 @@ const proposalBody = (boardId: string, change: object = {}) => ({
 const propose = (boardId: string, change: object = {}) =>
   answer<Proposal>(send('POST', PROPOSALS, proposalBody(boardId, change)), 201);
 
-const reply = (who: Trustee, id: string, choice: string, change: object = {}) =>
-  send('PUT', `${PORTAL}/${id}/answer`, { choice, ...change }, who.account);
+/** What was read of it, by whoever is about to answer or record an outcome. */
+const readingFrom = async (url: string, member?: Member) =>
+  (await send('GET', url, undefined, member)).json<{ reading?: string }>().reading ?? 'unread';
+
+const reply = async (who: Trustee, id: string, choice: string, change: object = {}) =>
+  send(
+    'PUT',
+    `${PORTAL}/${id}/answer`,
+    { choice, reading: await readingFrom(`${PORTAL}/${id}`, who.account), ...change },
+    who.account,
+  );
 
 const see = (who: Trustee, id: string) =>
   answer<TrusteeProposal>(send('GET', `${PORTAL}/${id}`, undefined, who.account));
@@ -415,6 +424,32 @@ describe('changing a proposal', () => {
     ).toMatchObject({ closesOn: dayFrom(8), answered: 1 });
   });
 
+  it('takes no answer to wording the trustee has not read', async () => {
+    const group = await aGroup();
+    const { id } = await propose(group.board);
+    const { reading } = await see(group.mary, id);
+    const { text, closesOn, subjectIds } = proposalBody(group.board);
+    const change = (body: object) =>
+      answer(
+        send('PUT', `${PROPOSALS}/${id}`, {
+          title: 'Give up the lease on the hall',
+          text,
+          closesOn,
+          subjectIds,
+          ...body,
+        }),
+      );
+    await change({});
+    const refused = await answer<Problem>(reply(group.mary, id, 'for', { reading }), 409);
+    expect(refused.detail).toBe(governanceRefusals.proposalReworded);
+
+    // A new day to answer by, or somebody else's answer, changes nothing they have read.
+    const read = await see(group.mary, id);
+    await change({ closesOn: dayFrom(8) });
+    await answer(reply(group.noor, id, 'against'));
+    await answer(reply(group.mary, id, 'for', { reading: read.reading }));
+  });
+
   it('reminds whoever has not answered, once a day', async () => {
     const group = await aGroup();
     const { id } = await propose(group.board);
@@ -449,11 +484,12 @@ describe('changing a proposal', () => {
 });
 
 describe('recording what came of it', () => {
-  const decide = (id: string, change: object = {}) =>
+  const decide = async (id: string, change: object = {}) =>
     send('POST', `${PROPOSALS}/${id}/decision`, {
       outcome: 'Approved',
       decidedOn: dayFrom(0),
       otherVotes: [],
+      reading: await readingFrom(`${PROPOSALS}/${id}`),
       ...change,
     });
 
@@ -494,6 +530,18 @@ describe('recording what came of it', () => {
       governanceRefusals.proposalSettled,
     );
     expect((await reply(group.mary, id, 'against')).statusCode).toBe(409);
+  });
+
+  it('records no outcome on answers that have changed since staff read them', async () => {
+    const group = await aGroup();
+    const { id } = await propose(group.board);
+    await answer(reply(group.mary, id, 'for'));
+    const reading = await readingFrom(`${PROPOSALS}/${id}`);
+    await answer(reply(group.mary, id, 'against'));
+    expect((await answer<Problem>(decide(id, { reading }), 409)).detail).toBe(
+      governanceRefusals.proposalMoved,
+    );
+    await answer(decide(id, { outcome: 'Not approved' }));
   });
 
   it('opens the proposal again when the decision was recorded by mistake', async () => {

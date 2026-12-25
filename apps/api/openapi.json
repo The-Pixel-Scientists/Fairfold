@@ -331641,6 +331641,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -331758,6 +331759,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -332097,6 +332099,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -332214,6 +332217,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -332597,6 +332601,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -332714,6 +332719,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -333061,6 +333067,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -333178,6 +333185,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -333477,6 +333485,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -333594,6 +333603,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -333906,6 +333916,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -334023,6 +334034,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -334267,9 +334279,10 @@
                       "additionalProperties": false
                     }
                   },
-                  "conflictsConfirmed": { "default": false, "type": "boolean" }
+                  "conflictsConfirmed": { "default": false, "type": "boolean" },
+                  "reading": { "type": "string", "minLength": 1, "maxLength": 64 }
                 },
-                "required": ["outcome", "decidedOn", "otherVotes"],
+                "required": ["outcome", "decidedOn", "otherVotes", "reading"],
                 "additionalProperties": false
               }
             }
@@ -334363,6 +334376,7 @@
                       "additionalProperties": false
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": {
                       "type": "array",
                       "items": {
@@ -334480,6 +334494,7 @@
                     "today",
                     "board",
                     "text",
+                    "reading",
                     "subjects",
                     "remindedOn",
                     "people",
@@ -335089,6 +335104,7 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": { "type": "array", "items": { "type": "string" } },
                     "answeredAt": {
                       "anyOf": [
@@ -335168,6 +335184,7 @@
                     "choice",
                     "today",
                     "text",
+                    "reading",
                     "subjects",
                     "answeredAt",
                     "conflict",
@@ -335389,9 +335406,10 @@
                     "type": "string",
                     "enum": ["for", "against", "abstained", "recused"]
                   },
-                  "conflictConfirmed": { "default": false, "type": "boolean" }
+                  "conflictConfirmed": { "default": false, "type": "boolean" },
+                  "reading": { "type": "string", "minLength": 1, "maxLength": 64 }
                 },
-                "required": ["choice"],
+                "required": ["choice", "reading"],
                 "additionalProperties": false
               }
             }
@@ -335480,6 +335498,7 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": { "type": "array", "items": { "type": "string" } },
                     "answeredAt": {
                       "anyOf": [
@@ -335559,6 +335578,7 @@
                     "choice",
                     "today",
                     "text",
+                    "reading",
                     "subjects",
                     "answeredAt",
                     "conflict",
@@ -335865,6 +335885,7 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "text": { "type": "string" },
+                    "reading": { "type": "string", "minLength": 1, "maxLength": 64 },
                     "subjects": { "type": "array", "items": { "type": "string" } },
                     "answeredAt": {
                       "anyOf": [
@@ -335944,6 +335965,7 @@
                     "choice",
                     "today",
                     "text",
+                    "reading",
                     "subjects",
                     "answeredAt",
                     "conflict",
