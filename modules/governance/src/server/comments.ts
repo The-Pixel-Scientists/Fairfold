@@ -6,12 +6,14 @@
 
 import { governanceRefusals } from '../contracts/index.ts';
 import type { CommentInput, GroupComment, MeetingComments } from '../contracts/index.ts';
+import { tellWhoAsked } from './comment-readers.ts';
 import {
   governanceDb,
   iso,
   type Args,
   type GovernanceContext,
   type GovernanceDependencies,
+  type Personal,
   type Tx,
 } from './context.ts';
 import type { MeetingParams } from './meetings.ts';
@@ -122,7 +124,7 @@ export function meetingCommentHandlers(deps: GovernanceDependencies) {
   }
 
   async function commentOnMeeting(
-    args: Args<MeetingParams & { body: CommentInput }>,
+    args: Personal<MeetingParams & { body: CommentInput }>,
   ): Promise<MeetingComments> {
     const { tx, context, input } = args;
     const { meetingId } = input.params;
@@ -132,6 +134,7 @@ export function meetingCommentHandlers(deps: GovernanceDependencies) {
       entityId: meetingId,
       changes: { 'governance.meeting_comment.body': {} },
     });
+    await tellWhoAsked(deps, tx, context, { about: 'meeting', recordId: meetingId });
     return getMeetingComments(args);
   }
 

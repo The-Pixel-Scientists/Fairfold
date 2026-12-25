@@ -36,11 +36,14 @@ export type {
   MemberLabel,
   PersonalContext,
   PersonLabel,
+  CommentedRecord,
+  CommentReader,
   ProposalEmailKind,
   TeamName,
   TrusteeAccounts,
 } from './context.ts';
-export { sendProposalEmail } from './proposal-emails.ts';
+export { sendCommentEmail } from './comment-emails.ts';
+export { sendProposalEmail, type ProposalEmailDependencies } from './proposal-emails.ts';
 export { isTrustee } from './trustees.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';

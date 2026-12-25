@@ -55,9 +55,14 @@ Option 3 (migration 0471).
 The same comments are on a meeting's papers (migration 0478), so a question can
 be answered before the group meets. They stop once the minutes are approved or
 the meeting is cancelled, as every other change to a meeting does. They are not
-part of the pack or the minutes, which are the record. Nobody is emailed about
-one: with a pack that several people read in the same week, that would be many
-emails, and staff see the count beside each meeting.
+part of the pack or the minutes, which are the record.
+
+An email about a comment goes only to whoever has something to do about it
+(migration 0481). The staff who run meetings hear that a trustee has written
+something, and the trustees who wrote there hear that staff have answered. The
+rest of the group read it when they next look. Each email waits ten minutes, so
+that several comments make one, and it is not sent if somebody has answered by
+then. Like the others, it does not say what was written.
 
 ## Consequences
 

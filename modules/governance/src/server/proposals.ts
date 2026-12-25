@@ -20,6 +20,7 @@ import type {
   ProposalUpdate,
 } from '../contracts/index.ts';
 import { openBoard, readBoardRow } from './boards.ts';
+import { tellWhoAsked } from './comment-readers.ts';
 import {
   changesBetween,
   fieldProblem,
@@ -29,7 +30,7 @@ import {
   type Args,
   type BoardParams,
   type GovernanceDependencies,
-  type PersonalContext,
+  type Personal,
   type Tx,
 } from './context.ts';
 import { checkSubjects, conflictsOn, decisionHandlers } from './decisions.ts';
@@ -46,8 +47,6 @@ import {
   type ProposalParams,
 } from './proposal-rows.ts';
 import { openSeats } from './trustees.ts';
-
-type Personal<I> = Args<I> & { readonly context: PersonalContext };
 
 /** Which of these people can open the trustees' pages. */
 async function withAccess(tx: Tx, personIds: readonly string[]): Promise<ReadonlySet<string>> {
@@ -294,7 +293,7 @@ export function proposalHandlers(deps: GovernanceDependencies) {
     tx,
     context,
     input,
-  }: Args<ProposalParams & { body: CommentInput }>): Promise<Proposal> {
+  }: Personal<ProposalParams & { body: CommentInput }>): Promise<Proposal> {
     const { proposalId } = input.params;
     await lockOpen(deps, tx, proposalId, 'share');
     await governanceDb(tx)
@@ -312,6 +311,7 @@ export function proposalHandlers(deps: GovernanceDependencies) {
       entityId: proposalId,
       changes: { 'governance.proposal_comment.body': {} },
     });
+    await tellWhoAsked(deps, tx, context, { about: 'proposal', recordId: proposalId });
     return readProposal(tx, proposalId);
   }
 

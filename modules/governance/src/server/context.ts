@@ -7,7 +7,7 @@
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/governance';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { GovernanceAuditAction, GovernanceMessage } from '../contracts/index.ts';
@@ -191,6 +191,18 @@ export interface TrusteeAccounts {
 /** Told that a proposal has been put to them, or reminded that they have not answered it. */
 export type ProposalEmailKind = 'opened' | 'reminder';
 
+/** What a comment is on. */
+export interface CommentedRecord {
+  readonly about: 'meeting' | 'proposal';
+  readonly recordId: string;
+}
+
+/** Whom to tell about one: a member of staff by their membership, or a trustee by their person. */
+export interface CommentReader {
+  readonly to: 'staff' | 'trustee';
+  readonly id: string;
+}
+
 /** What the platform passes in. */
 export interface GovernanceDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -233,6 +245,15 @@ export interface GovernanceDependencies {
     personIds: readonly string[],
     kind: ProposalEmailKind,
   ) => Promise<void>;
+  /** The active members whose roles give this, by membership. */
+  readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
+  /** Queues one email to each reader about a comment, for the worker to send. */
+  readonly emailAboutComment: (
+    tx: Tx,
+    context: PersonalContext,
+    record: CommentedRecord,
+    readers: readonly CommentReader[],
+  ) => Promise<void>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
   readonly today?: (tx: Tx) => Promise<string>;
 }
@@ -242,6 +263,9 @@ export interface Args<I> {
   readonly context: GovernanceContext;
   readonly input: I;
 }
+
+/** A route whose request can also queue an email. */
+export type Personal<I> = Args<I> & { readonly context: PersonalContext };
 
 export interface BoardParams {
   readonly params: { readonly boardId: string };

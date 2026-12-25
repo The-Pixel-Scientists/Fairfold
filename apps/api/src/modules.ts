@@ -201,7 +201,7 @@ import {
   governanceResolvers,
   reviewerInterests,
 } from './modules/governance-platform.ts';
-import { governanceJobs } from './modules/governance-proposals.ts';
+import { governanceJobs } from './modules/governance-emails.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
 import { caseServiceNames, caseworkCounts } from './modules/impact-cases.ts';

@@ -106,7 +106,6 @@ Code name: `governance`.
 - A register of safeguarding concerns. It waits for records that only named
   people may open.
 - Voting in the portal on something raised at a meeting.
-- An email when somebody comments on a meeting's papers.
 
 ## Switching it on
 

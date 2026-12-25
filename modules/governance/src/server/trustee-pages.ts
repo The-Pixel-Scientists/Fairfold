@@ -22,6 +22,7 @@ import type {
   TrusteeMeetings,
   TrusteeMeetingsQuery,
 } from '../contracts/index.ts';
+import { tellStaff } from './comment-readers.ts';
 import { commentsOnMeeting, writeComment } from './comments.ts';
 import {
   governanceDb,
@@ -30,6 +31,7 @@ import {
   type Args,
   type FilesContext,
   type GovernanceDependencies,
+  type Personal,
   type Tx,
 } from './context.ts';
 import type { MeetingParams } from './meetings.ts';
@@ -267,7 +269,7 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
     readMeeting(args.tx, await caller(args), args.input.params.meetingId);
 
   async function commentOnTrusteeMeeting(
-    args: Args<MeetingParams & { body: CommentInput }>,
+    args: Personal<MeetingParams & { body: CommentInput }>,
   ): Promise<TrusteeMeeting> {
     const { tx, context, input } = args;
     const { meetingId } = input.params;
@@ -279,6 +281,7 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
       entityId: id,
       changes: { 'governance.meeting_comment.body': {} },
     });
+    await tellStaff(deps, tx, context, { about: 'meeting', recordId: meetingId });
     return readMeeting(tx, trustee, meetingId);
   }
 
