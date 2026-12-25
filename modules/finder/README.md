@@ -19,7 +19,8 @@ Code name: `finder`.
   and due ones, reports owed to funders, funds about to close, and kept
   answers due another read.
 - **Funders**, with what they are like, who to speak to, what they have open
-  and every bid made to them. **Find funders** suggests others whose published
+  and every bid made to them. A funder can be linked to its record in
+  [CRM](../crm/README.md), which then shows the bids too. **Find funders** suggests others whose published
   grants went to work like theirs, from the
   [Funding Map](../atlas/README.md).
 - **Funds**, with dates and amounts, and a **fit check** of the organisation's
@@ -47,7 +48,6 @@ The reasoning is in
 
 - Sending a bid. The organisation sends it the way the funder asks, and records
   the day.
-- Linking a funder here to an organisation in CRM.
 
 ## Switching it on
 

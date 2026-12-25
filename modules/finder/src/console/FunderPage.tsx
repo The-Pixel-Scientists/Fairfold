@@ -32,7 +32,14 @@ import { loadFunderHistory } from './history.ts';
 import { loadFunder } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, RowButton, Said, useParam } from './Page.tsx';
 import { BidTable, FundTable, MissingRates } from './parts.tsx';
-import { FINDER_PATH, FUNDERS_PATH, NEW_BID_PATH, openFunderPath, withChoices } from './paths.ts';
+import {
+  crmOrganisationPath,
+  FINDER_PATH,
+  FUNDERS_PATH,
+  NEW_BID_PATH,
+  openFunderPath,
+  withChoices,
+} from './paths.ts';
 import { naming } from './problems.ts';
 import { refuse } from './refuse.ts';
 import { number, percent, shortMoney } from './words.ts';
@@ -304,6 +311,7 @@ function FunderView({
   useRecordTitle(funder.name);
   const manage = useCan('finder.bids.manage');
   const map = useCan('atlas.map.read');
+  const crm = useCan('crm.records.read');
   const [open, setOpen] = useState<'edit' | 'fund' | null>(null);
   const [changes, setChanges] = useState(0);
   const history = useCallback(
@@ -393,6 +401,18 @@ function FunderView({
                 value:
                   funder.owner === null ? 'Nobody yet' : (funder.owner.name ?? 'A former member'),
               },
+              ...(funder.organisation === null || !crm
+                ? []
+                : [
+                    {
+                      term: 'In CRM',
+                      value: (
+                        <Link to={crmOrganisationPath(funder.organisation.id)}>
+                          {funder.organisation.name}
+                        </Link>
+                      ),
+                    },
+                  ]),
               ...(funder.openFunderId === null || !map
                 ? []
                 : [

@@ -41,3 +41,7 @@ export const bidFileHref = (bidId: string, fileId: string) =>
 
 /** The same funder on the Funding Map, for whoever may read it. */
 export const openFunderPath = (openFunderId: string) => `/funding-map/funders/${openFunderId}`;
+
+/** The same funder's record in CRM, for whoever may read it. */
+export const crmOrganisationPath = (organisationId: string) =>
+  `/crm/organisations/${organisationId}`;

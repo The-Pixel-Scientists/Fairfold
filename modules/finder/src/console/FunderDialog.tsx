@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Checkbox, useLoad, useSubmit } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { Checkbox, useCan, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { PickedField, useOpened } from '@pixel-scientists/ui/tool';
+import type { Found } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addFunder, updateFunder } from '../contracts/index.ts';
@@ -25,6 +26,8 @@ export function FunderDialog({
   onSaved: (funder: Funder) => void;
 }) {
   const { state } = useLoad(loadOwners);
+  const searches = useCan('party.records.read');
+  const crm = useCan('crm.records.read');
   const [draft, setDraft] = useState({
     name: funder?.name ?? suggested?.name ?? '',
     website: funder?.website ?? '',
@@ -32,18 +35,23 @@ export function FunderDialog({
     ownerId: funder?.owner?.id ?? '',
     archived: funder?.archived ?? false,
   });
+  const linked = funder?.organisation ?? null;
+  const [organisation, setOrganisation] = useState<Found | null>(
+    linked === null ? null : { id: linked.id, label: linked.name },
+  );
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
   const opened = useOpened(funder);
   const form = useSubmit(
-    ['name', 'website', 'about', 'ownerId'],
+    ['name', 'website', 'about', 'ownerId', 'organisationId'],
     naming(topField, async () => {
       const { archived, ownerId, ...words } = draft;
       const body = {
         ...words,
         ownerId: ownerId === '' ? null : ownerId,
         openFunderId: funder?.openFunderId ?? suggested?.openFunderId ?? null,
+        organisationId: organisation?.id ?? null,
       };
       onSaved(
         await (funder === undefined
@@ -112,6 +120,18 @@ export function FunderDialog({
           held === null || owners.some(({ id }) => id === held.id) ? owners : [held, ...owners],
         )}
       </SelectField>
+      {searches && crm && (
+        <PickedField
+          id="organisationId"
+          label="Their record in CRM (optional)"
+          hint="Search by name. If they have no record yet, add them in CRM first. Their page there then shows your bids to them."
+          another="Choose another"
+          kind="party.organisation"
+          picked={organisation}
+          onChange={setOrganisation}
+          error={form.errorFor('organisationId')}
+        />
+      )}
       {funder !== undefined && (
         <Checkbox
           label="No longer followed, so it is left out of lists"

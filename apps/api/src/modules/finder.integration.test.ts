@@ -23,6 +23,7 @@ import type {
   FunderList,
   FundList,
   Material,
+  OrganisationBids,
   Overview,
   Stage,
   SuggestionList,
@@ -31,6 +32,7 @@ import { finderRoutes } from '@pixel-scientists/finder/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addOrganisation } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
@@ -64,6 +66,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n
 let api: FastifyInstance;
 let database: ApiDatabase;
 let tenant: TestTenant;
+let elsewhere: TestTenant;
 let admin: Actor;
 let writer: Actor;
 let signatory: Actor;
@@ -93,7 +96,7 @@ beforeAll(async () => {
   writer = await addActor(tenant, ['bid_manager']);
   signatory = await addActor(tenant, ['bid_signatory']);
   await switchModule(tenant, 'finder');
-  const elsewhere = await createTestTenant();
+  elsewhere = await createTestTenant();
   outsider = await addActor(elsewhere, ['tenant_admin']);
   await switchModule(elsewhere, 'finder');
 }, 60_000);
@@ -159,6 +162,7 @@ const funderBody = (change: object = {}) => ({
   about: '',
   ownerId: writer.id,
   openFunderId: null,
+  organisationId: null,
   ...change,
 });
 const fundFields = () => ({
@@ -492,6 +496,36 @@ describe('a funder and its funds', () => {
       archived: false,
     });
     expect(saved).toMatchObject({ about: 'Likes a call first.', openFunderId });
+  });
+
+  it('is linked to its organisation in the shared record, whose page then has the bids', async () => {
+    const [ours, theirs] = await Promise.all(
+      [tenant, elsewhere].map((each) =>
+        asMigratorIn(each.id, (client) => addOrganisation(client, each)),
+      ),
+    );
+    const link = (organisationId: string | null | undefined) => ({
+      ...funderBody({ organisationId }),
+      archived: false,
+    });
+    const bidsTo = (id: string | undefined) =>
+      ok<OrganisationBids>('GET', `/organisations/${String(id)}`);
+    const none = () => refused('GET', `/organisations/${String(ours)}`);
+    const [missing] = await none();
+    expect(missing).toBe(404);
+
+    const saved = await ok<Funder>('PUT', `/funders/${funder.id}`, link(ours));
+    expect(saved.organisation).toEqual({ id: ours, name: expect.any(String) });
+    expect((await bidsTo(ours)).funders).toEqual([{ id: funder.id, name: saved.name }]);
+    // Another workspace's organisation is no different from one that does not exist.
+    for (const id of [theirs, randomUUID()]) {
+      expect(await refused('PUT', `/funders/${funder.id}`, link(id))).toEqual([
+        expect.any(Number),
+        'Choose an organisation from the results.',
+      ]);
+    }
+    expect((await ok<Funder>('PUT', `/funders/${funder.id}`, link(null))).organisation).toBeNull();
+    expect((await none())[0]).toBe(404);
   });
 
   it('finds nobody to suggest while the Funding Map is off, and says so', async () => {

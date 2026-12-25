@@ -303,6 +303,7 @@ export const funder: Funder = {
   website: 'https://merrowdale.example',
   about: 'Likes a phone call before a bid.',
   openFunderId: ids.open,
+  organisation: { id: uuid(112), name: 'Merrowdale Trust' },
   contacts: [
     {
       id: uuid(110),

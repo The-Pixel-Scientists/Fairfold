@@ -17,6 +17,7 @@ import {
   type FundersQuery,
   type FunderSummary,
   type FunderUpdate,
+  type OrganisationBids,
   type SuggestionList,
 } from '../contracts/index.ts';
 import { bidRows, summaries } from './bid-rows.ts';
@@ -42,6 +43,9 @@ import { readSettings } from './setup.ts';
 /** How far back a suggestion looks, and how many it gives. */
 const SUGGEST_YEARS = 4;
 const SUGGESTIONS = 40;
+
+/** How many bids an organisation's page in CRM shows. */
+const BIDS_IN_CRM = 5;
 
 export function funderHandlers(deps: FinderDependencies) {
   const problem = fieldProblem(deps);
@@ -88,6 +92,7 @@ export function funderHandlers(deps: FinderDependencies) {
         'r.about',
         'r.updated_at',
         'r.open_funder_id',
+        'r.organisation_id',
         'r.owner_id',
         'r.archived_at',
         't.open_bids',
@@ -169,6 +174,12 @@ export function funderHandlers(deps: FinderDependencies) {
     }));
   };
 
+  const organisationOf = async (tx: Tx, id: string | null) => {
+    if (id === null) return null;
+    const name = (await deps.organisations(tx, [id])).get(id);
+    return name === undefined ? null : { id, name };
+  };
+
   const readFunder = async (tx: Tx, funderId: string): Promise<Funder> => {
     const row = await rowsOf(tx, await deps.today(tx))
       .where('r.id', '=', funderId)
@@ -189,6 +200,7 @@ export function funderHandlers(deps: FinderDependencies) {
       website: row.website,
       about: row.about,
       openFunderId: row.open_funder_id,
+      organisation: await organisationOf(tx, row.organisation_id),
       contacts: await contactsOf(tx, funderId),
       funds: await fundsOf(tx, deps, funderId),
       bids: await summaries(tx, deps, bids),
@@ -197,7 +209,7 @@ export function funderHandlers(deps: FinderDependencies) {
 
   /** The columns to write, once the owner and the funder on the map are known to be there. */
   const columnsOf = async (tx: Tx, body: FunderInput, ownerNow: string | null) => {
-    const { name, website, about, ownerId, openFunderId } = body;
+    const { name, website, about, ownerId, openFunderId, organisationId } = body;
     if (ownerId !== null && ownerId !== ownerNow && !(await deps.owners(tx)).includes(ownerId)) {
       throw problem('ownerId', finderMessages.owner);
     }
@@ -207,6 +219,7 @@ export function funderHandlers(deps: FinderDependencies) {
       about: blank(about),
       owner_id: ownerId,
       open_funder_id: openFunderId,
+      organisation_id: organisationId,
     };
   };
   const checkOpenFunder = async (tx: Tx, openFunderId: string | null, now: string | null) => {
@@ -214,6 +227,13 @@ export function funderHandlers(deps: FinderDependencies) {
     const data = await deps.openData(tx);
     if (data === null || !(await data.known(openFunderId))) {
       throw problem('openFunderId', finderMessages.funder);
+    }
+  };
+
+  const checkOrganisation = async (tx: Tx, id: string | null, now: string | null) => {
+    if (id === null || id === now) return;
+    if ((await organisationOf(tx, id)) === null) {
+      throw problem('organisationId', finderMessages.organisation);
     }
   };
 
@@ -347,9 +367,41 @@ export function funderHandlers(deps: FinderDependencies) {
     getFunder: ({ tx, input }: Args<{ params: { funderId: string } }>) =>
       readFunder(tx, input.params.funderId),
 
+    getOrganisationBids: async ({
+      tx,
+      input,
+    }: Args<{ params: { organisationId: string } }>): Promise<OrganisationBids> => {
+      const rows = await rowsOf(tx, await deps.today(tx))
+        .where('r.organisation_id', '=', input.params.organisationId)
+        .orderBy('r.name')
+        .orderBy('r.id')
+        .execute();
+      if (rows.length === 0) throw deps.notFound();
+      const ids = rows.map(({ id }) => id);
+      const { currency, missingRates, won } = await wonFrom(tx, ids);
+      const bids = await bidRows(tx)
+        .where('b.funder_id', 'in', ids)
+        .orderBy('b.created_at', 'desc')
+        .limit(BIDS_IN_CRM)
+        .execute();
+      const total = (of: (row: Row) => string | number | bigint | null) =>
+        rows.reduce((sum, row) => sum + num(of(row)), 0);
+      return {
+        funders: rows.map(({ id, name }) => ({ id, name })),
+        openBids: total((row) => row.open_bids),
+        won: total((row) => row.won),
+        lost: total((row) => row.lost),
+        wonMinor: ids.reduce((sum, id) => sum + (won.get(id) ?? 0), 0),
+        currency,
+        missingRates,
+        bids: await summaries(tx, deps, bids),
+      };
+    },
+
     addFunder: async ({ tx, context, input }: Args<{ body: FunderInput }>): Promise<Funder> => {
       const by = context.membership.id;
       await checkOpenFunder(tx, input.body.openFunderId, null);
+      await checkOrganisation(tx, input.body.organisationId, null);
       const columns = await columnsOf(tx, input.body, null);
       const { id } = await naming(() =>
         finderDb(tx)
@@ -376,12 +428,21 @@ export function funderHandlers(deps: FinderDependencies) {
       const { archived, ...body } = input.body;
       const before = await finderDb(tx)
         .selectFrom('finder.funder')
-        .select(['name', 'website', 'about', 'owner_id', 'open_funder_id', 'archived_at'])
+        .select([
+          'name',
+          'website',
+          'about',
+          'owner_id',
+          'open_funder_id',
+          'organisation_id',
+          'archived_at',
+        ])
         .where('id', '=', funderId)
         .forUpdate()
         .executeTakeFirst();
       if (before === undefined) throw deps.notFound();
       await checkOpenFunder(tx, body.openFunderId, before.open_funder_id);
+      await checkOrganisation(tx, body.organisationId, before.organisation_id);
       const after = await columnsOf(tx, body, before.owner_id);
       await naming(() =>
         finderDb(tx)

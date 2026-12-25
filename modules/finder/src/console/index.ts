@@ -70,3 +70,4 @@ export const finderConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
+export { OrganisationBidsPanel } from './OrganisationBidsPanel.tsx';

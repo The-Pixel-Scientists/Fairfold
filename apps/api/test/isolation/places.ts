@@ -936,6 +936,9 @@ export const places: Readonly<Record<string, Place>> = {
 
   // Bid Manager.
   '/console/bid-manager/funders/:funderId': of('finder.funder', { funderId: 'id' }),
+  '/console/bid-manager/organisations/:organisationId': of('finder.funder', {
+    organisationId: 'organisation_id',
+  }),
   '/console/bid-manager/funders/:funderId/contacts/:contactId': of('finder.funder_contact', {
     funderId: 'funder_id',
     contactId: 'id',

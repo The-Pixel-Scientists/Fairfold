@@ -122,6 +122,11 @@ export interface FinderDependencies {
   ) => Promise<ReadonlyMap<string, PersonLabel>>;
   /** Adds somebody to the shared record; null when that address is on record already. */
   readonly addPerson: (tx: Tx, person: NewPerson, membershipId: string) => Promise<string | null>;
+  /** Names of organisations in the shared record. An id with no organisation is left out. */
+  readonly organisations: (
+    tx: Tx,
+    organisationIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
   /** Members' names by membership id; null for one with no name on record. */
   readonly members: (
     tx: Tx,

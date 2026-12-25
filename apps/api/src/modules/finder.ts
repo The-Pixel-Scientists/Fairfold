@@ -29,7 +29,12 @@ import {
   uploadedBidFile,
 } from '@pixel-scientists/finder/server';
 import { baseConverter } from '@pixel-scientists/grants/server';
-import { partiesGone, partyNewRecords, peopleByIds } from '@pixel-scientists/party/server';
+import {
+  organisationNames,
+  partiesGone,
+  partyNewRecords,
+  peopleByIds,
+} from '@pixel-scientists/party/server';
 import { profileFacts } from '@pixel-scientists/passport/server';
 import { z } from 'zod';
 
@@ -121,6 +126,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       if (alike.some(({ signals }) => signals.includes('email'))) return null;
       return records.create(tx, person, { membershipId, permission: MANAGE });
     },
+    organisations: organisationNames,
     members: memberNames,
     owners: (tx) => membersWith(tx, MANAGE),
     today: async (tx) =>
@@ -241,6 +247,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
         replay: ({ tx, id }) => handlers.readFunder(tx, created(id)),
       }),
       route(routes.getFunder, handlers.getFunder),
+      route(routes.getOrganisationBids, handlers.getOrganisationBids),
       route(routes.updateFunder, handlers.updateFunder, changeOf('finder.funder', 'funderId')),
       route(routes.getFunderHistory, recordHistory('finder.funder', 'funderId')),
       route(routes.addContact, handlers.addContact, {
