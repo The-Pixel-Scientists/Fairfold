@@ -167,6 +167,8 @@ const results = [
   ...figure,
   ...year,
   project_id: null,
+  form_id: null,
+  case_service_id: null,
   ...row,
   recorded_at: at,
 }));
