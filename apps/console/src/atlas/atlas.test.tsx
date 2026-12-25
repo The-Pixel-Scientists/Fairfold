@@ -99,6 +99,7 @@ const gapSummary = {
 };
 const figures = { grants: 1, amountMinor: 1_000_000, ownGrants: 0, ownAmountMinor: 0 };
 const gap = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   ...gapSummary,
   why: null,
   notedBy: 'Ada Example',
