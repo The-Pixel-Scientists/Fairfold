@@ -27,7 +27,12 @@ declare module 'pdfkit' {
 
   type TableCell =
     | string
-    | { readonly text: string; readonly type?: 'TH' | 'TD'; readonly scope?: 'Column' | 'Row' };
+    | {
+        readonly text: string;
+        readonly type?: 'TH' | 'TD';
+        readonly scope?: 'Column' | 'Row';
+        readonly font?: { readonly src: string };
+      };
 
   interface TableOptions {
     readonly structParent?: StructureElement;

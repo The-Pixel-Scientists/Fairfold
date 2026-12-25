@@ -200,6 +200,8 @@ interface VacancyRow {
   readonly criteria: readonly CriterionRow[];
   readonly panel?: readonly ('callum' | 'grace' | 'dev' | 'maeve')[];
   readonly wants?: readonly (typeof LISTS.document)[number][];
+  /** How many referees each candidate is asked to name. */
+  readonly referees?: number;
   /** How many are at each stage, in the order they applied. */
   readonly candidates?: Readonly<Partial<Record<StageKey, number>>>;
   readonly form?: boolean;
@@ -247,6 +249,7 @@ const VACANCIES = {
       { name: 'Knows what running a small community group is like', essential: false },
     ],
     panel: ['grace', 'dev', 'callum'],
+    referees: 2,
     candidates: { sift: 15, withdrawn: 1 },
     form: true,
   },
@@ -290,6 +293,7 @@ const VACANCIES = {
       { name: 'Comfortable fixing everyday problems on a phone or tablet', essential: false },
     ],
     panel: ['callum', 'grace', 'maeve'],
+    referees: 2,
     candidates: { interview: 5, not_shortlisted: 13, withdrawn: 1 },
   },
   admin: {
@@ -356,6 +360,7 @@ const VACANCIES = {
     ],
     panel: ['callum', 'dev'],
     wants: ['CV'],
+    referees: 2,
     candidates: { sift: 6 },
   },
   youth: {
@@ -658,6 +663,7 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
         [`people.${table}`, 'set_updated_at'] as const,
       ]),
       ['people.wanted_document', 'set_created_at'],
+      ['people.named_referee', 'set_created_at'],
       ['people.stage_move', 'set_created_at'],
       ['people.stage_move', 'keep_cleared'],
       ['people.score', 'keep_sent_score'],
@@ -837,6 +843,7 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
           hidden_fields: row.form === true ? ['f_now'] : [],
           blind: true,
           scorers_needed: 2,
+          referees_wanted: row.referees ?? 0,
           score_words: SCORE_WORDS,
           lead_membership_id: lead,
           status: row.status,
@@ -963,6 +970,21 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
           if (!marks) await writeAnswers(vacancyId, candidateId, turn, applied, stage);
           if (['interview', 'offer', 'hired', 'not_appointed'].includes(stage))
             seen.push(candidateId);
+          // Some have named their referees and some have still to.
+          if (row.referees !== undefined && !marks && turn % 3 !== 0) {
+            for (const { name, email, capacity } of REFEREES.slice(0, row.referees)) {
+              await insert('people.named_referee', {
+                tenant_id: tenantId,
+                candidate_id: candidateId,
+                name,
+                email,
+                capacity,
+                ask_first: turn % 2 === 0,
+                created_at: noon(day(applied)),
+                created_by: made(applied).created_by,
+              });
+            }
+          }
           if (stage === 'offer' || stage === 'hired') {
             await writeOffer(row, candidateId, stage);
             await writeReferences(row.offered ?? 0, candidateId, stage);

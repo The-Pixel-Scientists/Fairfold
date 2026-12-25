@@ -184,6 +184,8 @@ export const candidateSchema = z.object({
   documentsWanted: z.array(
     z.object({ id: idSchema, name: z.string(), required: z.boolean(), sent: z.boolean() }),
   ),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   /** Staff's own note. Empty while hidden, because it may say who they are. */
   note: z.string(),
   criteria: z.array(

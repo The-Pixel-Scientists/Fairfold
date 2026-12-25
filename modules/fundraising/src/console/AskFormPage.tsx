@@ -24,6 +24,7 @@ import {
   wholeOf,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -82,6 +83,7 @@ function AskForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadAskForm>> }
   const [fundId, setFundId] = useState(ask?.fund?.id ?? '');
   const [note, setNote] = useState(ask?.note ?? '');
 
+  const opened = useOpened(ask);
   const form = useSubmit(FIELDS, async () => {
     if (party === null) return refuse('partyId', fundraisingMessages.donor);
     const amountMinor = minorOf(amount);
@@ -89,24 +91,30 @@ function AskForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadAskForm>> }
       return refuse('amountMinor', fundraisingMessages.amount);
     }
     if (ownerId === '') return refuse('ownerId', fundraisingMessages.lead);
-    const saved = await saveAsk(ask?.id ?? null, {
-      partyId: party.id,
-      name,
-      kindKey,
-      stageKey,
-      amountMinor,
-      currency: currency as AskInput['currency'],
-      likelihood:
-        wholeOf('likelihood', likelihood, fundraisingMessages.likelihood) ??
-        refuse('likelihood', fundraisingMessages.likelihood),
-      decisionOn,
-      ownerId,
-      nextStep,
-      nextOn,
-      campaignId: chosen(campaignId),
-      fundId: chosen(fundId),
-      note,
-    });
+    const saved = await opened((options) =>
+      saveAsk(
+        ask?.id ?? null,
+        {
+          partyId: party.id,
+          name,
+          kindKey,
+          stageKey,
+          amountMinor,
+          currency: currency as AskInput['currency'],
+          likelihood:
+            wholeOf('likelihood', likelihood, fundraisingMessages.likelihood) ??
+            refuse('likelihood', fundraisingMessages.likelihood),
+          decisionOn,
+          ownerId,
+          nextStep,
+          nextOn,
+          campaignId: chosen(campaignId),
+          fundId: chosen(fundId),
+          note,
+        },
+        options,
+      ),
+    );
     navigate(askPath(saved.id));
   });
 

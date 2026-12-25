@@ -146,6 +146,12 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
     internal: ['tenant_id', 'id', 'candidate_id', 'item_id', 'file_id', 'created_at', 'created_by'],
     personal: [],
   },
+  'people.named_referee': {
+    through: 'candidate_id',
+    parent: CANDIDATE,
+    internal: ['tenant_id', 'id', 'candidate_id', 'ask_first', 'created_at', 'created_by'],
+    personal: ['name', 'email', 'capacity'],
+  },
   'people.notice': {
     through: 'candidate_id',
     parent: CANDIDATE,

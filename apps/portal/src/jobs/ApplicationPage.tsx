@@ -47,6 +47,7 @@ import { SavedNotice } from '../party/Saved.tsx';
 import { useRead } from '../party/useRead.ts';
 import { JOB_APPLICATIONS_PATH, jobApplicationPath, jobEqualityPath } from '../paths.ts';
 import { JobPageFrame } from './parts.tsx';
+import { Referees } from './Referees.tsx';
 
 interface PartProps {
   application: MyApplication;
@@ -367,6 +368,7 @@ function Mine({ first }: { first: MyApplication }) {
       <Offer application={application} change={change} />
       {!ended && <Interview application={application} change={change} />}
       {(!ended || application.documents.length > 0) && <Documents application={application} />}
+      <Referees application={application} change={change} />
       {application.asksMonitoring && (
         <Block title="Equality monitoring">
           <p className="max-w-prose text-body text-ink">

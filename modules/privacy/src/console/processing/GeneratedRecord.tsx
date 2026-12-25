@@ -6,7 +6,7 @@
 // personal or special category data, and in which tools) and keeps each
 // tool's tables folded away until asked for.
 
-import { LANGUAGE, modules } from '@pixel-scientists/domain/platform';
+import { formatNumber, LANGUAGE, modules } from '@pixel-scientists/domain/platform';
 import { DataTable, Disclosure } from '@pixel-scientists/ui';
 
 import type { ProcessingRecord } from '../../contracts/index.ts';
@@ -20,7 +20,8 @@ const retentionText = ({ rule, days }: Row['retention']) =>
 const words = (values: readonly string[], list: Readonly<Record<string, string>>) =>
   values.map((value) => list[value] ?? value).join(', ');
 
-const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string) =>
+  `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 const isPersonal = (row: Row) =>
   row.sensitivity === 'personal' || row.sensitivity === 'special_category';

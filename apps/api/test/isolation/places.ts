@@ -572,6 +572,11 @@ export const places: Readonly<Record<string, Place>> = {
     { fileId: 'file_id' },
     'candidate_id',
   ),
+  '/portal/recruitment/applications/:candidateId/referees/:refereeId': ofCandidate(
+    'people.named_referee',
+    { refereeId: 'id' },
+    'candidate_id',
+  ),
   '/portal/recruitment/applications/:candidateId/interviews/:slotId': ofCandidate(
     'people.candidate c JOIN people.slot s ON s.vacancy_id = c.vacancy_id AND s.candidate_id IS NULL',
     { slotId: 's.id' },
@@ -931,6 +936,9 @@ export const places: Readonly<Record<string, Place>> = {
 
   // Bid Manager.
   '/console/bid-manager/funders/:funderId': of('finder.funder', { funderId: 'id' }),
+  '/console/bid-manager/organisations/:organisationId': of('finder.funder', {
+    organisationId: 'organisation_id',
+  }),
   '/console/bid-manager/funders/:funderId/contacts/:contactId': of('finder.funder_contact', {
     funderId: 'funder_id',
     contactId: 'id',

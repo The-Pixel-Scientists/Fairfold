@@ -11,6 +11,7 @@ import {
   Input,
   Panel,
   Textarea,
+  asProblem,
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -20,10 +21,12 @@ import {
   mergeFields,
   mergeFieldsFor,
   outcomeIds,
+  sendTestEmail,
   setEmailTemplates,
 } from '../../contracts/index.ts';
 import type { EmailTemplates, MergeField, Outcome } from '../../contracts/index.ts';
 import { useOutcomeWord } from '../wording.ts';
+import { UNEXPECTED } from '../assessment/problems.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { programmePath } from './paths.ts';
 import { naming } from './problems.ts';
@@ -91,6 +94,66 @@ function MergeFieldButtons({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+interface TestSendProps {
+  outcome: Outcome;
+  /** The saved version, or null where the email has never been saved. */
+  versionId: string | null;
+  /** True once a box holds something the saved version does not. */
+  changed: boolean;
+}
+
+/** Sends the saved version of one email to the member themselves, filled with made-up details. */
+function TestSend({ outcome, versionId, changed }: TestSendProps) {
+  const outcomeWord = useOutcomeWord();
+  const [pending, setPending] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const ready = versionId !== null && !changed;
+
+  async function send() {
+    if (versionId === null || !ready || pending) return;
+    setPending(true);
+    setSaid(null);
+    try {
+      await call(
+        sendTestEmail,
+        { body: { templateVersionId: versionId } },
+        { idempotencyKey: crypto.randomUUID() },
+      );
+      setSaid({ ok: true, text: 'Test email sent to your own address.' });
+    } catch (error) {
+      setSaid({ ok: false, text: asProblem(error)?.detail ?? UNEXPECTED });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const id = `${outcome}-test-hint`;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button
+        aria-disabled={!ready || pending || undefined}
+        aria-describedby={id}
+        onClick={() => void send()}
+      >
+        Send me a test <span className="sr-only">of the {outcomeWord(outcome)} email</span>
+      </Button>
+      <p id={id} className="text-sm text-muted">
+        {ready
+          ? 'It goes to your own address with a made-up applicant. No applicant gets it.'
+          : 'Save the emails first. A test is always of the saved words.'}
+      </p>
+      <p role="status" className="text-body text-ink empty:hidden">
+        {said?.ok === true && said.text}
+      </p>
+      {said?.ok === false && (
+        <p role="alert" className="font-medium text-danger">
+          {said.text}
+        </p>
+      )}
     </div>
   );
 }
@@ -206,6 +269,16 @@ export function EmailTemplateEditor({
             onInsert={(field) => {
               insert(outcome, field);
             }}
+          />
+          <TestSend
+            // Said about one version: a new one starts afresh.
+            key={saved[outcome].version}
+            outcome={outcome}
+            versionId={saved[outcome].id}
+            changed={
+              values[outcome].subject !== saved[outcome].subject ||
+              values[outcome].body !== saved[outcome].body
+            }
           />
         </Panel>
       ))}

@@ -15,6 +15,7 @@ import {
   Textarea,
   useNavigate,
 } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { NoticeTone, TagTone, UseSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -26,7 +27,7 @@ import { addressOf } from '../paths.ts';
 export type Query = Readonly<Record<string, string | undefined>>;
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 export const bandTones: Readonly<Record<RiskBand, TagTone>> = {
   high: 'danger',

@@ -20,8 +20,9 @@ keeps a record of each job and gives no legal advice.
 - Legal holds, which stop an erasure while a claim or an investigation needs
   a person's records.
 - A set time after which closed requests and breaches are deleted.
-- A breach log with the 72-hour clock, and a record of who was told. Colleagues
-  are emailed when a breach is recorded and before its 72 hours run out.
+- A breach log with the 72-hour clock, and a record of who was told. Staff can
+  change a breach's details as they learn more. Colleagues are emailed when one
+  is recorded and before its 72 hours run out.
 - Data protection impact assessments: screening, assessment, sign-off and a
   template.
 - Reminder emails when an impact assessment or a legal hold is due for review.

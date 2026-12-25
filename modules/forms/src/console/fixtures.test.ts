@@ -125,6 +125,7 @@ export const responseSummary = (over: Record<string, unknown> = {}) => ({
 /** A response as the staff projection returns it: the health answer is never in it. */
 export const response = (over: Record<string, unknown> = {}) => ({
   ...responseSummary(over),
+  respondent: { name: 'Rosa Delgado', email: 'rosa@example.org' },
   definition,
   answers: projectedAnswers(
     definition,

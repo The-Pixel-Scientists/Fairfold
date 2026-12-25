@@ -85,6 +85,8 @@ export const legacySchema = legacyRowSchema.extend({
   closedOn: dateSchema.nullable(),
   recordedBy: staffSchema,
   recordedAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Legacy = z.infer<typeof legacySchema>;

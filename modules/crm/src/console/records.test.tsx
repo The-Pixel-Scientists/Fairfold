@@ -67,7 +67,7 @@ const opening: Record<string, { status: number; body?: unknown }> = {
 
 /** Answers fetch for the keys given and records every request, so nothing unexpected is sent. */
 function stubFetch(handlers: Record<string, Handler | { status: number; body?: unknown }>) {
-  const sent: { key: string; body: unknown }[] = [];
+  const sent: { key: string; body: unknown; headers: Record<string, string> }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init: RequestInit) => {
@@ -82,7 +82,7 @@ function stubFetch(handlers: Record<string, Handler | { status: number; body?: u
           }),
         );
       }
-      sent.push({ key, body });
+      sent.push({ key, body, headers: init.headers as Record<string, string> });
       const handler = handlers[key];
       if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));
       const reply = typeof handler === 'function' ? handler(body) : handler;
@@ -156,7 +156,7 @@ describe('search', () => {
     await user.click(screen.getByRole('button', { name: 'Search records' }));
 
     const table = await screen.findByRole('table', { name: 'Search results' });
-    expect(sent).toEqual([
+    expect(sent).toMatchObject([
       { key: 'POST /console/crm/search', body: { term: 'Riverside', limit: 25 } },
     ]);
     expect(window.location.href).not.toContain('Riverside');
@@ -399,6 +399,77 @@ describe('organisation', () => {
     expect(within(table).getByText('Partner of')).toBeTruthy();
     // Changing relationships needs crm.records.manage.
     expect(screen.queryByRole('button', { name: 'Add relationship' })).toBeNull();
+  });
+
+  it('changes the dates of a relationship and stops offering a kind', async () => {
+    const link = {
+      id: id(80),
+      kind: id(90),
+      kindLabel: 'Founding member',
+      side: 'from',
+      other: { id: id(3), kind: 'organisation', name: 'Hillside Network' },
+      startsOn: '2022-04-01',
+      endsOn: '2025-12-31',
+      current: false,
+      updatedAt: '2026-11-02T10:00:00.000Z',
+    };
+    const own = {
+      id: id(90),
+      label: 'Founding member',
+      from: 'any',
+      shipped: false,
+      archived: false,
+    };
+    const sent = stubFetch({
+      [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/crm/parties/${id(1)}/relationships`]: {
+        status: 200,
+        body: { relationships: [link] },
+      },
+      'GET /console/crm/relationship-kinds': { status: 200, body: { kinds: [own] } },
+      [`PUT /console/crm/parties/${id(1)}/relationships/${id(80)}/dates`]: {
+        status: 200,
+        body: { ...link, endsOn: null, current: true },
+      },
+      [`POST /console/crm/relationship-kinds/${id(90)}/archive`]: {
+        status: 200,
+        body: { ...own, archived: true },
+      },
+    });
+    open(
+      `/crm/organisations/${id(1)}`,
+      session({ permissions: ['crm.records.read', 'crm.records.manage'] }),
+    );
+    const user = userEvent.setup();
+
+    // It ended, so there is nothing to end, but its dates can be put right.
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Change dates Founding member with Hillside Network',
+      }),
+    );
+    expect(screen.queryByRole('button', { name: /^End/ })).toBeNull();
+    const dates = await screen.findByRole('dialog', { name: 'Change dates' });
+    await user.clear(within(dates).getByLabelText('Ended'));
+    await user.click(within(dates).getByRole('button', { name: 'Save dates' }));
+    expect(
+      await screen.findByText('Dates changed: Founding member, Hillside Network.'),
+    ).toBeTruthy();
+    const put = sent.find(({ key }) => key.startsWith('PUT'));
+    expect(put?.body).toEqual({ startsOn: '2022-04-01', endsOn: null });
+    expect(put?.headers['Opened-At']).toBe(link.updatedAt);
+
+    await user.click(screen.getByRole('button', { name: 'Stop offering a kind' }));
+    const stop = await screen.findByRole('dialog', { name: 'Stop offering a kind' });
+    await user.click(within(stop).getByRole('button', { name: 'Stop offering it' }));
+    expect(within(stop).getByText('Choose the kind to stop offering.')).toBeTruthy();
+    await user.selectOptions(within(stop).getByLabelText('Your kinds'), 'Founding member');
+    await user.click(within(stop).getByRole('button', { name: 'Stop offering it' }));
+    expect(await screen.findByText('No longer offered: Founding member.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop offering a kind' })).toBeNull();
+    // The link keeps its kind.
+    expect(screen.getByText('Founding member of')).toBeTruthy();
   });
 
   it('links a timeline item to the application for a member who may open it', async () => {

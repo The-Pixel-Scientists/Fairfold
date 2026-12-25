@@ -13,7 +13,6 @@ const bid = (change: Partial<BidFact>): BidFact => ({
   reason: null,
   ownerId: 'm',
   state: 'sent',
-  currency: 'GBP',
   askedMinor: 100,
   awardedMinor: 0,
   sentOn: '2025-05-01',
@@ -27,15 +26,15 @@ describe('how bids have gone', () => {
       bid({ state: 'won', awardedMinor: 80, decidedOn: '2026-05-01' }),
       bid({ state: 'lost', decidedOn: '2025-09-01' }),
       bid({ state: 'dropped', decidedOn: '2025-09-01' }),
-      bid({ currency: 'EUR', askedMinor: 999 }),
+      bid({ askedMinor: 999 }),
     ];
-    const during = (year: string) => tally(bids, 'GBP', (day) => day.startsWith(year));
+    const during = (year: string) => tally(bids, (day) => day.startsWith(year));
     expect(during('2025')).toEqual({
       sent: 4,
       won: 0,
       lost: 1,
       winRate: 0,
-      askedMinor: 300,
+      askedMinor: 1299,
       wonMinor: 0,
     });
     expect(during('2026')).toMatchObject({ sent: 0, won: 1, winRate: 100, wonMinor: 80 });

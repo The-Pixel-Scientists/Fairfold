@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   buttonClassName,
@@ -174,7 +175,7 @@ function Spread({ rows }: { rows: readonly SpreadRow[] }) {
         items={[
           {
             label: 'Reviews submitted',
-            value: `${String(figures.submitted)} of ${String(figures.assigned)}`,
+            value: `${formatNumber(figures.submitted)} of ${formatNumber(figures.assigned)}`,
             detail: `${String(figures.assigned - figures.submitted)} still to come`,
           },
           { label: 'Two or more reviews', value: figures.compared, detail: 'Submissions' },

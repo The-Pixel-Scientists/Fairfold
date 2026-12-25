@@ -237,6 +237,7 @@ export const updateBreach = defineRoute({
   ...manage,
   ...breach,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/breaches/:breachId',
   summary: "Change a breach's description, data, counts, consequences or measures",
   body: breachUpdateSchema,

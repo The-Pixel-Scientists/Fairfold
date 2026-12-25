@@ -610,6 +610,31 @@ const states = [
     },
   },
   {
+    name: 'a segment being changed',
+    open: async (page: Page) => {
+      await stub(page, {
+        'GET /console/crm/lists': ok({ lists: [theList], nextCursor: null }),
+        [`GET /console/crm/segments/${segment}`]: ok(theSegment),
+        [`GET /console/crm/segments/${segment}/members`]: ok({ members: [], nextCursor: null }),
+      });
+      await page.goto(`/northfield/crm/segments/${segment}`);
+      await page.getByRole('button', { name: 'Change segment' }).click();
+      await expect(page.getByLabel('Value 1')).toHaveValue('registered_charity');
+    },
+  },
+  {
+    name: 'a segment about to be archived',
+    open: async (page: Page) => {
+      await stub(page, {
+        [`GET /console/crm/segments/${segment}`]: ok(theSegment),
+        [`GET /console/crm/segments/${segment}/members`]: ok({ members: [], nextCursor: null }),
+      });
+      await page.goto(`/northfield/crm/segments/${segment}`);
+      await page.getByRole('button', { name: 'Archive segment' }).click();
+      await expect(page.getByRole('dialog', { name: 'Archive segment' })).toBeVisible();
+    },
+  },
+  {
     name: 'the start of an import',
     open: async (page: Page) => {
       await stub(page, {});

@@ -27,6 +27,7 @@ import { loadPerson, loadPersonFields, savePersonFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { PossibleDuplicates } from './duplicates/PossibleDuplicates.tsx';
 import { usePersonExtensions } from './extensions.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
@@ -85,6 +86,7 @@ function Loaded({ personId }: { personId: string }) {
                 }
               />
               <MergedNotice />
+              <PossibleDuplicates partyId={person.id} kind="person" status={record.status} />
               {editing ? (
                 <Panel title="Change details">
                   <PersonDetailsForm

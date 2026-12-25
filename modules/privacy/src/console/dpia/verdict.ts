@@ -5,6 +5,8 @@
 // missing before sign-off. Nothing here is stored; the page shows it beside
 // the form so the person filling it in sees what their answers mean.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
+
 /** A risk's level from how likely and how severe it is, as the ICO's sample DPIA scores it. */
 export type RiskLevel = 'low' | 'medium' | 'high';
 
@@ -38,10 +40,15 @@ export interface Verdict {
 }
 
 const count = (n: number, one: string, other = `${one}s`) =>
-  `${String(n)} ${n === 1 ? one : other}`;
+  `${formatNumber(n)} ${n === 1 ? one : other}`;
 
 /** What the draft says, against the screening questions asked. */
-export function verdictOf(draft: Drafted, questionIds: readonly string[]): Verdict {
+export function verdictOf(
+  draft: Drafted,
+  questionIds: readonly string[],
+  /** What the organisation calls its data protection regulator. */
+  regulator: string,
+): Verdict {
   const answers = questionIds.map((id) => draft.screening[id]);
   const yes = answers.filter((answer) => answer === 'yes').length;
   const unsure = answers.filter((answer) => answer === 'unsure').length;
@@ -82,7 +89,7 @@ export function verdictOf(draft: Drafted, questionIds: readonly string[]): Verdi
   }
   if (levels.high > 0) {
     says.push(
-      'If a risk stays high after the steps you take, you must consult the ICO before the processing starts (UK GDPR Article 36).',
+      `If a risk stays high after the steps you take, you must consult the ${regulator} before the processing starts (GDPR, Article 36).`,
     );
   }
   if (draft.dpoAdvice.trim() === '') {

@@ -17,6 +17,7 @@ import type {
   TrusteeProposalsQuery,
 } from '../contracts/index.ts';
 import { readBoardRow } from './boards.ts';
+import { tellStaff } from './comment-readers.ts';
 import {
   fieldProblem,
   governanceDb,
@@ -24,6 +25,7 @@ import {
   pageOf,
   type Args,
   type GovernanceDependencies,
+  type Personal,
   type Tx,
 } from './context.ts';
 import { conflictsOn } from './decisions.ts';
@@ -204,7 +206,7 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
   }
 
   async function commentAsTrustee(
-    args: Args<ProposalParams & { body: CommentInput }>,
+    args: Personal<ProposalParams & { body: CommentInput }>,
   ): Promise<TrusteeProposal> {
     const { tx, context, input } = args;
     const { trustee, proposal } = await takePart(args);
@@ -224,6 +226,7 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
       entityId: id,
       changes: { 'governance.proposal_comment.body': {} },
     });
+    await tellStaff(deps, tx, context, { about: 'proposal', recordId: proposal.id });
     return read(tx, trustee, proposal.id);
   }
 

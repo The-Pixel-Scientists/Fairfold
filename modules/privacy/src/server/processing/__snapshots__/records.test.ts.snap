@@ -406,6 +406,7 @@ people.criterion | people | recruitment | legitimate_interests | internal | tena
 people.document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | identity,contact,other | people.document.candidate_id
 people.list_item | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
 people.monitoring_response | people | recruitment | consent | special_category | tenant_lifetime - | other | people.monitoring_response.candidate_id
+people.named_referee | people | recruitment | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | people.named_referee.candidate_id
 people.notice | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.notice.candidate_id
 people.offer | people | recruitment | legitimate_interests | personal | tenant_lifetime - | financial,other | people.offer.candidate_id
 people.offer_check | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.offer_check.candidate_id

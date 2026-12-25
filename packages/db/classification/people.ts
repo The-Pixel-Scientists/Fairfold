@@ -107,6 +107,7 @@ export const people = {
     hidden_fields: internal,
     blind: internal,
     scorers_needed: internal,
+    referees_wanted: internal,
     score_words: internal,
     lead_membership_id: internal,
     status: internal,
@@ -260,6 +261,16 @@ export const people = {
     created_at: internal,
     updated_at: internal,
   },
+  'people.named_referee': {
+    ...key,
+    candidate_id: internal,
+    name: personal,
+    email: personal,
+    capacity: personal,
+    ask_first: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'people.reference': {
     ...key,
     candidate_id: internal,
@@ -304,6 +315,7 @@ export const peopleSubjects: SubjectPathRegistry = {
   'people.monitoring_response': viaCandidate,
   'people.notice': viaCandidate,
   'people.score': { kind: 'join', column: 'sheet_id', table: 'people.sheet' },
+  'people.named_referee': viaCandidate,
   'people.reference': viaCandidate,
   'people.reference_answer': {
     kind: 'join',
@@ -354,6 +366,10 @@ export const peopleProcessing: ProcessingRegistry<typeof people> = {
     article9Condition: 'explicit_consent',
   },
   'people.notice': { ...about('other'), processors: ['hosting', 'backup', 'email'] },
+  'people.named_referee': {
+    ...about('identity', 'contact', 'other'),
+    dataSubjects: ['candidate', 'referee'],
+  },
   'people.reference': {
     ...about('identity', 'contact', 'other'),
     dataSubjects: ['candidate', 'referee'],

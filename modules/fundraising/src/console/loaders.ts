@@ -3,6 +3,7 @@
 // What each page reads from the API and asks of it. Defined once, here, so
 // useLoad reads again only when the page asks it to.
 
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { idSchema } from '@pixel-scientists/domain';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -146,10 +147,10 @@ export async function loadGiftForm(key: string) {
   return { ...offered, gift, donor: supporter, promise, legacy, ask };
 }
 
-export const saveGift = (giftId: string | null, body: GiftInput) =>
+export const saveGift = (giftId: string | null, body: GiftInput, options: OpenedAt) =>
   giftId === null
     ? call(routes.recordGift, { body })
-    : call(routes.updateGift, { params: { giftId }, body });
+    : call(routes.updateGift, { params: { giftId }, body }, options);
 export const voidGift = (giftId: string, reason: VoidReason) =>
   call(routes.voidGift, { params: { giftId }, body: { reason } });
 
@@ -181,10 +182,10 @@ export async function loadPromiseForm(key: string) {
   ]);
   return { ...offered, promise, donor: supporter, ask };
 }
-export const savePromise = (promiseId: string | null, body: PromiseInput) =>
+export const savePromise = (promiseId: string | null, body: PromiseInput, options: OpenedAt) =>
   promiseId === null
     ? call(routes.createPromise, { body })
-    : call(routes.updatePromise, { params: { promiseId }, body });
+    : call(routes.updatePromise, { params: { promiseId }, body }, options);
 export const stopPromise = (promiseId: string, body: StopPromise) =>
   call(routes.stopPromise, { params: { promiseId }, body });
 export const resumePromise = (promiseId: string) =>
@@ -209,10 +210,10 @@ export async function loadLegacyForm(legacyId: string) {
   ]);
   return { ...offered, legacy };
 }
-export const saveLegacy = (legacyId: string | null, body: LegacyInput) =>
+export const saveLegacy = (legacyId: string | null, body: LegacyInput, options: OpenedAt) =>
   legacyId === null
     ? call(routes.createLegacy, { body })
-    : call(routes.updateLegacy, { params: { legacyId }, body });
+    : call(routes.updateLegacy, { params: { legacyId }, body }, options);
 
 export async function loadCampaigns(search: string) {
   const [list, { words }] = await Promise.all([
@@ -232,10 +233,10 @@ export async function loadCampaignForm(campaignId: string) {
   ]);
   return { ...offered, campaign };
 }
-export const saveCampaign = (campaignId: string | null, body: CampaignInput) =>
+export const saveCampaign = (campaignId: string | null, body: CampaignInput, options: OpenedAt) =>
   campaignId === null
     ? call(routes.createCampaign, { body })
-    : call(routes.updateCampaign, { params: { campaignId }, body });
+    : call(routes.updateCampaign, { params: { campaignId }, body }, options);
 export const closeCampaign = (campaignId: string, note: string) =>
   call(routes.closeCampaign, { params: { campaignId }, body: { note } });
 export const reopenCampaign = (campaignId: string) =>
@@ -265,10 +266,10 @@ export async function loadAskForm(key: string) {
   ]);
   return { ...offered, ask, party: supporter };
 }
-export const saveAsk = (askId: string | null, body: AskInput) =>
+export const saveAsk = (askId: string | null, body: AskInput, options: OpenedAt) =>
   askId === null
     ? call(routes.createAsk, { body })
-    : call(routes.updateAsk, { params: { askId }, body });
+    : call(routes.updateAsk, { params: { askId }, body }, options);
 export const moveAsk = (askId: string, stageKey: string) =>
   call(routes.moveAsk, { params: { askId }, body: { stageKey } });
 

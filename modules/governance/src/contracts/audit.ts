@@ -79,6 +79,9 @@ export const governanceAuditActions = defineAuditActions('governance', [
   // A trustee's comment on a meeting's papers, and one from staff (migration 0478).
   'governance.meeting_comment.added',
   'governance.meeting.commented',
+  // The worker's email to a trustee whose comment there staff have answered.
+  'governance.meeting.emailed',
+  'governance.meeting.email_not_sent',
 ]);
 
 export type GovernanceAuditAction = (typeof governanceAuditActions)[number];

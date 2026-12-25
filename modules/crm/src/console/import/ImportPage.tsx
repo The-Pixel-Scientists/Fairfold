@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   EmptyState,
@@ -213,7 +214,7 @@ function Rows({ job, choice }: { job: ImportJob; choice?: (row: Row) => ReactNod
             setStatus(value === '' ? null : (value as ImportRowStatus));
           }}
         >
-          <option value="">{`Every row (${String(rows.total)})`}</option>
+          <option value="">{`Every row (${formatNumber(rows.total)})`}</option>
           {rowStatuses
             .filter((each) => counts[each] > 0)
             .map((each) => (

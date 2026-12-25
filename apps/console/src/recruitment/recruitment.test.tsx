@@ -419,6 +419,25 @@ describe('references', () => {
     });
   });
 
+  it('asks someone the candidate named with what the candidate gave, and says to tell them', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [`POST ${at}`]: { status: 201, body: told } });
+    await open(INTERVIEWING);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).getByText('Tell the candidate first')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
+    expect(await screen.findByText('We have emailed them a link.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${at}`)?.body).toEqual({
+      name: 'Desmond Achterberg',
+      email: 'd.achterberg@example.org',
+      capacity: 'Chair of a group I volunteer for',
+    });
+  });
+
   it('warns that what a referee wrote cannot be brought back, before removing it', async () => {
     const user = userEvent.setup();
     const [first] = told.references;

@@ -1285,6 +1285,110 @@ describe('hours', () => {
     );
     await answer(send('POST', '/hours/settle', { ids: [logged.id], outcome: 'confirm', note: '' }));
   });
+
+  it('wait for whoever looks after the role, where the organisation asks for that', async () => {
+    const save = async (leadConfirmsHours: boolean) => {
+      settings = await answer<Settings>(
+        send('PUT', '/settings', {
+          rules: { ...settings.rules, leadConfirmsHours },
+          stages: settings.stages.map((entry) => without(entry, 'people')),
+          requirements: settings.requirements.map((entry) => without(entry, 'roles')),
+          lists: settings.lists,
+        }),
+      );
+    };
+    const lead = await signedMember(t.tenantA, 'volunteer_coordinator');
+    const leadPerson = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: lead.userId, given_name: 'Synthetic lead' }),
+    );
+    const led = await aRole({ leadId: lead.membershipId });
+    const nobodys = await aRole();
+    const volunteer = await aVolunteer(led);
+    await answer(
+      send('POST', `/volunteers/${volunteer.id}/roles`, {
+        roleId: nobodys.id,
+        stageId: stage('Active'),
+      }),
+    );
+    const log = (role: Role, member?: Member, volunteerId = volunteer.id) =>
+      answer<HoursEntry>(
+        send(
+          'POST',
+          '/hours',
+          {
+            volunteerId,
+            roleId: role.id,
+            workedOn: TODAY,
+            minutes: 60,
+            note: '',
+          },
+          member,
+        ),
+        201,
+      );
+    const settle = (id: string, member?: Member) =>
+      send('POST', '/hours/settle', { ids: [id], outcome: 'confirm', note: '' }, member);
+    const waiting = async (member?: Member) =>
+      (await get<Overview>('/overview', member)).waiting.hours;
+    const mine = async (member?: Member) =>
+      (await get<HoursPage>(`/hours?role=${led.id}&mine=yes`, member)).items.map(({ id }) => id);
+
+    await save(true);
+    try {
+      const before = { anybody: await waiting(), lead: await waiting(lead) };
+      const entry = await log(led);
+      expect(entry).toMatchObject({ status: 'logged', waitsFor: { id: lead.membershipId } });
+      expect(await waiting()).toBe(before.anybody);
+      expect(await waiting(lead)).toBe(before.lead + 1);
+      expect(await mine()).toEqual([]);
+      expect(await mine(lead)).toEqual([entry.id]);
+      await refused(settle(entry.id), 'hoursLead');
+      expect(await get<HoursPage>(`/hours?role=${led.id}`, lead)).toMatchObject({
+        leadConfirms: true,
+        items: [{ waitsFor: null }],
+      });
+      await answer(settle(entry.id, lead));
+
+      // Written down by the lead, or in a role nobody looks after, they are confirmed at once.
+      expect((await log(led, lead)).status).toBe('confirmed');
+      expect((await log(nobodys)).status).toBe('confirmed');
+
+      // The lead's own are for anybody else to confirm.
+      const leads = await answer<Volunteer>(
+        send('POST', '/volunteers', {
+          personId: leadPerson,
+          sinceOn: TODAY,
+          roleId: led.id,
+          stageId: stage('Active'),
+        }),
+        201,
+      );
+      const own = await log(led, lead, leads.id);
+      expect(own.status).toBe('logged');
+      expect(await mine(lead)).toEqual([]);
+      expect(await mine()).toEqual([own.id]);
+      await answer(settle(own.id));
+
+      // A lead who has left holds nobody up.
+      await asMigratorIn(t.tenantA.id, (client) =>
+        client.query(`UPDATE app.membership SET status = 'suspended' WHERE id = $1`, [
+          lead.membershipId,
+        ]),
+      );
+      try {
+        expect((await log(led)).status).toBe('confirmed');
+      } finally {
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query(`UPDATE app.membership SET status = 'active' WHERE id = $1`, [
+            lead.membershipId,
+          ]),
+        );
+      }
+    } finally {
+      await save(false);
+    }
+    expect((await log(led)).status).toBe('confirmed');
+  });
 });
 
 describe('expenses', () => {

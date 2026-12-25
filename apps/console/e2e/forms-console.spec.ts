@@ -190,6 +190,7 @@ const existing: Record<string, Handler> = {
   }),
   [`GET /console/form-responses/${responseId}`]: ok({
     ...responseSummary(),
+    respondent: { name: 'Rosa Delgado', email: 'rosa@example.org' },
     definition,
     answers: { f_helped: true, f_comment: 'The volunteers were kind.' },
   }),
@@ -364,6 +365,7 @@ test.describe('forms: a waiting list', () => {
       }),
       [`GET /console/form-responses/${responseId}`]: ok({
         ...waiting,
+        respondent: null,
         definition,
         answers: { f_comment: 'The volunteers were kind.' },
       }),

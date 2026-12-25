@@ -5,7 +5,8 @@
 // event names the fields that changed and never repeats what they say, but
 // for a year's figures, which are the organisation's published accounts.
 
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { funderFormats } from '@pixel-scientists/db';
+import { countryOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   accountsChecks,
@@ -44,9 +45,6 @@ import {
 } from './context.ts';
 import { addDefaultKinds, readDocuments, readKinds } from './documents.ts';
 import { whatIsNeeded, type WaitingShare } from './todo.ts';
-
-/** The country a new profile starts with, until somebody changes it. */
-const HOME_COUNTRY = 'GB';
 
 const detailColumns = [
   'id',
@@ -314,12 +312,13 @@ export function profileHandlers(
     input,
   }: Args<{ body: { name: string } }>): Promise<ProfileDetails> {
     const by = context.membership.id;
+    const country = countryOf(await funderFormats(tx));
     const made = await passportDb(tx)
       .insertInto('passport.profile')
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         name: input.body.name,
-        address_country_code: HOME_COUNTRY,
+        address_country_code: country,
         created_by: by,
         updated_by: by,
       }))

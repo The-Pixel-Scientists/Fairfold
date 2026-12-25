@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { countryName } from '@pixel-scientists/domain/platform';
 import { Button, DataTable, EmptyState, PageHeader, Panel } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -217,7 +218,11 @@ export function ProcessingPage() {
                     header: 'What they do',
                     cell: (row) => <span className="whitespace-normal">{row.service}</span>,
                   },
-                  { key: 'country', header: 'Country', cell: (row) => row.countryCode },
+                  {
+                    key: 'country',
+                    header: 'Country',
+                    cell: (row) => countryName(row.countryCode),
+                  },
                   {
                     key: 'contract',
                     header: 'Contract signed',

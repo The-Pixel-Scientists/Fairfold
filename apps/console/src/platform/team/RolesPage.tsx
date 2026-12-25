@@ -5,7 +5,7 @@
 // permissions. The administrator and data protection lead roles stay as
 // shipped. Every change asks the person to confirm it is them.
 
-import { permissions as catalogue } from '@pixel-scientists/domain/platform';
+import { formatNumber, permissions as catalogue } from '@pixel-scientists/domain/platform';
 import type { Permission } from '@pixel-scientists/domain/platform';
 import {
   changeShippedRole,
@@ -56,7 +56,7 @@ const permissionLabel = (permission: string): string =>
     : 'A permission that was removed';
 
 const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`;
+  `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 type Open =
   | { kind: 'new' }

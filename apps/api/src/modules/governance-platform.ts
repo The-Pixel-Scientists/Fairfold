@@ -18,9 +18,10 @@ import { peopleByUserIds, personAccounts } from '@pixel-scientists/party/server'
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
+import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { ApiError } from '../problems.ts';
-import { emailAboutProposal } from './governance-proposals.ts';
+import { emailAboutComment, emailAboutProposal } from './governance-emails.ts';
 import { ownPerson } from './own-person.ts';
 import type { Mail } from './types.ts';
 
@@ -174,13 +175,21 @@ export const governancePlatform = (
   jobs: JobSender,
 ): Pick<
   GovernanceDependencies,
-  'memberNames' | 'members' | 'openTasks' | 'trustees' | 'emailAboutProposal'
+  | 'memberNames'
+  | 'members'
+  | 'membersWith'
+  | 'openTasks'
+  | 'trustees'
+  | 'emailAboutProposal'
+  | 'emailAboutComment'
 > => ({
   memberNames,
   members,
+  membersWith,
   openTasks,
   trustees: trustees(mail),
   emailAboutProposal: emailAboutProposal(jobs),
+  emailAboutComment: emailAboutComment(jobs),
 });
 
 /** Which reviewers have declared an interest in an applicant; none where Governance is off. */

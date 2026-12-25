@@ -31,7 +31,12 @@ import {
 import type { Kept } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
-import { MAX_CRITERIA, MAX_PANEL, saveVacancySelection } from '../contracts/index.ts';
+import {
+  MAX_CRITERIA,
+  MAX_NAMED_REFEREES,
+  MAX_PANEL,
+  saveVacancySelection,
+} from '../contracts/index.ts';
 import type { SelectionInput, Vacancy, VacancyChoices } from '../contracts/index.ts';
 
 type CriterionDraft = Kept<SelectionInput['criteria'][number]> & { readonly scored: boolean };
@@ -40,6 +45,7 @@ type PanelDraft = Kept<SelectionInput['panel'][number]> & { readonly name: strin
 interface Draft {
   blind: boolean;
   scorersNeeded: string;
+  refereesWanted: number;
   hiddenFields: readonly string[];
   criteria: readonly CriterionDraft[];
   panel: readonly PanelDraft[];
@@ -48,6 +54,7 @@ interface Draft {
 const draftOf = (vacancy: Vacancy): Draft => ({
   blind: vacancy.blind,
   scorersNeeded: String(vacancy.scorersNeeded),
+  refereesWanted: vacancy.refereesWanted,
   hiddenFields: vacancy.hiddenFields,
   criteria: vacancy.criteria.map(keep),
   panel: vacancy.panel.map(({ membershipId, name, sifts, interviews }) =>
@@ -58,6 +65,7 @@ const draftOf = (vacancy: Vacancy): Draft => ({
 const inputOf = (draft: Draft): SelectionInput => ({
   blind: draft.blind,
   scorersNeeded: typedNumber(draft.scorersNeeded),
+  refereesWanted: draft.refereesWanted,
   hiddenFields: [...draft.hiddenFields],
   criteria: draft.criteria.map((criterion) => send(criterion, 'key', 'scored')),
   panel: draft.panel.map((member) => send(member, 'key', 'name')),
@@ -91,6 +99,7 @@ const fieldsOf = (draft: Draft): string[] => [
   'panel',
   ...draft.panel.map((_, index) => `panel-${String(index)}-sifts`),
   'scorersNeeded',
+  'refereesWanted',
   'hiddenFields',
 ];
 
@@ -374,6 +383,23 @@ export function SelectionForm({
             }}
           />
         </div>
+      </Panel>
+      <Panel title="References">
+        <ChoiceField
+          form={form}
+          id="refereesWanted"
+          label="How many referees each candidate names"
+          hint="They add them on their application’s page once they have applied. Nobody is emailed until you ask for a reference."
+          none={null}
+          value={String(draft.refereesWanted)}
+          onChange={(refereesWanted) => {
+            setDraft({ ...draft, refereesWanted: Number(refereesWanted) });
+          }}
+          options={Array.from({ length: MAX_NAMED_REFEREES + 1 }, (_, count) => ({
+            value: String(count),
+            label: count === 0 ? 'None' : String(count),
+          }))}
+        />
       </Panel>
       {!advertised && (
         <Panel title="What the panel is not told while it shortlists">

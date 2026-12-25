@@ -38,7 +38,7 @@ import {
   type TrendUnit,
 } from '../../contracts/index.ts';
 import type { Args, DetailRow, ResponseDependencies, Span } from './context.ts';
-import { filtersOf, toSummary, type TotalsQuery } from './staff.ts';
+import { filtersOf, respondentsOf, toSummary, type TotalsQuery } from './staff.ts';
 
 type Definition = ReturnType<typeof formDefinitionSchema.parse>;
 
@@ -290,6 +290,12 @@ export function summaryResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       tx,
       parsed.flatMap(({ row }) => (row.assignedTo === null ? [] : [row.assignedTo])),
     );
+    const known = await respondentsOf(
+      deps,
+      tx,
+      context.membership.id,
+      parsed.map(({ row }) => row),
+    );
     await context.audit.read({
       action: 'forms.form.responses_exported',
       entityId: input.params.formId,
@@ -301,7 +307,11 @@ export function summaryResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         type: question.type,
         options: 'options' in question ? question.options : [],
       })),
-      responses: parsed.map(({ row, answers }) => ({ ...toSummary(row, names), answers })),
+      responses: parsed.map(({ row, answers }) => ({
+        ...toSummary(row, names),
+        respondent: known.get(row.id) ?? null,
+        answers,
+      })),
       more,
     };
   }

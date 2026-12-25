@@ -11,7 +11,6 @@ import {
   HorizontalBars,
   Link,
   MonthColumns,
-  Notice,
   PageHeader,
   Panel,
   Select,
@@ -26,6 +25,7 @@ import { figureSplits } from '../contracts/index.ts';
 import type { Figures, FiguresQuery, FigureSplit, Tally } from '../contracts/index.ts';
 import { loadFigures } from './loaders.ts';
 import { Gate } from './Page.tsx';
+import { MissingRates } from './parts.tsx';
 import { FINDER_PATH, funderPath } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { count, money, number, percent, shortMoney, shortYear } from './words.ts';
@@ -196,12 +196,7 @@ function Loaded({ figures, choose }: { figures: Figures; choose: (part: FiguresQ
           },
         ]}
       />
-      {figures.otherCurrencies > 0 && (
-        <Notice title="Some bids are in another currency">
-          {count(figures.otherCurrencies, 'bid')} counted here, with the money left out, as nothing
-          is converted.
-        </Notice>
-      )}
+      <MissingRates currencies={figures.missingRates} />
       <Years figures={figures} />
       <Split figures={figures} />
     </>

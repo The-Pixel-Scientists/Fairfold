@@ -36,7 +36,7 @@ import {
   REFERENCE_DAYS,
   removeReference,
 } from '../contracts/index.ts';
-import type { Reference, ReferenceList } from '../contracts/index.ts';
+import type { NamedReferee, Reference, ReferenceList } from '../contracts/index.ts';
 import { loadReferences } from './loaders.ts';
 import { RECRUITMENT_SETTINGS_PATH } from './paths.ts';
 import { referenceWords } from './words.ts';
@@ -44,17 +44,20 @@ import { referenceWords } from './words.ts';
 function AskDialog({
   candidateId,
   questions,
+  named,
   onSaved,
   onClose,
 }: {
   candidateId: string;
   questions: readonly string[];
+  /** Who the candidate named, where that is who is being asked. */
+  named: NamedReferee | null;
   onSaved: (list: ReferenceList) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [capacity, setCapacity] = useState('');
+  const [name, setName] = useState(named?.name ?? '');
+  const [email, setEmail] = useState(named?.email ?? '');
+  const [capacity, setCapacity] = useState(named?.capacity ?? '');
   const requestKey = useRequestKey();
   const form = useSubmit(
     ['name', 'email', 'capacity'],
@@ -71,6 +74,11 @@ function AskDialog({
       form={form}
       onClose={onClose}
     >
+      {named?.askFirst === true && (
+        <Notice tone="warning" title="Tell the candidate first">
+          They asked to know before you contact {named.name}.
+        </Notice>
+      )}
       <TextField form={form} id="name" label="Their name" value={name} onChange={setName} />
       <TextField
         form={form}
@@ -186,7 +194,8 @@ function ReferenceView({
   );
 }
 
-type Asking = { kind: 'ask' } | { kind: 'again' | 'remove'; reference: Reference };
+type Asking =
+  { kind: 'ask'; named: NamedReferee | null } | { kind: 'again' | 'remove'; reference: Reference };
 
 function Listed({
   candidateId,
@@ -210,7 +219,7 @@ function Listed({
     setSaid(words);
     setAsking(null);
   };
-  const { references, questions } = list;
+  const { references, named, questions } = list;
   const noQuestions = questions.length === 0;
   return (
     <Panel
@@ -219,7 +228,7 @@ function Listed({
         mayAsk && !noQuestions && references.length < MAX_REFERENCES ? (
           <Button
             onClick={() => {
-              setAsking({ kind: 'ask' });
+              setAsking({ kind: 'ask', named: null });
             }}
           >
             Ask for a reference
@@ -249,6 +258,37 @@ function Listed({
             )}
           </Notice>
         )}
+        {named.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <h3 className="text-body font-semibold text-ink">Named by the candidate</h3>
+            <ul className="flex flex-col divide-y divide-divider border-y border-divider">
+              {named.map((referee) => (
+                <li
+                  key={referee.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0 text-body [overflow-wrap:anywhere]">
+                    <p className="font-medium text-ink">{referee.name}</p>
+                    <p className="text-ink">{referee.capacity}</p>
+                    <p className="text-muted">{referee.email}</p>
+                    {referee.askFirst && (
+                      <p className="text-muted">The candidate asks to be told first.</p>
+                    )}
+                  </div>
+                  {mayAsk && !noQuestions && references.length < MAX_REFERENCES && (
+                    <Button
+                      onClick={() => {
+                        setAsking({ kind: 'ask', named: referee });
+                      }}
+                    >
+                      Ask for a reference <span className="sr-only">from {referee.name}</span>
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {references.length === 0 ? (
           <p className="text-body text-muted">Nobody has been asked for a reference.</p>
         ) : (
@@ -273,6 +313,7 @@ function Listed({
         <AskDialog
           candidateId={candidateId}
           questions={questions}
+          named={asking.named}
           onSaved={saved('We have emailed them a link.')}
           onClose={close}
         />

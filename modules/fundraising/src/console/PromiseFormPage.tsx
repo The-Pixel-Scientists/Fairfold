@@ -24,6 +24,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
@@ -174,6 +175,7 @@ function PromiseForm({ loaded }: { loaded: Loaded }) {
   const [fundId, setFundId] = useState(promise?.fund?.id ?? ask?.fund?.id ?? '');
   const [note, setNote] = useState(promise?.note ?? '');
 
+  const opened = useOpened(promise);
   const form = useSubmit(FIELDS, async () => {
     if (donor === null) return refuse('donorId', fundraisingMessages.donor);
     const regular = kind === 'regular';
@@ -200,7 +202,7 @@ function PromiseForm({ loaded }: { loaded: Loaded }) {
       askId: promise === null ? (ask?.id ?? null) : (promise.ask?.id ?? null),
       note,
     };
-    const saved = await savePromise(promise?.id ?? null, body);
+    const saved = await opened((options) => savePromise(promise?.id ?? null, body, options));
     navigate(promisePath(saved.id));
   });
 

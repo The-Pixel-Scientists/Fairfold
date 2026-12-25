@@ -14,6 +14,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -83,15 +84,22 @@ interface FormProps {
   submit: string;
   variant: ButtonVariant;
   /** Sends the form. It closes the dialog itself once it has worked. */
-  action: (data: FormData, idempotencyKey: string | undefined) => Promise<void>;
+  action: (
+    data: FormData,
+    idempotencyKey: string | undefined,
+    opened: ReturnType<typeof useOpened>,
+  ) => Promise<void>;
+  /** The record it changes, so that a save over a colleague's can be refused (ADR 0089). */
+  record?: Parameters<typeof useOpened>[0];
   onClose: () => void;
   children: (errorFor: (field: string) => string | undefined) => ReactNode;
 }
 
-function Form({ fields, submit, variant, action, onClose, children }: FormProps) {
+function Form({ fields, submit, variant, action, record, onClose, children }: FormProps) {
   const once = useOnce();
+  const opened = useOpened(record);
   const { onSubmit, pending, errors, errorFor, attempt } = useSubmit(fields, (data) =>
-    once((key) => action(data, key)),
+    once((key) => action(data, key, opened)),
   );
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

@@ -39,6 +39,11 @@ away; merging two people moves it.
 A funder can be matched to the same one on the Funding Map, which is where its
 published grants are.
 
+A funder the charity does know can be linked to its organisation in the shared
+record, where somebody chooses it. Each then leads to the other in Bid Manager
+and in CRM. Nothing is matched by name, and nothing is added to the shared
+record. Merging two organisations moves the link.
+
 ### A stage has a name and a meaning
 
 An organisation names its own stages. Each has one of five meanings that
@@ -111,8 +116,8 @@ and kept as long as the workspace is.
 
 ## Consequences
 
-- A funder that is also an organisation in CRM is in both places. Nothing
-  links them yet.
+- A funder that is also an organisation in CRM is in both places, with its
+  name kept twice. The link leads from one to the other and copies nothing.
 - An organisation with one member cannot sign off its own bids, so it sets the
   rule to none.
 - An administrator who should also sign off needs the second role. That is

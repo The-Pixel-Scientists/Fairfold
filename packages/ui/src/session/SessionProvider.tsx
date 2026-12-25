@@ -40,7 +40,10 @@ const failedBy = (error: unknown): SessionState => ({
 
 /** Numbers and dates follow the session before anything is drawn from it (ADR 0064). */
 function useFormatsOf(session: SessionData | null) {
-  setFormats({ member: session?.formats?.own ?? session?.formats?.organisation ?? null });
+  setFormats({
+    member: session?.formats?.own ?? null,
+    organisation: session?.formats?.organisation ?? null,
+  });
 }
 
 export interface SessionProviderProps {

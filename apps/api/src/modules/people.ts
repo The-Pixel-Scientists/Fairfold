@@ -276,7 +276,15 @@ export const peopleCompositionAt =
       });
     };
     const candidateHistory = recordHistory('people.candidate', 'candidateId', {
-      parts: ['document', 'sheet', 'slot', 'offer', 'offer_check', 'reference'].map((table) => ({
+      parts: [
+        'document',
+        'sheet',
+        'slot',
+        'offer',
+        'offer_check',
+        'named_referee',
+        'reference',
+      ].map((table) => ({
         table: `people.${table}`,
         column: 'candidate_id',
       })),
@@ -386,7 +394,11 @@ export const peopleCompositionAt =
         }),
         route(routes.moveCandidates, handlers.moveCandidates),
         route(routes.getCandidate, handlers.getCandidate),
-        route(routes.updateCandidate, handlers.updateCandidate),
+        route(
+          routes.updateCandidate,
+          handlers.updateCandidate,
+          changeOf('people.candidate', 'candidateId'),
+        ),
         route(routes.getCandidateHistory, async (args) => {
           // An event on a hidden candidate's application would say when they applied, and from where.
           await handlers.requireNamed(args.tx, args.context, args.input.params.candidateId);
@@ -456,6 +468,8 @@ export const peopleCompositionAt =
         }),
         route(portal.getMyDocument, handlers.getMyDocument),
         route(portal.removeMyDocument, handlers.removeMyDocument),
+        route(portal.nameMyReferee, handlers.nameMyReferee),
+        route(portal.removeMyReferee, handlers.removeMyReferee),
         route(portal.chooseMyInterview, handlers.chooseMyInterview),
         route(portal.answerMyOffer, handlers.answerMyOffer),
         route(portal.getEqualityQuestions, handlers.getEqualityQuestions),

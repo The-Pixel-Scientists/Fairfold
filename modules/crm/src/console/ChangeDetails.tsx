@@ -9,6 +9,7 @@
 // changed here: it is how the person signs in.
 
 import { call } from '@pixel-scientists/domain/api';
+import { homeCountry } from '@pixel-scientists/domain/platform';
 import {
   addIdentifier,
   countryChoices,
@@ -70,17 +71,17 @@ function organisationValues(organisation: ConsoleOrganisation): OrganisationValu
 
 export type OrganisationField = keyof typeof organisationIds;
 
-/** A new organisation's starting values: a charity in the UK until staff say otherwise. */
-export const emptyOrganisation: OrganisationValues = {
+/** A new organisation's starting values: a charity in our own country until staff say otherwise. */
+export const emptyOrganisation = (): OrganisationValues => ({
   name: '',
   legalForm: 'registered_charity',
   line1: '',
   line2: '',
   town: '',
   postcode: '',
-  countryCode: 'GB',
+  countryCode: homeCountry(),
   website: '',
-};
+});
 
 /** The body party takes for an organisation's details, leaving out what is blank and optional. */
 export function organisationBody(values: OrganisationValues) {

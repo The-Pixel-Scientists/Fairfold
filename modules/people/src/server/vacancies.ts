@@ -70,6 +70,7 @@ const columns = [
   'hidden_fields',
   'blind',
   'scorers_needed',
+  'referees_wanted',
   'score_words',
   'lead_membership_id',
   'status',
@@ -332,6 +333,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       documents: await wantedBy(tx, row.id),
       blind: row.blind,
       scorersNeeded: row.scorers_needed,
+      refereesWanted: row.referees_wanted,
       scoreWords: row.score_words,
       hiddenFields: row.hidden_fields,
       formQuestions: askedOf(definition).map((asked): FormQuestion => ({
@@ -680,6 +682,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
         hidden_fields: formId === null ? [] : row.hidden_fields,
         blind: row.blind,
         scorers_needed: row.scorers_needed,
+        referees_wanted: row.referees_wanted,
         // What the scores mean now, not when the first one was written.
         score_words: rules.score_words,
         lead_membership_id:
@@ -923,6 +926,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       .set({
         blind: body.blind,
         scorers_needed: body.scorersNeeded,
+        referees_wanted: body.refereesWanted,
         hidden_fields: hidden,
         updated_by: by,
       })
@@ -937,6 +941,10 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       changes: {
         'people.vacancy.blind': { before: row.blind, after: body.blind },
         'people.vacancy.scorers_needed': { before: row.scorers_needed, after: body.scorersNeeded },
+        'people.vacancy.referees_wanted': {
+          before: row.referees_wanted,
+          after: body.refereesWanted,
+        },
       },
     });
     return toVacancy(tx, context, vacancyId);

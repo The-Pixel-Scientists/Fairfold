@@ -241,6 +241,8 @@ export function deadlineReminderEmail(input: {
   /** An impact assessment's title, for one. */
   readonly title: string | null;
   readonly givenName: string | null;
+  /** What the organisation calls its data protection regulator, to follow “the”. */
+  readonly regulator: string;
   /** The record's page, or null where the console's address is not set. */
   readonly link: string | null;
   /** The country its dates are written for: the funder's. */
@@ -270,24 +272,23 @@ export function deadlineReminderEmail(input: {
           ? ''
           : `${momentWords(input.deadline, input.timeZone, input.formats).time} on `;
       const until = `${time}${day}`;
-      const todo =
-        'Assess it if nobody has. Then record that you told the ICO, or that there was no need to.';
+      const todo = `Assess it if nobody has. Then record that you told the ${input.regulator}, or that there was no need to.`;
       if (input.kind === 'recorded') {
         return {
           subject: 'A personal data breach has been recorded',
           lead: input.late
-            ? `Somebody has recorded a personal data breach. If it is a risk to people, the ICO had to be told within 72 hours, by ${until}. Tell them now if they need to know, and say why it is late.`
-            : `Somebody has recorded a personal data breach. If it is a risk to people, the ICO must be told within 72 hours, by ${until}.`,
+            ? `Somebody has recorded a personal data breach. If it is a risk to people, the ${input.regulator} had to be told within 72 hours, by ${until}. Tell them now if they need to know, and say why it is late.`
+            : `Somebody has recorded a personal data breach. If it is a risk to people, the ${input.regulator} must be told within 72 hours, by ${until}.`,
         };
       }
       return input.kind === 'due_soon'
         ? {
-            subject: `Data breach: tell the ICO by ${until}`,
-            lead: `The 72 hours to tell the ICO about a personal data breach end at ${until}, and nobody has recorded telling them. ${todo}`,
+            subject: `Data breach: tell the ${input.regulator} by ${until}`,
+            lead: `The 72 hours to tell the ${input.regulator} about a personal data breach end at ${until}, and nobody has recorded telling them. ${todo}`,
           }
         : {
             subject: 'Data breach: the 72 hours have passed',
-            lead: `The 72 hours to tell the ICO about a personal data breach ended at ${until}, and nobody has recorded telling them. If they need to know, tell them now and say why it is late. ${todo}`,
+            lead: `The 72 hours to tell the ${input.regulator} about a personal data breach ended at ${until}, and nobody has recorded telling them. If they need to know, tell them now and say why it is late. ${todo}`,
           };
     }
     const what =
@@ -322,6 +323,8 @@ export interface DeadlineReminderDependencies {
   /** The console page of a record, or null where the console's address is not set. */
   readonly link: (tx: Tx, subject: DeadlineSubject, id: string) => Promise<string | null>;
   readonly timeZone: (tx: Tx) => Promise<string>;
+  /** What the organisation calls its data protection regulator. */
+  readonly regulator: (tx: Tx) => Promise<string>;
   readonly now: () => Date;
   readonly send: (email: {
     readonly to: string;
@@ -392,6 +395,7 @@ export function sendDeadlineReminder(deps: DeadlineReminderDependencies) {
         timeZone: await deps.timeZone(tx),
         title: about.title,
         givenName: recipient.givenName,
+        regulator: await deps.regulator(tx),
         link: await deps.link(tx, about.subject, about.id),
         formats: await funderFormats(tx),
       }),

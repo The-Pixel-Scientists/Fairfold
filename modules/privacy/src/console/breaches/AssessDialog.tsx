@@ -5,6 +5,7 @@ import { FormField, Select, Textarea } from '@pixel-scientists/ui';
 
 import { assessBreach } from '../../contracts/index.ts';
 import type { Breach } from '../../contracts/index.ts';
+import { useRegulator } from '../hooks.ts';
 import { ActionDialog, Options, text } from '../parts.tsx';
 import { riskWords } from '../words.ts';
 
@@ -24,6 +25,7 @@ const yesNo = (tell: string) => (
 
 /** Adds to the history of assessments; earlier ones are never changed. The assessor is the session's member. */
 export function AssessDialog({ open, onClose, breachId, onRecorded }: Props) {
+  const regulator = useRegulator();
   return (
     <ActionDialog
       open={open}
@@ -56,12 +58,12 @@ export function AssessDialog({ open, onClose, breachId, onRecorded }: Props) {
             </Select>
           </FormField>
           <FormField
-            label="Does the ICO need to be told?"
+            label={`Does the ${regulator} need to be told?`}
             id="notifyIco"
             error={errorFor('notifyIco')}
           >
             <Select name="notifyIco" defaultValue="no">
-              {yesNo('Yes, tell the ICO')}
+              {yesNo(`Yes, tell the ${regulator}`)}
             </Select>
           </FormField>
           <FormField

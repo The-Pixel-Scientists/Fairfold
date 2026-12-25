@@ -29,6 +29,7 @@ describe('what a DPIA says so far', () => {
         dpoAdvice: '',
       },
       questions,
+      'ICO',
     );
     expect(verdict.screening).toEqual({ yes: 1, unsure: 1, unanswered: 1 });
     expect(verdict.levels).toEqual({ low: 1, medium: 0, high: 1 });
@@ -37,7 +38,7 @@ describe('what a DPIA says so far', () => {
       '1 screening answer is Not sure. Settle it with your data protection officer.',
       'The processing is likely to be high risk to people (1 screening answer Yes), so a DPIA is required before it starts.',
       '1 high risk says nothing about how it will be reduced.',
-      'If a risk stays high after the steps you take, you must consult the ICO before the processing starts (UK GDPR Article 36).',
+      'If a risk stays high after the steps you take, you must consult the ICO before the processing starts (GDPR, Article 36).',
       'Your data protection officer’s advice is not recorded yet.',
     ]);
   });
@@ -50,6 +51,7 @@ describe('what a DPIA says so far', () => {
         dpoAdvice: 'Fine as it is.',
       },
       questions,
+      'ICO',
     );
     expect(verdict.says).toEqual([
       'No screening answer points to high risk. Keeping this DPIA is still good practice.',

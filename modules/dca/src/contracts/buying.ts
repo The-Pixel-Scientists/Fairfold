@@ -263,6 +263,8 @@ export const purchaseApprovalSchema = z.object({
 export type PurchaseApproval = z.infer<typeof purchaseApprovalSchema>;
 
 export const purchaseSchema = purchaseRowSchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   need: z.string(),
   /** The rule for what it is expected to cost, or for the quote put forward. */
   rule: buyingRuleSchema,

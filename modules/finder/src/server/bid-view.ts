@@ -47,6 +47,7 @@ export async function readQuestions(tx: Tx, bidId: string): Promise<BidQuestion[
       'q.limit_count',
       'q.answer',
       'q.ready',
+      'q.updated_at',
       'a.id as from_id',
       'a.title as from_title',
       'v.id as version_id',
@@ -71,6 +72,7 @@ export async function readQuestions(tx: Tx, bidId: string): Promise<BidQuestion[
         : { kind: row.limit_kind as NonNullable<Limit>['kind'], count: row.limit_count },
     answer: row.answer,
     ready: row.ready,
+    updatedAt: iso(row.updated_at),
     from:
       row.from_id === null || row.version_id === null || row.number === null
         ? null

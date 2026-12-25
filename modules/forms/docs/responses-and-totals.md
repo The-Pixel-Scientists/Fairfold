@@ -30,8 +30,12 @@ sent, its state, and the answers you may read.
 - A response never shows the reference a person was given, any hash of it,
   the idempotency key, the browser check or anything about the person's
   network.
-- A signed-in response is linked to the person who answered. An anonymous one
-  is linked to nobody.
+- A signed-in response says who sent it: their name and email address, with a
+  link to their record for staff who can open CRM. The form tells people that
+  these go with their answers. An anonymous response is linked to nobody.
+- Somebody who shortlists for a job in Recruitment without names is not told
+  who sent an answer to that job's form, here or in the download.
+- The list shows no names. Open a response, or download them all.
 
 Opening a response is a sensitive read and writes an audit event
 (`forms.response.viewed`). The list itself does not.
@@ -124,8 +128,8 @@ and the page says how many were, because a handful of people tells you little
 about a group and a lot about them.
 
 **Download responses (CSV)** gives the same responses as a file, with how far
-each has got and who has it where the form is followed up, and each person's
-place where it has a number of them.
+each has got and who has it where the form is followed up, who sent each one
+where people signed in, and each person's place where it has a number of them.
 
 ## Figures for Impact
 

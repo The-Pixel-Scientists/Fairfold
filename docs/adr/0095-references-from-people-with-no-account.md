@@ -63,8 +63,10 @@ Option 3 (migration 0476).
 - A referee's name and address are held about somebody who did not give them to
   us. The page tells them who has them and when they are deleted, and they can
   say no without a reason.
-- A candidate does not name their referees in the portal, so staff type them
-  in. That can come later and use the same table.
+- A vacancy can ask candidates to name their referees in the portal. They are
+  held in a table of their own until a member asks for a reference, so that
+  naming someone never emails them. The candidate can say that they want to be
+  told first, and the member sees that before sending.
 - Another tool can ask someone without an account to do one thing in the same
   way: a key that names the organisation, a hash that is found there, and no
   new role.

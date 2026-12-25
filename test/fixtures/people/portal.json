@@ -8,7 +8,7 @@
         "standing": "We have your application. We read every one after the closing date.",
         "appliedAt": "2026-11-27T12:00:00.000Z",
         "ended": false,
-        "toDo": []
+        "toDo": ["referees"]
       },
       {
         "id": "00000000-0000-4000-8000-000000000010",
@@ -28,12 +28,23 @@
     "standing": "We have your application. We read every one after the closing date.",
     "appliedAt": "2026-11-27T12:00:00.000Z",
     "ended": false,
-    "toDo": [],
+    "toDo": ["referees"],
     "timeZone": "Europe/London",
     "message": "",
     "documents": [],
     "documentsWanted": [],
     "documentsOpen": true,
+    "refereesWanted": 2,
+    "referees": [
+      {
+        "id": "00000000-0000-4000-8000-000000000940",
+        "name": "Bronwen Tallis",
+        "email": "bronwen.tallis@example.org",
+        "capacity": "My manager at my last job",
+        "askFirst": true,
+        "asked": false
+      }
+    ],
     "interview": null,
     "slots": [],
     "offer": null,
@@ -307,6 +318,8 @@
     "documents": [],
     "documentsWanted": [],
     "documentsOpen": false,
+    "refereesWanted": 0,
+    "referees": [],
     "interview": null,
     "slots": [
       {
@@ -387,7 +400,8 @@
         "name": "CV",
         "required": false
       }
-    ]
+    ],
+    "refereesWanted": 2
   },
   "GET /public/tenants/northfield/jobs": {
     "intro": "We are a team of eleven in an old net loft by the harbour. We shortlist without names, we tell everyone where they stand, and we would rather hear what you have done than where you did it.",

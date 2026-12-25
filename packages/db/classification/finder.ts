@@ -72,6 +72,7 @@ export const finder = {
     website: internal,
     about: internal,
     open_funder_id: internal,
+    organisation_id: internal,
     owner_id: internal,
     archived_at: internal,
     ...changed,

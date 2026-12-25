@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   AccessAdvice,
   Button,
@@ -42,7 +43,7 @@ const shortcuts: readonly ShortcutGroup[] = [
   },
 ];
 
-const count = (events: number) => `${String(events)} ${events === 1 ? 'event' : 'events'}`;
+const count = (events: number) => `${formatNumber(events)} ${events === 1 ? 'event' : 'events'}`;
 
 const NO_MATCHES = 'No events match these filters';
 

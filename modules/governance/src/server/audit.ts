@@ -167,4 +167,6 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.proposal_comment.added': comment,
   'governance.meeting_comment.added': meetingComment,
   'governance.meeting.commented': business,
+  'governance.meeting.emailed': business,
+  'governance.meeting.email_not_sent': business,
 };

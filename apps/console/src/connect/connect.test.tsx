@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -236,6 +236,53 @@ describe('the integrations page', () => {
     expect(dialog.textContent).toContain('It is not shown again');
     await user.click(within(dialog).getByRole('button', { name: 'I have copied it' }));
     expect(screen.queryByText('fcs_synthetic-secret-value')).toBeNull();
+  });
+
+  it('revokes one of the two secrets of a client, the older offered first', async () => {
+    const user = userEvent.setup();
+    const secret = (n: number, createdAt: string, revokedAt: string | null = null) => ({
+      id: uuid(n),
+      createdAt,
+      expiresAt: '2099-01-30T09:00:00.000Z',
+      revokedAt,
+    });
+    const revoke = `DELETE /console/api-clients/${CLIENT}/secrets/${uuid(71)}`;
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads([
+        {
+          ...client,
+          secrets: [
+            secret(70, '2026-03-01T09:00:00.000Z', stamp),
+            secret(72, '2026-10-01T09:00:00.000Z'),
+            secret(71, '2026-04-01T09:00:00.000Z'),
+          ],
+        },
+      ]),
+      [revoke]: { status: 204 },
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Revoke a secret of Synthetic finance system' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Revoke a secret of Synthetic finance system',
+    });
+    expect(dialog.textContent).toContain('The other secret goes on working');
+    await user.click(within(dialog).getByRole('button', { name: 'Revoke secret' }));
+    expect(within(dialog).getAllByText('Choose a secret.').length).toBeGreaterThan(0);
+    const choices = within(dialog).getAllByRole('option');
+    expect(choices.map((choice) => choice.textContent)).toEqual([
+      'Choose a secret',
+      'Made 1 April 2026 at 10:00am, lasts until 30 January 2099',
+      'Made 1 October 2026 at 10:00am, lasts until 30 January 2099',
+    ]);
+    await user.selectOptions(within(dialog).getByLabelText('Secret'), uuid(71));
+    await user.click(within(dialog).getByRole('button', { name: 'Revoke secret' }));
+    await waitFor(() => {
+      expect(sent.map(({ key }) => key)).toContain(revoke);
+    });
   });
 
   it('sends a new client with what it may read', async () => {

@@ -24,6 +24,7 @@ import { MAX_TODO, setUp } from '../contracts/index.ts';
 import type { FinderTodo, Overview, TodoItem, TodoKind } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
 import { Gate, LinkButton, Said } from './Page.tsx';
+import { MissingRates } from './parts.tsx';
 import {
   answerPath,
   bidPath,
@@ -213,6 +214,7 @@ function Loaded({ overview, onSetUp }: { overview: Overview; onSetUp: () => void
   return (
     <>
       <TodoPanel todo={overview.todo} />
+      <MissingRates currencies={overview.missingRates} />
       {waiting > 0 && (
         <p className="text-body text-ink">
           <Link to={withChoices(BIDS_PATH, { show: 'sent' })}>{count(waiting, 'bid')}</Link>{' '}

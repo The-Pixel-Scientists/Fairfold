@@ -134,8 +134,12 @@ record of their votes stay.
 A trustee can ask something on the meeting's page before you meet, and the whole
 group reads the question and the answer with the writer's name. You answer on
 the same meeting in Governance, under **Questions and comments**. The list of
-meetings on the group's page shows how many comments each one has. Fairfold sends
-no email about them, so look there in the days before you meet.
+meetings on the group's page shows how many comments each one has.
+
+Everyone who may run meetings gets an email about ten minutes after a trustee
+writes something, unless somebody has answered by then. When you answer, each
+trustee who wrote there gets an email to say so. Neither email says what was
+written. The same goes for comments on something you ask a group to decide.
 
 Comments are not in the board pack or the minutes. They stay on the meeting's
 page, and it takes no more once the minutes are approved or the meeting is

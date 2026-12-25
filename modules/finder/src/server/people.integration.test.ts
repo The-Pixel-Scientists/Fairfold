@@ -14,7 +14,7 @@ import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
 import { funderRow } from '../../../../packages/db/test/finder/fixtures.ts';
-import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -184,6 +184,35 @@ describe('finderRepoint', { timeout: 60_000 }, () => {
     const rows = merged.ok ? merged.rows : [];
     expect(await inApi(a, (tx) => finderRepoint.restore(tx, { ...parties, rows }))).toEqual(merged);
     expect(await people(a)).toEqual(before);
+  });
+});
+
+describe("finderRepoint, for a funder's organisation", { timeout: 60_000 }, () => {
+  it('moves every funder that is one of two organisations, and gives them back', async () => {
+    const { loserId, survivorId } = await asMigratorIn(a.tenant.id, async (client) => {
+      const loser = await addOrganisation(client, a.tenant);
+      for (const organisation_id of [loser, loser, null]) {
+        await insertRow(client, 'finder.funder', {
+          ...funderRow(a.tenant, a.member),
+          organisation_id,
+        });
+      }
+      return { loserId: loser, survivorId: await addOrganisation(client, a.tenant) };
+    });
+    const linked = (id: string) =>
+      asMigratorIn(a.tenant.id, async (client) => {
+        const { rowCount } = await client.query(
+          'SELECT 1 FROM finder.funder WHERE organisation_id = $1',
+          [id],
+        );
+        return rowCount;
+      });
+    const parties = { loserId, survivorId, kind: 'organisation' as const };
+    const merged = await inApi(a, (tx) => finderRepoint.repoint(tx, parties));
+    expect([await linked(loserId), await linked(survivorId)]).toEqual([0, 2]);
+    const rows = merged.ok ? merged.rows : [];
+    expect(await inApi(a, (tx) => finderRepoint.restore(tx, { ...parties, rows }))).toEqual(merged);
+    expect([await linked(loserId), await linked(survivorId)]).toEqual([2, 0]);
   });
 });
 

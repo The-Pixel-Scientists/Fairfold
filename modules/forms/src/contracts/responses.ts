@@ -12,6 +12,8 @@
 //   reference its respondent quotes, sent in the body so it never reaches a
 //   URL or access log (`forms.response.viewed` again). The subject party id
 //   of a signed-in respondent travels in the audit context (ADR 0027).
+//   Reading one, and the download, say who signed in to send it. The list
+//   does not, because it is not recorded as a read of anybody.
 // - `forms.responses.manage` marks a response as spam with a reason code
 //   (`forms.response.marked_spam`), which keeps it out of lists, exports and
 //   the warehouse, and undoes that (`forms.response.unmarked_spam`). It also
@@ -112,14 +114,23 @@ export const responsePageSchema = classified(
   { responses: 'personal', nextCursor: 'internal' },
 );
 
+const respondentSchema = classified(
+  z.strictObject({ name: z.string().nullable(), email: z.string().nullable() }),
+  { name: 'personal', email: 'personal' },
+);
+
+/** Who signed in to send it; null for an anonymous response, and where the reader may not be told. */
+const respondentShape = { respondent: respondentSchema.nullable() };
+
 /** One response, with the pinned version's definition and the answers staff may see on it. */
 export const responseSchema = classified(
   z.strictObject({
     ...summaryShape,
+    ...respondentShape,
     definition: formDefinitionSchema,
     answers: projectedAnswersSchemas.staff,
   }),
-  { ...summaryClasses, definition: 'internal', answers: 'answers' },
+  { ...summaryClasses, respondent: 'personal', definition: 'internal', answers: 'answers' },
 );
 
 export type FormResponse = z.infer<typeof responseSchema>;
@@ -352,9 +363,10 @@ const exportFieldSchema = classified(
 const exportRowSchema = classified(
   z.strictObject({
     ...summaryShape,
+    ...respondentShape,
     answers: projectedAnswersSchemas.staff,
   }),
-  { ...summaryClasses, answers: 'answers' },
+  { ...summaryClasses, respondent: 'personal', answers: 'answers' },
 );
 
 /** Responses with the answers staff may read, for a spreadsheet. */

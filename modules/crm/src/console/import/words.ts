@@ -3,6 +3,8 @@
 // What the import screens say about states, failures and fields. A row's
 // error is said by its field and code; a cell's value is never in it.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
+
 import {
   IMPORT_MAX_BYTES,
   IMPORT_MAX_COLUMNS,
@@ -110,7 +112,7 @@ export const targetWords = {
 /** "1 organisation" or "120 people". */
 export const counted = (target: ImportJob['target'], count: number): string => {
   const [one, many] = targetWords[target];
-  return `${String(count)} ${count === 1 ? one : many}`;
+  return `${formatNumber(count)} ${count === 1 ? one : many}`;
 };
 
 /** What an import adds and updates, such as "add 3 organisations and update 1 organisation". */
@@ -129,4 +131,4 @@ export function workWords(
 
 /** "3 rows" or "1 row". */
 export const rowsWords = (count: number): string =>
-  `${String(count)} ${count === 1 ? 'row' : 'rows'}`;
+  `${formatNumber(count)} ${count === 1 ? 'row' : 'rows'}`;

@@ -45,6 +45,9 @@ export const peopleAuditActions = defineAuditActions('people', [
   'people.offer.answered',
   'people.offer.withdrawn',
   'people.offer_check.recorded',
+  // The candidate naming a referee, or taking one out.
+  'people.named_referee.added',
+  'people.named_referee.removed',
   'people.reference.asked',
   'people.reference.asked_again',
   // The referee did these two, who has no account to name.

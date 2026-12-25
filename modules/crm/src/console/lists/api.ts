@@ -8,6 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   addMembers,
   archiveList,
+  archiveSegment,
   createList,
   createSegment,
   getList,
@@ -18,8 +19,10 @@ import {
   removeMembers,
   segmentMembers,
   updateList,
+  updateSegment,
 } from '../../contracts/index.ts';
 import type { List, SegmentInput } from '../../contracts/index.ts';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import type { Page } from '../paged.ts';
 
 const cursorQuery = (cursor?: string) => (cursor === undefined ? {} : { cursor });
@@ -59,6 +62,11 @@ export async function loadSegments(_key: null, cursor?: string) {
 
 export const saveSegment = (body: SegmentInput, idempotencyKey: string) =>
   call(createSegment, { body }, { idempotencyKey });
+
+export const changeSegment = (segmentId: string, body: SegmentInput, options: OpenedAt) =>
+  call(updateSegment, { params: { segmentId }, body }, options);
+
+export const stopSegment = (segmentId: string) => call(archiveSegment, { params: { segmentId } });
 
 export const loadSegment = (segmentId: string) => call(getSegment, { params: { segmentId } });
 

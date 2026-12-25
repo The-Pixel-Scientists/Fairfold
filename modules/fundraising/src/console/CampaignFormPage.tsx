@@ -21,6 +21,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { fundraisingMessages, fundraisingRefusals } from '../contracts/index.ts';
@@ -71,23 +72,30 @@ function CampaignForm({
     .filter(({ id, parentId: above }) => above === null && id !== campaign?.id)
     .map((each) => ({ value: each.id, label: each.name }));
 
+  const opened = useOpened(campaign);
   const form = useSubmit(FIELDS, async () => {
     const targetMinor = minorOf(target);
     if (targetMinor === null && target !== null && target !== '') {
       return refuse('targetMinor', fundraisingMessages.amount);
     }
-    const saved = await saveCampaign(campaign?.id ?? null, {
-      name,
-      parentId: chosen(parentId),
-      kindKey,
-      summary,
-      startsOn,
-      endsOn,
-      targetMinor,
-      currency: currency as CampaignInput['currency'],
-      fundId: chosen(fundId),
-      leadId: chosen(leadId),
-    });
+    const saved = await opened((options) =>
+      saveCampaign(
+        campaign?.id ?? null,
+        {
+          name,
+          parentId: chosen(parentId),
+          kindKey,
+          summary,
+          startsOn,
+          endsOn,
+          targetMinor,
+          currency: currency as CampaignInput['currency'],
+          fundId: chosen(fundId),
+          leadId: chosen(leadId),
+        },
+        options,
+      ),
+    );
     navigate(campaignPath(saved.id));
   });
 

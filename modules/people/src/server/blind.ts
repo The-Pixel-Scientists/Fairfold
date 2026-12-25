@@ -28,7 +28,10 @@ import {
 export const MET: readonly StageKind[] = ['interview', 'offer', 'hired'];
 
 /** The jobs whose candidates the caller is shortlisting blind now. */
-export async function blindTo(tx: Tx, context: PeopleContext): Promise<ReadonlySet<string>> {
+export async function blindTo(
+  tx: Tx,
+  context: { readonly membership: Pick<PeopleContext['membership'], 'id'> },
+): Promise<ReadonlySet<string>> {
   const rows = await peopleDb(tx)
     .selectFrom('people.panel_member as p')
     .innerJoin('people.vacancy as v', 'v.id', 'p.vacancy_id')
@@ -47,6 +50,24 @@ export const hiddenFrom = (
   blind: ReadonlySet<string>,
   candidate: { readonly vacancy_id: string; readonly kind: StageKind },
 ): boolean => blind.has(candidate.vacancy_id) && !MET.includes(candidate.kind);
+
+/**
+ * Answers to a job's form that the caller may not be told the sender of, by
+ * response id: Forms shows the same answers, to whoever reads its responses.
+ */
+export async function blindResponses(tx: Tx, membershipId: string): Promise<ReadonlySet<string>> {
+  const blind = await blindTo(tx, { membership: { id: membershipId } });
+  if (blind.size === 0) return new Set();
+  const rows = await peopleDb(tx)
+    .selectFrom('people.candidate as c')
+    .innerJoin('people.stage as s', 's.id', 'c.stage_id')
+    .select('c.response_id')
+    .where('c.vacancy_id', 'in', [...blind])
+    .where('c.response_id', 'is not', null)
+    .where('s.kind', 'not in', [...MET])
+    .execute();
+  return new Set(rows.flatMap(({ response_id }) => (response_id === null ? [] : [response_id])));
+}
 
 /**
  * The names the caller may be told, by application and never by person:

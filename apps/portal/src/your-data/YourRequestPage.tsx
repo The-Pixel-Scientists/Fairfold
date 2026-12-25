@@ -29,6 +29,7 @@ import {
   useSearch,
   useSubmit,
   useTenantTimeZone,
+  useWording,
 } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
 import { useCallback, useRef, useState } from 'react';
@@ -42,8 +43,6 @@ import { homeCrumb, ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
 import { YOUR_DATA_PATH } from './paths.ts';
 import { dayOf, rights, statusWords, ukTimeOf, whatHappens } from './words.ts';
-
-const ICO = 'https://ico.org.uk/make-a-complaint/';
 
 const justSent: SearchSchema<boolean> = {
   safeParse: (input) => ({
@@ -309,6 +308,7 @@ function Withdraw({
 
 function Request({ initial, funder }: { initial: PortalRequest; funder: string }) {
   const [request, setRequest] = useState(initial);
+  const word = useWording();
   const search = useSearch(justSent);
   const { state } = request.clock;
   const open = state !== 'closed';
@@ -328,7 +328,9 @@ function Request({ initial, funder }: { initial: PortalRequest; funder: string }
         <p>
           <Tag tone={statusWords[state].tone}>{statusWords[state].words}</Tag>
         </p>
-        <p className="max-w-prose text-body text-ink">{whatHappens(request, funder)}</p>
+        <p className="max-w-prose text-body text-ink">
+          {whatHappens(request, funder, word('regulator.name'))}
+        </p>
         <SummaryList
           items={[
             { term: 'Sent', value: dayOf(request.receivedOn) },
@@ -345,8 +347,8 @@ function Request({ initial, funder }: { initial: PortalRequest; funder: string }
         {(state === 'overdue' || refused || request.kind === 'complaint') && (
           <p className="max-w-prose text-body text-ink">
             If you are not happy with how this was handled, you can{' '}
-            <a href={ICO} className="text-link underline">
-              complain to the Information Commissioner’s Office
+            <a href={word('regulator.complaints')} className="text-link underline">
+              complain to the {word('regulator.name')}
             </a>
             . It is free.
           </p>

@@ -224,6 +224,26 @@ describe('a request', () => {
     ).toMatch(/^https:\/\/ico\.org\.uk\//);
   });
 
+  it('names the regulator the organisation answers to', async () => {
+    const read = session['GET /auth/session'];
+    const wording = [
+      { key: 'regulator.name', text: 'Data Protection Commission' },
+      { key: 'regulator.complaints', text: 'https://regulator.example.org/complain' },
+    ];
+    stubApi({
+      ...session,
+      'GET /auth/session': { ...read, body: { ...(read.body as object), wording } },
+      [`GET ${own}`]: ok({ ...request, clock: { state: 'overdue', dueOn: '2026-12-01' } }),
+    });
+    openPortal(`/northfield/your-data/${uuid(1)}`);
+    expect(
+      (
+        await screen.findByRole('link', { name: 'complain to the Data Protection Commission' })
+      ).getAttribute('href'),
+    ).toBe('https://regulator.example.org/complain');
+    expect(screen.queryByText(/Information Commissioner/)).toBeNull();
+  });
+
   it('that is not theirs is not found', async () => {
     stubApi({ ...session, [`GET ${own}`]: problem(404, 'Not found.') });
     openPortal(`/northfield/your-data/${uuid(1)}`);
@@ -233,7 +253,7 @@ describe('a request', () => {
 
 describe('what the clock says to the person', () => {
   const at = (clock: PortalRequest['clock'], events: PortalRequest['clockEvents'] = []) =>
-    whatHappens({ ...request, clock, clockEvents: events }, FUNDER);
+    whatHappens({ ...request, clock, clockEvents: events }, FUNDER, 'Data Commission');
 
   it('tells them when the funder waits for them, and for what', () => {
     const text = at({ state: 'paused', dueOn: null }, [

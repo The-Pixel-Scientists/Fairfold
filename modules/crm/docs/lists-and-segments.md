@@ -94,7 +94,8 @@ The fields you can filter on are:
 The list is closed on purpose. No filter reads a name, an email address or any
 other personal detail, so a segment cannot be used to pick people by who they
 are. The API also knows a "Contact for" field, which the screen does not offer
-because it needs an organisation's id.
+because it needs an organisation's id. A segment that already has that filter
+keeps it when you change the rest.
 
 ### What a segment shows
 
@@ -107,10 +108,17 @@ A segment shows only records your funder holds and that you may read. Another
 funder's records are never visible. Opening a segment that lists people writes
 a sensitive-read audit event for each person shown.
 
-You cannot edit or archive a segment on screen today. The API can: a change
-creates a new version, and an archived segment cannot be changed ("This segment
-is archived. Create a new segment to use its filters again."). To change a
-segment on screen, save a new one.
+### Change or archive a segment
+
+You need "Manage segments".
+
+- Choose **Change segment** to change its name, its description or its filters,
+  then **Save segment**. The change is a new version, and applies wherever the
+  segment is used, such as a mailing in Communications that goes to it.
+- Choose **Archive segment** when you no longer want it. It moves to the end of
+  the segments with the status "Archived". It can still be opened, but it
+  cannot be changed, chosen for a mailing or brought back. Its name is free for
+  a new segment.
 
 ### Segments are versioned configuration
 
@@ -124,8 +132,9 @@ comparison. It never holds a filter's value, so it shows that a filter changed
 but not what it now matches. Archiving a segment writes the audit event
 "crm.segment.archived" and no configuration version.
 
-If two people change the same segment at once, the second save is refused with
-"This segment was changed by someone else. Reload it and try again."
+If somebody else changed the segment while you had it open, CRM says so before
+it replaces anything. What you entered stays on the page, and saving again
+replaces theirs.
 
 ## Errors you may see
 

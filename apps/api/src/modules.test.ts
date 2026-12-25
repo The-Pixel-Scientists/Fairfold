@@ -663,6 +663,7 @@ describe('the module compositions', () => {
       'finder.reminder_send',
       'fundraising.letter_email',
       'governance.proposal_email',
+      'governance.comment_email',
     ]);
   });
 

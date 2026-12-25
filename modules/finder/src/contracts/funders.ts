@@ -17,6 +17,7 @@ import {
   line,
   memberSchema,
   minorSchema,
+  missingRatesSchema,
   nameSchema,
   optionalLine,
   paragraphs,
@@ -224,10 +225,13 @@ export const funderSchema = z.strictObject({
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: timestampSchema,
   currency: currencySchema,
+  missingRates: missingRatesSchema,
   website: z.string().nullable(),
   about: z.string().nullable(),
   /** The same funder on the Funding Map, where that tool is on. */
   openFunderId: idSchema.nullable(),
+  /** The same funder in the shared record of organisations, where somebody has said which. */
+  organisation: nameSchema.nullable(),
   contacts: z.array(contactSchema),
   funds: z.array(fundSummarySchema),
   bids: z.array(bidSummarySchema),
@@ -240,6 +244,7 @@ export const funderInputSchema = z.strictObject({
   about: paragraphs(4000),
   ownerId: idSchema.nullable(),
   openFunderId: idSchema.nullable(),
+  organisationId: idSchema.nullable(),
 });
 export type FunderInput = z.infer<typeof funderInputSchema>;
 export const funderUpdateSchema = z.strictObject({
@@ -258,9 +263,22 @@ export const funderListSchema = z.strictObject({
   items: z.array(funderSummarySchema),
   total: count,
   currency: currencySchema,
+  missingRates: missingRatesSchema,
   nextCursor: cursorSchema.nullable(),
 });
 export type FunderList = z.infer<typeof funderListSchema>;
+
+/** What has been asked of an organisation as a funder, for its page in CRM. */
+export const organisationBidsSchema = z.strictObject({
+  /** The funders that are this organisation: usually one. An organisation that is none is not found. */
+  funders: z.array(nameSchema),
+  ...recordSchema.shape,
+  currency: currencySchema,
+  missingRates: missingRatesSchema,
+  /** The newest few. */
+  bids: z.array(bidSummarySchema),
+});
+export type OrganisationBids = z.infer<typeof organisationBidsSchema>;
 
 /** Every funder still followed, by name, for a list to choose from. */
 export const funderNamesSchema = z.strictObject({

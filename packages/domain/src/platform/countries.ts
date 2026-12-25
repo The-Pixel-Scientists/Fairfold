@@ -4,7 +4,7 @@
 // plus XK for Kosovo, which registers and payment systems use. Names come
 // from the browser's or server's own region names, so none is kept here.
 
-import { LANGUAGE } from './formats.ts';
+import { homeCountry, LANGUAGE } from './formats.ts';
 
 export const countryCodes = [
   'AD',
@@ -272,17 +272,20 @@ export function countryName(code: string): string {
 }
 
 /**
- * Every country as a choice for a list, the UK first and then by English
- * name, with `current` kept even when it is not on the list, so an old
- * record still shows what it holds.
+ * Every country as a choice for a list, the organisation's own first and then
+ * by English name, with `current` kept even when it is not on the list, so an
+ * old record still shows what it holds.
  */
 export function countryChoices(current?: string): { code: string; name: string }[] {
   const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
-  const named = countryCodes
-    .filter((code) => code !== 'GB')
-    .map((code) => ({ code: code, name: names.of(code) ?? code }))
+  const home = homeCountry();
+  const named: { code: string; name: string }[] = countryCodes
+    .map((code) => ({ code, name: names.of(code) ?? code }))
     .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
-  const choices = [{ code: 'GB', name: names.of('GB') ?? 'United Kingdom' }, ...named];
+  const choices = [
+    ...named.filter(({ code }) => code === home),
+    ...named.filter(({ code }) => code !== home),
+  ];
   if (current !== undefined && current !== '' && !known.has(current)) {
     choices.push({ code: current, name: names.of(current) ?? current });
   }

@@ -163,6 +163,8 @@ export const giftSchema = giftRowSchema.extend({
   importName: z.string().nullable(),
   recordedBy: staffSchema,
   recordedAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   voidedBy: staffSchema.nullable(),
   voidedAt: timestampSchema.nullable(),
   /** Its amount, day and benefit are fixed, because it is on a claim. */

@@ -111,6 +111,7 @@ interface Draft {
   rules: {
     intro: string;
     hoursNeedConfirming: boolean;
+    leadConfirmsHours: boolean;
     cancelNoticeHours: string;
     remindDays: string;
     takesExpenses: boolean;
@@ -301,6 +302,15 @@ function Form({
                 rule({ hoursNeedConfirming });
               }}
             />
+            {draft.rules.hoursNeedConfirming && (
+              <Checkbox
+                label="Only whoever looks after a role confirms its hours, where somebody does"
+                checked={draft.rules.leadConfirmsHours}
+                onCheckedChange={(leadConfirmsHours) => {
+                  rule({ leadConfirmsHours });
+                }}
+              />
+            )}
             <Checkbox
               label="Volunteers can claim expenses"
               checked={draft.rules.takesExpenses}

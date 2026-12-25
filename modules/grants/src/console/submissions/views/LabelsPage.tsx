@@ -7,6 +7,7 @@
 
 import {
   Button,
+  cx,
   DataTable,
   Dialog,
   EmptyState,
@@ -38,9 +39,11 @@ interface LabelFormProps {
   initial?: Label;
   save: string;
   onSave: (name: string, colour: LabelColour) => Promise<void>;
+  /** In a dialog, which has something to go back to. */
+  onCancel?: () => void;
 }
 
-function LabelForm({ initial, save, onSave }: LabelFormProps) {
+function LabelForm({ initial, save, onSave, onCancel }: LabelFormProps) {
   const [name, setName] = useState(initial?.name ?? '');
   const [colour, setColour] = useState<LabelColour>(initial?.colour ?? 'neutral');
   const form = useSubmit(FIELDS, async (data) => {
@@ -84,7 +87,8 @@ function LabelForm({ initial, save, onSave }: LabelFormProps) {
           </span>
         </div>
       </FormField>
-      <div>
+      <div className={cx('flex flex-wrap gap-2', onCancel !== undefined && 'justify-end')}>
+        {onCancel !== undefined && <Button onClick={onCancel}>Cancel</Button>}
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           {save}
         </Button>
@@ -203,6 +207,7 @@ function Manager({ initial }: { initial: readonly Label[] }) {
           <LabelForm
             initial={action.label}
             save="Save label"
+            onCancel={close}
             onSave={async (name, colour) => {
               put(await editLabel(action.label.id, name, colour));
               announce('Label saved.');

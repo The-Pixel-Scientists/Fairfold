@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { getBreach } from '../../contracts/index.ts';
 import type { Breach } from '../../contracts/index.ts';
-import { useNow, useRead, useZone } from '../hooks.ts';
+import { useNow, useRegulator, useRead, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import {
@@ -19,11 +19,12 @@ import {
   riskWords,
 } from '../words.ts';
 import { AssessDialog } from './AssessDialog.tsx';
+import { BreachDialog } from './BreachDialog.tsx';
 import { IcoDialog, SubjectsDialog } from './NotifyDialogs.tsx';
 
 const loadBreach = (breachId: string) => call(getBreach, { params: { breachId } });
 
-type Dialog = 'assess' | 'ico' | 'subjects';
+type Dialog = 'details' | 'assess' | 'ico' | 'subjects';
 
 function BreachDetail({
   breach,
@@ -34,6 +35,7 @@ function BreachDetail({
 }) {
   const zone = useZone();
   const now = useNow();
+  const regulator = useRegulator();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => {
     setDialog(null);
@@ -54,6 +56,7 @@ function BreachDetail({
     },
     now,
     zone,
+    regulator,
   );
 
   // One polite announcement when the deadline passes, and none for each tick of the countdown.
@@ -61,9 +64,9 @@ function BreachDetail({
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
     if (passed && !wasPassed.current)
-      setAnnouncement('The 72-hour deadline to tell the ICO has passed.');
+      setAnnouncement(`The 72-hour deadline to tell the ${regulator} has passed.`);
     wasPassed.current = passed;
-  }, [passed]);
+  }, [passed, regulator]);
 
   return (
     <div className="flex flex-col gap-stack">
@@ -90,15 +93,32 @@ function BreachDetail({
       </p>
       <Notice
         tone={passed ? 'danger' : open && !notNeeded ? 'warning' : 'success'}
-        title={notNeeded ? 'Nothing to report' : open ? '72-hour clock' : 'The ICO has been told'}
+        title={
+          notNeeded
+            ? 'Nothing to report'
+            : open
+              ? '72-hour clock'
+              : `The ${regulator} has been told`
+        }
       >
         <p>
           {notNeeded
-            ? 'The current assessment says there is no need to tell the ICO. Add an assessment if that changes.'
+            ? `The current assessment says there is no need to tell the ${regulator}. Add an assessment if that changes.`
             : countdown}
         </p>
       </Notice>
-      <Panel title="What happened">
+      <Panel
+        title="What happened"
+        actions={
+          <Button
+            onClick={() => {
+              setDialog('details');
+            }}
+          >
+            Change details
+          </Button>
+        }
+      >
         <SummaryList
           items={[
             { term: 'Found', value: formatMoment(breach.discoveredAt, zone) },
@@ -159,7 +179,10 @@ function BreachDetail({
                   {index === 0 ? ' (current)' : ''}
                 </span>
                 <span>
-                  {assessment.notifyIco ? 'Tell the ICO' : 'No need to tell the ICO'}.{' '}
+                  {assessment.notifyIco
+                    ? `Tell the ${regulator}`
+                    : `No need to tell the ${regulator}`}
+                  .{' '}
                   {assessment.notifySubjects
                     ? 'Tell the people affected'
                     : 'No need to tell the people affected'}
@@ -183,7 +206,7 @@ function BreachDetail({
                   setDialog('ico');
                 }}
               >
-                Record that we told the ICO
+                Record that we told the {regulator}
               </Button>
             )}
             {subjectNotification === null && (
@@ -201,7 +224,7 @@ function BreachDetail({
         <SummaryList
           items={[
             {
-              term: 'The ICO',
+              term: `The ${regulator}`,
               value:
                 icoNotification === null
                   ? 'Not recorded'
@@ -221,6 +244,12 @@ function BreachDetail({
           ]}
         />
       </Panel>
+      <BreachDialog
+        open={dialog === 'details'}
+        onClose={close}
+        breach={breach}
+        onSaved={onChange}
+      />
       <AssessDialog
         open={dialog === 'assess'}
         onClose={close}

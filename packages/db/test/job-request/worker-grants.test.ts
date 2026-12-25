@@ -326,6 +326,8 @@ const RELEASE_EMAIL_RIGHTS = [
   ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
   ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
   'SELECT on column app.tenant.name',
+  // What the organisation calls its regulator, in a breach's reminder (migration 0484).
+  'SELECT on column app.tenant.wording',
   ...['funder_identifier', 'funder_name', 'identifier_prefix', 'updated_at'].map(
     (column) => `SELECT on column grants.publisher_setting.${column}`,
   ),

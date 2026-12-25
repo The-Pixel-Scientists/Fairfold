@@ -21,6 +21,7 @@ import {
   WhenLoaded,
   useBaseCurrency,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 import {
   currencyWords,
@@ -165,6 +166,7 @@ function CaseForm({
       ? [found.boardDecision, ...choices.boardDecisions]
       : choices.boardDecisions;
 
+  const opened = useOpened(found);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -196,7 +198,9 @@ function CaseForm({
           : [],
         rank,
       );
-      await call(saveProgrammeCase, { params: { programmeId }, body });
+      await opened((options) =>
+        call(saveProgrammeCase, { params: { programmeId }, body }, options),
+      );
       setSaved(true);
     }),
   );

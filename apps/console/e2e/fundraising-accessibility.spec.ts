@@ -528,6 +528,7 @@ const states = [
       importName: 'giving-page-november.csv',
       recordedBy: sam,
       recordedAt: stamp,
+      updatedAt: stamp,
       voidedBy: null,
       voidedAt: null,
       fixed: false,
@@ -587,6 +588,7 @@ const states = [
           waivedMinor: 2_000,
           recordedBy: sam,
           recordedAt: stamp,
+          updatedAt: stamp,
         }),
       });
       await page.goto(`/northfield/fundraising/promises/${PROMISE}`);
@@ -616,6 +618,7 @@ const states = [
           closedOn: null,
           recordedBy: sam,
           recordedAt: stamp,
+          updatedAt: stamp,
         }),
       });
       await page.goto(`/northfield/fundraising/legacies/${LEGACY}`);
@@ -651,6 +654,7 @@ const states = [
           counted: true,
           createdBy: sam,
           createdAt: stamp,
+          updatedAt: stamp,
         }),
       });
       await page.goto(`/northfield/fundraising/campaigns/${CAMPAIGN}`);
@@ -683,6 +687,7 @@ const states = [
           closedOn: null,
           createdBy: sam,
           createdAt: stamp,
+          updatedAt: stamp,
         }),
         [`GET /console/fundraising-asks/${ASK}/tasks`]: ok({ tasks: [], assignable: [sam] }),
       });

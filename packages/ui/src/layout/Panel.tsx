@@ -48,7 +48,14 @@ export function Panel({
               {title}
             </Heading>
           )}
-          {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
+          {/* On a narrow screen a wrapped button starts under the title. */}
+          {actions && (
+            <div
+              className={cx('flex flex-wrap items-center gap-2', title === undefined && 'ml-auto')}
+            >
+              {actions}
+            </div>
+          )}
         </div>
       )}
       {children}

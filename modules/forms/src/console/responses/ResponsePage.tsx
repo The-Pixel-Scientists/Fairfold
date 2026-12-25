@@ -13,6 +13,7 @@ import {
   asProblem,
   Button,
   Dialog,
+  Link,
   NotFoundPage,
   PageHeader,
   RadioGroup,
@@ -35,7 +36,7 @@ import {
 import type { FormResponse, SpamReason } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
-import { FORMS_PATH, formPath, responsesPath } from '../paths.ts';
+import { crmPersonPath, FORMS_PATH, formPath, responsesPath } from '../paths.ts';
 import { routeWords, spamWords } from '../words.ts';
 import { FollowUp } from './FollowUp.tsx';
 
@@ -112,6 +113,20 @@ function SpamDialog({
   );
 }
 
+/** Who signed in to send it, with a way to their record for those who may open it. */
+function SentBy({ response }: { response: FormResponse }) {
+  const crm = useCan('crm.records.read');
+  const { personId, respondent } = response;
+  if (respondent === null) return 'Not shown to you while you shortlist without names';
+  const name = respondent.name ?? 'No name given';
+  return (
+    <>
+      {crm && personId !== null ? <Link to={crmPersonPath(personId)}>{name}</Link> : name}
+      {respondent.email !== null && `, ${respondent.email}`}
+    </>
+  );
+}
+
 function Response({ loaded }: { loaded: FormResponse }) {
   const [response, setResponse] = useState(loaded);
   const [asking, setAsking] = useState(false);
@@ -169,6 +184,9 @@ function Response({ loaded }: { loaded: FormResponse }) {
       )}
       <SummaryList
         items={[
+          ...(response.personId === null
+            ? []
+            : [{ term: 'Sent by', value: <SentBy response={response} /> }]),
           { term: 'How sent', value: routeWords[response.route] },
           {
             term: 'State',

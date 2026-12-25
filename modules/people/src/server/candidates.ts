@@ -373,6 +373,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
             : shownAnswers(response, 'staff'),
       documents: hidden ? [] : [...documents],
       documentsWanted: wantedState(wanted, documents),
+      updatedAt: iso(row.updated_at),
       note: hidden ? '' : row.note,
       criteria: criteria.map((criterion) => ({
         id: criterion.id,

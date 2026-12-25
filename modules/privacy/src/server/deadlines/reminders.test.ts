@@ -22,6 +22,7 @@ const email = (change: Partial<Parameters<typeof deadlineReminderEmail>[0]> = {}
     timeZone: 'Europe/London',
     title: null,
     givenName: 'Ada',
+    regulator: 'ICO',
     link,
     ...change,
   });
@@ -79,5 +80,12 @@ describe('deadlineReminderEmail', () => {
     expect(hold.text).toContain('Hello there,');
     expect(hold.text).toContain('open it from Data Protection, under Legal holds.');
     expect(hold.text).toContain('It does not say whose records are held');
+  });
+
+  it('calls the regulator what the organisation does', () => {
+    const { subject, text } = email({ regulator: 'Data Protection Commission' });
+    expect(subject).toContain('tell the Data Protection Commission by');
+    expect(text).toContain('you told the Data Protection Commission');
+    expect(`${subject} ${text}`).not.toContain('ICO');
   });
 });

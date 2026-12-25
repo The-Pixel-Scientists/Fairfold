@@ -196,24 +196,22 @@ const reply = async (who: Trustee, id: string, choice: string, change: object = 
 const see = (who: Trustee, id: string) =>
   answer<TrusteeProposal>(send('GET', `${PORTAL}/${id}`, undefined, who.account));
 
-/** Runs the worker's job for each email waiting about a proposal, and clears them. */
-async function runEmails(proposalId: string): Promise<{ kind: string; personId: string }[]> {
-  const rows = await rowsOf<{ data: { kind: string; personId: string; proposalId: string } }>(
+/** Runs the worker's job for each email waiting about a record, and clears them. */
+async function run(queueName: string, key: string, recordId: string) {
+  const rows = await rowsOf<{ data: Record<string, string>; start_after: Date; created_on: Date }>(
     t.tenantA,
-    `DELETE FROM pgboss.job WHERE name = 'governance.proposal_email'
-        AND data ->> 'proposalId' = $1 RETURNING data`,
-    [proposalId],
+    `DELETE FROM pgboss.job WHERE name = $1 AND data ->> $2 = $3
+     RETURNING data - 'context' AS data, start_after, created_on`,
+    [queueName, key, recordId],
   );
-  const job = workerModuleJobs(mail).find(
-    ({ queue }) => queue.name === 'governance.proposal_email',
-  );
+  const job = workerModuleJobs(mail).find(({ queue }) => queue.name === queueName);
   for (const { data } of rows) {
-    const { kind, personId } = data;
+    const fields = Object.keys(job?.queue.data.shape ?? {});
     await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
       Promise.resolve(
         job?.handler(trx, {
           id: randomUUID(),
-          data: { proposalId, personId, kind },
+          data: Object.fromEntries(Object.entries(data).filter(([name]) => fields.includes(name))),
           context: {
             sender: { insert: () => Promise.resolve(null) },
             requestId: randomUUID(),
@@ -223,8 +221,13 @@ async function runEmails(proposalId: string): Promise<{ kind: string; personId: 
       ),
     );
   }
-  return rows.map(({ data }) => ({ kind: data.kind, personId: data.personId }));
+  return rows;
 }
+
+const runEmails = async (proposalId: string) =>
+  (await run('governance.proposal_email', 'proposalId', proposalId)).map(
+    ({ data: { kind, personId } }) => ({ kind, personId }),
+  );
 
 const emailsTo = ({ email }: Trustee) =>
   sent.filter(({ to, text }) => to === email && text.includes('/board/proposals/'));
@@ -400,6 +403,91 @@ describe('answering in the portal', () => {
       ...(await events(t.tenantA, 'governance.proposal.commented')),
     ];
     expect(JSON.stringify(said.map(({ changes }) => changes))).not.toContain('clause');
+  });
+});
+
+describe('telling somebody about a comment', () => {
+  const COMMENTS = 'governance.comment_email';
+  const staffEmail = `runs-meetings-${randomUUID()}@example.org`;
+  const runComments = (recordId: string) => run(COMMENTS, 'recordId', recordId);
+  const toStaffSoFar = () => sent.filter(({ to }) => to === staffEmail);
+
+  beforeAll(async () => {
+    await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: t.managerA.userId, email: staffEmail }),
+    );
+  });
+
+  it('sends the staff who run meetings one email about a question, and whoever asked the answer', async () => {
+    const group = await aGroup();
+    const { id } = await answer<{ id: string }>(
+      send('POST', '/console/board-meetings', {
+        boardId: group.board,
+        title: 'Autumn meeting',
+        heldOn: dayFrom(9),
+        location: '',
+        agenda: [],
+      }),
+      201,
+    );
+    const ask = (who: Trustee, text: string) =>
+      answer(send('POST', `/portal/board/meetings/${id}/comments`, { text }, who.account));
+    await ask(group.mary, 'Why has the hall budget doubled?');
+    await ask(group.mary, 'And who agreed it?');
+
+    const first = await runComments(id);
+    const readers = first.map(({ data }) => data);
+    expect(readers.every(({ to }) => to === 'staff')).toBe(true);
+    expect(readers.filter((reader) => reader.id === t.managerA.membershipId)).toHaveLength(1);
+    // It waits, so that a second question or a quick answer is taken in.
+    expect(first.every((row) => row.start_after > row.created_on)).toBe(true);
+    const [toStaff, ...others] = toStaffSoFar();
+    expect(others).toHaveLength(0);
+    expect(toStaff?.subject).toContain('a question or comment to read');
+    expect(JSON.stringify(toStaff)).not.toMatch(/budget|Mary/);
+
+    await ask(group.noor, 'When is it due?');
+    await answer(
+      send('POST', `/console/board-meetings/${id}/comments`, { text: 'It includes the roof.' }),
+    );
+    const second = await runComments(id);
+    expect(
+      second.flatMap(({ data }) => (data.to === 'trustee' ? [data.id] : [])).toSorted(),
+    ).toEqual([group.mary.person, group.noor.person].toSorted());
+    // Answered before the staff's email went, so only the trustees hear.
+    expect(toStaffSoFar()).toHaveLength(1);
+    for (const { email } of [group.mary, group.noor]) {
+      const [toTrustee, ...more] = sent.filter(
+        ({ to, text }) => to === email && text.includes(`/board/meetings/${id}`),
+      );
+      expect(more).toHaveLength(0);
+      expect(toTrustee?.subject).toContain('an answer for you');
+      expect(toTrustee?.text).not.toContain('roof');
+    }
+    expect(
+      (await events(t.tenantA, 'governance.meeting.emailed')).filter(
+        ({ entity_id: entity }) => entity === id,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('says nothing once the question is settled, or to a trustee who has left', async () => {
+    const group = await aGroup();
+    const { id } = await propose(group.board);
+    await runEmails(id);
+    await answer(
+      send('POST', `${PORTAL}/${id}/comments`, { text: 'Is it urgent?' }, group.mary.account),
+    );
+    await answer(send('POST', `${PROPOSALS}/${id}/comments`, { text: 'It is.' }));
+    await rowsOf(
+      t.tenantA,
+      'UPDATE governance.board_member SET started_on = $2, ended_on = $3 WHERE person_id = $1',
+      [group.mary.person, dayFrom(-9), dayFrom(-1)],
+    );
+    expect((await runComments(id)).length).toBeGreaterThan(1);
+    expect(sent.filter(({ to }) => to === group.mary.email).at(-1)?.subject).not.toContain(
+      'an answer for you',
+    );
   });
 });
 

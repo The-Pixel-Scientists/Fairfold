@@ -33,6 +33,7 @@ import { loadOrganisation, loadOrganisationFields, saveOrganisationFields } from
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { PossibleDuplicates } from './duplicates/PossibleDuplicates.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
@@ -186,6 +187,11 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 description={legalForms[organisation.legalForm]}
               />
               <MergedNotice />
+              <PossibleDuplicates
+                partyId={organisation.id}
+                kind="organisation"
+                status={record.status}
+              />
               <PendingChange organisationId={organisation.id} />
               {extensions.map(
                 ({ key, Summary }) =>

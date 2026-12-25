@@ -77,7 +77,7 @@ function waitingOf({ waiting }: Overview): readonly WaitingItem[] {
       label: 'Shifts with attendance to record',
       n: waiting.attendance,
     },
-    { to: `${HOURS_PATH}?status=logged`, label: 'Hours to confirm', n: waiting.hours },
+    { to: `${HOURS_PATH}?mine=yes`, label: 'Hours to confirm', n: waiting.hours },
     { to: `${CLAIMS_PATH}?status=claimed`, label: 'Expenses to check', n: waiting.claimsToCheck },
     { to: `${CLAIMS_PATH}?status=asked`, label: 'Expenses to approve', n: waiting.claimsToApprove },
     { to: `${CLAIMS_PATH}?status=approved`, label: 'Expenses to pay', n: waiting.claimsToPay },

@@ -25,6 +25,7 @@ import {
   wholeOf,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { idSchema } from '@pixel-scientists/domain';
 import { useState } from 'react';
@@ -95,6 +96,7 @@ function ContractForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadContra
   const [renews, setRenews] = useState(contract?.renews ?? false);
   const [reason, setReason] = useState(contract?.reason ?? '');
 
+  const opened = useOpened(contract);
   const form = useSubmit(FIELDS, async () => {
     if (contract === null && projectId === '') {
       refuse('projectId', 'Choose the project it is for.');
@@ -114,7 +116,7 @@ function ContractForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadContra
     };
     const saved = await (contract === null
       ? createContract({ projectId, purchaseId: purchase?.id ?? null, ...body })
-      : changeContract(contract.id, body));
+      : opened((options) => changeContract(contract.id, body, options)));
     navigate(contractPath(saved.id));
   });
   const why = form.errorFor('reason') !== undefined || reason !== '';

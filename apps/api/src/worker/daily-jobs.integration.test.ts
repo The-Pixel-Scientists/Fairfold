@@ -26,6 +26,7 @@ import {
   kindRow,
   versionRow,
 } from '../../../../packages/db/test/passport/fixtures.ts';
+import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { breachRow } from '../../../../packages/db/test/privacy/fixtures.ts';
 import {
   asMigratorIn,
@@ -52,7 +53,20 @@ const worker = createDatabase<unknown>({
 
 /** A scan's payload is the slot its fan-out gave it, and nothing else. */
 const slot = () => ({ slot: randomUUID() });
-const scans = composedFor({}).jobs.filter(({ queue }) => queue.data.safeParse(slot()).success);
+/** What the jobs emailed, as they write it. */
+const emails: { subject: string; text: string }[] = [];
+const { jobs } = composedFor({
+  mail: {
+    portalOrigin: 'https://apply.example.org',
+    sender: {
+      send: (email) => {
+        emails.push(email);
+        return Promise.resolve({ sent: true });
+      },
+    },
+  },
+});
+const scans = jobs.filter(({ queue }) => queue.data.safeParse(slot()).success);
 
 let sender: JobSender;
 let tenant: TestTenant;
@@ -70,10 +84,10 @@ afterAll(async () => {
   await worker.destroy();
 });
 
-/** Runs a scan as the worker would, and returns the errors it logged. */
-async function run(queue: string): Promise<unknown[]> {
-  const found = scans.find((job) => job.queue.name === queue);
-  if (found === undefined) throw new Error(`No scan for ${queue}.`);
+/** Runs a job as the worker would, a scan unless it is given data, and returns the errors it logged. */
+async function run(queue: string, data: object = slot()): Promise<unknown[]> {
+  const found = jobs.find((job) => job.queue.name === queue);
+  if (found === undefined) throw new Error(`No job for ${queue}.`);
   const errors: unknown[] = [];
   await runJob(
     {
@@ -84,7 +98,7 @@ async function run(queue: string): Promise<unknown[]> {
     defineHandler<unknown, z.ZodObject, 'tenant'>(found.queue, found.handler),
     {
       id: randomUUID(),
-      data: { ...slot(), tenantId: tenant.id, requestId: randomUUID(), causingUserId: null },
+      data: { ...data, tenantId: tenant.id, requestId: randomUUID(), causingUserId: null },
     },
   );
   return errors;
@@ -160,13 +174,29 @@ describe('scheduled scans', () => {
     expect(await run('privacy.request_reminder_scan')).toEqual([]);
     const { rows } = await asMigratorIn(tenant.id, (client) =>
       client.query(
-        'SELECT breach_id, kind, recipient_membership_id FROM privacy.deadline_reminder',
+        'SELECT id, breach_id, kind, recipient_membership_id FROM privacy.deadline_reminder',
       ),
     );
     expect(rows).toContainEqual({
+      id: expect.any(String) as string,
       breach_id: breach,
       kind: 'due_soon',
       recipient_membership_id: admin.membershipId,
     });
+
+    // The email names the regulator the organisation answers to.
+    await asMigratorIn(tenant.id, async (client) => {
+      await addPerson(client, tenant, { user_id: admin.userId });
+      await client.query(
+        `UPDATE app.tenant SET wording = '{"regulator.short": "Data Protection Commission"}' WHERE id = $1`,
+        [tenant.id],
+      );
+    });
+    // Everyone who may manage breaches has a row, in no order: this one has an address.
+    const reminder = (rows as { id: string; recipient_membership_id: string }[]).find(
+      ({ recipient_membership_id }) => recipient_membership_id === admin.membershipId,
+    );
+    expect(await run('privacy.deadline_reminder_send', { reminderId: reminder?.id })).toEqual([]);
+    expect(emails.at(-1)?.subject).toContain('tell the Data Protection Commission by');
   });
 });

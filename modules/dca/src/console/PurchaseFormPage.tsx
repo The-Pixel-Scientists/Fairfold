@@ -20,6 +20,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { dcaMessages } from '../contracts/index.ts';
@@ -51,6 +52,7 @@ function PurchaseForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadPurcha
   const [estimate, setEstimate] = useState<unknown>(amountOf(purchase?.estimateMinor, currency));
   const [neededBy, setNeededBy] = useState(purchase?.neededBy ?? null);
 
+  const opened = useOpened(purchase);
   const form = useSubmit(
     ['projectId', 'title', 'categoryKey', 'estimateMinor', 'neededBy', 'need'],
     async () => {
@@ -66,7 +68,7 @@ function PurchaseForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadPurcha
       };
       const saved = await (purchase === null
         ? createPurchase({ projectId, ...body })
-        : changePurchase(purchase.id, body));
+        : opened((options) => changePurchase(purchase.id, body, options)));
       navigate(purchasePath(saved.id));
     },
   );

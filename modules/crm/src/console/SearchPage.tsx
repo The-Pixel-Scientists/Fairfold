@@ -16,6 +16,7 @@ import {
   useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { Column, SortState } from '@pixel-scientists/ui';
 import { useLayoutEffect, useState } from 'react';
 
@@ -75,7 +76,7 @@ const columns: readonly Column<Result>[] = [
 /** How many results the list holds, said once each time it changes. */
 function countWords(shown: number, more: boolean): string {
   const noun = shown === 1 && !more ? 'result' : 'results';
-  return `${String(shown)}${more ? ' or more' : ''} ${noun}`;
+  return `${formatNumber(shown)}${more ? ' or more' : ''} ${noun}`;
 }
 
 /** Searches organisations and people. The term is sent in the request body only. */

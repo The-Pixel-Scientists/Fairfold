@@ -35,10 +35,11 @@ import {
 } from '../../../../packages/db/test/finder/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
-import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   documentRow,
   monitoringRow,
+  namedRefereeRow,
   offerRow,
   wantedDocumentRow,
 } from '../../../../packages/db/test/people/fixtures.ts';
@@ -255,6 +256,10 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   // Bid Manager. In the demo a charity writes bids, and the funder does not.
   const bidding = await addBidParts(client, tenant);
   const author = { created_by: bidding.member, updated_by: bidding.member };
+  await client.query('UPDATE finder.funder SET organisation_id = $2 WHERE id = $1', [
+    bidding.funder,
+    await addOrganisation(client, tenant),
+  ]);
   await make('finder.funder_contact', {
     funder_id: bidding.funder,
     person_id: await addPerson(client, tenant),
@@ -622,6 +627,7 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   };
   await insertRow(client, 'people.wanted_document', wantedDocumentRow(tenant, candidate));
   await insertRow(client, 'people.document', documentRow(tenant, candidate, await file()));
+  await insertRow(client, 'people.named_referee', namedRefereeRow(tenant, candidate));
   await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
   await insertRow(client, 'people.offer', offerRow(tenant, candidate));
 

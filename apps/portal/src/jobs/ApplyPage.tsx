@@ -63,8 +63,12 @@ function Heard({
   );
 }
 
-function FilesToCome({ job }: { job: JobApplyState }) {
-  if (job.documents.length === 0) return null;
+const nothingToCome = (job: JobApplyState): boolean =>
+  job.documents.length === 0 && job.refereesWanted === 0;
+
+function ToCome({ job }: { job: JobApplyState }) {
+  if (nothingToCome(job)) return null;
+  const { refereesWanted: referees } = job;
   return (
     <div className="flex max-w-prose flex-col gap-2 text-body text-ink">
       <p>Once you have applied, we will ask you to add:</p>
@@ -74,6 +78,13 @@ function FilesToCome({ job }: { job: JobApplyState }) {
             {required ? name : `${name} (optional)`}
           </li>
         ))}
+        {referees > 0 && (
+          <li className="pl-1">
+            {referees === 1
+              ? 'someone who can give you a reference'
+              : `${String(referees)} people who can give you a reference`}
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -122,7 +133,7 @@ function MessageForm({ job }: { job: JobApplyState }) {
           }}
         />
       )}
-      <FilesToCome job={job} />
+      <ToCome job={job} />
       <SubmitButton pending={form.pending} label="Send application" pendingLabel="Sending…" />
     </form>
   );
@@ -147,13 +158,13 @@ function WithForm({ job, formId }: { job: JobApplyState; formId: string }) {
         about={job.title}
         formId={formId}
         answered={job.answered}
-        {...(job.heard.length === 0 && job.documents.length === 0
+        {...(job.heard.length === 0 && nothingToCome(job)
           ? {}
           : {
               last: (
                 <>
                   {job.heard.length > 0 && <Heard job={job} value={heard} onChange={setHeard} />}
-                  <FilesToCome job={job} />
+                  <ToCome job={job} />
                 </>
               ),
             })}

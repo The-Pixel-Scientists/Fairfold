@@ -49,7 +49,13 @@ import {
   formsResponseHandlers,
   formsStaffHandlers,
 } from '@pixel-scientists/forms/server';
-import { ensurePersonForUser, savePartyAnswers } from '@pixel-scientists/party/server';
+import {
+  ensurePersonForUser,
+  peopleByIds,
+  personAccounts,
+  savePartyAnswers,
+} from '@pixel-scientists/party/server';
+import { blindResponses } from '@pixel-scientists/people/server';
 
 import type { MemberContext } from '../context.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
@@ -64,6 +70,7 @@ import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
 import { formsErasure, formsSubjectData } from './forms-subject.ts';
+import { switchedOn } from './switched-on.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
@@ -102,6 +109,25 @@ export const formsComposition: ModuleFactory = ({
     refuse: platform.refuse,
     formChanged: publicProblems.form_changed,
     cannotAnswer: (why) => portalProblems[why](),
+    respondents: async (tx, membershipId, sent) => {
+      // Recruitment's candidates answer a form too, and whoever shortlists without names is told none here.
+      const hidden = (await switchedOn(tx, 'people'))
+        ? await blindResponses(tx, membershipId)
+        : new Set<string>();
+      const shown = sent.filter(({ id }) => !hidden.has(id));
+      const ids = shown.map(({ personId }) => personId);
+      const labels = await peopleByIds(tx, ids);
+      const accounts = await personAccounts(tx, ids);
+      return new Map(
+        shown.map(({ id, personId }) => [
+          id,
+          {
+            name: labels.get(personId)?.name ?? null,
+            email: accounts.get(personId)?.email ?? null,
+          },
+        ]),
+      );
+    },
     memberNames,
     responseReaders: (tx) => platform.membersWith(tx, 'forms.responses.read'),
     queueReceipt: queueAbout(receiptSendQueue, jobs),

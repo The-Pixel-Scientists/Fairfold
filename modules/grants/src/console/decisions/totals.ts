@@ -3,7 +3,7 @@
 // What a round's decisions add up to, for the page's figures and the release
 // summary. Going over the budget is shown, never refused (S08-04).
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { DecisionList, DecisionRow, EmailDelivery, Outcome } from '../../contracts/index.ts';
 
@@ -49,7 +49,7 @@ export function budgetWords(list: DecisionList): string {
 
 /** "1 decision", "5 decisions". */
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
-  `${String(count)} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 
 /** What a send did: "5 emails sent. 2 waiting to send. 1 could not be sent." */
 export function deliveryWords({ sent, failed, pending }: EmailDelivery): string {

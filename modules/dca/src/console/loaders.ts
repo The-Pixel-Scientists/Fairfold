@@ -162,8 +162,8 @@ export async function loadPurchaseForm(purchaseId: string) {
   return { settings, projects, purchase };
 }
 export const createPurchase = (body: PurchaseInput) => call(routes.createPurchase, { body });
-export const changePurchase = (purchaseId: string, body: PurchaseChange) =>
-  call(routes.updatePurchase, { params: { purchaseId }, body });
+export const changePurchase = (purchaseId: string, body: PurchaseChange, options: OpenedAt) =>
+  call(routes.updatePurchase, { params: { purchaseId }, body }, options);
 export const cancelPurchase = (purchaseId: string, reason: string) =>
   call(routes.cancelPurchase, { params: { purchaseId }, body: { reason } });
 export const loadPurchaseHistory = (purchaseId: string, query: RecordHistoryQuery) =>
@@ -200,8 +200,11 @@ export async function loadContractForm(key: string) {
   return { settings, projects, contract, purchase };
 }
 export const createContract = (body: ContractInput) => call(routes.createContract, { body });
-export const changeContract = (supplierContractId: string, body: ContractChange) =>
-  call(routes.updateContract, { params: { supplierContractId }, body });
+export const changeContract = (
+  supplierContractId: string,
+  body: ContractChange,
+  options: OpenedAt,
+) => call(routes.updateContract, { params: { supplierContractId }, body }, options);
 export const endContract = (supplierContractId: string, body: EndContract) =>
   call(routes.endContract, { params: { supplierContractId }, body });
 export const loadContractHistory = (supplierContractId: string, query: RecordHistoryQuery) =>

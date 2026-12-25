@@ -4,7 +4,8 @@
 // matches the filters and is not marked as spam, one column per question
 // staff may read. The server records the download as a sensitive read of the
 // form before it answers, so no file is made unless the read was recorded.
-// Aggregate-only answers are never in it.
+// Aggregate-only answers are never in it. Where people signed in to answer,
+// it says who they are.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -66,12 +67,15 @@ export function downloadText(
   /** Whether the form has a limited number of places. */
   limited = false,
 ): string {
+  // A form nobody signs in to answer has nobody to name.
+  const signedIn = download.responses.some(({ personId }) => personId !== null);
   return csvText(
     [
       'Received',
       'Version',
       'How sent',
       'State',
+      ...(signedIn ? ['Sent by', 'Their email address'] : []),
       ...(limited ? ['Place'] : []),
       ...(followUpWords === null ? [] : ['Follow-up', 'Who has it']),
       ...download.fields.map((field) => field.label),
@@ -85,6 +89,7 @@ export function downloadText(
           ? 'Sent without the browser check'
           : 'Received'
         : `Spam: ${spamWords[response.spamReason]}`,
+      ...(signedIn ? [response.respondent?.name ?? '', response.respondent?.email ?? ''] : []),
       ...(limited ? [placeWords[response.place]] : []),
       ...(followUpWords === null
         ? []

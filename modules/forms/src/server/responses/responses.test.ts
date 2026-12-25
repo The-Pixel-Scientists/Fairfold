@@ -124,6 +124,10 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
     refuse: (status, detail, errors) => Object.assign(new Error(detail), { status, errors }),
     formChanged: () => new Error('form changed'),
     cannotAnswer: (why) => new Error(`form ${why}`),
+    respondents: (_tx, _membershipId, sent) =>
+      Promise.resolve(
+        new Map(sent.map(({ id }) => [id, { name: 'Rosa Delgado', email: 'rosa@example.org' }])),
+      ),
     memberNames: (_tx, ids) =>
       Promise.resolve(new Map(ids.map((id) => [id, id === MEMBER ? 'Ada Byron' : null]))),
     responseReaders: () => Promise.resolve([MEMBER, COLLEAGUE]),
@@ -146,6 +150,7 @@ describe('reading a response as staff', () => {
 
     expect(response.answers).toEqual({ f_rating: 'good', f_note: 'Private' });
     expect(response.submittedAt).toBe('2027-03-01T10:00:00.123Z');
+    expect(response.respondent).toEqual({ name: 'Rosa Delgado', email: 'rosa@example.org' });
     expect(read).toEqual([
       { action: 'forms.response.viewed', entityId: ID, subjectPartyId: PERSON },
     ]);
@@ -157,8 +162,9 @@ describe('reading a response as staff', () => {
       find: () => Promise.resolve(detail({ route: 'anonymous', personId: null })),
     });
 
-    await handlers.getResponse(args({ params: { responseId: ID } }));
+    const response = await handlers.getResponse(args({ params: { responseId: ID } }));
 
+    expect(response.respondent).toBeNull();
     expect(read).toEqual([{ action: 'forms.response.viewed', entityId: ID }]);
   });
 

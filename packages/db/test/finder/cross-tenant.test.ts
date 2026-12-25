@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
 import { withClient } from '../connect.ts';
-import { addPerson } from '../party/fixtures.ts';
+import { addOrganisation, addPerson } from '../party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -153,7 +153,7 @@ describe('finder cross-tenant denial', { timeout: 120_000 }, () => {
 describe('finder foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
   let own: BidParts;
-  let theirs: BidParts & { person: string; answer: string; choice: string };
+  let theirs: BidParts & { person: string; organisation: string; answer: string; choice: string };
 
   beforeAll(async () => {
     a = await createTestTenant();
@@ -165,6 +165,7 @@ describe('finder foreign keys across tenants', { timeout: 60_000 }, () => {
       return {
         ...parts,
         person: await addPerson(client, b),
+        organisation: await addOrganisation(client, b),
         answer: await insertRow(client, 'finder.answer_version', {
           tenant_id: b.id,
           answer_id: answer,
@@ -184,6 +185,11 @@ describe('finder foreign keys across tenants', { timeout: 60_000 }, () => {
   it('refuse each reference to another tenant', async () => {
     const cases: [string, string, Row][] = [
       ['owner', 'finder.funder', funderRow(a, own.member, { owner_id: theirs.member })],
+      [
+        'organisation',
+        'finder.funder',
+        funderRow(a, own.member, { organisation_id: theirs.organisation }),
+      ],
       [
         'person',
         'finder.funder_contact',

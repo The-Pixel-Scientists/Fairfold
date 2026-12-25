@@ -40,6 +40,7 @@ import {
   type FormFacts,
   type ResponseDependencies,
   type SummaryRow,
+  type Respondent,
 } from './context.ts';
 
 const PAGE_SIZE = 50;
@@ -94,16 +95,30 @@ export function toSummary(row: SummaryRow, names: Names): ResponseSummary {
   };
 }
 
-function toResponse(row: DetailRow, names: Names): FormResponse {
+function toResponse(row: DetailRow, names: Names, respondent: Respondent | null): FormResponse {
   const definition = formDefinitionSchema.safeParse(row.definition);
   const answers = answersSchema.safeParse(row.answers);
   // The errors are not passed on: they could repeat a stored value.
   if (!definition.success || !answers.success) throw new Error('A stored response does not parse.');
   return {
     ...toSummary(row, names),
+    respondent,
     definition: definition.data,
     answers: projectedAnswers(definition.data, answers.data, 'staff'),
   };
+}
+
+/** Who signed in to send each of the responses, by response id. */
+export async function respondentsOf<Tx>(
+  deps: Pick<ResponseDependencies<Tx>, 'respondents'>,
+  tx: Tx,
+  membershipId: string,
+  rows: readonly SummaryRow[],
+): Promise<ReadonlyMap<string, Respondent>> {
+  const signedIn = rows.flatMap(({ id, personId }) =>
+    personId === null ? [] : [{ id, personId }],
+  );
+  return signedIn.length === 0 ? new Map() : deps.respondents(tx, membershipId, signedIn);
 }
 
 export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
@@ -131,7 +146,8 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       entityId: row.id,
       ...(row.personId === null ? {} : { subjectPartyId: row.personId }),
     });
-    return toResponse(row, await namesFor(tx, [row]));
+    const known = await respondentsOf(deps, tx, context.membership.id, [row]);
+    return toResponse(row, await namesFor(tx, [row]), known.get(row.id) ?? null);
   }
 
   async function listResponses({

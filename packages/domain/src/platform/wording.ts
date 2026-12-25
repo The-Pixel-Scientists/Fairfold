@@ -106,6 +106,11 @@ export const wordingGroups = {
     title: 'The people you help',
     hint: 'What your team calls the people it helps. Change the kinds of contact, concern and document in the Case Management settings.',
   },
+  regulator: {
+    tool: 'privacy',
+    title: 'The data protection regulator',
+    hint: 'Who has to hear of a serious data breach, and where people can complain about how you handled their data. Leave out “the” from its names.',
+  },
 } as const satisfies Record<string, { tool: ModuleId; title: string; hint: string }>;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -664,7 +669,32 @@ export const wordingCatalogue = {
   'risk.low': { group: 'risk', label: 'The lowest rating', default: 'Low risk' },
   'risk.medium': { group: 'risk', label: 'The middle rating', default: 'Medium risk' },
   'risk.high': { group: 'risk', label: 'The highest rating', default: 'High risk' },
+  'regulator.short': {
+    group: 'regulator',
+    label: 'What your team calls it',
+    default: 'ICO',
+  },
+  'regulator.name': {
+    group: 'regulator',
+    label: 'Its full name, for the people whose data you hold',
+    default: 'Information Commissioner’s Office',
+  },
+  'regulator.complaints': {
+    group: 'regulator',
+    label: 'The web page where people complain to it, starting https://',
+    default: 'https://ico.org.uk/make-a-complaint/',
+  },
 } as const satisfies Record<string, Word>;
+
+const pageSchema = z.url({ protocol: /^https$/, hostname: z.regexes.domain });
+
+/** The words that are the address of a web page, which a page links to. */
+const pageKeys: readonly WordingKey[] = ['regulator.complaints'];
+
+/** Whether a word can stand for `key`: anything readable, or an address where it is one. */
+function wordFits(key: WordingKey, word: string): boolean {
+  return !pageKeys.includes(key) || pageSchema.safeParse(word).success;
+}
 
 /** The kinds of programme a funder runs. Every kind uses the same rounds, stages, reviews, decisions and payments. */
 export const programmeKinds = ['grant', 'prize', 'challenge', 'fellowship'] as const;
@@ -733,7 +763,9 @@ export const wordSchema = z
   .refine((word) => /[\p{L}\p{N}]/u.test(word), { error: messages.wordVisible });
 
 /** A word a tenant uses in place of a default. */
-export const wordingEntrySchema = z.strictObject({ key: wordingKeySchema, text: wordSchema });
+export const wordingEntrySchema = z
+  .strictObject({ key: wordingKeySchema, text: wordSchema })
+  .refine(({ key, text }) => wordFits(key, text), { path: ['text'], error: messages.wordPage });
 
 export type WordingEntry = z.infer<typeof wordingEntrySchema>;
 
@@ -792,7 +824,7 @@ export function readWording(stored: unknown): Wording {
   for (const key of wordingKeys) {
     if (!Object.hasOwn(stored, key)) continue;
     const word = wordSchema.safeParse((stored as Record<string, unknown>)[key]);
-    if (word.success) wording[key] = word.data;
+    if (word.success && wordFits(key, word.data)) wording[key] = word.data;
   }
   return wording;
 }

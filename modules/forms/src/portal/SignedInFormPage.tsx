@@ -67,12 +67,20 @@ function SignedInForm({
       definition={definition}
       store={store}
       notices={
-        form.waitingList && (
-          <Notice tone="info" title="All the places are taken">
-            You can still answer to join the waiting list. We will email you if we can give you a
-            place.
-          </Notice>
-        )
+        <>
+          {form.waitingList && (
+            <Notice tone="info" title="All the places are taken">
+              You can still answer to join the waiting list. We will email you if we can give you a
+              place.
+            </Notice>
+          )}
+          {/* A job or a role asks for them itself. */}
+          {onSent === undefined && (
+            <p className="text-body text-muted">
+              Your name and email address go with your answers.
+            </p>
+          )}
+        </>
       }
       submit={async (answers) => {
         try {

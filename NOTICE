@@ -46,6 +46,12 @@ packages/ui/src/fonts/atkinson-hyperlegible-next-latin.woff2
   Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors.
   SIL Open Font License, Version 1.1 (see fonts/OFL.txt beside each file).
 
+apps/api/src/platform/documents/generate/fonts/noto-sans-*.ttf
+  Noto Sans regular and bold (https://github.com/notofonts/latin-greek-cyrillic),
+  which the PDF renderer uses for letters the typeface above lacks.
+  Copyright 2022 The Noto Project Authors.
+  SIL Open Font License, Version 1.1 (see fonts/OFL-noto-sans.txt beside them).
+
 modules/atlas/src/server/lookup.ts
   Which region a local authority, a postcode area or a postcode district of
   England and Wales is in, worked out from data packaged by
