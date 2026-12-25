@@ -817,6 +817,14 @@ describe('bringing in the people who volunteer already', () => {
       [email],
     );
     expect(people).toEqual([{ given_name: 'Asha' }]);
+
+    // Somebody of another name with that address is not taken for her.
+    const other = row(garden, { newPerson: { ...newPerson, firstName: 'Ben' } });
+    const refusedOther = await bring([other], member);
+    expect(refusedOther.statusCode, refusedOther.body).toBe(400);
+    expect(refusedOther.json<Problem>().errors).toEqual([
+      { field: 'body.rows.0.newPerson.email', message: volunteersRefusals.addressHeld },
+    ]);
   });
 
   it('adds nobody when a row cannot be right, and says which', async () => {

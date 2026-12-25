@@ -3,6 +3,7 @@
 // A file's rows read into members, in the browser, before anything is sent.
 
 import { addDays, addMonths, readFullDay, splitName } from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import { memberNumberSchema } from '../../contracts/index.ts';
 import type { MemberChoices, MemberImportField } from '../../contracts/index.ts';
@@ -77,7 +78,7 @@ function termOf(
 }
 
 export function readMembers(
-  file: readonly (readonly string[])[],
+  file: readonly CsvRow[],
   columns: Columns,
   {
     headings,
@@ -93,9 +94,8 @@ export function readMembers(
   const read: ReadMember[] = [];
   const unread: UnreadMember[] = [];
   const seen = new Set<string>();
-  file.forEach((cells, index) => {
+  file.forEach(({ row: line, cells }, index) => {
     if (headings && index === 0) return;
-    const line = index + 1;
     const cell = (field: MemberImportField) => {
       const at = columns[field];
       return at === undefined ? '' : (cells[at] ?? '').trim();

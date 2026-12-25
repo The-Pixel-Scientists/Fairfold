@@ -4,13 +4,13 @@
 // before anything is sent. Money going out is counted and goes no further.
 
 import { readAmount, readDay } from '@pixel-scientists/domain/platform';
-import type { Currency } from '@pixel-scientists/domain/platform';
+import type { CsvRow, Currency } from '@pixel-scientists/domain/platform';
 
 import { guessStatementColumns } from '../../contracts/index.ts';
 import type { StatementField } from '../../contracts/index.ts';
 
 /** The rows of the file that are not blank, each with its number as a spreadsheet shows it. */
-export type StatementRows = readonly { readonly row: number; readonly cells: readonly string[] }[];
+export type StatementRows = readonly CsvRow[];
 
 /** Which column holds each part of a payment, counting from 0. */
 export type Columns = Readonly<Partial<Record<StatementField, number | undefined>>>;

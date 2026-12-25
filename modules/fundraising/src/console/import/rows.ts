@@ -3,6 +3,7 @@
 // A file's rows read into gifts, in the browser, before anything is sent.
 
 import { readDay, splitName } from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import { readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
@@ -33,16 +34,15 @@ export interface UnreadRow {
 const NOTE = 500;
 
 export function readRows(
-  file: readonly (readonly string[])[],
+  file: readonly CsvRow[],
   columns: Columns,
   { headings, digits, today }: { headings: boolean; digits: number; today: string },
 ): { read: ReadRow[]; unread: UnreadRow[] } {
   const read: ReadRow[] = [];
   const unread: UnreadRow[] = [];
   const seen = new Set<string>();
-  file.forEach((cells, index) => {
+  file.forEach(({ row: line, cells }, index) => {
     if (headings && index === 0) return;
-    const line = index + 1;
     const cell = (field: ImportField) => {
       const at = columns[field];
       return at === undefined ? '' : (cells[at] ?? '').trim();

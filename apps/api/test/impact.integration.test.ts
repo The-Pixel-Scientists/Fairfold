@@ -37,6 +37,7 @@ interface Framework {
   indicators: Record<string, { outcomeId: string; name: string; unit: string; unitLabel: string }>;
   version: number;
   archivedAt: string | null;
+  updatedAt: string;
 }
 
 interface Target {
@@ -457,6 +458,7 @@ describe('a framework', () => {
 
   it('keeps its version when only the order changes', async () => {
     const { id, ids, body } = await aFramework();
+    const { updatedAt } = await answer<Framework>(send('GET', `${FRAMEWORKS}/${id}`));
     const reordered = {
       ...body,
       outcomes: {
@@ -466,6 +468,8 @@ describe('a framework', () => {
     };
     const saved = await answer<Framework>(send('PUT', `${FRAMEWORKS}/${id}`, reordered));
     expect(saved.version).toBe(1);
+    // Somebody else who has it open is told before they put the old order back.
+    expect(saved.updatedAt).not.toBe(updatedAt);
     expect(Object.keys(saved.outcomes)).toEqual([ids.skills, ids.wellbeing]);
     expect(await storedVersions(t.tenantA, 'impact.framework', id)).toHaveLength(1);
   });

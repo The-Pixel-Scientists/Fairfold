@@ -10,7 +10,7 @@ const driver = { id: 'driver', title: 'Driver' };
 
 const read = (rows: string[][], since = '') =>
   readVolunteers(
-    rows,
+    rows.map((cells, index) => ({ row: index + 1, cells })),
     { name: 0, email: 1, role: 2, sinceOn: 3 },
     {
       headings: false,

@@ -550,9 +550,11 @@ test.describe('DPIAs, records of processing and consent', () => {
               signedOffAt: '2027-01-04T10:05:00.000Z',
               reviewOn: '2028-01-04',
             },
+            updatedAt: '2027-01-04T10:05:00.000Z',
           });
           return { status: 200, body: current };
         },
+        [`PUT /console/dpias/${uid(400)}`]: () => ({ status: 200, body: current }),
       },
     );
     await page.goto(`${HOME}?view=dpias`);
@@ -594,6 +596,11 @@ test.describe('DPIAs, records of processing and consent', () => {
     expect(sentWith(stub, `POST /console/dpias/${uid(400)}/sign-off`)?.body).toEqual({
       reviewOn: '2028-01-04',
     });
+
+    // A change made next is to the copy that was signed, not to the one before it.
+    const saving = page.waitForRequest((sent) => sent.method() === 'PUT');
+    await page.getByRole('button', { name: 'Save DPIA' }).click();
+    expect((await saving).headers()['opened-at']).toBe('2027-01-04T10:05:00.000Z');
   });
 
   test('keeps keyboard focus in the risks as they are added and removed', async ({ page }) => {

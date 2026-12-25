@@ -280,7 +280,13 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
     body: {
       methodId: null,
       rows: [
-        { memberId: idFor('memberId'), paidOn: '2026-04-01', amountMinor: 1, reference: 'Probe' },
+        {
+          memberId: idFor('memberId'),
+          paidOn: '2026-04-01',
+          amountMinor: 1,
+          reference: 'Probe',
+          owedMinor: 1,
+        },
       ],
     },
   }),

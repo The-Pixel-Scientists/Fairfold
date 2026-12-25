@@ -204,6 +204,14 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   load={loadOrganisationFields}
                   save={saveOrganisationFields}
                   canEdit={may && record.status === 'active'}
+                  // Reading the page again would lose what is typed in a form that is open.
+                  onSaved={
+                    editing === null
+                      ? () => {
+                          changing.saved('Further details saved.');
+                        }
+                      : undefined
+                  }
                 />
                 <ContactsPanel
                   organisation={organisation}

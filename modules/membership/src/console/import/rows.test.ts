@@ -18,11 +18,15 @@ const life = grade('Life', null);
 
 const columns = { name: 0, email: 1, grade: 2, number: 3, joinedOn: 4, startsOn: 5, endsOn: 6 };
 const read = (...rows: string[][]) =>
-  readMembers(rows, columns, {
-    headings: false,
-    today: '2026-12-25',
-    gradeOf: (word) => [full, life].find(({ name }) => name.toLowerCase() === word.toLowerCase()),
-  });
+  readMembers(
+    rows.map((cells, index) => ({ row: index + 1, cells })),
+    columns,
+    {
+      headings: false,
+      today: '2026-12-25',
+      gradeOf: (word) => [full, life].find(({ name }) => name.toLowerCase() === word.toLowerCase()),
+    },
+  );
 /** What a row says of its term, or why it was not read. */
 const term = (word: string, joined: string, starts: string, ends: string) => {
   const {

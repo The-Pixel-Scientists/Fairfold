@@ -415,6 +415,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
             setSigning(false);
           }}
           dpiaId={saved.id}
+          signing={opened}
           onSigned={(signed) => {
             setSaved(signed);
             setDraft(draftOf(signed));

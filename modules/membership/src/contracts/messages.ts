@@ -109,6 +109,8 @@ export const membershipRefusals = {
   numberTaken: 'Another member has that number.',
   newPeople:
     'You cannot add people to the shared record. Leave out the ones it does not have, or ask someone who can.',
+  addressHeld:
+    'Somebody else on the shared record has the email address in this row. Leave the row out, or check the file again.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
   leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',
@@ -123,6 +125,8 @@ export const membershipRefusals = {
   settled: 'This is settled already. Read it again to see where it stands.',
   paidPart: 'Part of this has been paid. Refund it or put the payment right first.',
   tooMuch: 'That is more than is still to pay.',
+  owedChanged:
+    'What this member owes has changed since the statement was checked, so this payment may be recorded already. Choose the file again.',
   tooLittle: 'That is less than has been paid already.',
   refundTooMuch: 'That is more than has been paid.',
   refundedSince: 'Some of this has been refunded since. Take back the refund first.',

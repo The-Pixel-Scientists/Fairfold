@@ -42,7 +42,7 @@ import {
   type MembershipDependencies,
   type Tx,
 } from './context.ts';
-import { payerIndex, shareOut, type Owed, type Share } from './matching.ts';
+import { payerIndex, shareOut, takeOut, type Owed, type Share } from './matching.ts';
 import { memberReads } from './rows.ts';
 import { inUse, readLists, readRules } from './settings.ts';
 
@@ -51,6 +51,16 @@ const MOST_MATCHES = 5;
 
 /** As much of a statement's words as a payment keeps, to find it by again. */
 const referenceOf = (words: string): string => words.trim().slice(0, 100).trim();
+
+const totalOf = (due: readonly Owed[]): number => due.reduce((sum, { left }) => sum + left, 0);
+
+/** What one member paid on one day under one reference, by the amounts it went to. */
+interface PaidAlready {
+  readonly memberId: string;
+  readonly reference: string;
+  readonly paidOn: string;
+  readonly amounts: number[];
+}
 
 export interface OnCharge<P = object> {
   readonly params: { chargeId: string } & P;
@@ -521,28 +531,41 @@ export function moneyHandlers(deps: MembershipDependencies) {
       return left > 0 ? [{ ...row, left }] : [];
     });
 
-  /** Payments on these days, which a statement may be showing again. */
+  /**
+   * Payments on these days, which a statement may be showing again. One
+   * payment can have gone towards several amounts, and somebody can pay twice
+   * in a day, so each member's are kept as the amounts they went to.
+   */
   async function paidAlready(tx: Tx, rows: StatementCheck['rows']) {
-    return (
-      membershipDb(tx)
-        .selectFrom('membership.payment as p')
-        .innerJoin('membership.charge as c', 'c.id', 'p.charge_id')
-        .leftJoin('membership.payment as back', 'back.corrects_id', 'p.id')
-        .select((eb) => [
-          'c.member_id',
-          'p.reference',
-          eb.cast<string>('p.paid_on', 'text').as('paid_on'),
-          eb.fn.sum<string>('p.amount_minor').as('amount'),
-        ])
-        .where('p.kind', '=', 'payment')
-        .where('back.id', 'is', null)
-        .where((eb) =>
-          eb(eb.cast<string>('p.paid_on', 'text'), 'in', unique(rows.map(({ paidOn }) => paidOn))),
-        )
-        // One payment can have gone towards several amounts.
-        .groupBy(['c.member_id', 'p.reference', 'p.paid_on'])
-        .execute()
-    );
+    const entries = await membershipDb(tx)
+      .selectFrom('membership.payment as p')
+      .innerJoin('membership.charge as c', 'c.id', 'p.charge_id')
+      .leftJoin('membership.payment as back', 'back.corrects_id', 'p.id')
+      .select((eb) => [
+        'c.member_id',
+        'p.reference',
+        eb.cast<string>('p.paid_on', 'text').as('paid_on'),
+        'p.amount_minor',
+      ])
+      .where('p.kind', '=', 'payment')
+      .where('back.id', 'is', null)
+      .where((eb) =>
+        eb(eb.cast<string>('p.paid_on', 'text'), 'in', unique(rows.map(({ paidOn }) => paidOn))),
+      )
+      .execute();
+    const each = new Map<string, PaidAlready>();
+    for (const {
+      member_id: memberId,
+      reference,
+      paid_on: paidOn,
+      amount_minor: amount,
+    } of entries) {
+      const key = JSON.stringify([memberId, reference, paidOn]);
+      const one = each.get(key) ?? { memberId, reference, paidOn, amounts: [] };
+      one.amounts.push(Number(amount));
+      each.set(key, one);
+    }
+    return [...each.values()];
   }
 
   async function checkStatement({
@@ -555,7 +578,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     const earlier = await paidAlready(tx, rows);
     const members = await reads.labels(tx, [
       ...owed.keys(),
-      ...earlier.map((payment) => payment.member_id),
+      ...earlier.map(({ memberId }) => memberId),
     ]);
     const likenesses = payerIndex(
       [...members.values()].map(({ id, party, number }) => ({
@@ -568,12 +591,13 @@ export function moneyHandlers(deps: MembershipDependencies) {
     return {
       rows: rows.map(({ paidOn, amountMinor, words }) => {
         const likely = likenesses(words);
+        // Each payment recorded answers for one line of the statement, and no more.
         const again = earlier.find(
           (payment) =>
-            payment.paid_on === paidOn &&
-            Number(payment.amount) === amountMinor &&
+            payment.paidOn === paidOn &&
             ((payment.reference !== '' && payment.reference === referenceOf(words)) ||
-              likely.some(({ id, weak }) => !weak && id === payment.member_id)),
+              likely.some(({ id, weak }) => !weak && id === payment.memberId)) &&
+            takeOut(payment.amounts, amountMinor),
         );
         const matches = likely
           .flatMap(({ id, by, weak }) => {
@@ -600,12 +624,12 @@ export function moneyHandlers(deps: MembershipDependencies) {
           owed.set(suggested.member.id, less(suggested.due, shares ?? []));
         }
         return {
-          recorded: again === undefined ? null : (members.get(again.member_id) ?? null),
+          recorded: again === undefined ? null : (members.get(again.memberId) ?? null),
           suggested: suggested?.member.id ?? null,
           matches: matches.map(({ member, by, due, shares }) => ({
             member,
             by,
-            owedMinor: due.reduce((sum, { left }) => sum + left, 0),
+            owedMinor: totalOf(due),
             pays: (shares ?? []).flatMap(({ id, amount }) => {
               const row = due.find((each) => each.id === id);
               return row === undefined
@@ -639,16 +663,23 @@ export function moneyHandlers(deps: MembershipDependencies) {
     if (late !== -1) throw field(`rows.${String(late)}.paidOn`, 'paidAhead');
     const memberIds = unique(rows.map(({ memberId }) => memberId));
     if ((await reads.holdAll(tx, memberIds)).length !== memberIds.length) throw deps.notFound();
-    const owed = new Map(await owedNow(tx, memberIds));
+    const open = [...(await owedNow(tx, memberIds)).values()].flat();
     const held = new Map(
       (
         await holdCharges(
           tx,
-          [...owed.values()].flatMap((due) => due.map(({ id }) => id)),
+          open.map(({ id }) => id),
         )
       ).map((charge) => [charge.id, charge]),
     );
-    for (const [index, { memberId, paidOn, amountMinor, reference }] of rows.entries()) {
+    // Read again now that nobody else can record a payment towards any of it.
+    const owed = new Map(await owedNow(tx, memberIds));
+    const before = new Map([...owed].map(([id, due]) => [id, totalOf(due)]));
+    for (const [index, row] of rows.entries()) {
+      const { memberId, paidOn, amountMinor, reference, owedMinor } = row;
+      if ((before.get(memberId) ?? 0) !== owedMinor) {
+        throw field(`rows.${String(index)}.memberId`, 'owedChanged');
+      }
       const due = owed.get(memberId) ?? [];
       const shares = shareOut(due, amountMinor);
       if (shares === null) throw field(`rows.${String(index)}.amountMinor`, 'tooMuch');

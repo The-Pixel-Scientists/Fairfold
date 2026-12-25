@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { columnsNamed, csvRecords, distinctCells, readCsv, readCsvRows, readDay } from './csv.ts';
+import { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+
+const cellsOf = (file: string) => readCsvRows(file).map(({ cells }) => cells);
 
 describe('csvRecords', () => {
   it('reads quoted cells, doubled quotes and any line ending', () => {
@@ -42,16 +44,16 @@ describe('distinctCells', () => {
 
 describe('a file someone chooses', () => {
   it('is read with its quotes, its line endings and whichever mark parts its values', () => {
-    expect(readCsv('\uFEFFName,Amount\r\n"Morgan, ""Ada""","1,040.00"\r\n\r\n')).toEqual([
+    expect(cellsOf('\uFEFFName,Amount\r\n"Morgan, ""Ada""","1,040.00"\r\n\r\n')).toEqual([
       ['Name', 'Amount'],
       ['Morgan, "Ada"', '1,040.00'],
     ]);
-    expect(readCsv('a;b\n"one\ntwo";3')).toEqual([
+    expect(cellsOf('a;b\n"one\ntwo";3')).toEqual([
       ['a', 'b'],
       ['one\ntwo', '3'],
     ]);
-    expect(readCsv('a\tb')).toEqual([['a', 'b']]);
-    expect(readCsv('')).toEqual([]);
+    expect(cellsOf('a\tb')).toEqual([['a', 'b']]);
+    expect(cellsOf('')).toEqual([]);
   });
 
   it('has days as people write them, day first', () => {

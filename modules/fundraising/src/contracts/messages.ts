@@ -145,4 +145,6 @@ export const fundraisingRefusals = {
   noEmail: 'One of these people cannot be written to by email. Print their letter instead.',
   newPeople: 'Ask someone who can add records to CRM to add the new people first.',
   importTaken: 'One of these rows matches a gift that is already recorded. Check the file again.',
+  addressHeld:
+    'Somebody else has the email address of a person you asked to add. Check the file again.',
 } as const;

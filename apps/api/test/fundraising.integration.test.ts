@@ -766,6 +766,16 @@ describe('a file of gifts', () => {
     expect((await get<GiftList>('/gifts?show=unnamed')).total).toBeGreaterThan(0);
 
     await refused(call(fundraiser, 'POST', '/gift-imports', file), fundraisingRefusals.importTaken);
+
+    // Sam's address with somebody else's name: the gift is not put down to Sam.
+    const other = { ...newDonor, firstName: 'Alex' };
+    await refused(
+      call(fundraiser, 'POST', '/gift-imports', {
+        ...file,
+        rows: [row({ donorId: null, newDonor: other, promiseId: null })],
+      }),
+      fundraisingRefusals.addressHeld,
+    );
   });
 
   it('adds a donor who has no email address once, who is then thanked by letter', async () => {

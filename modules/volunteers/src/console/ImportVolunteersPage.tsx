@@ -4,7 +4,8 @@
 // Fairfold, from a file, each into the role they are in.
 
 import { call } from '@pixel-scientists/domain/api';
-import { distinctCells, readCsv, todayIn } from '@pixel-scientists/domain/platform';
+import { distinctCells, readCsvRows, todayIn } from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ErrorSummary,
@@ -56,7 +57,7 @@ const UNSAID = '';
 
 interface Chosen {
   readonly name: string;
-  readonly rows: readonly (readonly string[])[];
+  readonly rows: readonly CsvRow[];
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -89,7 +90,11 @@ function ChooseFile({
   const words =
     file === null || at === undefined
       ? []
-      : distinctCells(headings ? file.rows.slice(1) : file.rows, at, MOST_ROLES + 1);
+      : distinctCells(
+          file.rows.slice(headings ? 1 : 0).map(({ cells }) => cells),
+          at,
+          MOST_ROLES + 1,
+        );
   /** The role a word means: the one a person chose, or the one of that title. */
   const roleOf = (word: string) => {
     const said = meanings[word.toLowerCase()];
@@ -175,9 +180,9 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsv(await picked.text());
+    const rows = readCsvRows(await picked.text());
     setFile({ name: picked.name.slice(-200), rows });
-    setColumns(guessVolunteerColumns(rows[0] ?? []));
+    setColumns(guessVolunteerColumns(rows[0]?.cells ?? []));
   }
 
   return (
@@ -207,7 +212,7 @@ function ChooseFile({
           {file !== null && (
             <FileColumns
               form={form}
-              rows={file.rows}
+              rows={file.rows.map(({ cells }) => cells)}
               fields={volunteerImportFields}
               labels={volunteerImportLabels}
               required={[]}

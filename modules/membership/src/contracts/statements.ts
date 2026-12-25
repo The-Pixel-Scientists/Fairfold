@@ -118,7 +118,19 @@ export type StatementChecked = z.infer<typeof statementCheckedSchema>;
 export const statementPaymentsSchema = z.strictObject({
   methodId: idSchema.nullable(),
   rows: z
-    .array(z.strictObject({ ...paid, memberId: idSchema, reference: optionalLine(100) }))
+    .array(
+      z.strictObject({
+        ...paid,
+        memberId: idSchema,
+        reference: optionalLine(100),
+        /**
+         * What the member owed when the statement was checked, before any of
+         * these. If that has changed, somebody has recorded a payment since,
+         * and it may be this one.
+         */
+        owedMinor: countSchema,
+      }),
+    )
     .min(1, says(membershipMessages.statementPayments))
     .max(MAX_STATEMENT_PAYMENTS, says(membershipMessages.statementPayments)),
 });

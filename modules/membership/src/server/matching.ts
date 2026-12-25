@@ -127,3 +127,19 @@ export function shareOut(owed: readonly Owed[], paid: number): Share[] | null {
   }
   return rest === 0 ? shares : null;
 }
+
+/** Takes out the amounts that make up one payment, or says that none do. */
+export function takeOut(amounts: number[], total: number): boolean {
+  const ways = new Map<number, readonly number[]>([[0, []]]);
+  amounts.forEach((amount, index) => {
+    for (const [sum, used] of [...ways]) {
+      const next = sum + amount;
+      if (next <= total && !ways.has(next)) ways.set(next, [...used, index]);
+    }
+  });
+  const whole = amounts.indexOf(total);
+  const used = whole === -1 ? ways.get(total) : [whole];
+  if (used === undefined) return false;
+  for (const index of used.toReversed()) amounts.splice(index, 1);
+  return true;
+}

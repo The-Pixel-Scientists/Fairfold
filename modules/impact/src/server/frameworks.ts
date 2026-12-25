@@ -320,6 +320,13 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         entityId: frameworkId,
         changes: auditChanges(diff),
       });
+    } else {
+      // A new order is no new version, but it moves the time somebody else's save is checked against.
+      await db
+        .updateTable('impact.framework')
+        .set({ updated_by: context.membership.id })
+        .where('id', '=', frameworkId)
+        .execute();
     }
     return getFramework({ tx, context, input: { params: { frameworkId } } });
   }

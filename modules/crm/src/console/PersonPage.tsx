@@ -128,6 +128,15 @@ function Loaded({ personId }: { personId: string }) {
                 load={loadPersonFields}
                 save={savePersonFields}
                 canEdit={may && record.status === 'active'}
+                // Reading the page again would lose what is typed in a form that is open.
+                onSaved={
+                  editing
+                    ? undefined
+                    : () => {
+                        setSaid('Further details saved.');
+                        retry();
+                      }
+                }
               />
               <Panel title="Contact for">
                 <DataTable

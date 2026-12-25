@@ -4,7 +4,8 @@
 // file, each with the term they are part way through.
 
 import { call } from '@pixel-scientists/domain/api';
-import { distinctCells, readCsv } from '@pixel-scientists/domain/platform';
+import { distinctCells, readCsvRows } from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ErrorSummary,
@@ -53,7 +54,7 @@ const UNSAID = '';
 
 interface Chosen {
   readonly name: string;
-  readonly rows: readonly (readonly string[])[];
+  readonly rows: readonly CsvRow[];
 }
 
 /** An organisation is found by its name; only a person has an email address and two names here. */
@@ -90,7 +91,11 @@ function ChooseFile({
   const words =
     file === null || at === undefined
       ? []
-      : distinctCells(headings ? file.rows.slice(1) : file.rows, at, MOST_GRADES + 1);
+      : distinctCells(
+          file.rows.slice(headings ? 1 : 0).map(({ cells }) => cells),
+          at,
+          MOST_GRADES + 1,
+        );
   /** The grade a word means: the one a person chose, or the one of that name. */
   const gradeOf = (word: string) => {
     const said = meanings[word.toLowerCase()];
@@ -167,9 +172,9 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsv(await picked.text());
+    const rows = readCsvRows(await picked.text());
     setFile({ name: picked.name.slice(-200), rows });
-    setColumns(guessMemberColumns(rows[0] ?? []));
+    setColumns(guessMemberColumns(rows[0]?.cells ?? []));
   }
 
   return (
@@ -219,7 +224,7 @@ function ChooseFile({
           {file !== null && (
             <FileColumns
               form={form}
-              rows={file.rows}
+              rows={file.rows.map(({ cells }) => cells)}
               fields={fields}
               labels={memberImportLabels}
               required={['joinedOn']}
