@@ -132,6 +132,30 @@ describe('answers carried from one form to another', () => {
     expect(carried([table('c_a', 'c_b')], answers, [table('c_a')])).toEqual({});
   });
 
+  it('leave out money in another currency, in a question or a table', () => {
+    const amount = (currency: string) => ({
+      id: 'f_sum',
+      type: 'currency',
+      label: 'What did it cost?',
+      currency,
+    });
+    const costs = (currency: string) => ({
+      id: 'f_t',
+      type: 'table',
+      label: 'Costs',
+      rowNoun: 'cost',
+      columns: [{ id: 'c_cost', type: 'currency', label: 'Cost', currency }],
+    });
+    const euros = { amountMinor: 120_000, currency: 'EUR' };
+    const answers = { f_sum: euros, f_t: [{ c_cost: euros }] };
+    expect(carried([amount('EUR'), costs('EUR')], answers, [amount('EUR'), costs('EUR')])).toEqual(
+      answers,
+    );
+    expect(carried([amount('EUR'), costs('EUR')], answers, [amount('GBP'), costs('GBP')])).toEqual(
+      {},
+    );
+  });
+
   it('carry an answer that another one brings into view, and no answer that stays hidden', () => {
     const asked = { id: 'f_web', type: 'yes_no', label: 'Do you have a website?' };
     const address = text('f_url', 'Its address', {
