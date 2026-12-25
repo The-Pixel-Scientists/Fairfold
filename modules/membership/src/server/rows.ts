@@ -55,6 +55,7 @@ export const memberRows = (tx: Tx) =>
       'm.leaving_reason_id',
       'm.note',
       'm.created_at',
+      'm.updated_at',
       'g.name as grade_name',
       eb.cast<string | null>('m.joined_on', 'text').as('joined_on'),
       eb.cast<string | null>('m.returned_on', 'text').as('returned_on'),

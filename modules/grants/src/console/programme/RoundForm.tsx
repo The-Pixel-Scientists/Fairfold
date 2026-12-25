@@ -14,6 +14,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import {
@@ -120,6 +121,7 @@ export function RoundForm({
     if (createdId !== null) navigate(roundPath(createdId));
   }, [createdId, navigate]);
 
+  const opened = useOpened(saved);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -128,7 +130,9 @@ export function RoundForm({
         setCreatedId((await call(createRound, { params: { programmeId: programme.id }, body })).id);
         return;
       }
-      const result = await call(updateRound, { params: { roundId: saved.id }, body });
+      const result = await opened((options) =>
+        call(updateRound, { params: { roundId: saved.id }, body }, options),
+      );
       const next = roundDraft(result);
       setSaved(result);
       setInitial(next);

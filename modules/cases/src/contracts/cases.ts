@@ -142,6 +142,8 @@ export type CaseQuery = z.infer<typeof caseQuerySchema>;
 
 export const clientSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   givenName: z.string(),
   familyName: z.string(),
   knownAs: z.string(),
@@ -295,6 +297,8 @@ export type CopyRequest = z.infer<typeof copyRequestSchema>;
 
 /** Everything on a case but its notes, answers and history, which are read a page at a time. */
 export const caseSchema = caseSummarySchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   client: clientSchema.nullable(),
   reason: z.string(),
   source: codeSchema,

@@ -137,6 +137,17 @@ describe('checkRoute', () => {
   });
 });
 
+describe('checkRoute for a stale save (ADR 0089)', () => {
+  const only = 'Only a console or portal PUT or PATCH refuses a stale save.';
+
+  it('lets a change of one record refuse it, and nothing else', () => {
+    expect(problemsWith({ refusesStale: true })).toEqual([]);
+    expect(problemsWith({ method: 'PUT', refusesStale: true })).toEqual([]);
+    expect(problemsWith({ refusesStale: false })).toEqual(['refusesStale is true or left out.']);
+    expect(problemsWith({ refusesStale: true }, signOut)).toEqual([only]);
+  });
+});
+
 describe('checkRoute for raw responses', () => {
   const message = 'Only a public, console or portal GET route answers a raw body.';
 

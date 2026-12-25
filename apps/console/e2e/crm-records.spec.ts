@@ -62,6 +62,7 @@ const organisation = {
       countryCode: 'GB',
     },
     website: null,
+    updatedAt: '2026-10-01T09:00:00.000Z',
     contacts: [
       {
         personId: sam,
@@ -88,6 +89,7 @@ const person = {
     email: 'sam@example.org',
     phone: null,
     organisations: [{ id: trust, name: 'Riverside Trust' }],
+    updatedAt: '2026-10-01T09:00:00.000Z',
     consents: [],
   },
   lists: [],

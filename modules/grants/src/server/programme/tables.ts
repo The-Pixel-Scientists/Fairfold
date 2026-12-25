@@ -34,7 +34,18 @@ type Int8 = {
   readonly __update__: number;
 };
 
-type Actors = { created_by: string | null; updated_by: string | null };
+/** The database sets it on every write, so nothing here gives it. */
+type OnWrite = {
+  readonly __select__: Date;
+  readonly __insert__: never;
+  readonly __update__: never;
+};
+
+type Actors = {
+  created_by: string | null;
+  updated_by: string | null;
+  updated_at: OnWrite;
+};
 
 type GrantsTables = {
   'grants.programme': Actors & {

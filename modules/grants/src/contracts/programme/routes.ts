@@ -69,6 +69,7 @@ export const getProgramme = defineRoute({
 export const updateProgramme = defineRoute({
   ...programme,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/programmes/:programmeId',
   summary: "Change a programme's title, summary, description or status",
   body: programmeInputSchema,
@@ -120,6 +121,7 @@ export const getRound = defineRoute({
 export const updateRound = defineRoute({
   ...round,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId',
   summary: "Change a round's title, dates, budget, award range or late policy",
   body: roundInputSchema,

@@ -27,6 +27,7 @@ import { idempotencyProblems, ProblemError, problemSchema } from './problem.ts';
 import {
   idempotencyKeyHeader,
   idempotencyKeySchema,
+  openedAtHeader,
   type JsonRouteContract,
   type RouteContract,
   type UploadRouteContract,
@@ -72,7 +73,20 @@ export interface CallOptions {
   basePath?: string;
   /** To try a submission again: the `idempotencyKey` of its ProblemError. Otherwise each call makes its own. */
   idempotencyKey?: string;
+  /**
+   * For a route that refuses a stale save: the `updatedAt` of the copy the
+   * form was opened with (ADR 0089). Left out, the last save wins.
+   */
+  openedAt?: string | undefined;
 }
+
+/**
+ * A route that refuses a stale save must be given options, so that a form
+ * cannot leave out by accident when its copy was read.
+ */
+type CallRest<C extends RouteContract> = C extends { readonly refusesStale: true }
+  ? [options: CallOptions]
+  : [options?: CallOptions];
 
 type Part<K extends 'params' | 'query' | 'body', C> = C extends {
   readonly [P in K]: infer S extends z.ZodType;
@@ -225,12 +239,15 @@ function settle<C extends RouteContract>(
 export async function call<const C extends JsonRouteContract>(
   route: C,
   input: CallInput<C>,
-  options: CallOptions = {},
+  ...[options = {}]: CallRest<C>
 ): Promise<CallResult<C>> {
   const basePath = options.basePath ?? apiBasePath;
   checkTarget(route, basePath);
   if (isRawBody(route.body)) {
     throw new TypeError('call() sends JSON; send a file to a route that takes one with upload().');
+  }
+  if (options.openedAt !== undefined && route.refusesStale !== true) {
+    throw new TypeError('Only a route that refuses a stale save takes openedAt.');
   }
   const key = keyFor(route, options.idempotencyKey);
   const parts = input as { params?: unknown; query?: unknown; body?: unknown };
@@ -251,6 +268,7 @@ export async function call<const C extends JsonRouteContract>(
     init.body = JSON.stringify(body);
   }
   if (key !== null) init.headers[idempotencyKeyHeader] = key;
+  if (options.openedAt !== undefined) init.headers[openedAtHeader] = options.openedAt;
   const url = `${basePath}${fillPath(route.path, params)}${queryString(query)}`;
 
   const send = options.fetch ?? globalFetch;

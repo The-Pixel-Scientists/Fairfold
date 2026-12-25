@@ -10,7 +10,7 @@
 // keeps each answer in the caller's tenant and to the cases they can open,
 // whatever the queries here ask for.
 
-import type { Transaction } from '@pixel-scientists/db';
+import { lockLastChange, type Transaction } from '@pixel-scientists/db';
 import type { DB as CasesTables } from '@pixel-scientists/db/generated/cases';
 import type { DB as FormsTables } from '@pixel-scientists/db/generated/forms';
 import type { DB as ImpactTables } from '@pixel-scientists/db/generated/impact';
@@ -53,6 +53,7 @@ import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { reachDescriptor, reachFilter } from '../policy/reach.ts';
 import { route, type Route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -461,8 +462,18 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
     route(caseRoutes.createCase, handlers.createCase, {
       replay: ({ tx, context, id }) => handlers.readCase(tx, context, platform.created(id)),
     }),
-    route(caseRoutes.updateCase, handlers.updateCase),
-    route(caseRoutes.updateCaseClient, handlers.updateCaseClient),
+    route(caseRoutes.updateCase, handlers.updateCase, changeOf('cases.case', 'caseId')),
+    route(caseRoutes.updateCaseClient, handlers.updateCaseClient, {
+      // The person's details are a row of their own, which their other cases share.
+      lastChange: async (tx, { caseId }) => {
+        const row = await (tx as unknown as Transaction<CasesTables>)
+          .selectFrom('cases.case')
+          .select('client_id')
+          .where('id', '=', caseId ?? '')
+          .executeTakeFirst();
+        return row === undefined ? null : lockLastChange(tx, 'cases.client', row.client_id);
+      },
+    }),
     route(caseRoutes.moveCase, handlers.moveCase),
     route(caseRoutes.closeCase, handlers.closeCase),
     route(caseRoutes.transferCase, handlers.transferCase),

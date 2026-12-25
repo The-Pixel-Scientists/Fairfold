@@ -23,6 +23,13 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **The licence's plugin exception** (AGPL section 7) is not published yet,
   so code contributed before it is not covered by it.
 
+## Two people at once
+
+- **Changing one record at the same time.** Most edit forms tell the second
+  person to save that the record has changed, and keep what they typed.
+  Settings pages, and lists such as reasons and stages, do not: there, the last
+  save wins. No screen shows the two versions side by side.
+
 ## By tool
 
 - **Grants.** A programme's set-up file does not hold the settings of a

@@ -100,6 +100,23 @@ describe('call', () => {
     });
   });
 
+  it('says when the copy it changed was last changed, on a route that asks (ADR 0089)', async () => {
+    const openedAt = '2026-12-24T09:00:00.000Z';
+    const fetch = answering(200, { id: ID, title: 'Community Spaces Fund' });
+    const guarded = { ...updateProgramme, refusesStale: true } as const;
+    await call(guarded, input, { fetch, openedAt });
+    await call(guarded, input, { fetch });
+    // @ts-expect-error A form cannot forget to say when its copy was read.
+    const forgets = () => call(guarded, input);
+    expect(forgets).toBeTypeOf('function');
+    expect(fetch.mock.calls.map(([, init]) => init.headers['Opened-At'])).toEqual([
+      openedAt,
+      undefined,
+    ]);
+    await expect(call(updateProgramme, input, { fetch, openedAt })).rejects.toThrow(TypeError);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a base path, and refuses one that is not a plain path', async () => {
     const fetch = answering(204);
     await call(signOut, {}, { fetch, basePath: '' });

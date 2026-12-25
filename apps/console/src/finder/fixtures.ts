@@ -123,6 +123,7 @@ const wonSummary: BidSummary = {
 
 export const bid: Bid = {
   ...bidSummary,
+  updatedAt: '2026-10-01T09:00:00.000Z',
   summary: 'A tutor to run a weekly drop-in where there is no library.',
   startsOn: '2027-04-01',
   endsOn: '2029-03-31',
@@ -293,6 +294,7 @@ export const funderSummary: FunderSummary = {
 };
 export const funder: Funder = {
   ...funderSummary,
+  updatedAt: '2026-10-01T09:00:00.000Z',
   currency,
   website: 'https://merrowdale.example',
   about: 'Likes a phone call before a bid.',
@@ -323,6 +325,7 @@ export const answerSummary: AnswerSummary = {
 };
 export const answer: Answer = {
   ...answerSummary,
+  updatedAt: '2026-10-01T09:00:00.000Z',
   versions: [
     {
       id: uuid(32),

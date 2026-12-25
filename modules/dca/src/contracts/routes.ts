@@ -184,6 +184,7 @@ const updateProject = defineRoute({
   ...manage,
   ...project,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/projects/:projectId',
   summary: 'Change a project',
   body: projectInputSchema,

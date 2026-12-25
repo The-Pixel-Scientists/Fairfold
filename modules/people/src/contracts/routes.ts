@@ -173,6 +173,7 @@ export const updateVacancy = defineRoute({
   ...write,
   ...vacancy,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/recruitment/vacancies/:vacancyId',
   summary: 'Change a vacancy and its advert',
   body: vacancyInputSchema,

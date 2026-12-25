@@ -5,6 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   fundQuerySchema,
@@ -76,10 +77,10 @@ export async function loadFundForm(fundId: string) {
   ]);
   return { choices, fund };
 }
-export const saveFund = (fundId: string | null, body: FundInput) =>
+export const saveFund = (fundId: string | null, body: FundInput, options: OpenedAt) =>
   fundId === null
     ? call(routes.createFund, { body })
-    : call(routes.updateFund, { params: { fundId }, body });
+    : call(routes.updateFund, { params: { fundId }, body }, options);
 export const closeFund = (fundId: string) => call(routes.closeFund, { params: { fundId } });
 export const reopenFund = (fundId: string) => call(routes.reopenFund, { params: { fundId } });
 

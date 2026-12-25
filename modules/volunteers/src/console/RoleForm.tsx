@@ -18,6 +18,7 @@ import {
   naming,
   refuseFields,
   topField,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
@@ -74,6 +75,7 @@ export function RoleForm({ role, choices }: { role?: Role; choices: RoleChoices 
       ? [...choices.forms, { id: formId, name: role?.applicationForm ?? 'A form no longer open' }]
       : choices.forms;
 
+  const opened = useOpened(role);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -97,7 +99,11 @@ export function RoleForm({ role, choices }: { role?: Role; choices: RoleChoices 
       setSavedId(
         role === undefined
           ? (await call(createVolunteerRole, { body })).id
-          : (await call(updateVolunteerRole, { params: { roleId: role.id }, body })).id,
+          : (
+              await opened((options) =>
+                call(updateVolunteerRole, { params: { roleId: role.id }, body }, options),
+              )
+            ).id,
       );
     }),
   );

@@ -66,6 +66,7 @@ const selectRisks = (tx: Tx) =>
       eb.cast<string | null>('next_review_on', 'text').as('next_review_on'),
       eb.cast<string | null>('closed_on', 'text').as('closed_on'),
       'closed_reason',
+      'updated_at',
     ]);
 
 type RiskRecord = Awaited<ReturnType<ReturnType<typeof selectRisks>['executeTakeFirstOrThrow']>>;
@@ -257,6 +258,7 @@ export function riskHandlers(deps: GovernanceDependencies) {
       }),
       settings,
       today,
+      updatedAt: risk.updated_at.toISOString(),
       description: risk.description,
       response: risk.response as RiskResponse,
       controls: risk.controls,

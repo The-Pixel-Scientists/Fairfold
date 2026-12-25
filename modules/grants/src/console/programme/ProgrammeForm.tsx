@@ -12,6 +12,7 @@ import {
   useSubmit,
   useWording,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { createProgramme, programmeStatuses, updateProgramme } from '../../contracts/index.ts';
@@ -90,6 +91,7 @@ export function ProgrammeForm({
     if (createdId !== null) navigate(programmePath(createdId));
   }, [createdId, navigate]);
 
+  const opened = useOpened(saved);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -98,7 +100,9 @@ export function ProgrammeForm({
         setCreatedId((await call(createProgramme, { body })).id);
         return;
       }
-      const result = await call(updateProgramme, { params: { programmeId: saved.id }, body });
+      const result = await opened((options) =>
+        call(updateProgramme, { params: { programmeId: saved.id }, body }, options),
+      );
       setSaved(result);
       setTitle(result.title);
       setSummary(result.summary);

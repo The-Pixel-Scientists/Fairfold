@@ -19,6 +19,7 @@ import {
   pagedFields,
   pageSchema,
   paragraphs,
+  timestampSchema,
 } from './schemas.ts';
 
 export const RISK_PAGE_SIZE = 50;
@@ -154,6 +155,8 @@ export const riskListSchema = z.object({
 export type RiskList = z.infer<typeof riskListSchema>;
 
 export const riskSchema = riskRowSchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   settings: registerSettingsSchema,
   today: dateSchema,
   description: z.string(),

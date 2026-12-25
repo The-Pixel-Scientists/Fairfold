@@ -1,0 +1,71 @@
+# Saves from an out-of-date copy
+
+## What it is for
+
+Two people open the same record. One saves, then the other. Without a check,
+the second save replaces the first and nobody is told. With it, the second
+person is told once, keeps what they typed, and can save again to replace what
+is there.
+
+The design is in [ADR 0089](../adr/0089-telling-someone-a-record-has-changed.md)
+(proposed).
+
+## Today
+
+On the edit forms for organisations, people, programmes, rounds, funds,
+projects, bids, funders, kept answers, cases and their clients, members,
+volunteers, roles, shifts, vacancies, visits, mailings, templates, stories,
+events, outcomes, boards and their registers, and impact assessments. Settings
+pages and small lists do not have it.
+
+## How a module uses it
+
+### 1. Mark the route
+
+Add `refusesStale: true` to the contract of a `PUT` or `PATCH` that changes one
+record. Both it and the route that reads the record must answer `updatedAt`,
+from the row's own `updated_at`. Read the row again after you write it: an
+answer that repeats the old time makes the person's next save look out of date.
+
+### 2. Name the record
+
+Where the API registers the route, say which table and path parameter:
+
+```ts
+route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundId')),
+```
+
+If the row's id is not in the path, give `lastChange` a function of your own.
+`apps/api/src/modules/cases.ts` does this for a case's client.
+
+### 3. Send it from the form
+
+```tsx
+const opened = useOpened(fund);
+const form = useSubmit(FIELDS, async () => {
+  const saved = await opened((options) => call(updateFund, { params: { fundId }, body }, options));
+});
+```
+
+Call `useOpened()` in the component that holds the form's state, so that both
+start from the same copy. Pass it `null` or `undefined` for a new record.
+
+`call()` must be given options on such a route, so a form that forgets them does
+not compile. If the form hands its save to a page as a prop, the page passes the
+options on.
+
+## What breaks if you go around it
+
+- `useOpened()` in a page that stays up while a dialog opens and closes keeps
+  the time from the first opening. Put it in the dialog.
+- A write to the row by a nightly job counts as a change. Keep what a job
+  records in a table of its own where you can.
+
+## Checklist
+
+- [ ] The contract has `refusesStale: true`, and the answer has `updatedAt`.
+- [ ] The handler reads the row again after writing it.
+- [ ] The route is registered with `changeOf()` or `lastChange`.
+- [ ] The form uses `useOpened()` beside its other state.
+- [ ] `apps/api/test/stale-saves.integration.test.ts` passes. It asks every such
+      route when its record last changed.

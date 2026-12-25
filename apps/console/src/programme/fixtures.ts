@@ -33,6 +33,7 @@ export const programme: Programme = {
     'Funds repairs, equipment and running costs.\n\nOpen to charities and community groups.',
   status: 'draft',
   kind: 'grant',
+  updatedAt: '2026-10-01T09:00:00.000Z',
 };
 
 export const round: Round = {
@@ -50,6 +51,7 @@ export const round: Round = {
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
   countriesRequest: 'none',
+  updatedAt: '2026-10-01T09:00:00.000Z',
 };
 
 const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;

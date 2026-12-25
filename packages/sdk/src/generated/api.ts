@@ -72,6 +72,7 @@ export interface Routes {
         readonly relationshipId: string;
         readonly startsOn: string | null;
       }[];
+      readonly updatedAt: string;
     };
   };
   /** Change an organisation's details */
@@ -165,6 +166,7 @@ export interface Routes {
         readonly privacyNoticeVersion: string;
         readonly recordedAt: string;
       }[];
+      readonly updatedAt: string;
     };
   };
   /** Change a person's name and phone number */
@@ -1997,6 +1999,7 @@ export interface Routes {
               readonly relationshipId: string;
               readonly startsOn: string | null;
             }[];
+            readonly updatedAt: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2035,6 +2038,7 @@ export interface Routes {
               readonly privacyNoticeVersion: string;
               readonly recordedAt: string;
             }[];
+            readonly updatedAt: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {

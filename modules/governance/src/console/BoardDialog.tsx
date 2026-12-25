@@ -3,6 +3,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { FormField, Input, Select, Textarea, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
@@ -46,6 +47,7 @@ export function BoardDialog({
     (other) => other.id !== board?.id && (other.archivedAt === null || other.id === parentId),
   );
 
+  const opened = useOpened(board);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -73,7 +75,9 @@ export function BoardDialog({
       onSaved(
         board === undefined
           ? await call(createBoard, { body })
-          : await call(updateBoard, { params: { boardId: board.id }, body }),
+          : await opened((options) =>
+              call(updateBoard, { params: { boardId: board.id }, body }, options),
+            ),
       );
     }),
   );

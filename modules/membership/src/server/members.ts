@@ -167,6 +167,7 @@ export function memberHandlers(deps: MembershipDependencies) {
       endedOn: row.ended_on,
       leavingReason: lists.find((item) => item.id === row.leaving_reason_id)?.name ?? null,
       note: row.note,
+      updatedAt: iso(row.updated_at),
       contacts: await contactsOn(tx, row),
       terms: await termsOf(tx, memberId),
       applications: await applicationSummaries(tx, applications),

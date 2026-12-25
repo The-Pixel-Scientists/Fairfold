@@ -33,6 +33,7 @@ export {
   ProblemError,
   problemSchema,
   problemTypes,
+  staleProblem,
   type Problem,
   type ProblemType,
 } from './problem.ts';
@@ -58,6 +59,8 @@ export {
   clientTokenBodySchema,
   clientTokenSchema,
   oneClickUnsubscribeBodySchema,
+  openedAtHeader,
+  openedAtHeadersSchema,
   outsideCeilings,
   proposalName,
   proposalOf,

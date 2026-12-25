@@ -16,7 +16,7 @@ import {
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, ProgrammeParams } from './context.ts';
 import { readRounds } from './read.ts';
-import { grantsDb } from './tables.ts';
+import { grantsDb, type Tx } from './tables.ts';
 import { columnChanges, programmeColumns, programmeValues, templateValues } from './values.ts';
 
 export function programmeHandlers(deps: GrantsDependencies) {
@@ -83,17 +83,22 @@ export function programmeHandlers(deps: GrantsDependencies) {
       entityId: id,
       changes: columnChanges('grants.programme', programmeColumns, diff),
     });
-    return { id, title, summary, description, status, kind };
+    return readProgramme(tx, id);
   }
 
-  async function getProgramme({ tx, input }: Args<ProgrammeParams>): Promise<Programme> {
-    const programme = await grantsDb(tx)
+  async function readProgramme(tx: Tx, programmeId: string): Promise<Programme> {
+    const row = await grantsDb(tx)
       .selectFrom('grants.programme')
-      .select(['id', 'title', 'summary', 'description', 'status', 'kind'])
-      .where('id', '=', input.params.programmeId)
+      .select(['id', 'title', 'summary', 'description', 'status', 'kind', 'updated_at'])
+      .where('id', '=', programmeId)
       .executeTakeFirst();
-    return programme ?? Promise.reject(deps.notFound());
+    if (row === undefined) throw deps.notFound();
+    const { updated_at: updatedAt, ...programme } = row;
+    return { ...programme, updatedAt: updatedAt.toISOString() };
   }
+
+  const getProgramme = ({ tx, input }: Args<ProgrammeParams>): Promise<Programme> =>
+    readProgramme(tx, input.params.programmeId);
 
   async function updateProgramme({
     tx,
@@ -125,7 +130,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
         changes: columnChanges('grants.programme', programmeColumns, diff),
       });
     }
-    return { id: programmeId, ...next };
+    return readProgramme(tx, programmeId);
   }
 
   return { listProgrammes, createProgramme, getProgramme, updateProgramme };

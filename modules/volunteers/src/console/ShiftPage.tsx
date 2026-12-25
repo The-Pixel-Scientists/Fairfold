@@ -43,6 +43,7 @@ import {
   refuseFields,
   topField,
   useParam,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
@@ -135,6 +136,7 @@ function ChangeDialog({ shift, onSaved, onClose }: DialogProps) {
   const set = (key: keyof typeof draft) => (value: string) => {
     setDraft({ ...draft, [key]: value });
   };
+  const opened = useOpened(shift);
   const form = useSubmit(
     ['startsAt', 'endsAt', 'places', 'place', 'note'],
     naming(topField, async () => {
@@ -146,17 +148,23 @@ function ChangeDialog({ shift, onSaved, onClose }: DialogProps) {
       ]);
       if (startsAt === null || endsAt === null) return;
       onSaved(
-        await call(updateVolunteerShift, {
-          params: { shiftId: shift.id },
-          body: {
-            startsAt: startsAt.toISOString(),
-            endsAt: endsAt.toISOString(),
-            place: draft.place,
-            places: Number(draft.places),
-            note: draft.note,
-            selfBooking,
-          },
-        }),
+        await opened((options) =>
+          call(
+            updateVolunteerShift,
+            {
+              params: { shiftId: shift.id },
+              body: {
+                startsAt: startsAt.toISOString(),
+                endsAt: endsAt.toISOString(),
+                place: draft.place,
+                places: Number(draft.places),
+                note: draft.note,
+                selfBooking,
+              },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

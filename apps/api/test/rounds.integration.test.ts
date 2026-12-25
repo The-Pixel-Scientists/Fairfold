@@ -54,6 +54,7 @@ describe('creating a round', () => {
     const round = await t.aRound(programme.id);
 
     expect(round).toEqual({
+      updatedAt: expect.any(String) as string,
       id: expect.any(String) as string,
       programmeId: programme.id,
       ...roundBody(),
@@ -306,7 +307,7 @@ describe('updating a round', () => {
     );
     await answer(t.send(t.ada, 'PUT', `/console/rounds/${round.id}`, roundBody(change)));
 
-    expect(updated).toEqual({ ...round, ...change });
+    expect(updated).toEqual({ ...round, ...change, updatedAt: expect.any(String) as string });
     const versions = await storedVersions(t.tenantA, 'grants.round', round.id);
     expect(versions.map((row) => row.version)).toEqual([1, 2]);
     expect(versions[1]).toMatchObject({ author_id: t.ada.membershipId });
@@ -336,11 +337,16 @@ describe('updating a round', () => {
     const set = await answer<Round>(
       t.send(t.ada, 'PUT', `/console/rounds/${round.id}`, roundBody(ladder)),
     );
-    expect(set).toEqual({ ...round, ...ladder });
+    expect(set).toEqual({ ...round, ...ladder, updatedAt: expect.any(String) as string });
     const kept = await answer<Round>(
       t.send(t.ada, 'PUT', `/console/rounds/${round.id}`, roundBody({ title: 'Renamed' })),
     );
-    expect(kept).toEqual({ ...round, ...ladder, title: 'Renamed' });
+    expect(kept).toEqual({
+      ...round,
+      ...ladder,
+      title: 'Renamed',
+      updatedAt: expect.any(String) as string,
+    });
     const versions = await storedVersions(t.tenantA, 'grants.round', round.id);
     expect(versions[1]?.diff.changes).toEqual([
       { path: 'reportDueSoonDays', from: 14, to: 30 },

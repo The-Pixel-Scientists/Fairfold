@@ -17,7 +17,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
@@ -61,6 +61,7 @@ function InterestDialog({
       : { id: interest.organisationId, label: interest.organisationName ?? 'Organisation' },
   );
 
+  const opened = useOpened(interest);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -83,7 +84,9 @@ function InterestDialog({
         organisationId: organisation?.id ?? null,
       };
       if (interest !== undefined) {
-        await call(updateInterest, { params: { interestId: interest.id }, body: entry });
+        await opened((options) =>
+          call(updateInterest, { params: { interestId: interest.id }, body: entry }, options),
+        );
       } else if (person !== null) {
         await call(createInterest, { body: { personId: person.id, ...entry } });
       }

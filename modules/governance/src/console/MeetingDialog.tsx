@@ -3,6 +3,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { Button, FormField, Input, Select, Textarea, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -51,6 +52,7 @@ export function MeetingDialog({
     setItems((before) => before.map((item) => (item.key === key ? { ...item, ...part } : item)));
   };
 
+  const opened = useOpened(meeting);
   const form = useSubmit(
     [
       'title',
@@ -77,10 +79,16 @@ export function MeetingDialog({
       onSaved(
         meeting === undefined
           ? await call(createMeeting, { body: { boardId, ...plan } })
-          : await call(updateMeeting, {
-              params: { meetingId: meeting.id },
-              body: { ...plan, status, minutes: meeting.minutes },
-            }),
+          : await opened((options) =>
+              call(
+                updateMeeting,
+                {
+                  params: { meetingId: meeting.id },
+                  body: { ...plan, status, minutes: meeting.minutes },
+                },
+                options,
+              ),
+            ),
       );
     }),
   );

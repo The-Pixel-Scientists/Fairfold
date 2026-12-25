@@ -541,6 +541,19 @@ describe('start-up', () => {
     );
   });
 
+  it('stops for a route that refuses a stale save and does not say of what, or the reverse', async () => {
+    const guarded = defineRoute({ ...updateSettings, refusesStale: true });
+    const changed = { lastChange: () => Promise.resolve(null) };
+    const words = /says when its record last changed/;
+
+    await expect(buildApp({ ...quiet, routes: [route(guarded, ok as never)] })).rejects.toThrow(
+      words,
+    );
+    await expect(
+      buildApp({ ...quiet, routes: [route(updateSettings, ok as never, changed)] }),
+    ).rejects.toThrow(words);
+  });
+
   it('stops for a route with more than one success response', async () => {
     const two = { ...ping, responses: { 200: pong, 201: pong } } as unknown as RouteContract;
 

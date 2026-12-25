@@ -158,6 +158,7 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
     language: 'English',
     contactAdvice: 'Text only, and never leave a voicemail.',
     emergencyContact: '',
+    updatedAt: '2026-10-01T09:00:00.000Z',
     person: null,
     otherCases: [],
   },
@@ -216,6 +217,7 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
   ],
   noteCount: 1,
   emergencyUntil: null,
+  updatedAt: '2026-10-01T09:00:00.000Z',
   can: { work: true, allocate: true, restrict: true },
   ...more,
 });

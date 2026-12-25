@@ -26,6 +26,7 @@ import {
   containing,
   fieldProblem,
   finderDb,
+  iso,
   num,
   takenBy,
   type Args,
@@ -88,6 +89,7 @@ export function funderHandlers(deps: FinderDependencies) {
         'r.name',
         'r.website',
         'r.about',
+        'r.updated_at',
         'r.open_funder_id',
         'r.owner_id',
         'r.archived_at',
@@ -162,6 +164,7 @@ export function funderHandlers(deps: FinderDependencies) {
       .execute();
     return {
       ...summaryOf(names)(row),
+      updatedAt: iso(row.updated_at),
       currency,
       website: row.website,
       about: row.about,

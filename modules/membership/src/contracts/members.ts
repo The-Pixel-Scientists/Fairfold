@@ -306,6 +306,8 @@ export type MemberPlace = z.infer<typeof memberPlaceSchema>;
 
 export const memberSchema = z.object({
   ...memberShape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   currency: z.string(),
   postNominals: z.string(),
   endedOn: daySchema.nullable(),

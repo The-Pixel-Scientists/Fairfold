@@ -73,6 +73,7 @@ const selectPolicies = (tx: Tx) =>
       'staff_read',
       'trustees_read',
       eb.cast<string | null>('retired_on', 'text').as('retired_on'),
+      'updated_at',
     ]);
 
 type PolicyRecord = Awaited<
@@ -347,6 +348,7 @@ export function policyHandlers(deps: GovernanceDependencies) {
     return {
       ...row,
       today,
+      updatedAt: iso(policy.updated_at),
       summary: policy.summary,
       reviewMonths: policy.review_months,
       staffRead: policy.staff_read,

@@ -12,6 +12,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -41,6 +42,7 @@ export function StoryForm({ story }: { story?: Story }) {
     if (savedId !== null) navigate(storyPath(savedId));
   }, [savedId, navigate]);
 
+  const opened = useOpened(story);
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
@@ -48,7 +50,11 @@ export function StoryForm({ story }: { story?: Story }) {
       setSavedId(
         story === undefined
           ? (await call(createStory, { body })).id
-          : (await call(updateStory, { params: { storyId: story.id }, body })).id,
+          : (
+              await opened((options) =>
+                call(updateStory, { params: { storyId: story.id }, body }, options),
+              )
+            ).id,
       );
     }),
   );

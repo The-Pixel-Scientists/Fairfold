@@ -72,6 +72,20 @@ export const idempotencyHeadersSchema = z.object({
   [idempotencyKeyHeader.toLowerCase()]: idempotencyKeySchema,
 });
 
+/**
+ * The request header that says when the copy a person is editing was last
+ * changed (ADR 0089): the `updatedAt` its form was opened with.
+ */
+export const openedAtHeader = 'Opened-At';
+
+/** The header as a route that refuses a stale save takes it. Left out, the last save wins. */
+export const openedAtHeadersSchema = z.object({
+  [openedAtHeader.toLowerCase()]: z.iso.datetime().optional().meta({
+    description:
+      'The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved.',
+  }),
+});
+
 interface RouteBase {
   readonly method: Method;
   /** Lower case segments, with `:name` for each path parameter. */
@@ -99,6 +113,12 @@ interface RouteBase {
    * answers 201, except on an auth route, which never has it.
    */
   readonly idempotent?: true;
+  /**
+   * On a PUT or PATCH of one record: a save whose `Opened-At` is not when the
+   * record last changed is refused, so nobody writes over a colleague's words
+   * without being told (ADR 0089).
+   */
+  readonly refusesStale?: true;
 }
 
 /** A signed-in route: a permission held in the active tenant, and the records it may reach. */
@@ -399,8 +419,14 @@ export function checkRoute(route: RouteContract): string[] {
 }
 
 function markerProblems(route: RouteContract): string[] {
-  const { idempotent } = route as { idempotent?: unknown };
+  const { idempotent, refusesStale } = route as { idempotent?: unknown; refusesStale?: unknown };
   const problems: string[] = [];
+  if (refusesStale !== undefined) {
+    if (refusesStale !== true) problems.push('refusesStale is true or left out.');
+    if ((route.method !== 'PUT' && route.method !== 'PATCH') || !isMember(route.audience)) {
+      problems.push('Only a console or portal PUT or PATCH refuses a stale save.');
+    }
+  }
   const creates = route.method === 'POST' && Object.hasOwn(route.responses, 201);
   if (creates && route.audience !== 'auth' && idempotent !== true) {
     problems.push('A POST that creates must be idempotent.');

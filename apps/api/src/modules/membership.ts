@@ -58,6 +58,7 @@ import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
@@ -199,7 +200,11 @@ export const membershipCompositionAt =
             }),
         }),
         route(routes.getMembershipMember, handlers.getMembershipMember),
-        route(routes.updateMembershipMember, handlers.updateMembershipMember),
+        route(
+          routes.updateMembershipMember,
+          handlers.updateMembershipMember,
+          changeOf('membership.member', 'memberId'),
+        ),
         route(routes.changeMemberGrade, handlers.changeMemberGrade),
         route(routes.recordMemberLeaving, handlers.recordMemberLeaving),
         route(routes.renewMembers, handlers.renewMembers),

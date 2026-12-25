@@ -86,6 +86,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         'end_reason',
         'end_summary',
         'restriction_reason',
+        'updated_at',
         eb.cast<string | null>('opened_on', 'text').as('opened_on'),
         eb.cast<string | null>('closed_on', 'text').as('closed_on'),
         eb
@@ -251,6 +252,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         ? null
         : {
             id: client.id,
+            updatedAt: iso(client.updated_at),
             givenName: client.given_name,
             familyName: client.family_name,
             knownAs: client.known_as,
@@ -273,6 +275,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
               state: other.state as CaseState,
             })),
           },
+      updatedAt: iso(more.updated_at),
       reason: erased ? '' : more.referral_reason,
       source: more.referral_source,
       referrer: more.referrer,

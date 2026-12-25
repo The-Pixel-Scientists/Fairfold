@@ -105,6 +105,8 @@ export const consoleOrganisationSchema = organisationSummarySchema.extend({
   registeredAddress: addressSchema,
   website: z.string().nullable(),
   contacts: z.array(contactSchema),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type ConsoleOrganisation = z.infer<typeof consoleOrganisationSchema>;
@@ -118,6 +120,8 @@ export const consolePersonSchema = z.object({
   /** Organisations the person is a current contact for. */
   organisations: z.array(z.object({ id: idSchema, name: z.string() })),
   consents: z.array(consentSchema),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type ConsolePerson = z.infer<typeof consolePersonSchema>;

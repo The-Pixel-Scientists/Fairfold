@@ -49,6 +49,7 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { membersWith } from '../platform/members.ts';
 import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, latestResponse } from './forms-invitations.ts';
 import { personEmails } from './person-email.ts';
@@ -288,7 +289,11 @@ export const volunteersCompositionAt =
             handlers.getVolunteerRole({ tx, context, input: { params: { roleId: created(id) } } }),
         }),
         route(routes.getVolunteerRole, handlers.getVolunteerRole),
-        route(routes.updateVolunteerRole, handlers.updateVolunteerRole),
+        route(
+          routes.updateVolunteerRole,
+          handlers.updateVolunteerRole,
+          changeOf('volunteers.role', 'roleId'),
+        ),
         route(routes.setVolunteerRoleStatus, handlers.setVolunteerRoleStatus),
         route(routes.removeVolunteerRole, handlers.removeVolunteerRole),
         route(routes.getVolunteerRoleHistory, recordHistory('volunteers.role', 'roleId')),
@@ -303,7 +308,11 @@ export const volunteersCompositionAt =
             }),
         }),
         route(routes.getVolunteer, handlers.getVolunteer),
-        route(routes.updateVolunteer, handlers.updateVolunteer),
+        route(
+          routes.updateVolunteer,
+          handlers.updateVolunteer,
+          changeOf('volunteers.volunteer', 'volunteerId'),
+        ),
         route(routes.recordVolunteerLeft, handlers.recordVolunteerLeft),
         route(routes.recordVolunteerBack, handlers.recordVolunteerBack),
         route(routes.addVolunteerToRole, handlers.addVolunteerToRole),
@@ -337,7 +346,11 @@ export const volunteersCompositionAt =
           replay: handlers.replayShifts,
         }),
         route(routes.getVolunteerShift, handlers.getVolunteerShift),
-        route(routes.updateVolunteerShift, handlers.updateVolunteerShift),
+        route(
+          routes.updateVolunteerShift,
+          handlers.updateVolunteerShift,
+          changeOf('volunteers.shift', 'shiftId'),
+        ),
         route(routes.cancelVolunteerShift, handlers.cancelVolunteerShift),
         route(routes.bookVolunteer, handlers.bookVolunteer),
         route(routes.recordAttendance, handlers.recordAttendance),

@@ -20,6 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { currencyName } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 
@@ -68,6 +69,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   const type = types.find((each) => each.key === typeKey);
   const bound = type !== undefined && isBound(type.treatment);
 
+  const opened = useOpened(fund);
   const form = useSubmit(FIELDS, async () => {
     const body: FundInput = {
       name,
@@ -82,7 +84,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
       spendFrom,
       spendBy,
     };
-    const saved = await saveFund(fund?.id ?? null, body);
+    const saved = await opened((options) => saveFund(fund?.id ?? null, body, options));
     navigate(fundPath(saved.id));
   });
 

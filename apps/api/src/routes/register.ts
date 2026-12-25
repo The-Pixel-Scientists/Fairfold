@@ -17,6 +17,7 @@ import {
   idempotencyKeyHeader,
   idempotencyKeySchema,
   isRawBody,
+  openedAtHeadersSchema,
   problemSchema,
   rawUploadContentType,
   proposalOf,
@@ -64,6 +65,7 @@ import {
   type SessionProof,
 } from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
+import { openedAt, refuseStale, type LastChange } from './stale.ts';
 
 type MemberAudience = 'console' | 'portal';
 
@@ -180,12 +182,19 @@ export interface Route {
   ) => Promise<unknown>;
   /** Required for a route whose contract says it may be proposed, refused on any other (ADR 0082). */
   readonly proposal?: AnyProposal;
+  /** Required for a route whose contract refuses a stale save, refused on any other (ADR 0089). */
+  readonly lastChange?: LastChange;
 }
 
 export function route<const C extends RouteContract>(
   contract: C,
   handler: Handler<C>,
-  options: { bodyLimit?: number; replay?: Replay<C>; proposal?: Proposal<C> } = {},
+  options: {
+    bodyLimit?: number;
+    replay?: Replay<C>;
+    proposal?: Proposal<C>;
+    lastChange?: LastChange;
+  } = {},
 ): Route {
   return {
     contract,
@@ -360,6 +369,8 @@ const idempotent = (contract: RouteContract): boolean =>
 const takesKey = (contract: RouteContract): boolean =>
   idempotent(contract) || clientChange(contract);
 
+const refusesStale = (contract: RouteContract): boolean => contract.refusesStale === true;
+
 const needsKey = (contract: RouteContract, context: RequestContext): boolean =>
   idempotent(contract) || (clientChange(contract) && context.session?.client !== undefined);
 
@@ -370,6 +381,17 @@ const clientKeySchema = z.object({
       'Required from an API client: a new uuid for each change, and the same one again for a retry.',
   }),
 });
+
+/** The headers a route reads, for its schema and the OpenAPI document. */
+function headersFor(contract: RouteContract): { headers?: z.ZodObject } {
+  if (idempotent(contract)) return { headers: idempotencyHeadersSchema };
+  if (!refusesStale(contract)) return takesKey(contract) ? { headers: clientKeySchema } : {};
+  return {
+    headers: takesKey(contract)
+      ? clientKeySchema.extend(openedAtHeadersSchema.shape)
+      : openedAtHeadersSchema,
+  };
+}
 
 function schemaFor(contract: RouteContract, status: number): FastifySchema {
   const raw = contract.responses[status];
@@ -386,11 +408,7 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     ...(contract.params === undefined ? {} : { params: contract.params }),
     // A part the contract does not declare takes nothing: an unknown query key is refused.
     querystring: contract.query ?? z.strictObject({}),
-    ...(idempotent(contract)
-      ? { headers: idempotencyHeadersSchema }
-      : takesKey(contract)
-        ? { headers: clientKeySchema }
-        : {}),
+    ...headersFor(contract),
     ...(contract.body === undefined || isRawBody(contract.body) ? {} : { body: contract.body }),
     // The OpenAPI document shows a raw upload (see documentRawUploads); the handler checks its bytes.
     ...(isRawBody(contract.body) ? { [RAW_UPLOAD]: contract.body } : {}),
@@ -406,10 +424,10 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     response: {
       [status]: success ?? { description: 'No content.', content: {} },
       ...Object.fromEntries(
-        [...PROBLEM_STATUSES[contract.audience], ...(takesKey(contract) ? [409] : [])].map((s) => [
-          s,
-          problemResponse,
-        ]),
+        [
+          ...PROBLEM_STATUSES[contract.audience],
+          ...(takesKey(contract) || refusesStale(contract) ? [409] : []),
+        ].map((s) => [s, problemResponse]),
       ),
     },
   };
@@ -444,10 +462,14 @@ const IDEMPOTENT_PUBLIC_ROUTE = 'POST /public/tenants/:slug/forms/:formId/respon
 function checkRegistration(
   contract: RouteContract,
   deps: RouteDependencies,
-  replay: Route['replay'],
-  proposal: Route['proposal'],
+  { replay, proposal, lastChange }: Route,
 ): void {
   const problems = checkRoute(contract);
+  if (refusesStale(contract) !== (lastChange !== undefined)) {
+    problems.push(
+      'A route that refuses a stale save says when its record last changed, and any other does not.',
+    );
+  }
   if ((proposalOf(contract) !== null) !== (proposal !== undefined)) {
     problems.push(
       'A route that may be proposed says how a person is shown the change, and any other does not.',
@@ -551,8 +573,9 @@ export function registerRoutes(
     }
   };
 
-  for (const { contract, handler, bodyLimit, replay, proposal } of routes) {
-    checkRegistration(contract, deps, replay, proposal);
+  for (const each of routes) {
+    const { contract, handler, bodyLimit, replay, lastChange } = each;
+    checkRegistration(contract, deps, each);
     const rawUpload = isRawBody(contract.body) ? contract.body : undefined;
     const status = Number(Object.keys(contract.responses)[0]);
     const hasBody = contract.responses[status] !== null;
@@ -641,7 +664,7 @@ export function registerRoutes(
               audit: deps.audit,
               sessionProof: deps.sessionProof,
             },
-            (tx, caller) => {
+            async (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,
                 tenant: caller.session.tenant,
@@ -660,10 +683,14 @@ export function registerRoutes(
                 requestId: caller.requestId,
               });
               const member = { ...caller, files, workflow };
-              const key = keys.get(request);
-              if (key === undefined || replay === undefined) {
+              const act = async (): Promise<unknown> => {
+                if (lastChange !== undefined) {
+                  await refuseStale(tx, lastChange, input.params, openedAt(request.headers));
+                }
                 return handler({ tx, context: member, input });
-              }
+              };
+              const key = keys.get(request);
+              if (key === undefined || replay === undefined) return act();
               const routeId = `${contract.method} ${contract.path}`;
               return withIdempotencyKey(
                 tx,
@@ -677,7 +704,7 @@ export function registerRoutes(
                   hash: requestHash(routeId, input),
                   status,
                 },
-                () => handler({ tx, context: member, input }),
+                act,
                 async (id) => {
                   await admissions.get(request)?.refund();
                   return replay({ tx, context: member, input, id });

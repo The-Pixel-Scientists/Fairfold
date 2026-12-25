@@ -13,6 +13,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -97,6 +98,7 @@ export function MailingForm({
     if (savedId !== null) navigate(mailingPath(savedId));
   }, [savedId, navigate]);
 
+  const opened = useOpened(mailing);
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
@@ -111,7 +113,11 @@ export function MailingForm({
       setSavedId(
         mailing === undefined
           ? (await call(createMailing, { body })).id
-          : (await call(updateMailing, { params: { mailingId: mailing.id }, body })).id,
+          : (
+              await opened((options) =>
+                call(updateMailing, { params: { mailingId: mailing.id }, body }, options),
+              )
+            ).id,
       );
     }),
   );

@@ -194,6 +194,7 @@ export const updateMembershipMember = defineRoute({
   ...write,
   ...member,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/membership/members/:memberId',
   summary: "Change staff's note on a member and who looks after an organisation's membership",
   body: memberChangeSchema,

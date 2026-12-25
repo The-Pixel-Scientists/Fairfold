@@ -26,6 +26,8 @@ export const programmeSchema = z.object({
   status: programmeStatusSchema,
   /** A grant programme, a prize or a staged challenge. Absent from a server older than migration 0218, which is a grant programme. */
   kind: programmeKindSchema.default('grant'),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type Programme = z.infer<typeof programmeSchema>;
@@ -53,6 +55,8 @@ export const roundSchema = z.object({
   budgetRequest: budgetRequestSchema,
   /** Whether applicants give their countries of work and benefit (migration 0197). */
   countriesRequest: countriesRequestSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type Round = z.infer<typeof roundSchema>;
@@ -65,7 +69,9 @@ export type RoundList = z.infer<typeof roundListSchema>;
 /** Programmes by title, each with its rounds, so a list can show the current one. */
 export const programmeListSchema = z.object({
   programmes: z.array(
-    programmeSchema.omit({ description: true }).extend({ rounds: z.array(roundSchema) }),
+    programmeSchema
+      .omit({ description: true, updatedAt: true })
+      .extend({ rounds: z.array(roundSchema) }),
   ),
 });
 

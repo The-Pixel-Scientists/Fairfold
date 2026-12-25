@@ -232,6 +232,7 @@ import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
 import { route, type Route } from './routes/register.ts';
+import { changeOf } from './routes/stale.ts';
 import type { ModuleJob } from './worker/registry.ts';
 
 export type { Mail } from './modules/types.ts';
@@ -810,10 +811,12 @@ export function composeModules(
       route(partyRecordRoutes.updateOrganisation, records.updateOrganisation, {
         replay: records.replayOrganisation,
         proposal: partyChanges.organisation,
+        ...changeOf('party.organisation', 'organisationId'),
       }),
       route(partyRecordRoutes.updatePerson, records.updatePerson, {
         replay: records.replayPerson,
         proposal: partyChanges.person,
+        ...changeOf('party.person', 'personId'),
       }),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
         replay: ({ tx, context, input, id }) =>
@@ -849,7 +852,11 @@ export function composeModules(
           grants.getProgramme({ tx, context, input: { params: { programmeId: created(id) } } }),
       }),
       route(programmeRoutes.getProgramme, grants.getProgramme),
-      route(programmeRoutes.updateProgramme, grants.updateProgramme),
+      route(
+        programmeRoutes.updateProgramme,
+        grants.updateProgramme,
+        changeOf('grants.programme', 'programmeId'),
+      ),
       route(programmeRoutes.listRounds, grants.listRounds),
       route(programmeRoutes.listAwardCurrencies, grants.listAwardCurrencies),
       route(programmeRoutes.createRound, grants.createRound, {
@@ -857,7 +864,7 @@ export function composeModules(
           grants.getRound({ tx, context, input: { params: { roundId: created(id) } } }),
       }),
       route(programmeRoutes.getRound, grants.getRound),
-      route(programmeRoutes.updateRound, grants.updateRound),
+      route(programmeRoutes.updateRound, grants.updateRound, changeOf('grants.round', 'roundId')),
       route(programmeRoutes.listStages, grants.listStages),
       route(programmeRoutes.setStages, grants.setStages),
       route(programmeRoutes.setRubric, grants.setRubric),
@@ -1275,7 +1282,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           impact.getFramework({ tx, context, input: { params: { frameworkId: created(id) } } }),
       }),
-      route(impactRoutes.updateFramework, impact.updateFramework),
+      route(
+        impactRoutes.updateFramework,
+        impact.updateFramework,
+        changeOf('impact.framework', 'frameworkId'),
+      ),
       // Archiving twice answers the archived framework, so the route needs no key.
       route(impactRoutes.archiveFramework, impact.archiveFramework),
       route(impactRoutes.getFrameworkSummary, impact.getFrameworkSummary),
@@ -1298,7 +1309,10 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
       }),
-      route(impactRoutes.updateResult, impact.updateResult, { replay: impact.getResult }),
+      route(impactRoutes.updateResult, impact.updateResult, {
+        replay: impact.getResult,
+        ...changeOf('impact.result', 'resultId'),
+      }),
       route(impactRoutes.removeResult, impact.removeResult),
       route(impactRoutes.uploadResultEvidence, impact.uploadResultEvidence, {
         replay: async ({ tx, id }) =>
@@ -1336,7 +1350,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),
       }),
-      route(governanceRoutes.updateBoard, governance.updateBoard),
+      route(
+        governanceRoutes.updateBoard,
+        governance.updateBoard,
+        changeOf('governance.board', 'boardId'),
+      ),
       // Archiving twice answers the archived group, so the route needs no key.
       route(governanceRoutes.archiveBoard, governance.archiveBoard),
       route(governanceRoutes.listMeetings, governance.listMeetings),
@@ -1352,7 +1370,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getMeeting({ tx, context, input: { params: { meetingId: created(id) } } }),
       }),
-      route(governanceRoutes.updateMeeting, governance.updateMeeting),
+      route(
+        governanceRoutes.updateMeeting,
+        governance.updateMeeting,
+        changeOf('governance.meeting', 'meetingId'),
+      ),
       // Approving twice answers the approved meeting, so the route needs no key.
       route(governanceRoutes.approveMinutes, governance.approveMinutes),
       route(governanceRoutes.listDecisions, governance.listDecisions),
@@ -1361,7 +1383,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getDecision({ tx, context, input: { params: { decisionId: created(id) } } }),
       }),
-      route(governanceRoutes.updateDecision, governance.updateDecision),
+      route(
+        governanceRoutes.updateDecision,
+        governance.updateDecision,
+        changeOf('governance.decision_record', 'decisionId'),
+      ),
       route(governanceRoutes.removeDecision, governance.removeDecision),
       route(governanceRoutes.listDelegationRules, governance.listDelegationRules),
       route(governanceRoutes.listDelegationHolders, governance.listDelegationHolders),
@@ -1385,7 +1411,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getInterest({ tx, context, input: { params: { interestId: created(id) } } }),
       }),
-      route(governanceRoutes.updateInterest, governance.updateInterest),
+      route(
+        governanceRoutes.updateInterest,
+        governance.updateInterest,
+        changeOf('governance.declared_interest', 'interestId'),
+      ),
       route(governanceRoutes.removeInterest, governance.removeInterest),
       route(governanceRoutes.getDecisionRegister, governance.getDecisionRegister),
       route(governanceRoutes.getMeetingAttendance, governance.getMeetingAttendance),
@@ -1407,7 +1437,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getRisk({ tx, context, input: { params: { riskId: created(id) } } }),
       }),
-      route(governanceRoutes.updateRisk, governance.updateRisk),
+      route(
+        governanceRoutes.updateRisk,
+        governance.updateRisk,
+        changeOf('governance.risk', 'riskId'),
+      ),
       route(governanceRoutes.reviewRisk, governance.reviewRisk),
       route(governanceRoutes.closeRisk, governance.closeRisk),
       route(governanceRoutes.reopenRisk, governance.reopenRisk),
@@ -1418,7 +1452,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getPolicy({ tx, context, input: { params: { policyId: created(id) } } }),
       }),
-      route(governanceRoutes.updatePolicy, governance.updatePolicy),
+      route(
+        governanceRoutes.updatePolicy,
+        governance.updatePolicy,
+        changeOf('governance.policy', 'policyId'),
+      ),
       route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft),
       route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
       route(governanceRoutes.approvePolicy, governance.approvePolicy),
@@ -1442,7 +1480,11 @@ export function composeModules(
       route(governanceRoutes.createIncident, governance.createIncident, {
         replay: ({ tx, id }) => governance.replayIncident(tx, created(id)),
       }),
-      route(governanceRoutes.updateIncident, governance.updateIncident),
+      route(
+        governanceRoutes.updateIncident,
+        governance.updateIncident,
+        changeOf('governance.incident', 'incidentId'),
+      ),
       route(governanceRoutes.closeIncident, governance.closeIncident),
       route(governanceRoutes.reopenIncident, governance.reopenIncident),
       route(governanceRoutes.addIncidentNotice, governance.addIncidentNotice),

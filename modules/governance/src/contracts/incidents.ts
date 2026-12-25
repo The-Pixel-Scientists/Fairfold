@@ -19,6 +19,7 @@ import {
   pagedFields,
   pageSchema,
   paragraphs,
+  timestampSchema,
 } from './schemas.ts';
 
 export const INCIDENT_PAGE_SIZE = 50;
@@ -114,6 +115,8 @@ export const incidentListSchema = z.object({
 export type IncidentList = z.infer<typeof incidentListSchema>;
 
 export const incidentSchema = incidentRowSchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   settings: registerSettingsSchema,
   today: dateSchema,
   description: z.string(),

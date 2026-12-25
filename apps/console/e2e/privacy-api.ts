@@ -269,6 +269,7 @@ export async function stubPrivacy(
         email: 'sam@example.org',
         phone: null,
         organisations: [],
+        updatedAt: '2026-10-01T09:00:00.000Z',
         consents: [],
       }),
       'GET /console/legal-holds': ok({ holds: [], nextCursor: null }),

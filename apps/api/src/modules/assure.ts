@@ -83,6 +83,7 @@ import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -286,6 +287,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     route(assureRoutes.getVisit, visits.getVisit),
     route(assureRoutes.updateVisit, visits.updateVisit, {
       proposal: visitProposal(visits.holdVisitRecord),
+      ...changeOf('assure.monitoring_visit', 'visitId'),
     }),
     route(assureRoutes.uploadVisitFile, storeFile, { replay: replayUpload }),
     route(assureRoutes.downloadVisitEvidence, async ({ tx, context, input }) => {

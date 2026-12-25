@@ -5,6 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -58,6 +59,7 @@ export function IncidentDialog({
   const [ownerId, setOwnerId] = useState(incident?.owner?.id ?? '');
   const [riskId, setRiskId] = useState(incident?.risk?.id ?? '');
 
+  const opened = useOpened(incident);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -86,7 +88,9 @@ export function IncidentDialog({
       onSaved(
         incident === undefined
           ? await call(createIncident, { body })
-          : await call(updateIncident, { params: { incidentId: incident.id }, body }),
+          : await opened((options) =>
+              call(updateIncident, { params: { incidentId: incident.id }, body }, options),
+            ),
       );
     }),
   );

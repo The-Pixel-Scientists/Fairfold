@@ -5,6 +5,8 @@
 // not changed.
 
 import { ErrorSummary, Button, Panel, SummaryList, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { Bid, BidInput } from '../contracts/index.ts';
@@ -43,7 +45,7 @@ export function BidForm({
   start: { funderId: string; fundId: string; ownerId: string };
   submit: string;
   cancel: string;
-  save: (body: BidInput) => Promise<void>;
+  save: (body: BidInput, options: OpenedAt) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<Draft>({
     title: bid?.title ?? '',
@@ -61,6 +63,7 @@ export function BidForm({
   const change = (part: Partial<Draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(bid);
   const form = useSubmit(
     [
       'title',
@@ -75,11 +78,12 @@ export function BidForm({
       'expectedOn',
     ],
     naming(topField, async () => {
-      await save({
+      const body = {
         ...draft,
         fundId: draft.fundId === '' ? null : draft.fundId,
         ...amounts({ askedMinor: draft.askedMinor }),
-      });
+      };
+      await opened((options) => save(body, options));
     }),
   );
   const fixed = bid !== undefined && bid.stage.kind !== 'preparing';

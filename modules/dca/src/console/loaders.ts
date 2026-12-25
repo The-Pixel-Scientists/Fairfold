@@ -5,6 +5,7 @@
 
 import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   contractQuerySchema,
@@ -80,10 +81,10 @@ export async function loadProjectForm(projectId: string) {
   return { ...offered, project };
 }
 
-export const saveProject = (projectId: string | null, body: ProjectInput) =>
+export const saveProject = (projectId: string | null, body: ProjectInput, options: OpenedAt) =>
   projectId === null
     ? call(routes.createProject, { body })
-    : call(routes.updateProject, { params: { projectId }, body });
+    : call(routes.updateProject, { params: { projectId }, body }, options);
 export const closeProject = (projectId: string, note: string) =>
   call(routes.closeProject, { params: { projectId }, body: { note } });
 export const reopenProject = (projectId: string) =>
