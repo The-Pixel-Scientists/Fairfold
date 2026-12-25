@@ -7,7 +7,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { DEFAULT_FORMATS, setFormats, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { getPublicTenant } from '@pixel-scientists/domain/platform/settings';
 import type { PublicTenant } from '@pixel-scientists/domain/platform/settings';
-import { TenantTheme, markDemoTab } from '@pixel-scientists/ui';
+import { TenantTheme, markDemoTab, useDemoTab } from '@pixel-scientists/ui';
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -38,6 +38,7 @@ const FunderContext = createContext<Funder | null>(null);
 export function FunderProvider({ children }: { children: ReactNode }) {
   const slug = useTenantSlug();
   const [funder, setFunder] = useState<Funder>({ status: 'loading' });
+  const demo = useDemoTab();
 
   useEffect(() => {
     let current = true;
@@ -77,6 +78,8 @@ export function FunderProvider({ children }: { children: ReactNode }) {
 
   return (
     <FunderContext.Provider value={funder}>
+      {/* React moves it to the head: a demo's made-up funder has no place in search results. */}
+      {demo && <meta name="robots" content="noindex" />}
       {funder.status === 'ready' && <TenantTheme slug={slug} preset={funder.preset} />}
       <Fragment key={formats ?? DEFAULT_FORMATS}>{children}</Fragment>
     </FunderContext.Provider>
