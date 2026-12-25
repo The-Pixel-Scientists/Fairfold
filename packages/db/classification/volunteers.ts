@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the volunteers schema (migrations 0410, 0411 and 0429,
-// ADR 0016, ADR 0076). How an organisation runs volunteering, its roles and
+// Field classification for the volunteers schema (migrations 0410, 0411, 0429
+// and 0465, ADR 0016, ADR 0076). How an organisation runs volunteering, its roles and
 // its shifts are its own words and must not name a person; the screens say
 // so beside the box. volunteers.volunteer names one person in the shared
 // record, and every other row about someone names their volunteer row, so
@@ -15,8 +15,11 @@
 // for or stored (ADR 0041), so nothing here is special category or about an
 // offence.
 //
-// Every row is kept for the tenant's lifetime, as an insurer or an inquiry
-// may ask years later who volunteered and what was checked.
+// An insurer or an inquiry may ask years later who volunteered and what was
+// checked, so how long someone's record is kept after they stop is the
+// organisation's to say (volunteers.setting.keep_years). Then who they were,
+// what was written about them, their checks, thank-yous and receipts go. The
+// roles, days, hours and amounts name nobody by then, and stay.
 
 import type {
   ClassificationRegistry,
@@ -30,10 +33,22 @@ const internal: FieldClassification = {
   sensitivity: 'internal',
   retention: { kind: 'tenant_lifetime' },
 };
-const personal: FieldClassification = {
-  sensitivity: 'personal',
-  retention: { kind: 'tenant_lifetime' },
-};
+const untilCleared = {
+  kind: 'tool_setting',
+  policy: 'volunteer_records',
+  setting: 'volunteers.setting.keep_years',
+} as const;
+/** What goes once someone's time is up. */
+const cleared: FieldClassification = { sensitivity: 'internal', retention: untilCleared };
+const personal: FieldClassification = { sensitivity: 'personal', retention: untilCleared };
+
+const clearedKey = { tenant_id: cleared, id: cleared } as const;
+const clearedChanged = {
+  created_at: cleared,
+  created_by: cleared,
+  updated_at: cleared,
+  updated_by: cleared,
+} as const;
 
 const key = { tenant_id: internal, id: internal } as const;
 const changed = {
@@ -52,6 +67,7 @@ export const volunteers = {
     remind_days: internal,
     takes_expenses: internal,
     emails_volunteers: internal,
+    keep_years: internal,
     ...changed,
   },
   'volunteers.stage': {
@@ -111,11 +127,12 @@ export const volunteers = {
   },
   'volunteers.volunteer': {
     ...key,
-    person_id: internal,
+    person_id: cleared,
     since_on: internal,
     left_on: internal,
     leaving_reason_id: internal,
     note: personal,
+    cleared_at: internal,
     ...changed,
   },
   'volunteers.involvement': {
@@ -124,7 +141,7 @@ export const volunteers = {
     role_id: internal,
     stage_id: internal,
     source: internal,
-    response_id: internal,
+    response_id: cleared,
     message: personal,
     started_on: internal,
     ended_on: internal,
@@ -141,27 +158,27 @@ export const volunteers = {
     created_by: internal,
   },
   'volunteers.evidence': {
-    ...key,
-    volunteer_id: internal,
-    requirement_id: internal,
-    status: internal,
-    level: internal,
+    ...clearedKey,
+    volunteer_id: cleared,
+    requirement_id: cleared,
+    status: cleared,
+    level: cleared,
     detail: personal,
-    seen_on: internal,
-    seen_by: internal,
-    expires_on: internal,
-    soon_told_at: internal,
-    lapsed_told_at: internal,
-    ...changed,
+    seen_on: cleared,
+    seen_by: cleared,
+    expires_on: cleared,
+    soon_told_at: cleared,
+    lapsed_told_at: cleared,
+    ...clearedChanged,
   },
   'volunteers.thanks': {
-    ...key,
-    volunteer_id: internal,
-    kind_id: internal,
-    given_on: internal,
+    ...clearedKey,
+    volunteer_id: cleared,
+    kind_id: cleared,
+    given_on: cleared,
     message: personal,
-    shown: internal,
-    ...changed,
+    shown: cleared,
+    ...clearedChanged,
   },
   'volunteers.shift': {
     ...key,
@@ -215,11 +232,11 @@ export const volunteers = {
     ...changed,
   },
   'volunteers.receipt': {
-    ...key,
-    claim_id: internal,
-    file_id: internal,
-    created_at: internal,
-    created_by: internal,
+    ...clearedKey,
+    claim_id: cleared,
+    file_id: cleared,
+    created_at: cleared,
+    created_by: cleared,
   },
   'volunteers.expense_item': {
     ...key,

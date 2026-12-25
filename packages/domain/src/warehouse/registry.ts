@@ -856,7 +856,7 @@ const peopleContract = defineDataContract('people', 1, {
   },
 });
 
-const volunteersContract = defineDataContract('volunteers', 1, {
+const volunteersContract = defineDataContract('volunteers', 2, {
   volunteer_role: {
     id: 'internal',
     title: 'internal',

@@ -22,6 +22,7 @@ import {
 import {
   AreaField,
   ChoiceField,
+  ConfirmDialog,
   Entry,
   LinkButton,
   TextField,
@@ -34,22 +35,24 @@ import {
   typedNumber,
   without,
   wrongIn,
+  useAskBeforeClearing,
 } from '@pixel-scientists/ui/tool';
 import type { Kept } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   MAX_LEVELS,
   MAX_LIST_ITEMS,
   MAX_REQUIREMENTS,
   MAX_STAGES,
+  keepingQuerySchema,
   requirementKinds,
   saveVolunteerSettings,
   stageGates,
   stageKinds,
 } from '../contracts/index.ts';
 import type { ListName, Settings, SettingsInput } from '../contracts/index.ts';
-import { loadSettings } from './loaders.ts';
+import { countToClear, loadSettings } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { VOLUNTEERS_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
@@ -112,6 +115,7 @@ interface Draft {
     remindDays: string;
     takesExpenses: boolean;
     emailsVolunteers: boolean;
+    keepYears: string;
   };
   stages: readonly StageDraft[];
   requirements: readonly RequirementDraft[];
@@ -142,6 +146,7 @@ const draftOf = (settings: Settings): Draft => ({
     ...settings.rules,
     cancelNoticeHours: String(settings.rules.cancelNoticeHours),
     remindDays: String(settings.rules.remindDays),
+    keepYears: settings.rules.keepYears === null ? '' : String(settings.rules.keepYears),
   },
   stages: settings.stages.map(keep),
   requirements: settings.requirements.map((item) =>
@@ -160,12 +165,23 @@ const draftOf = (settings: Settings): Draft => ({
   ),
 });
 
+const yearsOf = (keepYears: string): number | null =>
+  keepYears.trim() === '' ? null : typedNumber(keepYears);
+
+/** Whose records so many years would clear. The save itself refuses a number out of range. */
+async function findToClear(years: number) {
+  if (!keepingQuerySchema.safeParse({ years }).success) return null;
+  const found = await countToClear(years);
+  return found.people === 0 ? null : found;
+}
+
 function inputOf(draft: Draft): SettingsInput {
   return {
     rules: {
       ...draft.rules,
       cancelNoticeHours: typedNumber(draft.rules.cancelNoticeHours),
       remindDays: typedNumber(draft.rules.remindDays),
+      keepYears: yearsOf(draft.rules.keepYears),
     },
     stages: draft.stages.map((stage) => send(stage, 'key', 'people')),
     requirements: draft.requirements.map((item) => ({
@@ -191,6 +207,7 @@ const fieldsOf = (draft: Draft): string[] => [
   'rules-intro',
   'rules-cancelNoticeHours',
   'rules-remindDays',
+  'rules-keepYears',
   'stages',
   ...draft.stages.flatMap((_, index) =>
     ['name', 'kind', 'gate', 'portalWords'].map((name) => `stages-${String(index)}-${name}`),
@@ -216,12 +233,16 @@ function Form({
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
   useLeaveGuard(!done && draft !== initial);
+  const formElement = useRef<HTMLFormElement>(null);
+  const clearing = useAskBeforeClearing(formElement, settings.rules.keepYears, findToClear);
+  const { asking } = clearing;
   const form = useSubmit(
     fieldsOf(draft),
     // A level's own error shows beside the box they are all typed in.
     naming(
       (field) => pathField(field).replace(/-levels-\d+$/, '-levels'),
       async () => {
+        if (await clearing.mustAsk(yearsOf(draft.rules.keepYears))) return;
         const saved = await call(saveVolunteerSettings, { body: inputOf(draft) });
         setDone(true);
         onSaved(saved);
@@ -253,7 +274,12 @@ function Form({
   };
 
   return (
-    <form noValidate onSubmit={form.onSubmit} className="flex max-w-4xl flex-col gap-stack">
+    <form
+      ref={formElement}
+      noValidate
+      onSubmit={form.onSubmit}
+      className="flex max-w-4xl flex-col gap-stack"
+    >
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <Panel title="Rules">
         <div className="flex flex-col gap-5">
@@ -309,6 +335,17 @@ function Form({
             value={draft.rules.remindDays}
             onChange={(remindDays) => {
               rule({ remindDays });
+            }}
+          />
+          <TextField
+            form={form}
+            id="rules-keepYears"
+            type="number"
+            label="Years to keep someone’s record after they stop (optional)"
+            hint="Then who they were, what was written about them, their checks, thank-yous and receipts go for good. Their hours and what you paid stay in your figures, with no name. Empty keeps records until the person is erased."
+            value={draft.rules.keepYears}
+            onChange={(keepYears) => {
+              rule({ keepYears });
             }}
           />
         </div>
@@ -639,6 +676,22 @@ function Form({
           Save settings
         </Button>
       </div>
+      {asking !== null && (
+        <ConfirmDialog
+          title={`Clear ${counted(asking.people, 'person’s record', 'people’s records')}?`}
+          description={
+            <>
+              {`${asking.people === 1 ? 'They' : 'All of them'} stopped volunteering more than ${counted(asking.years, 'year', 'years')} ago. Overnight, their names, notes, checks, thank-yous and receipts go from Volunteers and cannot be brought back.`}
+              {asking.unsettled > 0 &&
+                ` ${asking.unsettled === asking.people ? (asking.people === 1 ? 'They have' : 'They all have') : `${String(asking.unsettled)} of them ${asking.unsettled === 1 ? 'has' : 'have'}`} a claim to settle or hours to confirm, and will wait until that is done.`}
+            </>
+          }
+          submit="Save and clear them"
+          tone="danger"
+          onClose={clearing.close}
+          action={clearing.agree}
+        />
+      )}
     </form>
   );
 }

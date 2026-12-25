@@ -53,14 +53,18 @@ export const offeredPolicies: ReadonlyMap<string, PolicyPeriod> = new Map(
 );
 
 /**
- * Every policy the sweep applies, in id order: the settable ones and the
- * fixed-rule ones, which no tenant can set and the database computes alone.
+ * Every policy the sweep applies, in id order: the settable ones, the
+ * fixed-rule ones, which no tenant can set, and those a tool asks for in its
+ * own settings. The database computes the last two alone.
  */
 export const sweepPolicies: readonly string[] = (() => {
   const found = new Set(retentionPolicies.keys());
   for (const columns of Object.values(classification)) {
     for (const { retention } of Object.values(columns)) {
-      if (retention.kind === 'fixed' && retention.policy !== undefined) {
+      if (
+        (retention.kind === 'fixed' || retention.kind === 'tool_setting') &&
+        retention.policy !== undefined
+      ) {
         found.add(retention.policy);
       }
     }

@@ -213,7 +213,7 @@ export async function openInvolvement(tx: Tx, volunteerId: string, roleId: strin
 }
 
 export function peopleHandlers(deps: VolunteersDependencies) {
-  const { refuse, field, place, now, personOf } = helpers(deps);
+  const { refuse, field, place, now, namesOf, personOf } = helpers(deps);
   const tell = volunteerTeller(deps);
 
   async function readVolunteer(tx: Tx, volunteerId: string, lock = false) {
@@ -228,7 +228,8 @@ export function peopleHandlers(deps: VolunteersDependencies) {
         'note',
         'updated_at',
       ])
-      .where('id', '=', volunteerId);
+      .where('id', '=', volunteerId)
+      .where('cleared_at', 'is', null);
     const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return row;
@@ -251,10 +252,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const db = volunteersDb(tx);
     const today = await funderToday(tx, now());
     const ids = rows.map((row) => row.id);
-    const names = await deps.people(
-      tx,
-      rows.map((row) => row.person_id),
-    );
+    const names = await namesOf(tx, rows);
     const roles = await db
       .selectFrom('volunteers.involvement as i')
       .innerJoin('volunteers.role as r', 'r.id', 'i.role_id')
@@ -303,7 +301,9 @@ export function peopleHandlers(deps: VolunteersDependencies) {
   }: Args<{ body: VolunteerQuery }>): Promise<VolunteerPage> {
     const { search, state, role, cursor } = input.body;
     const after = place(cursor);
-    let query = volunteersDb(tx).selectFrom('volunteers.volunteer as v');
+    let query = volunteersDb(tx)
+      .selectFrom('volunteers.volunteer as v')
+      .where('v.cleared_at', 'is', null);
     if (search !== undefined && search !== '') {
       const found = await deps.peopleMatching(tx, search);
       if (found.length === 0) return { items: [], total: 0, nextCursor: null };
@@ -433,10 +433,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
       .execute();
     const page = rows.slice(0, limit);
     const today = await funderToday(tx, now());
-    const names = await deps.people(
-      tx,
-      page.map((row) => row.person_id),
-    );
+    const names = await namesOf(tx, page);
     // One person may be applying for two roles, so each application is counted alone.
     const counted = await Promise.all(
       page.map((row) =>
@@ -529,7 +526,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const row = await readVolunteer(tx, volunteerId);
     const today = await funderToday(tx, now());
     const remindDays = (await readRules(tx))?.remind_days ?? 30;
-    const person: Person = personOf(await deps.people(tx, [row.person_id]), row.person_id);
+    const person: Person = personOf(await namesOf(tx, [row]), row.person_id);
     const requirements = await readRequirements(tx);
     const needs = new Map(requirements.map((need) => [need.id, need]));
     const evidence = await readEvidence(tx, [volunteerId]);

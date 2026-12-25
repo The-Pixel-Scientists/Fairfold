@@ -6,6 +6,7 @@
 // is one configuration version (rule 10) and one audit event.
 
 import type {
+  Keeping,
   ListItemInput,
   RequirementInput,
   Settings,
@@ -32,6 +33,7 @@ export async function readRules(tx: Tx) {
         'remind_days',
         'takes_expenses',
         'emails_volunteers',
+        'keep_years',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -126,6 +128,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
       remindDays: rules.remind_days,
       takesExpenses: rules.takes_expenses,
       emailsVolunteers: rules.emails_volunteers,
+      keepYears: rules.keep_years,
     },
     stages: stages
       .filter((stage) => stage.archived_at === null)
@@ -271,10 +274,63 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     remind_days: rules.remindDays,
     takes_expenses: rules.takesExpenses,
     emails_volunteers: rules.emailsVolunteers,
+    keep_years: rules.keepYears,
   });
 
   async function getVolunteerSettings({ tx }: Args<unknown>): Promise<Settings> {
     return toSettings(tx);
+  }
+
+  /** The same people volunteers.clear_due_records() finds, but for a legal hold, which is not said here. */
+  async function countVolunteersToClear({
+    tx,
+    input,
+  }: Args<{ query: { years: number } }>): Promise<Keeping> {
+    const row = await volunteersDb(tx)
+      .selectFrom('volunteers.volunteer as v')
+      .select((eb) => [
+        eb.fn.countAll<string>().as('people'),
+        eb.fn
+          .countAll<string>()
+          .filterWhere((where) =>
+            where.or([
+              where.exists(
+                where
+                  .selectFrom('volunteers.expense_claim as c')
+                  .select('c.id')
+                  .whereRef('c.volunteer_id', '=', 'v.id')
+                  .where('c.status', 'in', ['claimed', 'returned', 'asked', 'approved']),
+              ),
+              where.exists(
+                where
+                  .selectFrom('volunteers.hours as h')
+                  .select('h.id')
+                  .whereRef('h.volunteer_id', '=', 'v.id')
+                  .where('h.status', '=', 'logged'),
+              ),
+            ]),
+          )
+          .as('unsettled'),
+      ])
+      .where('v.cleared_at', 'is', null)
+      .where((eb) =>
+        eb(
+          eb.fn<string | null>('volunteers.stopped_on', ['v.tenant_id', 'v.id', 'v.left_on']),
+          '<',
+          eb.cast<string>(
+            eb.fn<Date>('date_subtract', [
+              eb.fn<Date>('now', []),
+              eb.fn<string>('make_interval', [
+                eb.cast<number>(eb.val(input.query.years), 'integer'),
+              ]),
+            ]),
+            'date',
+          ),
+        ),
+      )
+      .where((eb) => eb.not(eb.fn<boolean>('party.is_erased', ['v.tenant_id', 'v.person_id'])))
+      .executeTakeFirstOrThrow();
+    return { people: Number(row.people), unsettled: Number(row.unsettled) };
   }
 
   async function setUpVolunteering({ tx, context }: Args<unknown>): Promise<Settings> {
@@ -345,10 +401,19 @@ export function settingsHandlers(deps: VolunteersDependencies) {
           before: before.rules.emailsVolunteers,
           after: body.rules.emailsVolunteers,
         },
+        'volunteers.setting.keep_years': {
+          before: before.rules.keepYears,
+          after: body.rules.keepYears,
+        },
       },
     });
     return toSettings(tx);
   }
 
-  return { getVolunteerSettings, setUpVolunteering, saveVolunteerSettings };
+  return {
+    getVolunteerSettings,
+    countVolunteersToClear,
+    setUpVolunteering,
+    saveVolunteerSettings,
+  };
 }

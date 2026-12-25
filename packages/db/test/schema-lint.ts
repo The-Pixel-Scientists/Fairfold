@@ -522,6 +522,13 @@ function retentionProblems(
         `${field} has a default of ${String(defaultDays)} days, not a whole number at or above its minimum.`,
       );
     }
+  } else if (retention.kind === 'tool_setting') {
+    if (retention.policy.trim() === '') {
+      problems.push(`${field} names an empty retention policy.`);
+    }
+    if (!columns.some((row) => `${row.table}.${row.column}` === retention.setting)) {
+      problems.push(`${field} is kept as ${retention.setting} says, which is not a column.`);
+    }
   }
   return problems;
 }

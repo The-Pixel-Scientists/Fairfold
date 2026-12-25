@@ -90,7 +90,7 @@ const IMPORT_BODY = { bodyLimit: 500_000 };
 type Tables = {
   'app.membership': { id: string; user_id: string };
   'app.tenant_module': { module: string; enabled: boolean };
-  'volunteers.volunteer': { id: string; person_id: string };
+  'volunteers.volunteer': { id: string; person_id: string | null };
 };
 
 /** Each member's name on their own person record, by membership id. */
@@ -291,6 +291,7 @@ export const volunteersCompositionAt =
         route(routes.getVolunteerOverview, handlers.getVolunteerOverview),
         route(routes.getVolunteerFigures, handlers.getVolunteerFigures),
         route(routes.getVolunteerSettings, handlers.getVolunteerSettings),
+        route(routes.countVolunteersToClear, handlers.countVolunteersToClear),
         route(routes.setUpVolunteering, handlers.setUpVolunteering),
         route(routes.saveVolunteerSettings, handlers.saveVolunteerSettings),
 
@@ -342,7 +343,7 @@ export const volunteersCompositionAt =
             .select('person_id')
             .where('id', '=', input.params.volunteerId)
             .executeTakeFirst();
-          if (row === undefined) throw platform.notFound();
+          if (row === undefined || row.person_id === null) throw platform.notFound();
           return aboutPerson({
             tx,
             context,

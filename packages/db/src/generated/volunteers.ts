@@ -222,6 +222,7 @@ export interface VolunteersSetting {
   hours_need_confirming: Generated<boolean>;
   id: Generated<string>;
   intro: Generated<string>;
+  keep_years: number | null;
   remind_days: Generated<number>;
   takes_expenses: Generated<boolean>;
   tenant_id: string;
@@ -289,13 +290,14 @@ export interface VolunteersThanks {
 }
 
 export interface VolunteersVolunteer {
+  cleared_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;
   leaving_reason_id: string | null;
   left_on: Timestamp | null;
   note: Generated<string>;
-  person_id: string;
+  person_id: string | null;
   since_on: Timestamp;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

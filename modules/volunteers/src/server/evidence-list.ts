@@ -133,17 +133,17 @@ export async function evidenceCounts(
 }
 
 export function evidenceListing(deps: VolunteersDependencies) {
-  const { place, now, personOf } = helpers(deps);
+  const { place, now, namesOf, personOf } = helpers(deps);
 
   async function named(
     tx: Tx,
-    rows: readonly (Omit<EvidenceEntry, 'person'> & { personId: string })[],
+    rows: readonly (Omit<EvidenceEntry, 'person'> & { person_id: string | null })[],
   ): Promise<EvidenceEntry[]> {
-    const names = await deps.people(
-      tx,
-      rows.map((row) => row.personId),
-    );
-    return rows.map(({ personId, ...row }) => ({ ...row, person: personOf(names, personId) }));
+    const names = await namesOf(tx, rows);
+    return rows.map(({ person_id: personId, ...row }) => ({
+      ...row,
+      person: personOf(names, personId),
+    }));
   }
 
   async function missingPage(tx: Tx, requirement: string | undefined, after: After | null) {
@@ -174,7 +174,7 @@ export function evidenceListing(deps: VolunteersDependencies) {
         page.map((row) => ({
           id: null,
           volunteerId: row.volunteer_id,
-          personId: row.person_id,
+          person_id: row.person_id,
           requirement: {
             id: row.requirement_id,
             name: row.name,
@@ -253,7 +253,7 @@ export function evidenceListing(deps: VolunteersDependencies) {
         shown.map((row) => ({
           id: row.id,
           volunteerId: row.volunteer_id,
-          personId: row.person_id,
+          person_id: row.person_id,
           requirement: {
             id: row.requirement_id,
             name: row.name,

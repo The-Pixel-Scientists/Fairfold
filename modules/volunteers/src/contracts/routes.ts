@@ -75,7 +75,12 @@ import {
   roleSchema,
   roleStatusInputSchema,
 } from './roles.ts';
-import { settingsInputSchema, settingsSchema } from './settings.ts';
+import {
+  keepingQuerySchema,
+  keepingSchema,
+  settingsInputSchema,
+  settingsSchema,
+} from './settings.ts';
 import {
   attendanceInputSchema,
   bookingInputSchema,
@@ -148,6 +153,15 @@ export const saveVolunteerSettings = defineRoute({
   summary: 'Change how volunteering is set up',
   body: settingsInputSchema,
   responses: { 200: settingsSchema },
+});
+
+export const countVolunteersToClear = defineRoute({
+  ...configure,
+  method: 'GET',
+  path: '/console/volunteering/settings/keeping',
+  summary: 'Count whose records would be cleared if they were kept for so many years',
+  query: keepingQuerySchema,
+  responses: { 200: keepingSchema },
 });
 
 export const listVolunteerRoles = defineRoute({
@@ -669,6 +683,7 @@ export const volunteersRoutes = {
   getVolunteerSettings,
   setUpVolunteering,
   saveVolunteerSettings,
+  countVolunteersToClear,
   listVolunteerRoles,
   getVolunteerRoleChoices,
   createVolunteerRole,

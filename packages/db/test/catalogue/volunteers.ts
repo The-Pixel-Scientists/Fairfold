@@ -8,6 +8,9 @@ export const volunteers: SchemaCatalogue = {
   executableBy: [
     // An organisation's open roles by slug, with no tenant set (ADR 0035, migration 0412).
     ['volunteers.public_roles(text)', ['app_api']],
+    // The day someone's keeping time runs from. The other two are the
+    // retention function's owner's alone (migration 0465).
+    ['volunteers.stopped_on(uuid, uuid, date)', ['app_api']],
   ],
   definerFunctions: [
     [

@@ -52,6 +52,7 @@ export const volunteersMessages = {
   leftOn: 'Enter the day they stopped volunteering.',
   noticeHours: 'Enter a number of hours from 0 to 336.',
   remindDays: 'Enter a number of days from 1 to 180.',
+  keepYears: 'Enter a number of years from 1 to 50, or leave it empty to keep them.',
   bookingStatus: 'Choose booked, cancelled, came or did not come.',
   range: 'Choose a last day on or after the first.',
   oneActive: 'Keep at least one stage for people applying, one for active and one for ended.',

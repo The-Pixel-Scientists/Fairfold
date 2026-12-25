@@ -35,6 +35,7 @@ export const MAX_STAGES = 20;
 export const MAX_REQUIREMENTS = 40;
 export const MAX_LIST_ITEMS = 100;
 export const MAX_LEVELS = 10;
+export const MAX_KEEP_YEARS = 50;
 
 /** Null for one being added; an id the organisation already has keeps its history. */
 const ownId = idSchema.nullable();
@@ -106,6 +107,12 @@ export const rulesSchema = z.strictObject({
   takesExpenses: z.boolean(),
   /** Whether volunteers are emailed about their shifts, applications and claims. */
   emailsVolunteers: z.boolean(),
+  /** Years a record is kept after someone stops, or null until they are erased. */
+  keepYears: z
+    .int(says(volunteersMessages.keepYears))
+    .min(1, says(volunteersMessages.keepYears))
+    .max(MAX_KEEP_YEARS, says(volunteersMessages.keepYears))
+    .nullable(),
 });
 
 export type Rules = z.infer<typeof rulesSchema>;
@@ -222,6 +229,20 @@ export const settingsSchema = z.object({
 
 export type Settings = z.infer<typeof settingsSchema>;
 
+export const keepingQuerySchema = z.strictObject({
+  years: z.coerce.number().int().min(1).max(MAX_KEEP_YEARS),
+});
+
+/** Whose records would be cleared if they were kept for so many years. */
+export const keepingSchema = z.object({
+  /** Everyone who stopped longer ago than that. */
+  people: z.int().min(0),
+  /** How many of them have a claim to settle or hours to confirm, and wait until they have not. */
+  unsettled: z.int().min(0),
+});
+
+export type Keeping = z.infer<typeof keepingSchema>;
+
 /**
  * What a new organisation starts from, until it changes them. None is
  * special to the code. No requirement names a country's own check: an
@@ -235,6 +256,7 @@ export const suggestedSettings: SettingsInput = {
     remindDays: 30,
     takesExpenses: true,
     emailsVolunteers: true,
+    keepYears: null,
   },
   stages: [
     {

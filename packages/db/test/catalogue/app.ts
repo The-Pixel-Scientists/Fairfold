@@ -215,7 +215,8 @@ export const app: SchemaCatalogue = {
         // responses and their tokens (migration 0113), closed rights
         // requests, lifted legal holds and old breaches (migration 0435), and
         // the names and addresses Gift Aid was claimed with, which it empties
-        // and never deletes (migration 0447). It reads the tenant's settings,
+        // and never deletes (migration 0447), and who a volunteer was once the
+        // organisation's time is up (migration 0465). It reads the tenant's settings,
         // writes its own event, and releases a deleted job's file; never a
         // column the database sets.
         rights: [
@@ -225,8 +226,41 @@ export const app: SchemaCatalogue = {
           'USAGE on schema fundraising',
           'USAGE on schema party',
           'USAGE on schema privacy',
+          'USAGE on schema volunteers',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
+          'EXECUTE on function party.is_erased(uuid,uuid)',
+          'EXECUTE on function volunteers.clear_due_records(integer)',
+          'EXECUTE on function volunteers.is_cleared(uuid,uuid)',
+          'EXECUTE on function volunteers.stopped_on(uuid,uuid,date)',
+          ...Object.entries({
+            setting: [['tenant_id', 'keep_years'], []],
+            volunteer: [
+              ['tenant_id', 'id', 'person_id', 'left_on', 'note', 'cleared_at'],
+              ['person_id', 'note', 'cleared_at'],
+            ],
+            involvement: [
+              ['tenant_id', 'id', 'volunteer_id', 'ended_on', 'message', 'response_id'],
+              ['message', 'response_id'],
+            ],
+            stage_move: [['tenant_id', 'id', 'involvement_id', 'note'], ['note']],
+            hours: [
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note'],
+              ['note', 'return_note'],
+            ],
+            expense_claim: [
+              ['tenant_id', 'id', 'volunteer_id', 'status', 'note', 'return_note'],
+              ['note', 'return_note'],
+            ],
+            expense_item: [['tenant_id', 'id', 'claim_id', 'detail'], ['detail']],
+            evidence: [['tenant_id', 'id', 'volunteer_id'], []],
+            thanks: [['tenant_id', 'id', 'volunteer_id'], []],
+            receipt: [['tenant_id', 'id', 'claim_id'], []],
+          }).flatMap(([table, [read = [], cleared = []]]) => [
+            ...read.map((column) => `SELECT on column volunteers.${table}.${column}`),
+            ...cleared.map((column) => `UPDATE on column volunteers.${table}.${column}`),
+          ]),
+          ...['evidence', 'thanks', 'receipt'].map((table) => `DELETE on volunteers.${table}`),
           ...['tenant_id', 'id', 'status'].map(
             (column) => `SELECT on column party.party.${column}`,
           ),
@@ -316,6 +350,17 @@ export const app: SchemaCatalogue = {
           ].map((table) => `privacy.${table} policy retention_delete`),
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
+          ...[
+            'volunteer',
+            'involvement',
+            'stage_move',
+            'evidence',
+            'thanks',
+            'hours',
+            'expense_claim',
+            'expense_item',
+            'receipt',
+          ].map((table) => `volunteers.${table} policy retention_clear`),
           'app.audit_event policy retention_insert',
         ],
       },

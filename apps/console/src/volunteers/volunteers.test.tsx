@@ -355,6 +355,20 @@ describe('a role', () => {
 });
 
 describe('hours', () => {
+  it('of someone whose record was cleared stay, with nobody to open', async () => {
+    const page = answers[`GET ${BASE}/hours`];
+    const [first] = page.items;
+    stub({
+      [`${read}/hours`]: ok({
+        ...page,
+        items: [{ ...first, person: { personId: null, name: null, current: false } }],
+      }),
+    });
+    openConsole('/northfield/volunteers/hours');
+    const [name] = await screen.findAllByText('Someone no longer on record');
+    expect(name?.closest('a')).toBeNull();
+  });
+
   it('can choose only the entries waiting to be confirmed, and confirms them together', async () => {
     const user = userEvent.setup();
     const settle = `POST ${BASE}/hours/settle`;
@@ -549,6 +563,28 @@ describe('settings', () => {
     expect(document.activeElement).toBe(
       screen.getByLabelText('Months it stays good for (optional)'),
     );
+  });
+
+  it('say how many people a shorter keeping time clears, and save only once that is agreed', async () => {
+    const user = userEvent.setup();
+    const count = `${read}/settings/keeping?years=6`;
+    const sent = stub({ [save]: ok(settings), [count]: ok({ people: 14, unsettled: 1 }) }, [
+      'tenant_admin',
+    ]);
+    openConsole('/northfield/volunteers/settings');
+
+    await user.type(await screen.findByLabelText(/^Years to keep/), '6');
+    const press = () => user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await press();
+    const dialog = await screen.findByRole('dialog', { name: 'Clear 14 people’s records?' });
+    expect(within(dialog).getByText(/1 of them has a claim to settle/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    expect(sent.some(({ key }) => key === save)).toBe(false);
+
+    await press();
+    await user.click(await screen.findByRole('button', { name: 'Save and clear them' }));
+    expect(await screen.findByText('The settings are saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
   });
 
   it('are not shown to someone who may not change them', async () => {

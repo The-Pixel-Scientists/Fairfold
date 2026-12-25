@@ -33,9 +33,7 @@ import { asRoleIn, createTestTenant, outcome } from '../tenants.ts';
 
 /** The policy, other than audit, that deletes a rule's values, if any. */
 const policyOf = (retention: RetentionRule): string | undefined =>
-  (retention.kind === 'tenant_policy' || retention.kind === 'fixed') && retention.policy !== 'audit'
-    ? retention.policy
-    : undefined;
+  'policy' in retention && retention.policy !== 'audit' ? retention.policy : undefined;
 
 interface Target {
   readonly policy: string;
@@ -81,12 +79,19 @@ const TARGETS: readonly Target[] = [
   wholeTable('privacy_breach', 'privacy.breach'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
+  ...['volunteer', 'involvement', 'stage_move', 'hours', 'expense_item', 'expense_claim'].map(
+    (table) => emptied('volunteer_records', `volunteers.${table}`),
+  ),
+  ...['evidence', 'thanks', 'receipt'].map((table) =>
+    wholeTable('volunteer_records', `volunteers.${table}`),
+  ),
 ];
 
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
  * whether a donor was erased, read; its own audit event; the file a deleted
- * import job releases (ADR 0030); and when a Gift Aid record was emptied.
+ * import job releases (ADR 0030); and when a Gift Aid record was emptied or a
+ * volunteer cleared.
  */
 const READS = ['app.retention_policy', 'party.party'];
 const AUDIT_INSERT = [
@@ -103,6 +108,7 @@ const SIDE_WRITES = [
   'UPDATE on column app.file.released_at',
   'UPDATE on column fundraising.claim_line.emptied_at',
   'UPDATE on column fundraising.declaration.emptied_at',
+  'UPDATE on column volunteers.volunteer.cleared_at',
 ];
 
 const FUNCTION = 'app.apply_retention(text)';
@@ -196,6 +202,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'gift_aid_records',
       'privacy_breach',
       'privacy_rights_request',
+      'volunteer_records',
     ]);
     const { rows } = await withClient('migrator', (client) =>
       client.query<{ source: string }>(

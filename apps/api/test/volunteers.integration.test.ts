@@ -21,6 +21,7 @@ import {
   type Figures,
   type HoursEntry,
   type HoursPage,
+  type Keeping,
   type MyClaims,
   type MyHours,
   type MyShiftList,
@@ -66,6 +67,7 @@ import {
   createStorage,
   loadFileSettings,
 } from '../src/platform/files/index.ts';
+import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -1574,7 +1576,7 @@ describe('the person behind it', () => {
     const claims = await get<ClaimPage>(`/claims?volunteer=${volunteer.id}`);
     const claim = `/claims/${claims.items[0]?.id ?? ''}`;
     await answer(t.upload(coordinator, `${BASE}${claim}/receipts`, 'Synthetic.pdf', PDF), 201);
-    const party = volunteer.person.personId;
+    const party = volunteer.person.personId ?? '';
     const request = await asMigratorIn(t.tenantA.id, (client) =>
       addErasureRequest(client, t.tenantA, coordinator.membershipId, party),
     );
@@ -1595,13 +1597,121 @@ describe('the person behind it', () => {
     expect((await get<Claim>(claim)).receipts).toEqual([]);
   });
 
+  it('is cleared once the organisation’s years are up, and the hours still count', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'volunteer_coordinator');
+    await switchModule(tenant, 'volunteers');
+    const start = await answer<Settings>(send('POST', '/settings', undefined, own));
+    expect(start.rules.keepYears).toBeNull();
+    const role = await answer<Role>(send('POST', '/roles', roleBody(), own), 201);
+    const active = start.stages.find(({ kind }) => kind === 'active')?.id;
+    const ended = start.stages.find(({ kind }) => kind === 'ended')?.id;
+    const someone = async (family: string, leftOn: string | null) => {
+      const volunteer = await answer<Volunteer>(
+        send(
+          'POST',
+          '/volunteers',
+          {
+            personId: await aPerson(tenant, 'Synthetic', family),
+            sinceOn: '2015-01-05',
+            roleId: role.id,
+            stageId: active,
+          },
+          own,
+        ),
+        201,
+      );
+      await answer(
+        send(
+          'POST',
+          '/hours',
+          {
+            volunteerId: volunteer.id,
+            roleId: role.id,
+            workedOn: '2015-06-01',
+            minutes: 45,
+            note: 'Synthetic hours note',
+          },
+          own,
+        ),
+        201,
+      );
+      if (leftOn !== null) {
+        await answer(
+          send(
+            'POST',
+            `/volunteers/${volunteer.id}/leave`,
+            { leftOn, reasonId: null, stageId: ended },
+            own,
+          ),
+        );
+      }
+      return volunteer;
+    };
+    const gone = await someone('Gone', '2016-03-01');
+    const recent = await someone('Recent', '2025-03-01');
+    const still = await someone('Still', null);
+
+    const count = (years: number) =>
+      answer<Keeping>(send('GET', `/settings/keeping?years=${String(years)}`, undefined, own));
+    expect(await count(6)).toEqual({ people: 1, unsettled: 0 });
+    expect(await count(50)).toEqual({ people: 0, unsettled: 0 });
+    await answer(
+      send(
+        'PUT',
+        '/settings',
+        {
+          rules: { ...start.rules, keepYears: 6 },
+          stages: start.stages.map((row) => without(row, 'people')),
+          requirements: start.requirements.map((row) => without(row, 'roles')),
+          lists: start.lists,
+        },
+        own,
+      ),
+    );
+    const sweep = () =>
+      withTenant(worker, trustedTenantId(tenant.id), (tx) => sweepTenant(tx as never, 40));
+    const cleared = (await sweep()).applied.filter(({ anonymised }) => anonymised > 0);
+    expect(cleared.map(({ table }) => table)).toContain('volunteers.volunteer');
+    expect(await count(6)).toEqual({ people: 0, unsettled: 0 });
+
+    const left = await search({ state: 'left' }, own);
+    expect(left.items.map(({ id }) => id)).toEqual([recent.id]);
+    expect((await search({}, own)).items.map(({ id }) => id).sort()).toEqual(
+      [recent.id, still.id].sort(),
+    );
+    for (const path of [`/volunteers/${gone.id}`, `/volunteers/${gone.id}/history`]) {
+      expect((await send('GET', path, undefined, own)).statusCode, path).toBe(404);
+    }
+    const hours = await get<HoursPage>(`/hours?role=${role.id}`, own);
+    expect(hours).toMatchObject({ total: 3, minutes: 135 });
+    expect(hours.items.find(({ volunteerId }) => volunteerId === gone.id)).toMatchObject({
+      person: { personId: null, name: null, current: false },
+      minutes: 45,
+      note: '',
+    });
+
+    // Somebody who comes back starts again.
+    const back = await answer<Volunteer>(
+      send(
+        'POST',
+        '/volunteers',
+        { personId: gone.person.personId, sinceOn: TODAY, roleId: role.id, stageId: active },
+        own,
+      ),
+      201,
+    );
+    expect(back.id).not.toBe(gone.id);
+    expect(back.figures.minutes).toBe(0);
+  });
+
   it('is merged: one volunteer is left with both histories', async () => {
     const [kept, lost] = [await full(), await full()];
     const merge = (tenant: TestTenant) =>
       withTenant(asApi, trustedTenantId(tenant.id), (tx) =>
         volunteersRepoint.repoint(tx, {
-          loserId: lost.volunteer.person.personId,
-          survivorId: kept.volunteer.person.personId,
+          loserId: lost.volunteer.person.personId ?? '',
+          survivorId: kept.volunteer.person.personId ?? '',
           kind: 'person',
         }),
       );
@@ -1617,8 +1727,8 @@ describe('the person behind it', () => {
     // Two histories made into one cannot be told apart again.
     const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
       volunteersRepoint.restore(tx, {
-        loserId: lost.volunteer.person.personId,
-        survivorId: kept.volunteer.person.personId,
+        loserId: lost.volunteer.person.personId ?? '',
+        survivorId: kept.volunteer.person.personId ?? '',
         kind: 'person',
         rows: joined.ok ? joined.rows : [],
       }),
@@ -1629,7 +1739,7 @@ describe('the person behind it', () => {
   it('is given back when a merge with somebody who never volunteered is undone', async () => {
     const { volunteer } = await full();
     const parties = {
-      loserId: volunteer.person.personId,
+      loserId: volunteer.person.personId ?? '',
       survivorId: await aPerson(t.tenantA, 'Synthetic'),
       kind: 'person' as const,
     };
@@ -1657,7 +1767,7 @@ describe('the person behind it', () => {
   it('is handed over whole in a subject access request, and leaves the notes out of the warehouse', async () => {
     const { volunteer } = await full();
     const collected = await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
-      collectModuleData(tx, [volunteersSubjectData], [volunteer.person.personId]),
+      collectModuleData(tx, [volunteersSubjectData], [volunteer.person.personId ?? '']),
     );
     const tables = collected.volunteers ?? {};
     expect(

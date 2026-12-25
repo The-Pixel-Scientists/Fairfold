@@ -265,7 +265,7 @@ export function claimRules(deps: VolunteersDependencies) {
 }
 
 export function expenseHandlers(deps: VolunteersDependencies) {
-  const { refuse, field, place, now, personOf } = helpers(deps);
+  const { refuse, field, place, now, namesOf, personOf } = helpers(deps);
   const rules = claimRules(deps);
   const receipts = receiptRules(deps);
 
@@ -347,7 +347,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
       .where('c.id', '=', claimId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    const names = await deps.people(tx, [row.person_id]);
+    const names = await namesOf(tx, [row]);
     const mine = await deps.personFor(tx, context.session.userId);
     return {
       id: row.id,
@@ -396,7 +396,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
       .execute();
     const page = rows.slice(0, PAGE);
     const last = page.at(-1);
-    const names = await deps.people(tx, unique(page.map((row) => row.person_id)));
+    const names = await namesOf(tx, page);
     return {
       counts: { claimed: at('claimed'), asked: at('asked'), approved: at('approved') },
       items: page.map((row) => ({
@@ -501,7 +501,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
         .where('id', '=', line.id)
         .execute();
     }
-    const { person_id: subjectPartyId } = await db
+    const { person_id: subject } = await db
       .selectFrom('volunteers.volunteer')
       .select('person_id')
       .where('id', '=', row.volunteer_id)
@@ -509,7 +509,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
     const requestId = await context.workflow.request({
       definitionKey: EXPENSE_WORKFLOW,
       stepId: EXPENSE_STEP,
-      subjectPartyId,
+      ...(subject !== null && { subjectPartyId: subject }),
     });
     await rules.setStatus(tx, context, row, 'asked', 'volunteers.expense_claim.checked', {
       approval_request_id: requestId,

@@ -118,9 +118,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
 - **Volunteers** (first version). Someone can add
-  their shifts to their own calendar, and adds a shift again if it moves. Records are kept until the person is erased, with no
-  retention period of their own. Fairfold records that a criminal record
-  check was seen, and never carries one out.
+  their shifts to their own calendar, and adds a shift again if it moves.
+  Fairfold records that a criminal record check was seen, and never carries one
+  out.
 - **Field App** (first version). Monitoring visits are the only records it takes out so far. A
   visit is planned in the office first, and work is sent back only while the
   page is open. It runs in the phone's browser: there is no app store version.

@@ -45,12 +45,13 @@ async function heldBy(tx: Tx, personIds: readonly string[]): Promise<ReadonlyMap
     .where('v.person_id', 'in', [...personIds])
     .execute();
   const held = new Map<string, Held>();
-  for (const row of rows) {
-    const one = held.get(row.person_id) ?? { left: row.left_on !== null, roles: [] };
+  for (const { person_id: personId, ...row } of rows) {
+    if (personId === null) continue;
+    const one = held.get(personId) ?? { left: row.left_on !== null, roles: [] };
     if (row.role_id !== null) {
       one.roles.push({ id: row.role_id, kind: (row.kind ?? 'applying') as StageKind });
     }
-    held.set(row.person_id, one);
+    held.set(personId, one);
   }
   return held;
 }

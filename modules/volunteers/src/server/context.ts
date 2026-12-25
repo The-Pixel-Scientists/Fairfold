@@ -292,12 +292,14 @@ export function helpers(deps: VolunteersDependencies) {
     return after;
   };
   const now = (): Date => deps.now?.() ?? new Date();
-  const personOf = (names: ReadonlyMap<string, PersonLabel>, personId: string): Person => ({
-    personId,
-    name: names.get(personId)?.name ?? null,
-    current: names.get(personId)?.current ?? false,
-  });
-  return { refuse, field, place, now, personOf };
+  /** The names behind some rows. One whose record has been cleared names nobody. */
+  const namesOf = (tx: Tx, rows: readonly { readonly person_id: string | null }[]) =>
+    deps.people(tx, unique(rows.flatMap((row) => row.person_id ?? [])));
+  const personOf = (names: ReadonlyMap<string, PersonLabel>, personId: string | null): Person => {
+    const found = personId === null ? undefined : names.get(personId);
+    return { personId, name: found?.name ?? null, current: found?.current ?? false };
+  };
+  return { refuse, field, place, now, namesOf, personOf };
 }
 
 /** The tenant's time zone and currency. */

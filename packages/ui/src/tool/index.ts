@@ -38,6 +38,8 @@ export {
   titled,
 } from './fields.tsx';
 export { useRequestKey } from './again.ts';
+export { useAskBeforeClearing } from './clearing.ts';
+export type { AskBeforeClearing } from './clearing.ts';
 export { columnId, FileColumns, RowsInPages, UnreadRows } from './from-file.tsx';
 export { useFilters, oneOf, anId, aDay, FilterSelect } from './filters.tsx';
 export type { Filters } from './filters.tsx';

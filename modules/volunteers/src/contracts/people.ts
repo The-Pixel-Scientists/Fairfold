@@ -44,10 +44,11 @@ export type VolunteerQuery = z.infer<typeof volunteerQuerySchema>;
 const stageOf = z.object({ id: idSchema, name: z.string(), kind: z.enum(stageKinds) });
 
 export const personSchema = z.object({
-  personId: idSchema,
+  /** Null once their record has been cleared, when their time was up. */
+  personId: idSchema.nullable(),
   /** Null when the record has no name to show. */
   name: z.string().nullable(),
-  /** False once the person is erased or merged away. */
+  /** False once the person is erased, merged away or cleared. */
   current: z.boolean(),
 });
 

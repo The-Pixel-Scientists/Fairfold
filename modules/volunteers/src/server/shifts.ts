@@ -226,7 +226,7 @@ export function placeTaker(deps: VolunteersDependencies) {
 }
 
 export function shiftHandlers(deps: VolunteersDependencies) {
-  const { refuse, field, place, now, personOf } = helpers(deps);
+  const { refuse, field, place, now, namesOf, personOf } = helpers(deps);
   const takePlace = placeTaker(deps);
   const tell = volunteerTeller(deps);
 
@@ -292,11 +292,11 @@ export function shiftHandlers(deps: VolunteersDependencies) {
       .orderBy('b.created_at')
       .orderBy('b.id')
       .execute();
-    const names = await deps.people(tx, unique(rows.map((row) => row.person_id)));
+    const names = await namesOf(tx, rows);
     for (const row of rows) {
       on.get(row.shift_id)?.push({
         volunteerId: row.volunteer_id,
-        name: names.get(row.person_id)?.name ?? null,
+        name: personOf(names, row.person_id).name,
       });
     }
     return on;
@@ -396,10 +396,7 @@ export function shiftHandlers(deps: VolunteersDependencies) {
       [...bookings.map((entry) => entry.volunteer_id), ...free.map((entry) => entry.id)],
       row,
     );
-    const names = await deps.people(
-      tx,
-      unique([...bookings, ...free].map((entry) => entry.person_id)),
-    );
+    const names = await namesOf(tx, [...bookings, ...free]);
     const series =
       row.series_id === null
         ? 0
@@ -431,7 +428,7 @@ export function shiftHandlers(deps: VolunteersDependencies) {
       })),
       available: free.map((entry) => ({
         volunteerId: entry.id,
-        name: names.get(entry.person_id)?.name ?? null,
+        name: personOf(names, entry.person_id).name,
         clash: clashes.has(entry.id),
       })),
       updatedAt: iso(row.updated_at),

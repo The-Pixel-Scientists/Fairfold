@@ -45,8 +45,9 @@ it, and **Save settings** when you have finished.
   claims for it are worked out for you.
 - **Rules.** Whether staff confirm the hours volunteers log, how close to a
   shift someone can give it up on the portal, how many days before something
-  lapses staff are reminded, whether volunteers can claim expenses, and
-  whether they are emailed about their shifts, applications and claims.
+  lapses staff are reminded, whether volunteers can claim expenses, whether
+  they are emailed about their shifts, applications and claims, and how many
+  years a record is kept after someone stops.
 
 Taking out a stage, a check or a list entry keeps the history of it.
 
@@ -184,8 +185,37 @@ is also in the warehouse, so you can build your own reports in
 
 ## How long records are kept
 
-A volunteer's record is kept until the person is erased. An insurer or an
-inquiry may ask years later who volunteered and what was checked. Erasing
-someone deletes their receipts, clears what anyone wrote about them and keeps
-the days, hours and amounts. See [Retention and subject access](retention-and-subject-access.md).
-A retention period for volunteers of its own is not yet available.
+Unless you say otherwise, a volunteer's record is kept until the person is
+erased. An insurer or an inquiry may ask years later who volunteered and what
+was checked.
+
+To clear records after a set time instead, open **Settings** in
+**Volunteers**. Under **Rules**, fill in **Years to keep someone's record
+after they stop**, from 1 to 50, then choose **Save settings**. If anyone has
+already been gone that long, Fairfold tells you how many people it would clear
+and asks you to confirm. Leave the box empty to keep records until the person
+is erased.
+
+The time runs from the day someone left. If nobody marked them as left, it
+runs from the day their last part in a role ended. Someone who still has a
+part in a role is never cleared.
+
+The nightly job then clears each record whose time is up, and it cannot be
+undone:
+
+- Their name comes off the record, and they leave your lists.
+- References, checks, training, thanks, receipts and everything anyone wrote
+  about them are deleted.
+- The days, hours and amounts stay, with nobody's name on them, so your totals
+  do not change.
+- Their contact record is not touched, and nor is what they sent through a
+  form, which is kept for as long as that form says.
+
+Three things hold a record back: hours nobody has confirmed, an expense claim
+that is not finished, and a legal hold on the person. The record is cleared on
+the first night after they are settled.
+
+Erasing someone, whatever time you have set, deletes their receipts at once,
+clears what anyone wrote about them and keeps the days, hours and amounts. See [Retention and subject access](retention-and-subject-access.md).
+Your insurer may tell you how long to keep records, so ask before you choose a
+number.

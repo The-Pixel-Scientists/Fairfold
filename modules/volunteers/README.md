@@ -53,13 +53,11 @@ built as it is.
   staff who may read volunteer records, and is not mentioned to anyone else.
 - **Reporting.** Roles, parts in roles, shifts, places, hours and claims reach
   the data warehouse
-  ([data contracts](../insight/docs/data-contracts.md#volunteers-version-1)).
+  ([data contracts](../insight/docs/data-contracts.md#volunteers-version-2)).
   Nothing anyone wrote about a volunteer does.
 
 ## What is not built yet
 
-- A retention period of its own: a volunteer's record is kept until the person
-  is erased.
 - Sign-off by a volunteer's own lead: anyone who may work with volunteers can
   confirm hours.
 - A calendar feed of a volunteer's shifts for their phone.

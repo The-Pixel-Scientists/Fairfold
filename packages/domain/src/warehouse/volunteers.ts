@@ -36,7 +36,8 @@ export const volunteersTables = {
     key: 'id',
     columns: {
       id: column('uuid', 'volunteers.volunteer.id'),
-      person_id: column('uuid', 'volunteers.volunteer.person_id'),
+      // Null once their record has been cleared, when their time was up.
+      person_id: nullable('uuid', 'volunteers.volunteer.person_id'),
       since_on: column('date', 'volunteers.volunteer.since_on'),
       left_on: nullable('date', 'volunteers.volunteer.left_on'),
     },

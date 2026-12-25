@@ -155,7 +155,7 @@ export function hoursRules(deps: VolunteersDependencies) {
 }
 
 export function hoursHandlers(deps: VolunteersDependencies) {
-  const { refuse, place, personOf } = helpers(deps);
+  const { refuse, place, namesOf, personOf } = helpers(deps);
   const rules = hoursRules(deps);
 
   const matching = (tx: Tx, query: Omit<HoursQuery, 'cursor'>) =>
@@ -196,7 +196,7 @@ export function hoursHandlers(deps: VolunteersDependencies) {
       .orderBy('h.id')
       .limit(limit)
       .execute();
-    const names = await deps.people(tx, unique(found.map((row) => row.person_id)));
+    const names = await namesOf(tx, found);
     return found.map((row) => ({
       id: row.id,
       volunteerId: row.volunteer_id,
@@ -225,7 +225,7 @@ export function hoursHandlers(deps: VolunteersDependencies) {
       .select('person_id')
       .where('id', '=', volunteerId)
       .executeTakeFirst();
-    if (row === undefined) throw deps.notFound();
+    if (row === undefined || row.person_id === null) throw deps.notFound();
     return row.person_id === (await deps.personFor(tx, context.session.userId));
   }
 
