@@ -9,6 +9,7 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { formSettingsInputSchema, formsMessages } from '@pixel-scientists/forms/contracts';
 import { tokenHash } from '@pixel-scientists/forms/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -75,6 +76,7 @@ interface Totals {
   sentWithoutCheck: number;
   spam: number;
   responseLimit: number | null;
+  places: { held: number; waiting: number; givenUp: number } | null;
   followUp: { new: number; inHand: number; done: number } | null;
 }
 
@@ -169,6 +171,7 @@ async function aForm(
     respondents?: string;
     closesAt?: string;
     responseLimit?: number;
+    waitingList?: boolean;
     oneEach?: boolean;
     closedMessage?: string;
     sendReceipt?: boolean;
@@ -232,6 +235,7 @@ describe('who may use the response routes', () => {
       ['GET', `${FORMS}/${form.id}/watch`, undefined],
       ['PUT', `${FORMS}/${form.id}/watch`, { howOften: 'soon' }],
       ['PUT', `/console/form-responses/${response}/follow-up`, everythingDone],
+      ['PUT', `/console/form-responses/${response}/place`, { place: 'given_up' }],
       ['GET', `/console/form-responses/${response}/notes`, undefined],
       ['POST', `/console/form-responses/${response}/notes`, { body: 'A note.' }],
       ['GET', `/console/form-responses/${response}`, undefined],
@@ -261,6 +265,7 @@ describe('who may use the response routes', () => {
       ['POST', `${PORTAL}/${form.id}/responses`, sent(version.id)],
       ['GET', '/portal/form-responses', undefined],
       ['GET', `/portal/form-responses/${response}`, undefined],
+      ['POST', `/portal/form-responses/${response}/given-up-place`, undefined],
     ];
     for (const [method, url, body] of portalRoutes) {
       for (const [who, member] of [
@@ -559,6 +564,102 @@ describe('a form that takes only so many responses', () => {
   });
 });
 
+describe('a form with a waiting list', () => {
+  const placeOf = (receipt: Receipt) => `/console/form-responses/${receipt.responseId}/place`;
+  const ownOf = (receipt: Receipt) => `/portal/form-responses/${receipt.responseId}`;
+
+  it('lets someone wait, and gives them the place somebody else gives up', async () => {
+    const free = async () =>
+      (
+        await answer<{ places: { count: number; formId: string | null } }>(
+          send(t.managerA, 'GET', '/console/form-follow-ups'),
+        )
+      ).places;
+    const before = await free();
+    const { form, version } = await aForm({ responseLimit: 1, waitingList: true, oneEach: true });
+    const first = await answer<Receipt>(submitAs(applicantA, form.id, sent(version.id)), 201);
+    expect(first).toMatchObject({
+      place: 'held',
+      confirmationMessage: 'Thank you for telling us.',
+    });
+    expect(await answer(send(otherApplicantA, 'GET', `${PORTAL}/${form.id}`))).toMatchObject({
+      state: 'open',
+      waitingList: true,
+    });
+    const second = await answer<Receipt>(submitAs(otherApplicantA, form.id, sent(version.id)), 201);
+    expect(second).toMatchObject({ place: 'waiting', confirmationMessage: '' });
+
+    const list = (query: string) =>
+      answer<Page>(send(t.managerA, 'GET', `${FORMS}/${form.id}/responses${query}`));
+    expect((await list('?place=waiting')).responses.map(({ id }) => id)).toEqual([
+      second.responseId,
+    ]);
+    expect(
+      (await send(t.managerA, 'PUT', placeOf(second), { place: 'held' })).json<{ detail: string }>()
+        .detail,
+    ).toBe(formsMessages.placesTaken);
+    expect(await free()).toEqual(before);
+
+    // Only the person whose response it is may give the place up, and once.
+    expect((await send(otherApplicantA, 'POST', `${ownOf(first)}/given-up-place`)).statusCode).toBe(
+      404,
+    );
+    for (let i = 0; i < 2; i += 1) {
+      expect(
+        await answer(send(applicantA, 'POST', `${ownOf(first)}/given-up-place`)),
+      ).toMatchObject({ place: 'given_up' });
+    }
+    expect((await free()).count).toBe(before.count + 1);
+    expect(await answer(send(t.managerA, 'PUT', placeOf(second), { place: 'held' }))).toMatchObject(
+      { place: 'held' },
+    );
+    expect(await free()).toEqual(before);
+    expect(await answer(send(otherApplicantA, 'GET', ownOf(second)))).toMatchObject({
+      place: 'held',
+    });
+    expect(
+      await answer<Totals>(send(t.managerA, 'GET', `${FORMS}/${form.id}/response-totals`)),
+    ).toMatchObject({ received: 2, places: { held: 1, waiting: 0, givenUp: 1 } });
+
+    const changes = (await events(t.tenantA, 'forms.response.place_changed')).filter(
+      ({ entity_id }) => [first.responseId, second.responseId].includes(entity_id),
+    );
+    expect(changes).toMatchObject([
+      {
+        entity_id: first.responseId,
+        changes: { 'forms.response.place': { before: 'held', after: 'given_up' } },
+      },
+      {
+        entity_id: second.responseId,
+        changes: { 'forms.response.place': { before: 'waiting', after: 'held' } },
+      },
+    ]);
+    // They answer again after all, and take their turn.
+    expect(await answer(submitAs(applicantA, form.id, sent(version.id)), 201)).toMatchObject({
+      place: 'waiting',
+    });
+  });
+
+  it('keeps its number of places while anybody waits', async () => {
+    const { form, version } = await aForm({ responseLimit: 1, waitingList: true });
+    for (const who of [applicantA, otherApplicantA]) {
+      await answer(submitAs(who, form.id, sent(version.id)), 201);
+    }
+    const now = await answer<Record<string, unknown>>(
+      send(t.managerA, 'GET', `${FORMS}/${form.id}`),
+    );
+    const settings = Object.fromEntries(
+      Object.keys(formSettingsInputSchema.shape).map((key) => [key, now[key]]),
+    );
+    const change = (more: object) =>
+      send(t.managerA, 'PUT', `${FORMS}/${form.id}/settings`, { ...settings, ...more });
+    const refused = await change({ responseLimit: null, waitingList: false });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ detail: string }>().detail).toBe(formsMessages.someoneWaits);
+    expect(await answer(change({ responseLimit: 5 }))).toMatchObject({ responseLimit: 5 });
+  });
+});
+
 describe('following responses up', () => {
   it('records who has each and how far it has got, counts them and filters by them', async () => {
     const { form, version } = await aForm({ followUp: true });
@@ -763,6 +864,7 @@ describe('staff reading responses', () => {
       sentWithoutCheck: 0,
       spam: 0,
       responseLimit: null,
+      places: null,
       followUp: null,
     });
 
@@ -876,6 +978,7 @@ describe('staff reading responses', () => {
       ['GET', (f) => `${FORMS}/${f}/watch`, undefined],
       ['PUT', (f) => `${FORMS}/${f}/watch`, { howOften: 'soon' }],
       ['PUT', (_f, r) => `/console/form-responses/${r}/follow-up`, everythingDone],
+      ['PUT', (_f, r) => `/console/form-responses/${r}/place`, { place: 'given_up' }],
       ['GET', (_f, r) => `/console/form-responses/${r}/notes`, undefined],
       ['POST', (_f, r) => `/console/form-responses/${r}/notes`, { body: 'A note.' }],
       ['GET', (_f, r) => `/console/form-responses/${r}`, undefined],

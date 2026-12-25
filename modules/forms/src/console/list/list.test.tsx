@@ -20,6 +20,7 @@ const published = summaryOf({
   responseLimit: 1500,
   latestVersion: 3,
   responses: 1204,
+  placesTaken: 1204,
   toFollowUp: 12,
 });
 

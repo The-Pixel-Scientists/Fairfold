@@ -17,6 +17,9 @@
 //   answers, or the form-changed problem answers (public.ts). It writes
 //   `forms.response.submitted`, with the subject party id in the audit
 //   context (ADR 0027), and removes the draft.
+// - A response to a form whose places are taken joins its waiting list, where
+//   it has one. A person may give up their place, or stop waiting, and staff
+//   give the place to somebody else.
 // - A person reads their own responses projected for the respondent, which
 //   carry no staff data, spam state or anyone else's answers.
 
@@ -26,7 +29,14 @@ import { z } from 'zod';
 
 import { formsMessages as m } from './messages.ts';
 import { publicFormProblems } from './public.ts';
-import { classified, cursorSchema, formStates, idSchema, timestampSchema } from './schemas.ts';
+import {
+  classified,
+  cursorSchema,
+  formStates,
+  idSchema,
+  placeStates,
+  timestampSchema,
+} from './schemas.ts';
 
 /** The answers and the version they answer. */
 export const portalAnswersInputSchema = z.strictObject({
@@ -52,6 +62,8 @@ export const portalFormSchema = classified(
     closesAt: timestampSchema.nullable(),
     /** The funder's words for a form that has closed or is full. Empty means the page's own. */
     closedMessage: z.string(),
+    /** Whether a response sent now waits for a place. */
+    waitingList: z.boolean(),
     /** The caller's one response, where the form takes no more than that. */
     responseId: idSchema.nullable(),
     formVersionId: idSchema.nullable(),
@@ -64,6 +76,7 @@ export const portalFormSchema = classified(
     description: 'public',
     closesAt: 'public',
     closedMessage: 'public',
+    waitingList: 'public',
     responseId: 'internal',
     formVersionId: 'public',
     definition: 'public',
@@ -86,6 +99,8 @@ export const portalReceiptSchema = classified(
     responseId: idSchema,
     submittedAt: timestampSchema,
     confirmationMessage: z.string(),
+    /** `waiting` where the places were taken. */
+    place: z.enum(placeStates),
     /** Whether an email saying the response is in is on its way. */
     emailed: z.boolean(),
   }),
@@ -93,6 +108,7 @@ export const portalReceiptSchema = classified(
     responseId: 'internal',
     submittedAt: 'internal',
     confirmationMessage: 'public',
+    place: 'internal',
     emailed: 'internal',
   },
 );
@@ -102,6 +118,8 @@ const summaryShape = {
   formId: idSchema,
   formTitle: z.string(),
   submittedAt: timestampSchema,
+  /** Null where the form has no limit on its places. */
+  place: z.enum(placeStates).nullable(),
 };
 
 const summaryClasses = {
@@ -109,6 +127,7 @@ const summaryClasses = {
   formId: 'internal',
   formTitle: 'public',
   submittedAt: 'internal',
+  place: 'internal',
 } as const;
 
 /** The newest first. */
@@ -210,6 +229,15 @@ export const getMyResponse = defineRoute({
   responses: { 200: myResponseSchema },
 });
 
+export const giveUpMyPlace = defineRoute({
+  ...mine,
+  params: z.strictObject({ responseId: idSchema }),
+  method: 'POST',
+  path: '/portal/form-responses/:responseId/given-up-place',
+  summary: "Give up the place one of the caller's responses holds or waits for",
+  responses: { 200: myResponseSchema },
+});
+
 export const portalFormRoutes = {
   getPortalForm,
   getMyFormDraft,
@@ -217,6 +245,7 @@ export const portalFormRoutes = {
   submitMyResponse,
   listMyResponses,
   getMyResponse,
+  giveUpMyPlace,
 } as const;
 
 /** Where a signed-in person answers a form, inside the funder's portal address. */

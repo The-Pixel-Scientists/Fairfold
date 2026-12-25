@@ -19,7 +19,12 @@ import type {
   ResponseStore,
   SummaryRow,
 } from '@pixel-scientists/forms/server';
-import type { FollowUpState, ResponseRoute, SpamReason } from '@pixel-scientists/forms/contracts';
+import type {
+  FollowUpState,
+  PlaceState,
+  ResponseRoute,
+  SpamReason,
+} from '@pixel-scientists/forms/contracts';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
@@ -85,6 +90,7 @@ const SUMMARY = [
   'forms.response.respondent_person_id as person_id',
   'forms.response.submitted_at as submitted_at',
   'forms.response.spam_reason as spam_reason',
+  'forms.response.place as place',
   'forms.response.follow_up as follow_up',
   'forms.response.assigned_to as assigned_to',
   'forms.response.followed_up_at as followed_up_at',
@@ -123,6 +129,7 @@ const toSummary = (row: Stored): SummaryRow => ({
   submittedAt: row.submitted_at as Date,
   sentWithoutCheck: Boolean(row.without_check),
   spamReason: row.spam_reason as SpamReason | null,
+  place: row.place as PlaceState,
   followUp: row.follow_up as FollowUpState,
   assignedTo: row.assigned_to,
   followedUpAt: row.followed_up_at,
@@ -151,16 +158,18 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
     eb.fn<string>('app.current_tenant_id', []);
   const now = <T extends keyof Tables>(eb: ExpressionBuilder<Tables, T>) => eb.fn<Date>('now', []);
 
-  const after = (cursor: After | null) => (eb: ExpressionBuilder<Tables, 'forms.response'>) =>
-    cursor === null
-      ? eb.val(true)
-      : eb.or([
-          eb(submitted(eb), '<', cursor.submittedAt),
-          eb.and([
-            eb(submitted(eb), '=', cursor.submittedAt),
-            eb('forms.response.id', '<', cursor.id),
-          ]),
-        ]);
+  const after =
+    (cursor: After | null, past: '<' | '>' = '<') =>
+    (eb: ExpressionBuilder<Tables, 'forms.response'>) =>
+      cursor === null
+        ? eb.val(true)
+        : eb.or([
+            eb(submitted(eb), past, cursor.submittedAt),
+            eb.and([
+              eb(submitted(eb), '=', cursor.submittedAt),
+              eb('forms.response.id', past, cursor.id),
+            ]),
+          ]);
 
   /** A person's submitted responses, with the form each answers. */
   const ownOf = (personId: string) =>
@@ -170,7 +179,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       .where('forms.response.respondent_person_id', '=', personId)
       .where('forms.response.status', '=', 'submitted');
 
-  /** The titles of forms, by id. */
+  /** The titles of forms, by id, and whether each has a limit on its places. */
   const titles = async (formIds: readonly string[]) =>
     new Map(
       formIds.length === 0
@@ -178,10 +187,10 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         : (
             await d
               .selectFrom('forms.form')
-              .select(['id', 'title'])
+              .select(['id', 'title', 'response_limit'])
               .where('id', 'in', formIds)
               .execute()
-          ).map((form) => [form.id, form.title]),
+          ).map((form) => [form.id, { title: form.title, limited: form.response_limit !== null }]),
     );
 
   async function readDraft(formId: string, personId: string) {
@@ -251,11 +260,29 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         .select(['response_limit', 'follow_up'])
         .where('id', '=', formId)
         .executeTakeFirst();
-      return row && { responseLimit: row.response_limit, followUp: row.follow_up };
+      if (row === undefined) return undefined;
+      const { held, waiting, given_up } = await d
+        .selectFrom('forms.response')
+        .select((eb) =>
+          (['held', 'waiting', 'given_up'] as const).map((place) =>
+            eb.fn.countAll<string>().filterWhere('place', '=', place).as(place),
+          ),
+        )
+        .where('form_id', '=', formId)
+        .where('status', '=', 'submitted')
+        .where('spam_reason', 'is', null)
+        .executeTakeFirstOrThrow();
+      return {
+        responseLimit: row.response_limit,
+        followUp: row.follow_up,
+        places: { held: Number(held), waiting: Number(waiting), givenUp: Number(given_up) },
+      };
     },
 
-    async list(formId, { view, followUp, assignedTo }, filters, cursor, limit) {
-      let query = summaries(matching(d, formId, filters)).where(after(cursor));
+    async list(formId, { view, followUp, place, assignedTo }, filters, cursor, limit) {
+      const [past, order] =
+        place === 'waiting' ? (['>', 'asc'] as const) : (['<', 'desc'] as const);
+      let query = summaries(matching(d, formId, filters)).where(after(cursor, past));
       query =
         view === 'spam'
           ? query.where('forms.response.spam_reason', 'is not', null)
@@ -266,6 +293,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
           .where('forms.response.proof_hash', 'is', null);
       }
       if (followUp !== undefined) query = query.where('forms.response.follow_up', '=', followUp);
+      if (place !== undefined) query = query.where('forms.response.place', '=', place);
       if (assignedTo !== undefined) {
         query = query.where((eb) =>
           assignedTo === null
@@ -274,8 +302,8 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         );
       }
       const rows = await query
-        .orderBy((eb) => submitted(eb), 'desc')
-        .orderBy('forms.response.id', 'desc')
+        .orderBy((eb) => submitted(eb), order)
+        .orderBy('forms.response.id', order)
         .limit(limit)
         .execute();
       return rows.map(toSummary);
@@ -428,6 +456,54 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       return row.followed_up_at as Date;
     },
 
+    async setPlace(responseId, place, actor) {
+      try {
+        await d
+          .updateTable('forms.response')
+          .set({ place, updated_by: actor })
+          .where('id', '=', responseId)
+          .where('status', '=', 'submitted')
+          .executeTakeFirstOrThrow();
+        return 'ok';
+      } catch (error) {
+        // The transaction is over; the handler answers with why.
+        if ((error as { constraint?: unknown }).constraint === 'response_places') return 'full';
+        throw error;
+      }
+    },
+
+    async freePlaces() {
+      const rows = await d
+        .selectFrom('forms.form as f')
+        .innerJoin('forms.response as r', 'r.form_id', 'f.id')
+        .select((eb) => [
+          'f.id',
+          'f.response_limit',
+          eb.fn.countAll<string>().filterWhere('r.place', '=', 'held').as('held'),
+          eb.fn.countAll<string>().filterWhere('r.place', '=', 'waiting').as('waiting'),
+        ])
+        .where('f.response_limit', 'is not', null)
+        .where('f.archived_at', 'is', null)
+        .where('r.status', '=', 'submitted')
+        .where('r.spam_reason', 'is', null)
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom('forms.response as w')
+              .select('w.id')
+              .whereRef('w.form_id', '=', 'f.id')
+              .where('w.place', '=', 'waiting')
+              .where('w.spam_reason', 'is', null),
+          ),
+        )
+        .groupBy(['f.id', 'f.response_limit'])
+        .execute();
+      return rows.flatMap((row) => {
+        const places = Math.min((row.response_limit ?? 0) - Number(row.held), Number(row.waiting));
+        return places > 0 ? [{ formId: row.id, places }] : [];
+      });
+    },
+
     async waiting(membershipId) {
       const rows = await d
         .selectFrom('forms.response as r')
@@ -527,7 +603,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       const form = await d
         .selectFrom('forms.form')
         .select(['id', 'title', 'description', 'closes_at', 'closed_message'])
-        .select(['response_limit', 'one_each', 'send_receipt'])
+        .select(['response_limit', 'waiting_list', 'one_each', 'send_receipt'])
         .select((eb) => [
           eb.and([eb('closes_at', 'is not', null), eb('closes_at', '<=', now(eb))]).as('closed'),
           eb
@@ -536,7 +612,18 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
             .whereRef('r.form_id', '=', 'forms.form.id')
             .where('r.status', '=', 'submitted')
             .where('r.spam_reason', 'is', null)
+            .where('r.place', '=', 'held')
             .as('taken'),
+          eb
+            .exists(
+              eb
+                .selectFrom('forms.response as r')
+                .select('r.id')
+                .whereRef('r.form_id', '=', 'forms.form.id')
+                .where('r.place', '=', 'waiting')
+                .where('r.spam_reason', 'is', null),
+            )
+            .as('queue'),
         ])
         .where('id', '=', formId)
         .where('respondents', 'in', SIGNED_IN)
@@ -554,13 +641,15 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         .executeTakeFirst();
       if (version === undefined || !SIGNED_IN.includes(version.respondents ?? '')) return undefined;
       const full = form.response_limit !== null && Number(form.taken) >= form.response_limit;
+      const waits = form.waiting_list && (full || Boolean(form.queue));
       return {
         id: form.id,
         title: form.title,
         description: form.description,
         closesAt: form.closes_at,
         closedMessage: form.closed_message,
-        state: form.closed ? 'closed' : full ? 'full' : 'open',
+        state: form.closed ? 'closed' : full && !waits ? 'full' : 'open',
+        waitingList: waits,
         oneEach: form.one_each,
         sendReceipt: form.send_receipt,
         formVersionId: version.id,
@@ -619,6 +708,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         .where('respondent_person_id', '=', personId)
         .where('status', '=', 'submitted')
         .where('spam_reason', 'is', null)
+        .where('place', '<>', 'given_up')
         .orderBy('submitted_at', 'desc')
         .limit(1)
         .executeTakeFirst();
@@ -643,6 +733,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
           'forms.response.submitted_at as submitted_at',
           'f.confirmation_message as confirmation_message',
           'f.send_receipt as send_receipt',
+          'forms.response.place as place',
         ])
         .where('forms.response.id', '=', responseId)
         .executeTakeFirst();
@@ -652,6 +743,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
             responseId: row.id,
             submittedAt: row.submitted_at as Date,
             confirmationMessage: row.confirmation_message,
+            place: row.place as PlaceState,
             emailed: row.send_receipt,
           };
     },
@@ -663,6 +755,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
           'forms.response.id as id',
           'forms.response.form_id as form_id',
           'forms.response.submitted_at as submitted_at',
+          'forms.response.place as place',
         ])
         .where('forms.response.respondent_person_id', '=', personId)
         .where('forms.response.status', '=', 'submitted')
@@ -675,8 +768,9 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       return rows.map((row): OwnSummary => ({
         id: row.id,
         formId: row.form_id,
-        formTitle: names.get(row.form_id) ?? '',
+        formTitle: names.get(row.form_id)?.title ?? '',
         submittedAt: row.submitted_at as Date,
+        place: names.get(row.form_id)?.limited === true ? (row.place as PlaceState) : null,
       }));
     },
 
@@ -687,6 +781,8 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
           'forms.response.id as id',
           'forms.response.form_id as form_id',
           'f.title as title',
+          'f.response_limit as response_limit',
+          'forms.response.place as place',
           'forms.response.submitted_at as submitted_at',
           'forms.response.form_version_id as form_version_id',
           'v.definition as definition',
@@ -701,6 +797,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
             formId: row.form_id,
             formTitle: row.title,
             submittedAt: row.submitted_at as Date,
+            place: row.response_limit === null ? null : (row.place as PlaceState),
             formVersionId: row.form_version_id,
             definition: row.definition,
             answers: row.answers,

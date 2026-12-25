@@ -62,7 +62,9 @@ describe('the settings page', () => {
     expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
 
     await user.clear(places);
+    expect(screen.queryByLabelText(/^Keep a waiting list/)).toBeNull();
     await user.type(places, '40');
+    await user.click(screen.getByLabelText(/^Keep a waiting list/));
     await user.click(screen.getByLabelText('Take one response from each person'));
     await user.type(screen.getByLabelText(/^Message once the form/), 'Join the waiting list.');
     await user.click(screen.getByLabelText(/^Email people to say/));
@@ -72,6 +74,7 @@ describe('the settings page', () => {
     expect(await screen.findByText('Settings saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({
       responseLimit: 40,
+      waitingList: true,
       oneEach: true,
       closedMessage: 'Join the waiting list.',
       sendReceipt: true,
@@ -82,10 +85,12 @@ describe('the settings page', () => {
     await user.click(screen.getByRole('radio', { name: 'Anyone, without signing in' }));
     expect(screen.queryByLabelText('Take one response from each person')).toBeNull();
     expect(screen.queryByLabelText(/^Email people to say/)).toBeNull();
+    expect(screen.queryByLabelText(/^Keep a waiting list/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => {
       expect(sent.filter(({ key }) => key.startsWith('PUT')).at(-1)?.body).toMatchObject({
         respondents: 'anonymous',
+        waitingList: false,
         oneEach: false,
       });
     });

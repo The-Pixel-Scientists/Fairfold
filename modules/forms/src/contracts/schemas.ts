@@ -55,6 +55,11 @@ export const followUpStates = ['new', 'in_hand', 'done'] as const;
 
 export type FollowUpState = (typeof followUpStates)[number];
 
+/** Whether a response takes one of its form's places, waits for one, or gave it up. */
+export const placeStates = ['held', 'waiting', 'given_up'] as const;
+
+export type PlaceState = (typeof placeStates)[number];
+
 export const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 /** The same, except a line break. */
 export const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;

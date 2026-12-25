@@ -21,6 +21,9 @@ export const formsMessages = {
     'Keep responses to a form anyone can answer for 12 months or less. Shorten how long they are kept first.',
   oneEach:
     'Only a form people sign in to answer can take one response from each person. Change who can answer, or allow more than one.',
+  waitingList:
+    'Only a form people sign in to answer, with a number of places, can have a waiting list. Set both, or turn the waiting list off.',
+  place: 'Choose whether they have a place or gave it up.',
   followUp: 'Choose how far this has got: new, in hand or done.',
   assignee: 'Choose someone who can read responses.',
   assigned: 'Choose whose responses to show: yours, or those nobody has.',
@@ -48,6 +51,10 @@ export const formsMessages = {
   formClosed: 'This form has closed, so we could not take your response.',
   formFullTitle: 'The form is full',
   formFull: 'This form has all the responses it can take, so we could not take yours.',
+  someoneWaits:
+    'People are on this form’s waiting list. Set a higher number of places instead, so that they keep their turn.',
+  placesTaken:
+    'All the places are taken. Free one, or raise the number of places in the settings of the form.',
   formAnsweredTitle: 'You have already answered',
   formAnswered: 'This form takes one response from each person, and we already have yours.',
   proofInvalidTitle: 'Browser check not finished',

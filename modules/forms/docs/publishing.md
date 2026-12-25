@@ -15,23 +15,28 @@ Open the form, then choose **Form settings**.
    empty to open when you publish. Leave **Closes** empty to keep the form
    open. The closing time must be after the opening time.
 4. **Places** is optional: how many responses the form takes, such as the seats
-   at an event. Once they are all in, nobody else can answer. When two people
-   send at once for the last place, one gets it and the other is told the form
-   is full. A response you mark as spam gives its place back.
-5. **Take one response from each person** is for forms that only people who sign in
+   at an event. Once they are all in, nobody else can answer, unless you keep a
+   waiting list. When two people send at once for the last place, one gets it
+   and the other is told the form is full. A response you mark as spam gives
+   its place back.
+5. **Keep a waiting list once the places are taken** is for a form with places
+   that only people who sign in answer, because nobody else can be told that a
+   place has come free. See
+   [Places and the waiting list](responses-and-totals.md#places-and-the-waiting-list).
+6. **Take one response from each person** is for forms that only people who sign in
    answer, because nobody else can be told apart. Someone who has answered is
    shown a link to what they sent. Leave it off for a form that more than one
    volunteer role asks for, or people can only apply for one of those roles.
-6. **Message once the form is closed or full** is what people read when they
-   come too late. Say what they can do instead, such as join a waiting list.
-7. **Confirmation message** is optional. People see it after they send their
+7. **Message once the form is closed or full** is what people read when they
+   come too late. Say what they can do instead, such as when you will open again.
+8. **Confirmation message** is optional. People see it after they send their
    answers. If you leave it empty, they see "Thank you. We have your answers."
-8. **Email people to say their response has arrived** sends your confirmation
+9. **Email people to say their response has arrived** sends your confirmation
    message and a link to their own copy, never their answers. Only people who
    sign in get it, because nobody else gives an address.
-9. **Follow up each response** gives staff a list to work through. See
-   [Follow up responses](responses-and-totals.md#follow-up-responses).
-10. Choose **Save settings**. The page says "Settings saved."
+10. **Follow up each response** gives staff a list to work through. See
+    [Follow up responses](responses-and-totals.md#follow-up-responses).
+11. Choose **Save settings**. The page says "Settings saved."
 
 Forms that anyone can answer cannot ask for files or answers counted only in
 totals. See [Anonymous forms and spam](anonymous-forms-and-spam.md).

@@ -66,6 +66,7 @@ const TENANT = [
   'forms.notice_scan',
   'forms.notice_send',
   'forms.receipt_send',
+  'forms.place_send',
   'insight.publication_prepare',
   'insight.report_schedule_scan',
   'insight.report_email_send',

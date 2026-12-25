@@ -28,6 +28,7 @@ export interface FormRow {
   readonly retentionMonths: number;
   readonly confirmationMessage: string;
   readonly responseLimit: number | null;
+  readonly waitingList: boolean;
   readonly oneEach: boolean;
   readonly closedMessage: string;
   readonly sendReceipt: boolean;
@@ -59,6 +60,8 @@ export interface ResponseCounts {
   readonly received: number;
   /** Those of them staff have not finished with. */
   readonly toFollowUp: number;
+  readonly placesTaken: number;
+  readonly waiting: number;
 }
 
 /** Where a page of forms starts: just after this form in the list's order. */
@@ -91,6 +94,8 @@ export interface StaffStore {
     definition: FormDefinition | null,
     actor: string,
   ): Promise<string>;
+  /** Whether anybody is on the form's waiting list. */
+  someoneWaits(formId: string): Promise<boolean>;
   updateSettings(formId: string, settings: FormSettingsInput, actor: string): Promise<void>;
   /** Sets the closing time to the database's now. */
   close(formId: string, actor: string): Promise<void>;

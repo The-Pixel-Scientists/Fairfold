@@ -68,10 +68,37 @@ organisation's time zone. The choice is yours alone and is for that form. The
 email says how many came in and links to them. It holds no answer. It stops if
 you may no longer read responses, or the form is archived.
 
+## Places and the waiting list
+
+A form can take only so many responses, and can keep a waiting list once its
+places are taken ([Publish a form](publishing.md)).
+
+- People can still answer. The form says that the places are taken before they
+  start, and afterwards that they are on the waiting list. Their receipt says
+  the same, and leaves out your confirmation message until they have a place.
+- They wait in the order they answered. While anybody waits, somebody new
+  joins the end of the list, even when a place has come free.
+- A place comes free when somebody gives it up, when you mark a response as
+  spam or when you raise the number of places. Somebody gives up their own
+  place from **Your answers** in the portal, or tells you and you choose **They
+  gave up their place** on their response.
+- Nobody is given a place without a person deciding. Home and the responses
+  page say when a place is free. Choose **Show the waiting list**, open a
+  response and choose **Give them a place**. They are emailed.
+
+**Place** narrows the list to people with a place, on the waiting list or who
+gave theirs up. An event in Communications counts only the people with a place
+as registered. You cannot take the number of places off a form while anybody
+is waiting.
+
+You need the permission to mark form responses as spam to give a place or
+take one back. The change is audited.
+
 ## Totals
 
-The figures count the responses that match your filters: **Received**, and of
-how many places; **To follow up**, by how far they have got; **Signed in** and
+The figures count the responses that match your filters: **Received**;
+**Places taken**, how many there are, and how many people are waiting or gave
+theirs up; **To follow up**, by how far they have got; **Signed in** and
 **Anonymous**, where the form has had both; **Sent without the browser check**;
 and **Marked as spam**, which no other figure counts.
 
@@ -97,7 +124,8 @@ and the page says how many were, because a handful of people tells you little
 about a group and a lot about them.
 
 **Download responses (CSV)** gives the same responses as a file, with how far
-each has got and who has it where the form is followed up.
+each has got and who has it where the form is followed up, and each person's
+place where it has a number of them.
 
 ## How long responses are kept, and requests from respondents
 
@@ -120,8 +148,8 @@ were given, which is why the confirmation page asks them to keep it. See
 ## Rules that apply
 
 - Another funder's responses are never visible, to staff or in the API.
-- Reading a response, marking and unmarking spam, following one up, adding a
-  note and sending a response are audited. No audit event holds a note's words.
+- Reading a response, marking and unmarking spam, following one up, giving a
+  place or taking it back, adding a note and sending a response are audited. No audit event holds a note's words.
 - Every response stays pinned to the form version it was answered on.
 - Humans decide. Nothing marks, hides or removes a response without a named
   member of staff.

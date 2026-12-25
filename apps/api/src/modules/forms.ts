@@ -57,7 +57,7 @@ import { memberNames } from '../platform/members/names.ts';
 import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
-import { formsEmailJobs, queueReceipt } from './forms-emails.ts';
+import { formsEmailJobs, placeSendQueue, queueAbout, receiptSendQueue } from './forms-emails.ts';
 import { formsPublicDependencies, portalProblems, publicProblems } from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
 import { embedFunder, formsStore } from './forms-store.ts';
@@ -104,7 +104,8 @@ export const formsComposition: ModuleFactory = ({
     cannotAnswer: (why) => portalProblems[why](),
     memberNames,
     responseReaders: (tx) => platform.membersWith(tx, 'forms.responses.read'),
-    queueReceipt: queueReceipt(jobs),
+    queueReceipt: queueAbout(receiptSendQueue, jobs),
+    queuePlace: queueAbout(placeSendQueue, jobs),
     store: formsResponseStore,
     hashKey: keys === undefined ? undefined : Buffer.from(keys.hashKey.reveal(), 'utf8'),
     ensurePerson: ensurePersonForUser,
@@ -124,6 +125,7 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.markResponseSpam, responses.markResponseSpam),
     route(consoleResponseRoutes.unmarkResponseSpam, responses.unmarkResponseSpam),
     route(consoleResponseRoutes.followUpResponse, responses.followUpResponse),
+    route(consoleResponseRoutes.setResponsePlace, responses.setResponsePlace),
     route(consoleResponseRoutes.listResponseNotes, responses.listResponseNotes),
     route(consoleResponseRoutes.addResponseNote, responses.addResponseNote, {
       replay: ({ tx, context, input, id }) =>
@@ -139,6 +141,7 @@ export const formsComposition: ModuleFactory = ({
     }),
     route(portalFormRoutes.listMyResponses, responses.listMyResponses),
     route(portalFormRoutes.getMyResponse, responses.getMyResponse),
+    route(portalFormRoutes.giveUpMyPlace, responses.giveUpMyPlace),
   ];
   if (keys !== undefined) {
     const anonymous = formsPublicHandlers(formsPublicDependencies(database, platform, keys, log));

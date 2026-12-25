@@ -3,6 +3,7 @@
 import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { describe, expect, it, vi } from 'vitest';
 
+import { formsMessages } from '../../contracts/index.ts';
 import { tokenHash } from '../public/hash.ts';
 import { encodeCursor } from '../staff/forms.ts';
 import {
@@ -63,6 +64,7 @@ const summary: SummaryRow = {
   submittedAt: new Date('2027-03-01T10:00:00.123Z'),
   sentWithoutCheck: false,
   spamReason: null,
+  place: 'held',
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
@@ -82,6 +84,7 @@ const openForm: OpenForm = {
   closesAt: null,
   closedMessage: 'Come back next year.',
   state: 'open',
+  waitingList: false,
   oneEach: false,
   sendReceipt: false,
   formVersionId: VERSION,
@@ -107,6 +110,7 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
     },
   };
   const queueReceipt = vi.fn(() => Promise.resolve());
+  const queuePlace = vi.fn(() => Promise.resolve());
   const ensurePerson = vi.fn(() => Promise.resolve({ personId: PERSON, created: true }));
   const full = {
     form: () => Promise.resolve({ responseLimit: null, followUp: true }),
@@ -124,13 +128,14 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
       Promise.resolve(new Map(ids.map((id) => [id, id === MEMBER ? 'Ada Byron' : null]))),
     responseReaders: () => Promise.resolve([MEMBER, COLLEAGUE]),
     queueReceipt,
+    queuePlace,
     store: () => full,
     hashKey: hashKey ?? undefined,
     ensurePerson,
   };
   const handlers = responseHandlers(deps);
   const args = <I>(input: I) => ({ tx: null, context, input });
-  return { handlers, args, written, read, ensurePerson, queueReceipt };
+  return { handlers, args, written, read, ensurePerson, queueReceipt, queuePlace };
 }
 
 describe('reading a response as staff', () => {
@@ -405,9 +410,10 @@ describe('following a response up', () => {
       spam: 0,
       followUp: { new: 1, inHand: 1, done: 1 },
     };
+    const places = { held: 3, waiting: 0, givenUp: 0 };
     const form = (followUp: boolean) =>
       setup({
-        form: () => Promise.resolve({ responseLimit: 40, followUp }),
+        form: () => Promise.resolve({ responseLimit: 40, followUp, places }),
         totals: () => Promise.resolve(totals),
       });
     for (const followUp of [true, false]) {
@@ -416,7 +422,106 @@ describe('following a response up', () => {
         args({ params: { formId: OTHER }, query: {} }),
       );
       expect(answer.responseLimit).toBe(40);
+      expect(answer.places).toEqual(places);
       expect(answer.followUp).toEqual(followUp ? totals.followUp : null);
+    }
+  });
+});
+
+describe('a place on a form that has a number of them', () => {
+  const change = (place: 'held' | 'given_up') => ({ params: { responseId: ID }, body: { place } });
+
+  it('is given to someone waiting, audited, and told to them by email', async () => {
+    const setPlace = vi.fn(() => Promise.resolve('ok' as const));
+    const { handlers, args, written, queuePlace } = setup({
+      find: () => Promise.resolve(detail({ place: 'waiting' })),
+      setPlace,
+    });
+    expect((await handlers.setResponsePlace(args(change('held')))).place).toBe('held');
+    expect(setPlace).toHaveBeenCalledWith(ID, 'held', MEMBER);
+    expect(written).toEqual([
+      {
+        action: 'forms.response.place_changed',
+        entityId: ID,
+        changes: { 'forms.response.place': { before: 'waiting', after: 'held' } },
+        subjectPartyId: PERSON,
+      },
+    ]);
+    expect(queuePlace).toHaveBeenCalledWith(null, ID, {
+      requestId: 'request-1',
+      membershipId: MEMBER,
+    });
+  });
+
+  it('is refused when there is none, and left alone when nothing changes', async () => {
+    const { handlers, args, written, queuePlace } = setup({
+      find: () => Promise.resolve(detail({ place: 'waiting' })),
+      setPlace: () => Promise.resolve('full'),
+    });
+    await expect(handlers.setResponsePlace(args(change('held')))).rejects.toMatchObject({
+      status: 409,
+      message: formsMessages.placesTaken,
+    });
+    const settled = setup({ find: () => Promise.resolve(detail({ place: 'held' })) });
+    await settled.handlers.setResponsePlace(settled.args(change('held')));
+    expect([...written, ...settled.written]).toEqual([]);
+    expect(queuePlace).not.toHaveBeenCalled();
+  });
+
+  it('is given up by staff without an email', async () => {
+    const { handlers, args, queuePlace } = setup({
+      find: () => Promise.resolve(detail()),
+      setPlace: () => Promise.resolve('ok'),
+    });
+    expect((await handlers.setResponsePlace(args(change('given_up')))).place).toBe('given_up');
+    expect(queuePlace).not.toHaveBeenCalled();
+  });
+
+  it('is given up by the person who has it, once, and only where the form has places', async () => {
+    const own = (place: OwnDetail['place']): OwnDetail => ({
+      id: ID,
+      formId: OTHER,
+      formTitle: 'Open day',
+      submittedAt: summary.submittedAt,
+      place,
+      formVersionId: VERSION,
+      definition,
+      answers: {},
+    });
+    for (const [before, changes] of [
+      ['held', 1],
+      ['waiting', 1],
+      ['given_up', 0],
+      [null, 0],
+    ] as const) {
+      let place: OwnDetail['place'] = before;
+      const { handlers, args, written } = setup({
+        ownOne: () => Promise.resolve(own(place)),
+        setPlace: (_id, after) => {
+          place = after;
+          return Promise.resolve('ok');
+        },
+      });
+      const after = await handlers.giveUpMyPlace(args({ params: { responseId: ID } }));
+      expect(after.place).toBe(before === null ? null : 'given_up');
+      expect(written).toHaveLength(changes);
+    }
+  });
+
+  it('tells Home how many are free, and which form where it is one', async () => {
+    const free = (...places: number[]) =>
+      setup({
+        waiting: () => Promise.resolve([]),
+        freePlaces: () =>
+          Promise.resolve(places.map((n, i) => ({ formId: i === 0 ? OTHER : ID, places: n }))),
+      });
+    for (const [places, expected] of [
+      [[], { count: 0, formId: null }],
+      [[2], { count: 2, formId: OTHER }],
+      [[2, 1], { count: 3, formId: null }],
+    ] as const) {
+      const { handlers, args } = free(...places);
+      expect((await handlers.getFollowUpsWaiting(args({}))).places).toEqual(expected);
     }
   });
 });
@@ -433,6 +538,7 @@ describe('answering as a signed-in person', () => {
       responseId: ID,
       submittedAt: new Date('2027-03-01T10:00:00Z'),
       confirmationMessage: 'Thank you.',
+      place: 'held' as const,
       emailed: false,
     };
     const { handlers, args, written, ensurePerson, queueReceipt } = setup({
@@ -457,6 +563,7 @@ describe('answering as a signed-in person', () => {
       responseId: ID,
       submittedAt: '2027-03-01T10:00:00.000Z',
       confirmationMessage: 'Thank you.',
+      place: 'held',
       emailed: false,
     });
     expect(queueReceipt).not.toHaveBeenCalled();
@@ -476,7 +583,8 @@ describe('answering as a signed-in person', () => {
         Promise.resolve({
           responseId: ID,
           submittedAt: new Date('2027-03-01T10:00:00Z'),
-          confirmationMessage: '',
+          confirmationMessage: 'See you there.',
+          place: 'waiting',
           emailed: true,
         }),
     });
@@ -484,6 +592,8 @@ describe('answering as a signed-in person', () => {
     const answered = await handlers.submitMyResponse(args(body({ f_rating: 'good' })));
 
     expect(answered.emailed).toBe(true);
+    // Someone who waits is not told what those with a place are told.
+    expect(answered).toMatchObject({ place: 'waiting', confirmationMessage: '' });
     expect(queueReceipt).toHaveBeenCalledWith(null, ID, {
       requestId: 'request-1',
       membershipId: MEMBER,
@@ -508,6 +618,7 @@ describe('answering as a signed-in person', () => {
         description: '',
         closesAt: null,
         closedMessage: 'Come back next year.',
+        waitingList: false,
         responseId: null,
         formVersionId: null,
         definition: null,
@@ -620,6 +731,7 @@ describe('answering as a signed-in person', () => {
       formId: OTHER,
       formTitle: 'Feedback',
       submittedAt: summary.submittedAt,
+      place: null,
       formVersionId: VERSION,
       definition,
       answers: { f_rating: 'good', f_count: 'secret' },

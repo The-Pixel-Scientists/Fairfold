@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { newResponsesEmail, receiptEmail } from './emails.ts';
+import { newResponsesEmail, placeEmail, receiptEmail } from './emails.ts';
 
 const notice = {
   form: 'Open day sign-up',
@@ -19,6 +19,7 @@ const receipt = {
   timeZone: 'Europe/London',
   givenName: null,
   confirmationMessage: '',
+  waiting: false,
   link: 'https://apply.example.org/north/form-responses/1',
 };
 
@@ -52,5 +53,30 @@ describe('the receipt', () => {
 
     const thanked = receiptEmail({ ...receipt, confirmationMessage: 'See you on the day.' });
     expect(thanked.text).toContain('\n\nSee you on the day.\n\n');
+  });
+
+  it('says they are waiting, and keeps the thanks for those with a place', () => {
+    const waits = receiptEmail({
+      ...receipt,
+      waiting: true,
+      confirmationMessage: 'See you on the day.',
+    });
+    expect(waits.subject).toBe('You are on the waiting list: Open day sign-up');
+    expect(waits.text).toContain('All the places are taken');
+    expect(waits.text).not.toContain('See you on the day.');
+  });
+});
+
+describe('the email about a place', () => {
+  it('gives the thanks they missed, and says how to give the place up', () => {
+    const { subject, text } = placeEmail({
+      ...receipt,
+      givenName: 'Ada',
+      confirmationMessage: 'See you on the day.',
+    });
+    expect(subject).toBe('You have a place: Open day sign-up');
+    expect(text).toContain('Hello Ada,');
+    expect(text).toContain('See you on the day.');
+    expect(text).toContain(`give it up, so that somebody else can have it: ${receipt.link}`);
   });
 });

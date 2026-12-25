@@ -25140,6 +25140,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         },
         "sensitivity": "internal",
       },
+      {
+        "column": "waiting_list",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
     ],
     "dataCategories": [],
     "dataSubjects": [],
@@ -25607,6 +25615,17 @@ exports[`the shipped map > matches the committed register 1`] = `
           "policy": "forms_responses",
         },
         "sensitivity": "personal",
+      },
+      {
+        "column": "place",
+        "perField": false,
+        "retention": {
+          "days": 1,
+          "from": "retain_until",
+          "kind": "fixed",
+          "policy": "forms_responses",
+        },
+        "sensitivity": "internal",
       },
       {
         "column": "proof_hash",

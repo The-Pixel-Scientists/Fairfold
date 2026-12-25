@@ -38,6 +38,7 @@ import type {
 } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { followUpKeys, followUpTones, nameOf } from '../words.ts';
+import { Place } from './Place.tsx';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
 const wordsOf = (error: unknown) => {
@@ -224,7 +225,12 @@ async function load(key: string) {
     call(getResponseTotals, { params: { formId }, query: {} }),
     call(listResponseNotes, { params: { responseId } }),
   ]);
-  return { followedUp: totals.followUp !== null, ...notes };
+  return {
+    followedUp: totals.followUp !== null,
+    limit: totals.responseLimit,
+    places: totals.places,
+    ...notes,
+  };
 }
 
 export function FollowUp({ response }: { response: FormResponse }) {
@@ -234,8 +240,11 @@ export function FollowUp({ response }: { response: FormResponse }) {
   );
   return (
     <WhenLoaded state={state} label="Loading the follow-up and notes" retry={retry}>
-      {({ followedUp, notes, assignable }) => (
+      {({ followedUp, limit, places, notes, assignable }) => (
         <div className="flex max-w-3xl flex-col gap-4">
+          {limit !== null && places !== null && (
+            <Place response={response} limit={limit} places={places} />
+          )}
           {followedUp && <Progress response={response} assignable={assignable} />}
           <Notes responseId={response.id} initial={notes} />
         </div>

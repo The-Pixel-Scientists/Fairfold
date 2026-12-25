@@ -49,6 +49,7 @@ export const forms: SchemaCatalogue = {
             'retention_months',
             'archived_at',
             'response_limit',
+            'waiting_list',
             'one_each',
           ]),
           ...columns('SELECT', 'forms.form_version', [
@@ -70,6 +71,7 @@ export const forms: SchemaCatalogue = {
             'request_hash',
             // To count a form's places: never who sent a response.
             'spam_reason',
+            'place',
           ]),
           ...columns('INSERT', 'forms.response', [
             'tenant_id',
@@ -138,7 +140,13 @@ export const forms: SchemaCatalogue = {
             'closed_message',
           ]),
           // To count a form's places, and nothing else about a response.
-          ...columns('SELECT', 'forms.response', ['tenant_id', 'form_id', 'status', 'spam_reason']),
+          ...columns('SELECT', 'forms.response', [
+            'tenant_id',
+            'form_id',
+            'status',
+            'spam_reason',
+            'place',
+          ]),
           ...columns('SELECT', 'forms.form_version', [
             'tenant_id',
             'id',
@@ -208,6 +216,7 @@ export const FORMS_WORKER_RIGHTS: readonly string[] = [
     'submitted_at',
     'retain_until',
     'spam_reason',
+    'place',
     'spam_marked_by',
     'spam_marked_at',
     'follow_up',

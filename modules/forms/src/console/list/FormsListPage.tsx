@@ -73,7 +73,7 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
     key: 'status',
     header: 'Status',
     cell: (row) => {
-      const standing = standingOf(row, row.responses);
+      const standing = standingOf(row, row.placesTaken);
       return <Tag tone={standingTones[standing]}>{standingWords[standing]}</Tag>;
     },
   },
@@ -108,7 +108,14 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
         )}
         {row.responseLimit !== null && (
           <span className="block text-sm whitespace-nowrap text-muted">
-            {`of ${formatNumber(row.responseLimit)} places`}
+            {row.placesTaken === row.responses
+              ? `of ${formatNumber(row.responseLimit)} places`
+              : `${formatNumber(row.placesTaken)} of ${formatNumber(row.responseLimit)} places`}
+          </span>
+        )}
+        {row.waiting > 0 && (
+          <span className="block text-sm whitespace-nowrap text-muted">
+            {`${formatNumber(row.waiting)} waiting`}
           </span>
         )}
       </>

@@ -339,6 +339,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/forms/:formId/settings': form,
   'PUT /console/forms/:formId/watch': body({ howOften: 'daily' }),
   'PUT /console/form-responses/:responseId/follow-up': body({ followUp: 'in_hand' }),
+  'PUT /console/form-responses/:responseId/place': body({ place: 'given_up' }),
   'POST /console/form-responses/:responseId/spam': body({ reason: 'automated' }),
   'POST /console/form-responses/lookup': body({ reference: 'A'.repeat(43) }),
   'POST /console/reports': report,

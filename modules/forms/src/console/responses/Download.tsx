@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { exportResponses, MAX_SUMMARY_RESPONSES } from '../../contracts/index.ts';
 import type { FollowUpState, ResponseExport } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
-import { followUpKeys, nameOf, routeWords, spamWords } from '../words.ts';
+import { followUpKeys, nameOf, placeWords, routeWords, spamWords } from '../words.ts';
 import type { Filters } from './filters.ts';
 import { queryOf } from './filters.ts';
 
@@ -63,6 +63,8 @@ export function downloadText(
   zone: string,
   /** The funder's words for how far each has got, or null for a form nobody follows up. */
   followUpWords: Record<FollowUpState, string> | null = null,
+  /** Whether the form has a limited number of places. */
+  limited = false,
 ): string {
   return csvText(
     [
@@ -70,6 +72,7 @@ export function downloadText(
       'Version',
       'How sent',
       'State',
+      ...(limited ? ['Place'] : []),
       ...(followUpWords === null ? [] : ['Follow-up', 'Who has it']),
       ...download.fields.map((field) => field.label),
     ],
@@ -82,6 +85,7 @@ export function downloadText(
           ? 'Sent without the browser check'
           : 'Received'
         : `Spam: ${spamWords[response.spamReason]}`,
+      ...(limited ? [placeWords[response.place]] : []),
       ...(followUpWords === null
         ? []
         : [
@@ -107,10 +111,12 @@ export function DownloadResponses({
   formId,
   filters,
   followedUp,
+  limited,
 }: {
   formId: string;
   filters: Filters;
   followedUp: boolean;
+  limited: boolean;
 }) {
   const word = useWording();
   const zone = useTenantTimeZone();
@@ -138,6 +144,7 @@ export function DownloadResponses({
                 done: word(followUpKeys.done),
               }
             : null,
+          limited,
         ),
       );
       setNote(

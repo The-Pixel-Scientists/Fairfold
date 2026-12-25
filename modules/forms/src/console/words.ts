@@ -8,6 +8,7 @@ import type {
   FollowUpState,
   Form,
   FormKind,
+  PlaceState,
   Respondents,
   ResponseRoute,
   SpamReason,
@@ -34,6 +35,14 @@ export const spamWords: Record<SpamReason, string> = {
   duplicate: 'A duplicate',
   test: 'A test',
 };
+
+export const placeWords: Record<PlaceState, string> = {
+  held: 'Has a place',
+  waiting: 'On the waiting list',
+  given_up: 'Gave up their place',
+};
+
+export const placeTones = { held: 'success', waiting: 'warning', given_up: 'neutral' } as const;
 
 /** A number of months in words: `1 month`, `12 months`. */
 export const monthsWords = (months: number): string =>
@@ -72,14 +81,14 @@ export type Standing = 'archived' | 'draft' | 'opens_later' | 'open' | 'full' | 
 /** Whether people can answer a form now, and if not, why. */
 export function standingOf(
   form: Pick<Form, 'archivedAt' | 'latestVersion' | 'opensAt' | 'closesAt' | 'responseLimit'>,
-  responses: number,
+  placesTaken: number,
   now: number = Date.now(),
 ): Standing {
   if (form.archivedAt !== null) return 'archived';
   if (form.latestVersion === null) return 'draft';
   if (form.closesAt !== null && Date.parse(form.closesAt) <= now) return 'closed';
   if (form.opensAt !== null && Date.parse(form.opensAt) > now) return 'opens_later';
-  return form.responseLimit !== null && responses >= form.responseLimit ? 'full' : 'open';
+  return form.responseLimit !== null && placesTaken >= form.responseLimit ? 'full' : 'open';
 }
 
 export const standingWords: Record<Standing, string> = {

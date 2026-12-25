@@ -33,6 +33,8 @@ export interface Receipt {
   reference?: string;
   /** An email saying the response is in is on its way. */
   emailed?: boolean;
+  /** The places were taken, so they are on the waiting list. */
+  waiting?: boolean;
 }
 
 /** Where answers live while the person fills them in. */
@@ -377,9 +379,15 @@ export function FormRunner({
     const { receipt } = step;
     screen = (
       <>
-        <PageHeading className="text-3xl sm:text-4xl">Your answers have been sent</PageHeading>
+        <PageHeading className="text-3xl sm:text-4xl">
+          {receipt.waiting === true ? 'You are on the waiting list' : 'Your answers have been sent'}
+        </PageHeading>
         <p className="max-w-prose whitespace-pre-line text-lg text-ink">
-          {receipt.message === '' ? 'Thank you. We have your answers.' : receipt.message}
+          {receipt.waiting === true
+            ? 'We have your answers. All the places are taken, so we will email you if we can give you one.'
+            : receipt.message === ''
+              ? 'Thank you. We have your answers.'
+              : receipt.message}
         </p>
         {receipt.emailed === true && (
           <p className="max-w-prose text-body text-ink">

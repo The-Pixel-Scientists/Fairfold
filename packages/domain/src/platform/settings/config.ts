@@ -172,6 +172,7 @@ export const configDiffSchemas = {
         change('retentionMonths', z.int().min(1)),
         change('confirmationMessage', text.nullable()),
         change('responseLimit', z.int().min(1).nullable()),
+        change('waitingList', z.boolean()),
         change('oneEach', z.boolean()),
         change('closedMessage', text),
         change('sendReceipt', z.boolean()),

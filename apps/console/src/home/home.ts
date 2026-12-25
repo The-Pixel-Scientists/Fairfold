@@ -1045,7 +1045,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
   if (followUps !== null) {
-    const { mine, nobodys } = followUps;
+    const { mine, nobodys, places } = followUps;
     add({
       key: 'form_responses',
       tone: 'warning',
@@ -1067,6 +1067,16 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         detail: 'Sent to a form you follow up. Take them, or give them to someone.',
         to: responsesOf(nobodys.formId),
         action: 'Hand them out',
+      });
+      add({
+        key: 'form_places',
+        tone: 'info',
+        count: places.count,
+        one: 'place free for somebody on a waiting list',
+        other: 'places free for people on a waiting list',
+        detail: 'Someone gave up a place on a form, or you added more places.',
+        to: responsesOf(places.formId),
+        action: 'Give them out',
       });
     }
   }

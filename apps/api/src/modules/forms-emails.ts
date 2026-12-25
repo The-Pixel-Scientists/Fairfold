@@ -12,8 +12,9 @@
 // a form that is archived, are left alone.
 //
 // Someone who signed in to answer is sent a receipt where the form sends
-// them. Party's check decides whether they may be written to, as for every
-// email about someone's own business (ADR 0033).
+// them, and an email when they are given a place that they waited for.
+// Party's check decides whether they may be written to, as for every email
+// about someone's own business (ADR 0033).
 //
 // Jobs hold one id each, and no email holds an answer.
 
@@ -26,6 +27,7 @@ import { wallClock } from '@pixel-scientists/domain/platform';
 import { myResponsePath } from '@pixel-scientists/forms/contracts';
 import {
   newResponsesEmail,
+  placeEmail,
   receiptEmail,
   type ResponseDependencies,
 } from '@pixel-scientists/forms/server';
@@ -67,6 +69,12 @@ export const noticeSendQueue = defineQueue(
 
 export const receiptSendQueue = defineQueue(
   'forms.receipt_send',
+  'tenant',
+  z.strictObject({ responseId: idSchema }),
+);
+
+export const placeSendQueue = defineQueue(
+  'forms.place_send',
   'tenant',
   z.strictObject({ responseId: idSchema }),
 );
@@ -114,20 +122,24 @@ const untold =
       .whereRef('r.submitted_at', '>', 'w.told_until')
       .where('r.submitted_at', '<=', cutoff);
 
-/** The way the submit handler queues a receipt: its job joins the request's transaction. */
-export function queueReceipt(
+/** The way a handler queues an email about one response: its job joins the request's transaction. */
+export function queueAbout(
+  queue: typeof receiptSendQueue | typeof placeSendQueue,
   sender: JobSender,
 ): NonNullable<ResponseDependencies<TenantTransaction>['queueReceipt']> {
   return async (tx, responseId, by) => {
     await sendJob(
       tx,
-      receiptSendQueue,
+      queue,
       { responseId },
       { sender, requestId: by.requestId, causingUserId: by.membershipId },
       { singletonOn: ['responseId'] },
     );
   };
 }
+
+/** What an email about one response can say. */
+type About = Omit<Parameters<typeof receiptEmail>[0], 'waiting'> & { readonly place: string };
 
 export function formsEmailJobs(mail: Mail, now: () => Date = () => new Date()): ModuleJob[] {
   const scan: ModuleJob = {
@@ -205,45 +217,80 @@ export function formsEmailJobs(mail: Mail, now: () => Date = () => new Date()): 
     },
   };
 
+  /** Emails whoever signed in to send a response, if they may be written to. */
+  async function writeTo(
+    trx: TenantTransaction,
+    responseId: string,
+    requestId: string,
+    words: (about: About) => { readonly subject: string; readonly text: string } | null,
+  ): Promise<void> {
+    const response = await db(trx)
+      .selectFrom('forms.response as r')
+      .innerJoin('forms.form as f', 'f.id', 'r.form_id')
+      .select(['r.id', 'r.respondent_person_id', 'r.submitted_at', 'r.place'])
+      .select(['f.title', 'f.confirmation_message'])
+      .where('r.id', '=', responseId)
+      .where('r.status', '=', 'submitted')
+      .executeTakeFirst();
+    if (response === undefined) throw new JobError('not_found');
+    const { respondent_person_id: personId, submitted_at: submittedAt } = response;
+    if (personId === null || submittedAt === null) return;
+    const may = await mayContact(trx, {
+      personId,
+      channel: 'email',
+      message: { kind: 'transactional' },
+    });
+    const to = may.allowed ? await emailRecipient(trx, personId) : null;
+    if (to === null) return;
+    const { name, slug, timezone } = await funder(trx);
+    const email = words({
+      form: response.title,
+      funder: name,
+      submittedAt,
+      timeZone: timezone,
+      givenName: (await contactDetails(trx, personId))?.givenName ?? null,
+      confirmationMessage: response.confirmation_message,
+      place: response.place,
+      link: `${mail.portalOrigin}/${slug}${myResponsePath(response.id)}`,
+      formats: await funderFormats(trx),
+    });
+    if (email === null) return;
+    const sent = await mail.sender.send({ to: to.address, ...email, requestId });
+    if (!sent.sent && TRANSIENT.has(sent.code)) throw new JobError('internal');
+  }
+
   const receipt: ModuleJob = {
     queue: receiptSendQueue,
     handler: async (trx, job) => {
       const payload = receiptSendQueue.data.safeParse(job.data);
       if (!payload.success) throw new JobError('invalid_payload');
-      const response = await db(trx)
-        .selectFrom('forms.response as r')
-        .innerJoin('forms.form as f', 'f.id', 'r.form_id')
-        .select(['r.id', 'r.respondent_person_id', 'r.submitted_at'])
-        .select(['f.title', 'f.confirmation_message'])
-        .where('r.id', '=', payload.data.responseId)
-        .where('r.status', '=', 'submitted')
-        .executeTakeFirst();
-      if (response === undefined) throw new JobError('not_found');
-      const { respondent_person_id: personId, submitted_at: submittedAt } = response;
-      if (personId === null || submittedAt === null) return;
-      const may = await mayContact(trx, {
-        personId,
-        channel: 'email',
-        message: { kind: 'transactional' },
-      });
-      const to = may.allowed ? await emailRecipient(trx, personId) : null;
-      if (to === null) return;
-      const { name, slug, timezone } = await funder(trx);
-      const email = receiptEmail({
-        form: response.title,
-        funder: name,
-        submittedAt,
-        timeZone: timezone,
-        givenName: (await contactDetails(trx, personId))?.givenName ?? null,
-        confirmationMessage: response.confirmation_message,
-        link: `${mail.portalOrigin}/${slug}${myResponsePath(response.id)}`,
-        formats: await funderFormats(trx),
-      });
-      const { requestId } = job.context;
-      const sent = await mail.sender.send({ to: to.address, ...email, requestId });
-      if (!sent.sent && TRANSIENT.has(sent.code)) throw new JobError('internal');
+      await writeTo(
+        trx,
+        payload.data.responseId,
+        job.context.requestId,
+        ({ place: standing, ...about }) =>
+          receiptEmail({ ...about, waiting: standing === 'waiting' }),
+      );
     },
   };
 
-  return [scan, send, receipt];
+  const place: ModuleJob = {
+    queue: placeSendQueue,
+    handler: async (trx, job) => {
+      const payload = placeSendQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      // Given up again before this ran: there is nothing to tell.
+      await writeTo(
+        trx,
+        payload.data.responseId,
+        job.context.requestId,
+        ({ place: standing, form, funder: from, givenName, confirmationMessage, link }) =>
+          standing === 'held'
+            ? placeEmail({ form, funder: from, givenName, confirmationMessage, link })
+            : null,
+      );
+    },
+  };
+
+  return [scan, send, receipt, place];
 }

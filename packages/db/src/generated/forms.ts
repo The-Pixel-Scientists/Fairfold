@@ -44,6 +44,7 @@ export interface FormsForm {
   title: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
+  waiting_list: Generated<boolean>;
 }
 
 export interface FormsFormVersion {
@@ -98,6 +99,7 @@ export interface FormsResponse {
   form_version_id: string;
   id: Generated<string>;
   idempotency_key_hash: Buffer | null;
+  place: Generated<string>;
   proof_hash: Buffer | null;
   request_hash: Buffer | null;
   respondent_person_id: string | null;

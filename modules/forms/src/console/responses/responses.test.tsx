@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,7 +13,7 @@ import {
   versionSummary,
 } from '../fixtures.test.ts';
 import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
-import { responseExportSchema } from '../../contracts/index.ts';
+import { formsMessages, responseExportSchema } from '../../contracts/index.ts';
 import { answerCell, downloadText } from './Download.tsx';
 
 setUpFormsTests();
@@ -26,9 +26,15 @@ const totals = {
   sentWithoutCheck: 1,
   spam: 2,
   responseLimit: null,
+  places: null,
   followUp: null,
 };
-const followedUp = { ...totals, responseLimit: 40, followUp: { new: 4, inHand: 3, done: 5 } };
+const followedUp = {
+  ...totals,
+  responseLimit: 40,
+  places: { held: 12, waiting: 0, givenUp: 0 },
+  followUp: { new: 4, inHand: 3, done: 5 },
+};
 const ada = { membershipId: id(900), name: 'Ada Byron' };
 const ben = { membershipId: id(901), name: 'Ben Okoro' };
 
@@ -194,7 +200,8 @@ describe('a form whose responses are followed up', () => {
     openForms(`/forms/${formId}/responses`);
 
     const counts = await screen.findByRole('group', { name: /response totals/i });
-    expect(within(counts).getByText('of 40 places')).toBeTruthy();
+    expect(within(counts).getByText('Places taken').nextElementSibling?.textContent).toBe('12');
+    expect(within(counts).getByText('of 40')).toBeTruthy();
     expect(within(counts).getByText('To follow up').nextElementSibling?.textContent).toBe('7');
     expect(within(counts).getByText('New: 4, In hand: 3, Done: 5')).toBeTruthy();
     const table = await screen.findByRole('table', { name: /responses, the newest first/i });
@@ -233,6 +240,106 @@ describe('a form whose responses are followed up', () => {
     );
     expect(text).toContain('Follow-up,Who has it');
     expect(text).toContain('New,Ben Okoro');
+  });
+});
+
+describe('a form with a waiting list', () => {
+  const read = `/console/form-responses/${responseId}`;
+  const places = { held: 39, waiting: 3, givenUp: 2 };
+  const waiting = responseSummary({ place: 'waiting' });
+  const opened = {
+    ...opening,
+    [`GET ${base}/response-totals*`]: ok({ ...totals, responseLimit: 40, places }),
+    [`GET ${base}/responses?view=received`]: ok({
+      responses: [responseSummary({ id: id(8) }), waiting],
+      nextCursor: null,
+    }),
+    [`GET ${read}`]: ok(response({ place: 'waiting' })),
+    [`GET ${read}/notes`]: ok({ notes: [], assignable: [ada] }),
+  };
+
+  it('says how many places are free, and shows the waiting list when asked', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...opened,
+      [`GET ${base}/responses?view=received&place=waiting`]: ok({
+        responses: [waiting],
+        nextCursor: null,
+      }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    expect(await screen.findByText('1 place is free for people on the waiting list')).toBeTruthy();
+    const counts = await screen.findByRole('group', { name: /response totals/i });
+    expect(within(counts).getByText('of 40 (3 waiting, 2 given up)')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Show the waiting list' }));
+    const table = await screen.findByRole('table', {
+      name: 'The waiting list, the longest wait first',
+    });
+    expect(within(table).getByText('On the waiting list')).toBeTruthy();
+    expect(within(table).queryByText('Has a place')).toBeNull();
+  });
+
+  it('gives somebody a place, says they are emailed, and counts it', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...opened,
+      [`PUT ${read}/place`]: ok(responseSummary({ place: 'held' })),
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+
+    const panel = await screen.findByRole('region', { name: 'Place' });
+    expect(within(panel).getByText('39 of 40 places taken, 3 waiting')).toBeTruthy();
+    await user.click(within(panel).getByRole('button', { name: 'Give them a place' }));
+
+    expect(
+      await within(panel).findByText('They have a place, and we are emailing them.'),
+    ).toBeTruthy();
+    expect(within(panel).getByText('40 of 40 places taken, 2 waiting')).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Give them a place' })).toBeNull();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ place: 'held' });
+  });
+
+  it('says why when the places are all taken', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...opened,
+      [`PUT ${read}/place`]: problem(409, formsMessages.placesTaken),
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Give them a place' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(formsMessages.placesTaken);
+    expect(screen.getByText('On the waiting list')).toBeTruthy();
+  });
+
+  it('shows where a response stands to someone who may only read, and nothing for spam', async () => {
+    stubApi(opened);
+    openForms(`/forms/${formId}/responses/${responseId}`, ['forms.responses.read']);
+    const panel = await screen.findByRole('region', { name: 'Place' });
+    expect(within(panel).queryByRole('button')).toBeNull();
+    cleanup();
+
+    stubApi({ ...opened, [`GET ${read}`]: ok(response({ spamReason: 'test' })) });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+    expect(await screen.findByRole('button', { name: 'Add note' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Place' })).toBeNull();
+  });
+
+  it('puts where each stands in the download', () => {
+    const text = downloadText(
+      responseExportSchema.parse({
+        fields: [],
+        responses: [{ ...waiting, answers: {} }],
+        more: false,
+      }),
+      'Europe/London',
+      null,
+      true,
+    );
+    expect(text).toContain('State,Place');
+    expect(text).toContain('On the waiting list');
   });
 });
 

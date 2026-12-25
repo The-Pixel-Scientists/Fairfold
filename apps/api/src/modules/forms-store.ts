@@ -45,6 +45,7 @@ const FORM_COLUMNS = [
   'retention_months',
   'confirmation_message',
   'response_limit',
+  'waiting_list',
   'one_each',
   'closed_message',
   'send_receipt',
@@ -90,6 +91,7 @@ async function toForms(db: Db, rows: readonly Stored[]): Promise<FormRow[]> {
     retentionMonths: row.retention_months,
     confirmationMessage: row.confirmation_message,
     responseLimit: row.response_limit,
+    waitingList: row.waiting_list,
     oneEach: row.one_each,
     closedMessage: row.closed_message,
     sendReceipt: row.send_receipt,
@@ -122,6 +124,7 @@ const settingColumns = (settings: FormSettingsInput) => ({
   closes_at: settings.closesAt,
   confirmation_message: settings.confirmationMessage,
   response_limit: settings.responseLimit,
+  waiting_list: settings.waitingList,
   one_each: settings.oneEach,
   closed_message: settings.closedMessage,
   send_receipt: settings.sendReceipt,
@@ -172,6 +175,8 @@ export function formsStore(tx: TenantTransaction): StaffStore {
           'form_id',
           eb.fn.countAll<string>().as('responses'),
           eb.fn.countAll<string>().filterWhere('follow_up', '<>', 'done').as('to_follow_up'),
+          eb.fn.countAll<string>().filterWhere('place', '=', 'held').as('held'),
+          eb.fn.countAll<string>().filterWhere('place', '=', 'waiting').as('waiting'),
         ])
         .where('form_id', 'in', formIds)
         .where('status', '=', 'submitted')
@@ -181,7 +186,12 @@ export function formsStore(tx: TenantTransaction): StaffStore {
       return new Map(
         rows.map((row) => [
           row.form_id,
-          { received: Number(row.responses), toFollowUp: Number(row.to_follow_up) },
+          {
+            received: Number(row.responses),
+            toFollowUp: Number(row.to_follow_up),
+            placesTaken: Number(row.held),
+            waiting: Number(row.waiting),
+          },
         ]),
       );
     },
@@ -241,6 +251,18 @@ export function formsStore(tx: TenantTransaction): StaffStore {
         }))
         .execute();
       return id;
+    },
+
+    async someoneWaits(formId) {
+      const row = await db
+        .selectFrom('forms.response')
+        .select('id')
+        .where('form_id', '=', formId)
+        .where('place', '=', 'waiting')
+        .where('spam_reason', 'is', null)
+        .limit(1)
+        .executeTakeFirst();
+      return row !== undefined;
     },
 
     async updateSettings(formId, settings, actor) {

@@ -52,10 +52,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
-  it; the Google Cloud module and the demo do not yet. There is no waiting
-  list: when someone gives up a place, staff mark their response as spam or
-  raise the limit. Only people who sign in can be emailed a receipt or held
-  to one response.
+  it; the Google Cloud module and the demo do not yet. Only people
+  who sign in can be emailed a receipt, held to one response or put on a
+  waiting list, and staff give out each place that comes free by hand.
 - **Data Protection.** People send a request from the applicant portal, but
   the export does not come back to them there: staff check it and send it.
   Closed requests and breaches go after six years unless a funder sets its

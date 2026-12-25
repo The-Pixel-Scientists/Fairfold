@@ -61,6 +61,7 @@ export const form = {
   retentionMonths: 12,
   confirmationMessage: '',
   responseLimit: null,
+  waitingList: false,
   oneEach: false,
   closedMessage: '',
   sendReceipt: false,
@@ -86,6 +87,8 @@ export const summaryOf = (over: Record<string, unknown> = {}) => ({
   updatedAt: form.updatedAt,
   responses: 0,
   toFollowUp: null,
+  placesTaken: 0,
+  waiting: 0,
   ...over,
 });
 
@@ -112,6 +115,7 @@ export const responseSummary = (over: Record<string, unknown> = {}) => ({
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  place: 'held',
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,

@@ -31,7 +31,7 @@ export async function registrationForms(
   return rows.map(({ id, title, archived_at }) => ({ id, title, archived: archived_at !== null }));
 }
 
-/** Everyone who signed in and submitted the form, each once, and how many submitted without signing in. */
+/** Everyone with a place who signed in and submitted the form, each once, and how many submitted without signing in. */
 export async function registrants(
   tx: Tx,
   formId: string,
@@ -43,6 +43,7 @@ export async function registrants(
     .where('form_id', '=', formId)
     .where('status', '=', 'submitted')
     .where('spam_reason', 'is', null)
+    .where('place', '=', 'held')
     .where('respondent_person_id', 'is not', null)
     .execute();
   const { n } = await formsDb(tx)
@@ -51,6 +52,7 @@ export async function registrants(
     .where('form_id', '=', formId)
     .where('status', '=', 'submitted')
     .where('spam_reason', 'is', null)
+    .where('place', '=', 'held')
     .where('respondent_person_id', 'is', null)
     .executeTakeFirstOrThrow();
   return {

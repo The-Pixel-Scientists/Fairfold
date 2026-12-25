@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
-import { asMigratorIn, asRoleIn, createTestTenant } from '../tenants.ts';
-import { addFormsParts } from './fixtures.ts';
+import { asMigratorIn, asRoleIn, createTestTenant, insertRow } from '../tenants.ts';
+import { addFormsParts, responseRow } from './fixtures.ts';
 
 describe('migration 0079 down', { timeout: 30_000 }, () => {
   it("refuses while forms holds a row, even another tenant's", async () => {
@@ -22,6 +22,24 @@ describe('migration 0079 down', { timeout: 30_000 }, () => {
       await expect(client.query(down)).rejects.toThrow(
         'Migration 0079 cannot be rolled back while forms holds rows',
       );
+    });
+  });
+});
+
+describe('migration 0464 down', { timeout: 30_000 }, () => {
+  it("refuses while a response has given up its place, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0464_forms_waiting_list', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const parts = await addFormsParts(client, tenant);
+      const id = await insertRow(client, 'forms.response', responseRow(tenant, parts));
+      await client.query("UPDATE forms.response SET place = 'given_up' WHERE id = $1", [id]);
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow('Migration 0464 cannot be rolled back');
     });
   });
 });

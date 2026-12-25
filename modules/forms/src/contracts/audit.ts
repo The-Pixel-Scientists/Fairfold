@@ -10,7 +10,8 @@
 // is a sensitive read by staff, and so is `forms.form.responses_exported`,
 // which records that a member took a form's responses as a download.
 // `forms.response.followed_up` holds the state and the member who has the
-// response; `forms.response_note.added` never holds the note. Watching a form
+// response; `forms.response.place_changed` holds whether it has a place, and is
+// written when staff change it or the person gives it up. `forms.response_note.added` never holds the note. Watching a form
 // is a member's own email choice and is not audited.
 
 import { defineAuditActions } from '@pixel-scientists/domain/platform';
@@ -30,6 +31,7 @@ export const formsAuditActions = defineAuditActions('forms', [
   'forms.response.marked_spam',
   'forms.response.unmarked_spam',
   'forms.response.followed_up',
+  'forms.response.place_changed',
   'forms.response_note.added',
 ]);
 

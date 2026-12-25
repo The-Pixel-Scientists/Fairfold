@@ -171,12 +171,14 @@ describe('the console home', () => {
       'GET /console/form-follow-ups': ok({
         mine: { count: 1, formId },
         nobodys: { count: 4, formId: null },
+        places: { count: 2, formId },
       }),
     });
     openConsole('/northfield/');
 
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     expect(waiting.getByText('1 form response for you to follow up')).toBeTruthy();
+    expect(waiting.getByText('2 places free for people on a waiting list')).toBeTruthy();
     expect(waiting.getByRole('link', { name: 'Follow them up' }).getAttribute('href')).toBe(
       `/northfield/forms/${formId}/responses`,
     );
