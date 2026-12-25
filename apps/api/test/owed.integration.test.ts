@@ -457,6 +457,31 @@ describe('chasing it', () => {
   });
 });
 
+describe('chasing two people at once', () => {
+  it('puts an email on the queue for each reminder', async () => {
+    const chases: string[] = [];
+    for (const { id } of [await make(), await make()]) {
+      const queued = await ok(
+        call(clerk, 'POST', `${OWED}/${id}/reminders`, {
+          personId: contact,
+          templateKey: 'first_reminder',
+          subject: 'Money owed',
+          body: 'Please pay.',
+        }),
+      );
+      chases.push(queued.chases[0]?.id ?? '');
+    }
+    const { rows } = await asMigratorIn(tenantA.id, (client) =>
+      client.query<{ chase: string }>(
+        `SELECT data ->> 'chaseId' AS chase FROM pgboss.job
+          WHERE name = 'finance.owed_email' AND data ->> 'chaseId' = ANY ($1)`,
+        [chases],
+      ),
+    );
+    expect(rows.map(({ chase }) => chase).toSorted()).toEqual(chases.toSorted());
+  });
+});
+
 describe('writing it off', () => {
   it('takes another member, holds everything else while it waits, and can be opened again', async () => {
     const { id } = await make();

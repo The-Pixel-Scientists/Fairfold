@@ -4,7 +4,7 @@
 // for. A member chooses who, how and in what words. An email is a row first
 // and the worker sends it once the request commits, reading the address
 // then (ADR 0033): the row never holds one, and what happened is recorded
-// on it. An email that did not go puts its gifts back on the list.
+// on it. An email that did not go puts its gifts back on the list (thanking.ts).
 
 import { currencyOf } from '@pixel-scientists/domain/platform';
 
@@ -41,6 +41,7 @@ import {
 } from './context.ts';
 import { campaignNames } from './gifts.ts';
 import { readSettings } from './settings.ts';
+import { lostBefore, NOT_SENT, thankingLetters } from './thanking.ts';
 
 export interface LetterParams {
   readonly params: { readonly letterId: string };
@@ -52,8 +53,9 @@ export interface LetterParams {
  * Gift Aid, which is most of what that page's query costs.
  */
 function giftsToThank(tx: Tx) {
+  const db = fundraisingDb(tx);
   return (
-    fundraisingDb(tx)
+    db
       .selectFrom('fundraising.gift as g')
       .where('g.status', '=', 'recorded')
       .where('g.thanks_wanted', '=', true)
@@ -65,11 +67,9 @@ function giftsToThank(tx: Tx) {
           eb.exists(
             eb
               .selectFrom('fundraising.letter_gift as t')
-              .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
+              .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
               .select('t.id')
-              .whereRef('t.gift_id', '=', 'g.id')
-              // An email that did not go has thanked nobody.
-              .where('l.status', 'not in', ['skipped', 'failed']),
+              .whereRef('t.gift_id', '=', 'g.id'),
           ),
         ),
       )
@@ -131,7 +131,12 @@ export function notSent(tx: Tx) {
   return db
     .selectFrom('fundraising.letter as l')
     .select('l.id')
-    .where('l.status', 'in', ['skipped', 'failed'])
+    .where((eb) =>
+      eb.or([
+        eb('l.status', 'in', NOT_SENT),
+        eb.and([eb('l.status', '=', 'waiting'), eb('l.created_at', '<', lostBefore())]),
+      ]),
+    )
     .where((eb) =>
       eb.exists(
         eb
@@ -145,10 +150,9 @@ export function notSent(tx: Tx) {
               inner.exists(
                 inner
                   .selectFrom('fundraising.letter_gift as o')
-                  .innerJoin('fundraising.letter as n', 'n.id', 'o.letter_id')
+                  .innerJoin(thankingLetters(db).as('n'), 'n.id', 'o.letter_id')
                   .select('o.id')
-                  .whereRef('o.gift_id', '=', 't.gift_id')
-                  .where('n.status', 'not in', ['skipped', 'failed']),
+                  .whereRef('o.gift_id', '=', 't.gift_id'),
               ),
             ),
           ),
@@ -184,11 +188,13 @@ async function describeLetters(
 ): Promise<LetterRow[]> {
   const names = await deps.supporters(tx, present(rows.map((row) => row.donor_party_id)));
   const staff = await deps.memberNames(tx, present(rows.map((row) => row.created_by)));
+  const lost = lostBefore();
   return rows.map((row) => ({
     id: row.id,
     donor: supporterOf(names, row.donor_party_id),
     way: row.way as LetterWay,
-    status: row.status as LetterStatus,
+    status:
+      row.status === 'waiting' && row.created_at < lost ? 'failed' : (row.status as LetterStatus),
     subject: row.subject,
     sentOn: row.sent_on,
     gifts: Number(row.gifts ?? 0),
@@ -308,12 +314,21 @@ export function letterHandlers(deps: FundraisingDependencies) {
         throw field(`letters.${String(index)}.giftIds`, fundraisingMessages.thankGifts);
       }
     });
+    // An email being sent this moment is waited for, and then counts as thanks.
+    await db
+      .selectFrom('fundraising.letter')
+      .select('id')
+      .where('id', 'in', (eb) =>
+        eb.selectFrom('fundraising.letter_gift').select('letter_id').where('gift_id', 'in', wanted),
+      )
+      .orderBy('id')
+      .forUpdate()
+      .execute();
     const thanked = await db
       .selectFrom('fundraising.letter_gift as t')
-      .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
+      .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
       .select('t.id')
       .where('t.gift_id', 'in', wanted)
-      .where('l.status', 'not in', ['skipped', 'failed'])
       .limit(1)
       .executeTakeFirst();
     if (thanked !== undefined) throw deps.refuse(409, fundraisingRefusals.thanked);
@@ -461,7 +476,26 @@ export interface LetterJobDependencies {
   }) => Promise<void>;
 }
 
-/** Sends one waiting thank-you. One already sent, or refused, is left alone. */
+/** Whether a later letter that went, or is still to go, thanks for a gift this one was for. */
+async function replaced(tx: Tx, letterId: string, writtenAt: Date): Promise<boolean> {
+  const later = await fundraisingDb(tx)
+    .selectFrom('fundraising.letter_gift as own')
+    .innerJoin('fundraising.letter_gift as other', 'other.gift_id', 'own.gift_id')
+    .innerJoin('fundraising.letter as l', 'l.id', 'other.letter_id')
+    .select('l.id')
+    .where('own.letter_id', '=', letterId)
+    .where('l.id', '<>', letterId)
+    .where('l.created_at', '>', writtenAt)
+    .where('l.status', 'not in', NOT_SENT)
+    .limit(1)
+    .executeTakeFirst();
+  return later !== undefined;
+}
+
+/**
+ * Sends one waiting thank-you. One already sent, or refused, is left alone,
+ * and one so late that somebody has written again since is not sent.
+ */
 export async function sendLetter(
   tx: Tx,
   deps: LetterJobDependencies,
@@ -471,7 +505,7 @@ export async function sendLetter(
   const db = fundraisingDb(tx);
   const row = await db
     .selectFrom('fundraising.letter')
-    .select(['person_id', 'subject', 'body', 'status'])
+    .select(['person_id', 'subject', 'body', 'status', 'created_at'])
     .where('id', '=', letterId)
     .forUpdate()
     .executeTakeFirst();
@@ -482,7 +516,9 @@ export async function sendLetter(
   const outcome: SendOutcome =
     personId === null || subject === null || body === null
       ? { sent: false, skipped: true, code: 'no_contact_point' }
-      : await deps.send(tx, { personId, subject, text: body, requestId });
+      : (await replaced(tx, letterId, row.created_at))
+        ? { sent: false, skipped: false, code: 'replaced' }
+        : await deps.send(tx, { personId, subject, text: body, requestId });
   const status = outcome.sent ? 'sent' : outcome.skipped ? 'skipped' : 'failed';
   await db
     .updateTable('fundraising.letter')

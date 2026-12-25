@@ -103,8 +103,8 @@ wait first. Tick them, then:
 - **Print letters**, which are recorded as printed; or
 - **I thanked them already**, if you rang.
 
-One letter covers all of a donor's waiting gifts. An email that does not go puts
-the donor back on the list. A thank-you needs no consent to marketing, so do not
+One letter covers all of a donor's waiting gifts. An email that does not go, or
+is still waiting a day later, puts the donor back on the list. A thank-you needs no consent to marketing, so do not
 use one to ask for more. Send appeals from Communications,
 which checks consent for each person.
 
