@@ -455,7 +455,18 @@ export const starTables = {
     refs: { project_id: 'dca_project' },
     at: 'spent_on',
   },
-  dca_contract: { kind: 'dim', entity: 'supplier_contract', refs: { project_id: 'dca_project' } },
+  dca_purchase: { kind: 'dim', entity: 'purchase', refs: { project_id: 'dca_project' } },
+  dca_quote: {
+    kind: 'fct',
+    entity: 'purchase_quote',
+    refs: { purchase_id: 'dca_purchase' },
+    at: 'received_on',
+  },
+  dca_contract: {
+    kind: 'dim',
+    entity: 'supplier_contract',
+    refs: { project_id: 'dca_project', purchase_id: 'dca_purchase' },
+  },
   dca_contract_payment: {
     kind: 'fct',
     entity: 'supplier_contract_payment',

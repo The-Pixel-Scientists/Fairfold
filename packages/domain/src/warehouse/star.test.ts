@@ -147,6 +147,8 @@ describe('the star schema', () => {
       'brg_project_partner',
       'fct_project_budget_line',
       'fct_project_cost',
+      'dim_purchase',
+      'fct_purchase_quote',
       'dim_supplier_contract',
       'fct_supplier_contract_payment',
       'fct_grantee_support',

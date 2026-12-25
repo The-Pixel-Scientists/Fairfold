@@ -11,6 +11,7 @@
   history, and settings for every list and rule.
 - Contract payments that go through Payments, projects that draw on funds in
   Fund Accounting, and results for a project in Impact.
-- Activities' tables in the warehouse, what is recorded about a person in
-  subject access, and erasure and merges that reach it.
+- Activities' tables in the warehouse, purchases and quotes included, what is
+  recorded about a person in subject access, and erasure and merges that reach
+  it.
 - A tool for AI agents to list projects and their figures, read only.

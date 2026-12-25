@@ -80,8 +80,7 @@ than it is. Each module's own readme has the same list for that tool, and the
   package, but moves between budgets are not sent. A fund has one currency.
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
   project has one currency. The headings of its report on charitable
-  activities have not been checked by an accountant. Purchases are not in the
-  warehouse snapshot.
+  activities have not been checked by an accountant.
 - **Fundraising** (first version). It takes no card or Direct Debit payments and
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations

@@ -1450,6 +1450,8 @@ const additions: Record<string, Record<number, string[]>> = {
       'impact_result.case_service_id',
     ],
   },
+  // What a project buys and the quotes for it.
+  dca: { 1: ['dca_contract.purchase_id', 'dca_purchase', 'dca_quote'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).
@@ -1616,6 +1618,8 @@ describe('the data contract registry', () => {
       'dca_partner',
       'dca_budget_line',
       'dca_cost',
+      'dca_purchase',
+      'dca_quote',
       'dca_contract',
       'dca_contract_payment',
       'dca_support',
