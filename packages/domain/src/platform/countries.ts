@@ -279,7 +279,7 @@ export function countryName(code: string): string {
 export function countryChoices(current?: string): { code: string; name: string }[] {
   const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
   const home = homeCountry();
-  const named = countryCodes
+  const named: { code: string; name: string }[] = countryCodes
     .map((code) => ({ code, name: names.of(code) ?? code }))
     .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
   const choices = [
