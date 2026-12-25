@@ -141,6 +141,29 @@ describe('a claim', () => {
     expect(saved).toEqual(['gift-aid-claim-7.csv']);
   });
 
+  it('gives a big claim a file at a time, because a browser drops many at once', async () => {
+    const [line] = schedule.lines;
+    if (line === undefined) throw new Error('No line.');
+    const lines = Array.from({ length: 1001 }, () => line);
+    stubFetch({
+      [readClaim]: ok(claim()),
+      [`GET /gift-aid-claims/${CLAIM}/schedule?layout=gift`]: ok({ ...schedule, lines }),
+    });
+    const saved = savedFiles();
+    open(claimPath, claimer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download the gifts' }));
+    expect(await screen.findByText(/so this claim is in 2 files/)).toBeTruthy();
+    expect(saved).toEqual([]);
+    const list = within(screen.getByRole('list', { name: 'Files to download' }));
+    expect(list.getByText('1,000 lines, £50,000')).toBeTruthy();
+    await userEvent.click(list.getByRole('button', { name: 'Download part 2' }));
+    expect(saved).toEqual(['gift-aid-claim-7-part-2.csv']);
+    expect(list.getAllByText('Downloaded')).toHaveLength(1);
+    // The other layout is other files.
+    await userEvent.click(screen.getByLabelText('One for each donor in a financial year'));
+    expect(screen.queryByRole('list', { name: 'Files to download' })).toBeNull();
+  });
+
   it('is recorded as sent, and says where HMRC paid something else', async () => {
     const key = `POST /gift-aid-claims/${CLAIM}/sent`;
     let now = claim();

@@ -134,7 +134,8 @@ their page.
 2. Check it. **Take off** any gift you are not sure of. It stays ready for the
    next claim.
 3. Choose **Download the gifts**. HMRC takes 1,000 lines at a time, so a bigger
-   claim comes as several files.
+   claim is a list of files. Download each one. Its lines and total are beside
+   it, to check against HMRC's spreadsheet.
 4. Copy the values into [HMRC's own schedule
    spreadsheet](https://www.gov.uk/guidance/schedule-spreadsheet-to-claim-back-tax-on-gift-aid-donations)
    and claim through your charity's HMRC account. Fairfold sends nothing to

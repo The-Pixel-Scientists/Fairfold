@@ -103,6 +103,10 @@ describe('the files for HMRC', () => {
       'gift-aid-claim-7-part-2.csv',
     ]);
     expect(files.map(({ text }) => text.trimEnd().split(/\r?\n/).length)).toEqual([1001, 2]);
+    expect(files.map(({ lines, totalMinor }) => [lines, totalMinor])).toEqual([
+      [1000, 1_005_000],
+      [1, 1_005],
+    ]);
   });
 
   it('have HMRC’s columns, and nothing a spreadsheet would run', () => {

@@ -46,7 +46,7 @@ import {
   SCHEDULE_LINES,
 } from '../contracts/index.ts';
 import type { Claim, ClaimLine, ScheduleLayout } from '../contracts/index.ts';
-import { scheduleFiles } from './claims/schedule-csv.ts';
+import { scheduleFiles, type ScheduleFile } from './claims/schedule-csv.ts';
 import {
   deleteClaim,
   loadClaim,
@@ -166,9 +166,42 @@ function SettledDialog({ claim, step, onClose, onDone }: DialogProps) {
   );
 }
 
+const save = ({ name, text }: ScheduleFile) => {
+  saveText(name, text, 'text/csv;charset=utf-8');
+};
+
+/**
+ * A big claim's files, each with its own button: a browser drops all but the
+ * first few of several downloads at once, and says nothing.
+ */
+function Parts({ files }: { files: readonly ScheduleFile[] }) {
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <ol aria-label="Files to download" className="flex max-w-prose flex-col gap-2">
+      {files.map((file, at) => (
+        <li key={file.name} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button
+            onClick={() => {
+              save(file);
+              setSaved((now) => new Set(now).add(file.name));
+            }}
+          >
+            Download part {at + 1}
+          </Button>
+          <span className="text-body text-ink">
+            {count(file.lines, 'line')}, {pounds(file.totalMinor)}
+          </span>
+          {saved.has(file.name) && <Tag tone="success">Downloaded</Tag>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The files to fill in HMRC's schedule from, and how to send it. */
 function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
   const [layout, setLayout] = useState<ScheduleLayout>('gift');
+  const [parts, setParts] = useState<readonly ScheduleFile[]>([]);
   const action = useAction(step);
   return (
     <Panel title="Send it to HMRC">
@@ -202,6 +235,8 @@ function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
         value={layout}
         onValueChange={(value) => {
           setLayout(value as ScheduleLayout);
+          setParts([]);
+          action.say('');
         }}
         options={[
           { value: 'gift', label: 'One for each gift' },
@@ -220,10 +255,13 @@ function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
               () => loadSchedule(claim.id, layout),
               (schedule) => {
                 const files = scheduleFiles(schedule);
-                for (const { name, text } of files) saveText(name, text, 'text/csv;charset=utf-8');
-                return files.length === 1
-                  ? `${count(schedule.lines.length, 'line')} downloaded.`
-                  : `${count(files.length, 'file')} downloaded, because HMRC takes ${count(SCHEDULE_LINES, 'line')} at a time.`;
+                const [only] = files;
+                if (files.length === 1 && only !== undefined) {
+                  save(only);
+                  return `${count(only.lines, 'line')} downloaded.`;
+                }
+                setParts(files);
+                return `HMRC takes ${count(SCHEDULE_LINES, 'line')} at a time, so this claim is in ${count(files.length, 'file')}. Download each one.`;
               },
             )
           }
@@ -231,6 +269,7 @@ function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
           Download the gifts
         </Button>
       </div>
+      {parts.length > 0 && <Parts key={layout} files={parts} />}
       <p className="text-body text-muted">
         The file holds names and addresses. Delete it from your computer once the claim is in.
       </p>
