@@ -217,7 +217,9 @@ describe('Question', () => {
       render(
         <SectionHarness
           fields={date}
-          problems={[{ field: 'f_start', message: 'Enter a real date: a day, a month and a year.' }]}
+          problems={[
+            { field: 'f_start', message: 'Enter a real date: a day, a month and a year.' },
+          ]}
         />,
       );
 
