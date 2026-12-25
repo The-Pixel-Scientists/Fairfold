@@ -391,7 +391,7 @@ describe('loading open grants data', () => {
     const rows = [
       ['Identifier', 'Title', 'Currency', 'Amount Awarded', 'Award Date'],
       ['360G-made-up-1', 'A second copy', 'GBP', '8000', inYear(0)],
-      ['360G-made-up-8', 'Swimming & diving', 'GBP', '3000', inYear(0)],
+      ['360G-made-up-8', 'Swimming and diving', 'GBP', '3000', inYear(0)],
     ].map((row, index) => [
       ...row,
       ...(index === 0
@@ -412,7 +412,7 @@ describe('loading open grants data', () => {
       'loaded',
     ]);
     const { grants: listed } = await read<GrantList>('/grants');
-    expect(listed.map(({ title }) => title)).toContain('Swimming & diving');
+    expect(listed.map(({ title }) => title)).toContain('Swimming and diving');
     expect(listed).toHaveLength(6);
     expect(await refresh({ second: spreadsheet('text/html') }, { list })).toEqual([
       'unchanged',

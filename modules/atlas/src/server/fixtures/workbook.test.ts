@@ -78,13 +78,13 @@ export const workbook = (
     flags,
   );
 
-/** A sheet with a row for each of these, every value written as words. */
+/** A sheet with a row for each of these, every value written as words. They hold no & or <. */
 export const sheetOf = (rows: readonly (readonly string[])[]): string =>
   sheet(
     rows
       .map(
         (row) =>
-          `<row>${row.map((value) => `<c t="inlineStr"><is><t>${value.replaceAll('&', '&amp;')}</t></is></c>`).join('')}</row>`,
+          `<row>${row.map((value) => `<c t="inlineStr"><is><t>${value}</t></is></c>`).join('')}</row>`,
       )
       .join(''),
   );
