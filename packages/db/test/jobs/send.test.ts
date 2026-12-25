@@ -165,6 +165,13 @@ describe('singleton keys', () => {
     expect(row?.singleton_key).toBe(`${a.id}:${JSON.stringify([data.entityId])}`);
   });
 
+  it('are needed where a queue keeps one job per key: a send that would be lost is refused', async () => {
+    const send = () =>
+      inTenant(a, (trx) => sendJob(trx, short, { entityId: randomUUID() }, context()));
+    expect(await send()).toEqual(expect.any(String));
+    await expect(send()).rejects.toMatchObject({ name: 'JobSendError', code: 'suppressed' });
+  });
+
   it.each([
     ['no fields', { singletonOn: [] }],
     ['a field the payload does not have', { singletonOn: ['tenantId' as 'entityId'] }],

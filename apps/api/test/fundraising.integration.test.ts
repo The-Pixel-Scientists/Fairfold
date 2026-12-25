@@ -291,24 +291,28 @@ const legacyBody = (change: Partial<LegacyInput> = {}): LegacyInput => ({
 
 /** Runs the worker's job for each thank-you waiting to go to a donor. */
 async function sendWaiting(donorId: string): Promise<void> {
-  const job = workerModuleJobs(mail).find(({ queue }) => queue.name === 'fundraising.letter_email');
   const { letters } = await get<LetterList>(`/supporter-letters?donor=${donorId}`);
   for (const { id, status } of letters) {
-    if (status !== 'waiting') continue;
-    await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
-      Promise.resolve(
-        job?.handler(trx, {
-          id: randomUUID(),
-          data: { letterId: id },
-          context: {
-            sender: { insert: () => Promise.resolve(null) },
-            requestId: randomUUID(),
-            causingUserId: fundraiser.membershipId,
-          },
-        } as never),
-      ),
-    );
+    if (status === 'waiting') await sendOne(id);
   }
+}
+
+/** Runs the worker's job for one letter. */
+async function sendOne(letterId: string): Promise<void> {
+  const job = workerModuleJobs(mail).find(({ queue }) => queue.name === 'fundraising.letter_email');
+  await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
+    Promise.resolve(
+      job?.handler(trx, {
+        id: randomUUID(),
+        data: { letterId },
+        context: {
+          sender: { insert: () => Promise.resolve(null) },
+          requestId: randomUUID(),
+          causingUserId: fundraiser.membershipId,
+        },
+      } as never),
+    ),
+  );
 }
 
 describe('who may do what', () => {
@@ -877,6 +881,92 @@ describe('saying thank you', () => {
     expect((await get<LetterList>(`/supporter-letters?show=failed&donor=${donor.id}`)).total).toBe(
       0,
     );
+    expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+  });
+
+  it('puts an email on the queue for every donor thanked at once', async () => {
+    const donors = [await aPerson(), await aPerson(), await aPerson()];
+    const letters = [];
+    for (const { id } of donors) letters.push(letter(id, [(await aGift(id)).id], id));
+    expect(
+      await post('/supporter-thanks', { way: 'email', templateKey: 'thank_you', letters }),
+    ).toEqual({ letters: 3, gifts: 3 });
+    const { rows } = await asMigratorIn(t.tenantA.id, (client) =>
+      client.query<{ donor: string }>(
+        `SELECT l.donor_party_id AS donor
+           FROM pgboss.job j JOIN fundraising.letter l ON l.id = (j.data ->> 'letterId')::uuid
+          WHERE j.name = 'fundraising.letter_email' AND l.donor_party_id = ANY ($1)`,
+        [donors.map(({ id }) => id)],
+      ),
+    );
+    expect(rows.map(({ donor }) => donor).toSorted()).toEqual(
+      donors.map(({ id }) => id).toSorted(),
+    );
+  });
+
+  it('puts back the gifts of an email still waiting a day later, and never thanks twice', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    const thanks = {
+      way: 'email',
+      templateKey: 'thank_you',
+      letters: [letter(donor.id, [gift.id], donor.id)],
+    };
+    const lettersOf = async (query = '') =>
+      (await get<LetterList>(`/supporter-letters?donor=${donor.id}${query}`)).letters;
+    await post('/supporter-thanks', thanks);
+    const [lost] = await lettersOf();
+    const age = (hours: number) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query(
+          'UPDATE fundraising.letter SET created_at = now() - make_interval(hours => $2) WHERE id = $1',
+          [lost?.id, hours],
+        ),
+      );
+    const toThank = async () =>
+      (await get<ThanksList>(`/supporter-thanks?donor=${donor.id}`)).total;
+
+    await age(23);
+    expect(await toThank()).toBe(0);
+    expect(await lettersOf('&show=failed')).toEqual([]);
+
+    await age(25);
+    expect(await toThank()).toBe(1);
+    expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(false);
+    expect(await lettersOf('&show=failed')).toMatchObject([{ id: lost?.id, status: 'failed' }]);
+
+    // Written again: the first email's job may still turn up, before or after.
+    await post('/supporter-thanks', thanks);
+    await sendOne(lost?.id ?? '');
+    expect(emails.filter(({ to }) => to === donor.email)).toEqual([]);
+    await sendWaiting(donor.id);
+    await sendOne(lost?.id ?? '');
+    expect(emails.filter(({ to }) => to === donor.email)).toHaveLength(1);
+    expect((await lettersOf()).map(({ status }) => status)).toEqual(['sent', 'failed']);
+    await refused(
+      call(fundraiser, 'POST', '/supporter-thanks', thanks),
+      fundraisingRefusals.thanked,
+    );
+  });
+
+  it('still sends an email that is late, when nobody has written again', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    await post('/supporter-thanks', {
+      way: 'email',
+      templateKey: 'thank_you',
+      letters: [letter(donor.id, [gift.id], donor.id)],
+    });
+    const { letters } = await get<LetterList>(`/supporter-letters?donor=${donor.id}`);
+    const id = letters[0]?.id ?? '';
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        "UPDATE fundraising.letter SET created_at = now() - interval '3 days' WHERE id = $1",
+        [id],
+      ),
+    );
+    await sendOne(id);
+    expect(emails.filter(({ to }) => to === donor.email)).toHaveLength(1);
     expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
   });
 

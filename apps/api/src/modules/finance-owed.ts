@@ -95,6 +95,7 @@ export function owedPeople(jobs: ModuleDependencies['jobs']): OwedPeople {
         owedEmailQueue,
         { chaseId },
         { sender: jobs, requestId: context.requestId, causingUserId: context.membership.id },
+        { singletonOn: ['chaseId'] },
       );
     },
   };
