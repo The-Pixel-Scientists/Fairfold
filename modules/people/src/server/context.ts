@@ -181,9 +181,7 @@ export interface PeopleDependencies {
   /** A referee's link, and the email that carries it (ADR 0095). */
   readonly referees: {
     /** A new link in the transaction's tenant, and the hash of its key to keep. */
-    readonly newLink: (
-      tx: Tx,
-    ) => Promise<{
+    readonly newLink: (tx: Tx) => Promise<{
       readonly hash: Buffer;
       readonly address: string;
       readonly organisation: string;

@@ -11,8 +11,8 @@
 -- each time, so it gives nothing once their membership ends.
 --
 -- app_api looks a link up by its hash in the tenant the link names, under
--- row-level security, and notes when it was last read. No other role reads
--- the table.
+-- row-level security, and notes when it was last read. app_worker reads
+-- everything but the hash, for the copy of their data a person asks for.
 
 CREATE TABLE app.calendar_feed (
   tenant_id uuid NOT NULL REFERENCES app.tenant (id) ON DELETE RESTRICT,
@@ -35,3 +35,5 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON app.calendar_feed
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 GRANT SELECT, DELETE, INSERT (tenant_id, membership_id, app, token_hash), UPDATE (last_read_at)
    ON app.calendar_feed TO app_api;
+GRANT SELECT (tenant_id, id, membership_id, app, created_at, last_read_at)
+   ON app.calendar_feed TO app_worker;
