@@ -352,6 +352,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/settings`,
   summary: "Change the tool's settings",
   body: settingsInputSchema,

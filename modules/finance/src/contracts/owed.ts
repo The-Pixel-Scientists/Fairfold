@@ -210,6 +210,13 @@ export const owedSettingsSchema = z.object({
 
 export type OwedSettings = z.infer<typeof owedSettingsSchema>;
 
+/** As they are read, with when they were last saved: null until the organisation saves some. */
+export const savedOwedSettingsSchema = owedSettingsSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedOwedSettings = z.infer<typeof savedOwedSettingsSchema>;
+
 export const shippedOwedSettings: OwedSettings = {
   kinds: [...shippedOwedKinds],
   templates: [...shippedOwedTemplates],

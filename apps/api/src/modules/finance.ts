@@ -36,6 +36,7 @@ import { financeRepoint } from './finance-repoint.ts';
 import { organisationName, owedEmailJob, owedGrants, owedPeople } from './finance-owed.ts';
 import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
+import { settingsChange } from './last-changes.ts';
 import { partyLabels } from './party-labels.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -140,7 +141,11 @@ export const financeComposition: ModuleFactory = (deps) => {
       ),
       route(financeRoutes.getOwedOverview, handlers.getOwedOverview),
       route(financeRoutes.getOwedSettings, handlers.getOwedSettings),
-      route(financeRoutes.setOwedSettings, handlers.setOwedSettings),
+      route(
+        financeRoutes.setOwedSettings,
+        handlers.setOwedSettings,
+        settingsChange('finance.owed_settings'),
+      ),
       route(financeRoutes.getOwedChoices, handlers.getOwedChoices),
       route(financeRoutes.listOwed, handlers.listOwed),
       route(financeRoutes.createOwed, handlers.createOwed, {

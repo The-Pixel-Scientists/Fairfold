@@ -30,8 +30,7 @@ export function Programmes({
   );
   const form = useSubmit([], async () => {
     onSaved(
-      await saveSettings({
-        ...settings,
+      await saveSettings(settings, {
         programmeActivities: programmes.flatMap(({ id }) => {
           const activityKey = placed[id] ?? '';
           return activityKey === '' ? [] : [{ programmeId: id, activityKey }];

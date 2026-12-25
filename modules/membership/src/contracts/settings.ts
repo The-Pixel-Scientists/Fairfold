@@ -10,7 +10,14 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { membershipMessages, says } from './messages.ts';
-import { amountMinorSchema, choice, line, optionalLine, paragraphs } from './schemas.ts';
+import {
+  amountMinorSchema,
+  choice,
+  line,
+  optionalLine,
+  paragraphs,
+  timestampSchema,
+} from './schemas.ts';
 
 /** Whether each member renews a term after they joined, or everyone on one date. */
 export const yearKinds = ['joined', 'fixed'] as const;
@@ -204,6 +211,8 @@ export const listItemSchema = z.object({
 export type ListItem = z.infer<typeof listItemSchema>;
 
 export const settingsSchema = z.object({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   /** False until someone sets membership up; the rest then shows what Fairfold suggests. */
   setUp: z.boolean(),
   /** The organisation's own currency, which prices are in. */

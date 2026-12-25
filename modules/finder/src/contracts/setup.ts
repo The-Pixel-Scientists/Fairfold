@@ -16,6 +16,7 @@ import {
   minorSchema,
   optionalLine,
   paragraphs,
+  timestampSchema,
   whole,
 } from './schemas.ts';
 
@@ -61,6 +62,8 @@ export const settingsInputSchema = z
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
 export const settingsSchema = z.strictObject({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   signOff: z.enum(signOffRules),
   signOffOverMinor: minorSchema.nullable(),
   closingDays: z.int(),

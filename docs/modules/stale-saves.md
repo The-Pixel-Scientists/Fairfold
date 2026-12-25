@@ -22,8 +22,15 @@ policy; a case's goals, actions,
 appointments, concerns and assessments; the public page; a risk on an award; a
 bid's reports; a funding gap; the breaches, processing activities, processors, legal holds and
 requests in Data Protection; a programme's application form and a form in
-Forms, while each is a draft; and saved reports. Settings pages and small lists
-do not have it.
+Forms, while each is a draft; and saved reports. Small lists do not have it.
+
+A tool's settings are read and saved as one, so they do more. The page keeps
+what a colleague has changed since it was opened, down to one line of a list,
+and adds this person's own changes. It tells them only where both changed the
+same thing, and then a second save replaces that alone. This is on the settings
+of Activities, Bid Manager, Case Management, Due Diligence, Fund Accounting,
+Fundraising, Funding Map, Governance, Membership, Payments (money owed),
+Recruitment and Volunteers.
 
 Publishing a form's draft saves it first, changed or not, so that nobody
 publishes what a colleague saved without having seen it.
@@ -76,6 +83,24 @@ start from the same copy. Pass it `null` or `undefined` for a new record.
 `call()` must be given options on such a route, so a form that forgets them does
 not compile. If the form hands its save to a page as a prop, the page passes the
 options on.
+
+### A tool's settings
+
+The answer has `updatedAt`, or null until the organisation has saved any. Add the
+table to the second list in `packages/db/src/last-change.ts`, and register the
+route with `settingsChange('dca.settings')`. Beside the page's other loaders:
+
+```ts
+export const saveSettings = keepingOthers<SavedDcaSettings, DcaSettingsInput>({
+  load: loadSettings,
+  input: (settings) => dcaSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setDcaSettings, { body }, options),
+});
+```
+
+Then `await saveSettings(settings, { warnDays })`, where `settings` is what the
+page was filled from, and go on from what it answers. A list is merged a line at
+a time where every line has a `key`, `code` or `id`, and is taken whole where not.
 
 ## What breaks if you go around it
 

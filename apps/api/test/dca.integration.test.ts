@@ -19,7 +19,7 @@ import {
   type CostList,
   type DcaChoices,
   type DcaOverview,
-  type DcaSettings,
+  type SavedDcaSettings,
   type DocumentList,
   type GranteeGrants,
   type ContractList,
@@ -232,10 +232,13 @@ describe('who may do what', () => {
 
 describe('settings', () => {
   it('are the organisation’s own words, which are archived and never lost', async () => {
-    expect(await get<DcaSettings>('/activity-settings', otherTenant)).toEqual(shippedDcaSettings);
+    expect(await get<SavedDcaSettings>('/activity-settings', otherTenant)).toEqual({
+      ...shippedDcaSettings,
+      updatedAt: null,
+    });
     const own = { key: 'hatching', label: 'Hatching', phase: 'before', archived: false } as const;
     const { words } = shippedDcaSettings;
-    const saved = await put<DcaSettings>(
+    const saved = await put<SavedDcaSettings>(
       '/activity-settings',
       { ...shippedDcaSettings, words: { ...words, stages: [own, ...words.stages] } },
       otherTenant,
@@ -249,7 +252,7 @@ describe('settings', () => {
     const [event] = await events(t.tenantB, 'dca.settings.changed');
     expect(event?.changes).toEqual({ 'dca.settings.words': {} });
     // The first organisation keeps what ships.
-    expect(await get<DcaSettings>('/activity-settings')).toEqual(shippedDcaSettings);
+    expect(await get<SavedDcaSettings>('/activity-settings')).toMatchObject(shippedDcaSettings);
   });
 
   it('start buying rules at nothing, and each later one higher', async () => {
@@ -765,7 +768,7 @@ describe('beside the grants', () => {
     });
 
     // The programme and a project are placed in one activity, so they are added up together.
-    await put<DcaSettings>('/activity-settings', {
+    await put<SavedDcaSettings>('/activity-settings', {
       ...shippedDcaSettings,
       programmeActivities: [{ programmeId: award.programme, activityKey: 'charitable_work' }],
     });

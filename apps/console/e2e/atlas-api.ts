@@ -338,6 +338,7 @@ const views: SavedView[] = [
 ];
 
 const settings: AtlasSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   years: 5,
   fewGrants: 3,
   sizeEdges: [100_000],

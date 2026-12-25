@@ -149,6 +149,7 @@ export const setUpVolunteering = defineRoute({
 export const saveVolunteerSettings = defineRoute({
   ...configure,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/volunteering/settings',
   summary: 'Change how volunteering is set up',
   body: settingsInputSchema,

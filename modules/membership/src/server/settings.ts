@@ -22,6 +22,7 @@ import { suggestedSettings } from '../contracts/index.ts';
 import {
   currencyOf,
   helpers,
+  iso,
   membershipDb,
   tenant,
   type Args,
@@ -63,6 +64,7 @@ export async function readRules(tx: Tx) {
         'certificates',
         'certificate_words',
         'certificate_signer',
+        'updated_at',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -233,6 +235,7 @@ export function settingsHandlers(deps: MembershipDependencies) {
     if (rules === null) {
       return {
         setUp: false,
+        updatedAt: null,
         currency,
         rules: suggestedSettings.rules,
         grades: suggestedSettings.grades.map((grade) => ({ ...grade, id: NEW, members: 0 })),
@@ -252,6 +255,7 @@ export function settingsHandlers(deps: MembershipDependencies) {
     );
     return {
       setUp: true,
+      updatedAt: iso(rules.updated_at),
       currency,
       rules: toRules(rules),
       grades: (await readGrades(tx))

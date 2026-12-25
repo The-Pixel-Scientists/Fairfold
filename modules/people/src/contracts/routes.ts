@@ -127,6 +127,7 @@ export const setUpRecruitment = defineRoute({
 export const saveRecruitmentSettings = defineRoute({
   ...configure,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/recruitment/settings',
   summary: 'Change how recruitment is set up',
   body: settingsInputSchema,

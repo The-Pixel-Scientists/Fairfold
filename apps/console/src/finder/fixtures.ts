@@ -461,6 +461,7 @@ export const choices: Choice[] = [
   { ...pay, list: 'budget_heading', archived: false },
 ];
 export const settings: FinderSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   signOff: 'over',
   signOffOverMinor: 500_000,
   closingDays: 30,

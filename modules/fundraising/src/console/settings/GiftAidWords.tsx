@@ -19,9 +19,7 @@ export function GiftAidWords({ settings, canManage, action, onSaved }: SettingsP
   const form = useSubmit(
     ['giftAid.charityName', 'giftAid.wordingAll', 'giftAid.wordingOne'],
     async () => {
-      onSaved(
-        await saveSettings({ ...settings, giftAid: { charityName, wordingAll, wordingOne } }),
-      );
+      onSaved(await saveSettings(settings, { giftAid: { charityName, wordingAll, wordingOne } }));
       action.say('Gift Aid details saved.');
     },
   );

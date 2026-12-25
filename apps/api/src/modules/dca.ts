@@ -22,6 +22,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 export const dcaComposition: ModuleFactory = ({ platform }) => {
@@ -75,7 +76,7 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
     routes: [
       route(dcaRoutes.getDcaOverview, handlers.getDcaOverview),
       route(dcaRoutes.getDcaSettings, handlers.getDcaSettings),
-      route(dcaRoutes.setDcaSettings, handlers.setDcaSettings),
+      route(dcaRoutes.setDcaSettings, handlers.setDcaSettings, settingsChange('dca.settings')),
       route(dcaRoutes.getDcaChoices, handlers.getDcaChoices),
       route(dcaRoutes.listProjects, handlers.listProjects),
       route(dcaRoutes.listProjectChoices, handlers.listProjectChoices),

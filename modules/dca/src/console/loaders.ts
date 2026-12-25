@@ -5,11 +5,13 @@
 
 import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   contractQuerySchema,
   dcaRoutes as routes,
+  dcaSettingsSchema,
   projectQuerySchema,
   purchaseQuerySchema,
   supportQuerySchema,
@@ -30,6 +32,7 @@ import type {
   PurchaseChange,
   PurchaseInput,
   QuoteInput,
+  SavedDcaSettings,
   SharedCostChange,
   SharedCostInput,
   SupportInput,
@@ -47,7 +50,12 @@ function queryFrom<T>(
 
 export const loadSettings = () => call(routes.getDcaSettings, {});
 export const loadChoices = () => call(routes.getDcaChoices, {});
-export const saveSettings = (body: DcaSettingsInput) => call(routes.setDcaSettings, { body });
+/** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
+export const saveSettings = keepingOthers<SavedDcaSettings, DcaSettingsInput>({
+  load: loadSettings,
+  input: (settings) => dcaSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setDcaSettings, { body }, options),
+});
 
 /** The organisation's words, and the people and records a form can offer. */
 export async function loadFormChoices() {

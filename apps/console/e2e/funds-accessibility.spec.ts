@@ -176,7 +176,7 @@ const move = {
   settledAt: null,
 };
 
-const settings = { types, warnDays: 90 };
+const settings = { types, warnDays: 90, updatedAt: '2026-12-01T09:00:00.000Z' };
 const periods = { periods: [year, lastYear] };
 
 const states = [

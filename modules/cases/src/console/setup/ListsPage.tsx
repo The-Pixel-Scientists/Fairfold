@@ -17,6 +17,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import {
@@ -25,7 +26,12 @@ import {
   MAX_LIST_ITEMS,
   setCaseSettings,
 } from '../../contracts/index.ts';
-import type { CaseListItem, CaseListName, CaseLists } from '../../contracts/index.ts';
+import type {
+  CaseListItem,
+  CaseListName,
+  CaseSettings,
+  CaseSettingsInput,
+} from '../../contracts/index.ts';
 import { naming } from '../forms.ts';
 import { FormDialog } from '../Page.tsx';
 import { CASE_SETTINGS_PATH } from '../paths.ts';
@@ -33,6 +39,13 @@ import { codeFor } from './codes.ts';
 import { SetUp } from './SetUp.tsx';
 
 const loadSettings = () => call(getCaseSettings, {});
+
+/** Keeps what a colleague has changed since the page was opened. */
+const saveSettings = keepingOthers<CaseSettings, CaseSettingsInput>({
+  load: loadSettings,
+  input: ({ lists }) => ({ lists }),
+  send: (body, options) => call(setCaseSettings, { body }, options),
+});
 
 const listWords: Readonly<Record<CaseListName, { title: string; hint: string }>> = {
   priorities: {
@@ -56,15 +69,16 @@ interface Draft extends CaseListItem {
 
 function ListDialog({
   name,
-  lists,
+  settings,
   onSaved,
   onClose,
 }: {
   name: CaseListName;
-  lists: CaseLists;
+  settings: CaseSettings;
   onSaved: () => void;
   onClose: () => void;
 }) {
+  const { lists } = settings;
   const next = useRef(lists[name].length);
   const [items, setItems] = useState<Draft[]>(() =>
     lists[name].map((item, key) => ({ ...item, key, isNew: false })),
@@ -85,7 +99,7 @@ function ListDialog({
           codes.push(made);
           return { code: made, label, inUse };
         });
-        await call(setCaseSettings, { body: { lists: { ...lists, [name]: list } } });
+        await saveSettings(settings, { lists: { ...lists, [name]: list } });
         onSaved();
       },
     ),
@@ -195,9 +209,9 @@ function Lists() {
   const [changing, setChanging] = useState<CaseListName | null>(null);
   return (
     <WhenLoaded state={state} label="Loading the lists" retry={retry}>
-      {({ lists, updatedAt }) => (
+      {(settings) => (
         <>
-          {updatedAt === null && (
+          {settings.updatedAt === null && (
             <Notice title="These are the lists Fairfold starts with">
               <p>Change any of them to the words your team uses before the first referral.</p>
             </Notice>
@@ -219,7 +233,7 @@ function Lists() {
               >
                 <p className="-mt-2 pb-2 text-sm text-muted">{listWords[name].hint}</p>
                 <ul role="list" className="flex flex-col gap-1">
-                  {lists[name].map(({ code, label, inUse }) => (
+                  {settings.lists[name].map(({ code, label, inUse }) => (
                     <li key={code} className="flex flex-wrap items-center gap-2 text-ink">
                       {label}
                       {!inUse && <Tag>Put away</Tag>}
@@ -232,7 +246,7 @@ function Lists() {
           {changing !== null && (
             <ListDialog
               name={changing}
-              lists={lists}
+              settings={settings}
               onSaved={() => {
                 setChanging(null);
                 retry();

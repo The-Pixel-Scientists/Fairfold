@@ -12,7 +12,7 @@ import {
   shippedDcaSettings,
   type Contract,
   type DcaChoices,
-  type DcaSettings,
+  type SavedDcaSettings,
   type Project,
   type Purchase,
 } from '../contracts/index.ts';
@@ -121,7 +121,8 @@ const staff = { key: 'staff', label: 'Staff time' };
 const online = { key: 'online', label: 'Getting people online' };
 const ada = { membershipId: id(50), name: 'Ada Morgan' };
 
-export const settings: DcaSettings = {
+export const settings: SavedDcaSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   ...shippedDcaSettings,
   words: {
     ...shippedDcaSettings.words,

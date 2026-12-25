@@ -28,7 +28,7 @@ import {
   wordListLabels,
   wordLists,
 } from '../../contracts/index.ts';
-import type { FundraisingSettings, Word, WordList } from '../../contracts/index.ts';
+import type { SavedFundraisingSettings, Word, WordList } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
 
@@ -48,13 +48,9 @@ const hints: Record<WordList, string> = {
 const outcomesOf = (list: WordList): Readonly<Record<string, string>> | null =>
   list === 'askStages' ? askOutcomeLabels : list === 'legacyStages' ? legacyOutcomeLabels : null;
 
-const withList = (
-  settings: FundraisingSettings,
-  list: WordList,
-  words: readonly AnyWord[],
-): FundraisingSettings =>
+const withList = (settings: SavedFundraisingSettings, list: WordList, words: readonly AnyWord[]) =>
   // The words keep the shape they were read in; the server checks the list again.
-  ({ ...settings, words: { ...settings.words, [list]: words } });
+  ({ words: { ...settings.words, [list]: words } });
 
 function WordDialog({
   settings,
@@ -63,11 +59,11 @@ function WordDialog({
   onClose,
   onSaved,
 }: {
-  settings: FundraisingSettings;
+  settings: SavedFundraisingSettings;
   list: WordList;
   word: AnyWord | null;
   onClose: () => void;
-  onSaved: (settings: FundraisingSettings) => void;
+  onSaved: (settings: SavedFundraisingSettings) => void;
 }) {
   const words: readonly AnyWord[] = settings.words[list];
   const labels = outcomesOf(list);
@@ -100,6 +96,7 @@ function WordDialog({
       };
       onSaved(
         await saveSettings(
+          settings,
           withList(
             settings,
             list,
@@ -153,7 +150,7 @@ export function WordLists({ settings, canManage, action, onSaved }: SettingsPart
   const labels = outcomesOf(list);
   const save = (next: readonly AnyWord[], said: string) =>
     void action.run(
-      () => saveSettings(withList(settings, list, next)),
+      () => saveSettings(settings, withList(settings, list, next)),
       (saved) => {
         onSaved(saved);
         return said;

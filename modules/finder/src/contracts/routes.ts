@@ -604,6 +604,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/settings`,
   summary: 'Change how the organisation works with bids',
   body: settingsInputSchema,

@@ -2,12 +2,12 @@
 
 import type { Action } from '@pixel-scientists/ui';
 
-import type { DcaSettings } from '../../contracts/index.ts';
+import type { SavedDcaSettings } from '../../contracts/index.ts';
 
 /** What each part of the settings page is given. */
 export interface SettingsPartProps {
-  settings: DcaSettings;
+  settings: SavedDcaSettings;
   canManage: boolean;
   action: Action;
-  onSaved: (settings: DcaSettings) => void;
+  onSaved: (settings: SavedDcaSettings) => void;
 }

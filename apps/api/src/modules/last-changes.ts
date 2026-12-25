@@ -4,7 +4,13 @@
 // record the path names is locked first, as the save itself does, so that two
 // saves never wait for each other.
 
-import { lockLastChange, type CheckedTable, type Transaction } from '@pixel-scientists/db';
+import {
+  lockLastChange,
+  lockSettingsChange,
+  type CheckedTable,
+  type SettingsTable,
+  type Transaction,
+} from '@pixel-scientists/db';
 import type { DB as EngageTables } from '@pixel-scientists/db/generated/engage';
 import type { DB as FormsTables } from '@pixel-scientists/db/generated/forms';
 import type { DB as GovernanceTables } from '@pixel-scientists/db/generated/governance';
@@ -27,6 +33,11 @@ export const partOf = (
     await lock(whole);
     return lock(part);
   },
+});
+
+/** A tool's settings, of which an organisation has one row: `settingsChange('dca.settings')`. */
+export const settingsChange = (table: SettingsTable): { lastChange: LastChange } => ({
+  lastChange: (tx) => lockSettingsChange(tx, table),
 });
 
 /** The public page, of which an organisation has one. */

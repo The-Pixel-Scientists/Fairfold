@@ -40,6 +40,8 @@ export const settingsInputSchema = z.strictObject({
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
 export const atlasSettingsSchema = z.strictObject({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   years: count,
   fewGrants: count,
   sizeEdges: z.array(count),

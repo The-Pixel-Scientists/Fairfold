@@ -7,21 +7,31 @@
 import {
   fundsMessages,
   fundSettingsSchema,
+  savedFundSettingsSchema,
   shippedFundSettings,
   type FundSettings,
   type FundSettingsInput,
   type FundType,
+  type SavedFundSettings,
 } from '../contracts/index.ts';
-import { fieldProblem, fundsDb, type Args, type FundsDependencies, type Tx } from './context.ts';
+import {
+  fieldProblem,
+  fundsDb,
+  iso,
+  type Args,
+  type FundsDependencies,
+  type Tx,
+} from './context.ts';
 
-export async function readSettings(tx: Tx): Promise<FundSettings & { id: string | null }> {
+export async function readSettings(tx: Tx): Promise<SavedFundSettings & { id: string | null }> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
-    .select(['id', 'types', 'warn_days'])
+    .select(['id', 'types', 'warn_days', 'updated_at'])
     .executeTakeFirst();
-  if (row === undefined) return { id: null, ...shippedFundSettings };
+  if (row === undefined) return { id: null, updatedAt: null, ...shippedFundSettings };
   return {
     id: row.id,
+    updatedAt: iso(row.updated_at),
     ...fundSettingsSchema.parse({ types: row.types, warnDays: row.warn_days }),
   };
 }
@@ -42,16 +52,15 @@ export function typeOf(settings: FundSettings, key: string): FundType {
 export function settingsHandlers(deps: FundsDependencies) {
   const field = fieldProblem(deps);
 
-  async function getFundSettings({ tx }: Args<unknown>): Promise<FundSettings> {
-    const { types, warnDays } = await readSettings(tx);
-    return { types, warnDays };
+  async function getFundSettings({ tx }: Args<unknown>): Promise<SavedFundSettings> {
+    return savedFundSettingsSchema.parse(await readSettings(tx));
   }
 
   async function setFundSettings({
     tx,
     context,
     input,
-  }: Args<{ body: FundSettingsInput }>): Promise<FundSettings> {
+  }: Args<{ body: FundSettingsInput }>): Promise<SavedFundSettings> {
     const { types, warnDays } = input.body;
     const db = fundsDb(tx);
     const before = await readSettings(tx);
@@ -75,7 +84,7 @@ export function settingsHandlers(deps: FundsDependencies) {
       entityId: id,
       changes: { 'funds.settings.types': {}, 'funds.settings.warn_days': {} },
     });
-    return { types, warnDays };
+    return savedFundSettingsSchema.parse(await readSettings(tx));
   }
 
   return { getFundSettings, setFundSettings };

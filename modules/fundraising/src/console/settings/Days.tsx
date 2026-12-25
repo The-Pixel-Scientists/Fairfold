@@ -59,7 +59,7 @@ export function Days({ settings, canManage, action, onSaved }: SettingsPartProps
       const read = Object.fromEntries(
         parts.map(({ key, wrong }) => [key, wholeOf(key, typed[key], wrong) ?? refuse(key, wrong)]),
       ) as Pick<FundraisingSettings, Day>;
-      onSaved(await saveSettings({ ...settings, ...read }));
+      onSaved(await saveSettings(settings, read));
       action.say('Reminders saved.');
     },
   );

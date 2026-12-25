@@ -11,7 +11,14 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { says, volunteersMessages } from './messages.ts';
-import { amountMinorSchema, choice, line, optionalLine, paragraphs } from './schemas.ts';
+import {
+  amountMinorSchema,
+  choice,
+  line,
+  optionalLine,
+  paragraphs,
+  timestampSchema,
+} from './schemas.ts';
 
 /** What a stage means to the code: the four things that can be true of someone in a role. */
 export const stageKinds = ['applying', 'active', 'paused', 'ended'] as const;
@@ -219,6 +226,8 @@ export const listItemSchema = z.object({
 export type ListItem = z.infer<typeof listItemSchema>;
 
 export const settingsSchema = z.object({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   /** False until someone sets volunteering up; the rest then shows what Fairfold suggests. */
   setUp: z.boolean(),
   /** The organisation's own currency, which rates and claims are in. */

@@ -37,6 +37,7 @@ const everything = {
 const ok = (body: unknown) => ({ status: 200, body });
 
 const owedSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   kinds: [
     {
       key: 'recoverable',

@@ -68,7 +68,7 @@ import {
   sharedCostChangeSchema,
   sharedCostInputSchema,
 } from './report.ts';
-import { dcaSettingsInputSchema, dcaSettingsSchema } from './settings.ts';
+import { dcaSettingsInputSchema, savedDcaSettingsSchema } from './settings.ts';
 import {
   granteeGrantsSchema,
   supportInputSchema,
@@ -123,16 +123,17 @@ const getDcaSettings = defineRoute({
   method: 'GET',
   path: '/console/activity-settings',
   summary: "Read the organisation's words and buying rules",
-  responses: { 200: dcaSettingsSchema },
+  responses: { 200: savedDcaSettingsSchema },
 });
 
 const setDcaSettings = defineRoute({
   ...setUp,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/activity-settings',
   summary: "Change the organisation's words and buying rules",
   body: dcaSettingsInputSchema,
-  responses: { 200: dcaSettingsSchema },
+  responses: { 200: savedDcaSettingsSchema },
 });
 
 const getDcaChoices = defineRoute({

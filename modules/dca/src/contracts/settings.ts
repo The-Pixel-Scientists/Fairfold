@@ -9,7 +9,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { dcaMessages, says } from './messages.ts';
-import { amount, issueOf, keyOf, line, paragraphs, whole } from './schemas.ts';
+import { amount, issueOf, keyOf, line, paragraphs, timestampSchema, whole } from './schemas.ts';
 
 export const MAX_WORDS = 40;
 export const MAX_RULES = 10;
@@ -173,6 +173,13 @@ export const dcaSettingsSchema = z.object({
 });
 
 export type DcaSettings = z.infer<typeof dcaSettingsSchema>;
+
+/** As they are read, with when they were last saved: null until the organisation saves some. */
+export const savedDcaSettingsSchema = dcaSettingsSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedDcaSettings = z.infer<typeof savedDcaSettingsSchema>;
 
 const words = (entries: Readonly<Record<string, string>>): Word[] =>
   Object.entries(entries).map(([key, label]) => ({ key, label, archived: false }));

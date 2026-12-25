@@ -86,3 +86,32 @@ export async function lockLastChange<DB>(
   `.execute(trx);
   return rows[0]?.updated_at ?? null;
 }
+
+/** Every tool's settings, of which an organisation has one row. */
+const SETTINGS = {
+  'assure.risk_setting': sql.table('assure.risk_setting'),
+  'atlas.setting': sql.table('atlas.setting'),
+  'cases.setting': sql.table('cases.setting'),
+  'dca.settings': sql.table('dca.settings'),
+  'finance.owed_settings': sql.table('finance.owed_settings'),
+  'finder.setting': sql.table('finder.setting'),
+  'fundraising.settings': sql.table('fundraising.settings'),
+  'funds.settings': sql.table('funds.settings'),
+  'governance.register_setting': sql.table('governance.register_setting'),
+  'membership.setting': sql.table('membership.setting'),
+  'people.setting': sql.table('people.setting'),
+  'volunteers.setting': sql.table('volunteers.setting'),
+} as const;
+
+export type SettingsTable = keyof typeof SETTINGS;
+
+/** The same for a tool's settings: null until the organisation saves some. */
+export async function lockSettingsChange<DB>(
+  trx: Transaction<DB>,
+  table: SettingsTable,
+): Promise<Date | null> {
+  const { rows } = await sql<{ updated_at: Date }>`
+    SELECT updated_at FROM ${SETTINGS[table]} WHERE tenant_id = app.current_tenant_id() FOR UPDATE
+  `.execute(trx);
+  return rows[0]?.updated_at ?? null;
+}

@@ -55,7 +55,7 @@ import { reachDescriptor, reachFilter } from '../policy/reach.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { partOf } from './last-changes.ts';
+import { partOf, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** What a goal, an appointment and the like are part of. */
@@ -560,7 +560,7 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
     route(caseRoutes.getCaseFigures, handlers.getCaseFigures),
     route(caseRoutes.listFigureLists, handlers.listFigureLists),
     route(caseRoutes.getCaseSettings, handlers.getCaseSettings),
-    route(caseRoutes.setCaseSettings, handlers.setCaseSettings),
+    route(caseRoutes.setCaseSettings, handlers.setCaseSettings, settingsChange('cases.setting')),
     route(caseRoutes.listCaseServices, handlers.listCaseServices),
     route(caseRoutes.getCaseSetUpChoices, handlers.getCaseSetUpChoices),
     route(caseRoutes.createCaseService, handlers.createCaseService, {

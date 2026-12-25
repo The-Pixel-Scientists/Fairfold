@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 
 import { staleProblem, type CallResult } from '@pixel-scientists/domain/api';
 import type { PublicPage } from '@pixel-scientists/engage/contracts';
-import type { Fund, FundInput } from '@pixel-scientists/funds/contracts';
+import type { Fund, FundInput, SavedFundSettings } from '@pixel-scientists/funds/contracts';
 import type { Form, getFormDraft } from '@pixel-scientists/forms/contracts';
 import type { Policy } from '@pixel-scientists/governance/contracts';
 import type { FormVersion, ProgrammeCase } from '@pixel-scientists/grants/contracts';
@@ -264,10 +264,23 @@ it('the public page is refused to someone who opened it before its words changed
   await isRefused(save('The second'));
 });
 
+it("a tool's settings are refused to someone who opened them before they changed", async () => {
+  const url = '/console/fund-settings';
+  const read = () => answer<SavedFundSettings>(t.send(first, 'GET', url));
+  const { types } = await read();
+  const warned = (warnDays: number) => ({ types, warnDays });
+  await answer(t.send(first, 'PUT', url, warned(20)));
+  const { updatedAt } = await read();
+  const saved = await answer<SavedFundSettings>(at(first, url, warned(30), updatedAt ?? ''));
+  expect(saved.updatedAt).not.toBe(updatedAt);
+  await isRefused(at(second, url, warned(40), updatedAt ?? ''));
+  expect(await read()).toEqual(saved);
+});
+
 it('every route that refuses one can say when its record last changed', async () => {
   const { routes } = composeModules({ publicTenants: t.database.publicTenants });
   const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
-  expect(guarded.length).toBeGreaterThan(56);
+  expect(guarded.length).toBeGreaterThan(68);
   // An organisation with none of these records, not even a public page.
   await t.database.inTenant(tenantId(t.tenantB.id), async (tx) => {
     for (const { contract, lastChange } of guarded) {

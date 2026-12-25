@@ -48,7 +48,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { partOf } from './last-changes.ts';
+import { partOf, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Migration 0461's queues: the morning scan holds a slot, the send one reminder row's id. */
@@ -327,7 +327,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       ),
       route(routes.removeBidReport, handlers.removeBidReport),
       route(routes.getSettings, handlers.getSettings),
-      route(routes.updateSettings, handlers.updateSettings),
+      route(routes.updateSettings, handlers.updateSettings, settingsChange('finder.setting')),
       route(routes.listStages, handlers.listStages),
       route(routes.addStage, handlers.addStage, {
         replay: ({ tx, id }) => handlers.readStage(tx, created(id)),

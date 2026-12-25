@@ -19,7 +19,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages, MAX_RULES } from '../../contracts/index.ts';
-import type { BuyingRule, DcaSettings } from '../../contracts/index.ts';
+import type { BuyingRule, SavedDcaSettings } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import { money } from '../words.ts';
 import type { SettingsPartProps } from './shared.ts';
@@ -31,11 +31,11 @@ function RuleDialog({
   onClose,
   onSaved,
 }: {
-  settings: DcaSettings;
+  settings: SavedDcaSettings;
   rule: BuyingRule | null;
   currency: string;
   onClose: () => void;
-  onSaved: (settings: DcaSettings) => void;
+  onSaved: (settings: SavedDcaSettings) => void;
 }) {
   const [from, setFrom] = useState<unknown>(amountOf(rule?.fromMinor, currency));
   const [quotes, setQuotes] = useState(String(rule?.quotes ?? 3));
@@ -58,8 +58,7 @@ function RuleDialog({
       note,
     };
     onSaved(
-      await saveSettings({
-        ...settings,
+      await saveSettings(settings, {
         buyingRules: [...others, saved].toSorted((a, b) => a.fromMinor - b.fromMinor),
       }),
     );
@@ -177,8 +176,7 @@ export function Rules({
                     detail="The rule below it then covers these amounts too."
                     submit="Take out rule"
                     action={() =>
-                      saveSettings({
-                        ...settings,
+                      saveSettings(settings, {
                         buyingRules: rules.filter((each) => each !== rule),
                       })
                     }

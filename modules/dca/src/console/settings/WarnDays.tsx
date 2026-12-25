@@ -21,8 +21,7 @@ export function WarnDays({ settings, canManage, action, onSaved }: SettingsPartP
   const [days, setDays] = useState(String(settings.warnDays));
   const form = useSubmit(['warnDays'], async () => {
     onSaved(
-      await saveSettings({
-        ...settings,
+      await saveSettings(settings, {
         warnDays:
           wholeOf('warnDays', days, dcaMessages.warnDays) ??
           refuse('warnDays', dcaMessages.warnDays),

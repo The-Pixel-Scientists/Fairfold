@@ -14,7 +14,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { letterPlaceholders, MAX_LETTERS } from '../../contracts/index.ts';
-import type { FundraisingSettings, LetterTemplate } from '../../contracts/index.ts';
+import type { SavedFundraisingSettings, LetterTemplate } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
 
@@ -24,10 +24,10 @@ function LetterDialog({
   onClose,
   onSaved,
 }: {
-  settings: FundraisingSettings;
+  settings: SavedFundraisingSettings;
   letter: LetterTemplate | null;
   onClose: () => void;
-  onSaved: (settings: FundraisingSettings) => void;
+  onSaved: (settings: SavedFundraisingSettings) => void;
 }) {
   const { letters } = settings;
   const [name, setName] = useState(letter?.name ?? '');
@@ -44,8 +44,7 @@ function LetterDialog({
       );
     const saved: LetterTemplate = { key, name, subject, body };
     onSaved(
-      await saveSettings({
-        ...settings,
+      await saveSettings(settings, {
         letters:
           letter === null
             ? [...letters, saved]
@@ -131,8 +130,7 @@ export function Letters({ settings, canManage, action, onSaved }: SettingsPartPr
                     detail="Letters already written from it stay as they are."
                     submit="Take out letter"
                     action={() =>
-                      saveSettings({
-                        ...settings,
+                      saveSettings(settings, {
                         letters: letters.filter((each) => each !== letter),
                       })
                     }

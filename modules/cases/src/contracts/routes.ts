@@ -515,6 +515,7 @@ export const getCaseSettings = defineRoute({
 export const setCaseSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/case-settings',
   summary: "Change the organisation's lists for cases",
   body: caseSettingsInputSchema,

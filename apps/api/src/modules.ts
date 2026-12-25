@@ -221,7 +221,12 @@ import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
-import { partOf, policyDraftChange, programmeCaseChange } from './modules/last-changes.ts';
+import {
+  partOf,
+  policyDraftChange,
+  programmeCaseChange,
+  settingsChange,
+} from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
@@ -1467,7 +1472,11 @@ export function composeModules(
         meetingTasks,
       ),
       route(governanceRoutes.getRegisterSettings, governance.getRegisterSettings),
-      route(governanceRoutes.setRegisterSettings, governance.setRegisterSettings),
+      route(
+        governanceRoutes.setRegisterSettings,
+        governance.setRegisterSettings,
+        settingsChange('governance.register_setting'),
+      ),
       route(governanceRoutes.listRisks, governance.listRisks),
       route(governanceRoutes.getRisk, governance.getRisk),
       route(governanceRoutes.getRiskHistory, recordHistory('governance.risk', 'riskId')),

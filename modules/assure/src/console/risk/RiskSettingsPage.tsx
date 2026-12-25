@@ -116,7 +116,7 @@ function Rules({ loaded }: { loaded: RiskSettings }) {
         errors: [{ field: 'country-list', message: parsed.problem }],
       });
     }
-    const next = await saveRiskSettings({
+    const next = await saveRiskSettings(saved ?? loaded, {
       countryFlagAt: whole(
         threshold,
         'country-threshold',

@@ -134,9 +134,9 @@ export function workspaceHandlers(deps: AtlasDependencies) {
   };
 
   const readSettingsView = async (tx: Tx): Promise<AtlasSettings> => {
-    const { years, fewGrants, sizeEdges, ownFunder } = await readSettings(tx);
+    const { updatedAt, years, fewGrants, sizeEdges, ownFunder } = await readSettings(tx);
     const { currency } = await deps.books(tx);
-    return { years, fewGrants, sizeEdges, ownFunder, currency };
+    return { updatedAt, years, fewGrants, sizeEdges, ownFunder, currency };
   };
 
   const saveSettings = async (

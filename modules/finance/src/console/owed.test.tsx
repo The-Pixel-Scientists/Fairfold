@@ -17,6 +17,7 @@ const WRITE_OFF = id(210);
 const ok = (body: unknown) => ({ status: 200, body });
 
 const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   kinds: [
     { key: 'unspent', label: 'Unspent grant', about: 'Money that was not spent.', archived: false },
     { key: 'old', label: 'Old kind', about: '', archived: true },

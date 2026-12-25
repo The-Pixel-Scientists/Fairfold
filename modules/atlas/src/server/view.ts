@@ -55,11 +55,20 @@ export async function readSettings(tx: Tx) {
   const row = await atlasDb(tx)
     .selectFrom('atlas.setting as s')
     .leftJoin('atlas.open_funder as f', 'f.id', 's.own_funder_id')
-    .select(['s.id', 's.years', 's.few_grants', 's.size_edges', 's.own_funder_id', 'f.name'])
+    .select([
+      's.id',
+      's.years',
+      's.few_grants',
+      's.size_edges',
+      's.own_funder_id',
+      's.updated_at',
+      'f.name',
+    ])
     .executeTakeFirst();
   return row === undefined
     ? {
         id: null,
+        updatedAt: null,
         years: defaultSettings.years,
         fewGrants: defaultSettings.fewGrants,
         sizeEdges: [...defaultSettings.sizeEdges] as number[],
@@ -67,6 +76,7 @@ export async function readSettings(tx: Tx) {
       }
     : {
         id: row.id,
+        updatedAt: iso(row.updated_at),
         years: row.years,
         fewGrants: row.few_grants,
         sizeEdges: row.size_edges.map(Number),

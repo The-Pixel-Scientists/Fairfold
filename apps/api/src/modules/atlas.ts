@@ -18,6 +18,7 @@ import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 type Tables = {
@@ -114,7 +115,7 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
       }),
       route(routes.updateStage, handlers.updateStage),
       route(routes.getSettings, handlers.getSettings),
-      route(routes.updateSettings, handlers.updateSettings),
+      route(routes.updateSettings, handlers.updateSettings, settingsChange('atlas.setting')),
     ],
   };
 };

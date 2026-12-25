@@ -7,6 +7,7 @@
 import {
   dcaMessages,
   dcaSettingsSchema,
+  savedDcaSettingsSchema,
   shippedDcaSettings,
   wordLists,
   type BuyingRule,
@@ -15,9 +16,10 @@ import {
   type DcaSettingsInput,
   type Keyed,
   type Phase,
+  type SavedDcaSettings,
   type WordList,
 } from '../contracts/index.ts';
-import { dcaDb, fieldProblem, type Args, type DcaDependencies, type Tx } from './context.ts';
+import { dcaDb, fieldProblem, iso, type Args, type DcaDependencies, type Tx } from './context.ts';
 
 type Words = Pick<DcaSettings, 'words'>;
 
@@ -29,14 +31,15 @@ export async function readWords(tx: Tx): Promise<Words> {
     : { words: dcaSettingsSchema.shape.words.parse(row.words) };
 }
 
-export async function readSettings(tx: Tx): Promise<DcaSettings & { id: string | null }> {
+export async function readSettings(tx: Tx): Promise<SavedDcaSettings & { id: string | null }> {
   const row = await dcaDb(tx)
     .selectFrom('dca.settings')
-    .select(['id', 'words', 'buying_rules', 'programme_activities', 'warn_days'])
+    .select(['id', 'words', 'buying_rules', 'programme_activities', 'warn_days', 'updated_at'])
     .executeTakeFirst();
-  if (row === undefined) return { id: null, ...shippedDcaSettings };
+  if (row === undefined) return { id: null, updatedAt: null, ...shippedDcaSettings };
   return {
     id: row.id,
+    updatedAt: iso(row.updated_at),
     ...dcaSettingsSchema.parse({
       words: row.words,
       buyingRules: row.buying_rules,
@@ -82,16 +85,15 @@ const withoutNote = ({ fromMinor, quotes, approval }: BuyingRule) => ({
 export function settingsHandlers(deps: DcaDependencies) {
   const field = fieldProblem(deps);
 
-  async function getDcaSettings({ tx }: Args<unknown>): Promise<DcaSettings> {
-    const { words, buyingRules, programmeActivities, warnDays } = await readSettings(tx);
-    return { words, buyingRules, programmeActivities, warnDays };
+  async function getDcaSettings({ tx }: Args<unknown>): Promise<SavedDcaSettings> {
+    return savedDcaSettingsSchema.parse(await readSettings(tx));
   }
 
   async function setDcaSettings({
     tx,
     context,
     input,
-  }: Args<{ body: DcaSettingsInput }>): Promise<DcaSettings> {
+  }: Args<{ body: DcaSettingsInput }>): Promise<SavedDcaSettings> {
     const { words, buyingRules, programmeActivities, warnDays } = input.body;
     const before = await readSettings(tx);
     for (const list of wordLists) {
@@ -146,7 +148,7 @@ export function settingsHandlers(deps: DcaDependencies) {
           : { 'dca.settings.warn_days': { before: before.warnDays, after: warnDays } }),
       },
     });
-    return { words, buyingRules, programmeActivities, warnDays };
+    return savedDcaSettingsSchema.parse(await readSettings(tx));
   }
 
   return { getDcaSettings, setDcaSettings };

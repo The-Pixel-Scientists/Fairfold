@@ -5,6 +5,7 @@
 
 import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
@@ -44,6 +45,7 @@ import type {
   CheckStatus,
   IncomeInput,
   RiskRating,
+  RiskSettings,
   RiskSettingsInput,
   ChecklistInput,
   ChecklistResponseInput,
@@ -169,7 +171,22 @@ export async function findRecords(term: string, module: 'party' | 'grants', kind
 /** The funder's risk rules and country list. */
 export const loadRiskSettings = () => call(getRiskSettings, {});
 
-export const saveRiskSettings = (body: RiskSettingsInput) => call(setRiskSettings, { body });
+/** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
+export const saveRiskSettings = keepingOthers<RiskSettings, RiskSettingsInput>({
+  load: loadRiskSettings,
+  input: (settings) => ({
+    countryFlagAt: settings.countryFlagAt,
+    countryAction: settings.countryAction,
+    countrySource: settings.countrySource,
+    countries: settings.countries,
+    sizePercent: settings.sizePercent,
+    sizeAction: settings.sizeAction,
+    reportsShown: settings.reportsShown,
+    checkValidMonths: settings.checkValidMonths,
+    checkWarningDays: settings.checkWarningDays,
+  }),
+  send: (body, options) => call(setRiskSettings, { body }, options),
+});
 
 export const loadApplicationRisk = (applicationId: string) =>
   call(getApplicationRisk, { params: { applicationId } });

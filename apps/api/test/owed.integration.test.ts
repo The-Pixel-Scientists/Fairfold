@@ -540,7 +540,8 @@ describe('the organisation’s own words', () => {
   it('saves its kinds and reminders, and keeps every kind it has saved', async () => {
     const path = '/payments/owed-settings';
     type Settings = { kinds: { key: string }[]; templates: object[]; chaseDays: number };
-    const shipped = await ok<Settings>(call(clerk, 'GET', path));
+    const { kinds: known, templates } = await ok<Settings>(call(clerk, 'GET', path));
+    const shipped = { kinds: known, templates, chaseDays: 14 };
     const kinds = [
       ...shipped.kinds,
       { key: 'match_funding', label: 'Match funding', about: '', archived: false },

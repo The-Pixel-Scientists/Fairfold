@@ -9,7 +9,7 @@
 import { z } from 'zod';
 
 import { fundsMessages, says } from './messages.ts';
-import { choice, line, paragraphs, whole } from './schemas.ts';
+import { choice, line, paragraphs, timestampSchema, whole } from './schemas.ts';
 
 export const treatments = ['unrestricted', 'designated', 'restricted', 'endowment'] as const;
 
@@ -101,6 +101,13 @@ export const fundSettingsSchema = z.object({
 });
 
 export type FundSettings = z.infer<typeof fundSettingsSchema>;
+
+/** As they are read, with when they were last saved: null until the organisation saves some. */
+export const savedFundSettingsSchema = fundSettingsSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedFundSettings = z.infer<typeof savedFundSettingsSchema>;
 
 export const shippedFundSettings: FundSettings = {
   types: [...shippedFundTypes],
