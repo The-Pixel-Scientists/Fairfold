@@ -167,6 +167,10 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
 export const withheldTables: Readonly<Record<string, string>> = {
   'people.monitoring_response':
     'Equality answers are a separate output (ADR 0032), not part of this export.',
+  'people.reference':
+    'A reference is given in confidence and names someone else, so a member reads it first (ADR 0095).',
+  'people.reference_answer':
+    'A reference is given in confidence and names someone else, so a member reads it first (ADR 0095).',
 };
 
 type Tables = Record<string, Record<string, unknown>>;

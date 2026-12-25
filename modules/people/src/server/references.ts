@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// References (ADR 0095). A member asks someone the candidate has named, and
+// that person answers the organisation's own questions on a page their
+// emailed link opens. Only the hash of a link's key is kept, and only while
+// the answer is waited for. Each question is kept as it was asked, and what
+// a referee wrote never changes (migration 0476).
+//
+// Nobody asks for a reference, or reads one, while they are shortlisting
+// that candidate blind. The email to a referee does not say who it is about:
+// a mailbox at work can be read by others there, and the candidate may not
+// have told them.
+
+import type { PersonEmail } from '@pixel-scientists/domain/platform';
+
+import {
+  formatInstantDay,
+  MAX_ASKS,
+  MAX_REFERENCES,
+  peopleRefusals,
+  REFERENCE_DAYS,
+} from '../contracts/index.ts';
+import type {
+  PeopleAuditAction,
+  Reference,
+  ReferenceInput,
+  ReferenceList,
+  RefereePage,
+} from '../contracts/index.ts';
+import { candidateHandlers, type CandidateParams } from './candidates.ts';
+import {
+  constraintOf,
+  helpers,
+  iso,
+  isoOrNull,
+  peopleDb,
+  tenant,
+  tenantOf,
+  unique,
+  type Args,
+  type PeopleContext,
+  type PeopleDependencies,
+  type Tx,
+} from './context.ts';
+import { moving, type CandidateRow } from './moves.ts';
+import { inUse, readLists } from './settings.ts';
+
+export interface ReferenceParams {
+  readonly params: { readonly candidateId: string; readonly referenceId: string };
+}
+
+/** The email with a referee's link. */
+export function refereeEmail(facts: {
+  readonly organisation: string;
+  readonly referee: string;
+  readonly address: string;
+  readonly lastDay: string;
+}): PersonEmail {
+  const { organisation, referee, address, lastDay } = facts;
+  return {
+    subject: `${organisation} would like a reference from you`,
+    text: [
+      `Hello ${referee},`,
+      `Someone who has applied for a job with ${organisation} gave your name as a person who can give them a reference. Open this link to see who it is and what you are asked. You do not need an account.`,
+      address,
+      `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,
+    ].join('\n\n'),
+  };
+}
+
+/** References are for someone still in it, and for someone hired before one came back. */
+const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
+  row.ended_at === null || row.kind === 'hired';
+
+export function referenceHandlers(deps: PeopleDependencies) {
+  const { refuse, field } = helpers(deps);
+  const { hold } = moving(deps);
+  const { requireNamed } = candidateHandlers(deps);
+
+  async function toList(tx: Tx, candidateId: string): Promise<ReferenceList> {
+    const db = peopleDb(tx);
+    const rows = await db
+      .selectFrom('people.reference')
+      .select((eb) => [
+        'id',
+        'name',
+        'email',
+        'capacity',
+        'status',
+        'asked_at',
+        'asks',
+        'expires_at',
+        'answered_at',
+        'created_by',
+        eb('expires_at', '<=', eb.fn<Date>('now', [])).as('expired'),
+      ])
+      .where('candidate_id', '=', candidateId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    const given = rows.filter((row) => row.status === 'given').map((row) => row.id);
+    const answers =
+      given.length === 0
+        ? []
+        : await db
+            .selectFrom('people.reference_answer')
+            .select(['reference_id', 'question', 'answer'])
+            .where('reference_id', 'in', given)
+            .orderBy('position')
+            .execute();
+    const written = Map.groupBy(answers, (row) => row.reference_id);
+    const members = await deps.memberNames(tx, unique(rows.map((row) => row.created_by)));
+    return {
+      references: rows.map((row): Reference => {
+        const waiting = row.status === 'asked';
+        return {
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          capacity: row.capacity,
+          state: waiting && row.expired === true ? 'expired' : (row.status as Reference['state']),
+          askedAt: iso(row.asked_at),
+          askedBy: members.get(row.created_by) ?? null,
+          asks: row.asks,
+          linkEndsAt: waiting ? iso(row.expires_at) : null,
+          answeredAt: isoOrNull(row.answered_at),
+          answers: (written.get(row.id) ?? []).map(({ question, answer }) => ({
+            question,
+            answer,
+          })),
+        };
+      }),
+      questions: inUse(await readLists(tx), 'reference').map(({ name }) => name),
+    };
+  }
+
+  /** The candidate, held, once the caller may know who they are. */
+  async function holdNamed(tx: Tx, context: PeopleContext, candidateId: string) {
+    await requireNamed(tx, context, candidateId);
+    return hold(tx, candidateId);
+  }
+
+  async function listReferences({
+    tx,
+    context,
+    input,
+  }: Args<CandidateParams>): Promise<ReferenceList> {
+    const { candidateId } = input.params;
+    await requireNamed(tx, context, candidateId);
+    const list = await toList(tx, candidateId);
+    if (list.references.some(({ state }) => state === 'given')) {
+      await context.audit.read({ action: 'people.candidate.read', entityId: candidateId });
+      await peopleDb(tx)
+        .updateTable('people.reference')
+        .set((eb) => ({ read_at: eb.fn<Date>('now', []) }))
+        .where('candidate_id', '=', candidateId)
+        .where('status', '=', 'given')
+        .where('read_at', 'is', null)
+        .execute();
+    }
+    return list;
+  }
+
+  /** Emails the link. A failure undoes the request, so nobody is recorded as asked who was not. */
+  async function email(
+    tx: Tx,
+    context: PeopleContext,
+    to: { readonly name: string; readonly email: string },
+    link: { readonly organisation: string; readonly address: string },
+    endsAt: Date,
+  ): Promise<void> {
+    const { timeZone } = await tenantOf(tx);
+    await deps.referees.send(
+      to.email,
+      refereeEmail({
+        ...link,
+        referee: to.name,
+        lastDay: formatInstantDay(iso(endsAt), timeZone),
+      }),
+      context.requestId,
+    );
+  }
+
+  async function askForReference({
+    tx,
+    context,
+    input,
+  }: Args<CandidateParams & { body: ReferenceInput }>): Promise<ReferenceList> {
+    const { candidateId } = input.params;
+    const { name, email: address, capacity } = input.body;
+    const db = peopleDb(tx);
+    if (!canAsk(await holdNamed(tx, context, candidateId))) throw refuse('ended');
+    const questions = inUse(await readLists(tx), 'reference');
+    if (questions.length === 0) throw refuse('referenceQuestions');
+    const { asked } = await db
+      .selectFrom('people.reference')
+      .select((eb) => eb.fn.countAll<string>().as('asked'))
+      .where('candidate_id', '=', candidateId)
+      .executeTakeFirstOrThrow();
+    if (Number(asked) >= MAX_REFERENCES) throw refuse('referencesFull');
+    const by = context.membership.id;
+    const link = await deps.referees.newLink(tx);
+    let made: { id: string; expires_at: Date };
+    try {
+      made = await db
+        .insertInto('people.reference')
+        .values((eb) => ({
+          tenant_id: tenant(eb),
+          candidate_id: candidateId,
+          name,
+          email: address,
+          capacity,
+          token_hash: link.hash,
+          created_by: by,
+          updated_by: by,
+        }))
+        .returning(['id', 'expires_at'])
+        .executeTakeFirstOrThrow();
+    } catch (error) {
+      if (constraintOf(error) === 'reference_one_each') throw field('email', 'refereeTwice');
+      throw error;
+    }
+    await db
+      .insertInto('people.reference_answer')
+      .values((eb) =>
+        questions.map(({ name: question }, position) => ({
+          tenant_id: tenant(eb),
+          reference_id: made.id,
+          position,
+          question,
+        })),
+      )
+      .execute();
+    await context.audit.record({
+      action: 'people.reference.asked',
+      entityId: made.id,
+      changes: { 'people.reference.name': {}, 'people.reference.email': {} },
+    });
+    await email(tx, context, { name, email: address }, link, made.expires_at);
+    return toList(tx, candidateId);
+  }
+
+  /** One of the candidate's references, held. */
+  async function holdReference(tx: Tx, { candidateId, referenceId }: ReferenceParams['params']) {
+    const found = await peopleDb(tx)
+      .selectFrom('people.reference')
+      .select(['name', 'email', 'status', 'asks'])
+      .where('id', '=', referenceId)
+      .where('candidate_id', '=', candidateId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    return found;
+  }
+
+  async function askForReferenceAgain({
+    tx,
+    context,
+    input: { params },
+  }: Args<ReferenceParams>): Promise<ReferenceList> {
+    if (!canAsk(await holdNamed(tx, context, params.candidateId))) throw refuse('ended');
+    const found = await holdReference(tx, params);
+    if (found.status !== 'asked') throw refuse('referenceAnswered');
+    if (found.asks >= MAX_ASKS) throw refuse('referenceAsks');
+    const link = await deps.referees.newLink(tx);
+    const { expires_at: endsAt } = await peopleDb(tx)
+      .updateTable('people.reference')
+      .set((eb) => ({
+        token_hash: link.hash,
+        asks: found.asks + 1,
+        asked_at: eb.fn<Date>('now', []),
+        expires_at: eb.fn<Date>('date_add', [
+          eb.fn<Date>('now', []),
+          eb.fn<string>('make_interval', [
+            ...[0, 0, 0, REFERENCE_DAYS].map((n) => eb.cast<number>(eb.val(n), 'integer')),
+          ]),
+        ]),
+        updated_by: context.membership.id,
+      }))
+      .where('id', '=', params.referenceId)
+      .returning('expires_at')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'people.reference.asked_again',
+      entityId: params.referenceId,
+      changes: { 'people.reference.asks': { before: found.asks, after: found.asks + 1 } },
+    });
+    await email(tx, context, found, link, endsAt);
+    return toList(tx, params.candidateId);
+  }
+
+  async function removeReference({
+    tx,
+    context,
+    input: { params },
+  }: Args<ReferenceParams>): Promise<ReferenceList> {
+    await holdNamed(tx, context, params.candidateId);
+    const found = await holdReference(tx, params);
+    // Recorded first, so the event finds whose it was.
+    await context.audit.record({
+      action: 'people.reference.removed',
+      entityId: params.referenceId,
+      changes: { 'people.reference.status': { before: found.status } },
+    });
+    const db = peopleDb(tx);
+    await db
+      .deleteFrom('people.reference_answer')
+      .where('reference_id', '=', params.referenceId)
+      .execute();
+    await db.deleteFrom('people.reference').where('id', '=', params.referenceId).execute();
+    return toList(tx, params.candidateId);
+  }
+
+  return { listReferences, askForReference, askForReferenceAgain, removeReference };
+}
+
+/** What a referee's own page does, in the tenant their key names and with nobody signed in. */
+export function refereeHandlers(
+  deps: Pick<PeopleDependencies, 'notFound' | 'refuse' | 'people'> & {
+    readonly record: (
+      tx: Tx,
+      event: { readonly action: PeopleAuditAction; readonly entityId: string },
+    ) => Promise<void>;
+  },
+) {
+  /** The reference a key still opens, held where it is about to be answered. */
+  async function waiting(tx: Tx, keyHash: Buffer, held: boolean) {
+    const found = await peopleDb(tx)
+      .selectFrom('people.reference as r')
+      .innerJoin('people.candidate as c', 'c.id', 'r.candidate_id')
+      .innerJoin('people.stage as s', 's.id', 'c.stage_id')
+      .innerJoin('people.vacancy as v', 'v.id', 'c.vacancy_id')
+      .innerJoin('app.tenant as t', (join) => join.on('t.status', '=', 'active'))
+      .select([
+        'r.id',
+        'r.name',
+        'r.expires_at',
+        'c.person_id',
+        'v.title',
+        't.name as organisation',
+      ])
+      .where('r.token_hash', '=', keyHash)
+      .where('r.status', '=', 'asked')
+      .where((eb) => eb('r.expires_at', '>', eb.fn<Date>('now', [])))
+      .where('c.cleared_at', 'is', null)
+      .where((eb) => eb.or([eb('c.ended_at', 'is', null), eb('s.kind', '=', 'hired')]))
+      .$if(held, (query) => query.forUpdate('r'))
+      .executeTakeFirst();
+    if (found === undefined || found.person_id === null) throw deps.notFound();
+    const person = (await deps.people(tx, [found.person_id])).get(found.person_id);
+    if (person?.current !== true || person.name === null) throw deps.notFound();
+    return { ...found, candidate: person.name };
+  }
+
+  const questionsOf = (tx: Tx, referenceId: string) =>
+    peopleDb(tx)
+      .selectFrom('people.reference_answer')
+      .select(['id', 'question'])
+      .where('reference_id', '=', referenceId)
+      .orderBy('position')
+      .execute();
+
+  async function readPage(tx: Tx, keyHash: Buffer): Promise<RefereePage> {
+    const found = await waiting(tx, keyHash, false);
+    return {
+      organisation: found.organisation,
+      referee: found.name,
+      candidate: found.candidate,
+      job: found.title,
+      linkEndsAt: iso(found.expires_at),
+      timeZone: (await tenantOf(tx)).timeZone,
+      questions: (await questionsOf(tx, found.id)).map(({ question }) => question),
+    };
+  }
+
+  async function answered(tx: Tx, id: string, status: 'given' | 'declined'): Promise<void> {
+    await peopleDb(tx)
+      .updateTable('people.reference')
+      .set((eb) => ({ status, token_hash: null, answered_at: eb.fn<Date>('now', []) }))
+      .where('id', '=', id)
+      .execute();
+    await deps.record(tx, { action: `people.reference.${status}`, entityId: id });
+  }
+
+  async function give(tx: Tx, keyHash: Buffer, answers: readonly string[]): Promise<void> {
+    const { id } = await waiting(tx, keyHash, true);
+    const questions = await questionsOf(tx, id);
+    if (questions.length !== answers.length)
+      throw deps.refuse(409, peopleRefusals.referenceChanged);
+    for (const [index, question] of questions.entries()) {
+      const answer = answers[index] ?? '';
+      if (answer === '') continue;
+      await peopleDb(tx)
+        .updateTable('people.reference_answer')
+        .set({ answer })
+        .where('id', '=', question.id)
+        .execute();
+    }
+    await answered(tx, id, 'given');
+  }
+
+  async function decline(tx: Tx, keyHash: Buffer): Promise<void> {
+    const { id } = await waiting(tx, keyHash, true);
+    await answered(tx, id, 'declined');
+  }
+
+  return { readPage, give, decline };
+}

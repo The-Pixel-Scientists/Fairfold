@@ -916,6 +916,7 @@ describe('the console home', () => {
           attendance: 0,
           offersToAnswer: 1,
           checksToSee: 1,
+          referencesToRead: 1,
           noOutcome: 0,
           clearing: 0,
         },
@@ -933,7 +934,7 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 volunteer check has lapsed');
     expect(titles[2]).toContain('1 candidate for you to score');
     expect(titles[3]).toContain('4 records of volunteers’ time to finish');
-    expect(titles[4]).toContain('2 recruitment steps to finish');
+    expect(titles[4]).toContain('3 recruitment steps to finish');
     unmount();
 
     const sent = stubApi(answers(['reviewer']));

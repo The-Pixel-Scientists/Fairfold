@@ -973,7 +973,8 @@
       "offersToAnswer": 1,
       "checksToSee": 0,
       "noOutcome": 23,
-      "clearing": 0
+      "clearing": 0,
+      "referencesToRead": 1
     },
     "vacancies": [
       {
@@ -1918,6 +1919,36 @@
         "id": "00000000-0000-4000-8000-000000000094",
         "list": "contract",
         "name": "Sessional"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000130",
+        "list": "reference",
+        "name": "How do you know them, and for how long?"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000131",
+        "list": "reference",
+        "name": "What was their role, and what were they responsible for?"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000132",
+        "list": "reference",
+        "name": "What did they do well?"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000133",
+        "list": "reference",
+        "name": "Where would they need support from us?"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000134",
+        "list": "reference",
+        "name": "Would you work with them again?"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000135",
+        "list": "reference",
+        "name": "Is there anything else we should know?"
       }
     ]
   },
@@ -3720,5 +3751,105 @@
     ],
     "total": 103,
     "nextCursor": null
+  },
+  "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000007/references": {
+    "references": [
+      {
+        "id": "00000000-0000-4000-8000-000000000136",
+        "name": "Bronwen Achebe",
+        "email": "bronwen.achebe@example.org",
+        "capacity": "Their manager at the community café",
+        "state": "given",
+        "askedAt": "2026-12-14T10:00:00.000Z",
+        "askedBy": "Callum Ferry",
+        "asks": 1,
+        "linkEndsAt": null,
+        "answeredAt": "2026-12-16T15:20:00.000Z",
+        "answers": [
+          {
+            "question": "How do you know them, and for how long?",
+            "answer": "I managed them for four years at the community café."
+          },
+          {
+            "question": "What was their role, and what were they responsible for?",
+            "answer": "Shift lead. They ran the kitchen, the rota and the volunteers."
+          },
+          {
+            "question": "What did they do well?",
+            "answer": "They noticed who was struggling before anybody said so."
+          },
+          {
+            "question": "Where would they need support from us?",
+            "answer": "Spreadsheets. They ask for help, so it is not a worry."
+          },
+          {
+            "question": "Would you work with them again?",
+            "answer": "Yes, tomorrow."
+          },
+          {
+            "question": "Is there anything else we should know?",
+            "answer": ""
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000137",
+        "name": "Piotr Lindqvist",
+        "email": "piotr.lindqvist@example.org",
+        "capacity": "Chair of the food bank they volunteer at",
+        "state": "asked",
+        "askedAt": "2026-12-14T10:05:00.000Z",
+        "askedBy": "Callum Ferry",
+        "asks": 1,
+        "linkEndsAt": "2027-01-04T10:05:00.000Z",
+        "answeredAt": null,
+        "answers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000138",
+        "name": "Marguerite Oyelaran",
+        "email": "marguerite.oyelaran@example.org",
+        "capacity": "",
+        "state": "expired",
+        "askedAt": "2026-11-26T09:00:00.000Z",
+        "askedBy": "Callum Ferry",
+        "asks": 2,
+        "linkEndsAt": "2026-12-17T09:00:00.000Z",
+        "answeredAt": null,
+        "answers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000139",
+        "name": "Dafydd Bellweather",
+        "email": "dafydd.bellweather@example.org",
+        "capacity": "",
+        "state": "declined",
+        "askedAt": "2026-12-14T10:10:00.000Z",
+        "askedBy": "Callum Ferry",
+        "asks": 1,
+        "linkEndsAt": null,
+        "answeredAt": "2026-12-15T08:00:00.000Z",
+        "answers": []
+      }
+    ],
+    "questions": [
+      "How do you know them, and for how long?",
+      "What was their role, and what were they responsible for?",
+      "What did they do well?",
+      "Where would they need support from us?",
+      "Would you work with them again?",
+      "Is there anything else we should know?"
+    ]
+  },
+  "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000008/references": {
+    "references": [],
+    "questions": [
+      "How do you know them, and for how long?",
+      "What was their role, and what were they responsible for?",
+      "What did they do well?",
+      "Where would they need support from us?",
+      "Would you work with them again?",
+      "Is there anything else we should know?"
+    ]
   }
 }

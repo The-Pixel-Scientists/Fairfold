@@ -168,6 +168,37 @@ export interface PeopleQuestion {
   words: string;
 }
 
+export interface PeopleReference {
+  answered_at: Timestamp | null;
+  asked_at: Generated<Timestamp>;
+  asks: Generated<number>;
+  candidate_id: string;
+  capacity: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  name: string;
+  read_at: Timestamp | null;
+  status: Generated<string>;
+  tenant_id: string;
+  token_hash: Buffer | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface PeopleReferenceAnswer {
+  answer: Generated<string>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  position: number;
+  question: string;
+  reference_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface PeopleScore {
   created_at: Generated<Timestamp>;
   criterion_id: string;
@@ -312,6 +343,8 @@ export interface DB {
   'people.offer_check': PeopleOfferCheck;
   'people.panel_member': PeoplePanelMember;
   'people.question': PeopleQuestion;
+  'people.reference': PeopleReference;
+  'people.reference_answer': PeopleReferenceAnswer;
   'people.score': PeopleScore;
   'people.setting': PeopleSetting;
   'people.sheet': PeopleSheet;

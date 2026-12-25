@@ -457,7 +457,18 @@ export function candidateHandlers(deps: PeopleDependencies) {
     if (vacancy !== undefined) query = query.where('c.vacancy_id', '=', vacancy);
     if (stage !== undefined) query = query.where('c.stage_id', '=', stage);
     if (standing === 'open') query = query.where('c.ended_at', 'is', null);
-    else if (standing !== undefined) query = query.where('s.kind', '=', standing);
+    else if (standing === 'reference') {
+      query = query.where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('people.reference as r')
+            .select('r.id')
+            .whereRef('r.candidate_id', '=', 'c.id')
+            .where('r.status', '=', 'given')
+            .where('r.read_at', 'is', null),
+        ),
+      );
+    } else if (standing !== undefined) query = query.where('s.kind', '=', standing);
     const { total } = await query
       .select((eb) => eb.fn.countAll<string>().as('total'))
       .executeTakeFirstOrThrow();

@@ -410,6 +410,8 @@ people.offer | people | recruitment | legitimate_interests | personal | tenant_l
 people.offer_check | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.offer_check.candidate_id
 people.panel_member | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
 people.question | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.reference | people | recruitment | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | people.reference.candidate_id
+people.reference_answer | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.reference_answer.reference_id
 people.score | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.score.sheet_id
 people.setting | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
 people.sheet | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.sheet.candidate_id

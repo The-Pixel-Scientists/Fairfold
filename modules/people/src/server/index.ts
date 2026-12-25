@@ -14,6 +14,7 @@ import { monitoringHandlers } from './monitoring.ts';
 import { offerHandlers } from './offers.ts';
 import { overviewHandlers } from './overview.ts';
 import { portalHandlers } from './portal.ts';
+import { referenceHandlers } from './references.ts';
 import { scoringHandlers } from './scoring.ts';
 import { settingsHandlers } from './settings.ts';
 import { vacancyHandlers } from './vacancies.ts';
@@ -27,6 +28,7 @@ export function peopleHandlers(deps: PeopleDependencies) {
     ...vacancyStatusHandlers(deps),
     ...candidates,
     ...offerHandlers(deps),
+    ...referenceHandlers(deps),
     ...interviewHandlers(deps).handlers,
     ...scoringHandlers(deps),
     ...overviewHandlers(deps),
@@ -48,6 +50,7 @@ export {
   recruitmentYearOf,
 } from './monitoring-counts.ts';
 export { sendCandidateNotice } from './notices.ts';
+export { refereeHandlers } from './references.ts';
 export { peopleRepoint } from './repoint.ts';
 export { peopleSearch } from './search.ts';
 export { peopleSubjectData } from './subject-data.ts';

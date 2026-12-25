@@ -277,6 +277,35 @@ export {
   type VacancyStatusInput,
   type VacancySummary,
 } from './vacancies.ts';
+export {
+  askForReference,
+  askForReferenceAgain,
+  declineReference,
+  giveReference,
+  giveReferenceSchema,
+  listReferences,
+  MAX_ASKS,
+  MAX_REFERENCE_ANSWER,
+  MAX_REFERENCES,
+  publicReferenceRoutes,
+  readRefereePage,
+  refereePageSchema,
+  refereeSchema,
+  REFERENCE_DAYS,
+  referenceInputSchema,
+  referenceListSchema,
+  referenceRoutes,
+  referenceSchema,
+  referenceStates,
+  removeReference,
+  type GiveReference,
+  type Referee,
+  type RefereePage,
+  type Reference,
+  type ReferenceInput,
+  type ReferenceList,
+  type ReferenceState,
+} from './references.ts';
 export { interviewEntry, myInterviewEntry } from './calendar.ts';
 export { VACANCY_STEP, VACANCY_WORKFLOW, vacancyWorkflow } from './workflow.ts';
 export { amountMinorSchema, type Named } from './schemas.ts';

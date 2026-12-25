@@ -15,3 +15,6 @@
 - Equality monitoring totals for a year of recruitment, in Reporting.
 - A person's applications on their CRM page, for staff who may see them.
 - Five warehouse tables, at model version 19.
+- References asked for by email and answered on a page of their own, with no
+  account (migration 0476,
+  [ADR 0095](../../docs/adr/0095-references-from-people-with-no-account.md)).

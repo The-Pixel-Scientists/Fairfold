@@ -60,6 +60,7 @@ import {
   scorePath,
   vacancyPath,
 } from './paths.ts';
+import { References } from './References.tsx';
 import { candidateName, offerWords, stageTones } from './words.ts';
 
 type Asking =
@@ -503,6 +504,20 @@ function CandidateView({ initial, settings }: { initial: Candidate; settings: Se
               />
             ),
           },
+          ...(manage && !hidden && !cleared
+            ? [
+                {
+                  id: 'references',
+                  label: 'References',
+                  content: (
+                    <References
+                      candidateId={candidate.id}
+                      mayAsk={!ended || stage.kind === 'hired'}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             id: 'moves',
             label: 'Choices made',

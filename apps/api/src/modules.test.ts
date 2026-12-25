@@ -155,6 +155,8 @@ import {
   peopleRoutes,
   portalPeopleRoutes,
   publicJobRoutes,
+  publicReferenceRoutes as publicRefereeRoutes,
+  referenceRoutes,
 } from '@pixel-scientists/people/contracts';
 import { peopleSubjectRules } from '@pixel-scientists/people/server';
 import { volunteersSubjectRules } from '@pixel-scientists/volunteers/server';
@@ -516,7 +518,9 @@ describe('the module compositions', () => {
     const contracts = (composition.routes ?? []).map(({ contract }) => contract);
     const expected = [
       ...Object.values(publicJobRoutes),
+      ...Object.values(publicRefereeRoutes),
       ...Object.values(peopleRoutes),
+      ...Object.values(referenceRoutes),
       ...Object.values(portalPeopleRoutes),
     ];
 

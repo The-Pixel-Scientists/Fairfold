@@ -519,6 +519,16 @@ export const places: Readonly<Record<string, Place>> = {
     candidateId: 'candidate_id',
     itemId: 'item_id',
   }),
+  '/console/recruitment/candidates/:candidateId/references': of(
+    'people.candidate',
+    { candidateId: 'id' },
+    'ended_at IS NULL',
+  ),
+  '/console/recruitment/candidates/:candidateId/references/:referenceId': of(
+    'people.reference',
+    { candidateId: 'candidate_id', referenceId: 'id' },
+    "status = 'asked'",
+  ),
   '/console/recruitment/candidates/:candidateId/sheets/:sheetId': of(
     'people.sheet',
     { candidateId: 'candidate_id', sheetId: 'id' },

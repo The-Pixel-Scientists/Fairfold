@@ -39,7 +39,8 @@ Then open **Settings** and make it yours.
   withdrawn. **What they read on the portal** is what a candidate sees while
   they are there, so read it as they would.
 - **Lists.** Kinds of contract, where people heard of a job, why someone is
-  not taken further, what you see before someone starts, and files to ask for.
+  not taken further, what you see before someone starts, files to ask for, and
+  the questions a referee answers.
 
 ## Make a vacancy
 
@@ -98,6 +99,27 @@ changes.
 After an interview, record whether they came. The panel then scores it the
 same way as shortlisting.
 
+## Ask for references
+
+Open the candidate and choose **References**, then **Ask for a reference**. Give
+the name and email address of someone the candidate has named, and tell the
+candidate before you do. You can ask at any point, and still ask once someone is
+hired.
+
+Fairfold emails them a link. The email says that someone who applied to you gave
+their name, and leaves out who, because other people may read it. The link opens
+a page that says who it is and asks your questions. They need no account, can
+answer once, and can say that they would rather not. The link works for 21 days.
+**Send a new link** ends the one before.
+
+What they write shows under **References**, to people who manage candidates and
+nobody else. Nobody can change it. The candidate does not see it, and a copy of
+what you hold about them leaves it out: UK law lets you hold back a reference
+given in confidence, and it is for you to decide whether to add it.
+
+Your questions are under **Settings**, in **Lists**. Changing them does not change
+what someone has been asked already.
+
 ## Offer the job
 
 Open the candidate and choose **Offer the job**. Say what you are offering and
@@ -130,8 +152,8 @@ the year ends.
 
 The time starts when an application ends: when someone is hired, turned down or
 withdraws. After the number of months in **Settings**, Fairfold deletes their
-answers, message, files, what anyone wrote about them, what an offer said,
-checks and equality answers, and the link to who they were. The dates, stages
+answers, message, files, what anyone wrote about them, their references and who
+gave them, what an offer said, checks and equality answers, and the link to who they were. The dates, stages
 and scores stay, with no name, so your figures still add up. Candidates can see
 the day on the portal.
 

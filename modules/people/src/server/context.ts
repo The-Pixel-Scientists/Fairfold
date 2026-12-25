@@ -13,7 +13,7 @@ import type {
 import type { DB } from '@pixel-scientists/db/generated/people';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, PersonEmail } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
 
 import {
@@ -29,7 +29,13 @@ export type Tx = Transaction<unknown>;
 
 /** The platform's own rows the module reads: its day, its currency, its files and its approvals (ADR 0038). */
 type PlatformTables = {
-  'app.tenant': { id: string; timezone: string; base_currency: string };
+  'app.tenant': {
+    id: string;
+    name: string;
+    status: string;
+    timezone: string;
+    base_currency: string;
+  };
   'app.file': {
     id: string;
     name: string;
@@ -172,6 +178,19 @@ export interface PeopleDependencies {
     noticeId: string,
     by: { readonly requestId: string; readonly membershipId: string },
   ) => Promise<void>;
+  /** A referee's link, and the email that carries it (ADR 0095). */
+  readonly referees: {
+    /** A new link in the transaction's tenant, and the hash of its key to keep. */
+    readonly newLink: (
+      tx: Tx,
+    ) => Promise<{
+      readonly hash: Buffer;
+      readonly address: string;
+      readonly organisation: string;
+    }>;
+    /** Sends the email, or refuses the request where it cannot be sent. */
+    readonly send: (to: string, email: PersonEmail, requestId: string) => Promise<void>;
+  };
   /** Keeps the next version of the module's configuration (rule 10). */
   readonly recordConfig: (
     tx: Tx,

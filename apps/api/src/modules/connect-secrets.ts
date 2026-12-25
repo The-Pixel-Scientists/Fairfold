@@ -33,6 +33,8 @@ export const credentialKinds = {
   refresh: 'fcr_',
   // A member's own calendar link (ADR 0093), which is not connect's: it only makes one the same way.
   calendar: 'fcd_',
+  // A referee's link (ADR 0095), which Recruitment's composition makes.
+  reference: 'fcf_',
 } as const;
 export type CredentialKind = keyof typeof credentialKinds;
 

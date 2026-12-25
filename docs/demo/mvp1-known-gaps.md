@@ -131,8 +131,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   not post them to jobs websites. Interview times are not sent as calendar
   invitations: each person adds them to their own calendar, or links it. Names are hidden by leaving out names, contact details, files
   and the questions you pick: Fairfold does not read an answer to look for a
-  name someone wrote in it, though the portal asks people not to. References
-  are recorded as seen, and are not collected here. It ends at an accepted
+  name someone wrote in it, though the portal asks people not to. Staff type in
+  who to ask for a reference: candidates do not name them on the portal. It ends at an accepted
   offer, with no staff records.
 - **Membership** (first version). Payments are recorded by hand, or matched from a
   bank statement's file: nothing is taken by card or Direct Debit, and Fairfold

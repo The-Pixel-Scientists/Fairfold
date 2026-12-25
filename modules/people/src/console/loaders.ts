@@ -18,6 +18,7 @@ import {
   listCandidates,
   listInterviews,
   listMyScoring,
+  listReferences,
   listVacancies,
   readPersonRecruitment,
 } from '../contracts/index.ts';
@@ -49,6 +50,9 @@ export async function loadVacancyForm(vacancyId: string) {
 
 export const loadCandidate = (candidateId: string) =>
   call(getCandidate, { params: { candidateId } });
+
+export const loadReferences = (candidateId: string) =>
+  call(listReferences, { params: { candidateId } });
 
 /** A candidate with the stages, reasons and checks their page's dialogs offer. */
 export async function loadCandidatePage(candidateId: string) {

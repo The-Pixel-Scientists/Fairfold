@@ -45,6 +45,12 @@ export const peopleAuditActions = defineAuditActions('people', [
   'people.offer.answered',
   'people.offer.withdrawn',
   'people.offer_check.recorded',
+  'people.reference.asked',
+  'people.reference.asked_again',
+  // The referee did these two, who has no account to name.
+  'people.reference.given',
+  'people.reference.declined',
+  'people.reference.removed',
   // The person's own equality answers (ADR 0032), with ids alone.
   'people.monitoring.saved',
   'people.monitoring.read',

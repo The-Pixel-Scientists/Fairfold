@@ -18,6 +18,7 @@ import {
   asRoleIn,
   createTestTenant,
   insertRow,
+  insertStatement,
   outcome,
   type Row,
   type TestTenant,
@@ -32,6 +33,8 @@ import {
   moveRow,
   offerCheckRow,
   offerRow,
+  referenceAnswerRow,
+  referenceRow,
   scoreRow,
   settingRow,
   sheetRow,
@@ -155,6 +158,51 @@ describe('a scoring sheet', { timeout: 60_000 }, () => {
   });
 });
 
+describe('a reference', { timeout: 60_000 }, () => {
+  it('never changes once it is given, except to say it was read', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const id = await insertRow(client, 'people.reference', referenceRow(tenant, parts));
+      const answer = await insertRow(
+        client,
+        'people.reference_answer',
+        referenceAnswerRow(tenant, id),
+      );
+      const change = (text: string, on = id) => outcome(client, text, [on]);
+      const write = "UPDATE people.reference_answer SET answer = 'Synthetic words' WHERE id = $1";
+      const give = `UPDATE people.reference
+                       SET status = 'given', token_hash = NULL, answered_at = now() WHERE id = $1`;
+      expect(await change("UPDATE people.reference SET status = 'given' WHERE id = $1")).toBe(
+        CHECK,
+      );
+      expect(await change('UPDATE people.reference SET read_at = now() WHERE id = $1')).toBe(CHECK);
+      expect(await change(write, answer)).toBe('ok');
+      await client.query(give, [id]);
+      expect(await change(write, answer)).toBe(FINAL);
+      expect(await change('UPDATE people.reference SET asks = 2 WHERE id = $1')).toBe(FINAL);
+      expect(await change('UPDATE people.reference SET read_at = now() WHERE id = $1')).toBe('ok');
+      const { text, values } = insertStatement(
+        client,
+        'people.reference_answer',
+        referenceAnswerRow(tenant, id, { position: 1 }),
+      );
+      expect(await outcome(client, text, values)).toBe(FINAL);
+    });
+  });
+
+  it('is asked of one address once for each candidate', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      await insertRow(client, 'people.reference', referenceRow(tenant, parts));
+      await expect(
+        insertRow(
+          client,
+          'people.reference',
+          referenceRow(tenant, parts, { email: 'Referee@example.org' }),
+        ),
+      ).rejects.toMatchObject({ code: UNIQUE });
+    });
+  });
+});
+
 describe('an interview slot', { timeout: 60_000 }, () => {
   it('goes to one candidate once a stage, and only one who came or was missed was booked', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
@@ -176,6 +224,7 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
   interface Full extends CandidateParts {
     readonly file: string;
     readonly response: string;
+    readonly reference: string;
   }
 
   /** A candidate with something in every table, whose application ended `months` ago. */
@@ -214,9 +263,11 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       await insertRow(client, 'people.offer', offerRow(tenant, own, { terms: 'Synthetic terms' }));
       await insertRow(client, 'people.offer_check', offerCheckRow(tenant, own));
       await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, own));
+      const reference = await insertRow(client, 'people.reference', referenceRow(tenant, own));
+      await insertRow(client, 'people.reference_answer', referenceAnswerRow(tenant, reference));
       const file = await addFile(client, tenant, own.member);
       await insertRow(client, 'people.document', documentRow(tenant, own, file));
-      return { ...own, file, response };
+      return { ...own, file, response, reference };
     });
 
   const expectCleared = async (own: Full) => {
@@ -229,11 +280,14 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       note: '',
     });
     expect(candidate?.['cleared_at']).not.toBeNull();
-    for (const table of ['document', 'offer_check', 'monitoring_response']) {
+    for (const table of ['document', 'offer_check', 'monitoring_response', 'reference']) {
       expect(await rowsOf(tenant, `people.${table}`, 'candidate_id', own.candidate), table).toEqual(
         [],
       );
     }
+    expect(await rowsOf(tenant, 'people.reference_answer', 'reference_id', own.reference)).toEqual(
+      [],
+    );
     const [sheet] = await rowsOf(tenant, 'people.sheet', 'candidate_id', own.candidate);
     expect(sheet).toMatchObject({ comment: '' });
     expect(await rowsOf(tenant, 'people.score', 'sheet_id', sheet?.['id'] as string)).toMatchObject(
@@ -342,6 +396,13 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       ]),
     ).toBe(FINAL);
     expect(await insert('people.stage_move', moveRow(tenant, own))).toBe(FINAL);
+    expect(
+      await run(
+        'app_api',
+        "UPDATE people.reference_answer SET answer = 'Synthetic' WHERE reference_id = $1",
+        [own.reference],
+      ),
+    ).toBe(FINAL);
     expect(await callAs('app_worker', tenant, CLEAR, [own.candidate])).toEqual({
       row: { cleared: true },
     });

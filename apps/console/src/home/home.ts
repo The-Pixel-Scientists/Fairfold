@@ -964,10 +964,16 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       add({
         key: 'recruitment_steps',
         tone: 'info',
-        count: waiting.noSlot + waiting.attendance + waiting.checksToSee + waiting.noOutcome,
+        count:
+          waiting.noSlot +
+          waiting.attendance +
+          waiting.checksToSee +
+          waiting.referencesToRead +
+          waiting.noOutcome,
         one: 'recruitment step to finish',
         other: 'recruitment steps to finish',
-        detail: 'Interview times, who came, checks to see and outcomes to give.',
+        detail:
+          'Interview times, who came, checks to see, references to read and outcomes to give.',
         to: '/recruitment',
         action: 'See which',
       });
