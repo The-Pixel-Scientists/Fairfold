@@ -93,6 +93,8 @@ export const riskSchema = z.object({
   description: z.string(),
   owner: member.nullable(),
   createdAt: z.iso.datetime(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
   /** Where the risk stands: its latest review. */
   current: riskReviewSchema,
   /** Every review, newest first, the current one included. */
@@ -224,6 +226,7 @@ export const changeRisk = defineRoute({
   path: '/console/submissions/:submissionId/risks/:riskId',
   summary: "Change a risk's kind, title, description or owner",
   params: oneRisk,
+  refusesStale: true,
   body: riskDetailsInputSchema,
   responses: { 200: riskListSchema },
 });

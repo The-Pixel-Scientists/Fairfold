@@ -424,6 +424,17 @@ restrictable table, and the catalogue test checks it.
   | `cases.case_access` | `cases.reaches_case(case_id, true)` | `kind <> 'break_glass' AND cases.reaches_case(case_id, false)` |
   | Each child table | `cases.reaches_case(case_id, true)` | `cases.reaches_case(case_id, false)` |
 
+- *Changed by migration 0485.* A `SELECT` on a list calls a function once for
+  every row, and each call is planned afresh: with 2,600 cases, one month of
+  contacts took over half a minute. So each child table's `SELECT` policy,
+  and `cases.case_access`'s, now asks for the parent instead: `EXISTS (SELECT
+  FROM cases.case c WHERE c.tenant_id = … AND c.id = case_id)`. The parent's
+  own policy decides, so the rule is the same, and the record's access table
+  causes no recursion because that policy reads it through `named_cases`.
+  The other commands still call the function, as they judge a row or two and
+  do not count break-glass. A role needs `SELECT` on the parent's `tenant_id`
+  and `id` to read a child; `app_worker` has none, so its policy on
+  `app.audit_event` still calls the function.
 - On the record table the terms read the row's own column. An update's
   `USING` judges the old value and its `WITH CHECK` the new one, so
   restricting (the new row is restricted) and lifting (the old row is) both

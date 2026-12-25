@@ -40,6 +40,8 @@ export const settingsInputSchema = z.strictObject({
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
 export const atlasSettingsSchema = z.strictObject({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   years: count,
   fewGrants: count,
   sizeEdges: z.array(count),
@@ -262,6 +264,8 @@ export type GapNote = z.infer<typeof gapNoteSchema>;
 
 export const gapSchema = z.strictObject({
   ...gapSummarySchema.shape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   why: z.string().nullable(),
   notedBy: z.string().nullable(),
   currency: z.string(),

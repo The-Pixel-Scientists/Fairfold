@@ -148,6 +148,7 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
       .where((eb) => eb('p.starts_at', '<', eb.cast<Date>(eb.val(weekOn), 'timestamptz')))
       .select([
         'p.id',
+        'p.updated_at',
         'p.kind',
         'p.starts_at',
         'p.minutes',
@@ -231,6 +232,7 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
       actionCount,
       appointments: appointments.map((row) => ({
         id: row.id,
+        updatedAt: iso(row.updated_at),
         kind: row.kind,
         startsAt: iso(row.starts_at),
         minutes: row.minutes,

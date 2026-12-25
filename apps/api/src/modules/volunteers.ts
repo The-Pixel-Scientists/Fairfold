@@ -56,6 +56,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, latestResponse } from './forms-invitations.ts';
+import { settingsChange } from './last-changes.ts';
 import { newPeople } from './new-people.ts';
 import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
@@ -303,7 +304,11 @@ export const volunteersCompositionAt =
         route(routes.getVolunteerSettings, handlers.getVolunteerSettings),
         route(routes.countVolunteersToClear, handlers.countVolunteersToClear),
         route(routes.setUpVolunteering, handlers.setUpVolunteering),
-        route(routes.saveVolunteerSettings, handlers.saveVolunteerSettings),
+        route(
+          routes.saveVolunteerSettings,
+          handlers.saveVolunteerSettings,
+          settingsChange('volunteers.setting'),
+        ),
 
         route(routes.listVolunteerRoles, handlers.listVolunteerRoles),
         route(routes.getVolunteerRoleChoices, handlers.getVolunteerRoleChoices),

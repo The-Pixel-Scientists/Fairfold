@@ -181,6 +181,7 @@ export {
   reviewConflictRuleLabels,
   registerSettingsInputSchema,
   registerSettingsSchema,
+  savedRegisterSettingsSchema,
   registerChoicesSchema,
   registerDefaults,
   riskBands,
@@ -190,6 +191,7 @@ export {
   type ReviewConflictRule,
   type RegisterSettingsInput,
   type RegisterSettings,
+  type SavedRegisterSettings,
   type RegisterChoices,
   type RiskBand,
 } from './registers.ts';

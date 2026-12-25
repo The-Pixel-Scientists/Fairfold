@@ -110,6 +110,14 @@ describe('remittance advice', () => {
     expect(screen.getByRole('region', { name: 'Abbey Fields, "The Hall"' })).toBeTruthy();
   });
 
+  it('prints a payee’s sheet without the words that are for staff', async () => {
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: paidRun } });
+    open(`/payments/runs/${RUN}/remittance`, reader);
+    const onPaper = (element: HTMLElement) => element.closest('.print\\:hidden') === null;
+    expect(onPaper(await screen.findByRole('heading', { name: 'Riverside Trust' }))).toBe(true);
+    expect(onPaper(screen.getByRole('heading', { name: 'Remittance advice' }))).toBe(false);
+  });
+
   it('waits for the run to be paid', async () => {
     stubFetch({
       [`GET /runs/${RUN}`]: {

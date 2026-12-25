@@ -66,7 +66,15 @@ differs.
 
 The round shows on the portal's front page from its opening time until its
 closing time. An applicant signs up there, adds their organisation, starts
-an application and sends it.
+an application and sends it. They can read and print every question before they
+start, and print what they sent afterwards.
+
+Someone who has applied before can copy their answers across, once they have
+checked that they can apply. An answer comes across where the new form asks the
+same question: one kept from a copied programme, added from the question bank,
+or worded the same. They see the answers first. Files are never copied, and
+neither are the answers that decide who can apply, or anything they confirm or
+agree to.
 
 ## Check it as an applicant
 

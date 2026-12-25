@@ -6,6 +6,7 @@ export { EligibilityStop } from './EligibilityStop.tsx';
 export type { EligibilityStopProps } from './EligibilityStop.tsx';
 export { FileQuestion } from './FileQuestion.tsx';
 export type { FileQuestionProps } from './FileQuestion.tsx';
+export { fileSize, typesInWords } from './files.tsx';
 export { FormSection } from './FormSection.tsx';
 export type { FormSectionProps } from './FormSection.tsx';
 export { SaveStatus } from './SaveStatus.tsx';

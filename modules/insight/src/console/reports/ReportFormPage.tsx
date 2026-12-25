@@ -21,6 +21,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import {
@@ -55,6 +56,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [savedId, setSavedId] = useState<string | null>(null);
   const navigate = useNavigate();
+  const opened = useOpened(before);
   const set = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
   };
@@ -75,7 +77,10 @@ function Form({ before }: { before: ReportDefinition | null }) {
       });
     }
     const body = inputOf(draft, before);
-    const saved = before === null ? await createReport(body) : await updateReport(before.id, body);
+    const saved =
+      before === null
+        ? await createReport(body)
+        : await opened((options) => updateReport(before.id, body, options));
     setSavedId(saved.id);
   });
 

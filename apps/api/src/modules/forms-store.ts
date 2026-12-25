@@ -344,7 +344,7 @@ export function formsStore(tx: TenantTransaction): StaffStore {
     async published(formId) {
       const rows = await db
         .selectFrom('forms.form_version')
-        .select(['respondents', 'definition'])
+        .select(['respondents', 'definition', 'published_at'])
         .where('form_id', '=', formId)
         .where('status', '=', 'published')
         .orderBy('version')
@@ -352,6 +352,7 @@ export function formsStore(tx: TenantTransaction): StaffStore {
       return rows.map((row) => ({
         respondents: row.respondents as Respondents,
         definition: row.definition,
+        publishedAt: row.published_at as Date,
       }));
     },
 

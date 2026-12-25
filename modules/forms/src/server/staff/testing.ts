@@ -209,7 +209,11 @@ function memoryStore() {
     },
     published: (formId) =>
       Promise.resolve(
-        published(formId).map((v) => ({ respondents: respondents(v), definition: v.definition })),
+        published(formId).map((v) => ({
+          respondents: respondents(v),
+          definition: v.definition,
+          publishedAt: v.updatedAt,
+        })),
       ),
     versions: (formId) =>
       Promise.resolve(

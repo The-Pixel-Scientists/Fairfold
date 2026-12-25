@@ -46,6 +46,7 @@ export type { AskBeforeClearing } from './clearing.ts';
 export { columnId, FileColumns, RowsInPages, UnreadRows } from './from-file.tsx';
 export { useFilters, oneOf, anId, aDay, FilterSelect } from './filters.tsx';
 export type { Filters } from './filters.tsx';
+export { keepingOthers } from './keepingOthers.ts';
 export { usePaged } from './paged.ts';
 export type { Page, Paged } from './paged.ts';
 export { naming, topField, refuseFields, chosen, pathField } from './problems.ts';

@@ -14,6 +14,7 @@ export {
   type Address,
   type UkAddress,
 } from './answers.ts';
+export { carriedAnswers, type Answered } from './carry.ts';
 export { cleanAnswers, isBlankText, isNoAnswer } from './clean.ts';
 export {
   monitoringAnswerLabel,

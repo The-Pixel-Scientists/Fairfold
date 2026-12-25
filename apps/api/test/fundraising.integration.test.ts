@@ -31,7 +31,7 @@ import {
   type DeclarationInput,
   type FundraisingChoices,
   type FundraisingOverview,
-  type FundraisingSettings,
+  type SavedFundraisingSettings,
   type Gift,
   type GiftAid,
   type GiftImported,
@@ -371,9 +371,10 @@ describe('who may do what', () => {
 
 describe('settings', () => {
   it('are the organisation’s own words, which are archived and never lost', async () => {
-    expect(await get<FundraisingSettings>('/fundraising-settings', otherTenant)).toEqual(
-      shippedFundraisingSettings,
-    );
+    expect(await get<SavedFundraisingSettings>('/fundraising-settings', otherTenant)).toEqual({
+      ...shippedFundraisingSettings,
+      updatedAt: null,
+    });
     const { words } = shippedFundraisingSettings;
     const added = { key: 'text_giving', label: 'Text giving', archived: false };
     const changed = {
@@ -381,7 +382,11 @@ describe('settings', () => {
       words: { ...words, methods: [...words.methods, added] },
       thankDays: 10,
     };
-    const saved = await put<FundraisingSettings>('/fundraising-settings', changed, otherTenant);
+    const saved = await put<SavedFundraisingSettings>(
+      '/fundraising-settings',
+      changed,
+      otherTenant,
+    );
     expect(saved.words.methods.at(-1)).toEqual(added);
     expect(saved.thankDays).toBe(10);
     await refused(
@@ -392,8 +397,8 @@ describe('settings', () => {
   });
 
   it('take only consent purposes the organisation has', async () => {
-    const now = await get<FundraisingSettings>('/fundraising-settings', otherTenant);
-    const changed = { ...now, contactPurposes: ['not_a_purpose'] };
+    const now = await get<SavedFundraisingSettings>('/fundraising-settings', otherTenant);
+    const changed = { ...now, updatedAt: undefined, contactPurposes: ['not_a_purpose'] };
     await refused(
       call(otherTenant, 'PUT', '/fundraising-settings', changed),
       fundraisingMessages.purposes,

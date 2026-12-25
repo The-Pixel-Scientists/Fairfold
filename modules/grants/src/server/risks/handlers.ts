@@ -46,6 +46,7 @@ type RiskTables = {
     owner_id: string | null;
     created_by: string;
     created_at: Generated<Date>;
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'grants.risk_review': {
@@ -143,7 +144,7 @@ export function riskHandlers(
   async function view(tx: Tx, applicationId: string): Promise<RiskList> {
     const risks = await riskDb(tx)
       .selectFrom('grants.risk')
-      .select(['id', 'category', 'title', 'description', 'owner_id', 'created_at'])
+      .select(['id', 'category', 'title', 'description', 'owner_id', 'created_at', 'updated_at'])
       .where('application_id', '=', applicationId)
       .execute();
     const reviews = await reviewsOf(
@@ -180,6 +181,7 @@ export function riskHandlers(
               ? null
               : { membershipId: risk.owner_id, name: names.get(risk.owner_id) ?? null },
           createdAt: risk.created_at.toISOString(),
+          updatedAt: risk.updated_at.toISOString(),
           current,
           history,
         },

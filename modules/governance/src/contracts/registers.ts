@@ -10,7 +10,7 @@
 import { z } from 'zod';
 
 import { governanceMessages, says } from './messages.ts';
-import { choice, line, namedSchema, whole } from './schemas.ts';
+import { choice, line, namedSchema, timestampSchema, whole } from './schemas.ts';
 
 export const LEVELS = [1, 2, 3, 4, 5] as const;
 export const SEVERITIES = [1, 2, 3, 4] as const;
@@ -78,6 +78,13 @@ export const registerSettingsSchema = z.object({
 });
 
 export type RegisterSettings = z.infer<typeof registerSettingsSchema>;
+
+/** As they are read, with when they were last saved: null until the organisation saves some. */
+export const savedRegisterSettingsSchema = registerSettingsSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedRegisterSettings = z.infer<typeof savedRegisterSettingsSchema>;
 
 /** What an organisation that has set nothing gets. */
 export const registerDefaults: RegisterSettings = {

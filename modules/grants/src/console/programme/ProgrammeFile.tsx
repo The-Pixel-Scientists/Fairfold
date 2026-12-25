@@ -95,8 +95,8 @@ export function FullFile({ file }: { file: ProgrammeFile | null }) {
 }
 
 /**
- * Saves the programme's set-up as a file, with its business case only if they
- * say so: the file may be for somebody else. Hands the file over through
+ * Saves the programme's set-up as a file, with its business case and the
+ * answers in their own fields only if they say so: the file may be for somebody else. Hands the file over through
  * `onSaved`, or null as a download starts, and says what went wrong through
  * `onProblem`.
  */
@@ -114,7 +114,9 @@ export function DownloadSetUp({
   const [asking, setAsking] = useState(false);
   const [withCase, setWithCase] = useState(false);
   const [pending, setPending] = useState(false);
+  const [withValues, setWithValues] = useState(false);
   const caseHint = useId();
+  const valuesHint = useId();
 
   async function download() {
     if (pending) return;
@@ -124,7 +126,10 @@ export function DownloadSetUp({
     try {
       const file = await call(exportProgrammeFile, {
         params: { programmeId },
-        query: withCase ? { case: 'true' } : {},
+        query: {
+          ...(withCase ? { case: 'true' } : {}),
+          ...(withValues ? { values: 'true' } : {}),
+        },
       });
       saveText(fileName(title), `${JSON.stringify(file, null, 2)}\n`, 'application/json');
       onSaved(file);
@@ -141,6 +146,7 @@ export function DownloadSetUp({
       <Button
         onClick={() => {
           setWithCase(false);
+          setWithValues(false);
           setAsking(true);
         }}
       >
@@ -180,6 +186,16 @@ export function DownloadSetUp({
         <p id={caseHint} className="text-body text-muted">
           Its words and its budget, if one is written. Leave it out of a file for another
           organisation unless you want them to read it.
+        </p>
+        <Checkbox
+          label="Include the answers in your own fields"
+          checked={withValues}
+          onCheckedChange={setWithValues}
+          aria-describedby={valuesHint}
+        />
+        <p id={valuesHint} className="text-body text-muted">
+          What this programme has in the fields your organisation added, apart from email addresses
+          and phone numbers.
         </p>
       </Dialog>
     </>

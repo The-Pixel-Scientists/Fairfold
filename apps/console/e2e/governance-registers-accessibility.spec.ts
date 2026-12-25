@@ -18,6 +18,7 @@ const expect = strictExpect.configure({ timeout: 15_000 });
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   likelihoodWords: ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost certain'],
   impactWords: ['Very low', 'Low', 'Medium', 'High', 'Very high'],
   severityWords: ['Minor', 'Moderate', 'Serious', 'Critical'],

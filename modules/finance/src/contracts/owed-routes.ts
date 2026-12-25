@@ -30,7 +30,7 @@ import {
   owedReminderChoicesSchema,
   owedReminderSchema,
   owedSettingsInputSchema,
-  owedSettingsSchema,
+  savedOwedSettingsSchema,
 } from './owed.ts';
 import { rejectRunSchema } from './schemas.ts';
 import { owedTaskRoutes } from './tasks.ts';
@@ -57,16 +57,17 @@ const getOwedSettings = defineRoute({
   method: 'GET',
   path: '/console/payments/owed-settings',
   summary: "Read the organisation's kinds of money owed and its reminders",
-  responses: { 200: owedSettingsSchema },
+  responses: { 200: savedOwedSettingsSchema },
 });
 
 const setOwedSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/owed-settings',
   summary: "Change the organisation's kinds of money owed and its reminders",
   body: owedSettingsInputSchema,
-  responses: { 200: owedSettingsSchema },
+  responses: { 200: savedOwedSettingsSchema },
 });
 
 const getOwedChoices = defineRoute({

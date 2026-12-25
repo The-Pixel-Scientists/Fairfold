@@ -138,7 +138,7 @@ export const PROFILES = {
   // The API in `pnpm dev`: this worktree's database as app_api, and as
   // app_auth for the auth module, on its port, behind the Vite dev servers'
   // proxies on this machine. Mail goes to Mailpit, files to SeaweedFS and
-  // clamd. It alone has the modules' secrets: the worker uses none yet.
+  // clamd. It has every module's secrets: the worker has the ones it uses.
   // TPS_DEMO=1 turns on persona sign-in, after `pnpm db:seed demo` (ADR 0051).
   // TPS_SCANNER=off runs as the hosted demo does, with no scanner (ADR 0094).
   api: [
@@ -164,6 +164,9 @@ export const PROFILES = {
     'TPS_DB_NAME',
     'TPS_DB_APP_WORKER_PASSWORD',
     'TPS_DB_APP_QUEUE_PASSWORD',
+    // The worker sends mailings, each with a signed link to stop them.
+    'TPS_SUPPRESSION_SECRET_FILE',
+    'TPS_UNSUBSCRIBE_SECRET_FILE',
     // The worker signs webhooks with the secrets the API sealed.
     'TPS_CONNECT_SECRET_FILE',
     // The worker opens the warehouse feeds' credentials the API sealed.

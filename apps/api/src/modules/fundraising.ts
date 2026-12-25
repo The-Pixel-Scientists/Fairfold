@@ -23,6 +23,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { fundraisingDependencies, letterEmailJob } from './fundraising-parts.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /**
@@ -39,7 +40,10 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
     routes: [
       route(fundraisingRoutes.getFundraisingOverview, handlers.getFundraisingOverview),
       route(fundraisingRoutes.getFundraisingSettings, handlers.getFundraisingSettings),
-      route(fundraisingRoutes.setFundraisingSettings, handlers.setFundraisingSettings, LARGE_BODY),
+      route(fundraisingRoutes.setFundraisingSettings, handlers.setFundraisingSettings, {
+        ...LARGE_BODY,
+        ...settingsChange('fundraising.settings'),
+      }),
       route(fundraisingRoutes.getFundraisingChoices, handlers.getFundraisingChoices),
       route(fundraisingRoutes.listSupporters, handlers.listSupporters),
       route(fundraisingRoutes.getSupporter, handlers.getSupporter),

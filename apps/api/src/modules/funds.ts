@@ -34,6 +34,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
+import { settingsChange } from './last-changes.ts';
 import { partyLabels } from './party-labels.ts';
 import { switchedOn } from './switched-on.ts';
 import type { ModuleFactory } from './types.ts';
@@ -82,7 +83,11 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
     routes: [
       route(fundsRoutes.getFundsOverview, handlers.getFundsOverview),
       route(fundsRoutes.getFundSettings, handlers.getFundSettings),
-      route(fundsRoutes.setFundSettings, handlers.setFundSettings),
+      route(
+        fundsRoutes.setFundSettings,
+        handlers.setFundSettings,
+        settingsChange('funds.settings'),
+      ),
       route(fundsRoutes.listPeriods, handlers.listPeriods),
       route(fundsRoutes.createPeriod, handlers.createPeriod, {
         replay: ({ tx, context, id }) =>

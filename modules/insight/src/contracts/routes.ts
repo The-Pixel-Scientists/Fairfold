@@ -89,6 +89,7 @@ export const updateReportDefinition = defineRoute({
   ...report,
   method: 'PUT',
   path: '/console/reports/:reportId',
+  refusesStale: true,
   summary: "Change a report's name, description, source, measures, groups or filters",
   body: reportDefinitionInputSchema,
   responses: { 200: reportDefinitionSchema },

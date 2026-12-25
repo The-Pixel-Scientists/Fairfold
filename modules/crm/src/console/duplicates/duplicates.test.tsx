@@ -107,6 +107,46 @@ describe('possible duplicates', () => {
     expect(window.location.href).not.toContain('organisation?');
   });
 
+  it('shows a long answer 25 pairs at a time, and only then asks for more', async () => {
+    const pairs = Array.from({ length: 30 }, (_, at) => ({ ...pair, otherPartyId: id(100 + at) }));
+    const sent = stubFetch({
+      ...names,
+      ...Object.fromEntries(
+        pairs.map(({ otherPartyId }, at) => [
+          `GET /console/crm/organisations/${otherPartyId}`,
+          { status: 200, body: organisationRecord(`Club ${String(at)}`) },
+        ]),
+      ),
+      'POST /console/crm/duplicates/query': { status: 200, body: { pairs, nextCursor: 'next' } },
+    });
+    const asked = () => sent.filter(({ key }) => key.endsWith('/duplicates/query')).length;
+    const user = userEvent.setup();
+    open('/crm/duplicates', reviewer);
+
+    expect(await screen.findByText('25 or more shown')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Club 25' })).toBeNull();
+    const before = asked();
+    await user.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(await screen.findByRole('link', { name: 'Club 29' })).toBeTruthy();
+    expect(asked()).toBe(before);
+    await user.click(screen.getByRole('button', { name: 'Show more' }));
+    await waitFor(() => {
+      expect(asked()).toBe(before + 1);
+    });
+  });
+
+  it('says there is more to check when nothing has matched yet', async () => {
+    stubFetch({
+      'POST /console/crm/duplicates/query': {
+        status: 200,
+        body: { pairs: [], nextCursor: 'next' },
+      },
+    });
+    open('/crm/duplicates', reviewer);
+    expect(await screen.findByText('Nothing so far')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
+  });
+
   it('dismisses a pair with a reason and removes it, sending one idempotency key', async () => {
     const sent = stubFetch({
       ...names,

@@ -21,8 +21,11 @@ const manage = {
 export const exportProgrammeFile = defineRoute({
   ...manage,
   params: z.strictObject({ programmeId: idSchema }),
-  /** The business case is a funder's own thinking, so it goes only where it is asked for. */
-  query: z.strictObject({ case: z.stringbool().optional() }),
+  /**
+   * The business case, and what the programme holds in the funder's own
+   * fields, are a funder's own thinking, so each goes only where it is asked for.
+   */
+  query: z.strictObject({ case: z.stringbool().optional(), values: z.stringbool().optional() }),
   method: 'GET',
   path: '/console/programmes/:programmeId/file',
   summary: "Read a programme's set-up as a file, to import into another programme",

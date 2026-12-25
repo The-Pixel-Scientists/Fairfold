@@ -125,7 +125,11 @@ const aRisk = (change: object = {}) =>
 describe('the settings', () => {
   it('start as the usual words, and change what the register counts as high', async () => {
     const risk = await aRisk();
-    expect(risk).toMatchObject({ score: 16, band: 'high', settings: registerDefaults });
+    expect(risk).toMatchObject({
+      score: 16,
+      band: 'high',
+      settings: registerDefaults,
+    });
 
     const input: RegisterSettings = {
       ...registerDefaults,
@@ -133,7 +137,10 @@ describe('the settings', () => {
       likelihoodWords: ['1', '2', '3', '4', '5'],
     };
     expect((await send('PUT', SETTINGS, input, t.managerA)).statusCode).toBe(403);
-    expect(await answer<RegisterSettings>(send('PUT', SETTINGS, input))).toEqual(input);
+    expect(await answer<RegisterSettings>(send('PUT', SETTINGS, input))).toEqual({
+      ...input,
+      updatedAt: expect.any(String) as string,
+    });
     expect(await answer<Risk>(send('GET', `${RISKS}/${risk.id}`))).toMatchObject({
       band: 'medium',
     });

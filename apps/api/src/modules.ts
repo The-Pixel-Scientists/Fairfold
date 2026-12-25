@@ -221,7 +221,12 @@ import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
-import { policyDraftChange, programmeCaseChange } from './modules/last-changes.ts';
+import {
+  partOf,
+  policyDraftChange,
+  programmeCaseChange,
+  settingsChange,
+} from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
@@ -910,7 +915,10 @@ export function composeModules(
           }),
       }),
       route(formRoutes.getFormVersion, grants.getFormVersion),
-      route(formRoutes.saveFormDraft, grants.saveFormDraft, { bodyLimit: FORM_BODY_LIMIT_BYTES }),
+      route(formRoutes.saveFormDraft, grants.saveFormDraft, {
+        bodyLimit: FORM_BODY_LIMIT_BYTES,
+        ...changeOf('grants.form_version', 'formVersionId'),
+      }),
       route(formRoutes.publishFormDraft, grants.publishFormDraft),
       route(formRoutes.discardFormDraft, grants.discardFormDraft),
       route(applicationRoutes.listOpenRounds, grants.listOpenRounds),
@@ -1028,7 +1036,11 @@ export function composeModules(
       route(noteRoutes.listMentionableMembers, grants.listMentionableMembers),
       route(riskRoutes.listRisks, grants.listRisks),
       route(riskRoutes.addRisk, grants.addRisk),
-      route(riskRoutes.changeRisk, grants.changeRisk),
+      route(
+        riskRoutes.changeRisk,
+        grants.changeRisk,
+        partOf(['grants.application', 'submissionId'], ['grants.risk', 'riskId']),
+      ),
       route(riskRoutes.reviewRisk, grants.reviewRisk),
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
       route(auditSampleRoutes.listAuditSamples, grants.listAuditSamples),
@@ -1460,7 +1472,11 @@ export function composeModules(
         meetingTasks,
       ),
       route(governanceRoutes.getRegisterSettings, governance.getRegisterSettings),
-      route(governanceRoutes.setRegisterSettings, governance.setRegisterSettings),
+      route(
+        governanceRoutes.setRegisterSettings,
+        governance.setRegisterSettings,
+        settingsChange('governance.register_setting'),
+      ),
       route(governanceRoutes.listRisks, governance.listRisks),
       route(governanceRoutes.getRisk, governance.getRisk),
       route(governanceRoutes.getRiskHistory, recordHistory('governance.risk', 'riskId')),

@@ -27,6 +27,7 @@ import {
   blank,
   changesBetween,
   finderDb,
+  iso,
   num,
   numOrNull,
   takenBy,
@@ -54,7 +55,9 @@ const defaults = {
 type KeptSettings = SettingsInput & ReminderDays;
 
 /** The workspace's settings, or the usual ones before anybody has saved any. */
-export async function readSettings(tx: Tx): Promise<KeptSettings & { readonly saved: boolean }> {
+export async function readSettings(
+  tx: Tx,
+): Promise<KeptSettings & { readonly saved: boolean; readonly updatedAt: string | null }> {
   const row = await finderDb(tx)
     .selectFrom('finder.setting')
     .select([
@@ -66,9 +69,10 @@ export async function readSettings(tx: Tx): Promise<KeptSettings & { readonly sa
       'looking_in',
       'remind_days',
       'remind_again_days',
+      'updated_at',
     ])
     .executeTakeFirst();
-  if (row === undefined) return { ...defaults, saved: false };
+  if (row === undefined) return { ...defaults, saved: false, updatedAt: null };
   return {
     signOff: row.sign_off as SettingsInput['signOff'],
     signOffOverMinor: numOrNull(row.sign_off_over_minor),
@@ -79,6 +83,7 @@ export async function readSettings(tx: Tx): Promise<KeptSettings & { readonly sa
     remindDays: row.remind_days,
     remindAgainDays: row.remind_again_days,
     saved: true,
+    updatedAt: iso(row.updated_at),
   };
 }
 
@@ -155,6 +160,7 @@ export function setupHandlers(deps: FinderDependencies) {
     const { currency } = await deps.books(tx);
     const kept = await readSettings(tx);
     return {
+      updatedAt: kept.updatedAt,
       signOff: kept.signOff,
       signOffOverMinor: kept.signOffOverMinor,
       closingDays: kept.closingDays,

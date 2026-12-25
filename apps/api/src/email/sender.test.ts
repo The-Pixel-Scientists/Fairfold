@@ -238,6 +238,18 @@ describe('one-click unsubscribe', () => {
     await app.close();
   });
 
+  it('takes http on a .localhost name, which is where pnpm dev serves the portal', async () => {
+    const { sender, transport } = setup();
+    const origin = 'http://portal.localhost:41232';
+
+    await expect(sender.send({ ...email, unsubscribe: { origin, token } })).resolves.toEqual({
+      sent: true,
+    });
+    expect(transport.deliver.mock.calls[0]?.[0].unsubscribeUrl).toBe(
+      `${origin}/api/public/unsubscribe?token=${token}`,
+    );
+  });
+
   it('adds no link to a message without one', async () => {
     const { sender, transport } = setup();
 
@@ -250,6 +262,7 @@ describe('one-click unsubscribe', () => {
     ['a token outside the character set', { origin: unsubscribe.origin, token: `${token}.` }],
     ['a short token', { origin: unsubscribe.origin, token: 'abc' }],
     ['an http origin', { origin: 'http://portal.example.org', token }],
+    ['an http origin ending in localhost', { origin: 'http://notlocalhost', token }],
     ['an origin with a line break', { origin: 'https://portal.example.org\r\nBcc: x@y.z', token }],
     ['an origin with a tab', { origin: 'https://portal.\texample.org', token }],
     ['an origin with a path', { origin: 'https://portal.example.org/path', token }],

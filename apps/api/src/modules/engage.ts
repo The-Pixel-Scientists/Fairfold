@@ -62,6 +62,7 @@ import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { registrants, registrationForms } from './engage-events.ts';
 import { formInvitations } from './forms-invitations.ts';
+import { publicPageChange } from './last-changes.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
 /** The send queue (migration 0174): a mailing's id and nothing else. */
@@ -299,7 +300,7 @@ export const engageComposition: ModuleFactory = (deps) => {
         }),
       ),
       route(engageRoutes.getPublicPage, handlers.getPublicPage),
-      route(engageRoutes.updatePublicPage, handlers.updatePublicPage),
+      route(engageRoutes.updatePublicPage, handlers.updatePublicPage, publicPageChange),
       // Publishing twice, or taking down twice, answers the page as it is, so neither needs a key.
       route(engageRoutes.publishPublicPage, handlers.publishPublicPage),
       route(engageRoutes.unpublishPublicPage, handlers.unpublishPublicPage),

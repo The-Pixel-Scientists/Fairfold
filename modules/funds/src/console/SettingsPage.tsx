@@ -29,7 +29,7 @@ import {
   treatmentLabels,
   treatments,
 } from '../contracts/index.ts';
-import type { FundSettings, FundType, Period, Treatment } from '../contracts/index.ts';
+import type { FundType, Period, SavedFundSettings, Treatment } from '../contracts/index.ts';
 import { refuse } from './BudgetDialog.tsx';
 import {
   closePeriod,
@@ -63,9 +63,9 @@ function TypeDialog({
   onSaved,
 }: {
   type: FundType | null;
-  settings: FundSettings;
+  settings: SavedFundSettings;
   onClose: () => void;
-  onSaved: (settings: FundSettings) => void;
+  onSaved: (settings: SavedFundSettings) => void;
 }) {
   const [label, setLabel] = useState(type?.label ?? '');
   const [treatment, setTreatment] = useState<Treatment>(type?.treatment ?? 'restricted');
@@ -86,8 +86,7 @@ function TypeDialog({
       archived: type?.archived ?? false,
     };
     onSaved(
-      await saveSettings({
-        ...settings,
+      await saveSettings(settings, {
         types:
           type === null
             ? [...settings.types, saved]
@@ -154,10 +153,10 @@ function Types({
   action,
   onSaved,
 }: {
-  settings: FundSettings;
+  settings: SavedFundSettings;
   canManage: boolean;
   action: Action;
-  onSaved: (settings: FundSettings) => void;
+  onSaved: (settings: SavedFundSettings) => void;
 }) {
   const [open, setOpen] = useState<FundType | 'new' | null>(null);
   const columns: readonly Column<FundType>[] = [
@@ -197,8 +196,7 @@ function Types({
                   onClick={() =>
                     void action.run(
                       () =>
-                        saveSettings({
-                          ...settings,
+                        saveSettings(settings, {
                           types: settings.types.map((each) =>
                             each === type ? { ...type, archived: !type.archived } : each,
                           ),
@@ -271,14 +269,18 @@ function WarnDays({
   canManage,
   onSaved,
 }: {
-  settings: FundSettings;
+  settings: SavedFundSettings;
   canManage: boolean;
-  onSaved: (settings: FundSettings) => void;
+  onSaved: (settings: SavedFundSettings) => void;
 }) {
   const [days, setDays] = useState(String(settings.warnDays));
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['warnDays'], async () => {
     if (!/^\d{1,4}$/.test(days.trim())) refuse('warnDays', fundsMessages.warnDays);
-    onSaved(await saveSettings({ ...settings, warnDays: Number(days) }));
+    const saved = await saveSettings(filled, { warnDays: Number(days) });
+    setFilled(saved);
+    setDays(String(saved.warnDays));
+    onSaved(saved);
   });
   return (
     <Panel title="Last days to spend">

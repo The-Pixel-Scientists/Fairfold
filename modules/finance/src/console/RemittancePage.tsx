@@ -130,7 +130,7 @@ function AdviceSheet({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 border-t border-divider pt-6"
+      className="flex flex-col gap-4 border-t border-divider pt-6 print:border-t-0 print:pt-0"
       style={last ? undefined : { breakAfter: 'page' }}
     >
       <div className="flex flex-col gap-1">
@@ -187,35 +187,38 @@ function Remittance({ run }: { run: PaymentRun }) {
 
   return (
     <>
-      <PageHeader
-        title="Remittance advice"
-        breadcrumbs={breadcrumbs}
-        description={`What this run paid each payee on ${formatDate(paidOn)}. Print one payee to a sheet, or save them as PDFs from the print window.`}
-        actions={
-          <div className="flex flex-wrap gap-2 print:hidden">
-            <Button
-              variant="primary"
-              onClick={() => {
-                window.print();
-              }}
-            >
-              Print or save as PDF
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                saveText(
-                  `remittance-${run.id.slice(0, 8)}.csv`,
-                  remittanceCsv(run, advices),
-                  'text/csv;charset=utf-8',
-                );
-              }}
-            >
-              Download CSV
-            </Button>
-          </div>
-        }
-      />
+      {/* Each sheet goes to a payee, so it starts with their name and nothing meant for staff. */}
+      <div className="print:hidden">
+        <PageHeader
+          title="Remittance advice"
+          breadcrumbs={breadcrumbs}
+          description={`What this run paid each payee on ${formatDate(paidOn)}. Print one payee to a sheet, or save them as PDFs from the print window.`}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  window.print();
+                }}
+              >
+                Print or save as PDF
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  saveText(
+                    `remittance-${run.id.slice(0, 8)}.csv`,
+                    remittanceCsv(run, advices),
+                    'text/csv;charset=utf-8',
+                  );
+                }}
+              >
+                Download CSV
+              </Button>
+            </div>
+          }
+        />
+      </div>
       {advices.length > 1 && (
         <div className="print:hidden">
           <FormField id="remittance-payee" label="Show" className="w-64">

@@ -129,6 +129,7 @@ describe('an application the funder sent', () => {
     await user.click(await screen.findByRole('link', { name: 'See what was sent' }));
 
     expect(await h1('What was sent')).toBeTruthy();
+    expect(screen.getByText(/Sent .*on \d+ \w+ \d{4} for .+\. You cannot change/)).toBeTruthy();
     expect(await screen.findByText('A weekly lunch for older people.')).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });

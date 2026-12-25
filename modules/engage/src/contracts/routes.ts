@@ -432,6 +432,7 @@ export const updatePublicPage = defineRoute({
   method: 'PUT',
   path: '/console/public-page',
   summary: "Change the public page's words and what it shows",
+  refusesStale: true,
   body: pageSettingsSchema,
   responses: { 200: publicPageSchema },
 });

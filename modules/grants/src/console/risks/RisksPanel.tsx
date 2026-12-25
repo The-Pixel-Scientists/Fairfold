@@ -24,6 +24,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -457,6 +458,7 @@ function EditForm({
   onSaved: (next: RiskList) => void;
   onCancel: () => void;
 }) {
+  const opened = useOpened(risk);
   const [details, setDetails] = useState({
     category: (riskCategoryKeys.includes(risk.category as RiskCategory)
       ? risk.category
@@ -480,10 +482,9 @@ function EditForm({
         }
         setBusy(true);
         setProblem('');
-        call(changeRisk, {
-          params: { submissionId, riskId: risk.id },
-          body: { ...details, ownerId: details.ownerId === '' ? null : details.ownerId },
-        })
+        const params = { submissionId, riskId: risk.id };
+        const body = { ...details, ownerId: details.ownerId === '' ? null : details.ownerId };
+        opened((options) => call(changeRisk, { params, body }, options))
           .then(onSaved)
           .catch((error: unknown) => {
             setProblem(failed(error));

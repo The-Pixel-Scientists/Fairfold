@@ -24,6 +24,7 @@ import {
   counted,
   Entry,
   keep,
+  keepingOthers,
   LinkButton,
   moved,
   naming,
@@ -143,6 +144,13 @@ const inputOf = ({ rules, stages, lists }: Draft): SettingsInput => ({
   lists: lists.map((item) => send(item, 'key')),
 });
 
+/** Keeps what a colleague has changed since the page was opened. */
+const save = keepingOthers<Settings, SettingsInput>({
+  load: loadSettings,
+  input: (settings) => inputOf(draftOf(settings)),
+  send: (body, options) => call(saveRecruitmentSettings, { body }, options),
+});
+
 const fieldsOf = (draft: Draft): string[] => [
   'rules-intro',
   'rules-scorersNeeded',
@@ -173,7 +181,7 @@ function Form({ settings, onSaved }: { settings: Settings; onSaved: (next: Setti
     naming(
       (field) => pathField(field).replace(/^(rules-(?:scoreWords|monitoringQuestions))-\d+$/, '$1'),
       async () => {
-        const saved = await call(saveRecruitmentSettings, { body: inputOf(draft) });
+        const saved = await save(settings, inputOf(draft));
         setDone(true);
         onSaved(saved);
       },

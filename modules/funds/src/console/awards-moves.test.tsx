@@ -225,7 +225,7 @@ describe('types and periods', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Add type' }));
     expect(await screen.findByText('Types of fund saved.')).toBeTruthy();
     expect(sent.to('PUT /fund-settings')).toEqual([
-      { ...settings, types: [...settings.types, added] },
+      { types: [...settings.types, added], warnDays: settings.warnDays },
     ]);
   });
 

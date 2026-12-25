@@ -113,6 +113,7 @@ function isSafeBody(text: string): boolean {
 /**
  * The unsubscribe link, on the API's path: a mail provider POSTs to it, and the edge sends only
  * `/api/` to the API. Undefined if the origin is not a bare https origin or the token is not valid.
+ * `pnpm dev` serves the portal over http on a .localhost name, which never leaves the machine.
  */
 function unsubscribeUrl(unsubscribe: NonNullable<Email['unsubscribe']>): string | undefined {
   const { origin, token } = unsubscribe;
@@ -121,7 +122,8 @@ function unsubscribeUrl(unsubscribe: NonNullable<Email['unsubscribe']>): string 
   }
   try {
     const url = new URL(origin);
-    if (url.protocol !== 'https:' || url.origin !== origin) return undefined;
+    const local = url.protocol === 'http:' && url.hostname.endsWith('.localhost');
+    if ((url.protocol !== 'https:' && !local) || url.origin !== origin) return undefined;
     return `${origin}${apiBasePath}${confirmUnsubscribe.path}?token=${token}`;
   } catch {
     return undefined;

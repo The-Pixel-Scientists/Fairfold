@@ -534,4 +534,47 @@ describe('the parts of a set-up file that name other things', () => {
       sponsorId: null,
     });
   });
+
+  it('hold the answers in the funder’s own fields only when asked, and nothing that reaches a person', async () => {
+    const cost = field('cost', 'Cost', { type: 'money', records: ['programme'] });
+    const kind = { ...theme, records: ['grant', 'programme'] };
+    await setFields(
+      leadA,
+      kind,
+      cost,
+      field('contact', 'Contact', { type: 'email', records: ['programme'] }),
+    );
+    const programme = await t.aProgramme();
+    const url = (id: string) => `/console/programmes/${id}/fields`;
+    const values = { theme: 'play', cost: 250_000 };
+    await answer(
+      t.send(leadA, 'PUT', url(programme.id), {
+        values: { ...values, contact: 'someone@example.org' },
+      }),
+    );
+    expect((await exportOf(programme.id)).fieldValues).toBeUndefined();
+    const file = await exportOf(programme.id, leadA, '?values=true');
+    expect(file.fieldValues).toEqual({ currency: 'GBP', values });
+
+    const held = async (member: Member, id: string) =>
+      (await answer<{ values: object }>(t.send(member, 'GET', url(id)))).values;
+    const again = await importAs(leadA, file);
+    expect(again.leftOut).toEqual([]);
+    expect(await held(leadA, again.id)).toEqual(values);
+
+    // One the other funder has set up in another way, and one in another currency, stay behind.
+    await setFields(
+      leadB,
+      { ...kind, options: ['arts', 'sport'].map((key) => ({ key, label: key })) },
+      cost,
+    );
+    const elsewhere = await importAs(leadB, {
+      ...file,
+      fieldValues: { ...file.fieldValues, currency: 'EUR' },
+    });
+    expect(elsewhere.leftOut).toContain(
+      'What the programme had in these fields, which do not take it here: “Theme” and “Cost”.',
+    );
+    expect(await held(leadB, elsewhere.id)).toEqual({});
+  });
 });

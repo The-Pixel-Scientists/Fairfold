@@ -57,6 +57,7 @@ const place = { id: PROJECT, reference: 'P-007', name: 'Harbour hub', closed: fa
 const page60 = { total: 60, page: 1, pageSize: 25 };
 
 const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   words: {
     kinds: [
       kept('delivery', 'Service or programme'),

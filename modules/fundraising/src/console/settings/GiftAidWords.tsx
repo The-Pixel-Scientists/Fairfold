@@ -16,12 +16,17 @@ export function GiftAidWords({ settings, canManage, action, onSaved }: SettingsP
   const [charityName, setCharityName] = useState(giftAid.charityName);
   const [wordingAll, setWordingAll] = useState(giftAid.wordingAll);
   const [wordingOne, setWordingOne] = useState(giftAid.wordingOne);
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(
     ['giftAid.charityName', 'giftAid.wordingAll', 'giftAid.wordingOne'],
     async () => {
-      onSaved(
-        await saveSettings({ ...settings, giftAid: { charityName, wordingAll, wordingOne } }),
-      );
+      const typed = { charityName, wordingAll, wordingOne };
+      const saved = await saveSettings(filled, { giftAid: typed });
+      setFilled(saved);
+      setCharityName(saved.giftAid.charityName);
+      setWordingAll(saved.giftAid.wordingAll);
+      setWordingOne(saved.giftAid.wordingOne);
+      onSaved(saved);
       action.say('Gift Aid details saved.');
     },
   );

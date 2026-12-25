@@ -140,7 +140,7 @@ let nextYear: Period;
 describe('settings and periods', () => {
   it('ship four types of fund, which an organisation words and adds to but never removes', async () => {
     const shipped = await get<FundSettings>('/fund-settings');
-    expect(shipped).toEqual({ types: shippedFundTypes, warnDays: 90 });
+    expect(shipped).toEqual({ types: shippedFundTypes, warnDays: 90, updatedAt: null });
 
     const own = {
       key: 'hardship',

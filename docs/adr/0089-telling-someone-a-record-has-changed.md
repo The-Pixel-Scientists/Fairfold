@@ -56,4 +56,18 @@ other route, stops the API from starting.
 - There is no comparison of the two versions on the screen. The words tell the
   person to open the record in another tab.
 - The four older guards stay as they are.
-- Settings pages, and lists such as reasons and stages, are not covered yet.
+- Lists such as reasons and stages, where they are saved apart from a tool's
+  settings, are not covered yet.
+
+## A tool's settings
+
+A tool's settings are one record that holds unrelated things: letters, lists of
+words, days to wait. Its pages send all of it back whichever part was changed,
+so option 4 alone would tell someone who changed a letter that a colleague had
+added a stage, and their second save would then remove the stage.
+
+So for settings only, the page answers the refusal itself. It reads them again
+and makes this person's changes to what is there now. A list is joined a line
+at a time, where its lines have keys. One line, or one text, is never joined
+from two people's. Where both changed the same one, the person is told as
+above, and a second save replaces that and nothing else.

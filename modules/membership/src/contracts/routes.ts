@@ -145,6 +145,7 @@ export const setUpMembership = defineRoute({
 export const saveMembershipSettings = defineRoute({
   ...configure,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/membership/settings',
   summary: 'Change how membership is set up',
   body: settingsInputSchema,

@@ -133,6 +133,20 @@ export function Block({
   );
 }
 
+/** Prints the page, which any browser can save as a file too. The button is not on the paper. */
+export function PrintButton() {
+  return (
+    <Button
+      className="w-full sm:w-auto sm:self-start print:hidden"
+      onClick={() => {
+        window.print();
+      }}
+    >
+      Print or save as a PDF
+    </Button>
+  );
+}
+
 export interface Step {
   title: string;
   text: ReactNode;

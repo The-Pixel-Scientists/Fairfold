@@ -46,7 +46,7 @@ describe('poolConfig', () => {
       // Always set, so PGOPTIONS cannot add settings.
       options:
         '-c statement_timeout=30000 -c idle_in_transaction_session_timeout=60000 ' +
-        '-c client_connection_check_interval=10000',
+        '-c client_connection_check_interval=10000 -c jit=off',
     });
   });
 
@@ -67,7 +67,7 @@ describe('poolConfig', () => {
       keepAliveInitialDelayMillis: 3_000,
       options:
         '-c statement_timeout=1234 -c idle_in_transaction_session_timeout=5678 ' +
-        '-c client_connection_check_interval=10000',
+        '-c client_connection_check_interval=10000 -c jit=off',
     });
   });
 
@@ -185,6 +185,18 @@ describe('createDatabase', () => {
         SELECT pg_catalog.current_setting('client_connection_check_interval') AS interval
       `.execute(db);
       expect(rows).toEqual([{ interval: '10s' }]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('never spends longer compiling a query than running it', async () => {
+    const db = createDatabase(databaseSettings('app_api', 1));
+    try {
+      const { rows } = await sql<{ jit: string }>`
+        SELECT pg_catalog.current_setting('jit') AS jit
+      `.execute(db);
+      expect(rows).toEqual([{ jit: 'off' }]);
     } finally {
       await db.destroy();
     }

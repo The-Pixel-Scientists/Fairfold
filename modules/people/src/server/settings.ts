@@ -14,7 +14,7 @@ import type {
   StageKind,
 } from '../contracts/index.ts';
 import { suggestedSettings } from '../contracts/index.ts';
-import { helpers, peopleDb, tenant, tenantOf, type Args, type Tx } from './context.ts';
+import { helpers, iso, peopleDb, tenant, tenantOf, type Args, type Tx } from './context.ts';
 import type { PeopleContext, PeopleDependencies } from './context.ts';
 
 const NEW = '00000000-0000-0000-0000-000000000000';
@@ -35,6 +35,7 @@ export async function readRules(tx: Tx) {
         'keep_hired_months',
         'emails_candidates',
         'monitoring_questions',
+        'updated_at',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -81,6 +82,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
   if (rules === null) {
     return {
       setUp: false,
+      updatedAt: null,
       currency,
       rules: suggestedSettings.rules,
       stages: suggestedSettings.stages.map((stage) => ({ ...stage, id: NEW, candidates: 0 })),
@@ -98,6 +100,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
   );
   return {
     setUp: true,
+    updatedAt: iso(rules.updated_at),
     currency,
     rules: {
       intro: rules.intro,

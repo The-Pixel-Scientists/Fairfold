@@ -5,6 +5,7 @@
 // actor: the server takes them from the session.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   archiveReportDefinition,
@@ -50,8 +51,8 @@ export const loadDataContracts = () => call(listDataContracts, {});
 export const loadMonitoringRounds = () => call(listMonitoringRounds, {});
 
 export const createReport = (body: ReportDefinitionInput) => call(createReportDefinition, { body });
-export const updateReport = (reportId: string, body: ReportDefinitionInput) =>
-  call(updateReportDefinition, { params: { reportId }, body });
+export const updateReport = (reportId: string, body: ReportDefinitionInput, options: OpenedAt) =>
+  call(updateReportDefinition, { params: { reportId }, body }, options);
 export const archiveReport = (reportId: string) =>
   call(archiveReportDefinition, { params: { reportId } });
 export const runWarehouseReport = (reportId: string) => call(runReport, { params: { reportId } });

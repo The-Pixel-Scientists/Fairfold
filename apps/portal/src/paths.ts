@@ -67,12 +67,14 @@ export const MEMBER_ENTRY_PATH = '/my-membership/directory/:memberId';
 export const PROGRAMMES_PATH = '/programmes';
 export const PROGRAMME_PATH = '/programmes/:roundId';
 export const START_APPLICATION_PATH = '/programmes/:roundId/start';
+export const QUESTIONS_PATH = '/programmes/:roundId/questions';
 export const APPLICATIONS_PATH = '/applications';
 export const APPLICATION_PATH = '/applications/:applicationId';
 export const ELIGIBILITY_PATH = '/applications/:applicationId/eligibility';
 export const SECTION_PATH = '/applications/:applicationId/sections/:sectionId';
 export const BUDGET_PATH = '/applications/:applicationId/budget';
 export const COUNTRIES_PATH = '/applications/:applicationId/countries';
+export const COPY_ANSWERS_PATH = '/applications/:applicationId/copy-answers';
 export const CHECK_PATH = '/applications/:applicationId/check';
 export const SUBMITTED_PATH = '/applications/:applicationId/submitted';
 export const OUTCOME_PATH = '/applications/:applicationId/outcome';
@@ -164,6 +166,11 @@ export function startApplicationPath(roundId: string): string {
   return `${programmePath(roundId)}/start`;
 }
 
+/** Every question a round asks, to read before starting. */
+export function questionsPath(roundId: string): string {
+  return `${programmePath(roundId)}/questions`;
+}
+
 /** The path of one application, from its id. The pages below it are written from this. */
 export function applicationPath(applicationId: string): string {
   return `${APPLICATIONS_PATH}/${segment(applicationId)}`;
@@ -213,6 +220,11 @@ export function budgetPath(applicationId: string): string {
 /** The countries an applicant gives, where the round asks for them. */
 export function countriesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/countries`;
+}
+
+/** Copying answers into an application from another of the same applicant's. */
+export function copyAnswersPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/copy-answers`;
 }
 
 /** The agreement a funder offers with an award, to read and accept. */

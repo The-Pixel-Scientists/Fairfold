@@ -60,12 +60,12 @@ export function versionHandlers<Tx>(deps: StaffDependencies<Tx>) {
     );
   }
 
-  /** The draft, or the latest published definition a new draft would start from. */
+  /** The draft, or the latest published definition a new draft would start from, and when it was published. */
   async function current(store: StaffStore, formId: string) {
     const draft = await store.draft(formId);
     if (draft !== undefined) return { definition: draft.definition, updatedAt: draft.updatedAt };
     const latest = (await store.published(formId)).at(-1);
-    return { definition: latest?.definition ?? null, updatedAt: null };
+    return { definition: latest?.definition ?? null, updatedAt: latest?.publishedAt ?? null };
   }
 
   async function getFormDraft({ tx, input }: Args<Tx, FormParams>) {

@@ -94,13 +94,15 @@ function whole(text: string, box: string, min: number, max: number, message: str
   return value;
 }
 
+/** One country a line, as somebody types them. */
+const linesOf = ({ countries }: RiskSettings): string =>
+  countries.map(({ countryCode, score }) => `${countryCode}, ${String(score)}`).join('\n');
+
 function Rules({ loaded }: { loaded: RiskSettings }) {
   const [threshold, setThreshold] = useState(asText(loaded.countryFlagAt));
   const [countryAction, setCountryAction] = useState(loaded.countryAction);
   const [source, setSource] = useState(loaded.countrySource);
-  const [list, setList] = useState(
-    loaded.countries.map(({ countryCode, score }) => `${countryCode}, ${String(score)}`).join('\n'),
-  );
+  const [list, setList] = useState(() => linesOf(loaded));
   const [lowerIsRiskier, setLowerIsRiskier] = useState(false);
   const [percent, setPercent] = useState(asText(loaded.sizePercent));
   const [sizeAction, setSizeAction] = useState(loaded.sizeAction);
@@ -116,7 +118,7 @@ function Rules({ loaded }: { loaded: RiskSettings }) {
         errors: [{ field: 'country-list', message: parsed.problem }],
       });
     }
-    const next = await saveRiskSettings({
+    const next = await saveRiskSettings(saved ?? loaded, {
       countryFlagAt: whole(
         threshold,
         'country-threshold',
@@ -147,9 +149,16 @@ function Rules({ loaded }: { loaded: RiskSettings }) {
         whole(warning, 'warning-days', 0, 365, 'Enter a number of days from 0 to 365.') ?? 30,
     });
     setSaved(next);
-    setList(
-      next.countries.map(({ countryCode, score }) => `${countryCode}, ${String(score)}`).join('\n'),
-    );
+    // What a colleague changed in the meantime is in it too.
+    setThreshold(asText(next.countryFlagAt));
+    setCountryAction(next.countryAction);
+    setSource(next.countrySource);
+    setPercent(asText(next.sizePercent));
+    setSizeAction(next.sizeAction);
+    setReports(next.reportsShown);
+    setMonths(asText(next.checkValidMonths));
+    setWarning(String(next.checkWarningDays));
+    setList(linesOf(next));
     setLowerIsRiskier(false);
   });
 

@@ -80,7 +80,7 @@ import {
   promiseSchema,
   stopPromiseSchema,
 } from './promises.ts';
-import { fundraisingSettingsInputSchema, fundraisingSettingsSchema } from './settings.ts';
+import { fundraisingSettingsInputSchema, savedFundraisingSettingsSchema } from './settings.ts';
 import { supporterListSchema, supporterQuerySchema, supporterSchema } from './supporters.ts';
 import { addAskTask, listAskTasks } from './tasks.ts';
 
@@ -117,16 +117,17 @@ const getFundraisingSettings = defineRoute({
   method: 'GET',
   path: '/console/fundraising-settings',
   summary: "Read the organisation's words, letters and Gift Aid details",
-  responses: { 200: fundraisingSettingsSchema },
+  responses: { 200: savedFundraisingSettingsSchema },
 });
 
 const setFundraisingSettings = defineRoute({
   ...setUp,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/fundraising-settings',
   summary: "Change the organisation's words, letters and Gift Aid details",
   body: fundraisingSettingsInputSchema,
-  responses: { 200: fundraisingSettingsSchema },
+  responses: { 200: savedFundraisingSettingsSchema },
 });
 
 const getFundraisingChoices = defineRoute({

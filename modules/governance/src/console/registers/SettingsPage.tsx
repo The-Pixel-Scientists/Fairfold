@@ -14,16 +14,23 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
   LEVELS,
   reviewConflictRuleLabels,
   reviewConflictRules,
+  registerSettingsSchema,
   setRegisterSettings,
   SEVERITIES,
 } from '../../contracts/index.ts';
-import type { RegisterSettings, ReviewConflictRule } from '../../contracts/index.ts';
+import type {
+  RegisterSettings,
+  RegisterSettingsInput,
+  ReviewConflictRule,
+  SavedRegisterSettings,
+} from '../../contracts/index.ts';
 import { refuse } from '../forms.ts';
 import { Gate } from '../Page.tsx';
 import { GOVERNANCE_PATH } from '../paths.ts';
@@ -93,7 +100,15 @@ const lines = (text: string) =>
     .map((line) => line.trim())
     .filter((line) => line !== '');
 
-function SettingsForm({ initial }: { initial: RegisterSettings }) {
+/** Keeps what a colleague has changed since the page was opened. */
+const saveSettings = keepingOthers<SavedRegisterSettings, RegisterSettingsInput>({
+  load: loadSettings,
+  input: (settings) => registerSettingsSchema.parse(settings),
+  send: (body, options) => call(setRegisterSettings, { body }, options),
+});
+
+function SettingsForm({ initial }: { initial: SavedRegisterSettings }) {
+  const [settings, setSettings] = useState(initial);
   const [kept, setKept] = useState(() => draftOf(initial));
   const [draft, setDraft] = useState(kept);
   const [saves, setSaves] = useState(0);
@@ -130,20 +145,18 @@ function SettingsForm({ initial }: { initial: RegisterSettings }) {
         interestsMonths: number('interestsMonths'),
       };
       refuse(problems);
-      const next = draftOf(
-        await call(setRegisterSettings, {
-          body: {
-            ...numbers,
-            likelihoodWords: draft.likelihoodWords,
-            impactWords: draft.impactWords,
-            severityWords: draft.severityWords,
-            reviewConflictRule: draft.reviewConflictRule,
-            riskCategories: lines(draft.riskCategories),
-            policyCategories: lines(draft.policyCategories),
-            incidentKinds: lines(draft.incidentKinds),
-          },
-        }),
-      );
+      const saved = await saveSettings(settings, {
+        ...numbers,
+        likelihoodWords: draft.likelihoodWords,
+        impactWords: draft.impactWords,
+        severityWords: draft.severityWords,
+        reviewConflictRule: draft.reviewConflictRule,
+        riskCategories: lines(draft.riskCategories),
+        policyCategories: lines(draft.policyCategories),
+        incidentKinds: lines(draft.incidentKinds),
+      });
+      const next = draftOf(saved);
+      setSettings(saved);
       setKept(next);
       setDraft(next);
       setSaves((count) => count + 1);

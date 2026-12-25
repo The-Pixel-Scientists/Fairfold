@@ -579,6 +579,7 @@ export const updateBidReport = defineRoute({
   method: 'PUT',
   path: `${at}/bids/:bidId/reports/:reportId`,
   summary: 'Change a report, or say it was sent',
+  refusesStale: true,
   body: bidReportInputSchema,
   responses: { 200: bidSchema },
 });
@@ -603,6 +604,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/settings`,
   summary: 'Change how the organisation works with bids',
   body: settingsInputSchema,

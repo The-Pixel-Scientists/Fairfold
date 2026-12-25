@@ -194,9 +194,10 @@ describe('profileEnvironment', () => {
     expect(env['TPS_STORAGE_REMOVAL_ACCESS_KEY_ID']).toBe('dev-removal');
     expect(env['TPS_DB_APP_API_PASSWORD']).toBeUndefined();
     expect(env['TPS_AUTH_SECRET_FILE']).toBeUndefined();
-    expect(
-      Object.keys(env).filter((key) => /PREVIEW|SUPPRESSION|UNSUBSCRIBE|FORMS/.test(key)),
-    ).toEqual([]);
+    // Without these two, every mailing sent in development fails as not set up.
+    expect(env['TPS_SUPPRESSION_SECRET_FILE']).toBeDefined();
+    expect(env['TPS_UNSUBSCRIBE_SECRET_FILE']).toBeDefined();
+    expect(Object.keys(env).filter((key) => /PREVIEW|FORMS|BANK/.test(key))).toEqual([]);
   });
 
   it('refuses a Mailpit login that is not user:password', () => {

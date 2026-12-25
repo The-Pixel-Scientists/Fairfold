@@ -88,6 +88,7 @@ import { settingsTables } from '../platform/settings/tables.ts';
 import { tenantWording } from '../platform/settings/wording.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import { memberNames } from '../platform/members/names.ts';
 import type { ModuleJob } from '../worker/registry.ts';
@@ -349,7 +350,11 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
             input: { params: { reportId: platform.created(id) } },
           }),
       }),
-      route(routes.updateReportDefinition, insight.updateReportDefinition),
+      route(
+        routes.updateReportDefinition,
+        insight.updateReportDefinition,
+        changeOf('insight.report_definition', 'reportId'),
+      ),
       route(routes.archiveReportDefinition, insight.archiveReportDefinition),
       route(routes.runReport, insight.runReport),
       route(routes.getReportRun, insight.getReportRun),

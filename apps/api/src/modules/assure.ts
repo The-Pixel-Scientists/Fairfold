@@ -86,6 +86,7 @@ import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /**
@@ -297,7 +298,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       return context.files.send(fileId, { audit: true });
     }),
     route(assureRoutes.getRiskSettings, risk.getRiskSettings),
-    route(assureRoutes.setRiskSettings, risk.setRiskSettings),
+    route(
+      assureRoutes.setRiskSettings,
+      risk.setRiskSettings,
+      settingsChange('assure.risk_setting'),
+    ),
     route(assureRoutes.getApplicationRisk, risk.getApplicationRisk),
     route(assureRoutes.getOrganisationRisk, risk.getOrganisationRisk),
     route(assureRoutes.addOrganisationIncome, risk.addOrganisationIncome, {

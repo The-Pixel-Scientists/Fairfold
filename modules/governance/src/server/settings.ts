@@ -7,13 +7,14 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { registerDefaults } from '../contracts/index.ts';
 import type {
   RegisterChoices,
-  RegisterSettings,
   RegisterSettingsInput,
   ReviewConflictRule,
+  SavedRegisterSettings,
 } from '../contracts/index.ts';
 import {
   changesBetween,
   governanceDb,
+  iso,
   type Args,
   type GovernanceDependencies,
   type Tx,
@@ -34,6 +35,7 @@ const columns = [
   'policy_review_months',
   'interests_months',
   'review_conflict_rule',
+  'updated_at',
 ] as const;
 
 const storedSettings = (tx: Tx) =>
@@ -41,7 +43,7 @@ const storedSettings = (tx: Tx) =>
 
 type Stored = Awaited<ReturnType<ReturnType<typeof storedSettings>['executeTakeFirstOrThrow']>>;
 
-const toSettings = (row: Stored): RegisterSettings => ({
+const toSettings = (row: Stored): SavedRegisterSettings => ({
   likelihoodWords: row.likelihood_words,
   impactWords: row.impact_words,
   severityWords: row.severity_words,
@@ -54,11 +56,12 @@ const toSettings = (row: Stored): RegisterSettings => ({
   policyReviewMonths: row.policy_review_months,
   interestsMonths: row.interests_months,
   reviewConflictRule: row.review_conflict_rule as ReviewConflictRule,
+  updatedAt: iso(row.updated_at),
 });
 
-export async function readSettings(tx: Tx): Promise<RegisterSettings> {
+export async function readSettings(tx: Tx): Promise<SavedRegisterSettings> {
   const row = await storedSettings(tx).executeTakeFirst();
-  return row === undefined ? registerDefaults : toSettings(row);
+  return row === undefined ? { ...registerDefaults, updatedAt: null } : toSettings(row);
 }
 
 const written = (input: RegisterSettingsInput) => ({
@@ -131,14 +134,14 @@ export function choiceHandlers(deps: GovernanceDependencies) {
 }
 
 export function settingsHandlers() {
-  const getRegisterSettings = ({ tx }: Args<unknown>): Promise<RegisterSettings> =>
+  const getRegisterSettings = ({ tx }: Args<unknown>): Promise<SavedRegisterSettings> =>
     readSettings(tx);
 
   async function setRegisterSettings({
     tx,
     context,
     input,
-  }: Args<{ body: RegisterSettingsInput }>): Promise<RegisterSettings> {
+  }: Args<{ body: RegisterSettingsInput }>): Promise<SavedRegisterSettings> {
     const values = written(input.body);
     const db = governanceDb(tx);
     const found = await storedSettings(tx).forUpdate().executeTakeFirst();

@@ -141,6 +141,8 @@ export type BidFileInput = z.infer<typeof bidFileInputSchema>;
 
 export const bidReportSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   name: z.string(),
   dueOn: dateSchema,
   sentOn: dateSchema.nullable(),

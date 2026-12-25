@@ -12,7 +12,7 @@ import { useCallback } from 'react';
 import { callApi } from '../api.ts';
 import { homeCrumb } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { PROGRAMMES_PATH, startApplicationPath } from '../paths.ts';
+import { PROGRAMMES_PATH, questionsPath, startApplicationPath } from '../paths.ts';
 import { awardRange, closingTime } from './format.ts';
 import { minutesToAnswer, needsOf, stopsOf, timeWords } from './form.ts';
 import { ApplyPage, ApplyScreen, Block, PageTitle, Paragraphs } from './parts.tsx';
@@ -80,6 +80,11 @@ function roundView(round: OpenRoundDetail, email: string | null): View {
             It takes {timeWords(minutesToAnswer(definition))}. We save your answers as you go, so
             you can stop and come back whenever you need to.
           </p>
+          <div>
+            <Link to={questionsPath(round.id)} className="inline-flex min-h-target items-center">
+              Read every question first
+            </Link>
+          </div>
           {needs.length > 0 && (
             <>
               <p className="max-w-prose text-body text-ink">Have these ready:</p>

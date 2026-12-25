@@ -27,7 +27,7 @@ import {
 import type {
   Activity,
   Category,
-  DcaSettings,
+  SavedDcaSettings,
   Phase,
   Stage,
   Word,
@@ -54,9 +54,9 @@ const hints: Record<WordList, string> = {
   supportKinds: 'The ways you help a grantee beside its money.',
 };
 
-const withList = (settings: DcaSettings, list: WordList, words: readonly AnyWord[]): DcaSettings =>
+const withList = (settings: SavedDcaSettings, list: WordList, words: readonly AnyWord[]) =>
   // The words keep the shape they were read in; the server checks the list again.
-  ({ ...settings, words: { ...settings.words, [list]: words } });
+  ({ words: { ...settings.words, [list]: words } });
 
 function WordDialog({
   settings,
@@ -65,11 +65,11 @@ function WordDialog({
   onClose,
   onSaved,
 }: {
-  settings: DcaSettings;
+  settings: SavedDcaSettings;
   list: WordList;
   word: AnyWord | null;
   onClose: () => void;
-  onSaved: (settings: DcaSettings) => void;
+  onSaved: (settings: SavedDcaSettings) => void;
 }) {
   const words: readonly AnyWord[] = settings.words[list];
   const [label, setLabel] = useState(word?.label ?? '');
@@ -94,6 +94,7 @@ function WordDialog({
     };
     onSaved(
       await saveSettings(
+        settings,
         withList(
           settings,
           list,
@@ -156,7 +157,7 @@ export function WordLists({ settings, canManage, action, onSaved }: SettingsPart
   const words: readonly AnyWord[] = settings.words[list];
   const save = (next: readonly AnyWord[], said: string) =>
     void action.run(
-      () => saveSettings(withList(settings, list, next)),
+      () => saveSettings(settings, withList(settings, list, next)),
       (saved) => {
         onSaved(saved);
         return said;

@@ -11,8 +11,13 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import type { DcaSettings } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
+
+/** The activity chosen for each programme, by the programme's id. */
+const placedIn = (settings: DcaSettings): Readonly<Record<string, string>> =>
+  Object.fromEntries(settings.programmeActivities.map((row) => [row.programmeId, row.activityKey]));
 
 /** Which charitable activity the grants of each programme are reported under. */
 export function Programmes({
@@ -23,21 +28,18 @@ export function Programmes({
   programmes,
 }: SettingsPartProps & { programmes: readonly { id: string; title: string }[] }) {
   const { activities } = settings.words;
-  const [placed, setPlaced] = useState<Readonly<Record<string, string>>>(() =>
-    Object.fromEntries(
-      settings.programmeActivities.map((row) => [row.programmeId, row.activityKey]),
-    ),
-  );
+  const [filled, setFilled] = useState(settings);
+  const [placed, setPlaced] = useState(() => placedIn(settings));
   const form = useSubmit([], async () => {
-    onSaved(
-      await saveSettings({
-        ...settings,
-        programmeActivities: programmes.flatMap(({ id }) => {
-          const activityKey = placed[id] ?? '';
-          return activityKey === '' ? [] : [{ programmeId: id, activityKey }];
-        }),
+    const saved = await saveSettings(filled, {
+      programmeActivities: programmes.flatMap(({ id }) => {
+        const activityKey = placed[id] ?? '';
+        return activityKey === '' ? [] : [{ programmeId: id, activityKey }];
       }),
-    );
+    });
+    setFilled(saved);
+    setPlaced(placedIn(saved));
+    onSaved(saved);
     action.say('Grant programmes saved.');
   });
   return (

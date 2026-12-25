@@ -483,6 +483,19 @@ describe('duplicates', () => {
     expect(JSON.stringify([one, all])).not.toMatch(/1000021|Firstwell/);
   });
 
+  it('looks past records that match nothing, instead of answering an empty page', async () => {
+    for (let at = 0; at < 60; at += 1) await org(a, { name: randomUUID() });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+    try {
+      const all = await asA(({ tx, context }) =>
+        handlers.listDuplicates({ tx, context, input: { body: { kind: 'organisation' } } }),
+      );
+      expect(all.pairs.length >= 25 || all.nextCursor === null).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('answers another tenant’s party as not found', async () => {
     const theirs = await org(b);
     const error = await rejection(

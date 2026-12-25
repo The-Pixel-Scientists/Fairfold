@@ -7,30 +7,33 @@
 
 import {
   financeMessages,
-  owedSettingsSchema,
+  savedOwedSettingsSchema,
   shippedOwedSettings,
   type OwedSettings,
   type OwedSettingsInput,
+  type SavedOwedSettings,
 } from '../contracts/index.ts';
 import {
   fieldProblem,
   financeDb,
+  iso,
   type Args,
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
 
-export async function readOwedSettings(tx: Tx): Promise<OwedSettings> {
+export async function readOwedSettings(tx: Tx): Promise<SavedOwedSettings> {
   const row = await financeDb(tx)
     .selectFrom('finance.owed_settings')
-    .select(['kinds', 'templates', 'chase_days'])
+    .select(['kinds', 'templates', 'chase_days', 'updated_at'])
     .executeTakeFirst();
   return row === undefined
-    ? shippedOwedSettings
-    : owedSettingsSchema.parse({
+    ? { ...shippedOwedSettings, updatedAt: null }
+    : savedOwedSettingsSchema.parse({
         kinds: row.kinds,
         templates: row.templates,
         chaseDays: row.chase_days,
+        updatedAt: iso(row.updated_at),
       });
 }
 
@@ -43,13 +46,14 @@ export const kindOf = (settings: OwedSettings, key: string) => ({
 export function owedSettingsHandlers(deps: FinanceDependencies) {
   const field = fieldProblem(deps);
 
-  const getOwedSettings = ({ tx }: Args<unknown>): Promise<OwedSettings> => readOwedSettings(tx);
+  const getOwedSettings = ({ tx }: Args<unknown>): Promise<SavedOwedSettings> =>
+    readOwedSettings(tx);
 
   async function setOwedSettings({
     tx,
     context,
     input,
-  }: Args<{ body: OwedSettingsInput }>): Promise<OwedSettings> {
+  }: Args<{ body: OwedSettingsInput }>): Promise<SavedOwedSettings> {
     const { kinds, templates, chaseDays } = input.body;
     const before = await readOwedSettings(tx);
     const keys = new Set(kinds.map((kind) => kind.key));
@@ -77,7 +81,7 @@ export function owedSettingsHandlers(deps: FinanceDependencies) {
         'finance.owed_settings.chase_days': { before: before.chaseDays, after: chaseDays },
       },
     });
-    return { kinds, templates, chaseDays };
+    return readOwedSettings(tx);
   }
 
   return { getOwedSettings, setOwedSettings };

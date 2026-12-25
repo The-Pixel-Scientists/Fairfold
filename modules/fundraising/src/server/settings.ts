@@ -7,6 +7,7 @@
 import {
   fundraisingMessages,
   fundraisingSettingsSchema,
+  savedFundraisingSettingsSchema,
   shippedFundraisingSettings,
   wordLists,
   type AskOutcome,
@@ -14,11 +15,13 @@ import {
   type FundraisingSettingsInput,
   type Keyed,
   type LegacyOutcome,
+  type SavedFundraisingSettings,
   type WordList,
 } from '../contracts/index.ts';
 import {
   fieldProblem,
   fundraisingDb,
+  iso,
   type Args,
   type FundraisingDependencies,
   type Tx,
@@ -37,7 +40,9 @@ export async function readWords(tx: Tx): Promise<Words> {
     : { words: fundraisingSettingsSchema.shape.words.parse(row.words) };
 }
 
-export async function readSettings(tx: Tx): Promise<FundraisingSettings & { id: string | null }> {
+export async function readSettings(
+  tx: Tx,
+): Promise<SavedFundraisingSettings & { id: string | null }> {
   const row = await fundraisingDb(tx)
     .selectFrom('fundraising.settings')
     .select([
@@ -50,11 +55,13 @@ export async function readSettings(tx: Tx): Promise<FundraisingSettings & { id: 
       'warn_days',
       'late_days',
       'lapse_months',
+      'updated_at',
     ])
     .executeTakeFirst();
-  if (row === undefined) return { id: null, ...shippedFundraisingSettings };
+  if (row === undefined) return { id: null, updatedAt: null, ...shippedFundraisingSettings };
   return {
     id: row.id,
+    updatedAt: iso(row.updated_at),
     ...fundraisingSettingsSchema.parse({
       words: row.words,
       letters: row.letters,
@@ -98,15 +105,15 @@ const changed = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.
 export function settingsHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
 
-  async function getFundraisingSettings({ tx }: Args<unknown>): Promise<FundraisingSettings> {
-    return fundraisingSettingsSchema.parse(await readSettings(tx));
+  async function getFundraisingSettings({ tx }: Args<unknown>): Promise<SavedFundraisingSettings> {
+    return savedFundraisingSettingsSchema.parse(await readSettings(tx));
   }
 
   async function setFundraisingSettings({
     tx,
     context,
     input: { body },
-  }: Args<{ body: FundraisingSettingsInput }>): Promise<FundraisingSettings> {
+  }: Args<{ body: FundraisingSettingsInput }>): Promise<SavedFundraisingSettings> {
     const before = await readSettings(tx);
     for (const list of wordLists) {
       const keys = new Set(body.words[list].map((entry) => entry.key));

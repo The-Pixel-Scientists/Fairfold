@@ -92,6 +92,7 @@ const referral = { state: 'referred', assigned: [], flag: null, late: false, las
 
 const goal = {
   id: goalId,
+  updatedAt: STAMP,
   title: 'Feel safe at home',
   detail: 'New locks, and someone to ring.',
   state: 'active',
@@ -100,6 +101,7 @@ const goal = {
   actions: [
     {
       id: uuid(13),
+      updatedAt: STAMP,
       title: 'Ring the housing team',
       doneBy: 'staff',
       member: ADA,
@@ -112,6 +114,7 @@ const goal = {
 
 const appointment = {
   id: uuid(14),
+  updatedAt: STAMP,
   kind: 'support',
   startsAt: '2099-01-05T10:00:00.000Z',
   minutes: 60,
@@ -123,6 +126,7 @@ const appointment = {
 
 const flag = {
   id: uuid(15),
+  updatedAt: STAMP,
   kind: 'self_harm',
   level: 'serious',
   detail: 'Ring the crisis team first if she misses a meeting.',
@@ -313,7 +317,7 @@ export async function stubCases(
     };
   const notes = [note('Rang to say the new locks are in.')];
   const one = `/console/cases/${caseId}`;
-  const assessment = () => ({ ...assessmentRow, definition, answers: {} });
+  const assessment = () => ({ ...assessmentRow, updatedAt: STAMP, definition, answers: {} });
   const ofCase = { id: caseId, reference: 'K7F-2QM', clientName: CLIENT };
   const grant = {
     id: grantId,

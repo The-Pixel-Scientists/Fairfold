@@ -12,7 +12,7 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { peopleMessages, says } from './messages.ts';
-import { choice, line, optionalLine, paragraphs } from './schemas.ts';
+import { choice, line, optionalLine, paragraphs, timestampSchema } from './schemas.ts';
 
 /** What a stage means to the code. While someone is at a `sift` stage the panel shortlists them. */
 export const stageKinds = [
@@ -176,6 +176,8 @@ export const listItemSchema = z.object({
 export type ListItem = z.infer<typeof listItemSchema>;
 
 export const settingsSchema = z.object({
+  /** When they were last saved, or null where nobody has saved any. */
+  updatedAt: timestampSchema.nullable(),
   /** False until someone sets recruitment up; the rest then shows what Fairfold suggests. */
   setUp: z.boolean(),
   /** The organisation's own currency, which pay is in. */

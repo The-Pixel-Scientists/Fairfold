@@ -21,6 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -30,7 +31,7 @@ import {
   updateSettings,
   updateStage,
 } from '../contracts/index.ts';
-import type { AtlasSettings, FunderSummary, Stage } from '../contracts/index.ts';
+import type { AtlasSettings, FunderSummary, SettingsInput, Stage } from '../contracts/index.ts';
 import { Find } from './Find.tsx';
 import { loadSettings, loadStages } from './loaders.ts';
 import { FormDialog, Gate, RowButton, Said } from './Page.tsx';
@@ -57,6 +58,18 @@ function edgesIn(text: string, currency: string): number[] {
 const typed = (edge: number, currency: string) =>
   number(edge / 10 ** minorDigitsOf(currencyOf(currency)));
 
+/** Keeps what a colleague has changed since the page was opened. */
+const saveSettings = keepingOthers<AtlasSettings, SettingsInput>({
+  load: loadSettings,
+  input: ({ years, fewGrants, sizeEdges, ownFunder }) => ({
+    years,
+    fewGrants,
+    sizeEdges,
+    ownFunderId: ownFunder?.id ?? null,
+  }),
+  send: (body, options) => call(updateSettings, { body }, options),
+});
+
 function MapSettings({ settings, onSaved }: { settings: AtlasSettings; onSaved: () => void }) {
   const { currency } = settings;
   const [draft, setDraft] = useState({
@@ -67,13 +80,10 @@ function MapSettings({ settings, onSaved }: { settings: AtlasSettings; onSaved: 
   const form = useSubmit(
     ['years', 'fewGrants', 'sizeEdges'],
     naming(topField, async () => {
-      await call(updateSettings, {
-        body: {
-          years: whole(draft.years),
-          fewGrants: whole(draft.fewGrants),
-          sizeEdges: edgesIn(draft.edges, currency),
-          ownFunderId: settings.ownFunder?.id ?? null,
-        },
+      await saveSettings(settings, {
+        years: whole(draft.years),
+        fewGrants: whole(draft.fewGrants),
+        sizeEdges: edgesIn(draft.edges, currency),
       });
       onSaved();
     }),
@@ -144,7 +154,7 @@ function MapSettings({ settings, onSaved }: { settings: AtlasSettings; onSaved: 
 function WhoWeAre({ settings, onSaved }: { settings: AtlasSettings; onSaved: () => void }) {
   const [found, setFound] = useState<readonly FunderSummary[] | null>(null);
   const [problem, setProblem] = useState('');
-  const { years, fewGrants, sizeEdges, ownFunder } = settings;
+  const { ownFunder } = settings;
 
   async function attempt(work: () => Promise<void>) {
     setProblem('');
@@ -165,7 +175,7 @@ function WhoWeAre({ settings, onSaved }: { settings: AtlasSettings; onSaved: () 
     });
   const save = (ownFunderId: string | null) =>
     attempt(async () => {
-      await call(updateSettings, { body: { years, fewGrants, sizeEdges, ownFunderId } });
+      await saveSettings(settings, { ownFunderId });
       onSaved();
     });
 

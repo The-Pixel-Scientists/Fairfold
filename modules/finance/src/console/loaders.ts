@@ -6,12 +6,14 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 
 import {
   accountsFileQuerySchema,
   accountsRecordQuerySchema,
   financeRoutes as routes,
   owedListQuerySchema,
+  owedSettingsSchema,
   readyQuerySchema,
 } from '../contracts/index.ts';
 import { shift } from './PaymentsOverview.tsx';
@@ -42,6 +44,7 @@ import type {
   PaymentRunQuery,
   ReferenceSubject,
   ReturnInput,
+  SavedOwedSettings,
   VerificationMethod,
 } from '../contracts/index.ts';
 
@@ -129,7 +132,12 @@ function queryFrom<T>(
 }
 
 export const loadOwedSettings = () => call(routes.getOwedSettings, {});
-export const saveOwedSettings = (body: OwedSettingsInput) => call(routes.setOwedSettings, { body });
+/** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
+export const saveOwedSettings = keepingOthers<SavedOwedSettings, OwedSettingsInput>({
+  load: loadOwedSettings,
+  input: (settings) => owedSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setOwedSettings, { body }, options),
+});
 
 export async function loadOwedList(search: string) {
   const [overview, list, { kinds }] = await Promise.all([
