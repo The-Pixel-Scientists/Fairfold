@@ -262,6 +262,8 @@ export type GapNote = z.infer<typeof gapNoteSchema>;
 
 export const gapSchema = z.strictObject({
   ...gapSummarySchema.shape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   why: z.string().nullable(),
   notedBy: z.string().nullable(),
   currency: z.string(),

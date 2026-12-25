@@ -15,6 +15,7 @@ import {
   useSubmit,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -37,6 +38,7 @@ function GoalDialog({
   onChanged,
   onClose,
 }: PartProps & { goal: CaseGoal | null; onClose: () => void }) {
+  const opened = useOpened(goal);
   const [title, setTitle] = useState(goal?.title ?? '');
   const [detail, setDetail] = useState(goal?.detail ?? '');
   const [state, setState] = useState<GoalState>(goal?.state ?? 'active');
@@ -48,10 +50,13 @@ function GoalDialog({
       onChanged(
         goal === null
           ? await call(addCaseGoal, { params: { caseId: record.id }, body })
-          : await call(updateCaseGoal, {
-              params: { caseId: record.id, goalId: goal.id },
-              body,
-            }),
+          : await opened((options) =>
+              call(
+                updateCaseGoal,
+                { params: { caseId: record.id, goalId: goal.id }, body },
+                options,
+              ),
+            ),
       );
       onClose();
     }),
@@ -114,6 +119,7 @@ function ActionDialog({
   onClose,
 }: PartProps & { goal: CaseGoal; action: CaseAction | null; onClose: () => void }) {
   const today = todayIn(useTenantTimeZone());
+  const opened = useOpened(action);
   const [title, setTitle] = useState(action?.title ?? '');
   const [doneBy, setDoneBy] = useState<DoneBy>(action?.doneBy ?? 'staff');
   const [memberId, setMemberId] = useState(action?.member?.id ?? '');
@@ -135,10 +141,13 @@ function ActionDialog({
       onChanged(
         action === null
           ? await call(addCaseAction, { params: { caseId: record.id, goalId: goal.id }, body })
-          : await call(updateCaseAction, {
-              params: { caseId: record.id, actionId: action.id },
-              body,
-            }),
+          : await opened((options) =>
+              call(
+                updateCaseAction,
+                { params: { caseId: record.id, actionId: action.id }, body },
+                options,
+              ),
+            ),
       );
       onClose();
     }),

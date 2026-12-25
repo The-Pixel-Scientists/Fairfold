@@ -15,6 +15,7 @@ import {
   useSubmit,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -37,6 +38,7 @@ function FlagDialog({
   onChanged,
   onClose,
 }: PartProps & { flag: CaseFlag | null; onClose: () => void }) {
+  const opened = useOpened(flag);
   const [kind, setKind] = useState(flag?.kind ?? '');
   const [level, setLevel] = useState<FlagLevel | ''>(flag?.level ?? '');
   const [detail, setDetail] = useState(flag?.detail ?? '');
@@ -49,10 +51,13 @@ function FlagDialog({
       onChanged(
         flag === null
           ? await call(addCaseFlag, { params: { caseId: record.id }, body })
-          : await call(updateCaseFlag, {
-              params: { caseId: record.id, flagId: flag.id },
-              body,
-            }),
+          : await opened((options) =>
+              call(
+                updateCaseFlag,
+                { params: { caseId: record.id, flagId: flag.id }, body },
+                options,
+              ),
+            ),
       );
       onClose();
     }),

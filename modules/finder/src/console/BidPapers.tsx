@@ -16,7 +16,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { AddFile } from '@pixel-scientists/ui/tool';
+import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -229,6 +229,7 @@ function ReportDialog({
   onClose: () => void;
   onSaved: (bid: Bid) => void;
 }) {
+  const opened = useOpened(report);
   const [name, setName] = useState(report?.name ?? '');
   const [dueOn, setDueOn] = useState<string | null>(report?.dueOn ?? null);
   const [sentOn, setSentOn] = useState<string | null>(report?.sentOn ?? null);
@@ -242,7 +243,9 @@ function ReportDialog({
       onSaved(
         await (report === null
           ? call(addBidReport, { params: { bidId }, body })
-          : call(updateBidReport, { params: { bidId, reportId: report.id }, body })),
+          : opened((options) =>
+              call(updateBidReport, { params: { bidId, reportId: report.id }, body }, options),
+            )),
       );
     }),
   );

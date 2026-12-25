@@ -20,6 +20,7 @@ import {
   useNavigate,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { getCase, getCaseAssessment, isLive, saveCaseAssessment } from '../../contracts/index.ts';
@@ -83,6 +84,7 @@ function FillIn({ record, assessment }: { record: Case; assessment: Assessment }
   const navigate = useNavigate();
   const { definition } = assessment;
   const params = { caseId: record.id, assessmentId: assessment.id };
+  const opened = useOpened(assessment);
   const [answers, setAnswers] = useState<Answers>(assessment.answers);
   const [doneOn, setDoneOn] = useState<string | null>(assessment.doneOn);
   const [saved, setSaved] = useState<{ answers: Answers; doneOn: string | null }>({
@@ -110,10 +112,8 @@ function FillIn({ record, assessment }: { record: Case; assessment: Assessment }
   };
 
   async function send(finish: boolean) {
-    await call(saveCaseAssessment, {
-      params,
-      body: { doneOn: doneOn ?? '', answers: body as Record<string, never>, finish },
-    });
+    const sent = { doneOn: doneOn ?? '', answers: body as Record<string, never>, finish };
+    await opened((options) => call(saveCaseAssessment, { params, body: sent }, options));
   }
 
   async function save() {

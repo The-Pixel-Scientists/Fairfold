@@ -23,6 +23,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -40,7 +41,15 @@ import { ENGAGE_PATH } from '../paths.ts';
 import { naming, topField } from '../problems.ts';
 import { Awards } from './Awards.tsx';
 
-function Settings({ page, onSaved }: { page: PublicPage; onSaved: (page: PublicPage) => void }) {
+function Settings({
+  page,
+  opened,
+  onSaved,
+}: {
+  page: PublicPage;
+  opened: ReturnType<typeof useOpened>;
+  onSaved: (page: PublicPage) => void;
+}) {
   const [settings, setSettings] = useState<PageSettings>(page.settings);
   const [saved, setSaved] = useState(false);
   const change = (part: Partial<PageSettings>) => {
@@ -62,7 +71,7 @@ function Settings({ page, onSaved }: { page: PublicPage; onSaved: (page: PublicP
       if (problems.length > 0) {
         throw new ProblemError(400, messages.fixFields, { errors: problems });
       }
-      onSaved(await call(updatePublicPage, { body: settings }));
+      onSaved(await opened((options) => call(updatePublicPage, { body: settings }, options)));
       setSaved(true);
     }),
   );
@@ -157,6 +166,17 @@ function Settings({ page, onSaved }: { page: PublicPage; onSaved: (page: PublicP
 
 function View({ initial }: { initial: PublicPage }) {
   const [page, setPage] = useState(initial);
+  const opened = useOpened(initial);
+  /**
+   * Shows what publishing or an award kept off it left. The words in the form
+   * go on from there, unless somebody has changed the page's own since.
+   */
+  const follow = async (next: PublicPage) => {
+    if (JSON.stringify(next.settings) === JSON.stringify(page.settings)) {
+      await opened(() => Promise.resolve(next));
+    }
+    setPage(next);
+  };
   const [asking, setAsking] = useState<'publish' | 'unpublish' | null>(null);
   const close = () => {
     setAsking(null);
@@ -225,7 +245,7 @@ function View({ initial }: { initial: PublicPage }) {
         ]}
       />
       <Panel title="Words and what it shows">
-        <Settings page={page} onSaved={setPage} />
+        <Settings page={page} opened={opened} onSaved={setPage} />
       </Panel>
       <Section title="Awards">
         {page.hasGrants ? (
@@ -233,7 +253,7 @@ function View({ initial }: { initial: PublicPage }) {
             key={JSON.stringify(settings)}
             shown={settings.showAwards}
             onChanged={() => {
-              void loadPublicPage().then(setPage, () => undefined);
+              void loadPublicPage().then(follow, () => undefined);
             }}
           />
         ) : (
@@ -250,7 +270,7 @@ function View({ initial }: { initial: PublicPage }) {
           submit="Publish the page"
           onClose={close}
           action={async () => {
-            setPage(await call(publishPublicPage, {}));
+            await follow(await call(publishPublicPage, {}));
             close();
           }}
         />
@@ -263,7 +283,7 @@ function View({ initial }: { initial: PublicPage }) {
           tone="danger"
           onClose={close}
           action={async () => {
-            setPage(await call(unpublishPublicPage, {}));
+            await follow(await call(unpublishPublicPage, {}));
             close();
           }}
         />

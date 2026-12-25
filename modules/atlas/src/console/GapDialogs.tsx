@@ -14,6 +14,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { UseSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { noteGap, regionCodes, regionName, updateGap } from '../contracts/index.ts';
@@ -225,6 +226,7 @@ export function EditGapDialog({
   onSaved: () => void;
 }) {
   const { state } = useLoad(loadStages);
+  const opened = useOpened(gap);
   const stages = state.status === 'ready' ? state.value.stages : [gap.stage];
   const [draft, setDraft] = useState({
     title: gap.title,
@@ -239,10 +241,8 @@ export function EditGapDialog({
   const form = useSubmit(
     ['stageId', 'title', 'why', 'ownerId', 'reviewOn'],
     naming(topField, async () => {
-      await call(updateGap, {
-        params: { gapId: gap.id },
-        body: { ...draft, ownerId: orNull(draft.ownerId) },
-      });
+      const body = { ...draft, ownerId: orNull(draft.ownerId) };
+      await opened((options) => call(updateGap, { params: { gapId: gap.id }, body }, options));
       onSaved();
     }),
   );

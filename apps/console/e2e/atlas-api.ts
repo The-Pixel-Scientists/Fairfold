@@ -195,6 +195,7 @@ const gapSummary: GapSummary = {
 
 const gap: Gap = {
   ...gapSummary,
+  updatedAt: STAMP,
   why: 'Three applicants said they could find nobody else to ask.',
   notedBy: 'Mary Somerville',
   currency,

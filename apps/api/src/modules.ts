@@ -221,7 +221,7 @@ import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
-import { policyDraftChange, programmeCaseChange } from './modules/last-changes.ts';
+import { partOf, policyDraftChange, programmeCaseChange } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
@@ -1031,7 +1031,11 @@ export function composeModules(
       route(noteRoutes.listMentionableMembers, grants.listMentionableMembers),
       route(riskRoutes.listRisks, grants.listRisks),
       route(riskRoutes.addRisk, grants.addRisk),
-      route(riskRoutes.changeRisk, grants.changeRisk),
+      route(
+        riskRoutes.changeRisk,
+        grants.changeRisk,
+        partOf(['grants.application', 'submissionId'], ['grants.risk', 'riskId']),
+      ),
       route(riskRoutes.reviewRisk, grants.reviewRisk),
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
       route(auditSampleRoutes.listAuditSamples, grants.listAuditSamples),

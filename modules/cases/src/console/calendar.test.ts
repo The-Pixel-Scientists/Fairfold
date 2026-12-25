@@ -7,6 +7,7 @@ import { calendarEntry } from './calendar.ts';
 
 const appointment: CaseAppointment = {
   id: '00000000-0000-4000-8000-000000000001',
+  updatedAt: '2027-01-02T09:00:00.000Z',
   kind: 'home_visit',
   startsAt: '2027-01-05T14:30:00.000Z',
   minutes: 45,

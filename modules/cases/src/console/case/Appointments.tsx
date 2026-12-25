@@ -15,6 +15,7 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -61,6 +62,7 @@ function AppointmentDialog({
   const [startsAt, setStartsAt] = useState(
     appointment === null ? '' : localAt(zone, new Date(appointment.startsAt)),
   );
+  const opened = useOpened(appointment);
   const [minutes, setMinutes] = useState(String(appointment?.minutes ?? 60));
   const [place, setPlace] = useState(appointment?.place ?? '');
   const [memberId, setMemberId] = useState(appointment?.member.id ?? me);
@@ -83,10 +85,13 @@ function AppointmentDialog({
       onChanged(
         appointment === null
           ? await call(addCaseAppointment, { params: { caseId: record.id }, body })
-          : await call(updateCaseAppointment, {
-              params: { caseId: record.id, appointmentId: appointment.id },
-              body,
-            }),
+          : await opened((options) =>
+              call(
+                updateCaseAppointment,
+                { params: { caseId: record.id, appointmentId: appointment.id }, body },
+                options,
+              ),
+            ),
       );
       onClose();
     }),

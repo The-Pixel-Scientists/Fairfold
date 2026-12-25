@@ -329,6 +329,7 @@ export const updateCaseGoal = defineRoute({
   method: 'PUT',
   path: '/console/cases/:caseId/goals/:goalId',
   summary: 'Change a goal, or say how it ended',
+  refusesStale: true,
   body: goalInputSchema,
   responses: { 200: caseSchema },
 });
@@ -349,6 +350,7 @@ export const updateCaseAction = defineRoute({
   method: 'PUT',
   path: '/console/cases/:caseId/actions/:actionId',
   summary: 'Change an action, or mark it done',
+  refusesStale: true,
   body: actionInputSchema,
   responses: { 200: caseSchema },
 });
@@ -369,6 +371,7 @@ export const updateCaseAppointment = defineRoute({
   method: 'PUT',
   path: '/console/cases/:caseId/appointments/:appointmentId',
   summary: 'Change an appointment, or say whether they came',
+  refusesStale: true,
   body: appointmentInputSchema,
   responses: { 200: caseSchema },
 });
@@ -389,6 +392,7 @@ export const updateCaseFlag = defineRoute({
   method: 'PUT',
   path: '/console/cases/:caseId/flags/:flagId',
   summary: 'Change a concern that is still open',
+  refusesStale: true,
   body: flagInputSchema,
   responses: { 200: caseSchema },
 });
@@ -420,6 +424,7 @@ export const saveCaseAssessment = defineRoute({
   method: 'PUT',
   path: '/console/cases/:caseId/assessments/:assessmentId',
   summary: 'Save the answers to an assessment, or finish it',
+  refusesStale: true,
   body: assessmentSaveInputSchema,
   responses: { 200: assessmentSchema },
 });

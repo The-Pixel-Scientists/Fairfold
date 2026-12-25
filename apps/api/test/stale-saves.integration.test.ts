@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { staleProblem, type CallResult } from '@pixel-scientists/domain/api';
+import type { PublicPage } from '@pixel-scientists/engage/contracts';
 import type { Fund, FundInput } from '@pixel-scientists/funds/contracts';
 import type { Form, getFormDraft } from '@pixel-scientists/forms/contracts';
 import type { Policy } from '@pixel-scientists/governance/contracts';
@@ -245,11 +246,30 @@ it("a round's form draft is refused to someone who opened it before it changed",
   await isRefused(save('The second?'));
 });
 
+it('the public page is refused to someone who opened it before its words changed', async () => {
+  await switchModule(t.tenantA, 'engage');
+  const url = '/console/public-page';
+  const words = (heading: string) => ({
+    heading,
+    introduction: '',
+    showStories: true,
+    showAwards: false,
+    showAmounts: false,
+    includeIndividuals: false,
+    awardsFrom: null,
+  });
+  const made = await answer<PublicPage>(t.send(t.managerA, 'PUT', url, words('What we fund')));
+  const save = (heading: string) => at(t.managerA, url, words(heading), made.updatedAt ?? '');
+  await answer(save('The first'));
+  await isRefused(save('The second'));
+});
+
 it('every route that refuses one can say when its record last changed', async () => {
   const { routes } = composeModules({ publicTenants: t.database.publicTenants });
   const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
-  expect(guarded.length).toBeGreaterThan(48);
-  await t.database.inTenant(tenantId(t.tenantA.id), async (tx) => {
+  expect(guarded.length).toBeGreaterThan(56);
+  // An organisation with none of these records, not even a public page.
+  await t.database.inTenant(tenantId(t.tenantB.id), async (tx) => {
     for (const { contract, lastChange } of guarded) {
       const params = Object.fromEntries(
         [...contract.path.matchAll(/:(\w+)/g)].map(([, name = '']) => [name, randomUUID()]),

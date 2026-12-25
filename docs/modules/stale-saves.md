@@ -18,7 +18,9 @@ volunteers, roles, shifts, vacancies, candidates, visits, mailings, templates,
 stories, events, outcomes, boards and their registers, and impact assessments.
 Also on gifts, promises, legacies, campaigns and asks; purchases and supplier
 contracts; the answers in a bid; a programme's business case; the draft of a
-policy; the breaches, processing activities, processors, legal holds and
+policy; a case's goals, actions,
+appointments, concerns and assessments; the public page; a risk on an award; a
+bid's reports; a funding gap; the breaches, processing activities, processors, legal holds and
 requests in Data Protection; a programme's application form and a form in
 Forms, while each is a draft; and saved reports. Settings pages and small lists
 do not have it.
@@ -45,6 +47,14 @@ route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundI
 
 The tables that can be named are listed in `packages/db/src/last-change.ts`.
 Add yours there first.
+
+If the row is part of another record, use `partOf()` from
+`apps/api/src/modules/last-changes.ts`, which locks the whole first, as the save
+does:
+
+```ts
+route(caseRoutes.updateCaseGoal, handlers.updateCaseGoal, partOf(['cases.case', 'caseId'], ['cases.goal', 'goalId'])),
+```
 
 If the row's id is not in the path, give `lastChange` a function of your own.
 `apps/api/src/modules/cases.ts` does this for a case's client, and

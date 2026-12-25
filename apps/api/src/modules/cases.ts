@@ -55,7 +55,11 @@ import { reachDescriptor, reachFilter } from '../policy/reach.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { partOf } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
+
+/** What a goal, an appointment and the like are part of. */
+const CASE = ['cases.case', 'caseId'] as const;
 
 type Tables = Pick<FormsTables, 'forms.form' | 'forms.form_version' | 'forms.response'> &
   Pick<ImpactTables, 'impact.framework' | 'impact.outcome'> &
@@ -489,19 +493,39 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
         handlers.readNote(tx, input.params.caseId, platform.created(id)),
     }),
     route(caseRoutes.addCaseGoal, handlers.addCaseGoal),
-    route(caseRoutes.updateCaseGoal, handlers.updateCaseGoal),
+    route(
+      caseRoutes.updateCaseGoal,
+      handlers.updateCaseGoal,
+      partOf(CASE, ['cases.goal', 'goalId']),
+    ),
     route(caseRoutes.addCaseAction, handlers.addCaseAction),
-    route(caseRoutes.updateCaseAction, handlers.updateCaseAction),
+    route(
+      caseRoutes.updateCaseAction,
+      handlers.updateCaseAction,
+      partOf(CASE, ['cases.action', 'actionId']),
+    ),
     route(caseRoutes.addCaseAppointment, handlers.addCaseAppointment),
-    route(caseRoutes.updateCaseAppointment, handlers.updateCaseAppointment),
+    route(
+      caseRoutes.updateCaseAppointment,
+      handlers.updateCaseAppointment,
+      partOf(CASE, ['cases.appointment', 'appointmentId']),
+    ),
     route(caseRoutes.addCaseFlag, handlers.addCaseFlag),
-    route(caseRoutes.updateCaseFlag, handlers.updateCaseFlag),
+    route(
+      caseRoutes.updateCaseFlag,
+      handlers.updateCaseFlag,
+      partOf(CASE, ['cases.flag', 'flagId']),
+    ),
     route(caseRoutes.endCaseFlag, handlers.endCaseFlag),
     route(caseRoutes.startCaseAssessment, handlers.startCaseAssessment, {
       replay: ({ tx, input, id }) =>
         handlers.readAssessment(tx, input.params.caseId, platform.created(id)),
     }),
-    route(caseRoutes.saveCaseAssessment, handlers.saveCaseAssessment),
+    route(
+      caseRoutes.saveCaseAssessment,
+      handlers.saveCaseAssessment,
+      partOf(CASE, ['cases.assessment', 'assessmentId']),
+    ),
     route(
       caseRoutes.uploadCaseFile,
       async ({ tx, context, input }) => {

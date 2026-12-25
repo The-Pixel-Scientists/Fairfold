@@ -205,9 +205,17 @@ export const wonBid: Bid = {
   feedback: 'They liked that young people run it.',
   learned: 'Ring them first.',
   reports: [
-    { id: uuid(91), name: 'First six months', dueOn: '2027-01-31', sentOn: null, daysLeft: 40 },
+    {
+      id: uuid(91),
+      updatedAt: '2026-10-01T09:00:00.000Z',
+      name: 'First six months',
+      dueOn: '2027-01-31',
+      sentOn: null,
+      daysLeft: 40,
+    },
     {
       id: uuid(92),
+      updatedAt: '2026-10-01T09:00:00.000Z',
       name: 'Start-up report',
       dueOn: '2026-09-01',
       sentOn: '2026-08-28',

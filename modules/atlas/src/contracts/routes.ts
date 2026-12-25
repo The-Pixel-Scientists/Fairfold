@@ -224,6 +224,7 @@ export const updateGap = defineRoute({
   path: `${at}/gaps/:gapId`,
   summary: 'Change a gap or move it to another stage',
   ...gap,
+  refusesStale: true,
   body: gapUpdateSchema,
   responses: { 200: gapSchema },
 });
