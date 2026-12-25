@@ -9,6 +9,7 @@
 import { addMonths, TRUSTEE_PAGE_SIZE } from '../contracts/index.ts';
 import type {
   AttendanceStatus,
+  CommentInput,
   MeetingStatus,
   Named,
   PolicyRead,
@@ -21,6 +22,7 @@ import type {
   TrusteeMeetings,
   TrusteeMeetingsQuery,
 } from '../contracts/index.ts';
+import { commentsOnMeeting, writeComment } from './comments.ts';
 import {
   governanceDb,
   matches,
@@ -224,15 +226,21 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
     };
   }
 
-  async function getTrusteeMeeting(args: Args<MeetingParams>): Promise<TrusteeMeeting> {
-    const { tx, input } = args;
-    const trustee = await caller(args);
-    const found = (await meetingRows(tx, trustee)).find(
-      ({ row }) => row.id === input.params.meetingId,
-    );
+  /** Another group's meeting reads as missing. */
+  async function ownMeeting(tx: Tx, trustee: Trustee, meetingId: string): Promise<void> {
+    const meeting = await governanceDb(tx)
+      .selectFrom('governance.meeting')
+      .select('board_id')
+      .where('id', '=', meetingId)
+      .executeTakeFirst();
+    if (!trustee.seats.some((seat) => seat.board_id === meeting?.board_id)) throw deps.notFound();
+  }
+
+  async function readMeeting(tx: Tx, trustee: Trustee, meetingId: string): Promise<TrusteeMeeting> {
+    const found = (await meetingRows(tx, trustee)).find(({ row }) => row.id === meetingId);
     if (found === undefined) throw deps.notFound();
     const { row: meeting, minutes } = found;
-    const [agenda, decisions] = await Promise.all([
+    const [agenda, decisions, comments] = await Promise.all([
       governanceDb(tx)
         .selectFrom('governance.agenda_item')
         .select(['title', 'notes'])
@@ -240,24 +248,43 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
         .orderBy('position')
         .execute(),
       decisionsOf(tx, trustee),
+      commentsOnMeeting(deps, tx, meeting.id),
     ]);
     return {
       ...meeting,
       agenda,
       minutes: meeting.minutesApproved ? minutes : null,
       recorded: decisions.filter((decision) => decision.meetingId === meeting.id),
+      comments: comments.map(({ personId, ...comment }) => ({
+        ...comment,
+        own: personId === trustee.personId,
+      })),
+      takesComments: meeting.status !== 'cancelled' && !meeting.minutesApproved,
     };
+  }
+
+  const getTrusteeMeeting = async (args: Args<MeetingParams>): Promise<TrusteeMeeting> =>
+    readMeeting(args.tx, await caller(args), args.input.params.meetingId);
+
+  async function commentOnTrusteeMeeting(
+    args: Args<MeetingParams & { body: CommentInput }>,
+  ): Promise<TrusteeMeeting> {
+    const { tx, context, input } = args;
+    const { meetingId } = input.params;
+    const trustee = await caller(args);
+    await ownMeeting(tx, trustee, meetingId);
+    const id = await writeComment(deps, tx, context, meetingId, input.body, trustee.personId);
+    await context.audit.record({
+      action: 'governance.meeting_comment.added',
+      entityId: id,
+      changes: { 'governance.meeting_comment.body': {} },
+    });
+    return readMeeting(tx, trustee, meetingId);
   }
 
   /** The pack for one of their meetings; the API renders it. */
   async function trusteePack(args: Args<MeetingParams>): Promise<MeetingPack> {
-    const trustee = await caller(args);
-    const meeting = await governanceDb(args.tx)
-      .selectFrom('governance.meeting')
-      .select('board_id')
-      .where('id', '=', args.input.params.meetingId)
-      .executeTakeFirst();
-    if (!trustee.seats.some((seat) => seat.board_id === meeting?.board_id)) throw deps.notFound();
+    await ownMeeting(args.tx, await caller(args), args.input.params.meetingId);
     return meetingPack(args);
   }
 
@@ -296,6 +323,7 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
     getTrusteeHome,
     listTrusteeMeetings,
     getTrusteeMeeting,
+    commentOnTrusteeMeeting,
     trusteePack,
     listTrusteeDecisions,
     getTrusteePolicies: asTrustee(policies.getPolicyLibrary),

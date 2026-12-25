@@ -90,8 +90,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   answers, or a casework service's numbers, become a result only when somebody
   records them; there is no schedule that does it.
 - **Governance.** Trustees answer in the portal what they are asked between
-  meetings. They cannot vote there on something raised at a meeting, or comment
-  on its papers. An interest somebody declares in their own words is checked
+  meetings. They cannot vote there on something raised at a meeting, and nobody
+  is emailed when somebody comments on its papers. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.

@@ -11,6 +11,7 @@ import {
   getGovernanceOverview,
   getMeeting,
   getMeetingAttendance,
+  getMeetingComments,
   getProposal,
   listBoards,
   listDecisions,
@@ -53,21 +54,23 @@ export async function loadBoardPage(boardId: string) {
 
 export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
 
-/** A meeting with its group, the group's members and the decisions made at it. */
+/** A meeting with its group, the group's members, the decisions made at it and what was said about its papers. */
 export async function loadMeetingPage(meetingId: string) {
   const meeting = await call(getMeeting, { params: { meetingId } });
   const params = { boardId: meeting.boardId };
-  const [board, { members }, { decisions }, attendance] = await Promise.all([
+  const [board, { members }, { decisions }, attendance, comments] = await Promise.all([
     call(getBoard, { params }),
     call(listMembers, { params }),
     call(listDecisions, { params }),
     call(getMeetingAttendance, { params: { meetingId } }),
+    call(getMeetingComments, { params: { meetingId } }),
   ]);
   return {
     meeting,
     board,
     members,
     attendance,
+    comments,
     decisions: decisions.filter((decision) => decision.meetingId === meetingId),
   };
 }

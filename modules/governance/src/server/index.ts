@@ -10,6 +10,7 @@
 // `governanceWarehouse` feeds the warehouse.
 
 import { boardHandlers } from './boards.ts';
+import { meetingCommentHandlers } from './comments.ts';
 import type { GovernanceDependencies } from './context.ts';
 import { decisionHandlers } from './decisions.ts';
 import { delegationHandlers } from './delegations.ts';
@@ -54,6 +55,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
   return {
     ...boardHandlers(deps),
     ...meetingHandlers(deps),
+    ...meetingCommentHandlers(deps),
     ...decisionHandlers(deps),
     ...delegationHandlers(deps),
     ...memberHandlers(deps),

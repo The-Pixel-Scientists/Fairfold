@@ -30,6 +30,7 @@ import {
   incidentRow,
   insertOutcome,
   interestRow,
+  meetingCommentRow,
   meetingRow,
   noticeRow,
   policyRow,
@@ -160,6 +161,12 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const { member, proposal } = await addProposal(client, tenant);
     return commentRow(tenant, member, proposal, await addPerson(client, tenant));
   },
+  'governance.meeting_comment': async (client, tenant) =>
+    meetingCommentRow(
+      tenant,
+      await addGovernanceParts(client, tenant),
+      await addPerson(client, tenant),
+    ),
 };
 
 describe('governance cross-tenant denial', { timeout: 120_000 }, () => {
@@ -237,6 +244,12 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
     ['person', 'governance.proposal_answer', answerRow(a, ownProposal, otherPerson)],
     ['proposal', 'governance.proposal_answer', answerRow(a, otherProposal, ownPerson)],
     ['person', 'governance.proposal_comment', commentRow(a, own.member, ownProposal, otherPerson)],
+    ['person', 'governance.meeting_comment', meetingCommentRow(a, own, otherPerson)],
+    [
+      'meeting',
+      'governance.meeting_comment',
+      meetingCommentRow(a, { ...own, meeting: other.meeting }, ownPerson),
+    ],
   ];
 
   it('refuse each reference to another tenant', async () => {

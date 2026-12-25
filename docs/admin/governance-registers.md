@@ -119,6 +119,7 @@ They can then:
   pack, and read the minutes once
   they are approved. Draft minutes reach them in the pack for the next
   meeting, where they are asked to approve them;
+- ask a question about a meeting's papers, as set out below;
 - look up what their groups decided;
 - answer what a group is asked to decide between meetings, as set out below;
 - read the policies you ask trustees to read, and say that they have;
@@ -127,6 +128,18 @@ They can then:
 The page shows who has access, whose invitation has run out, and who has not
 confirmed their interests. **End access** stops it at once. Their seat and the
 record of their votes stay.
+
+## Answer questions about a meeting's papers
+
+A trustee can ask something on the meeting's page before you meet, and the whole
+group reads the question and the answer with the writer's name. You answer on
+the same meeting in Governance, under **Questions and comments**. The list of
+meetings on the group's page shows how many comments each one has. Fairfold sends
+no email about them, so look there in the days before you meet.
+
+Comments are not in the board pack or the minutes. They stay on the meeting's
+page, and it takes no more once the minutes are approved or the meeting is
+cancelled.
 
 ## Decide something between meetings
 

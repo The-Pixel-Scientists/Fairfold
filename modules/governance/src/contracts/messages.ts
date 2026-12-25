@@ -130,6 +130,8 @@ export const governanceRefusals = {
     'This link has expired, was sent to another address or has been used. Ask the person who invited you for a new one.',
   notTrustee: 'Your access to these pages has ended.',
   interestEnded: 'This interest has already ended.',
+  noMoreComments:
+    'This meeting was cancelled or its minutes are approved, so it takes no more comments.',
   proposalSettled: 'This was decided or withdrawn, so nothing about it can change.',
   proposalClosed:
     'The day to answer by has passed. Tell the person who sent it if you still want to.',

@@ -10,6 +10,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import { commentInputSchema, commentSchema, trusteeCommentSchema } from './comments.ts';
 import {
   decisionInputSchema,
   decisionSchema,
@@ -32,7 +33,6 @@ export const proposalStatuses = ['open', 'decided', 'withdrawn'] as const;
 export type ProposalStatus = (typeof proposalStatuses)[number];
 
 export const MAX_PROPOSAL_TEXT = 10_000;
-export const MAX_PROPOSAL_COMMENT = 2000;
 
 const text = (max: number, empty: Parameters<typeof says>[0]) =>
   paragraphs(max).refine((value) => value !== '', says(empty));
@@ -62,11 +62,6 @@ export const proposalDecisionSchema = z.strictObject({
 });
 export type ProposalDecision = z.infer<typeof proposalDecisionSchema>;
 
-export const proposalCommentInputSchema = z.strictObject({
-  text: text(MAX_PROPOSAL_COMMENT, governanceMessages.comment),
-});
-export type ProposalCommentInput = z.infer<typeof proposalCommentInputSchema>;
-
 const outcomeSchema = decisionSchema.pick({ id: true, outcome: true, decidedOn: true });
 
 const rowFields = {
@@ -80,16 +75,6 @@ const rowFields = {
   /** Null until an outcome is recorded. */
   decision: outcomeSchema.nullable(),
 };
-
-const commentSchema = z.object({
-  id: idSchema,
-  name: z.string().nullable(),
-  /** Written by staff in the console, not by a member of the group. */
-  staff: z.boolean(),
-  text: z.string(),
-  at: timestampSchema,
-});
-export type ProposalComment = z.infer<typeof commentSchema>;
 
 export const proposalRowSchema = z.object(rowFields);
 export type ProposalRow = z.infer<typeof proposalRowSchema>;
@@ -167,7 +152,7 @@ export const trusteeProposalSchema = trusteeProposalRowSchema.extend({
   conflict: z.enum(['warn', 'stop']).nullable(),
   /** How it fell, once decided. Never who voted which way (ADR 0069). */
   votes: decisionSchema.shape.votes,
-  comments: z.array(commentSchema.extend({ own: z.boolean() })),
+  comments: z.array(trusteeCommentSchema),
 });
 export type TrusteeProposal = z.infer<typeof trusteeProposalSchema>;
 
@@ -246,7 +231,7 @@ export const commentOnProposal = defineRoute({
   method: 'POST',
   path: '/console/board-proposals/:proposalId/comments',
   summary: 'Answer a question about a proposal, where the whole group can read it',
-  body: proposalCommentInputSchema,
+  body: commentInputSchema,
   responses: { 200: proposalSchema },
 });
 
@@ -301,7 +286,7 @@ export const commentAsTrustee = defineRoute({
   method: 'POST',
   path: '/portal/board/proposals/:proposalId/comments',
   summary: 'Say something about a proposal, where the whole group can read it',
-  body: proposalCommentInputSchema,
+  body: commentInputSchema,
   responses: { 200: trusteeProposalSchema },
 });
 

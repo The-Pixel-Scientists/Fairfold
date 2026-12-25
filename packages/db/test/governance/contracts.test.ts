@@ -17,7 +17,7 @@ interface GovernanceContracts {
   readonly proposalStatuses: readonly string[];
   readonly voteChoices: readonly string[];
   readonly MAX_PROPOSAL_TEXT: number;
-  readonly MAX_PROPOSAL_COMMENT: number;
+  readonly MAX_COMMENT: number;
   readonly MAX_AGENDA_ITEMS: number;
   readonly MAX_APPROVERS: number;
   readonly MAX_CEILING_MINOR: number;
@@ -71,7 +71,7 @@ describe('the governance checks in migration 0163', () => {
   });
 });
 
-describe('the governance checks in migration 0471', () => {
+describe('the governance checks in migrations 0471 and 0478', () => {
   it('copy what a proposal can be, the choices and how long its words are', () => {
     expect(literals('proposal_status_check')).toEqual(governance.proposalStatuses);
     expect(literals('proposal_answer_choice_check')).toEqual(governance.voteChoices);
@@ -79,7 +79,8 @@ describe('the governance checks in migration 0471', () => {
       `CHECK (((char_length(body) >= 1) AND (char_length(body) <= ${String(governance.MAX_PROPOSAL_TEXT)})))`,
     );
     expect(check('proposal_comment_body_check')).toBe(
-      `CHECK (((char_length(body) >= 1) AND (char_length(body) <= ${String(governance.MAX_PROPOSAL_COMMENT)})))`,
+      `CHECK (((char_length(body) >= 1) AND (char_length(body) <= ${String(governance.MAX_COMMENT)})))`,
     );
+    expect(check('meeting_comment_body_check')).toBe(check('proposal_comment_body_check'));
   });
 });

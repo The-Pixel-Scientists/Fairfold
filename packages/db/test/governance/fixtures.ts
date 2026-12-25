@@ -294,6 +294,20 @@ export const commentRow = (
   ...change,
 });
 
+export const meetingCommentRow = (
+  tenant: TestTenant,
+  { member, meeting }: Pick<GovernanceParts, 'member' | 'meeting'>,
+  person: string | null,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  meeting_id: meeting,
+  person_id: person,
+  body: 'Synthetic question.',
+  created_by: member,
+  ...change,
+});
+
 /** A member, a board of theirs and one planned meeting of it, as migrator. */
 export async function addGovernanceParts(
   client: pg.ClientBase,

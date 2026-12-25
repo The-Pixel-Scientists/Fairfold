@@ -143,6 +143,7 @@ const api = {
   interests: 'GET /console/declared-interests',
   createInterest: 'POST /console/declared-interests',
   meeting: `GET /console/board-meetings/${MEETING}`,
+  comments: `GET /console/board-meetings/${MEETING}/comments`,
   saveMeeting: `PUT /console/board-meetings/${MEETING}`,
   createBoard: 'POST /console/boards',
   createDecision: 'POST /console/board-decisions',
@@ -176,12 +177,13 @@ const session = (roles: readonly string[] = ['tenant_admin']) => ({
   [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
   [`GET /console/boards/${BOARD}/proposals`]: ok({ today: '2026-12-03', proposals: [] }),
   [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
+  [api.comments]: ok({ comments: [], open: true }),
 });
 
 const boardReads = () => ({
   [api.boards]: ok({ boards: [panel, board] }),
   [api.board]: ok(board),
-  [api.meetings]: ok({ meetings: [{ ...meetingRow, decisionCount: 1 }] }),
+  [api.meetings]: ok({ meetings: [{ ...meetingRow, decisionCount: 1, commentCount: 2 }] }),
   [api.decisions]: ok({ decisions: [decision] }),
   [api.members]: ok({ members: [] }),
 });
@@ -861,5 +863,54 @@ describe('governance across every group', () => {
         { personId: OTHER, status: 'apologies' },
       ],
     });
+  });
+});
+
+describe('questions about a meeting', () => {
+  const question = {
+    id: uuid(60),
+    name: 'Mary Somerville',
+    staff: false,
+    text: 'Where are the reserves?',
+    at: '2026-12-21T10:00:00.000Z',
+  };
+
+  it('are read and answered by staff who run it', async () => {
+    const user = userEvent.setup();
+    const reply = { ...question, id: uuid(61), staff: true, name: 'Ada', text: 'In note 9.' };
+    const sent = stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.meeting]: ok(meeting),
+      [api.comments]: ok({ comments: [question], open: true }),
+      [`POST /console/board-meetings/${MEETING}/comments`]: ok({
+        comments: [question, reply],
+        open: true,
+      }),
+    });
+    openConsole(`/northfield/governance/meetings/${MEETING}`);
+
+    expect(await screen.findByText(question.text)).toBeTruthy();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Say something to the group' }),
+      reply.text,
+    );
+    await user.click(screen.getByRole('button', { name: 'Send to the group' }));
+
+    expect(await screen.findByText('Staff')).toBeTruthy();
+    expect(sent.at(-1)?.body).toEqual({ text: reply.text });
+  });
+
+  it('are closed with the meeting', async () => {
+    stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.meeting]: ok(meeting),
+      [api.comments]: ok({ comments: [question], open: false }),
+    });
+    openConsole(`/northfield/governance/meetings/${MEETING}`);
+
+    expect(await screen.findByText(question.text)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send to the group' })).toBeNull();
   });
 });

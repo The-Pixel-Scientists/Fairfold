@@ -361,6 +361,7 @@ export {
   getTrusteePolicies,
   readTrusteePolicy,
   downloadTrusteePolicy,
+  commentOnTrusteeMeeting,
   confirmTrusteePolicyRead,
   getTrusteeInterests,
   declareTrusteeInterest,
@@ -370,4 +371,5 @@ export {
 } from './trustee-routes.ts';
 export { meetingEntry } from './calendar.ts';
 export { type Named } from './schemas.ts';
+export * from './comments.ts';
 export * from './proposals.ts';

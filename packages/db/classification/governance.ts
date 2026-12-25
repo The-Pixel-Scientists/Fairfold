@@ -342,6 +342,14 @@ export const governance = {
     created_at: internal,
     created_by: internal,
   },
+  'governance.meeting_comment': {
+    ...key,
+    meeting_id: internal,
+    person_id: internal,
+    body: personal,
+    created_at: internal,
+    created_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const business = {
@@ -380,6 +388,7 @@ export const governanceSubjects: SubjectPathRegistry = {
   'governance.proposal_subject': { kind: 'party', column: 'organisation_id' },
   'governance.proposal_answer': { kind: 'party', column: 'person_id' },
   'governance.proposal_comment': { kind: 'party', column: 'person_id' },
+  'governance.meeting_comment': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -419,4 +428,5 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.proposal_subject': record(false),
   'governance.proposal_answer': record(true),
   'governance.proposal_comment': record(true),
+  'governance.meeting_comment': record(true),
 };

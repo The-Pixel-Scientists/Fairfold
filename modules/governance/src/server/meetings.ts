@@ -138,8 +138,23 @@ export function meetingHandlers(deps: GovernanceDependencies) {
           .execute()
       ).map((row) => [row.meeting_id, Number(row.count)]),
     );
+    const comments = new Map(
+      (
+        await db
+          .selectFrom('governance.meeting_comment as c')
+          .innerJoin('governance.meeting as m', 'm.id', 'c.meeting_id')
+          .select((eb) => ['c.meeting_id', eb.fn.countAll<string>().as('count')])
+          .where('m.board_id', '=', boardId)
+          .groupBy('c.meeting_id')
+          .execute()
+      ).map((row) => [row.meeting_id, Number(row.count)]),
+    );
     return {
-      meetings: rows.map((row) => ({ ...summary(row), decisionCount: counts.get(row.id) ?? 0 })),
+      meetings: rows.map((row) => ({
+        ...summary(row),
+        decisionCount: counts.get(row.id) ?? 0,
+        commentCount: comments.get(row.id) ?? 0,
+      })),
     };
   }
 

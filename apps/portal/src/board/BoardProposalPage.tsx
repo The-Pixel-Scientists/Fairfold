@@ -14,23 +14,20 @@ import type { TrusteeProposal, VoteChoice } from '@pixel-scientists/governance/c
 import {
   Button,
   Checkbox,
-  FormField,
-  formatWhen,
   Notice,
   RadioGroup,
-  Tag,
-  Textarea,
   useLeaveGuard,
   useParams,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
 import { ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { answerWords, boardCrumb, BoardScreen, card, dayOf } from './parts.tsx';
+import { Comments, COMMENT_SAVED, Said, useSaid } from './Comments.tsx';
+import { answerWords, boardCrumb, BoardScreen, dayOf } from './parts.tsx';
 import { BOARD_PROPOSALS_PATH } from './paths.ts';
 
 type Props = {
@@ -122,73 +119,6 @@ function Answer({ proposal, onSaved }: Props) {
   );
 }
 
-function Comments({ proposal, onSaved }: Props) {
-  const [text, setText] = useState('');
-  useLeaveGuard(text !== '');
-  const form = useSubmit(['text'], async () => {
-    const next = await callApi(commentAsTrustee, {
-      params: { proposalId: proposal.id },
-      body: { text },
-    });
-    setText('');
-    onSaved(next, 'Your comment is there for the group to read.');
-  });
-  const { comments } = proposal;
-  if (comments.length === 0 && !proposal.open) return null;
-  return (
-    <Block title="Questions and comments">
-      {comments.length > 0 && (
-        <ul role="list" className="flex flex-col gap-4">
-          {comments.map((comment) => (
-            <li key={comment.id} className={card}>
-              <p className="flex flex-wrap items-center gap-2 text-body text-muted">
-                <span className="font-semibold text-ink">
-                  {comment.own ? 'You' : (comment.name ?? 'Name not on record')}
-                </span>
-                {comment.staff && <Tag tone="neutral">Staff</Tag>}
-                <span>{formatWhen(comment.at)}</span>
-              </p>
-              <p className="max-w-prose whitespace-pre-line text-body text-ink [overflow-wrap:anywhere]">
-                {comment.text}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {proposal.open && (
-        <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
-          <FormField
-            id="text"
-            label="Ask a question or say something"
-            hint="Everybody on the group and the staff who run it can read this, with your name."
-            error={
-              form.errorFor('text') ??
-              (form.errors[0] === undefined ? undefined : form.errors[0].message)
-            }
-          >
-            <Textarea
-              rows={3}
-              value={text}
-              onChange={(event) => {
-                setText(event.currentTarget.value);
-              }}
-            />
-          </FormField>
-          <div>
-            <Button
-              type="submit"
-              className="w-full sm:w-auto"
-              aria-disabled={form.pending || undefined}
-            >
-              Send it to the group
-            </Button>
-          </div>
-        </form>
-      )}
-    </Block>
-  );
-}
-
 function Outcome({ proposal }: { proposal: TrusteeProposal }) {
   const { decision, votes, choice } = proposal;
   if (decision !== null) {
@@ -217,25 +147,14 @@ function Outcome({ proposal }: { proposal: TrusteeProposal }) {
 
 function Proposal({ initial }: { initial: TrusteeProposal }) {
   const [proposal, setProposal] = useState(initial);
-  const [said, setSaid] = useState({ words: '', count: 0 });
-  const status = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (said.count > 0) status.current?.focus();
-  }, [said.count]);
+  const { said, say } = useSaid();
   const saved = (next: TrusteeProposal, words: string) => {
     setProposal(next);
-    setSaid(({ count }) => ({ words, count: count + 1 }));
+    say(words);
   };
   return (
     <>
-      <p
-        ref={status}
-        tabIndex={-1}
-        role="status"
-        className="text-body font-medium text-success outline-none empty:hidden"
-      >
-        {said.words}
-      </p>
+      <Said said={said} />
       {!proposal.open && <Outcome proposal={proposal} />}
       <Block title="What you are asked">
         <div className="max-w-prose whitespace-pre-line text-body leading-relaxed text-ink [overflow-wrap:anywhere]">
@@ -258,7 +177,17 @@ function Proposal({ initial }: { initial: TrusteeProposal }) {
           />
         </Block>
       )}
-      <Comments proposal={proposal} onSaved={saved} />
+      <Comments
+        comments={proposal.comments}
+        open={proposal.open}
+        send={async (text) => {
+          const next = await callApi(commentAsTrustee, {
+            params: { proposalId: proposal.id },
+            body: { text },
+          });
+          saved(next, COMMENT_SAVED);
+        }}
+      />
     </>
   );
 }

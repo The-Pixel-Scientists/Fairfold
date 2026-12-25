@@ -9,7 +9,7 @@
 import { governanceMessages, governanceRefusals, TRUSTEE_PAGE_SIZE } from '../contracts/index.ts';
 import type {
   ProposalAnswer,
-  ProposalCommentInput,
+  CommentInput,
   TrusteeHome,
   TrusteeProposal,
   TrusteeProposalRow,
@@ -194,7 +194,7 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
   }
 
   async function commentAsTrustee(
-    args: Args<ProposalParams & { body: ProposalCommentInput }>,
+    args: Args<ProposalParams & { body: CommentInput }>,
   ): Promise<TrusteeProposal> {
     const { tx, context, input } = args;
     const { trustee, proposal } = await takePart(args);

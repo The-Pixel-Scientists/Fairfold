@@ -189,6 +189,16 @@ export interface GovernanceMeetingAttendance {
   tenant_id: string;
 }
 
+export interface GovernanceMeetingComment {
+  body: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  meeting_id: string;
+  person_id: string | null;
+  tenant_id: string;
+}
+
 export interface GovernanceMeetingTask {
   id: Generated<string>;
   meeting_id: string;
@@ -391,6 +401,7 @@ export interface DB {
   'governance.interest_confirmation': GovernanceInterestConfirmation;
   'governance.meeting': GovernanceMeeting;
   'governance.meeting_attendance': GovernanceMeetingAttendance;
+  'governance.meeting_comment': GovernanceMeetingComment;
   'governance.meeting_task': GovernanceMeetingTask;
   'governance.policy': GovernancePolicy;
   'governance.policy_reading': GovernancePolicyReading;

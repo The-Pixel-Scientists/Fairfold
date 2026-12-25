@@ -55,6 +55,15 @@ export async function stubGovernance(
   const rules: Row[] = [];
   const members: Row[] = [];
   const interests: Row[] = [];
+  const comments = [
+    {
+      id: uuid(70),
+      name: PERSON_NAME,
+      staff: false,
+      text: 'Do the accounts include the summer appeal?',
+      at: STAMP,
+    },
+  ];
 
   const meetingRows = () =>
     meeting === null
@@ -69,6 +78,7 @@ export async function stubGovernance(
             status: meeting.status,
             minutesApprovedAt: meeting.minutesApprovedAt,
             decisionCount: decisions.length,
+            commentCount: comments.length,
           },
         ];
 
@@ -219,6 +229,7 @@ export async function stubGovernance(
       return created(meeting);
     },
     [`GET /console/board-meetings/${meetingId}`]: () => ok(meeting),
+    [`GET /console/board-meetings/${meetingId}/comments`]: () => ok({ comments, open: true }),
     [`GET /console/board-meetings/${meetingId}/attendance`]: () =>
       ok({
         people: members.map((member) => ({

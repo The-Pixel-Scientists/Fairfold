@@ -14,6 +14,8 @@ import {
   registerDefaults,
   type Incident,
   type IncidentList,
+  type MeetingComments,
+  type MeetingList,
   type OwnInterests,
   type Policy,
   type PolicyLibrary,
@@ -598,6 +600,71 @@ describe("a trustee's own pages", () => {
       [account.membershipId],
     );
     expect(row?.roles).toEqual(['applicant']);
+  });
+
+  it('take questions about a meeting until its minutes are approved', async () => {
+    const email = `mary-${randomUUID()}@example.org`;
+    const { person, account, theirs, own, other } = await setUp(email);
+    await answer(stepped('POST', ACCESS, { personId: person, email }));
+    await answer(send('POST', '/portal/board/join', { token: tokenIn(email) }, account));
+    const [console, portal] = [
+      `/console/board-meetings/${own.id}/comments`,
+      `/portal/board/meetings/${own.id}`,
+    ];
+    const ask = (text: string, path = `${portal}/comments`) =>
+      send('POST', path, { text }, account);
+
+    expect((await ask('')).statusCode).toBe(400);
+    const asked = await answer<TrusteeMeeting>(ask('Where are the reserves?'));
+    expect(asked).toMatchObject({
+      takesComments: true,
+      comments: [
+        { name: 'Mary Seacole', staff: false, own: true, text: 'Where are the reserves?' },
+      ],
+    });
+    expect(await answer<MeetingComments>(send('POST', console, { text: 'Note 9.' }))).toMatchObject(
+      {
+        open: true,
+        comments: [
+          { name: 'Mary Seacole', staff: false },
+          { staff: true, text: 'Note 9.' },
+        ],
+      },
+    );
+    const { meetings } = await answer<MeetingList>(
+      send('GET', `/console/boards/${theirs.id}/meetings`),
+    );
+    expect(meetings).toMatchObject([{ id: own.id, commentCount: 2 }]);
+
+    expectLooksMissing(
+      await ask('Hello.', `/portal/board/meetings/${other.id}/comments`),
+      await ask('Hello.', `/portal/board/meetings/${randomUUID()}/comments`),
+    );
+
+    await answer(
+      send('PUT', `/console/board-meetings/${own.id}`, {
+        title: 'Quarterly meeting',
+        heldOn: today(),
+        location: '',
+        agenda: [],
+        status: 'held',
+        minutes: 'Agreed.',
+      }),
+    );
+    await answer(send('POST', `/console/board-meetings/${own.id}/approve-minutes`));
+    const refused = await answer<Problem>(ask('One more thing.'), 409);
+    expect(refused.detail).toBe(governanceRefusals.noMoreComments);
+    expect((await send('POST', console, { text: 'And another.' })).statusCode).toBe(409);
+    expect(await answer<TrusteeMeeting>(send('GET', portal, undefined, account))).toMatchObject({
+      takesComments: false,
+      comments: [{ own: true }, { own: false }],
+    });
+    const said = await rowsOf<{ changes: unknown }>(
+      t.tenantA,
+      "SELECT changes FROM app.audit_event WHERE action LIKE 'governance.meeting%comment%'",
+    );
+    expect(said).toHaveLength(2);
+    expect(JSON.stringify(said)).not.toContain('reserves');
   });
 
   it('show their own groups, hold back draft minutes and how people voted, and miss every other group', async () => {

@@ -13,7 +13,7 @@
 import { governanceMessages, governanceRefusals } from '../contracts/index.ts';
 import type {
   Proposal,
-  ProposalCommentInput,
+  CommentInput,
   ProposalDecision,
   ProposalInput,
   ProposalList,
@@ -292,7 +292,7 @@ export function proposalHandlers(deps: GovernanceDependencies) {
     tx,
     context,
     input,
-  }: Args<ProposalParams & { body: ProposalCommentInput }>): Promise<Proposal> {
+  }: Args<ProposalParams & { body: CommentInput }>): Promise<Proposal> {
     const { proposalId } = input.params;
     await lockOpen(deps, tx, proposalId, 'share');
     await governanceDb(tx)

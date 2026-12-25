@@ -89,6 +89,7 @@ governance.incident_task | governance | tenant_administration | legitimate_inter
 governance.interest_confirmation | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.interest_confirmation.person_id
 governance.meeting | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.meeting_attendance | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.meeting_attendance.person_id
+governance.meeting_comment | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.meeting_comment.person_id
 governance.meeting_task | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.policy | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.policy_reading | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.policy_reading.membership_id

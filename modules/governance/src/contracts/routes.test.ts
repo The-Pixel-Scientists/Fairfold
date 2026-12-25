@@ -4,6 +4,7 @@ import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
 import { permissions, roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
+import { meetingCommentRoutes } from './comments.ts';
 import { proposalRoutes } from './proposals.ts';
 import { registerRoutes } from './register-routes.ts';
 import * as routes from './routes.ts';
@@ -16,6 +17,7 @@ describe('governance routes', () => {
     const exported = [
       ...Object.values(routes).filter((value) => typeof value === 'object' && 'audience' in value),
       ...Object.values(registerRoutes),
+      ...Object.values(meetingCommentRoutes),
       ...Object.values(proposalRoutes),
       ...Object.values(trusteeRoutes),
     ];

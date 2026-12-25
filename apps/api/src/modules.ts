@@ -1539,6 +1539,8 @@ export function composeModules(
         'incidentId',
         incidentTasks,
       ),
+      route(governanceRoutes.getMeetingComments, governance.getMeetingComments),
+      route(governanceRoutes.commentOnMeeting, governance.commentOnMeeting),
       route(governanceRoutes.listProposals, governance.listProposals),
       route(governanceRoutes.getProposal, governance.getProposal),
       route(governanceRoutes.createProposal, governance.createProposal, {
@@ -1562,6 +1564,7 @@ export function composeModules(
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
       route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),
       route(governanceRoutes.getTrusteeMeeting, governance.getTrusteeMeeting),
+      route(governanceRoutes.commentOnTrusteeMeeting, governance.commentOnTrusteeMeeting),
       route<typeof governanceRoutes.downloadTrusteePack>(
         governanceRoutes.downloadTrusteePack,
         meetingPackHandler(governance.trusteePack),

@@ -26,6 +26,7 @@ import { useState } from 'react';
 import {
   addMeetingTask,
   approveMinutes,
+  commentOnMeeting,
   downloadMeetingPack,
   listMeetingTasks,
   meetingEntry,
@@ -33,6 +34,7 @@ import {
 } from '../contracts/index.ts';
 import type { Meeting } from '../contracts/index.ts';
 import { AttendanceSection } from './AttendanceSection.tsx';
+import { Comments } from './Comments.tsx';
 import { DecisionsSection } from './DecisionsSection.tsx';
 import { loadMeetingPage } from './loaders.ts';
 import type { MeetingPageData } from './loaders.ts';
@@ -196,6 +198,19 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           </ol>
         )}
       </Section>
+      {(data.comments.comments.length > 0 || data.comments.open) && (
+        <Comments
+          comments={data.comments.comments}
+          canAnswer={canRun && data.comments.open}
+          send={async (text) => {
+            const comments = await call(commentOnMeeting, {
+              params: { meetingId: meeting.id },
+              body: { text },
+            });
+            setData((current) => ({ ...current, comments }));
+          }}
+        />
+      )}
       <Section
         title="Minutes"
         action={

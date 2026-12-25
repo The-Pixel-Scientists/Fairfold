@@ -89,6 +89,16 @@ const comment: SubjectRule = {
         .executeTakeFirst()
     )?.person_id ?? null,
 };
+const meetingComment: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.meeting_comment')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
 
 const register: SubjectRule = { none: "The organisation's own risks, policies and settings." };
 const incident: SubjectRule = {
@@ -155,4 +165,6 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.proposal.email_not_sent': business,
   'governance.proposal_answer.given': answer,
   'governance.proposal_comment.added': comment,
+  'governance.meeting_comment.added': meetingComment,
+  'governance.meeting.commented': business,
 };

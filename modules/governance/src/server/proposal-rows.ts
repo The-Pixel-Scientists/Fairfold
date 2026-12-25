@@ -5,15 +5,10 @@
 // which part is each caller's to decide.
 
 import { governanceRefusals } from '../contracts/index.ts';
-import type {
-  ProposalComment,
-  ProposalRow,
-  ProposalStatus,
-  VoteChoice,
-} from '../contracts/index.ts';
+import type { ProposalRow, ProposalStatus, VoteChoice } from '../contracts/index.ts';
+import { signed } from './comments.ts';
 import {
   governanceDb,
-  iso,
   type GovernanceContext,
   type GovernanceDb,
   type GovernanceDependencies,
@@ -143,41 +138,19 @@ export async function subjectIdsOf(tx: Tx, proposalId: string): Promise<string[]
   return rows.map((row) => row.organisation_id);
 }
 
-/** What was said, oldest first, with who said it. */
-export async function commentsOn(
-  deps: GovernanceDependencies,
-  tx: Tx,
-  proposalId: string,
-): Promise<(ProposalComment & { readonly personId: string | null })[]> {
-  const rows = await governanceDb(tx)
-    .selectFrom('governance.proposal_comment')
-    .select(['id', 'person_id', 'body', 'created_at', 'created_by'])
-    .where('proposal_id', '=', proposalId)
-    .orderBy('created_at')
-    .orderBy('id')
-    .execute();
-  const [people, staff] = await Promise.all([
-    deps.people(
-      tx,
-      rows.flatMap((row) => (row.person_id === null ? [] : [row.person_id])),
-    ),
-    deps.memberNames(
-      tx,
-      rows.flatMap((row) => (row.person_id === null ? [row.created_by] : [])),
-    ),
-  ]);
-  return rows.map((row) => ({
-    id: row.id,
-    personId: row.person_id,
-    name:
-      row.person_id === null
-        ? (staff.get(row.created_by) ?? null)
-        : (people.get(row.person_id)?.name ?? null),
-    staff: row.person_id === null,
-    text: row.body,
-    at: iso(row.created_at),
-  }));
-}
+/** What was said about a proposal, oldest first. */
+export const commentsOn = async (deps: GovernanceDependencies, tx: Tx, proposalId: string) =>
+  signed(
+    deps,
+    tx,
+    await governanceDb(tx)
+      .selectFrom('governance.proposal_comment')
+      .select(['id', 'person_id', 'body', 'created_at', 'created_by'])
+      .where('proposal_id', '=', proposalId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute(),
+  );
 
 /** The proposal, held until the request ends, and still open. */
 export async function lockOpen(

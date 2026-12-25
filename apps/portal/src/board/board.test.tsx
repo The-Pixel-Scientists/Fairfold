@@ -58,6 +58,8 @@ const heldMeeting: TrusteeMeeting = {
   agenda: [{ title: 'Reserves', notes: 'The treasurer to speak.' }],
   minutes: null,
   recorded: [decision],
+  comments: [],
+  takesComments: true,
 };
 
 const home: TrusteeHome = {
@@ -181,6 +183,50 @@ describe('a meeting', () => {
     expect(screen.getByText('You were there')).toBeTruthy();
     expect(screen.getByText('4 for, 0 against, 1 abstained')).toBeTruthy();
     expect(screen.getByText('The minutes appear here once they are agreed.')).toBeTruthy();
+  });
+});
+
+describe('comments on a meeting', () => {
+  const path = `/portal/board/meetings/${uuid(4)}`;
+  const question = {
+    id: uuid(20),
+    name: 'Mary Somerville',
+    staff: false,
+    own: true,
+    text: 'Does this include the hall?',
+    at: '2026-12-21T10:00:00.000Z',
+  };
+
+  it('are sent to the group, and the page says so', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [`GET ${path}`]: ok(heldMeeting),
+      [`POST ${path}/comments`]: ok({ ...heldMeeting, comments: [question] }),
+    });
+    openPortal(`/northfield/board/meetings/${uuid(4)}`);
+
+    const box = await screen.findByRole('textbox', { name: /Ask a question or say something/ });
+    await user.type(box, question.text);
+    await user.click(screen.getByRole('button', { name: 'Send it to the group' }));
+
+    expect(await screen.findByText('Your comment is there for the group to read.')).toBeTruthy();
+    expect(screen.getByText('You')).toBeTruthy();
+    expect(screen.getByText(question.text)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${path}/comments`)?.body).toEqual({
+      text: question.text,
+    });
+  });
+
+  it('are still read once the minutes are agreed, and no more are taken', async () => {
+    stubApi({
+      ...session(),
+      [`GET ${path}`]: ok({ ...heldMeeting, comments: [question], takesComments: false }),
+    });
+    openPortal(`/northfield/board/meetings/${uuid(4)}`);
+
+    expect(await screen.findByText(question.text)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send it to the group' })).toBeNull();
   });
 });
 

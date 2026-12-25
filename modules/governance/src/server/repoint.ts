@@ -171,6 +171,12 @@ async function repoint(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  const asked = await db
+    .updateTable('governance.meeting_comment')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   const confirmed = await db
     .updateTable('governance.interest_confirmation')
     .set({ person_id: survivorId })
@@ -208,6 +214,7 @@ async function repoint(
       ...repointed('governance.trustee_access', access),
       ...repointed('governance.proposal_answer', answered),
       ...repointed('governance.proposal_comment', said),
+      ...repointed('governance.meeting_comment', asked),
     ],
   };
 }
@@ -226,6 +233,7 @@ export const governanceRepoint: RepointParty<Tx> = {
       'governance.trustee_access': 'person_id',
       'governance.proposal_answer': 'person_id',
       'governance.proposal_comment': 'person_id',
+      'governance.meeting_comment': 'person_id',
     },
     organisation: {
       'governance.declared_interest': 'organisation_id',

@@ -1,33 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // One meeting as a trustee sees it: its agenda, its pack to download, and
-// its minutes once they are agreed. Draft minutes stay with the secretary.
+// its minutes once they are agreed, and what the group asks about its papers.
+// Draft minutes stay with the secretary.
 
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
+  commentOnTrusteeMeeting,
   downloadTrusteePack,
   getTrusteeMeeting,
   meetingEntry,
 } from '@pixel-scientists/governance/contracts';
 import type { TrusteeMeeting } from '@pixel-scientists/governance/contracts';
 import { AddToCalendar, buttonLook, useParams, useTenantTimeZone } from '@pixel-scientists/ui';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
 import { ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
+import { Comments, COMMENT_SAVED, Said, useSaid } from './Comments.tsx';
 import { boardCrumb, BoardScreen, dayOf, DecisionCard, MeetingTags } from './parts.tsx';
 import { BOARD_MEETINGS_PATH, boardMeetingPath } from './paths.ts';
 
 const packHref = (meetingId: string) =>
   `${apiBasePath}${downloadTrusteePack.path.replace(':meetingId', encodeURIComponent(meetingId))}`;
 
-function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
+function Meeting({ initial }: { initial: TrusteeMeeting }) {
+  const [meeting, setMeeting] = useState(initial);
+  const { said, say } = useSaid();
   const today = todayIn(useTenantTimeZone());
   return (
     <>
+      <Said said={said} />
       <div className="flex flex-col gap-3">
         <p className="flex flex-wrap items-center gap-2 text-body text-muted">
           <span>{meeting.board.name}</span>
@@ -77,6 +83,19 @@ function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
           </p>
         </Block>
       )}
+      <Comments
+        comments={meeting.comments}
+        open={meeting.takesComments}
+        send={async (text) => {
+          setMeeting(
+            await callApi(commentOnTrusteeMeeting, {
+              params: { meetingId: meeting.id },
+              body: { text },
+            }),
+          );
+          say(COMMENT_SAVED);
+        }}
+      />
     </>
   );
 }
@@ -112,7 +131,7 @@ function LoadedMeeting({ meetingId }: { meetingId: string }) {
         link: 'See your meetings',
       }}
     >
-      {(loaded) => <Meeting meeting={loaded} />}
+      {(loaded) => <Meeting initial={loaded} />}
     </ReadPage>
   );
 }

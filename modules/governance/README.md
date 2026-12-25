@@ -39,6 +39,9 @@ Code name: `governance`.
   group reads, staff remind whoever has not answered once a day at most, and
   recording the outcome makes a decision with the answers as its named votes
   ([ADR 0091](../../docs/adr/0091-deciding-between-meetings.md)).
+- **Questions about a meeting's papers.** Trustees ask in the portal, staff
+  answer on the meeting's page, and the whole group reads both until the minutes
+  are approved. They are in neither the pack nor the minutes.
 - **Register of interests.** What a person has declared, the kind of
   interest in the organisation's own words, when it was declared and when it
   ended, and the organisation it is in where there is one. It has its own
@@ -102,8 +105,8 @@ Code name: `governance`.
 
 - A register of safeguarding concerns. It waits for records that only named
   people may open.
-- Voting in the portal on something raised at a meeting, or commenting on its
-  papers.
+- Voting in the portal on something raised at a meeting.
+- An email when somebody comments on a meeting's papers.
 
 ## Switching it on
 

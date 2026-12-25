@@ -100,6 +100,11 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     ['body', 'personal'],
     ...internal('created_at', 'created_by'),
   ],
+  'governance.meeting_comment': [
+    ...internal('tenant_id', 'id', 'meeting_id', 'person_id'),
+    ['body', 'personal'],
+    ...internal('created_at', 'created_by'),
+  ],
 };
 
 type Tables = Record<string, Record<string, unknown>>;

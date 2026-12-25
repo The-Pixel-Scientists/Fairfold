@@ -54,6 +54,7 @@ const meetingColumns: readonly Column<MeetingRow>[] = [
     header: 'Minutes',
     cell: (row) => (row.minutesApprovedAt === null ? 'Not approved' : 'Approved'),
   },
+  { key: 'comments', header: 'Comments', align: 'end', cell: (row) => row.commentCount },
   { key: 'decisions', header: 'Decisions', align: 'end', cell: (row) => row.decisionCount },
 ];
 

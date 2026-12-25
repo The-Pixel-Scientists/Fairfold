@@ -140,6 +140,25 @@ const stub = (page: Page) =>
       agenda: [{ title: 'Reserves', notes: 'The treasurer to speak.' }],
       minutes: null,
       recorded: [decision],
+      comments: [
+        {
+          id: uuid(16),
+          name: 'Noor Khan',
+          staff: false,
+          own: false,
+          text: 'Is the reserves policy still the one from 2024?',
+          at: '2026-12-20T10:00:00.000Z',
+        },
+        {
+          id: uuid(17),
+          name: 'Tomos Bevan',
+          staff: true,
+          own: false,
+          text: 'Yes, and it is up for review at this meeting.',
+          at: '2026-12-20T11:00:00.000Z',
+        },
+      ],
+      takesComments: true,
     }),
     'GET /portal/board/decisions': ok({ ...lists, decisions: [decision] }),
     'GET /portal/board/proposals': ok({

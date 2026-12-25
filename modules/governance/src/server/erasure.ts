@@ -44,6 +44,7 @@ export const governanceErasure: ErasureContribution<'governance', Tx> = {
     let cleared = 0;
     let ended = 0;
     let comments = 0;
+    let onMeetings = 0;
     for (const { partyId } of subjects) {
       if (!(await isErased(tx, partyId))) continue;
       const rows = await governanceDb(tx)
@@ -70,11 +71,20 @@ export const governanceErasure: ErasureContribution<'governance', Tx> = {
         .returning('id')
         .execute();
       comments += said.length;
+      const asked = await governanceDb(tx)
+        .updateTable('governance.meeting_comment')
+        .set({ body: ERASED })
+        .where('person_id', '=', partyId)
+        .where('body', '<>', ERASED)
+        .returning('id')
+        .execute();
+      onMeetings += asked.length;
     }
     return {
       'governance.declared_interest': cleared,
       'governance.trustee_access': ended,
       'governance.proposal_comment': comments,
+      'governance.meeting_comment': onMeetings,
     };
   },
 };

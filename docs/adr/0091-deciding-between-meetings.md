@@ -49,6 +49,13 @@ Option 3 (migration 0471).
   the vote of a member who answered another way. Removing that decision opens
   the question again.
 
+The same comments are on a meeting's papers (migration 0478), so a question can
+be answered before the group meets. They stop once the minutes are approved or
+the meeting is cancelled, as every other change to a meeting does. They are not
+part of the pack or the minutes, which are the record. Nobody is emailed about
+one: with a pack that several people read in the same week, that would be many
+emails, and staff see the count beside each meeting.
+
 ## Consequences
 
 - The register holds the wording that members read, and who voted which way.

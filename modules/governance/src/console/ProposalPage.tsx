@@ -16,7 +16,6 @@ import {
   PageHeader,
   Select,
   Tag,
-  Textarea,
   useCan,
   useLoad,
   useSubmit,
@@ -36,6 +35,7 @@ import {
   withdrawProposal,
 } from '../contracts/index.ts';
 import type { Proposal, VoteChoice } from '../contracts/index.ts';
+import { Comments } from './Comments.tsx';
 import { refuse } from './forms.ts';
 import { loadProposal } from './loaders.ts';
 import { FormDialog, Gate, None, RemoveDialog, Section, useParam } from './Page.tsx';
@@ -237,75 +237,6 @@ function Tally({ proposal }: { proposal: Proposal }) {
   );
 }
 
-function Comments({
-  proposal,
-  canAnswer,
-  onSaved,
-}: {
-  proposal: Proposal;
-  canAnswer: boolean;
-  onSaved: (saved: Proposal) => void;
-}) {
-  const timeZone = useTenantTimeZone();
-  const [text, setText] = useState('');
-  const form = useSubmit(
-    ['text'],
-    naming(topField, async () => {
-      const saved = await call(commentOnProposal, {
-        params: { proposalId: proposal.id },
-        body: { text },
-      });
-      setText('');
-      onSaved(saved);
-    }),
-  );
-  return (
-    <Section title="Questions and comments">
-      {proposal.comments.length === 0 ? (
-        <p className="text-body text-muted">Nobody has asked or said anything yet.</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-divider rounded-lg border border-divider bg-surface">
-          {proposal.comments.map((comment) => (
-            <li key={comment.id} className="flex flex-col gap-1 p-4">
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                <span className="font-semibold text-ink">{personWords(comment.name)}</span>
-                {comment.staff && <Tag tone="neutral">Staff</Tag>}
-                <span>{formatWhen(comment.at, timeZone)}</span>
-              </p>
-              <p className="max-w-prose whitespace-pre-line break-words text-body text-ink">
-                {comment.text}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {canAnswer && (
-        <form noValidate onSubmit={form.onSubmit} className="flex max-w-prose flex-col gap-3">
-          <FormField
-            id="text"
-            label="Say something to the group"
-            hint="Everybody on the group can read this, with your name."
-            error={form.errorFor('text') ?? form.errors[0]?.message}
-          >
-            <Textarea
-              rows={3}
-              value={text}
-              onChange={(event) => {
-                setText(event.currentTarget.value);
-              }}
-            />
-          </FormField>
-          <div>
-            <Button type="submit" aria-disabled={form.pending || undefined}>
-              Send to the group
-            </Button>
-          </div>
-        </form>
-      )}
-    </Section>
-  );
-}
-
 /** Reminds whoever can still answer and has not. */
 function Remind({ proposal, onSaved }: { proposal: Proposal; onSaved: (saved: Proposal) => void }) {
   const form = useSubmit([], async () => {
@@ -446,7 +377,18 @@ function ProposalView({ initial }: { initial: Proposal }) {
         />
         {canRun && !closed && <Remind proposal={proposal} onSaved={saved} />}
       </Section>
-      <Comments proposal={proposal} canAnswer={canRun} onSaved={saved} />
+      <Comments
+        comments={proposal.comments}
+        canAnswer={canRun}
+        send={async (text) => {
+          saved(
+            await call(commentOnProposal, {
+              params: { proposalId: proposal.id },
+              body: { text },
+            }),
+          );
+        }}
+      />
       {open === 'edit' && (
         <ProposalDialog boardId={board.id} proposal={proposal} onClose={close} onSaved={saved} />
       )}

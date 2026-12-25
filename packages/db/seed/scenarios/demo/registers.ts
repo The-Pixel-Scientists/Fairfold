@@ -992,6 +992,35 @@ async function writeProposals(writer: PartWriter, boardId: string): Promise<void
   );
 }
 
+/** What the board asks about the papers for its next meeting. */
+async function writeMeetingComments(writer: PartWriter): Promise<void> {
+  const meetingId = await named(
+    writer,
+    'SELECT id FROM governance.meeting WHERE tenant_id = $1 AND title = $2',
+    'Winter board meeting',
+  );
+  const admin = staffMember(writer, MAEVE);
+  const said: readonly (readonly [name: Name | null, body: string, on: number])[] = [
+    [
+      KOFI,
+      'Can we see how many groups asked about the Young Makers Fund this year before we decide on the spring round?',
+      -4,
+    ],
+    [null, 'Yes. There were 11, and I will add who they were to the notes on that item.', -3],
+    [BEATRIZ, 'I volunteer with one of them, so I will take no part in that item.', -1],
+  ];
+  for (const [name, body, on] of said) {
+    await writer.insert('governance.meeting_comment', {
+      tenant_id: writer.tenantId,
+      meeting_id: meetingId,
+      person_id: name === null ? null : await personOf(writer, name),
+      body,
+      created_at: at(on),
+      created_by: admin,
+    });
+  }
+}
+
 /** Run after writeTools(), whose groups, trustees and decisions these rows name. */
 export async function writeRegisters(writer: PartWriter): Promise<void> {
   await backdated(
@@ -1011,6 +1040,7 @@ export async function writeRegisters(writer: PartWriter): Promise<void> {
         'proposal',
         'proposal_answer',
         'proposal_comment',
+        'meeting_comment',
         'decision_record',
         'vote',
       ].map((table) => [`governance.${table}`, 'set_created_at'] as const),
@@ -1038,6 +1068,7 @@ export async function writeRegisters(writer: PartWriter): Promise<void> {
       await writeIncidents(writer, riskIds);
       await writeTrustees(writer);
       await writeProposals(writer, boards.board);
+      await writeMeetingComments(writer);
     },
   );
 }
