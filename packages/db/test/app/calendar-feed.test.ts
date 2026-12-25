@@ -69,7 +69,7 @@ describe('app.calendar_feed', { timeout: 30_000 }, () => {
     });
   });
 
-  it('is changed by app_api only to note a read, and read by no other role', async () => {
+  it('is changed by app_api only to note a read, and its hash is read by no other role', async () => {
     const other = await asMigratorIn(tenant.id, (client) => addMember(client, tenant));
     const id = await asMigratorIn(tenant.id, (client) =>
       insertRow(client, 'app.calendar_feed', feedRow(tenant, other)),
@@ -87,10 +87,13 @@ describe('app.calendar_feed', { timeout: 30_000 }, () => {
         randomBytes(32),
       ]),
     ).rejects.toMatchObject(denied);
-    for (const role of ['app_worker', 'app_queue'] as const) {
-      await expect(
-        as(role, 'SELECT id FROM app.calendar_feed WHERE id = $1', [id]),
-      ).rejects.toMatchObject(denied);
-    }
+    // For the copy of their data a person asks for, which never holds the hash.
+    expect(await as('app_worker', 'SELECT app FROM app.calendar_feed WHERE id = $1', [id])).toBe(1);
+    await expect(
+      as('app_worker', 'SELECT token_hash FROM app.calendar_feed WHERE id = $1', [id]),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      as('app_queue', 'SELECT id FROM app.calendar_feed WHERE id = $1', [id]),
+    ).rejects.toMatchObject(denied);
   });
 });
