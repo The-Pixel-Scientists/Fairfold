@@ -6,6 +6,7 @@ export const NEW_MEMBER_PATH = '/membership/members/new';
 export const IMPORT_MEMBERS_PATH = '/membership/members/import';
 export const APPLICATIONS_PATH = '/membership/applications';
 export const MONEY_PATH = '/membership/money';
+export const STATEMENT_PATH = '/membership/money/statement';
 export const EVENTS_PATH = '/membership/events';
 export const NEW_EVENT_PATH = '/membership/events/new';
 export const DEVELOPMENT_PATH = '/membership/development';

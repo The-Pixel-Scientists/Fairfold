@@ -136,6 +136,22 @@ export {
   type WriteOff,
 } from './money.ts';
 export {
+  guessStatementColumns,
+  MAX_STATEMENT_PAYMENTS,
+  MAX_STATEMENT_ROWS,
+  statementCheckedSchema,
+  statementCheckSchema,
+  statementFields,
+  statementLabels,
+  statementMatchSchema,
+  statementPaymentsSchema,
+  type StatementCheck,
+  type StatementChecked,
+  type StatementField,
+  type StatementMatch,
+  type StatementPayments,
+} from './statements.ts';
+export {
   attendances,
   bookPlaceSchema,
   eventBookingSchema,
@@ -307,6 +323,7 @@ export {
   changeMemberGrade,
   changeMembershipCharge,
   checkMemberImport,
+  checkStatement,
   closeDevelopmentReview,
   countReviewPool,
   createMemberEvent,
@@ -338,6 +355,7 @@ export {
   recordMemberAttendance,
   recordMemberLeaving,
   recordMembershipPayment,
+  recordStatement,
   refundMembershipCharge,
   renewMembers,
   saveMembershipSettings,

@@ -130,14 +130,32 @@ or read your bank account.
 
 Every subscription, joining fee and event place is an amount under **Money**.
 Open one to record a payment, a refund or a change. Paying part leaves the rest
-owed. To go through a bank statement, tick several amounts and choose **Record
-as paid**.
+owed. You can also tick several amounts and choose **Record as paid**.
 
 - If you made a mistake, choose **Take back** beside the payment. The payment
   and the correction both stay in the history.
 - **Write off** ends an amount without a payment. Tick **They still get the
   membership it was for** when you waive a fee.
 - Refunding everything that was paid cancels the amount.
+
+### From a bank statement
+
+Choose **Match a bank statement** and pick a CSV file from your bank. The file
+is read on your own computer. Only the money coming in is sent to be matched,
+and only the payments you record are kept.
+
+1. Check which column holds the day, the money coming in and the description.
+2. Choose **Find who paid**. A payment is matched by the member's number, or by
+   a name in the description. It goes towards an amount it pays exactly, or
+   else the one due longest, and one payment can cover several.
+3. Look at the ones to check. Banks shorten names, so a match by name alone is
+   marked. Where it could be more than one member, you choose.
+4. Choose **Record**. Nothing is recorded before this.
+
+Ask members to put their member number in the reference: it is the surest match.
+A payment that is more than they owe is left for you to record by hand, and so
+is one with nothing to say who sent it, such as cash paid in. A payment recorded
+already is marked, so statements can overlap.
 
 Do not type card numbers anywhere. A reference is only for finding the payment
 on your statement. Prices include whatever tax you charge: Fairfold does not

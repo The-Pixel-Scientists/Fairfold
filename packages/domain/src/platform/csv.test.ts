@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { columnsNamed, csvRecords, distinctCells, readCsv, readDay } from './csv.ts';
+import { columnsNamed, csvRecords, distinctCells, readCsv, readCsvRows, readDay } from './csv.ts';
 
 describe('csvRecords', () => {
   it('reads quoted cells, doubled quotes and any line ending', () => {
@@ -67,6 +67,13 @@ describe('a file someone chooses', () => {
     for (const day of ['', '31/02/2026', '3/14/2026', '4 Foo 2026', 'yesterday']) {
       expect(readDay(day)).toBeNull();
     }
+  });
+
+  it('has the number a spreadsheet gives each row, blank ones counted', () => {
+    expect(readCsvRows('a,b\r\n\r\n,\n"c\nd",e')).toEqual([
+      { row: 1, cells: ['a', 'b'] },
+      { row: 4, cells: ['c\nd', 'e'] },
+    ]);
   });
 
   it('has its columns found by the headings they are known by', () => {

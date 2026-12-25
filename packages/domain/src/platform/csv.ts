@@ -63,19 +63,24 @@ export function distinctCells(
   return [...words];
 }
 
-/** The rows of a file with values separated by commas, semicolons or tabs. */
-export function readCsv(file: string): string[][] {
+/** The rows of a file with values separated by commas, semicolons or tabs, less any that are blank. */
+export const readCsv = (file: string): string[][] => readCsvRows(file).map(({ cells }) => cells);
+
+/** The same, each with its row number as a spreadsheet shows it, counting the blank ones. */
+export function readCsvRows(file: string): { row: number; cells: string[] }[] {
   const text = file.replace(/^\uFEFF/, '');
   const first = text.slice(0, Math.max(0, text.search(/\r|\n/)) || undefined);
   const counts = [',', ';', '\t'].map((mark) => [mark, first.split(mark).length] as const);
   const [separator = ','] = counts.toSorted((a, b) => b[1] - a[1])[0] ?? [];
-  const rows: string[][] = [];
+  const rows: { row: number; cells: string[] }[] = [];
   let row: string[] = [];
   let value = '';
   let quoted = false;
+  let number = 0;
   const endRow = () => {
     row.push(value);
-    if (row.some((cell) => cell.trim() !== '')) rows.push(row);
+    number += 1;
+    if (row.some((cell) => cell.trim() !== '')) rows.push({ row: number, cells: row });
     [row, value] = [[], ''];
   };
   for (let at = 0; at < text.length; at += 1) {

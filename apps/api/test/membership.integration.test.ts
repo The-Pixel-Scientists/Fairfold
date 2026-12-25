@@ -43,6 +43,7 @@ import {
   type Review,
   type Rules,
   type Settings,
+  type StatementChecked,
 } from '@pixel-scientists/membership/contracts';
 import {
   membershipErasure,
@@ -307,6 +308,12 @@ const pay = (chargeId: string, amountMinor: number, paidOn = today) =>
     methodId: item('Bank transfer'),
     reference: 'STMT 12',
   });
+
+/** How many amounts a member has still to pay, and what they come to. */
+const owing = async (memberId: string): Promise<[number, number]> => {
+  const open = (await chargesOf(memberId)).filter(({ owedMinor }) => owedMinor > 0);
+  return [open.length, open.reduce((sum, { owedMinor }) => sum + owedMinor, 0)];
+};
 
 const mineNow = async (account: Member): Promise<MyMembership> => {
   const [first] = (await get<MyMemberships>('', account)).memberships;
@@ -938,6 +945,74 @@ describe('money', () => {
     for (const path of [`/charges/${subscription}/history`, `/members/${memberId}/history`]) {
       expect((await get<{ events: unknown[] }>(path)).events.length).toBeGreaterThan(1);
     }
+  });
+
+  it('is found on a bank statement by number or by name, and only a clear match is suggested', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const { memberId, member } = await joined(`Stella${mark}`);
+    const [owes, sum] = await owing(memberId);
+    const line = (words: string, amountMinor: number) => ({ paidOn: today, amountMinor, words });
+    const { rows } = await answer<StatementChecked>(
+      send('POST', '/statements/check', {
+        rows: [
+          line('RENT MILL LANE', 6000),
+          line(`FPI ${member.number ?? ''} SUBS`, 6000),
+          line(`APPLICANT STELLA${mark}`, sum - 6000),
+          line(`APPLICANT STELLA${mark}`, 1),
+          line(`${member.number ?? ''} TOO MUCH`, sum + 1),
+        ],
+      }),
+    );
+    expect(rows.map(({ suggested, recorded }) => [suggested, recorded])).toEqual([
+      [null, null],
+      [memberId, null],
+      [memberId, null],
+      // The two before it have paid everything they owe.
+      [null, null],
+      [null, null],
+    ]);
+    expect(rows[0]?.matches).toEqual([]);
+    expect(rows[1]?.matches).toEqual([
+      expect.objectContaining({
+        by: 'number',
+        owedMinor: sum,
+        pays: [expect.objectContaining({ kind: 'subscription', amountMinor: 6000, leftMinor: 0 })],
+      }),
+    ]);
+    expect(rows[2]?.matches[0]).toMatchObject({ by: 'name', owedMinor: sum - 6000 });
+    // Nothing was recorded by looking.
+    expect(await owing(memberId)).toEqual([owes, sum]);
+  });
+
+  it('pays everything one payment covers, once, and is known when the statement comes again', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const { memberId } = await joined(`Petra${mark}`);
+    const [owes, sum] = await owing(memberId);
+    expect(owes).toBeGreaterThan(1);
+    const words = `PETRA${mark} APPLICANT`;
+    const row = { memberId, paidOn: today, amountMinor: sum, reference: words };
+    const record = (rows: object[], member?: Member) =>
+      send('POST', '/statements', { methodId: item('Bank transfer'), rows }, member);
+    // More than there is to pay refuses the lot.
+    const refusedAt = await record([row, { ...row, amountMinor: 1 }]);
+    expect(refusedAt.statusCode).toBe(400);
+    expect(refusedAt.json<{ errors: { field: string }[] }>().errors[0]?.field).toBe(
+      'body.rows.1.amountMinor',
+    );
+    expect(await owing(memberId)).toEqual([owes, sum]);
+
+    expect(await answer<Done>(record([row]), 201)).toEqual({ done: 1, skipped: 0 });
+    expect(await owing(memberId)).toEqual([0, 0]);
+    expect((await get<Belongs>(`/members/${memberId}`)).standing).toBe('current');
+    const again = await answer<StatementChecked>(
+      send('POST', '/statements/check', { rows: [{ paidOn: today, amountMinor: sum, words }] }),
+    );
+    expect(again.rows).toHaveLength(1);
+    expect(again.rows[0]).toMatchObject({
+      matches: [],
+      suggested: null,
+      recorded: { id: memberId },
+    });
   });
 
   it('is settled when a refund entered by mistake is taken back after the rest came in', async () => {

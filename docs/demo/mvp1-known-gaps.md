@@ -132,9 +132,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   name someone wrote in it, though the portal asks people not to. References
   are recorded as seen, and are not collected here. It ends at an accepted
   offer, with no staff records.
-- **Membership** (first version). Payments are recorded by hand, one by one or several
-  together: nothing is taken by card or Direct Debit, and a bank statement
-  cannot be brought in from a file. Prices are one amount, with no VAT worked
+- **Membership** (first version). Payments are recorded by hand, or matched from a
+  bank statement's file: nothing is taken by card or Direct Debit, and Fairfold
+  does not read a bank account. Prices are one amount, with no VAT worked
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. Records are kept until the
   person is erased, with no retention period of their own. The demo has no

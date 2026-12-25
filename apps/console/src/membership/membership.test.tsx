@@ -177,6 +177,120 @@ describe('bringing in the members there are already', () => {
   });
 });
 
+describe('matching a bank statement', () => {
+  const CHECK = `POST ${BASE}/statements/check`;
+  const RECORD = `POST ${BASE}/statements`;
+  const FILE = [
+    'Account:,Members',
+    'Date,Description,Money out,Money in',
+    '02/11/2026,ADA MORGAN HCF-0001,,60.00',
+    '03/11/2026,RENT,300.00,',
+    '03/11/2026,A HADDAD,,60.00',
+    '04/11/2026,RAFFLE,,12.50',
+    '05/11/2026,ADA MORGAN HCF-0001,,60.00',
+    '05/11/2026,OKORO,,75.00',
+  ].join('\n');
+  const who = (n: number, name: string) => ({
+    id: uuid(n),
+    number: `HCF-000${String(n - 950)}`,
+    party: { id: uuid(n + 10), kind: 'person', name, current: true },
+  });
+  const [ada, noor, sam] = [who(951, 'Ada Morgan'), who(952, 'Noor Haddad'), who(953, 'Sam Okoro')];
+  const match = (member: typeof ada, by: string, amountMinor: number, leftMinor = 0) => ({
+    member,
+    by,
+    owedMinor: 6000,
+    pays:
+      amountMinor === 0
+        ? []
+        : [
+            {
+              chargeId: uuid(970),
+              kind: 'subscription',
+              words: 'Practitioner, 2026',
+              amountMinor,
+              leftMinor,
+            },
+          ],
+  });
+  const found = {
+    rows: [
+      { matches: [match(ada, 'number', 6000)], suggested: ada.id, recorded: null },
+      {
+        matches: [match(noor, 'name', 6000), match(who(954, 'Amy Haddad'), 'name', 6000)],
+        suggested: null,
+        recorded: null,
+      },
+      { matches: [], suggested: null, recorded: null },
+      { matches: [match(ada, 'number', 6000)], suggested: null, recorded: ada },
+      { matches: [match(sam, 'name', 0)], suggested: null, recorded: null },
+    ],
+  };
+
+  it('sends only what came in, and records what a person keeps', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok(found),
+      [RECORD]: { status: 201, body: { done: 2, skipped: 0 } },
+    });
+    openConsole('/northfield/membership/money');
+    await user.click(await screen.findByRole('link', { name: 'Match a bank statement' }));
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE], 'november.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+    await user.click(screen.getByRole('button', { name: 'Find who paid' }));
+
+    expect(await screen.findByText('1 payment to record, £60 together')).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
+      rows: [
+        { paidOn: '2026-11-02', amountMinor: 6000, words: 'ADA MORGAN HCF-0001' },
+        { paidOn: '2026-11-03', amountMinor: 6000, words: 'A HADDAD' },
+        { paidOn: '2026-11-04', amountMinor: 1250, words: 'RAFFLE' },
+        { paidOn: '2026-11-05', amountMinor: 6000, words: 'ADA MORGAN HCF-0001' },
+        { paidOn: '2026-11-05', amountMinor: 7500, words: 'OKORO' },
+      ],
+    });
+    expect(screen.getByText('More than one member it could be')).toBeTruthy();
+    expect(screen.getByText('Recorded already for Ada Morgan')).toBeTruthy();
+    expect(screen.getByText('More than they owe')).toBeTruthy();
+    expect(screen.queryByText('RAFFLE')).toBeNull();
+
+    // A second payment would take Ada past what is owed, so it is refused before it is sent.
+    await user.selectOptions(
+      screen.getByLabelText('Line 7, record it for'),
+      'Ada Morgan, HCF-0001',
+    );
+    await user.click(screen.getByRole('button', { name: 'Record 2 payments' }));
+    expect(await screen.findByText(/Line 7 brings what is recorded for Ada Morgan/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === RECORD)).toBe(false);
+    await user.selectOptions(
+      screen.getByLabelText('Line 7, record it for'),
+      'Leave this payment out',
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText('Line 5, record it for'),
+      'Noor Haddad, HCF-0002',
+    );
+    await user.click(screen.getByRole('button', { name: 'Record 2 payments' }));
+    expect(await screen.findByText('2 payments recorded from november.csv')).toBeTruthy();
+    expect(sent.find(({ key }) => key === RECORD)?.body).toEqual({
+      methodId: null,
+      rows: [
+        {
+          memberId: ada.id,
+          paidOn: '2026-11-02',
+          amountMinor: 6000,
+          reference: 'ADA MORGAN HCF-0001',
+        },
+        { memberId: noor.id, paidOn: '2026-11-03', amountMinor: 6000, reference: 'A HADDAD' },
+      ],
+    });
+  });
+});
+
 describe('the list of members', () => {
   it('sends a name searched for in the body, and never puts it in an address', async () => {
     const user = userEvent.setup();

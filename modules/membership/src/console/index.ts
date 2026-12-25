@@ -20,6 +20,7 @@ import {
   NEW_MEMBER_PATH,
   NEW_REVIEW_PATH,
   REVIEWS_PATH,
+  STATEMENT_PATH,
 } from './paths.ts';
 
 /** Only real ids are the addresses of records, so `/membership/members/new` and typing mistakes never reach them. */
@@ -62,6 +63,11 @@ export const membershipConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./ApplicationPage.tsx'),
   },
   { path: MONEY_PATH, title: 'Membership money', load: () => import('./MoneyPage.tsx') },
+  {
+    path: STATEMENT_PATH,
+    title: 'Match a bank statement',
+    load: () => import('./StatementPage.tsx'),
+  },
   {
     path: `${MONEY_PATH}/:chargeId`,
     title: 'Amount asked for',

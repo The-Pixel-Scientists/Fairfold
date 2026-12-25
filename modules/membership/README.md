@@ -41,6 +41,9 @@ built as it is.
   after an organisation's membership has that there too.
 - **Members from a file.** Bringing in the members there are already, each with
   the term they are in, after a check of who each one is on the shared record.
+- **A bank statement matched.** Payments in a bank's CSV file, each matched to
+  what a member owes by their number or name, and recorded once somebody has
+  looked.
 - **Figures over time.** Members each month, who joined and went, how many
   renewed and what was paid, for one grade or all of them.
 - **On the shared record.** A person's or an organisation's membership shows
@@ -52,7 +55,7 @@ built as it is.
 ## What is not built yet
 
 - Taking money by card or Direct Debit. Payments are recorded by hand.
-- Bringing in a bank statement from a file.
+- Reading a bank account by itself. Payments come from a file somebody chooses.
 - VAT. A price is what a member pays, with no tax worked out or shown.
 - Membership cards and certificates.
 - Branches or regions, each with members of its own.

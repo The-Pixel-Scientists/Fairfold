@@ -82,7 +82,7 @@ export const memberNoticeQueue = defineQueue(
   z.strictObject({ noticeId: idSchema }),
 );
 
-/** A file of 500 members is more than the API takes by default. The proxy lets 1 MiB through. */
+/** A file of 500 members, or a statement of 1,000 payments, is more than the API takes by default. The proxy lets 1 MiB through. */
 const IMPORT_BODY = { bodyLimit: 500_000 };
 
 type Tables = { 'app.tenant_module': { module: string; enabled: boolean } };
@@ -260,6 +260,11 @@ export const membershipCompositionAt =
           replay: ({ input }) => Promise.resolve({ done: input.body.memberIds.length, skipped: 0 }),
         }),
         route(routes.payMembershipCharges, handlers.payMembershipCharges),
+        route(routes.checkStatement, handlers.checkStatement, IMPORT_BODY),
+        route(routes.recordStatement, handlers.recordStatement, {
+          // Either every payment was recorded or none was.
+          replay: ({ input }) => Promise.resolve({ done: input.body.rows.length, skipped: 0 }),
+        }),
         route(routes.writeOffMembershipCharges, handlers.writeOffMembershipCharges),
         route(routes.getMembershipCharge, handlers.getMembershipCharge),
         route(routes.changeMembershipCharge, handlers.changeMembershipCharge),

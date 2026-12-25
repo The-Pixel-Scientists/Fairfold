@@ -15,6 +15,10 @@ export const Gate = gateFor({
     title: 'You cannot change events for members',
     advice: 'Ask an administrator at your organisation to let you run events for members.',
   },
+  'membership.money.manage': {
+    title: 'You cannot record what members paid',
+    advice: 'Ask an administrator at your organisation to let you record payments.',
+  },
   'membership.development.read': {
     title: 'You cannot see professional development',
     advice: 'Ask an administrator at your organisation to let you read what members log.',

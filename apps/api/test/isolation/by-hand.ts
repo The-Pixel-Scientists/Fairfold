@@ -263,6 +263,14 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
       ],
     },
   }),
+  'POST /console/membership/statements': (idFor) => ({
+    body: {
+      methodId: null,
+      rows: [
+        { memberId: idFor('memberId'), paidOn: '2026-04-01', amountMinor: 1, reference: 'Probe' },
+      ],
+    },
+  }),
   'POST /console/membership/charges/:chargeId/payments': paidIn,
   'POST /console/membership/charges/:chargeId/refunds': paidIn,
   'PUT /portal/membership/:memberId/directory': body({ link: 'https://probe.example.org/' }),

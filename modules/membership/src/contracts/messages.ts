@@ -51,6 +51,8 @@ export const membershipMessages = {
   dueOn: 'Enter the day it is due.',
   paidOn: 'Enter the day it was paid.',
   charges: 'Choose from 1 to 100 amounts.',
+  statementRows: 'Match from 1 to 1,000 payments at a time.',
+  statementPayments: 'Record from 1 to 200 payments at a time.',
   // Events.
   eventTitle: 'Enter a title for the event.',
   eventKind: 'Choose what kind of event it is.',

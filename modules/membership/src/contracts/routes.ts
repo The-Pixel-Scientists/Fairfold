@@ -82,6 +82,11 @@ import {
 } from './money.ts';
 import { figuresQuerySchema, figuresSchema, overviewSchema } from './overview.ts';
 import { settingsInputSchema, settingsSchema } from './settings.ts';
+import {
+  statementCheckedSchema,
+  statementCheckSchema,
+  statementPaymentsSchema,
+} from './statements.ts';
 
 const base = { audience: 'console', module: 'membership', scope: 'tenant' } as const;
 const read = { ...base, permission: 'membership.records.read' } as const;
@@ -366,6 +371,25 @@ export const payMembershipCharges = defineRoute({
   responses: { 200: doneSchema },
 });
 
+export const checkStatement = defineRoute({
+  ...money,
+  method: 'POST',
+  path: '/console/membership/statements/check',
+  summary: 'Look for the members payments on a bank statement are from, and record nothing',
+  body: statementCheckSchema,
+  responses: { 200: statementCheckedSchema },
+});
+
+export const recordStatement = defineRoute({
+  ...money,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/membership/statements',
+  summary: 'Record payments from a bank statement, each towards what its member owes',
+  body: statementPaymentsSchema,
+  responses: { 201: doneSchema },
+});
+
 export const writeOffMembershipCharges = defineRoute({
   ...money,
   method: 'POST',
@@ -633,6 +657,8 @@ export const membershipRoutes = {
   searchMembershipCharges,
   addMembershipCharges,
   payMembershipCharges,
+  checkStatement,
+  recordStatement,
   writeOffMembershipCharges,
   getMembershipCharge,
   changeMembershipCharge,
