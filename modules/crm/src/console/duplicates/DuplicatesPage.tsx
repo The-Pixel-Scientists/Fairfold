@@ -12,6 +12,7 @@ import {
   Select,
   Tag,
   asProblem,
+  useCan,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
@@ -108,6 +109,8 @@ function PairNames({ pair }: { pair: DuplicatePair }) {
 function Duplicates() {
   const [filters, setFilters] = useState<DuplicateFilters>(noDuplicateFilters);
   const paged = usePaged(loadDuplicates, filters);
+  // The comparison is where a merge starts, and its page is only for someone who may.
+  const merges = useCan('crm.parties.merge');
   const [dismissing, setDismissing] = useState<DuplicatePair | null>(null);
 
   const columns: readonly Column<DuplicatePair>[] = [
@@ -137,9 +140,11 @@ function Duplicates() {
       header: 'Actions',
       cell: (pair) => (
         <span className="flex flex-wrap items-center gap-3">
-          <Link to={comparePath(pair.kind, pair.partyId, pair.otherPartyId)}>
-            Compare records <PairNames pair={pair} />
-          </Link>
+          {merges && (
+            <Link to={comparePath(pair.kind, pair.partyId, pair.otherPartyId)}>
+              Compare records <PairNames pair={pair} />
+            </Link>
+          )}
           <Button
             onClick={() => {
               setDismissing(pair);

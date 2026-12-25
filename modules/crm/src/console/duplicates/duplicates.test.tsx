@@ -165,6 +165,49 @@ describe('possible duplicates', () => {
   });
 });
 
+describe('possible duplicates on a record', () => {
+  const recordApi = (pairs: unknown[]) => ({
+    ...names,
+    [`GET /console/crm/parties/${ADA}/duplicates`]: { status: 200, body: { pairs } },
+  });
+
+  it('names the other record, says why, and links to the comparison', async () => {
+    stubFetch(recordApi([pair]));
+    open(`/crm/organisations/${ADA}`, reviewer);
+
+    expect(await screen.findByText('There may be another record for this')).toBeTruthy();
+    const compare = await screen.findByRole('link', { name: 'Compare them with Riverside Club' });
+    expect(compare.getAttribute('href')).toBe(comparePath);
+    expect(screen.getByText('Same verified number, Similar name')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /in possible duplicates/ })).toBeNull();
+  });
+
+  it('sends someone who may not merge to the list, where they can say it is not a duplicate', async () => {
+    stubFetch({
+      ...recordApi([pair]),
+      'POST /console/crm/duplicates/query': {
+        status: 200,
+        body: { pairs: [pair], nextCursor: null },
+      },
+    });
+    open(`/crm/organisations/${ADA}`, session(['crm.duplicates.review']));
+
+    const list = await screen.findByRole('link', { name: 'See it in possible duplicates' });
+    expect(screen.queryByRole('link', { name: /^Compare/ })).toBeNull();
+    await userEvent.setup().click(list);
+    expect(await screen.findByRole('button', { name: /^Not a duplicate/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Compare/ })).toBeNull();
+  });
+
+  it('says nothing to someone who does not review duplicates, and asks for none', async () => {
+    const sent = stubFetch(recordApi([pair]));
+    open(`/crm/organisations/${ADA}`, session([]));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.queryByText('There may be another record for this')).toBeNull();
+    expect(sent.some(({ key }) => key.endsWith('/duplicates'))).toBe(false);
+  });
+});
+
 describe('compare and merge', () => {
   const previewKey = 'POST /console/crm/merges/preview';
 

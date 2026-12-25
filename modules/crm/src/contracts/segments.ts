@@ -291,6 +291,7 @@ export const updateSegment = defineRoute({
   method: 'PUT',
   path: '/console/crm/segments/:segmentId',
   summary: "Change a segment's name, description or filters, as a new version",
+  refusesStale: true,
   body: segmentInputSchema,
   responses: { 200: segmentSchema },
 });

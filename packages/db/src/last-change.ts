@@ -10,6 +10,8 @@ const TABLES = {
   'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
   'cases.case': sql.table('cases.case'),
   'cases.client': sql.table('cases.client'),
+  'crm.relationship': sql.table('crm.relationship'),
+  'crm.segment': sql.table('crm.segment'),
   'dca.contract': sql.table('dca.contract'),
   'dca.project': sql.table('dca.project'),
   'dca.purchase': sql.table('dca.purchase'),

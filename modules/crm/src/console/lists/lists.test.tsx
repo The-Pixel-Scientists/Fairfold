@@ -323,4 +323,112 @@ describe('segments', () => {
     const [filter] = Object.values((post?.body as { filters: Record<string, unknown> }).filters);
     expect(filter).toEqual({ field: 'own_field', operator: 'eq', value: 'region=coast' });
   });
+
+  const KEPT = '00000000-0000-4000-8000-000000000001';
+  const saved = {
+    id: SEGMENT,
+    name: 'Charities',
+    description: 'For the spring mailing.',
+    filters: { [KEPT]: { field: 'list', operator: 'eq', value: LIST } },
+    version: 2,
+    archivedAt: null,
+    updatedAt: '2026-12-19T10:00:00.000Z',
+  };
+  const segmentApi = (segment: object) => ({
+    [`GET /console/crm/segments/${SEGMENT}`]: { status: 200, body: segment },
+    [`GET /console/crm/segments/${SEGMENT}/members`]: {
+      status: 200,
+      body: { members: [], nextCursor: null },
+    },
+    'GET /console/crm/lists': { status: 200, body: { lists: [list], nextCursor: null } },
+  });
+
+  it('changes a segment, keeping the ids of its filters and saying which copy it is from', async () => {
+    const sent = stubFetch({
+      ...segmentApi(saved),
+      [`PUT /console/crm/segments/${SEGMENT}`]: { status: 200, body: { ...saved, version: 3 } },
+    });
+    const user = userEvent.setup();
+    open(`/crm/segments/${SEGMENT}`, manager);
+
+    expect(await screen.findByText('List is Cohort 2026')).toBeTruthy();
+    expect(screen.getByText(/For the spring mailing\. Version 2\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change segment' }));
+    const name = await screen.findByLabelText<HTMLInputElement>('Name');
+    expect(name.value).toBe('Charities');
+    expect(screen.getByLabelText<HTMLSelectElement>('Value 1').value).toBe(LIST);
+    await user.clear(name);
+    await user.type(name, 'Spring charities');
+    await user.click(screen.getByRole('button', { name: 'Add filter' }));
+    await user.click(screen.getByRole('button', { name: 'Save segment' }));
+
+    expect(await screen.findByRole('group', { name: 'Segment saved' })).toBeTruthy();
+    const put = sent.find(({ key }) => key.startsWith('PUT'));
+    const body = put?.body as { name: string; description: string; filters: object };
+    expect(body).toMatchObject({
+      name: 'Spring charities',
+      description: 'For the spring mailing.',
+      filters: { [KEPT]: { field: 'list', operator: 'eq', value: LIST } },
+    });
+    expect(Object.keys(body.filters)).toHaveLength(2);
+    expect(put?.headers['Opened-At']).toBe(saved.updatedAt);
+  });
+
+  it('keeps a filter whose value it cannot name', async () => {
+    const gone = id(99);
+    const filters = {
+      [KEPT]: { field: 'list', operator: 'ne', value: gone },
+      '00000000-0000-4000-8000-000000000003': {
+        field: 'contact_for',
+        operator: 'eq',
+        value: id(98),
+      },
+    };
+    const sent = stubFetch({
+      ...segmentApi({ ...saved, filters }),
+      [`PUT /console/crm/segments/${SEGMENT}`]: { status: 200, body: { ...saved, filters } },
+    });
+    const user = userEvent.setup();
+    open(`/crm/segments/${SEGMENT}`, manager);
+
+    expect(await screen.findByText('Contact for is the chosen organisation')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change segment' }));
+    expect(await screen.findAllByRole('option', { name: 'The one already saved' })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Save segment' }));
+    await screen.findByRole('group', { name: 'Segment saved' });
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({ filters });
+  });
+
+  it('archives a segment, then offers no change to it', async () => {
+    let archivedAt: string | null = null;
+    stubFetch({
+      ...segmentApi(saved),
+      [`GET /console/crm/segments/${SEGMENT}`]: () => ({
+        status: 200,
+        body: { ...saved, archivedAt },
+      }),
+      [`POST /console/crm/segments/${SEGMENT}/archive`]: () => {
+        archivedAt = '2026-12-20T10:00:00.000Z';
+        return { status: 200, body: { ...saved, archivedAt } };
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/segments/${SEGMENT}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Archive segment' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive segment' });
+    await user.click(within(dialog).getByRole('button', { name: 'Archive segment' }));
+
+    expect(await screen.findByRole('group', { name: 'Segment archived' })).toBeTruthy();
+    expect(screen.getByText('Archived')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change segment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive segment' })).toBeNull();
+  });
+
+  it('offers no change to someone who only reads records', async () => {
+    stubFetch(segmentApi(saved));
+    open(`/crm/segments/${SEGMENT}`, session([]));
+    expect(await screen.findByText('List is Cohort 2026')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change segment' })).toBeNull();
+  });
 });

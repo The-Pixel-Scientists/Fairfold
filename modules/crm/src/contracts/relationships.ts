@@ -210,6 +210,7 @@ export const changeRelationshipDates = defineRoute({
   path: '/console/crm/parties/:partyId/relationships/:relationshipId/dates',
   outside: { carries: 'personal' },
   summary: 'Change when a relationship started or ended; ending it keeps it on both records',
+  refusesStale: true,
   params: z.strictObject({ partyId: idSchema, relationshipId: idSchema }),
   body: relationshipDatesSchema,
   responses: { 200: relationshipSchema },
