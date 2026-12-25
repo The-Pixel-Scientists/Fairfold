@@ -19,6 +19,7 @@ import {
   type ApplicationPage,
   type Charge,
   type ChargePage,
+  type Keeping,
   type DevelopmentPage,
   type DevelopmentYear,
   type DirectoryPage,
@@ -476,6 +477,56 @@ describe('who may use it', () => {
     expect(
       (await send('POST', `/applications/${id}/decision`, decision, manager, null)).statusCode,
     ).toBe(403);
+  });
+
+  it('clears what a former member wrote once the years are up, and keeps the register', async () => {
+    const { memberId, member } = await joined('Odette');
+    await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+    const wrote = async () =>
+      (
+        await rowsOf<{ message: string }>(
+          t.tenantA,
+          'SELECT message FROM membership.application WHERE member_id = $1',
+          [memberId],
+        )
+      )[0]?.message;
+    // Years pass.
+    await rowsOf(
+      t.tenantA,
+      `UPDATE membership.member SET joined_on = '2015-01-05', ended_on = '2016-03-01' WHERE id = $1`,
+      [memberId],
+    );
+    const count = () => get<Keeping>('/settings/keeping?years=6');
+    const owed = (await chargesOf(memberId)).filter(({ owedMinor }) => owedMinor > 0);
+    expect(owed).not.toEqual([]);
+    expect(await count()).toEqual({ members: 1, unsettled: 1 });
+    await answer(
+      send('POST', '/charges/write-offs', {
+        chargeIds: owed.map(({ id }) => id),
+        reasonId: item('Goodwill'),
+        countsAsPaid: false,
+      }),
+    );
+    expect(await count()).toEqual({ members: 1, unsettled: 0 });
+
+    const sweep = async () =>
+      (await asWorker((tx) => sweepTenant(tx as never, 40))).applied
+        .filter(({ table, anonymised }) => table === 'membership.member' && anonymised > 0)
+        .map(({ anonymised }) => anonymised);
+    expect(await sweep()).toEqual([]);
+    await save({ keepYears: 6 });
+    expect(await sweep()).toEqual([1]);
+    await save({ keepYears: null });
+
+    expect(await count()).toEqual({ members: 0, unsettled: 0 });
+    expect(await wrote()).toBe('');
+    expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+      party: { id: member.party.id, name: member.party.name, current: true },
+      number: member.number,
+      grade: member.grade,
+      clearedOn: today,
+      endedOn: '2016-03-01',
+    });
   });
 
   it('answers another organisation as if nothing were there', async () => {

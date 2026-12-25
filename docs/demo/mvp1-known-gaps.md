@@ -135,9 +135,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   bank statement's file: nothing is taken by card or Direct Debit, and Fairfold
   does not read a bank account. Prices are one amount, with no VAT worked
   out. Someone who is not a member books a place at a members' event through
-  Communications, where there is nothing to pay. Records are kept until the
-  person is erased, with no retention period of their own. The demo has no
-  evidence files and no application waiting for a colleague to approve it.
+  Communications, where there is nothing to pay. The demo has no evidence files
+  and no application waiting for a colleague to approve it.
 - **Case Management** (first version). Clients have no sign-in of their own, no
   reminders are sent, and an appointment added to a calendar does not move there
   by itself. Partners refer

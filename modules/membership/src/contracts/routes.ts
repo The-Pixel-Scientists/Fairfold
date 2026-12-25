@@ -81,7 +81,12 @@ import {
   writeOffSchema,
 } from './money.ts';
 import { figuresQuerySchema, figuresSchema, overviewSchema } from './overview.ts';
-import { settingsInputSchema, settingsSchema } from './settings.ts';
+import {
+  keepingQuerySchema,
+  keepingSchema,
+  settingsInputSchema,
+  settingsSchema,
+} from './settings.ts';
 import {
   statementCheckedSchema,
   statementCheckSchema,
@@ -144,6 +149,15 @@ export const saveMembershipSettings = defineRoute({
   summary: 'Change how membership is set up',
   body: settingsInputSchema,
   responses: { 200: settingsSchema },
+});
+
+export const countMembersToClear = defineRoute({
+  ...configure,
+  method: 'GET',
+  path: '/console/membership/settings/keeping',
+  summary: 'Count whose writing would be cleared if it were kept for so many years',
+  query: keepingQuerySchema,
+  responses: { 200: keepingSchema },
 });
 
 export const searchMembers = defineRoute({
@@ -635,6 +649,7 @@ export const membershipRoutes = {
   getMembershipSettings,
   setUpMembership,
   saveMembershipSettings,
+  countMembersToClear,
   searchMembers,
   getMemberChoices,
   findOrganisationsToJoin,

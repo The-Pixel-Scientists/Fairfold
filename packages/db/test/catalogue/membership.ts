@@ -16,6 +16,9 @@ export const membership: SchemaCatalogue = {
     ['membership.public_grades(text)', ['app_api']],
     // Deleting the evidence of a member who is erased.
     ['membership.erase_evidence(uuid)', ['app_worker']],
+    // The day a member's keeping time runs from. The other two are the
+    // retention function's owner's alone (migration 0466).
+    ['membership.stopped_on(uuid, uuid)', ['app_api']],
   ],
   definerFunctions: [
     [

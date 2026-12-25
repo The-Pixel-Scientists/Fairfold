@@ -17,6 +17,7 @@ export const membershipMessages = {
   payDays: 'Enter a number of days from 0 to 180.',
   renewDays: 'Enter a number of days from 0 to 180.',
   graceDays: 'Enter a number of days from 0 to 365.',
+  keepYears: 'Enter a number of years from 1 to 50, or leave it empty to keep it.',
   reminders: 'Enter up to 5 different numbers of days.',
   remindBefore: 'Enter each number of days from 0 to 180.',
   remindAfter: 'Enter each number of days from 1 to 365.',

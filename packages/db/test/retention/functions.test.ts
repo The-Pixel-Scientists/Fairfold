@@ -85,13 +85,19 @@ const TARGETS: readonly Target[] = [
   ...['evidence', 'thanks', 'receipt'].map((table) =>
     wholeTable('volunteer_records', `volunteers.${table}`),
   ),
+  ...['member', 'application', 'plan', 'goal', 'activity', 'review_member'].map((table) =>
+    emptied('member_writing', `membership.${table}`),
+  ),
+  ...['contact', 'evidence', 'directory_entry'].map((table) =>
+    wholeTable('member_writing', `membership.${table}`),
+  ),
 ];
 
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
  * whether a donor was erased, read; its own audit event; the file a deleted
  * import job releases (ADR 0030); and when a Gift Aid record was emptied or a
- * volunteer cleared.
+ * volunteer or a member cleared.
  */
 const READS = ['app.retention_policy', 'party.party'];
 const AUDIT_INSERT = [
@@ -109,6 +115,7 @@ const SIDE_WRITES = [
   'UPDATE on column fundraising.claim_line.emptied_at',
   'UPDATE on column fundraising.declaration.emptied_at',
   'UPDATE on column volunteers.volunteer.cleared_at',
+  'UPDATE on column membership.member.cleared_at',
 ];
 
 const FUNCTION = 'app.apply_retention(text)';
@@ -200,6 +207,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
       'volunteer_records',
@@ -251,8 +259,12 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       ...SIDE_WRITES,
     ];
     expect(writes.filter((right) => !allowed.includes(right))).toEqual([]);
-    expect(writes.filter((right) => /\.(status|decision|stage|outcome)\w*$/.test(right))).toEqual(
-      [],
-    );
+    // What an applicant was told is not the decision, and goes as erasure clears it.
+    const words = 'UPDATE on column membership.application.decision_words';
+    expect(
+      writes.filter(
+        (right) => right !== words && /\.(status|decision|stage|outcome)\w*$/.test(right),
+      ),
+    ).toEqual([]);
   });
 });

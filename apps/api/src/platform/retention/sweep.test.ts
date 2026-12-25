@@ -55,6 +55,7 @@ describe('the sweep policies', () => {
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
       'volunteer_records',
@@ -62,6 +63,7 @@ describe('the sweep policies', () => {
     expect(retentionPolicies.has('forms_responses')).toBe(false);
     expect(retentionPolicies.has('gift_aid_records')).toBe(false);
     expect(retentionPolicies.has('volunteer_records')).toBe(false);
+    expect(retentionPolicies.has('member_writing')).toBe(false);
   });
 });
 
@@ -106,6 +108,7 @@ describe('the audit purge', () => {
       'crm_import_rows',
       'forms_responses',
       'gift_aid_records',
+      'member_writing',
       'privacy_breach',
       'privacy_rights_request',
       'volunteer_records',

@@ -49,6 +49,8 @@ grade.
   for anyone, for members only, or switched off.
 - **Professional development.** Whether members log it here, what you count it
   in, such as hours or points, and the month the year starts.
+- **When someone has gone.** How many years to keep what a former member wrote.
+  See [how long records are kept](#how-long-records-are-kept).
 - **Lists.** Reasons for leaving, ways to pay, reasons for writing off, kinds
   of development, and interests for the directory.
 
@@ -228,5 +230,33 @@ events, their development record and what your staff wrote about them. It lists
 their evidence files without holding them, so download those from the member's
 **Development** tab if they ask. Erasing a person clears everything written by
 them or about them, deletes their evidence and takes them out of the directory.
-Amounts and days stay, with no name, so your accounts still add up. Records are
-kept until then: Membership has no time limit of its own.
+Amounts and days stay, with no name, so your accounts still add up.
+
+## How long records are kept
+
+Unless you say otherwise, everything is kept until the person is erased.
+
+To clear what former members wrote after a set time, open **Settings**. Under
+**When someone has gone**, fill in the number of years, from 1 to 50, then
+choose **Save settings**. If anyone has already been gone that long, Fairfold
+tells you how many former members it would clear and asks you to confirm.
+
+The time runs from the day someone left or lapsed. For an applicant you turned
+down, it runs from the day of the decision. The nightly job then clears each
+one whose time is up, and it cannot be undone:
+
+- **What goes.** What they said when they applied and what you told them, their
+  plans, goals and development, their evidence files, their answers to a
+  review, their directory entry and your working note. For an organisation, the
+  people who looked after its membership are taken off it.
+- **What stays.** Your register: their name, number, grades and dates, the
+  events they came to, how much development they logged, and what they were
+  asked for and paid, with any words on it.
+
+Fairfold waits for anyone who still owes something, has an application open or
+is under a legal hold. A member's page says when it was cleared. A note your
+staff add after that stays until the person is erased, or until they come back
+and leave again.
+
+Answers someone gave on a form are kept for as long as that form says. See
+[Retention and subject access](retention-and-subject-access.md).

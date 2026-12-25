@@ -415,11 +415,11 @@ membership.activity | membership | membership | contract | personal | tenant_lif
 membership.application | membership | membership | contract | personal | tenant_lifetime - | other | membership.application.member_id
 membership.booking | membership | membership | contract | internal | tenant_lifetime - | other | membership.booking.person_id
 membership.charge | membership | membership | contract | personal | tenant_lifetime - | financial | membership.charge.member_id
-membership.contact | membership | membership | contract | internal | tenant_lifetime - | identity | membership.contact.person_id
-membership.directory_entry | membership | membership | contract | personal | tenant_lifetime - | identity,contact,other | membership.directory_entry.member_id
+membership.contact | membership | membership | contract | internal | tool_setting - | identity | membership.contact.person_id
+membership.directory_entry | membership | membership | contract | personal | tool_setting - | identity,contact,other | membership.directory_entry.member_id
 membership.event | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
 membership.event_price | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
-membership.evidence | membership | membership | contract | internal | tenant_lifetime - | other | membership.evidence.member_id
+membership.evidence | membership | membership | contract | internal | tool_setting - | other | membership.evidence.member_id
 membership.goal | membership | membership | contract | personal | tenant_lifetime - | other | membership.goal.member_id
 membership.grade | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
 membership.list_item | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -

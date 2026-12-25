@@ -199,6 +199,7 @@ export const membershipCompositionAt =
         route(routes.getMembershipSettings, handlers.getMembershipSettings),
         route(routes.setUpMembership, handlers.setUpMembership),
         route(routes.saveMembershipSettings, handlers.saveMembershipSettings),
+        route(routes.countMembersToClear, handlers.countMembersToClear),
 
         route(routes.searchMembers, handlers.searchMembers),
         route(routes.getMemberChoices, handlers.getMemberChoices),

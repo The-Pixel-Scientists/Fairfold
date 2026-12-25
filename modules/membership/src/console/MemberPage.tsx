@@ -443,6 +443,11 @@ function MemberView({ initial, choices }: { initial: Member; choices: MemberChoi
           Their details were erased or their record was merged. What is left here holds no name.
         </Notice>
       )}
+      {party.current && member.clearedOn !== null && (
+        <Notice title="What they wrote has been cleared">
+          {`Its time was up, so it went on ${formatDay(member.clearedOn)}. Their grade, dates and payments stay.`}
+        </Notice>
+      )}
       {member.renewalAsked && member.status === 'member' && (
         <Notice title="They have been asked to renew">
           Their next term starts once it is paid. The amount is under Money.

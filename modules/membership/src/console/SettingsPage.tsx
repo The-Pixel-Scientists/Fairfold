@@ -22,6 +22,7 @@ import type { UseSubmit } from '@pixel-scientists/ui';
 import {
   AreaField,
   ChoiceField,
+  ConfirmDialog,
   counted,
   Entry,
   inCurrency,
@@ -38,15 +39,17 @@ import {
   TextField,
   typedNumber,
   without,
+  useAskBeforeClearing,
   wrongIn,
 } from '@pixel-scientists/ui/tool';
 import type { Kept } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   directoryKinds,
   formatGradePrice,
   gradeKinds,
+  keepingQuerySchema,
   listNames,
   MAX_GRADES,
   MAX_LIST_ITEMS,
@@ -63,7 +66,7 @@ import type {
   Settings,
   SettingsInput,
 } from '../contracts/index.ts';
-import { loadSettings } from './loaders.ts';
+import { countToClear, loadSettings } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { MEMBERSHIP_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
@@ -129,7 +132,8 @@ type Typed =
   | 'remindAfter'
   | 'graceDays'
   | 'nextNumber'
-  | 'developmentMonth';
+  | 'developmentMonth'
+  | 'keepYears';
 
 type RulesDraft = Omit<Rules, Typed> & Readonly<Record<Typed, string>>;
 
@@ -162,6 +166,7 @@ const draftOf = ({ rules, grades, lists, currency }: Settings): Draft => ({
     graceDays: String(rules.graceDays),
     nextNumber: String(rules.nextNumber),
     developmentMonth: String(rules.developmentMonth),
+    keepYears: rules.keepYears === null ? '' : String(rules.keepYears),
   },
   grades: grades.map(({ priceMinor, joiningMinor, developmentTarget, ...grade }) =>
     keep({
@@ -185,6 +190,13 @@ const typedDays = (text: string): number[] =>
 const typedOrNull = (text: string): number | null =>
   text.trim() === '' ? null : typedNumber(text);
 
+/** Whose writing so many years would clear. The save itself refuses a number out of range. */
+async function findToClear(years: number) {
+  if (!keepingQuerySchema.safeParse({ years }).success) return null;
+  const found = await countToClear(years);
+  return found.members === 0 ? null : found;
+}
+
 const inputOf = ({ rules, grades, lists }: Draft): SettingsInput => ({
   rules: {
     ...rules,
@@ -196,6 +208,7 @@ const inputOf = ({ rules, grades, lists }: Draft): SettingsInput => ({
     graceDays: typedNumber(rules.graceDays),
     nextNumber: typedNumber(rules.nextNumber),
     developmentMonth: typedNumber(rules.developmentMonth),
+    keepYears: typedOrNull(rules.keepYears),
   },
   grades: grades.map((grade, index) => {
     const price = (field: string, value: unknown) =>
@@ -226,6 +239,7 @@ const ruleFields = [
   'directory',
   'developmentUnit',
   'developmentMonth',
+  'keepYears',
 ] as const;
 
 const gradeFields = [
@@ -481,6 +495,24 @@ function DevelopmentRules({ form, rules, change }: RulesProps) {
   );
 }
 
+function KeepingRules({ form, rules, change }: RulesProps) {
+  return (
+    <Panel title="When someone has gone">
+      <TextField
+        form={form}
+        id="rules-keepYears"
+        type="number"
+        label="Years to keep what a former member wrote (optional)"
+        hint="Then their application, plans, development, files, directory entry and your working note go for good. Your register stays: who was a member, their grade, the days and what was paid. Empty keeps it all until they are erased."
+        value={rules.keepYears}
+        onChange={(keepYears) => {
+          change({ keepYears });
+        }}
+      />
+    </Panel>
+  );
+}
+
 function gradeSummary(grade: GradeDraft, currency: string): string {
   const amount =
     typeof grade.price === 'object' && grade.price !== null && 'amountMinor' in grade.price
@@ -707,12 +739,16 @@ function SettingsForm({
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
   useLeaveGuard(!done && draft !== initial);
+  const formElement = useRef<HTMLFormElement>(null);
+  const clearing = useAskBeforeClearing(formElement, settings.rules.keepYears, findToClear);
+  const { asking } = clearing;
   const form = useSubmit(
     fieldsOf(draft),
     // One day's error shows beside the box they are all typed in.
     naming(
       (field) => pathField(field).replace(/^(rules-remind(?:Before|After))-\d+$/, '$1'),
       async () => {
+        if (await clearing.mustAsk(typedOrNull(draft.rules.keepYears))) return;
         const saved = await call(saveMembershipSettings, { body: inputOf(draft) });
         setDone(true);
         onSaved(saved);
@@ -728,7 +764,12 @@ function SettingsForm({
     },
   };
   return (
-    <form noValidate onSubmit={form.onSubmit} className="flex max-w-4xl flex-col gap-stack">
+    <form
+      ref={formElement}
+      noValidate
+      onSubmit={form.onSubmit}
+      className="flex max-w-4xl flex-col gap-stack"
+    >
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <Grades
         form={form}
@@ -743,6 +784,7 @@ function SettingsForm({
       <MoneyRules {...shared} />
       <PortalRules {...shared} />
       <DevelopmentRules {...shared} />
+      <KeepingRules {...shared} />
       <OwnLists
         form={form}
         lists={ownLists}
@@ -757,6 +799,22 @@ function SettingsForm({
           Save settings
         </Button>
       </div>
+      {asking !== null && (
+        <ConfirmDialog
+          title={`Clear what ${counted(asking.members, 'former member', 'former members')} wrote?`}
+          description={
+            <>
+              {`${asking.members === 1 ? 'They' : 'All of them'} left, lapsed or were turned away more than ${counted(asking.years, 'year', 'years')} ago. Overnight, what they wrote and your notes about them go from Membership and cannot be brought back. Your register of members stays.`}
+              {asking.unsettled > 0 &&
+                ` ${asking.unsettled === asking.members ? (asking.members === 1 ? 'They' : 'They all') : `${String(asking.unsettled)} of them`} still ${asking.unsettled === 1 && asking.members !== 1 ? 'owes' : 'owe'} something or ${asking.unsettled === 1 && asking.members !== 1 ? 'has' : 'have'} an application open, and will wait until that is settled.`}
+            </>
+          }
+          submit="Save and clear it"
+          tone="danger"
+          onClose={clearing.close}
+          action={clearing.agree}
+        />
+      )}
     </form>
   );
 }

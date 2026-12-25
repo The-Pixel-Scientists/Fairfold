@@ -19,6 +19,7 @@ import {
   getMembershipFigures,
   getMembershipMember,
   getMembershipOverview,
+  countMembersToClear,
   getMembershipSettings,
   listDevelopmentReviews,
   listOrganisationContacts,
@@ -45,6 +46,9 @@ import { nameOf } from './words.ts';
 export const loadOverview = () => call(getMembershipOverview, {});
 
 export const loadSettings = () => call(getMembershipSettings, {});
+
+export const countToClear = (years: number) =>
+  call(countMembersToClear, { query: { years: String(years) } });
 
 export const loadChoices = () => call(getMemberChoices, {});
 

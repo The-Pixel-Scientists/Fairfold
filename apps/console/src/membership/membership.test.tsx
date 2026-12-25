@@ -643,4 +643,31 @@ describe('settings', () => {
       joiningMinor: 1500,
     });
   });
+
+  it('say how many former members a shorter time clears, and save only once that is agreed', async () => {
+    const user = userEvent.setup();
+    const save = `PUT ${BASE}/settings`;
+    const count = `GET ${BASE}/settings/keeping?years=6`;
+    const sent = stub({
+      [save]: ok(answer(`GET ${BASE}/settings`)),
+      [count]: ok({ members: 3, unsettled: 1 }),
+    });
+    openConsole('/northfield/membership/settings');
+
+    await user.type(await screen.findByLabelText(/^Years to keep/), '6');
+    const press = () => user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await press();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Clear what 3 former members wrote?',
+    });
+    expect(within(dialog).getByText(/1 of them still owes something/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    expect(sent.some(({ key }) => key === save)).toBe(false);
+
+    await press();
+    await user.click(await screen.findByRole('button', { name: 'Save and clear it' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
+    });
+  });
 });

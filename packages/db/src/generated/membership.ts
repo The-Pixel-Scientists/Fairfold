@@ -207,6 +207,7 @@ export interface MembershipListItem {
 }
 
 export interface MembershipMember {
+  cleared_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   ended_on: Timestamp | null;
@@ -319,6 +320,7 @@ export interface MembershipSetting {
   grace_days: Generated<number>;
   id: Generated<string>;
   intro: Generated<string>;
+  keep_years: number | null;
   needs_approval: Generated<boolean>;
   next_number: Generated<Int8>;
   number_prefix: Generated<string>;

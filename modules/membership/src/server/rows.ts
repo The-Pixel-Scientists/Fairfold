@@ -60,6 +60,7 @@ export const memberRows = (tx: Tx) =>
       eb.cast<string | null>('m.joined_on', 'text').as('joined_on'),
       eb.cast<string | null>('m.returned_on', 'text').as('returned_on'),
       eb.cast<string | null>('m.ended_on', 'text').as('ended_on'),
+      eb.cast<string | null>(eb.cast('m.cleared_at', 'date'), 'text').as('cleared_on'),
       'last.term_id',
       'last.starts_text as term_starts_on',
       'last.ends_text as term_ends_on',
