@@ -27,6 +27,7 @@ const people = {
   name: 'People taking part',
   unit: 'people',
   unitLabel: '',
+  currency: null,
 };
 
 const open = async (more: Handlers = {}) => {

@@ -10,6 +10,7 @@ import type {
   IndicatorAggregation,
   IndicatorDirection,
   IndicatorUnit,
+  Measure,
 } from '../contracts/index.ts';
 
 export interface IndicatorDraft {
@@ -18,6 +19,8 @@ export interface IndicatorDraft {
   unit: IndicatorUnit;
   /** The funder's own word for what a count or another number counts; empty for none. */
   unitLabel: string;
+  /** What an indicator of money saved earlier is in; null for any other, and for a new one. */
+  currency: Measure['currency'];
   direction: IndicatorDirection;
   aggregation: IndicatorAggregation;
 }
@@ -43,6 +46,7 @@ export const blankIndicator = (): IndicatorDraft => ({
   name: '',
   unit: 'count',
   unitLabel: '',
+  currency: null,
   direction: 'increase',
   aggregation: 'sum',
 });
@@ -67,11 +71,12 @@ export function frameworkDraft(framework?: Framework): FrameworkDraft {
       ...outcome,
       indicators: Object.entries(framework.indicators)
         .filter(([, indicator]) => indicator.outcomeId === id)
-        .map(([indicatorId, { name, unit, unitLabel, direction, aggregation }]) => ({
+        .map(([indicatorId, { name, unit, unitLabel, currency, direction, aggregation }]) => ({
           id: indicatorId,
           name,
           unit,
           unitLabel,
+          currency,
           direction,
           aggregation,
         })),
@@ -91,15 +96,20 @@ export function frameworkBody({ name, description, outcomes }: FrameworkDraft): 
     ),
     indicators: Object.fromEntries(
       outcomes.flatMap((outcome) =>
-        outcome.indicators.map(({ id, ...indicator }) => [
-          id,
-          {
-            outcomeId: outcome.id,
-            ...indicator,
-            // A unit that says what it is carries no name of its own.
-            unitLabel: labelledUnits.includes(indicator.unit) ? indicator.unitLabel : '',
-          },
-        ]),
+        outcome.indicators.map(
+          ({ id, name: indicator, unit, unitLabel, direction, aggregation }) => [
+            id,
+            {
+              outcomeId: outcome.id,
+              name: indicator,
+              unit,
+              // A unit that says what it is carries no name of its own.
+              unitLabel: labelledUnits.includes(unit) ? unitLabel : '',
+              direction,
+              aggregation,
+            },
+          ],
+        ),
       ),
     ),
   };

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { currencyWords } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ErrorSummary,
@@ -47,6 +48,12 @@ import { frameworkPath, IMPACT_PATH } from './paths.ts';
 import { naming } from './problems.ts';
 import { aggregationWords, directionWords, unitWords } from './words.ts';
 
+/** An indicator of money keeps the currency it was made in. */
+const moneyHint = ({ currency }: IndicatorDraft): string =>
+  currency === null
+    ? "Its figures will be in your organisation's base currency."
+    : `Its figures are in ${currencyWords(currency)}.`;
+
 type ErrorFor = (box: string) => string | undefined;
 
 function IndicatorRow({
@@ -75,7 +82,12 @@ function IndicatorRow({
         />
       </FormField>
       <div className="grid gap-3 sm:grid-cols-3">
-        <FormField id={box('unit')} label={`${label} unit`} error={error(box('unit'))}>
+        <FormField
+          id={box('unit')}
+          label={`${label} unit`}
+          {...(indicator.unit === 'money' ? { hint: moneyHint(indicator) } : {})}
+          error={error(box('unit'))}
+        >
           <Select
             value={indicator.unit}
             onChange={(event) => {

@@ -256,6 +256,7 @@ describe('indicators', () => {
     name: 'Home visits made',
     unit: 'count',
     unitLabel: 'home visits',
+    currency: null,
   };
 
   it('adds a question made from an indicator, once, and can unlink it', async () => {

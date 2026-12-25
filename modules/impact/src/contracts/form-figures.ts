@@ -16,7 +16,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { indicatorAggregations, indicatorUnits } from './frameworks.ts';
+import { indicatorAggregations, measureShape } from './frameworks.ts';
 import { impactMessages, says } from './messages.ts';
 import { dateSchema, itemIdSchema, paragraphs, periodInOrder, periodShape } from './schemas.ts';
 
@@ -54,8 +54,7 @@ export const formFiguresSchema = z.object({
       framework: z.string(),
       indicatorId: itemIdSchema,
       name: z.string(),
-      unit: z.enum(indicatorUnits),
-      unitLabel: z.string(),
+      ...measureShape,
       aggregation: z.enum(indicatorAggregations),
       /** The question, as the form's newest version asking it words it. */
       question: z.string(),

@@ -130,6 +130,12 @@ export function currencyName(currency: Currency): string {
   return name === undefined || name === currency ? currency : `${currency}, ${name}`;
 }
 
+/** The currency as a sentence has it: "pounds", "Euro", "US Dollar". */
+export function currencyWords(currency: Currency): string {
+  if (currency === 'GBP') return 'pounds';
+  return new Intl.DisplayNames([LANGUAGE], { type: 'currency' }).of(currency) ?? currency;
+}
+
 /** The most decimal places a recorded rate keeps. */
 export const RATE_PLACES = 8;
 

@@ -876,6 +876,7 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
                 name: sessions.name,
                 unit: sessions.unit,
                 unitLabel: sessions.unit_label,
+                currency: null,
               },
               'f_sessions',
             ),

@@ -21,7 +21,6 @@ import {
   type FigureQuestion,
   type GrantFigures,
   type GrantFiguresQuery,
-  type IndicatorUnit,
   type ReportableIndicator,
   type ReportedFigure,
   type ReportedFigureInput,
@@ -34,6 +33,7 @@ import {
   figure,
   impactDb,
   iso,
+  measureOf,
   type Args,
   type ImpactDb,
   type ImpactDependencies,
@@ -192,6 +192,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         'i.name',
         'i.unit',
         'i.unit_label',
+        'i.currency',
         'o.name as outcome',
         eb.cast<string>('t.period_start', 'text').as('period_start'),
         eb.cast<string>('t.period_end', 'text').as('period_end'),
@@ -211,8 +212,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         id: row.id,
         name: row.name,
         outcome: row.outcome,
-        unit: row.unit as IndicatorUnit,
-        unitLabel: row.unit_label,
+        ...measureOf(row),
         targets: [],
       };
       indicator.targets.push({
@@ -243,7 +243,15 @@ export function reportedHandlers(deps: ImpactDependencies) {
     const found = await impactDb(tx)
       .selectFrom('impact.indicator as i')
       .innerJoin('impact.outcome as o', 'o.id', 'i.outcome_id')
-      .select(['i.framework_id', 'i.id', 'i.name', 'i.unit', 'i.unit_label', 'o.name as outcome'])
+      .select([
+        'i.framework_id',
+        'i.id',
+        'i.name',
+        'i.unit',
+        'i.unit_label',
+        'i.currency',
+        'o.name as outcome',
+      ])
       .where('i.id', 'in', missing)
       .orderBy('i.name')
       .execute();
@@ -254,8 +262,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         id: row.id,
         name: row.name,
         outcome: row.outcome,
-        unit: row.unit as IndicatorUnit,
-        unitLabel: row.unit_label,
+        ...measureOf(row),
         targets: [],
       })),
     ];
@@ -579,7 +586,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
       (
         await db
           .selectFrom('impact.indicator')
-          .select(['framework_id', 'id', 'name', 'unit', 'unit_label'])
+          .select(['framework_id', 'id', 'name', 'unit', 'unit_label', 'currency'])
           .where('framework_id', 'in', frameworkIds)
           .execute()
       ).map((row) => [`${row.framework_id}:${row.id}`, row]),
@@ -599,8 +606,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
           framework: { id: row.framework_id, name: frameworks.get(row.framework_id) ?? '' },
           indicator: {
             name: indicator?.name ?? '',
-            unit: (indicator?.unit ?? 'number') as IndicatorUnit,
-            unitLabel: indicator?.unit_label ?? '',
+            ...measureOf(indicator ?? { unit: 'number', unit_label: '', currency: null }),
           },
         };
       }),

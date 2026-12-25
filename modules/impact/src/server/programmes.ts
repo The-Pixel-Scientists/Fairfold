@@ -6,12 +6,11 @@
 
 import type {
   AskableIndicatorList,
-  IndicatorUnit,
   ProgrammeChoiceList,
   ReportChoiceList,
   ReportChoiceQuery,
 } from '../contracts/index.ts';
-import { impactDb, type Args, type ImpactDependencies } from './context.ts';
+import { impactDb, measureOf, type Args, type ImpactDependencies } from './context.ts';
 
 export function programmeHandlers(deps: ImpactDependencies) {
   async function listProgrammeChoices({ tx }: Args<unknown>): Promise<ProgrammeChoiceList> {
@@ -36,6 +35,7 @@ export function programmeHandlers(deps: ImpactDependencies) {
         'i.name',
         'i.unit',
         'i.unit_label',
+        'i.currency',
       ])
       .where('fw.archived_at', 'is', null)
       .orderBy('fw.name')
@@ -48,8 +48,7 @@ export function programmeHandlers(deps: ImpactDependencies) {
         framework: row.framework,
         indicatorId: row.id,
         name: row.name,
-        unit: row.unit as IndicatorUnit,
-        unitLabel: row.unit_label,
+        ...measureOf(row),
       })),
     };
   }

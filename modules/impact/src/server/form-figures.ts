@@ -25,6 +25,7 @@ import {
 } from '../contracts/index.ts';
 import {
   impactDb,
+  measureOf,
   type Args,
   type FormAnswers,
   type ImpactContext,
@@ -87,6 +88,7 @@ export function formFigureHandlers(
               'i.name',
               'i.unit',
               'i.unit_label',
+              'i.currency',
               'i.aggregation',
               'fw.name as framework',
             ])
@@ -114,6 +116,8 @@ export function formFigureHandlers(
       indicators: form.questions.flatMap((asked) => {
         const row = byId.get(asked.indicatorId);
         if (row === undefined || row.framework_id !== asked.frameworkId) return [];
+        // Answers in another currency than the indicator's say nothing about it.
+        if (row.currency !== asked.currency) return [];
         const unit = row.unit as IndicatorUnit;
         return [
           {
@@ -121,8 +125,7 @@ export function formFigureHandlers(
             framework: row.framework,
             indicatorId: row.id,
             name: row.name,
-            unit,
-            unitLabel: row.unit_label,
+            ...measureOf(row),
             aggregation: row.aggregation as IndicatorAggregation,
             question: asked.question,
             answered: asked.answered,
@@ -161,12 +164,14 @@ export function formFigureHandlers(
     const db = impactDb(tx);
     const indicator = await db
       .selectFrom('impact.indicator')
-      .select('unit')
+      .select(['unit', 'currency'])
       .where('framework_id', '=', asked.frameworkId)
       .where('id', '=', indicatorId)
       .forUpdate()
       .executeTakeFirst();
-    if (indicator === undefined) throw checks.field('indicatorId', impactMessages.formIndicator);
+    if (indicator === undefined || indicator.currency !== asked.currency) {
+      throw checks.field('indicatorId', impactMessages.formIndicator);
+    }
     const covered = await db
       .selectFrom('impact.result')
       .select('id')

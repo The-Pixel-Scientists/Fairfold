@@ -14,7 +14,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { indicatorUnits } from './frameworks.ts';
+import { measureShape } from './frameworks.ts';
 import { impactMessages, says } from './messages.ts';
 import { dateSchema, itemIdSchema, paragraphs } from './schemas.ts';
 
@@ -72,8 +72,7 @@ export const caseworkFiguresSchema = z.object({
       indicatorId: itemIdSchema,
       name: z.string(),
       outcome: z.string(),
-      unit: z.enum(indicatorUnits),
-      unitLabel: z.string(),
+      ...measureShape,
     }),
   ),
   /** What can be counted, and what it comes to. */
@@ -92,8 +91,7 @@ export const caseworkFiguresSchema = z.object({
       id: idSchema,
       frameworkId: idSchema,
       indicator: z.string(),
-      unit: z.enum(indicatorUnits),
-      unitLabel: z.string(),
+      ...measureShape,
       periodStart: dateSchema,
       periodEnd: dateSchema,
       value: z.number(),

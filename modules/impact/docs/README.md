@@ -55,7 +55,8 @@ also need to be able to read applications in Grants.
 
 - Recording a form's or a casework service's figures by themselves on a
   schedule. Somebody records them each time.
-- Currencies other than pounds for an indicator that measures money.
+- Figures in more than one currency for one indicator. An indicator of money
+  is in one currency for good.
 
 ## What the software does and what you do
 

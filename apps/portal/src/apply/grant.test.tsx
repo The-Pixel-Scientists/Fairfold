@@ -113,6 +113,7 @@ const figures = {
       outcome: 'Better wellbeing',
       unit: 'people',
       unitLabel: '',
+      currency: null,
       targets: [],
     },
   ],

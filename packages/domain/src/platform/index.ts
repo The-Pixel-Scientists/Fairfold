@@ -164,6 +164,7 @@ export {
   currencyName,
   currencyOf,
   currencySchema,
+  currencyWords,
   formatMoney,
   isCurrency,
   majorUnits,

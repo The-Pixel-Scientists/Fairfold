@@ -80,8 +80,16 @@ export const savesToSchema = z.strictObject({
 
 export type SavesTo = z.output<typeof savesToSchema>;
 
-/** Marks a question as asking for one of the funder's indicators, whose answer goes to Impact (measures.ts). */
-const measuresSchema = z.strictObject({ frameworkId: z.uuid(), indicatorId: z.uuid() });
+/**
+ * Marks a question as asking for one of the funder's indicators, whose answer
+ * goes to Impact (measures.ts). An indicator of money says which currency it
+ * is counted in; one marked before it could is counted in pounds.
+ */
+const measuresSchema = z.strictObject({
+  frameworkId: z.uuid(),
+  indicatorId: z.uuid(),
+  currency: z.enum(currencies).optional(),
+});
 
 export type Measures = Readonly<z.output<typeof measuresSchema>>;
 

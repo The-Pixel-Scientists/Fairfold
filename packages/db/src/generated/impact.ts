@@ -29,6 +29,7 @@ export interface ImpactFramework {
 export interface ImpactIndicator {
   aggregation: string;
   created_at: Generated<Timestamp>;
+  currency: string | null;
   direction: string;
   framework_id: string;
   id: string;

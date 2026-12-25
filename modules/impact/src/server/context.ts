@@ -7,9 +7,14 @@
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/impact';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import { currencyOf, type FieldProblem } from '@pixel-scientists/domain/platform';
 
-import type { FrameworkChange, ImpactAuditAction } from '../contracts/index.ts';
+import type {
+  FrameworkChange,
+  ImpactAuditAction,
+  IndicatorUnit,
+  Measure,
+} from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -102,6 +107,8 @@ export interface FormAnswers {
     readonly question: string;
     readonly answered: number;
     readonly total: number;
+    /** What the amounts are in; null for a number that is not money. */
+    readonly currency: string | null;
   }[];
   /** Whether there were more responses than are added up at once. */
   readonly more: boolean;
@@ -224,5 +231,16 @@ export function isTaken(error: unknown): boolean {
 
 /** A figure as the database holds it, which pg reads as text. */
 export const figure = (value: string): number => Number(value);
+
+/** What an indicator's figures are of, from its row. */
+export const measureOf = (row: {
+  readonly unit: string;
+  readonly unit_label: string;
+  readonly currency: string | null;
+}): Measure => ({
+  unit: row.unit as IndicatorUnit,
+  unitLabel: row.unit_label,
+  currency: row.currency === null ? null : currencyOf(row.currency),
+});
 
 export const iso = (time: Date): string => time.toISOString();

@@ -9,7 +9,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { indicatorUnits } from './frameworks.ts';
+import { measureShape } from './frameworks.ts';
 import { dateSchema, itemIdSchema } from './schemas.ts';
 
 /** The most results listed, the latest first; the framework's page has the rest. */
@@ -34,8 +34,7 @@ export const projectOutcomesSchema = z.object({
           id: itemIdSchema,
           name: z.string(),
           outcome: z.string(),
-          unit: z.enum(indicatorUnits),
-          unitLabel: z.string(),
+          ...measureShape,
           /** Null when the project has no result for it. */
           value: z.number().nullable(),
           resultCount: z.int().min(0),

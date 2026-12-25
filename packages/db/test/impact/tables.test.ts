@@ -280,6 +280,34 @@ describe('impact.outcome and impact.indicator', { timeout: 60_000 }, () => {
     expect(await relabel('')).toBe('ok');
   });
 
+  it("give money the tenant's base currency when made, and keep it", async () => {
+    const { indicator } = await moreParts();
+    await asMigratorIn(tenant.id, async (client) => {
+      const inBase = (currency: string) =>
+        client.query('UPDATE app.tenant SET base_currency = $2 WHERE id = $1', [
+          tenant.id,
+          currency,
+        ]);
+      const as = async (unit: string) =>
+        (
+          await client.query<{ currency: string | null }>(
+            'UPDATE impact.indicator SET unit = $2 WHERE id = $1 RETURNING currency',
+            [indicator, unit],
+          )
+        ).rows[0]?.currency;
+      expect(await as('count')).toBeNull();
+      await inBase('EUR');
+      expect(await as('money')).toBe('EUR');
+      await inBase('GBP');
+      expect(await as('money')).toBe('EUR');
+      expect(await as('count')).toBeNull();
+      expect(await as('money')).toBe('GBP');
+    });
+    expect(
+      await asApi("UPDATE impact.indicator SET currency = 'USD' WHERE id = $1", [indicator]),
+    ).toBe('42501');
+  });
+
   it('keep an outcome with indicators, and an indicator with figures, in place', async () => {
     const used = await moreParts();
     const remove = (table: string, id: string) =>

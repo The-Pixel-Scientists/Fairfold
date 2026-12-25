@@ -233,6 +233,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'name',
         'unit',
         'unit_label',
+        'currency',
         'direction',
         'aggregation',
         'position',

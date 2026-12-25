@@ -21,8 +21,10 @@ You need "Set up outcomes, indicators and targets".
 3. Choose **Add an outcome** and give it a name. A description is optional.
 4. Under the outcome, choose **Add an indicator to outcome 1** and fill in:
    - **name**: what you measure, in your own words.
-   - **unit**: Count, People, Percentage, Money in pounds, Hours or Other
-     number.
+   - **unit**: Count, People, Percentage, Money, Hours or Other number. Money
+     is in your organisation's base currency, set in **Currencies**, on the
+     day you add the indicator. It stays in that currency if the base currency
+     changes later, so a figure already recorded never becomes another amount.
    - **unit name**: shown for Count and Other number only. Say what you are
      counting, such as "sessions" or "devices". Figures then read "41
      devices". Leave it empty and the figure shows as a plain number.
