@@ -117,6 +117,13 @@ describe('bringing in the members there are already', () => {
       screen.getByText('Line 5: It has no last day, and Practitioner is not for life.'),
     ).toBeTruthy();
     expect(screen.getByText('A member already')).toBeTruthy();
+    // The address in her row is somebody's already, so she cannot be added beside them.
+    const choices = (line: string) =>
+      within(screen.getByLabelText(`Line ${line}, add as`))
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent);
+    expect(choices('2')).toEqual(['Ada Morgan', 'Leave this row out']);
+    expect(choices('4')).toEqual(['Sam Okoro', 'Add Sam Okoro to CRM', 'Leave this row out']);
     expect(screen.getByText(/1 person will be added to CRM.*1 row matched by name/)).toBeTruthy();
 
     await user.selectOptions(screen.getByLabelText('Line 4, add as'), 'Leave this row out');
@@ -329,8 +336,15 @@ describe('matching a bank statement', () => {
           paidOn: '2026-11-02',
           amountMinor: 6000,
           reference: 'ADA MORGAN HCF-0001',
+          owedMinor: 6000,
         },
-        { memberId: noor.id, paidOn: '2026-11-03', amountMinor: 6000, reference: 'A HADDAD' },
+        {
+          memberId: noor.id,
+          paidOn: '2026-11-03',
+          amountMinor: 6000,
+          reference: 'A HADDAD',
+          owedMinor: 6000,
+        },
       ],
     });
   });

@@ -11,6 +11,7 @@ import {
   DataTable,
   FormDialog,
   FormField,
+  Input,
   Panel,
   refuse,
   useCan,
@@ -74,11 +75,10 @@ function AddDialog({
       onClose={onClose}
     >
       <FormField id="file" label="File" error={form.errorFor('file') ?? form.errorFor('body')}>
-        <input
+        <Input
           id="file"
           type="file"
           accept={accept}
-          className="text-body text-ink"
           onChange={(event) => {
             setFile(event.currentTarget.files?.[0] ?? null);
           }}

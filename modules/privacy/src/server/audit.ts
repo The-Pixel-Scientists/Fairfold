@@ -36,6 +36,19 @@ const task: SubjectRule = {
     )?.subject_person_id ?? null,
 };
 
+/** The entity is a file handed to the person, which is about whoever sent its request. */
+const file: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await privacyDb(tx)
+        .selectFrom('privacy.request_file as f')
+        .innerJoin('privacy.rights_request as r', 'r.id', 'f.request_id')
+        .select('r.subject_person_id')
+        .where('f.id', '=', entityId)
+        .executeTakeFirst()
+    )?.subject_person_id ?? null,
+};
+
 /** The entity is a legal hold, which is about the person it holds. */
 const hold: SubjectRule = {
   subject: async (tx, { entityId }) =>
@@ -74,6 +87,9 @@ export const privacySubjectRules: Readonly<Record<PrivacyAuditAction, SubjectRul
   'privacy.rights_request.erasure_started': request,
   'privacy.rights_request.sent': request,
   'privacy.request_message.sent': request,
+  'privacy.request_file.added': file,
+  'privacy.request_file.opened': file,
+  'privacy.request_file.removed': file,
   'privacy.legal_hold.placed': hold,
   'privacy.legal_hold.updated': hold,
   'privacy.legal_hold.lifted': hold,

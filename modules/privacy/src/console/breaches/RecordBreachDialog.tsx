@@ -46,7 +46,7 @@ export function RecordBreachDialog({ open, onClose, onRecorded }: Props) {
       onClose={onClose}
       wide
       title="Record breach"
-      description="Nothing is sent to the ICO or to anyone else. This only records what happened."
+      description="Nothing is sent to the ICO. Your colleagues who manage breaches get an email to say one has been recorded, and not what happened."
       submit="Record breach"
       fields={FIELDS}
       action={async (data, idempotencyKey) => {

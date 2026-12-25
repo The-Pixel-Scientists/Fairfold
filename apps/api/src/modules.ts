@@ -17,6 +17,7 @@ import {
   searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
 import {
+  readSubjectAccessDocument,
   readSubjectAccessRequest,
   requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
@@ -144,6 +145,7 @@ import {
   searchAuditEventsHandler,
 } from './platform/audit-log/index.ts';
 import {
+  readSubjectAccessDocumentHandler,
   readSubjectAccessRequestHandler,
   replaySubjectAccessRequest,
   requestSubjectAccessHandler,
@@ -726,6 +728,7 @@ export function composeModules(
       }),
       route(readSubjectAccessRequest, readSubjectAccessRequestHandler),
       route(downloadJobFile, downloadJobFileHandler),
+      route(readSubjectAccessDocument, readSubjectAccessDocumentHandler),
       route(searchTerm, searchHandler()),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),

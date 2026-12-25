@@ -6,15 +6,15 @@ told. You need the `privacy.breaches.manage` permission. Under UK GDPR Article
 it is unlikely to risk people. Article 34 covers telling the people affected.
 Confirm what applies to you with your own data protection adviser.
 
-The tool records and counts the time. It sends nothing to the ICO or to
-anyone else. For what to do about the incident itself, follow your incident
+The tool records and counts the time, and reminds your colleagues of it. It
+sends nothing to the ICO or to the people affected. For what to do about the incident itself, follow your incident
 runbook.
 
 ## Record a breach
 
 1. Open **Data Protection**, then **Breaches**.
-2. Choose **Record breach**. The dialog says "Nothing is sent to the ICO or to
-   anyone else. This only records what happened."
+2. Choose **Record breach**. The dialog says that nothing is sent to the ICO, and
+   that your colleagues who manage breaches get an email.
 3. Enter **When you became aware**. This starts the 72-hour clock. It is the
    time you were aware, which may be after the breach was found.
 4. Enter **When the breach was found**, and **What happened**.
@@ -35,6 +35,18 @@ funder's time zone.
 
 If the deadline passes, the page says "ICO deadline passed 4 hours ago". The
 breaches list shows the same.
+
+## Reminder emails
+
+Fairfold emails everyone whose role lets them manage breaches:
+
+- at once when somebody else records a breach
+- on the last morning or two of the 72 hours, when no more than 36 are left
+- once more, the morning after the 72 hours have passed
+
+The morning emails go at 07:45 UK time. They stop when somebody records that
+you told the ICO, or an assessment says there is no need to. An email holds
+the deadline and a link. It never says what happened.
 
 ## Assess it
 

@@ -29,6 +29,7 @@ import {
   type WaitingResponses,
 } from '@pixel-scientists/cases/contracts';
 import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { encodeFileNameHeader } from '@pixel-scientists/domain/files';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -202,11 +203,16 @@ function send(
   path: string,
   body?: object,
   key: string = randomUUID(),
+  openedAt?: string,
 ) {
   return api.inject({
     method,
     url: `/api${path}`,
-    headers: { ...headersOf(member), ...(method === 'POST' ? { 'idempotency-key': key } : {}) },
+    headers: {
+      ...headersOf(member),
+      ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
+    },
     ...(body === undefined ? {} : { payload: body }),
   });
 }
@@ -317,6 +323,25 @@ describe('taking a referral in', () => {
     const first = await ok<Case>(send(intake, 'POST', '/console/cases', body, key));
     const again = await ok<Case>(send(intake, 'POST', '/console/cases', body, key));
     expect(again.id).toBe(first.id);
+  });
+
+  it('tells the second of two people who change one person’s details, and lets both save again', async () => {
+    const made = await refer(openService);
+    const save = (member: Member, address: string, openedAt?: string) =>
+      send(member, 'PUT', at(made, '/client'), { ...someone, address }, randomUUID(), openedAt);
+    const { client } = await ok<Case>(save(intake, '1 First Street', made.client?.updatedAt));
+    expect(client?.address).toBe('1 First Street');
+    await refused(
+      save(colleague, '2 Second Street', made.client?.updatedAt),
+      409,
+      staleProblem.detail,
+    );
+    // Both locks are taken in one order, so one save that was checked waits for one that was not.
+    await Promise.all([
+      ok(save(colleague, '2 Second Street')),
+      save(intake, '3 Third Street', client?.updatedAt),
+      ok(save(colleague, '2 Second Street')),
+    ]);
   });
 
   it('starts another case for someone the member can already open, and for nobody else', async () => {

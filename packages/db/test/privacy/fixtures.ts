@@ -90,6 +90,21 @@ export const messageRow = (
   ...change,
 });
 
+/** A file handed over with `request`, which must be open, from the portal and from someone identified. */
+export const requestFileRow = (
+  tenant: TestTenant,
+  request: string,
+  file: string,
+  member: string,
+): Row => ({ tenant_id: tenant.id, request_id: request, file_id: file, created_by: member });
+
+/** The change that makes a request one `member` sent from the portal. */
+export const fromPortal = (member: string): Row => ({
+  channel: 'portal',
+  sent_by: member,
+  identity_check: 'verified',
+});
+
 export const holdRow = (
   tenant: TestTenant,
   person: string,
@@ -129,6 +144,21 @@ export const assessmentRow = (
   notify_ico: true,
   notify_subjects: false,
   assessed_by: member,
+  ...change,
+});
+
+/** An email about a breach, an impact assessment or a hold, given as its column and id. */
+export const reminderRow = (
+  tenant: TestTenant,
+  about: { breach_id: string } | { dpia_id: string } | { hold_id: string },
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  ...about,
+  kind: 'due_soon',
+  due_on: '2026-11-05',
+  recipient_membership_id: member,
   ...change,
 });
 

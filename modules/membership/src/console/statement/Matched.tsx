@@ -120,14 +120,17 @@ export function Matched({
   const guesses = kept.filter((row) => matchOf(row)?.by === 'name').length;
   const recorded = rows.filter(({ found }) => found.recorded !== null).length;
 
+  /** What each member owed when the statement was checked, before any of these payments. */
+  const owed = new Map<string, number>();
+  for (const { found } of rows) {
+    for (const { member, owedMinor } of found.matches) {
+      owed.set(member.id, Math.max(owed.get(member.id) ?? 0, owedMinor));
+    }
+  }
+
   /** A payment that takes what was chosen for one member past what they owe. */
   function tooMuch(): Row | undefined {
-    const left = new Map<string, number>();
-    for (const { found } of rows) {
-      for (const { member, owedMinor } of found.matches) {
-        left.set(member.id, Math.max(left.get(member.id) ?? 0, owedMinor));
-      }
-    }
+    const left = new Map(owed);
     return kept.find((row) => {
       const id = members[row.index] ?? NOBODY;
       const rest = (left.get(id) ?? 0) - row.amountMinor;
@@ -158,6 +161,7 @@ export function Matched({
           paidOn: row.paidOn,
           amountMinor: row.amountMinor,
           reference: row.words.slice(0, REFERENCE).trim(),
+          owedMinor: owed.get(members[row.index] ?? NOBODY) ?? 0,
         })),
       };
       await call(recordStatement, { body }, keyFor(body));

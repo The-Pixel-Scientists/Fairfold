@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import { classifications } from '../../forms/definition.ts';
+import { answerWordsSchema } from '../../forms/in-words.ts';
 import { idSchema } from '../../id.ts';
 import { auditEventSchema } from '../audit-log/schemas.ts';
 import { moduleSchema } from '../modules.ts';
@@ -54,11 +55,28 @@ export const subjectFieldIdSchema = z
   .string()
   .regex(/^(?:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$/);
 
+/**
+ * A value as a person reads it: an answer in its form's own words, several
+ * answers under their questions, or the name of what an id points at.
+ */
+export const shownValueSchema = z.union([
+  answerWordsSchema,
+  z.strictObject({
+    answers: z.array(z.strictObject({ question: z.string(), answer: answerWordsSchema })),
+  }),
+]);
+
+export type ShownValue = z.infer<typeof shownValueSchema>;
+
 /** One value, with its field's sensitivity from the classification map or the pinned form version. */
 export const subjectDataCellSchema = z.strictObject({
   // nosemgrep: tps-no-loose-api-schema -- the file a subject access job writes, never a request or response body: a cell holds whatever the subject's column or answer holds, as JSON (ADR 0027)
   value: z.json(),
   sensitivity: z.enum(classifications),
+  /** The question, where the field is an answer and not a column. */
+  question: z.string().optional(),
+  /** The value in words, where the stored one is an id or a code. */
+  shown: shownValueSchema.optional(),
 });
 
 /** One row, by field id. */

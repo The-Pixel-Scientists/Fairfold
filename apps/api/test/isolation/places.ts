@@ -796,6 +796,11 @@ export const places: Readonly<Record<string, Place>> = {
     { requestId: 'id' },
     'export_job_request_id IS NOT NULL',
   ),
+  '/console/rights-requests/:requestId/files/:fileId': evidence(
+    'privacy.request_file',
+    'requestId',
+    'request_id',
+  ),
   '/console/rights-requests/:requestId/tasks/:taskId': of('privacy.request_task', {
     requestId: 'request_id',
     taskId: 'id',
@@ -976,6 +981,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: 'output_file_id IS NOT NULL',
     membership: 'requested_by',
   },
+  '/console/files/:fileId/document': {
+    from: 'app.job_request',
+    ids: { fileId: 'output_file_id' },
+    where: "output_file_id IS NOT NULL AND kind = 'subject_access'",
+    membership: 'requested_by',
+  },
   '/console/question-bank/:questionId': of('app.question_bank', { questionId: 'id' }),
   '/console/settings/embed-origins/:originId': of('app.embed_origin', { originId: 'id' }),
   '/console/sso/providers/:providerId': of('auth.sso_provider', { providerId: 'id' }),
@@ -1066,6 +1077,11 @@ export const places: Readonly<Record<string, Place>> = {
     ids: { requestId: 'id' },
     membership: 'sent_by',
     where: 'sent_by IS NOT NULL',
+  },
+  '/portal/rights-requests/:requestId/files/:fileId': {
+    from: 'privacy.request_file f JOIN privacy.rights_request r ON r.id = f.request_id',
+    ids: { requestId: 'f.request_id', fileId: 'f.file_id' },
+    membership: 'r.sent_by',
   },
   '/portal/rounds/:roundId': of(
     'grants.round r JOIN grants.programme p ON p.id = r.programme_id',

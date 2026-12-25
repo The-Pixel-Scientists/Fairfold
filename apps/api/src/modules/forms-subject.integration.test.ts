@@ -135,11 +135,20 @@ describe('formsSubjectData', () => {
       value: 'submitted',
       sensitivity: 'internal',
     });
-    expect(submitted?.['f_name']).toEqual({ value: 'Synthetic Person', sensitivity: 'personal' });
-    expect(submitted?.['f_rating']).toEqual({ value: 4, sensitivity: 'internal' });
-    expect(submitted?.['f_venue']).toEqual({ value: 'north', sensitivity: 'public' });
+    expect(submitted?.['f_name']).toMatchObject({
+      value: 'Synthetic Person',
+      sensitivity: 'personal',
+      question: 'Synthetic question f_name',
+    });
+    expect(submitted?.['f_rating']).toMatchObject({ value: 4, sensitivity: 'internal' });
+    // A choice carries the words the person picked beside its code.
+    expect(submitted?.['f_venue']).toMatchObject({
+      value: 'north',
+      sensitivity: 'public',
+      shown: 'North hall',
+    });
     const draft = rows.find((row) => row['forms.response.id']?.value === a.draft);
-    expect(draft?.['f_health']).toEqual({ value: true, sensitivity: 'special_category' });
+    expect(draft?.['f_health']).toMatchObject({ value: true, sensitivity: 'special_category' });
     expect(JSON.stringify(data)).not.toContain(a.anonymous);
     expect(submitted?.['forms.response.follow_up']?.value).toBe('new');
     // What staff wrote about their response is theirs to see too.

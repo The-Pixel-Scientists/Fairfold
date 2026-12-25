@@ -13,11 +13,11 @@ import {
   useLoad,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { AddFile } from '@pixel-scientists/ui/tool';
 import { MAX_FILES_PER_FIELD, type FileView } from '@pixel-scientists/domain/files';
 import { useMemo, useState } from 'react';
 
 import type { ChecklistResponse } from '../../contracts/index.ts';
-import { AddFile } from '../files/AddFile.tsx';
 import {
   checklistFileHref,
   loadApplicationChecklists,

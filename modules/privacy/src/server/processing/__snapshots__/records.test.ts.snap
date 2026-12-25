@@ -319,6 +319,7 @@ forms.response | forms | form_responses | legitimate_interests | special_categor
 forms.response_note | forms | form_responses | legitimate_interests | personal | fixed 1 | other | forms.response_note.response_id
 privacy.breach | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
 privacy.breach_assessment | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
+privacy.deadline_reminder | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | - | -
 privacy.dpia | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | other | -
 privacy.dpia_processing_activity | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.legal_hold | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | privacy.legal_hold.person_id
@@ -327,6 +328,7 @@ privacy.processing_activity | privacy | data_protection | legal_obligation | int
 privacy.processing_activity_processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | other | privacy.request_clock_event.request_id
+privacy.request_file | privacy | data_protection | legal_obligation | internal | fixed 90 | identity,contact,financial,other | privacy.request_file.request_id
 privacy.request_message | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | identity,other | privacy.request_message.request_id
 privacy.request_reminder | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | - | privacy.request_reminder.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_policy 2190 | other | privacy.request_task.request_id

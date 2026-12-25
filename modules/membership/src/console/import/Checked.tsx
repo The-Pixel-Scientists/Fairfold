@@ -86,7 +86,11 @@ const rowsFrom = ({ kind, read, found }: CheckedMembers, mayAdd: boolean): Row[]
         ...member,
         index,
         found: match,
-        person: kind === 'person' && mayAdd && person.success ? person.data : null,
+        // Nobody is added with the address of somebody who is there already.
+        person:
+          kind === 'person' && mayAdd && person.success && match.by !== 'email'
+            ? person.data
+            : null,
         stop: stopping(match, member),
       },
     ];

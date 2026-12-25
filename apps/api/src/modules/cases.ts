@@ -464,12 +464,14 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
     }),
     route(caseRoutes.updateCase, handlers.updateCase, changeOf('cases.case', 'caseId')),
     route(caseRoutes.updateCaseClient, handlers.updateCaseClient, {
-      // The person's details are a row of their own, which their other cases share.
+      // The person's details are a row of their own, which their other cases share. The case is
+      // locked first, as the save itself does, so that two saves never wait for each other.
       lastChange: async (tx, { caseId }) => {
         const row = await (tx as unknown as Transaction<CasesTables>)
           .selectFrom('cases.case')
           .select('client_id')
           .where('id', '=', caseId ?? '')
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return row === undefined ? null : lockLastChange(tx, 'cases.client', row.client_id);
       },

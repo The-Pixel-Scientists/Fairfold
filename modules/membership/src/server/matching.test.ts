@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { payerIndex, shareOut } from './matching.ts';
+import { payerIndex, shareOut, takeOut } from './matching.ts';
 
 const person = (id: string, name: string, number: string | null = null) =>
   ({ id, kind: 'person', name, number }) as const;
@@ -65,5 +65,22 @@ describe('what a payment goes towards', () => {
   it('leaves more than there is to pay for a person to look at', () => {
     expect(shareOut(owed, 5_001)).toBeNull();
     expect(shareOut([], 100)).toBeNull();
+  });
+});
+
+describe('which amounts recorded already make up one payment', () => {
+  it('takes one that matches, or the ones it was shared between, and each only once', () => {
+    const amounts = [4_000, 6_000, 2_000];
+    expect(takeOut(amounts, 6_000)).toBe(true);
+    expect(amounts).toEqual([4_000, 2_000]);
+    expect(takeOut(amounts, 6_000)).toBe(true);
+    expect(amounts).toEqual([]);
+    expect(takeOut(amounts, 6_000)).toBe(false);
+  });
+
+  it('takes nothing when they do not come to it', () => {
+    const amounts = [4_000, 2_000];
+    expect(takeOut(amounts, 5_000)).toBe(false);
+    expect(amounts).toEqual([4_000, 2_000]);
   });
 });

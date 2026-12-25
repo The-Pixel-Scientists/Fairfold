@@ -32,6 +32,7 @@ import {
   type ReplayArgs,
   type Tx,
 } from '../context.ts';
+import { tellOfBreach } from '../deadlines/reminders.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from '../page.ts';
 
 export interface BreachParams {
@@ -222,6 +223,8 @@ export function breachHandlers(deps: PrivacyDependencies) {
         [`${TABLE}.data_categories`]: { after: dataCategories },
       },
     });
+    const timeZone = await deps.tenantTimeZone(tx, context.session.tenant);
+    await tellOfBreach(deps, tx, context, { id, becameAwareAt, timeZone });
     return readBreach(tx, id);
   }
 

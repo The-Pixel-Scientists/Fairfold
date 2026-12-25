@@ -96,7 +96,8 @@ const rowsFrom = ({ read, found }: CheckedVolunteers): Row[] =>
         ...volunteer,
         index,
         found: match,
-        person: found.mayAddPeople && person.success ? person.data : null,
+        // Nobody is added with the address of somebody who is there already.
+        person: found.mayAddPeople && person.success && match.by !== 'email' ? person.data : null,
         stop: stopping(match, volunteer),
       },
     ];

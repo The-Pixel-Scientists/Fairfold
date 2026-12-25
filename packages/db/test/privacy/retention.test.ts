@@ -10,6 +10,8 @@ import type pg from 'pg';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { withClient } from '../connect.ts';
+import { rowsOf } from '../erasure/fixtures.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import {
   asMigratorIn,
   asRoleIn,
@@ -22,8 +24,11 @@ import {
   addPrivacyParts,
   assessmentRow,
   eventRow,
+  fromPortal,
   holdRow,
   messageRow,
+  reminderRow,
+  requestFileRow,
   requestRow,
   taskRow,
   type PrivacyParts,
@@ -127,6 +132,7 @@ const apply = async (policy: string) =>
   });
 
 const NOTHING = {
+  request_file: 0,
   request_message: 0,
   request_reminder: 0,
   request_task: 0,
@@ -135,6 +141,7 @@ const NOTHING = {
   legal_hold: 0,
 };
 const ONE_REQUEST = {
+  request_file: 0,
   request_message: 1,
   request_reminder: 1,
   request_task: 1,
@@ -201,13 +208,71 @@ describe("app.apply_retention('privacy_rights_request')", { timeout: 60_000 }, (
   });
 });
 
+describe('a file handed to the person', { timeout: 60_000 }, () => {
+  /** A request sent from the portal, with a file added `days` ago. */
+  const handed = (days: number) =>
+    asMigratorIn(tenant.id, async (client) => {
+      const { member, person } = parts;
+      const request = await insertRow(
+        client,
+        'privacy.rights_request',
+        requestRow(tenant, person, member, fromPortal(member)),
+      );
+      const file = await addFile(client, tenant, member);
+      const id = await insertRow(
+        client,
+        'privacy.request_file',
+        requestFileRow(tenant, request, file, member),
+      );
+      await past(
+        client,
+        'request_file',
+        'UPDATE privacy.request_file SET created_at = now() - make_interval(days => $2) WHERE id = $1',
+        [id, days],
+      );
+      // Closed, so the same person can have another.
+      await client.query("UPDATE privacy.rights_request SET clock_state = 'closed' WHERE id = $1", [
+        request,
+      ]);
+      return file;
+    });
+  const released = async (file: string) =>
+    (await rowsOf(tenant, 'app.file', 'id', file))[0]?.['released_at'] !== null;
+
+  it('goes after 90 days, and its request stays', async () => {
+    const old = await handed(91);
+    const fresh = await handed(89);
+    expect(await apply('privacy_rights_request')).toEqual({ ...NOTHING, request_file: 1 });
+    expect([await released(old), await released(fresh)]).toEqual([true, false]);
+  });
+
+  it('stays for somebody under a hold', async () => {
+    await handed(91);
+    await hold(null);
+    expect(await apply('privacy_rights_request')).toEqual(NOTHING);
+  });
+});
+
 describe("app.apply_retention('privacy_breach')", { timeout: 60_000 }, () => {
-  it('deletes a breach, with its assessments, once nobody has touched it for the period', async () => {
-    const assessed = await asMigratorIn(tenant.id, (client) =>
-      insertRow(
+  it('deletes a breach, with its assessments and emails, once nobody has touched it for the period', async () => {
+    const [assessed, emailed] = await asMigratorIn(tenant.id, async (client) => [
+      await insertRow(
         client,
         'privacy.breach_assessment',
         assessmentRow(tenant, parts.breach, parts.member),
+      ),
+      await insertRow(
+        client,
+        'privacy.deadline_reminder',
+        reminderRow(tenant, { breach_id: parts.breach }, parts.member),
+      ),
+    ]);
+    // An email about something else stays until it is that old itself.
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'privacy.deadline_reminder',
+        reminderRow(tenant, { dpia_id: parts.dpia }, parts.member),
       ),
     );
     const age = (table: string, column: string, id: string) =>
@@ -219,9 +284,16 @@ describe("app.apply_retention('privacy_breach')", { timeout: 60_000 }, () => {
           [id, YEARS_7],
         ),
       );
+    expect(await apply('privacy_breach')).toEqual({
+      deadline_reminder: 0,
+      breach_assessment: 0,
+      breach: 0,
+    });
+    await age('deadline_reminder', 'updated_at', emailed);
+    expect(await apply('privacy_breach')).toMatchObject({ deadline_reminder: 1 });
     await age('breach', 'updated_at', parts.breach);
-    expect(await apply('privacy_breach')).toEqual({ breach_assessment: 0, breach: 0 });
+    expect(await apply('privacy_breach')).toMatchObject({ breach_assessment: 0, breach: 0 });
     await age('breach_assessment', 'created_at', assessed);
-    expect(await apply('privacy_breach')).toEqual({ breach_assessment: 1, breach: 1 });
+    expect(await apply('privacy_breach')).toMatchObject({ breach_assessment: 1, breach: 1 });
   });
 });

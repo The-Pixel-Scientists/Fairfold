@@ -4,6 +4,7 @@
 // sent. Someone in two roles has a row for each.
 
 import { readFullDay, splitName } from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import type { VolunteerImportField } from '../../contracts/index.ts';
 
@@ -54,7 +55,7 @@ function sinceFrom(
 }
 
 export function readVolunteers(
-  file: readonly (readonly string[])[],
+  file: readonly CsvRow[],
   columns: Columns,
   {
     headings,
@@ -74,9 +75,8 @@ export function readVolunteers(
   const unread: UnreadVolunteer[] = [];
   /** The first line of each person, and the roles their rows are for. */
   const seen = new Map<string, { readonly line: number; readonly roles: Set<string> }>();
-  file.forEach((cells, index) => {
+  file.forEach(({ row: line, cells }, index) => {
     if (headings && index === 0) return;
-    const line = index + 1;
     const cell = (field: VolunteerImportField) => {
       const at = columns[field];
       return at === undefined ? '' : (cells[at] ?? '').trim();

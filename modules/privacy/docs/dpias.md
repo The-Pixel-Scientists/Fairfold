@@ -60,8 +60,13 @@ signing off again.
 
 The register shows each DPIA's status: Draft, In review, Signed off or Review
 due. The **Overview** lists every signed-off DPIA whose review date is within
-60 days or has passed, soonest first, so look there. The status itself stays
-Signed off when the date comes, and nobody is sent a reminder.
+60 days or has passed, soonest first. The status itself stays Signed off when
+the date comes.
+
+Everyone whose role lets them manage impact assessments gets an email 14 days
+before the review date, with the DPIA's title and a link, and another once the
+date has passed. They go at 07:45 UK time. If the date changes, the emails start
+again for the new one.
 
 ## Copy a template
 

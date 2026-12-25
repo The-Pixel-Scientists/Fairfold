@@ -57,7 +57,7 @@ const TENANT = [
   'assure.registry_refresh',
   'assure.screening',
   'crm.import_parse',
-  'privacy.deadline_reminder',
+  'privacy.deadline_reminder_send',
   'privacy.request_reminder_scan',
   'privacy.request_reminder_send',
   'platform.access_alert_scan',

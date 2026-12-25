@@ -90,6 +90,18 @@ export type RetentionRule =
       readonly policy: string;
       readonly setting: string;
     }
+  /**
+   * A fixed period after something else last used the row, on the day in the
+   * column `used`, such as bank details after a payment. A row nothing used
+   * goes sooner. app.apply_retention(policy) works out which are due and
+   * clears them, and the retention sweep calls it.
+   */
+  | {
+      readonly kind: 'last_use';
+      readonly days: number;
+      readonly used: string;
+      readonly policy: string;
+    }
   /** Kept while the tenant is a customer, and deleted when it leaves. */
   | { readonly kind: 'tenant_lifetime' }
   /** Kept while the person's account exists, and deleted with it. */

@@ -135,9 +135,12 @@ export function importHandlers(deps: MembershipDependencies) {
     const strangers = rows.flatMap(({ newPerson }) => newPerson ?? []);
     if (strangers.length > 0 && !deps.mayAddPeople(context)) throw refuse('newPeople');
     const added = await deps.addPeople(tx, context, strangers);
-    const who = rows.map(({ partyId, newPerson }) =>
-      newPerson === null ? partyId : (added.get(newPerson) ?? null),
-    );
+    const who = rows.map(({ partyId, newPerson }, index) => {
+      if (newPerson === null) return partyId;
+      const id = added.get(newPerson);
+      if (id === undefined) throw field(`${at(index)}newPerson.email`, 'addressHeld');
+      return id;
+    });
     const here = new Set(
       (
         await heldAmong(

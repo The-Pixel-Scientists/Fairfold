@@ -27,6 +27,34 @@ organisation's name, never yours. When they write back, everyone who may
 manage requests is told the same way, and the overview counts the people
 waiting for a reply.
 
+### Hand them a file
+
+When you have checked what you will send, put it on the request instead of
+emailing it:
+
+1. Open the request and find **Files for them to download**. It shows on a
+   request the person sent from the portal, not on one you logged.
+2. Choose **Hand over a file** and pick it. It can be a Word document, a PDF,
+   a spreadsheet or a picture, up to 10 MB.
+3. Tick that you have read it and that it holds nothing about anybody else
+   that they should not see, then choose **Hand it over**.
+
+They get an email that a file is waiting. It does not say what the file is.
+They confirm it is them, as they do to send a request, and download it. The
+list then shows you when they first did.
+
+The request must be open, and its identity check must be **Verified** or **Not
+needed**. It holds up to 10 files at a time. Each is deleted after 90 days, and
+the list says until when it is there, so tell the person to keep a copy. A file
+stays past 90 days only while a [legal hold](legal-holds.md) is on the person.
+Closing the request does not take the files away.
+
+If you handed over the wrong file, choose **Take back**. It is deleted at once.
+If the person had already downloaded it, they have a copy, so think about
+whether you need to [record a breach](breaches.md).
+
+### Settings
+
 Under **Data protection**, then **Settings**, you can:
 
 - stop taking requests on the portal. The page then says to ask you another

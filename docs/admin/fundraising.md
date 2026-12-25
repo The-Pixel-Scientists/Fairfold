@@ -71,7 +71,10 @@ It is read on your own computer and is not kept.
 A row that matches by name alone is marked, because two people can share a
 name. A donor with no email address in the file starts as nobody named: choose
 **Add** for each one you want in CRM. They can then have Gift Aid claimed and
-be thanked by a printed letter. A gift that looks recorded already is left out unless you say otherwise.
+be thanked by a printed letter. A row with an email address that somebody in CRM
+has is matched to them. If somebody else at that address gave it, record it with
+nobody named and choose the donor on the gift. A gift that looks recorded already
+is left out unless you say otherwise.
 
 ## Regular gifts, pledges and legacies
 

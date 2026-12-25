@@ -29,7 +29,9 @@ and an erasure request says that there is one, not why.
 ## Look at it again
 
 When the date comes, the overview says so and the hold shows **Review due**.
-Nothing else happens. Choose **Change hold** to set a new date, or **Lift
+Everyone whose role lets them manage legal holds gets an email 7 days before,
+at 07:45 UK time, and another once the date has passed. It links to the hold and
+does not say whose records are held. The hold itself stays. Choose **Change hold** to set a new date, or **Lift
 hold** if it has done its job.
 
 Lifting a hold erases nothing. A lifted hold stays lifted: place a new one if

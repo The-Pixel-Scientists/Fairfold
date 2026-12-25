@@ -6,6 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/privacy';
+import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff } from '@pixel-scientists/domain/platform/settings';
 
@@ -25,6 +26,7 @@ type PrivacyTables = Omit<
   | 'privacy.request_clock_event'
   | 'privacy.request_task'
   | 'privacy.request_reminder'
+  | 'privacy.deadline_reminder'
   | 'privacy.legal_hold'
   | 'privacy.dpia'
 > & {
@@ -32,9 +34,19 @@ type PrivacyTables = Omit<
   'privacy.request_clock_event': DateText<DB['privacy.request_clock_event'], 'occurred_on'>;
   'privacy.request_task': DateText<DB['privacy.request_task'], 'due_on'>;
   'privacy.request_reminder': DateText<DB['privacy.request_reminder'], 'due_on'>;
+  'privacy.deadline_reminder': DateText<DB['privacy.deadline_reminder'], 'due_on'>;
   'privacy.legal_hold': DateText<DB['privacy.legal_hold'], 'review_on'>;
   'privacy.dpia': DateText<DB['privacy.dpia'], 'review_on'>;
-} & { 'app.membership': { id: string; status: string } };
+} & {
+  'app.membership': { id: string; status: string };
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    erased_at: Date | null;
+  };
+};
 
 /** The transaction typed to the privacy tables. */
 export function privacyDb(tx: Tx) {
@@ -62,6 +74,25 @@ export interface PrivacyContext {
       diff: ConfigDiff<'privacy.portal_setting'>,
     ): Promise<unknown>;
   };
+  /** The file service, bound to the request's transaction. */
+  readonly files: {
+    store(input: {
+      readonly name: string;
+      readonly bytes: Uint8Array;
+      readonly allowedTypes: readonly FileType[];
+      readonly maxBytes: number;
+    }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    send(
+      fileId: string,
+      options: { readonly audit: boolean },
+    ): Promise<{
+      readonly type: FileType;
+      readonly body: NodeJS.ReadableStream;
+      readonly headers: Readonly<Record<string, string>>;
+    }>;
+  };
+  /** Runs `work` once the request's transaction has committed; a failure there answers the request. */
+  afterCommit(work: () => Promise<void>): void;
   readonly requestId: string;
   readonly session: { readonly tenant: string };
   readonly membership: { readonly id: string };
@@ -93,6 +124,14 @@ export interface PrivacyDependencies {
   readonly requestManagers: (tx: Tx) => Promise<readonly string[]>;
   /** Queues the email for one `privacy.request_reminder` row, in the same transaction. */
   readonly queueReminder: (tx: Tx, context: PrivacyContext, reminderId: string) => Promise<void>;
+  /** The active members who may manage breaches today. */
+  readonly breachManagers: (tx: Tx) => Promise<readonly string[]>;
+  /** Queues the email for one `privacy.deadline_reminder` row, in the same transaction. */
+  readonly queueDeadlineReminder: (
+    tx: Tx,
+    context: PrivacyContext,
+    reminderId: string,
+  ) => Promise<void>;
   /** People's names by id, null where the record gives none. */
   readonly personNames: (
     tx: Tx,
@@ -128,6 +167,11 @@ export const refusals = {
   tooManyMessages: 'This request has the most messages it can take.',
   notFromPortal:
     'This request did not come from the portal, so the person cannot read a message here.',
+  fileNotFromPortal:
+    'This request did not come from the portal, so the person cannot pick up a file here.',
+  fileClosed: 'This request is closed, so no file can be added to it.',
+  fileIdentity: "Check and record the person's identity before you hand them a file.",
+  tooManyFiles: 'This request has the most files it can take. Remove one first.',
   portalChannel: 'A request keeps the portal as how it arrived, and no other request can take it.',
   sameKindOpen: 'This person already has an open request of that kind from the portal.',
   holdLifted: 'This hold has been lifted. Place a new one to hold their records again.',

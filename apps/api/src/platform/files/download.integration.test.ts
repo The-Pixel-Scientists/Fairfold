@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant, type Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
+import { sniffFileType } from '@pixel-scientists/domain/files';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -130,7 +131,25 @@ const status = (member: Member, requestId: string) =>
 const download = (member: Member, fileId: string) =>
   api.inject({ method: 'GET', url: `/api/console/files/${fileId}`, headers: headers(member) });
 
-const bytes = Buffer.from('{"version":1}');
+const document = (member: Member, fileId: string) =>
+  api.inject({
+    method: 'GET',
+    url: `/api/console/files/${fileId}/document`,
+    headers: headers(member),
+  });
+
+const exported = (partyId: string) => ({
+  version: 1,
+  tenantId: tenantA.id,
+  subjectPartyId: partyId,
+  createdAt: '2026-12-25T06:00:00.000Z',
+  modules: {
+    party: {
+      'party.person': [{ 'party.person.given_name': { value: 'Ada', sensitivity: 'personal' } }],
+    },
+  },
+  auditEvents: [],
+});
 
 /** What the job does: keep a clean output as app_worker, then mark the request ready with it. */
 async function finish(tenant: TestTenant, requestId: string, createdBy: string): Promise<string> {
@@ -139,7 +158,7 @@ async function finish(tenant: TestTenant, requestId: string, createdBy: string):
     outputs.store(tx, {
       name: 'subject-access-export.json',
       contentType: 'application/json',
-      bytes,
+      bytes: Buffer.from(JSON.stringify(exported(person))),
       createdBy,
     }),
   );
@@ -228,7 +247,7 @@ describe('GET /console/files/:fileId', () => {
     expect(sent.headers['content-type']).toMatch(/^application\/json/);
     expect(sent.headers['content-disposition']).toContain('subject-access-export.json');
     expect(sent.headers['cache-control']).toBe('private, no-store');
-    expect(sent.rawPayload).toEqual(bytes);
+    expect(sent.json()).toEqual(exported(person));
 
     const downloaded = await events(tenantA, 'platform.file.downloaded');
     expect(downloaded.filter((event) => event.entity_id === fileId)).toHaveLength(1);
@@ -261,5 +280,47 @@ describe('GET /console/files/:fileId', () => {
       ]),
     );
     expect((await download(member, fileId)).statusCode).toBe(404);
+  });
+});
+
+describe('GET /console/files/:fileId/document', () => {
+  it('sends the same export as a Word document, and records the download', async () => {
+    const { fileId } = await readyRequest();
+    const sent = await document(adminA, fileId);
+    expect(sent.statusCode, sent.body).toBe(200);
+    expect(sent.headers['content-type']).toContain('wordprocessingml.document');
+    expect(sent.headers['content-disposition']).toContain('personal-data.docx');
+    expect(sent.headers['cache-control']).toBe('private, no-store');
+    expect(Number(sent.headers['content-length'])).toBe(sent.rawPayload.length);
+    expect(sniffFileType(sent.rawPayload)).toBe(sent.headers['content-type']);
+
+    const downloaded = await events(tenantA, 'platform.file.downloaded');
+    expect(downloaded.filter((event) => event.entity_id === fileId)).toHaveLength(1);
+  });
+
+  it('answers anyone else, another tenant and another kind of file with the same 404', async () => {
+    const { requestId, fileId } = await readyRequest();
+    const missing = await document(adminA, randomUUID());
+    expectLooksMissing(await document(otherAdminA, fileId), missing);
+    expect((await document(adminB, fileId)).statusCode).toBe(404);
+    // An audit log's export is the member's own to download, and holds no person to write about.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO app.job_request (tenant_id, kind, requested_by, permission, filters, field_ids,
+                                      output_sensitivity, request_id)
+         SELECT tenant_id, 'audit_log_export', requested_by, permission, '{}', field_ids,
+                output_sensitivity, request_id FROM app.job_request WHERE id = $1`,
+        [requestId],
+      ),
+    );
+    const other = await asMigratorIn(tenantA.id, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `SELECT id FROM app.job_request WHERE kind = 'audit_log_export' ORDER BY requested_at DESC LIMIT 1`,
+      );
+      return rows[0]?.id ?? '';
+    });
+    const log = await finish(tenantA, other, adminA.membershipId);
+    expect((await download(adminA, log)).statusCode).toBe(200);
+    expectLooksMissing(await document(adminA, log), missing);
   });
 });

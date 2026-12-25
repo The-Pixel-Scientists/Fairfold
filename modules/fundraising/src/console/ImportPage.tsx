@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { currencyOf, momentWords, minorDigitsOf, readCsv } from '@pixel-scientists/domain/platform';
+import {
+  currencyOf,
+  momentWords,
+  minorDigitsOf,
+  readCsvRows,
+} from '@pixel-scientists/domain/platform';
+import type { CsvRow } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ChoiceField,
@@ -46,7 +52,7 @@ const REQUIRED: readonly ImportField[] = ['receivedOn', 'amount'];
 
 interface Chosen {
   readonly name: string;
-  readonly rows: readonly (readonly string[])[];
+  readonly rows: readonly CsvRow[];
 }
 
 type Loaded = Awaited<ReturnType<typeof loadImport>>;
@@ -133,9 +139,9 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsv(await picked.text());
+    const rows = readCsvRows(await picked.text());
     setFile({ name: picked.name.slice(-200), rows });
-    setColumns(guessColumns(rows[0] ?? []));
+    setColumns(guessColumns(rows[0]?.cells ?? []));
   }
 
   return (
@@ -165,7 +171,7 @@ function ChooseFile({
           {file !== null && (
             <FileColumns
               form={form}
-              rows={file.rows}
+              rows={file.rows.map(({ cells }) => cells)}
               fields={importFields}
               labels={importFieldLabels}
               required={REQUIRED}

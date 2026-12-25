@@ -62,7 +62,9 @@ export const sweepPolicies: readonly string[] = (() => {
   for (const columns of Object.values(classification)) {
     for (const { retention } of Object.values(columns)) {
       if (
-        (retention.kind === 'fixed' || retention.kind === 'tool_setting') &&
+        (retention.kind === 'fixed' ||
+          retention.kind === 'last_use' ||
+          retention.kind === 'tool_setting') &&
         retention.policy !== undefined
       ) {
         found.add(retention.policy);

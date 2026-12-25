@@ -55,6 +55,8 @@ export const deps: PrivacyDependencies = {
   ownPerson: () => Promise.reject(new Error('A test of the portal gives its own.')),
   requestManagers: () => Promise.resolve([]),
   queueReminder: () => Promise.resolve(),
+  breachManagers: () => Promise.resolve([]),
+  queueDeadlineReminder: () => Promise.resolve(),
   personNames: () => Promise.resolve(new Map()),
 };
 
@@ -125,6 +127,13 @@ export async function as<T>(
     return work(tx, {
       audit: { record: keep('record'), read: keep('read') },
       config: { record: () => Promise.resolve() },
+      files: {
+        store: () => Promise.reject(new Error('These tests store no file.')),
+        send: () => Promise.reject(new Error('These tests send no file.')),
+      },
+      afterCommit: () => {
+        throw new Error('Nothing here waits for the commit.');
+      },
       requestId: randomUUID(),
       session: { tenant: fixture.tenant.id },
       membership: { id: member },

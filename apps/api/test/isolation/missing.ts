@@ -7,6 +7,7 @@
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
+import type { SubjectAccessExport } from '@pixel-scientists/domain/platform/subject-access';
 import { BID_STEP, BID_WORKFLOW, bidWorkflow } from '@pixel-scientists/finder/contracts';
 
 import {
@@ -68,10 +69,13 @@ import type { Order } from './order.ts';
 
 type Client = Parameters<typeof insertRow>[0];
 
-/** What the walk's storage holds under every key: a file any upload route takes. */
+/** What the walk's storage holds under every key but those in `kept`: a file any upload route takes. */
 export const STORED = Buffer.from(
   '%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
+
+/** The files the walk reads as well as sends, by storage key. */
+export const kept = new Map<string, Buffer<ArrayBuffer>>();
 
 /**
  * Lets a portal account into its funder's trustees' pages, with a seat on a
@@ -154,25 +158,27 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'party.person p',
     'app.membership m',
   );
-  /** A clean file whose bytes are STORED, which the walk's storage answers for every key. */
-  const file = async (change: Row = {}): Promise<string> => {
+  /** A clean file whose bytes are STORED, which the walk's storage answers for a key it does not keep. */
+  const file = async (change: Row = {}, bytes = STORED): Promise<string> => {
     const id = await make('app.file', {
       name: 'Accounts 2025.pdf',
       content_type: 'application/pdf',
-      size_bytes: STORED.length,
+      size_bytes: bytes.length,
       created_by: member,
       ...change,
     });
+    const key = `clean/${tenant.id}/${id}`;
+    if (bytes !== STORED) kept.set(key, bytes);
     await client.query(
       `UPDATE app.file SET scan_state = 'clean', scanned_at = now(), sha256 = $2,
               storage_key = $3 WHERE id = $1`,
-      [id, createHash('sha256').update(STORED).digest(), `clean/${tenant.id}/${id}`],
+      [id, createHash('sha256').update(bytes).digest(), key],
     );
     return id;
   };
   /** A file a job made. */
-  const output = () =>
-    file({ name: 'export.json', content_type: 'application/json', job_output: true });
+  const output = (bytes?: Buffer<ArrayBuffer>) =>
+    file({ name: 'export.json', content_type: 'application/json', job_output: true }, bytes);
   const by = { created_by: member };
   /** A request for a sign-off, as the two kinds of change to a grant wait for. */
   const approval = async (
@@ -867,12 +873,28 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     updated_by: member,
   });
   const requests: Record<string, string> = {};
+  /** An export that found nothing, which the Word document is still made from. */
+  const nothingHeld = Buffer.from(
+    JSON.stringify({
+      version: 1,
+      tenantId: tenant.id,
+      subjectPartyId: randomUUID(),
+      createdAt: '2030-01-01T09:00:00Z',
+      modules: {},
+      auditEvents: [],
+    } satisfies SubjectAccessExport),
+  );
+  const made: Record<string, Buffer<ArrayBuffer> | undefined> = {
+    subject_access: nothingHeld,
+    view_csv_export: STORED,
+  };
   for (const kind of ['subject_access', 'erasure', 'audit_log_export', 'view_csv_export']) {
+    const bytes = made[kind];
     const ready =
-      kind === 'view_csv_export'
+      bytes !== undefined
         ? {
             status: 'ready',
-            output_file_id: await output(),
+            output_file_id: await output(bytes),
             completed_at: '2030-01-01T09:00:00Z',
             expires_at: '2030-01-08T09:00:00Z',
           }
@@ -893,6 +915,18 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
                      ORDER BY ${order('privacy.rights_request')} LIMIT 1)`,
       [requests[kind]],
     );
+  }
+  // Data Protection. Two files for whoever sent the demo's request, for staff to take one back.
+  const { id: sent = '' } = await one(
+    "SELECT id FROM privacy.rights_request WHERE sent_by IS NOT NULL AND clock_state <> 'closed'",
+    'privacy.rights_request',
+  );
+  for (let files = 0; files < 2; files += 1) {
+    await make('privacy.request_file', {
+      request_id: sent,
+      file_id: await file(),
+      created_by: member,
+    });
   }
   // Activities. The demo's projects keep no files.
   const { id: project = '' } = await one(

@@ -33,6 +33,7 @@ import {
   todayIn,
 } from '../words.ts';
 import { ClockPanel } from './ClockPanel.tsx';
+import { FilesPanel } from './FilesPanel.tsx';
 import { MessagesPanel } from './MessagesPanel.tsx';
 import { REQUEST_FIELDS, RequestFields } from './RequestFields.tsx';
 import { SubjectPanel } from './SubjectPanel.tsx';
@@ -124,6 +125,7 @@ function Request({ request, onChange, reload }: Props) {
       {fromPortal && <MessagesPanel requestId={request.id} person={person} />}
       <TasksPanel requestId={request.id} />
       <SubjectPanel request={request} person={person} onStarted={reload} />
+      {fromPortal && <FilesPanel request={request} person={person} />}
       <RequestHistory
         key={`${request.kind}-${request.identityCheck}-${request.summary}-${String(request.clockEvents.length)}`}
         requestId={request.id}

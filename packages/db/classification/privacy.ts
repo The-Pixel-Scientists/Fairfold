@@ -55,6 +55,11 @@ const under = (policy: string) => (sensitivity: Sensitivity) =>
   }) as const satisfies FieldClassification;
 const request = under('privacy_rights_request');
 const breach = under('privacy_breach');
+/** A file handed to somebody is a second copy, so it goes long before its request. */
+const handedOver = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 90, from: 'created_at', policy: 'privacy_rights_request' },
+} as const satisfies FieldClassification;
 
 export const privacy = {
   'privacy.rights_request': {
@@ -104,6 +109,15 @@ export const privacy = {
     author_id: request('internal'),
     created_at: request('internal'),
   },
+  // A file handed to the person who sent a request, and when they first downloaded it (migration 0467).
+  'privacy.request_file': {
+    ...keyIn(handedOver),
+    request_id: handedOver,
+    file_id: handedOver,
+    opened_at: handedOver,
+    created_at: handedOver,
+    created_by: handedOver,
+  },
   // Why a person's records may not be erased or swept, until when, and who lifted it (migration 0434).
   'privacy.legal_hold': {
     ...keyIn(request('internal')),
@@ -136,6 +150,21 @@ export const privacy = {
     outcome_code: request('internal'),
     created_at: request('internal'),
     updated_at: request('internal'),
+  },
+  // Emails about a breach's 72 hours and about reviews (migration 0469): ids, codes and dates.
+  // A row goes with its breach or hold, and none stays longer than a breach would.
+  'privacy.deadline_reminder': {
+    ...keyIn(breach('internal')),
+    breach_id: breach('internal'),
+    dpia_id: breach('internal'),
+    hold_id: breach('internal'),
+    kind: breach('internal'),
+    due_on: breach('internal'),
+    recipient_membership_id: breach('internal'),
+    status: breach('internal'),
+    outcome_code: breach('internal'),
+    created_at: breach('internal'),
+    updated_at: breach('internal'),
   },
   'privacy.breach': {
     ...keyIn(breach('internal')),
@@ -245,9 +274,15 @@ export const privacySubjects: SubjectPathRegistry = {
   'privacy.request_task': throughRequest,
   'privacy.request_reminder': throughRequest,
   'privacy.request_message': throughRequest,
+  'privacy.request_file': throughRequest,
   'privacy.legal_hold': { kind: 'party', column: 'person_id' },
   'privacy.portal_setting': register,
   'privacy.breach': incident,
+  'privacy.deadline_reminder': {
+    kind: 'none',
+    reason:
+      'It records which member of staff was emailed about a date, and holds nothing about a person whose data is involved.',
+  },
   'privacy.breach_assessment': incident,
   'privacy.dpia': {
     kind: 'none',
@@ -288,9 +323,14 @@ export const privacyProcessing: ProcessingRegistry<typeof privacy> = {
   'privacy.request_task': duties(['other']),
   'privacy.request_reminder': duties([]),
   'privacy.request_message': withText(['identity', 'other']),
+  'privacy.request_file': {
+    ...duties(['identity', 'contact', 'financial', 'other']),
+    processors: ['hosting', 'backup', 'malware_scanning'],
+  },
   'privacy.legal_hold': withText(['other']),
   'privacy.portal_setting': duties([]),
   'privacy.breach': withText(['other']),
+  'privacy.deadline_reminder': duties([]),
   'privacy.breach_assessment': withText(['other']),
   'privacy.processing_activity': duties([]),
   'privacy.processor': duties([]),

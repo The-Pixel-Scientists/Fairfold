@@ -81,7 +81,9 @@ as they are, so you can bring in the same file again.
 
 Somebody with no email address is added without one, and is not emailed about
 their membership. If more than one person in CRM has their name, the row is
-left out until you say who they are.
+left out until you say who they are. A row with an email address that somebody
+in CRM has is matched to them. If two people share the address, leave the row
+out and add the other one by hand.
 
 Nobody is asked to pay for the term they are in, and nothing is sent when you
 add them. **Anyone close to the end of their term is then asked to renew as
@@ -161,7 +163,9 @@ and only the payments you record are kept.
 Ask members to put their member number in the reference: it is the surest match.
 A payment that is more than they owe is left for you to record by hand, and so
 is one with nothing to say who sent it, such as cash paid in. A payment recorded
-already is marked, so statements can overlap.
+already is marked, so statements can overlap. If what a member owes changes while
+you are looking, because somebody else recorded a payment, nothing is recorded
+and you are asked to choose the file again.
 
 Do not type card numbers anywhere. A reference is only for finding the payment
 on your statement. Prices include whatever tax you charge: Fairfold does not

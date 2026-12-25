@@ -126,8 +126,9 @@ export function importHandlers(deps: VolunteersDependencies) {
     if (strangers.length > 0 && !deps.mayAddPeople(context)) throw refuse('newPeople');
     const added = await deps.addPeople(tx, context, strangers);
     const kept = rows
-      .flatMap(({ personId, newPerson, roleId, sinceOn }) => {
-        const who = newPerson === null ? personId : (added.get(newPerson) ?? null);
+      .flatMap(({ personId, newPerson, roleId, sinceOn }, index) => {
+        const who = newPerson === null ? personId : added.get(newPerson);
+        if (who === undefined) throw field(at(index, 'newPerson.email'), 'addressHeld');
         return who === null ? [] : [{ personId: who, roleId, sinceOn }];
       })
       // Someone in two roles has volunteered since the earlier of the two.

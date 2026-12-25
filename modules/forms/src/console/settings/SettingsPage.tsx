@@ -237,6 +237,12 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
         hint="Forms that anyone can answer cannot ask for files or answers counted only in totals."
         error={messageAt(problems.items, 'respondents')}
       />
+      {(respondents === 'signed_in') !== (form.respondents === 'signed_in') && (
+        <Notice tone="info" title="The form’s link will change">
+          Once you save, copy the new link from Share and send it to people again. The link you have
+          shared so far will no longer open the form.
+        </Notice>
+      )}
       <FormField
         label="Opens"
         optional
@@ -270,7 +276,11 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
       <FormField
         label="Places"
         optional
-        hint="How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer, unless you keep a waiting list. Spam does not take a place."
+        hint={
+          respondents === 'signed_in'
+            ? 'How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer, unless you keep a waiting list. Spam does not take a place.'
+            : 'How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer. To keep a waiting list, let only people who sign in answer, so that we can email them. Spam does not take a place.'
+        }
         id="settings-responseLimit"
         error={messageAt(problems.items, 'responseLimit')}
       >

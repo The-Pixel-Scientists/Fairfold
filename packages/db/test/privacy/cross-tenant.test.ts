@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
 import { addErasureRequest } from '../erasure/fixtures.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
@@ -28,10 +29,13 @@ import {
   breachRow,
   dpiaRow,
   eventRow,
+  fromPortal,
   holdRow,
   insertOutcome,
   messageRow,
   processorRow,
+  reminderRow,
+  requestFileRow,
   requestRow,
   taskRow,
   type PrivacyParts,
@@ -68,9 +72,30 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       recipient_membership_id: member,
     };
   },
+  'privacy.deadline_reminder': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return reminderRow(
+      tenant,
+      { breach_id: await insertRow(client, 'privacy.breach', breachRow(tenant, member)) },
+      member,
+    );
+  },
   'privacy.request_message': async (client, tenant) => {
     const member = await memberOf(client, tenant);
     return messageRow(tenant, await newRequest(client, tenant, member), member);
+  },
+  'privacy.request_file': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return requestFileRow(
+      tenant,
+      await insertRow(
+        client,
+        'privacy.rights_request',
+        requestRow(tenant, await addPerson(client, tenant), member, fromPortal(member)),
+      ),
+      await addFile(client, tenant, member),
+      member,
+    );
   },
   'privacy.legal_hold': async (client, tenant) =>
     holdRow(tenant, await addPerson(client, tenant), await memberOf(client, tenant)),
@@ -127,8 +152,9 @@ describe('privacy cross-tenant denial', { timeout: 180_000 }, () => {
 
 describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
-  let own: PrivacyParts & { job: string };
-  let other: PrivacyParts & { job: string };
+  let b: TestTenant;
+  let own: PrivacyParts & { job: string; file: string; sent: string };
+  let other: typeof own;
 
   beforeAll(async () => {
     const add = (tenant: TestTenant) =>
@@ -137,11 +163,18 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
         return {
           ...parts,
           job: await addErasureRequest(client, tenant, parts.member, parts.person),
+          file: await addFile(client, tenant, parts.member),
+          sent: await insertRow(
+            client,
+            'privacy.rights_request',
+            requestRow(tenant, parts.person, parts.member, fromPortal(parts.member)),
+          ),
         };
       });
     a = await createTestTenant();
     own = await add(a);
-    other = await add(await createTestTenant());
+    b = await createTestTenant();
+    other = await add(b);
   });
 
   const link = (change: Row): Row => ({ tenant_id: a.id, created_by: own.member, ...change });
@@ -164,11 +197,24 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
     ],
     ['request', 'privacy.request_message', messageRow(a, other.request, own.member)],
     ['membership', 'privacy.request_message', messageRow(a, own.request, other.member)],
+    ['request', 'privacy.request_file', requestFileRow(a, other.sent, own.file, own.member)],
+    ['file', 'privacy.request_file', requestFileRow(a, own.sent, other.file, own.member)],
+    ['membership', 'privacy.request_file', requestFileRow(a, own.sent, own.file, other.member)],
     ['person', 'privacy.legal_hold', holdRow(a, other.person, own.member)],
     ['membership', 'privacy.legal_hold', holdRow(a, own.person, other.member)],
     ['membership', 'privacy.breach', breachRow(a, other.member)],
     ['breach', 'privacy.breach_assessment', assessmentRow(a, other.breach, own.member)],
     ['membership', 'privacy.breach_assessment', assessmentRow(a, own.breach, other.member)],
+    [
+      'breach',
+      'privacy.deadline_reminder',
+      reminderRow(a, { breach_id: other.breach }, own.member),
+    ],
+    [
+      'membership',
+      'privacy.deadline_reminder',
+      reminderRow(a, { breach_id: own.breach }, other.member),
+    ],
     ['membership', 'privacy.processing_activity', activityRow(a, other.member)],
     ['membership', 'privacy.processor', processorRow(a, other.member)],
     [
@@ -199,6 +245,16 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
       expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe(
         '23503',
       );
+    }
+  });
+
+  it("refuse an email about another tenant's impact assessment or hold", async () => {
+    const hold = await asMigratorIn(b.id, (client) =>
+      insertRow(client, 'privacy.legal_hold', holdRow(b, other.person, other.member)),
+    );
+    for (const about of [{ dpia_id: other.dpia }, { hold_id: hold }]) {
+      const row = reminderRow(a, about, own.member);
+      expect(await insertOutcome('app_worker', a, 'privacy.deadline_reminder', row)).toBe('23503');
     }
   });
 

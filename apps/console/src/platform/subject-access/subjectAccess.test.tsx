@@ -191,9 +191,11 @@ describe('the export status page', () => {
   it('offers a plain link to download when ready, with the expiry in UK time', async () => {
     at({ ...requested, status: 'ready', fileId: FILE, expiresAt: '2026-11-17T09:30:00.000Z' });
 
-    const link = await screen.findByRole('link', { name: 'Download export (JSON)' });
+    const link = await screen.findByRole('link', { name: 'Download for a computer (JSON)' });
     expect(link.getAttribute('href')).toBe(`/api/console/files/${FILE}`);
     expect(link.getAttribute('download')).toBeNull();
+    const document = screen.getByRole('link', { name: 'Download as a Word document' });
+    expect(document.getAttribute('href')).toBe(`/api/console/files/${FILE}/document`);
     expect(screen.getByText(/17 November 2026, 9:30am UK time/)).toBeTruthy();
     expect(screen.getByText(/Only you can download it/)).toBeTruthy();
   });
@@ -250,7 +252,7 @@ describe('the export status page', () => {
 
     await vi.advanceTimersByTimeAsync(3100);
 
-    await screen.findByRole('link', { name: 'Download export (JSON)' });
+    await screen.findByRole('link', { name: 'Download for a computer (JSON)' });
     await waitFor(() => {
       expect(live?.textContent).toBe('Your export is ready to download.');
     });

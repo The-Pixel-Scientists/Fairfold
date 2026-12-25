@@ -123,15 +123,15 @@ export function EvidenceFields({
           <label htmlFor={inputId} className="text-body font-medium text-ink">
             Add a file
           </label>
-          <p className="text-body text-muted">
+          <p id={`${inputId}-hint`} className="text-body text-muted">
             A PDF, a Word or Excel file, an OpenDocument file, or a JPEG or PNG image, up to 10 MB.
             It is checked for viruses before it is kept.
           </p>
-          <input
+          <Input
             id={inputId}
             type="file"
+            aria-describedby={`${inputId}-hint`}
             accept={accept}
-            className="text-body text-ink"
             disabled={uploading !== null}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];

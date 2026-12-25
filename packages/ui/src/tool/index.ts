@@ -17,6 +17,7 @@ export {
 export type { Denied } from './Page.tsx';
 export { PagedTable } from './PagedTable.tsx';
 export type { PagedTableProps } from './PagedTable.tsx';
+export { AddFile } from './AddFile.tsx';
 export { OwnLists } from './OwnLists.tsx';
 export { PersonPicker, PersonField, PickedField } from './PersonPicker.tsx';
 export type { Found, FoundPerson } from './PersonPicker.tsx';

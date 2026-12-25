@@ -68,6 +68,7 @@ const TARGETS: readonly Target[] = [
   wholeTable('forms_responses', 'forms.response_note'),
   wholeTable('forms_responses', 'forms.response'),
   ...[
+    'request_file',
     'request_message',
     'request_reminder',
     'request_task',
@@ -75,8 +76,10 @@ const TARGETS: readonly Target[] = [
     'rights_request',
     'legal_hold',
   ].map((table) => wholeTable('privacy_rights_request', `privacy.${table}`)),
+  wholeTable('privacy_breach', 'privacy.deadline_reminder'),
   wholeTable('privacy_breach', 'privacy.breach_assessment'),
   wholeTable('privacy_breach', 'privacy.breach'),
+  emptied('bank_details', 'finance.bank_account_version'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
   ...[
@@ -209,6 +212,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
 
   it('accepts every policy the map names, and names no other', async () => {
     expect(mapPolicies).toEqual([
+      'bank_details',
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',

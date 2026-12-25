@@ -20,6 +20,13 @@ end.
   No funder can set it lower, and only a software release can change it.
 - Most other data follows a fixed rule set by the software. You cannot change
   it.
+- **Bank details** you no longer pay to are deleted seven years after the last
+  payment that used them, or a year after they were replaced or stopped if none
+  did. The payment itself stays. The details you pay somebody to now stay for as
+  long as you do, and so do those of somebody on a
+  [legal hold](../../modules/privacy/docs/legal-holds.md).
+- **Emergency access** to a restricted case is kept as long as the audit log
+  is: who opened it, why, and what the person who checked it said.
 - A few kinds of data have a period you can change.
 - Volunteers and Membership each have a time of their own, set in years in that
   tool. See how long records are kept in
@@ -70,13 +77,17 @@ data. You decide what to send.
 5. Under **Subject access export**, choose **Create subject access export**.
 6. Confirm it is you if asked. The next page says the export is waiting to
    start, then being made. It updates by itself and usually takes a few minutes.
-7. When the page says "Your export is ready", choose **Download export
-   (JSON)**.
-8. Check what you have gathered before you send it. It may name other people.
+7. When the page says "Your export is ready", choose **Download as a Word
+   document**.
+8. Read it before you send it, and take out what the person should not have.
+   It may name other people.
 9. Keep a record of what you sent and when.
 
 The export holds everything your funder stores about the person in every tool,
-including tools that are switched off, as one JSON file. Bank details in
+including tools that are switched off. The Word document sets it out tool by
+tool, with each question the person was asked beside what they answered.
+**Download for a computer (JSON)** is the same data for another system to read,
+which is what a portability request asks for. Bank details in
 Payments are sealed, so the export shows the last four digits of the account
 and says the rest is held. If the person asks for them, someone who may
 manage bank details can show them in Payments. It may hold sensitive
@@ -93,8 +104,8 @@ Who can do what:
 
 If you use [Data Protection](../../modules/privacy/docs/rights-requests.md), log
 the request there and start the export from it: that keeps your record. The
-person can also send it themselves from the applicant portal. Without that
-tool, your own notes are the record.
+person can also send it themselves from the applicant portal, and you can hand
+them the checked file there. Without that tool, your own notes are the record.
 
 ## When a person asks you to erase their data
 

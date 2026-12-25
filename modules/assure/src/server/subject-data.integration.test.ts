@@ -181,6 +181,7 @@ describe('assure subject data', () => {
     expect(rows('assure.checklist_response')[0]?.['assure.checklist_response.answers']).toEqual({
       value: { [ITEM_ID]: { kind: 'short_text', value: ANSWER_TEXT } },
       sensitivity: 'personal',
+      shown: { answers: [{ question: 'Accounts checked', answer: ANSWER_TEXT }] },
     });
     expect(rows('assure.visit_attendee')).toHaveLength(1);
     expect(rows('assure.duplicate_flag')).toHaveLength(1);

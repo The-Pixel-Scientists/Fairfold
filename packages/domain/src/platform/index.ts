@@ -37,7 +37,8 @@ export {
   type PlatformAuditAction,
 } from './audit.ts';
 export { productName, suiteName } from './brand.ts';
-export { columnsNamed, csvRecords, distinctCells, readCsv, readCsvRows, readDay } from './csv.ts';
+export { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+export type { CsvRow } from './csv.ts';
 export {
   foundBy,
   readFullDay,

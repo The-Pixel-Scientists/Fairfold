@@ -85,7 +85,9 @@ is not kept.
 
 A row that matches by name alone is marked, because two people can share a
 name. If more than one person in CRM has the name, the row is left out until
-you say who they are. Anyone in the role already, waiting to hear about it, or
+you say who they are. A row with an email address that somebody in CRM has is
+matched to them, so if two people share it, add the other one by hand. Anyone in
+the role already, waiting to hear about it, or
 who has left stays as they are, so you can bring in the same file again.
 
 **References and checks do not come in with the file.** Each person's page

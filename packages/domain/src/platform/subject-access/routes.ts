@@ -3,9 +3,13 @@
 // Subject access and erasure requests (E3, ADR 0027). Each request is a
 // job: it answers 202 with the request's id, and a status route reads it.
 // Both requests are idempotent and need step-up. The file a subject access
-// request makes is downloaded through the file download route.
+// request makes is downloaded through the file download route, or as a
+// document a person can read.
+
+import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
+import { idSchema } from '../../id.ts';
 import { erasureRequestSchema, erasureStatusSchema } from './erasure.ts';
 import {
   jobRequestSchema,
@@ -44,6 +48,24 @@ export const readSubjectAccessRequest = defineRoute({
   responses: { 200: jobRequestSchema },
 });
 
+/**
+ * The same file, as a document to read, check and send. It answers whoever
+ * may download the file itself, and anyone else gets the same 404.
+ */
+export const readSubjectAccessDocument = defineRoute({
+  method: 'GET',
+  path: '/console/files/:fileId/document',
+  audience: 'console',
+  module: 'platform',
+  permission: 'platform.files.download',
+  scope: 'tenant',
+  summary: "Download a person's data you asked for as a Word document, recording the read",
+  params: z.strictObject({ fileId: idSchema }),
+  responses: {
+    200: { raw: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'] },
+  },
+});
+
 export const requestErasure = defineRoute({
   ...erasure,
   method: 'POST',
@@ -68,6 +90,7 @@ export const readErasureRequest = defineRoute({
 export const subjectAccessRoutes = {
   requestSubjectAccess,
   readSubjectAccessRequest,
+  readSubjectAccessDocument,
   requestErasure,
   readErasureRequest,
 } as const;

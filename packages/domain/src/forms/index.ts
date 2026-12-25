@@ -71,6 +71,7 @@ export {
   type MeasuredAnswer,
   type MeasureUnit,
 } from './measures.ts';
+export { answerWords, answerWordsSchema, type AnswerWords, type PlainWords } from './in-words.ts';
 export { projectAnswers } from './project.ts';
 export {
   changedFieldTypes,

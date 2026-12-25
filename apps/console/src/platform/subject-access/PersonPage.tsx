@@ -57,7 +57,8 @@ function Actions({ partyId, name }: { partyId: string; name: string }) {
         <Panel title="Subject access export">
           <p className="max-w-prose text-body">
             The export holds everything your organisation stores about {name} in every tool,
-            including tools that are switched off, as one machine-readable JSON file.
+            including tools that are switched off, as a Word document you can edit and a file for a
+            computer.
           </p>
           <Notice tone="warning" title="Handle the file securely">
             <p>

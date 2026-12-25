@@ -288,6 +288,10 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   basis that lets it outlive erasure, the tenant declines that part of the
   request outside the system, as ADR 0027 says, and the details stay
   encrypted and unrevealed.
+- Since migration 0468 the nightly sweep applies the first four rows of this
+  table. It clears the details and keeps the row, as erasure does. An active
+  version whose payee has been erased goes with the last of its payments. A
+  payee under a legal hold keeps everything (ADR 0070).
 
 ### Audit
 

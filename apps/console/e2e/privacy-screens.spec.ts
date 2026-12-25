@@ -257,8 +257,12 @@ test.describe('export and erasure', () => {
     await form.getByRole('button', { name: "Export this person's data" }).click();
     await confirmItsYou(page, 'correct horse', '123456');
 
-    const link = page.getByRole('link', { name: 'Download file' });
+    const link = page.getByRole('link', { name: 'Download for a computer (JSON)' });
     await expect(link).toHaveAttribute('href', new RegExp(`/console/files/${uid(800)}$`));
+    await expect(page.getByRole('link', { name: 'Download as a Word document' })).toHaveAttribute(
+      'href',
+      new RegExp(`/console/files/${uid(800)}/document$`),
+    );
     const sends = stub.sent.filter(
       ({ key }) => key === `POST /console/rights-requests/${uid(1)}/export`,
     );
@@ -546,9 +550,11 @@ test.describe('DPIAs, records of processing and consent', () => {
               signedOffAt: '2027-01-04T10:05:00.000Z',
               reviewOn: '2028-01-04',
             },
+            updatedAt: '2027-01-04T10:05:00.000Z',
           });
           return { status: 200, body: current };
         },
+        [`PUT /console/dpias/${uid(400)}`]: () => ({ status: 200, body: current }),
       },
     );
     await page.goto(`${HOME}?view=dpias`);
@@ -590,6 +596,11 @@ test.describe('DPIAs, records of processing and consent', () => {
     expect(sentWith(stub, `POST /console/dpias/${uid(400)}/sign-off`)?.body).toEqual({
       reviewOn: '2028-01-04',
     });
+
+    // A change made next is to the copy that was signed, not to the one before it.
+    const saving = page.waitForRequest((sent) => sent.method() === 'PUT');
+    await page.getByRole('button', { name: 'Save DPIA' }).click();
+    expect((await saving).headers()['opened-at']).toBe('2027-01-04T10:05:00.000Z');
   });
 
   test('keeps keyboard focus in the risks as they are added and removed', async ({ page }) => {
@@ -936,6 +947,19 @@ test.describe('accessibility', () => {
             },
           ],
         }),
+        [`GET /console/rights-requests/${uid(1)}/files`]: ok({
+          files: [
+            {
+              id: uid(601),
+              name: 'What we hold about you.docx',
+              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              bytes: 48_000,
+              uploadedAt: '2027-01-04T10:00:00.000Z',
+              openedAt: null,
+              until: '2027-04-04',
+            },
+          ],
+        }),
         'GET /console/rights-request-settings': ok({
           takesRequests: true,
           staffCheck: false,
@@ -945,7 +969,16 @@ test.describe('accessibility', () => {
     );
     await page.goto(screen('request', uid(1)));
     await expect(page.getByText('Only the latest one, please.')).toBeVisible(slow);
+    await expect(page.getByRole('link', { name: 'What we hold about you.docx' })).toBeVisible();
     await expectNoViolations(page);
+    await page.getByRole('button', { name: 'Hand over a file' }).click();
+    await expect(dialog(page, 'Hand Sam Taylor a file')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Take back/ }).click();
+    await expect(dialog(page, 'Take this file back?')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
     await page.goto(`${HOME}?view=settings`);
     await expect(h1(page, 'Data protection settings')).toBeVisible(slow);
     await expectNoViolations(page);

@@ -4,13 +4,14 @@ import {
   Button,
   ConfirmButton,
   DataTable,
-  formatTime,
   FormDialog,
   FormField,
+  Input,
   Nothing,
   Panel,
-  refuse,
   TextField,
+  formatTime,
+  refuse,
   useAction,
   useCan,
   useSubmit,
@@ -71,11 +72,10 @@ function AddDialog({
       onClose={onClose}
     >
       <FormField id="file" label="File" error={form.errorFor('file')}>
-        <input
+        <Input
           id="file"
           type="file"
           accept={accept}
-          className="text-body text-ink"
           onChange={(event) => {
             const chosen = event.currentTarget.files?.[0] ?? null;
             setFile(chosen);

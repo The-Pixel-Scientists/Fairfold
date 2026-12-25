@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // One request about someone's own data (#398, ADR 0070): what is happening
-// with it, the messages both ways, and a way to withdraw it. No member of
+// with it, any files handed over, the messages both ways, and a way to withdraw it. No member of
 // staff is named. The emails about it link here.
 
 import {
+  downloadPortalRequestFile,
   getPortalRequest,
+  openPortalRequestFile,
   withdrawPortalRequest,
   writePortalMessage,
 } from '@pixel-scientists/privacy/contracts';
 import type { PortalRequest } from '@pixel-scientists/privacy/contracts';
+import { apiBasePath } from '@pixel-scientists/domain/api';
+import { fileTypeLabels } from '@pixel-scientists/domain/files';
 import {
   Button,
   Dialog,
@@ -29,6 +33,7 @@ import {
 import type { SearchSchema } from '@pixel-scientists/ui';
 import { useCallback, useRef, useState } from 'react';
 
+import { useStepUp } from '../account/useStepUp.tsx';
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
 import { Screen } from '../auth/Screen.tsx';
@@ -46,6 +51,89 @@ const justSent: SearchSchema<boolean> = {
     data: (input as Record<string, unknown>)['sent'] === 'yes',
   }),
 };
+
+const size = (bytes: number): string =>
+  bytes < 1_000_000
+    ? `${String(Math.max(1, Math.round(bytes / 1000)))} KB`
+    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+/** Starts the browser's own download, as a link would. */
+function save(requestId: string, file: PortalRequest['files'][number]) {
+  const link = document.createElement('a');
+  link.href = `${apiBasePath}${downloadPortalRequestFile.path
+    .replace(':requestId', encodeURIComponent(requestId))
+    .replace(':fileId', encodeURIComponent(file.id))}`;
+  link.download = file.name;
+  link.click();
+}
+
+function Files({ request, funder }: { request: PortalRequest; funder: string }) {
+  const stepUp = useStepUp();
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState('');
+  async function download(file: PortalRequest['files'][number]) {
+    if (pending) return;
+    setPending(true);
+    setProblem('');
+    try {
+      const params = { requestId: request.id, fileId: file.id };
+      const confirmed = await stepUp.run(async () => {
+        await callApi(openPortalRequestFile, { params });
+        return true;
+      });
+      if (confirmed !== null) save(request.id, file);
+    } catch (error) {
+      setProblem(
+        asProblem(error)?.status === 404
+          ? `${file.name} is no longer here. Write to ${funder} below to ask for it again.`
+          : (asProblem(error)?.detail ??
+              'The file did not download. Check that you are online, then try again.'),
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Block title="Files for you">
+      <p className="max-w-prose text-body text-ink">
+        {funder} has sent you {request.files.length === 1 ? 'this file' : 'these files'}. We ask you
+        to confirm it is you first, because of what may be in{' '}
+        {request.files.length === 1 ? 'it' : 'them'}.
+      </p>
+      <ul role="list" className="flex flex-col gap-4">
+        {request.files.map((file) => (
+          <li
+            key={file.id}
+            className="flex flex-col gap-3 rounded-lg border border-divider bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          >
+            <div className="flex flex-col gap-1">
+              <h3 className="text-body font-semibold [overflow-wrap:anywhere] text-ink">
+                {file.name}
+              </h3>
+              <p className="text-body text-muted">
+                {fileTypeLabels[file.type]}, {size(file.bytes)}. Here until {dayOf(file.until)}.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              className="w-full shrink-0 sm:w-auto"
+              aria-disabled={pending || undefined}
+              onClick={() => {
+                void download(file);
+              }}
+            >
+              Download <span className="sr-only">{file.name}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p role="alert" className="text-body font-medium text-danger empty:hidden">
+        {problem}
+      </p>
+      {stepUp.dialog}
+    </Block>
+  );
+}
 
 function Messages({ request, funder }: { request: PortalRequest; funder: string }) {
   const zone = useTenantTimeZone();
@@ -264,6 +352,7 @@ function Request({ initial, funder }: { initial: PortalRequest; funder: string }
           </p>
         )}
       </Block>
+      {request.files.length > 0 && <Files request={request} funder={funder} />}
       <Block title="Messages">
         <Messages request={request} funder={funder} />
         {open && <Write request={request} funder={funder} onChange={setRequest} />}

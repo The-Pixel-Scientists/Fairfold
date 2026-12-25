@@ -4,11 +4,13 @@
 // contribution for each party in the person's merge set (ADR 0025), the
 // memberships of the accounts those people's records name and the rows made
 // through them, and the audit events about the set or done by those
-// memberships, all read in the caller's transaction.
+// memberships, all read in the caller's transaction. An id that points at
+// something with a name of its own is shown beside it.
 
 import type { Transaction } from '@pixel-scientists/db';
 
 import type { SubjectAccessData } from './export-file.ts';
+import { withNames } from './names.ts';
 import { platformData, subjectAuditEvents } from './platform-data.ts';
 import { collectModuleData, type Contribution } from './registry.ts';
 
@@ -33,9 +35,10 @@ export async function collectSubjectAccess(
   ];
   const platform = userIds.length === 0 ? undefined : await platformData(tx, userIds);
   return {
-    modules: platform
-      ? { ...modules, platform: { ...modules.platform, ...platform.data } }
-      : modules,
+    modules: await withNames(
+      tx,
+      platform ? { ...modules, platform: { ...modules.platform, ...platform.data } } : modules,
+    ),
     auditEvents: await subjectAuditEvents(tx, partyIds, platform?.membershipIds ?? []),
   };
 }

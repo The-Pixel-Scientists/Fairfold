@@ -59,7 +59,9 @@ const rowsFrom = ({ read, found }: CheckedFile, mayAdd: boolean): Row[] =>
     if (match === undefined) return [];
     const { firstName, lastName, email } = row;
     const person = newDonorSchema.safeParse({ firstName, lastName, email });
-    return [{ ...row, index, found: match, person: mayAdd && person.success ? person.data : null }];
+    // Nobody is added with the address of somebody who is there already.
+    const canAdd = mayAdd && match.by !== 'email';
+    return [{ ...row, index, found: match, person: canAdd && person.success ? person.data : null }];
   });
 
 const firstChoice = ({ found, person, repeated }: Row): Choice => {

@@ -53,10 +53,9 @@ test.describe('subject access', () => {
     await confirmItsYou(page);
 
     await expect(page).toHaveURL(new RegExp(`${REQUEST}$`));
-    await expect(page.getByRole('link', { name: 'Download export (JSON)' })).toHaveAttribute(
-      'href',
-      `/api/console/files/${FILE}`,
-    );
+    await expect(
+      page.getByRole('link', { name: 'Download for a computer (JSON)' }),
+    ).toHaveAttribute('href', `/api/console/files/${FILE}`);
     await expect(page.getByText(/17 November 2026, 9:30am UK time/)).toBeVisible();
     expect(stub.sent.filter(({ key }) => key === CREATE).map(({ body }) => body)).toEqual([
       { partyId: PARTY },
@@ -78,7 +77,7 @@ test.describe('subject access', () => {
     await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveText(
       'Your export is ready to download.',
     );
-    await expect(page.getByRole('link', { name: 'Download export (JSON)' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Download for a computer (JSON)' })).toBeVisible();
   });
 
   test('announces when an export could not be made', async ({ page }) => {

@@ -16,7 +16,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 describe('the rows of a file', () => {
   const read = (rows: string[][], headings = false) =>
     readRows(
-      rows,
+      rows.map((cells, index) => ({ row: index + 1, cells })),
       { receivedOn: 0, amount: 1, name: 2, reference: 3, email: 4 },
       { headings, digits: 2, today: '2026-12-22' },
     );

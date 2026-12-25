@@ -8,21 +8,21 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
-  PermittedLink,
-  asProblem,
   Button,
   DataTable,
   FormField,
+  Input,
   Meter,
   Notice,
   PageHeader,
   Panel,
+  PermittedLink,
   Select,
   Stats,
   Tag,
-  useFormFieldControl,
-  useLoad,
   WhenLoaded,
+  asProblem,
+  useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -60,10 +60,9 @@ import {
   type ChosenFile,
 } from './words.ts';
 
-/** A file picker named by the FormField around it. */
+/** A file picker. */
 function FilePicker(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
-  const control = useFormFieldControl();
-  return <input {...control} {...props} type="file" className="text-body" />;
+  return <Input {...props} type="file" />;
 }
 
 type Run = 'check' | 'load';

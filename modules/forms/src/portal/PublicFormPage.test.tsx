@@ -151,6 +151,10 @@ describe('the public form page', () => {
 
     expect(await screen.findByRole('heading', { name: 'We cannot find this form' })).toBeTruthy();
     expect(keys()).toEqual([]);
+    // It may be a form that has come to need a sign-in, which has its own address.
+    const goes = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(goes('Sign in and try again')).toBe(`/tenant-a/your-forms/${FORM_ID}`);
+    expect(goes('Go to the start page')).toBe('/tenant-a/');
   });
 
   it('works, and says answers are not kept, when the browser keeps nothing', async () => {

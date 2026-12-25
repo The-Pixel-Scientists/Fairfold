@@ -42,6 +42,8 @@ export interface CustomFieldsPanelProps {
   readonly save: (id: string, values: CustomValues) => Promise<CustomFieldValues>;
   /** Whether the member may change the values. */
   readonly canEdit: boolean;
+  /** Runs once a change is saved. Saving moves the time the record last changed, so read it again. */
+  readonly onSaved?: (() => void) | undefined;
   readonly title?: string;
 }
 
@@ -259,12 +261,14 @@ function FieldsView({
   initial,
   save,
   canEdit,
+  onSaved,
   title,
 }: {
   id: string;
   initial: CustomFieldValues;
   save: CustomFieldsPanelProps['save'];
   canEdit: boolean;
+  onSaved: CustomFieldsPanelProps['onSaved'];
   title: string;
 }) {
   const [current, setCurrent] = useState(initial);
@@ -315,6 +319,7 @@ function FieldsView({
                 setCurrent(next);
                 setDraft(null);
                 setNotice('Saved.');
+                onSaved?.();
               })
               .catch((error: unknown) => {
                 setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
@@ -387,6 +392,7 @@ export function CustomFieldsPanel({
   load,
   save,
   canEdit,
+  onSaved,
   title = 'Further details',
 }: CustomFieldsPanelProps) {
   const { state } = useLoad(load, id);
@@ -399,6 +405,7 @@ export function CustomFieldsPanel({
       initial={state.value}
       save={save}
       canEdit={canEdit}
+      onSaved={onSaved}
       title={title}
     />
   );

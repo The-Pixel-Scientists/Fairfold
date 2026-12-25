@@ -26,6 +26,7 @@ import {
   kindRow,
   versionRow,
 } from '../../../../packages/db/test/passport/fixtures.ts';
+import { breachRow } from '../../../../packages/db/test/privacy/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
@@ -98,6 +99,7 @@ describe('scheduled scans', () => {
         'membership.daily_scan',
         'passport.document_reminder_scan',
         'people.clear_scan',
+        'privacy.request_reminder_scan',
         'volunteers.reminder_scan',
       ]),
     );
@@ -142,5 +144,29 @@ describe('scheduled scans', () => {
       client.query('SELECT step, recipient_membership_id FROM finder.reminder'),
     );
     expect(rows).toEqual([{ step: 'again', recipient_membership_id: owner }]);
+  });
+
+  it('find a breach whose 72 hours are running out, and email who may manage breaches', async () => {
+    const breach = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'privacy.breach',
+        breachRow(tenant, admin.membershipId, {
+          became_aware_at: new Date(Date.now() - 50 * 3_600_000).toISOString(),
+          discovered_at: new Date(Date.now() - 50 * 3_600_000).toISOString(),
+        }),
+      ),
+    );
+    expect(await run('privacy.request_reminder_scan')).toEqual([]);
+    const { rows } = await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        'SELECT breach_id, kind, recipient_membership_id FROM privacy.deadline_reminder',
+      ),
+    );
+    expect(rows).toContainEqual({
+      breach_id: breach,
+      kind: 'due_soon',
+      recipient_membership_id: admin.membershipId,
+    });
   });
 });

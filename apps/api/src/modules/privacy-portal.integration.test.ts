@@ -16,6 +16,7 @@ import type {
   PortalRequest,
   PortalRequestList,
   PortalSetting,
+  RequestFile,
   RequestOverview,
   RightsRequest,
   StaffRequestMessages,
@@ -37,6 +38,7 @@ import {
 import { addMember, type Member } from '../../test/settings-api.ts';
 import { erasureContributions } from '../modules.ts';
 import { erasureJob, heldBy } from '../platform/erasure/index.ts';
+import { createFileService, loadFileSettings } from '../platform/files/index.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -46,17 +48,18 @@ let applicantB: Member;
 let worker: ReturnType<typeof createDatabase<unknown>>;
 
 beforeAll(async () => {
-  t = await startProgrammeApi('41139');
+  const settings = loadFileSettings(process.env);
+  t = await startProgrammeApi('41139', undefined, createFileService(settings));
   adminB = await addMember(t.tenantB, 'console', 'tenant_admin');
   applicantB = await addMember(t.tenantB, 'portal', 'applicant');
   await switchModule(t.tenantA, 'privacy');
   await switchModule(t.tenantB, 'privacy');
-  const settings = databaseSettings('app_worker', 2);
+  const asWorker = databaseSettings('app_worker', 2);
   worker = createDatabase<unknown>({
-    host: settings.host,
-    port: settings.port,
-    database: settings.database,
-    password: settings.password,
+    host: asWorker.host,
+    port: asWorker.port,
+    database: asWorker.database,
+    password: asWorker.password,
     role: 'app_worker',
     maxConnections: 2,
     applicationName: 'tps-api-tests',
@@ -307,6 +310,164 @@ describe('a request from the portal', () => {
     expect(
       (await t.send(t.adminA, 'POST', `${STAFF}/${id}/messages`, { body: 'Hello' })).statusCode,
     ).toBe(409);
+  });
+});
+
+describe('a file handed to the person', () => {
+  const PDF = Buffer.from('%PDF-1.7\nWhat we hold about you.\n%%EOF\n');
+  const files = (id: string) => `${STAFF}/${id}/files`;
+  const hand = async (id: string, name = 'your-data.pdf') => {
+    const response = await t.upload(t.adminA, files(id), name, PDF, randomUUID());
+    expect(response.statusCode, response.body).toBe(201);
+    return response.json<RequestFile>();
+  };
+  const asked = async (person: Member) => (await sendAsk(person)).json<PortalRequest>().id;
+  const now = () => new Date();
+
+  it('waits for the person, who confirms it is them before it is theirs', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const file = await hand(id);
+    expect(file).toMatchObject({ name: 'your-data.pdf', openedAt: null });
+    const { files: waiting } = await answer<PortalRequest>(200, person, 'GET', `${OWN}/${id}`);
+    expect(waiting).toEqual([file]);
+    // Emailed once, however many are added that day.
+    await hand(id, 'notes.pdf');
+    expect((await emailsAbout(id)).filter(({ kind }) => kind === 'file')).toEqual([
+      { kind: 'file', recipient_membership_id: person.membershipId },
+    ]);
+
+    const own = `${OWN}/${id}/files/${file.id}`;
+    expect((await t.send(person, 'GET', own)).statusCode).toBe(403);
+    expect((await t.send(person, 'POST', `${own}/opening`)).statusCode).toBe(403);
+    expect(
+      (await t.send(person, 'POST', `${own}/opening`, undefined, undefined, now())).statusCode,
+    ).toBe(204);
+    const got = await t.send(person, 'GET', own, undefined, undefined, now());
+    expect(got.statusCode).toBe(200);
+    expect(got.rawPayload.equals(PDF)).toBe(true);
+    expect(got.headers['content-disposition']).toContain('attachment');
+
+    const list = await answer<{ files: RequestFile[] }>(200, t.adminA, 'GET', files(id));
+    expect(list.files.map(({ name, openedAt }) => [name, openedAt === null])).toEqual([
+      ['your-data.pdf', false],
+      ['notes.pdf', true],
+    ]);
+    const events = await rowsOf<{ action: string; mine: boolean }>(
+      t.tenantA,
+      `SELECT e.action, e.subject_party_id = r.subject_person_id AS mine
+         FROM app.audit_event e
+         JOIN privacy.request_file f ON f.id = e.entity_id
+         JOIN privacy.rights_request r ON r.id = f.request_id
+        WHERE f.file_id = $1 ORDER BY e.occurred_at, e.action`,
+      [file.id],
+    );
+    expect(events).toEqual([
+      { action: 'privacy.request_file.added', mine: true },
+      { action: 'privacy.request_file.opened', mine: true },
+    ]);
+  });
+
+  it('is emailed about again that day where the first email never went', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const wrong = await hand(id);
+    expect((await t.send(t.adminA, 'DELETE', `${files(id)}/${wrong.id}`)).statusCode).toBe(204);
+    const email = () =>
+      rowsOf<{ id: string; status: string; outcome_code: string | null }>(
+        t.tenantA,
+        `SELECT id, status, outcome_code FROM privacy.request_reminder
+          WHERE request_id = $1 AND kind = 'file'`,
+        [id],
+      );
+    // As the worker leaves it when it finds no file to tell of.
+    const settle = (status: string, code: string | null) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query(
+          `UPDATE privacy.request_reminder SET status = $2, outcome_code = $3
+            WHERE request_id = $1 AND kind = 'file'`,
+          [id, status, code],
+        ),
+      );
+    const [first] = await email();
+    await settle('skipped', 'file_gone');
+    await hand(id);
+    expect(await email()).toEqual([{ id: first?.id, status: 'pending', outcome_code: null }]);
+
+    await settle('sent', null);
+    await hand(id, 'notes.pdf');
+    expect(await email()).toMatchObject([{ status: 'sent' }]);
+  });
+
+  it('is nobody else’s to see, open, add to or take back', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const { id: fileId } = await hand(id);
+    for (const other of [await newApplicant(), applicantB]) {
+      const response = await t.send(
+        other,
+        'GET',
+        `${OWN}/${id}/files/${fileId}`,
+        undefined,
+        undefined,
+        now(),
+      );
+      expect(response.statusCode).toBe(404);
+    }
+    expect((await t.send(adminB, 'GET', files(id))).statusCode).toBe(404);
+    expect((await t.send(adminB, 'DELETE', `${files(id)}/${fileId}`)).statusCode).toBe(404);
+    expect((await t.upload(adminB, files(id), 'a.pdf', PDF, randomUUID())).statusCode).toBe(404);
+    expect((await t.upload(t.reviewerA, files(id), 'a.pdf', PDF, randomUUID())).statusCode).toBe(
+      403,
+    );
+  });
+
+  it('is gone once staff take it back, and out of reach while they check who the person is', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const first = await hand(id);
+    const second = await hand(id);
+    expect((await t.send(t.adminA, 'DELETE', `${files(id)}/${first.id}`)).statusCode).toBe(204);
+    const get = (fileId: string) =>
+      t.send(person, 'GET', `${OWN}/${id}/files/${fileId}`, undefined, undefined, now());
+    expect((await get(first.id)).statusCode).toBe(404);
+
+    await answer(200, t.adminA, 'PUT', `${STAFF}/${id}`, {
+      ...ASK,
+      channel: 'portal',
+      identityCheck: 'requested',
+    });
+    expect((await answer<PortalRequest>(200, person, 'GET', `${OWN}/${id}`)).files).toEqual([]);
+    expect((await get(second.id)).statusCode).toBe(404);
+    const refused = await t.upload(t.adminA, files(id), 'a.pdf', PDF, randomUUID());
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<Problem>().detail).toContain('identity');
+  });
+
+  it('stays after the request is closed, which then takes no more', async () => {
+    const person = await newApplicant();
+    const id = await asked(person);
+    const file = await hand(id);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format();
+    await answer(200, t.adminA, 'POST', `${STAFF}/${id}/closure`, {
+      on: today,
+      reason: 'completed',
+    });
+    expect((await answer<PortalRequest>(200, person, 'GET', `${OWN}/${id}`)).files).toEqual([file]);
+    expect((await t.upload(t.adminA, files(id), 'a.pdf', PDF, randomUUID())).statusCode).toBe(409);
+  });
+
+  it('cannot go with a request that staff logged', async () => {
+    const personId = await asMigratorIn(t.tenantA.id, (client) => addPerson(client, t.tenantA));
+    const { id } = await answer<RightsRequest>(201, t.adminA, 'POST', STAFF, {
+      personId,
+      receivedAt: new Date().toISOString(),
+      kind: 'access',
+      channel: 'post',
+      summary: 'Synthetic request by post',
+      identityCheck: 'verified',
+    });
+    expect((await t.upload(t.adminA, files(id), 'a.pdf', PDF, randomUUID())).statusCode).toBe(409);
   });
 });
 

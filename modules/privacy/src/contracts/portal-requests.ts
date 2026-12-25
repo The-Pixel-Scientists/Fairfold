@@ -16,6 +16,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import { requestFileSchema } from './files.ts';
 import { privacyMessages as m } from './messages.ts';
 import { clockSchema, identityChecks, requestKinds, requestParamsSchema } from './requests.ts';
 import { choice, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
@@ -87,6 +88,8 @@ export const portalRequestSchema = z.strictObject({
   clock: clockSchema,
   clockEvents: z.array(portalClockEventSchema),
   messages: z.array(requestMessageSchema),
+  /** What the funder has handed over, for the person to download while it is there. */
+  files: z.array(requestFileSchema),
 });
 
 export type PortalRequest = z.infer<typeof portalRequestSchema>;

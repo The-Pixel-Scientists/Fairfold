@@ -372,21 +372,17 @@ describe("the funder's own fields on an organisation", () => {
 
   it('shows each with its value, and changes them in place', async () => {
     const user = userEvent.setup();
+    let values: unknown = { founded: '1998-04-01' };
+    const fields = () => ok({ fields: [region, founded], values, currency: 'GBP' });
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ modules: ['crm'] })),
       [recordKey]: ok(record),
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
-      [fieldsKey]: ok({
-        fields: [region, founded],
-        values: { founded: '1998-04-01' },
-        currency: 'GBP',
-      }),
-      [saveKey]: (body) =>
-        ok({
-          fields: [region, founded],
-          values: (body as { values: unknown }).values,
-          currency: 'GBP',
-        }),
+      [fieldsKey]: fields,
+      [saveKey]: (body) => {
+        ({ values } = body as { values: unknown });
+        return fields();
+      },
     });
     openConsole(page);
 
@@ -398,11 +394,14 @@ describe("the funder's own fields on an organisation", () => {
     await user.selectOptions(within(panel).getByRole('combobox', { name: 'Region' }), 'south');
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
 
-    expect(await within(panel).findByText('Saved.')).toBeTruthy();
+    expect(await screen.findByText('Further details saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key === saveKey)?.body).toEqual({
       values: { region: 'south', founded: '1998-04-01' },
     });
-    expect(panel.textContent).toContain('RegionSouth');
+    const after = await screen.findByRole('region', { name: 'Further details' });
+    expect(after.textContent).toContain('RegionSouth');
+    // The record's own form goes on from the copy this save left, not the one before it.
+    expect(sent.filter(({ key }) => key === recordKey).length).toBeGreaterThan(1);
   });
 
   it('shows nothing when the funder has no fields for organisations', async () => {

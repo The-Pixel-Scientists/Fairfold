@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Link, PageHeading, buttonLook } from '@pixel-scientists/ui';
+import { Button, PageHeading, buttonLook, useParams } from '@pixel-scientists/ui';
 
+import { signedInFormPath } from '../contracts/index.ts';
 import { useFormsHost } from './host.tsx';
 
-/** A form the API will not show: not yet open, archived, signed-in only, switched off or never there. One page for all, so it tells nobody which. */
+/**
+ * A form the API will not show: not yet open, archived, signed-in only,
+ * switched off or never there. One page for all, so it tells nobody which. A
+ * form that has come to need a sign-in has an address of its own, so every
+ * such page offers it. Both links load a new page: this one's router knows
+ * no other address.
+ */
 export function FormNotFound() {
-  const { embedded } = useFormsHost();
+  const { embedded, slug } = useFormsHost();
+  const { formId = '' } = useParams();
   return (
     <div className="mx-auto flex max-w-prose flex-col items-start gap-4 py-4 sm:py-10">
       <PageHeading className="text-3xl">We cannot find this form</PageHeading>
@@ -15,9 +23,14 @@ export function FormNotFound() {
         people who sign in.
       </p>
       {!embedded && (
-        <Link to="/" {...buttonLook('primary')}>
-          Go to the start page
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <a href={`/${slug}${signedInFormPath(formId)}`} {...buttonLook('primary')}>
+            Sign in and try again
+          </a>
+          <a href={`/${slug}/`} {...buttonLook()}>
+            Go to the start page
+          </a>
+        </div>
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readErasureRequest,
+  readSubjectAccessDocument,
   readSubjectAccessRequest,
   requestErasure,
   requestSubjectAccess,
@@ -252,6 +253,7 @@ describe('composeModules', () => {
       requestSubjectAccess,
       readSubjectAccessRequest,
       downloadJobFile,
+      readSubjectAccessDocument,
       searchTerm,
       ...Object.values(approvalRoutes),
       ...Object.values(approvalSettingsRoutes),
@@ -629,6 +631,7 @@ describe('the module compositions', () => {
       'forms.place_send',
       'privacy.request_reminder_scan',
       'privacy.request_reminder_send',
+      'privacy.deadline_reminder_send',
       'insight.publication_prepare',
       'insight.report_schedule_scan',
       'insight.report_email_send',

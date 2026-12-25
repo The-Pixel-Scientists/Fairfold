@@ -101,6 +101,8 @@ export const volunteersRefusals = {
   levelGone: 'Choose a level from the list for this check.',
   evidenceDates: 'Enter the day it was seen. A lapse date must be later than that.',
   futureDay: 'Enter a day that is not in the future.',
+  addressHeld:
+    'Somebody else has the email address in this row. Leave the row out, or take the address out of the file and check it again.',
   shiftCancelled: 'This shift has been cancelled.',
   shiftStarted: 'This shift has already started.',
   shiftNotStarted: 'This shift has not started yet, so who came cannot be recorded.',

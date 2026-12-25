@@ -34,8 +34,24 @@ const request = {
     },
     { id: uuid(3), side: 'person', body: 'The latest.', sentAt: '2026-12-18T10:00:00.000Z' },
   ],
+  files: [
+    {
+      id: uuid(5),
+      name: 'What we hold about you, checked on 21 December 2026.docx',
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      bytes: 240_000,
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+      openedAt: null,
+      until: '2027-03-20',
+    },
+  ],
 };
-const late = { ...request, id: uuid(4), clock: { state: 'overdue', dueOn: '2026-12-01' } };
+const late = {
+  ...request,
+  id: uuid(4),
+  files: [],
+  clock: { state: 'overdue', dueOn: '2026-12-01' },
+};
 const listed = ({ id, kind, receivedOn, clock }: typeof request) => ({
   id,
   kind,

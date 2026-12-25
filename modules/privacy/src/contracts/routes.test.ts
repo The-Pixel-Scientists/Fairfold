@@ -89,6 +89,12 @@ describe('privacy routes', () => {
           "POST /console/rights-requests/:requestId/messages privacy.requests.manage",
           "GET /console/rights-request-settings privacy.requests.manage",
           "PUT /console/rights-request-settings privacy.requests.manage",
+          "GET /console/rights-requests/:requestId/files privacy.requests.manage",
+          "POST /console/rights-requests/:requestId/files privacy.requests.manage",
+          "GET /console/rights-requests/:requestId/files/:fileId privacy.requests.manage",
+          "DELETE /console/rights-requests/:requestId/files/:fileId privacy.requests.manage",
+          "POST /portal/rights-requests/:requestId/files/:fileId/opening privacy.requests.send",
+          "GET /portal/rights-requests/:requestId/files/:fileId privacy.requests.send",
           "GET /console/legal-holds privacy.holds.manage",
           "POST /console/legal-holds privacy.holds.manage",
           "GET /console/legal-holds/:holdId privacy.holds.manage",
@@ -124,12 +130,14 @@ describe('privacy routes', () => {
       `);
   });
 
-  it('need step-up for exactly starting an export or an erasure, and sending a request from the portal', () => {
+  it('need step-up for exactly starting an export or an erasure, sending a request from the portal and downloading what comes back', () => {
     const stepUp = routes.filter((route) => 'stepUp' in route && route.stepUp === true);
     expect(stepUp.map(nameOf)).toEqual([
       'startRequestExport',
       'startRequestErasure',
       'sendPortalRequest',
+      'openPortalRequestFile',
+      'downloadPortalRequestFile',
     ]);
     expect(checkRoute({ ...contracts.startRequestErasure, stepUp: false })).toContain(
       'Changes under privacy.requests.erase need stepUp: true.',
@@ -163,8 +171,10 @@ describe('privacy routes', () => {
     }
   });
 
-  it('never delete anything, nor change or remove an assessment', () => {
-    for (const route of routes) expect(route.method, route.path).not.toBe('DELETE');
+  it('delete nothing but a file handed to somebody, nor change or remove an assessment', () => {
+    expect(routes.filter((route) => route.method === 'DELETE').map(nameOf)).toEqual([
+      'removeRequestFile',
+    ]);
     const assessments = routes.filter((route) => route.path.includes('/assessments'));
     expect(assessments).toEqual([contracts.assessBreach]);
   });

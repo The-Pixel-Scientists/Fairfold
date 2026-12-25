@@ -5,13 +5,13 @@
 // payment run used loses its details, whatever its status; the row stays
 // with its ids, dates and codes. A version a run used keeps its details as
 // the record of where the money went, for as long as the payment is kept
-// (ADR 0043: at least 7 years from the payment), and the database refuses
-// to delete them. The reminders written to them about money owed lose their
-// words, and so does what the accounts package said was wrong with a record
-// of theirs, which may repeat a name (ADR 0073). What was owed and what came
-// in stay, as the payments do. Payment requests, run items and references hold ids,
-// amounts, dates and codes: they stay, and with the party erased they name
-// nobody.
+// (ADR 0043: at least 7 years from the payment). The database refuses to
+// delete them before then, and the retention sweep does after. The reminders
+// written to them about money owed lose their words, and so does what the
+// accounts package said was wrong with a record of theirs, which may repeat a
+// name (ADR 0073). What was owed and what came in stay, as the payments do.
+// Payment requests, run items and references hold ids, amounts, dates and
+// codes: they stay, and with the party erased they name nobody.
 //
 // It runs as the erasure job, after the party module's contribution. The
 // worker holds the right to set account_number alone; the update trigger

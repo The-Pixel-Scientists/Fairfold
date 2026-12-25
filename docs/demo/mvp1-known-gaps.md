@@ -55,8 +55,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   it; the Google Cloud module and the demo do not yet. Only people
   who sign in can be emailed a receipt, held to one response or put on a
   waiting list, and staff give out each place that comes free by hand.
-- **Data Protection.** People send a request from the applicant portal, but
-  the export does not come back to them there: staff check it and send it.
+- **Data Protection.** People send a request from the applicant portal, and
+  staff hand them the checked files there. The export never goes to them by
+  itself, and its JSON version cannot be handed over on the portal.
   Closed requests and breaches go after six years unless a funder sets its
   own period; that length is our judgement, so ask your adviser. Impact
   assessments and records of processing are kept for good.
@@ -72,7 +73,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   to import, whose layouts were not tried in a live copy of each. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
-  money went, and nothing yet deletes them once that record's time is up.
+  money went, until seven years after the last payment. No funder can change
+  that period.
 - **Fund Accounting** (first version). It holds no income and no fund balances.
   The funds an award or a project draws on choose its accounts in the accounts
   package, but moves between budgets are not sent. A fund has one currency.
@@ -84,7 +86,7 @@ than it is. Each module's own readme has the same list for that tool, and the
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
   Scheme is not covered.
-  Its front page takes two or three seconds with 45,000 gifts.
+  Its front page takes about a second with 45,000 gifts.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
@@ -156,8 +158,6 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.
-- **Emergency access.** Each use of it is kept with the reason sealed, and
-  nothing yet deletes the record once its keeping time is up.
 - **Restoring a backup** is one command on the Compose kit only. Elsewhere it is
   a list of steps in the [restore runbook](../runbooks/restore.md), and an
   off-site backup cannot be loaded into Cloud SQL.

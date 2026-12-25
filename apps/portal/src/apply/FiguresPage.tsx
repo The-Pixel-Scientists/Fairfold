@@ -285,10 +285,9 @@ function SentFigure({
           <label htmlFor={fileId} className="text-body font-medium text-ink">
             Add a file as evidence <span className="sr-only">{periodWords(figure)}</span>
           </label>
-          <input
+          <Input
             id={fileId}
             type="file"
-            className="text-body text-ink"
             disabled={pending}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];

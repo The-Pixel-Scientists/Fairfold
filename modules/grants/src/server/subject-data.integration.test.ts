@@ -335,7 +335,11 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
       [...a.applications].sort(),
     );
     const pinned = rows.find((row) => 'f_health' in row);
-    expect(pinned?.['f_name']).toEqual({ value: 'Hall roof', sensitivity: 'public' });
+    expect(pinned?.['f_name']).toEqual({
+      value: 'Hall roof',
+      sensitivity: 'public',
+      question: 'Project name',
+    });
     expect(pinned?.['f_health']?.sensitivity).toBe('special_category');
     expect(pinned?.['f_files']?.value).toHaveLength(1);
     expect(pinned?.['grants.application.applicant_person_id']).toEqual({

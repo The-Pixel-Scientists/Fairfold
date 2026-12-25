@@ -14,25 +14,24 @@ keeps a record of each job and gives no legal advice.
   the clock while you wait for the person. Reminder emails before the date
   and after it.
 - People asking from the applicant portal, checked by their own sign-in, with
-  messages both ways.
+  messages both ways and the files staff hand over for them to download.
 - Exporting or erasing a person's data across every tool, each started by a
   named person. What the law keeps shows before anyone erases.
 - Legal holds, which stop an erasure while a claim or an investigation needs
   a person's records.
 - A set time after which closed requests and breaches are deleted.
-- A breach log with the 72-hour clock, and a record of who was told.
+- A breach log with the 72-hour clock, and a record of who was told. Colleagues
+  are emailed when a breach is recorded and before its 72 hours run out.
 - Data protection impact assessments: screening, assessment, sign-off and a
   template.
+- Reminder emails when an impact assessment or a legal hold is due for review.
 - Records of processing, generated from the classification map and shown
   tool by tool, with your own activities and processors added.
 - A person's consent history, read from the shared record.
 
 ## What comes later
 
-- Handing the export to the person through the portal. Until then a member of
-  staff checks it and sends it.
-- Reminder emails about breach deadlines, impact assessment reviews and legal
-  hold reviews. Until then the overview shows what is due first.
+- Choosing how many days ahead each reminder email goes. Today they are fixed.
 
 ## Switching it on
 

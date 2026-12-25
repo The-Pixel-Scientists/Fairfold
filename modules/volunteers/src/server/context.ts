@@ -164,7 +164,10 @@ export interface VolunteersDependencies {
   ) => Promise<ReadonlyMap<string, readonly string[]>>;
   /** Whether the caller may add people to the shared record. */
   readonly mayAddPeople: (context: VolunteersContext) => boolean;
-  /** Adds people to the shared record, each address once, and answers with the id of each. */
+  /**
+   * Adds people to the shared record, each address once, and answers with the
+   * id of each, less any whose address somebody of another name has already.
+   */
   readonly addPeople: (
     tx: Tx,
     context: VolunteersContext,

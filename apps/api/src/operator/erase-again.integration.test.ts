@@ -43,6 +43,8 @@ import { addFile } from '../../../../packages/db/test/grants/application-fixture
 import { applicantMessage, MESSAGE_TEXT } from '../../../../packages/db/test/notes/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
+  fromPortal,
+  requestFileRow,
   requestRow,
   SUMMARY as REQUEST_SUMMARY,
 } from '../../../../packages/db/test/privacy/fixtures.ts';
@@ -90,7 +92,7 @@ async function run(
 interface Held {
   readonly person: string;
   readonly rows: Record<string, { table: string; id: string; column: string; value: unknown }>;
-  readonly files: { application: string; email: string; receipt: string };
+  readonly files: { application: string; email: string; receipt: string; request: string };
 }
 
 /** A person with an application, and rows in every tool that erasure clears. */
@@ -155,6 +157,18 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
     );
     const receipt = await addFile(client, tenant, member);
     await insertRow(client, 'volunteers.receipt', receiptRow(tenant, { member }, claim, receipt));
+    const privacy = await row(
+      'privacy.rights_request',
+      requestRow(tenant, person, member, fromPortal(member)),
+      'summary',
+      REQUEST_SUMMARY,
+    );
+    const handed = await addFile(client, tenant, member);
+    await insertRow(
+      client,
+      'privacy.request_file',
+      requestFileRow(tenant, privacy.id, handed, member),
+    );
     return {
       person,
       rows: {
@@ -176,12 +190,7 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
           column: 'name',
           value: OFFICER_NAME,
         },
-        privacy: await row(
-          'privacy.rights_request',
-          requestRow(tenant, person, member),
-          'summary',
-          REQUEST_SUMMARY,
-        ),
+        privacy,
         governance: await row(
           'governance.declared_interest',
           interestRow(tenant, member, person),
@@ -202,7 +211,7 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
         ),
         volunteers,
       },
-      files: { application: file, email: attachment, receipt },
+      files: { application: file, email: attachment, receipt, request: handed },
     };
   });
   const { version } = await proposeVersion(tenant, workflows, maker, held.person);
@@ -248,6 +257,7 @@ const EVERY_TOOL = [
   'messages',
   'privacy',
   'receipt file',
+  'request file',
   'volunteers',
 ];
 
@@ -341,8 +351,8 @@ describe('restore:erase-again', { timeout: 60_000 }, () => {
       'crm.interaction.id': { after: 1 },
       'governance.declared_interest.id': { after: 1 },
       'privacy.rights_request.id': { after: 1 },
-      // The email's attachment and the receipt.
-      'app.file.id': { after: 2 },
+      // The email's attachment, the receipt and the file handed over on a rights request.
+      'app.file.id': { after: 3 },
     });
 
     const second = await run(['--tenant', tenant.id]);

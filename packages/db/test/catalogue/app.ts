@@ -199,15 +199,33 @@ export const app: SchemaCatalogue = {
           ].map((column) => `INSERT on column app.audit_event.${column}`),
           'DELETE on auth.audit_event',
           ...['id', 'retain_until'].map((column) => `SELECT on column auth.audit_event.${column}`),
+          // Emergency access past its day, with all that hangs from it (migration 0468).
+          'USAGE on schema cases',
+          'DELETE on app.break_glass',
+          ...columns('SELECT', 'app.break_glass', ['tenant_id', 'id', 'retain_until']),
+          ...['app.break_glass_review', 'app.access_alert', 'cases.case_access'].flatMap(
+            (table) => [
+              `DELETE on ${table}`,
+              ...columns('SELECT', table, ['tenant_id', 'break_glass_id']),
+            ],
+          ),
           ...['request_id', 'code', 'purged_count'].map(
             (column) => `INSERT on column auth.audit_event.${column}`,
           ),
         ],
-        policies: ['app.audit_event', 'auth.audit_event'].flatMap((table) =>
-          ['select', 'delete', 'insert'].map(
-            (command) => `${table} policy purge_expired_audit_${command}`,
+        policies: [
+          ...['app.audit_event', 'auth.audit_event'].flatMap((table) =>
+            ['select', 'delete', 'insert'].map(
+              (command) => `${table} policy purge_expired_audit_${command}`,
+            ),
           ),
-        ),
+          ...[
+            'app.break_glass',
+            'app.break_glass_review',
+            'app.access_alert',
+            'cases.case_access',
+          ].map((table) => `${table} policy purge_expired_delete`),
+        ],
       },
     ],
     [
@@ -220,12 +238,14 @@ export const app: SchemaCatalogue = {
         // the names and addresses Gift Aid was claimed with, which it empties
         // and never deletes (migration 0447), and who a volunteer was once the
         // organisation's time is up (migration 0465), and what a former member
-        // wrote (migration 0466). It reads the tenant's settings,
+        // wrote (migration 0466), and bank details years after they last
+        // paid anybody (migration 0468). It reads the tenant's settings,
         // writes its own event, and releases a deleted job's file; never a
         // column the database sets.
         rights: [
           'USAGE on schema app',
           'USAGE on schema crm',
+          'USAGE on schema finance',
           'USAGE on schema forms',
           'USAGE on schema fundraising',
           'USAGE on schema party',
@@ -234,6 +254,25 @@ export const app: SchemaCatalogue = {
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
           'EXECUTE on function party.is_erased(uuid,uuid)',
+          'EXECUTE on function finance.clear_due_details(integer)',
+          'EXECUTE on function finance.details_due(uuid,uuid)',
+          ...columns('SELECT', 'finance.bank_account_version', [
+            'tenant_id',
+            'id',
+            'payee_party_id',
+            'status',
+            'active_from',
+            'closed_at',
+            'account_number',
+            'details_deleted_at',
+          ]),
+          'UPDATE on column finance.bank_account_version.account_number',
+          ...columns('SELECT', 'finance.payment_run', ['tenant_id', 'id', 'paid_on']),
+          ...columns('SELECT', 'finance.payment_run_item', [
+            'tenant_id',
+            'run_id',
+            'bank_account_version_id',
+          ]),
           'EXECUTE on function volunteers.clear_due_records(integer)',
           'EXECUTE on function volunteers.is_cleared(uuid,uuid)',
           'EXECUTE on function volunteers.stopped_on(uuid,uuid,date,date)',
@@ -382,7 +421,9 @@ export const app: SchemaCatalogue = {
             request_clock_event: ['tenant_id', 'request_id', 'kind', 'created_at'],
             request_task: ['tenant_id', 'request_id'],
             request_message: ['tenant_id', 'request_id'],
+            request_file: ['tenant_id', 'id', 'request_id', 'created_at'],
             request_reminder: ['tenant_id', 'request_id'],
+            deadline_reminder: ['tenant_id', 'id', 'breach_id', 'updated_at'],
             legal_hold: ['tenant_id', 'id', 'person_id', 'lifted_at'],
             breach: ['tenant_id', 'id', 'updated_at'],
             breach_assessment: ['tenant_id', 'breach_id', 'created_at'],
@@ -416,11 +457,14 @@ export const app: SchemaCatalogue = {
             'request_clock_event',
             'request_task',
             'request_message',
+            'request_file',
             'request_reminder',
+            'deadline_reminder',
             'legal_hold',
             'breach',
             'breach_assessment',
           ].map((table) => `privacy.${table} policy retention_delete`),
+          'finance.bank_account_version policy retention_clear',
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
           ...[
@@ -645,6 +689,14 @@ export const app: SchemaCatalogue = {
           ),
           ...['tenant_id', 'id', 'person_id'].map(
             (column) => `SELECT on column volunteers.volunteer.${column}`,
+          ),
+          // A file handed to someone through their rights request (migration 0467).
+          'USAGE on schema privacy',
+          ...['tenant_id', 'request_id', 'file_id'].map(
+            (column) => `SELECT on column privacy.request_file.${column}`,
+          ),
+          ...['tenant_id', 'id', 'subject_person_id'].map(
+            (column) => `SELECT on column privacy.rights_request.${column}`,
           ),
         ],
         policies: ['app.restore_mode policy restore_mode_select'],

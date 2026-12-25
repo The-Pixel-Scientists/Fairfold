@@ -181,6 +181,12 @@ const refused = async (
   expect(answered.json<Problem>().detail).toBe(membershipRefusals[code]);
 };
 
+/** The field a refused request names, and why. */
+const problemAt = async (response: ReturnType<typeof send>): Promise<unknown[]> => {
+  const [error] = (await response).json<Problem>().errors ?? [];
+  return [error?.field, error?.message];
+};
+
 const grade = (name: string) => {
   const found = settings.grades.find((item) => item.name === name);
   if (found === undefined) throw new Error(`No grade called ${name}.`);
@@ -665,8 +671,16 @@ describe('bringing in the members there are already', () => {
   it('adds two people of one name with no email address as two, and a file sent twice once', async () => {
     const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
     const newPerson = { firstName: 'Edna', lastName: `Moss${randomUUID().slice(0, 8)}`, email: '' };
-    const rows = [row({ newPerson }), row({ newPerson })];
-    expect(await answer<Done>(bring('person', rows, adder), 201)).toEqual({ done: 2, skipped: 0 });
+    const body = { kind: 'person', rows: [row({ newPerson }), row({ newPerson })] };
+    const key = randomUUID();
+    for (const time of ['the first', 'after an answer that was lost']) {
+      const sent = t.send(adder, 'POST', `${BASE}/member-imports`, body, adder.app, null, key);
+      expect(await answer<Done>(sent, 201), time).toEqual({ done: 2, skipped: 0 });
+    }
+    const people = await rowsOf(t.tenantA, 'SELECT id FROM party.person WHERE family_name = $1', [
+      newPerson.lastName,
+    ]);
+    expect(people).toHaveLength(2);
     const { rows: found } = await check('person', [
       { name: `Edna ${newPerson.lastName}`, email: '', number: null },
     ]);
@@ -692,6 +706,13 @@ describe('bringing in the members there are already', () => {
       [newPerson.email],
     );
     expect(people).toEqual([{ given_name: 'Asha' }]);
+
+    // Somebody of another name with that address is not taken for her, whoever adds them.
+    const other = row({ newPerson: { ...newPerson, firstName: 'Ben' } });
+    expect(await problemAt(bring('person', [rows[0] ?? {}, other], adder))).toEqual([
+      'body.rows.1.newPerson.email',
+      membershipRefusals.addressHeld,
+    ]);
   });
 
   it('finds organisations by name, and leaves staff to say who looks after each', async () => {
@@ -1057,7 +1078,7 @@ describe('money', () => {
     const [owes, sum] = await owing(memberId);
     expect(owes).toBeGreaterThan(1);
     const words = `PETRA${mark} APPLICANT`;
-    const row = { memberId, paidOn: today, amountMinor: sum, reference: words };
+    const row = { memberId, paidOn: today, amountMinor: sum, reference: words, owedMinor: sum };
     const record = (rows: object[], member?: Member) =>
       send('POST', '/statements', { methodId: item('Bank transfer'), rows }, member);
     // More than there is to pay refuses the lot.
@@ -1080,6 +1101,29 @@ describe('money', () => {
       suggested: null,
       recorded: { id: memberId },
     });
+    // Somebody else had checked it before that, and is not let record it again.
+    expect(await problemAt(record([row]))).toEqual([
+      'body.rows.0.memberId',
+      membershipRefusals.owedChanged,
+    ]);
+  });
+
+  it('knows two payments of one amount on one day from one shown twice', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const { memberId } = await joined(`Twice${mark}`);
+    const [, sum] = await owing(memberId);
+    const words = `TWICE${mark} APPLICANT`;
+    const row = { memberId, paidOn: today, amountMinor: 1000, reference: words, owedMinor: sum };
+    await answer(send('POST', '/statements', { methodId: null, rows: [row, row] }), 201);
+    const line = { paidOn: today, amountMinor: 1000, words };
+    const { rows } = await answer<StatementChecked>(
+      send('POST', '/statements/check', { rows: [line, line, line] }),
+    );
+    expect(rows.map(({ recorded, suggested }) => [recorded?.id ?? null, suggested])).toEqual([
+      [memberId, null],
+      [memberId, null],
+      [null, memberId],
+    ]);
   });
 
   it('is settled when a refund entered by mistake is taken back after the rest came in', async () => {

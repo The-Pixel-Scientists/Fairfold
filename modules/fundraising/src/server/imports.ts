@@ -75,9 +75,12 @@ async function known(
   }));
 }
 
+const fullName = ({ firstName, lastName }: NewDonor): string =>
+  `${firstName} ${lastName}`.toLowerCase();
+
 /** What tells one new donor of a file from another. */
 const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
-  (email === '' ? `${firstName} ${lastName}` : email).toLowerCase();
+  email === '' ? fullName({ firstName, lastName, email }) : email.toLowerCase();
 
 export function importHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
@@ -172,7 +175,15 @@ export function importHandlers(deps: FundraisingDependencies) {
     context: FundraisingContext,
     wanted: readonly NewDonor[],
   ): Promise<ReadonlyMap<string, string>> {
-    const people = new Map(wanted.map((person) => [donorKey(person), person]));
+    // Two people can share an address, and a gift is never put down to the wrong one.
+    const people = new Map<string, NewDonor>();
+    for (const person of wanted) {
+      const earlier = people.get(donorKey(person));
+      if (earlier !== undefined && fullName(earlier) !== fullName(person)) {
+        throw deps.refuse(409, fundraisingRefusals.addressHeld);
+      }
+      people.set(donorKey(person), person);
+    }
     if (people.size === 0) return new Map();
     if (!deps.mayAddPeople(context)) throw deps.refuse(409, fundraisingRefusals.newPeople);
     const ids = new Map(
@@ -181,8 +192,13 @@ export function importHandlers(deps: FundraisingDependencies) {
         [...people.values()].flatMap(({ email }) => (email === '' ? [] : [email.toLowerCase()])),
       ),
     );
+    const names = await deps.supporters(tx, [...ids.values()]);
     for (const [key, person] of people) {
-      if (!ids.has(key)) ids.set(key, await deps.addPerson(tx, context, person));
+      const holder = ids.get(key);
+      if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
+      else if (names.get(holder)?.name.toLowerCase() !== fullName(person)) {
+        throw deps.refuse(409, fundraisingRefusals.addressHeld);
+      }
     }
     return ids;
   }
