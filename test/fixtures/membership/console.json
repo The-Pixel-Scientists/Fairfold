@@ -1136,6 +1136,7 @@
       }
     ],
     "listed": false,
+    "certificate": true,
     "development": {
       "done": 22.5,
       "target": 20,
@@ -1355,6 +1356,7 @@
       }
     ],
     "listed": true,
+    "certificate": true,
     "development": {
       "done": 18.5,
       "target": 20,
@@ -1445,6 +1447,7 @@
     "canRenew": false,
     "places": [],
     "listed": true,
+    "certificate": true,
     "development": null,
     "emails": [
       {
@@ -2096,7 +2099,10 @@
       "development": true,
       "developmentUnit": "hours",
       "developmentMonth": 4,
-      "keepYears": null
+      "keepYears": null,
+      "certificates": true,
+      "certificateWords": "Our members share what they learn with each other.",
+      "certificateSigner": "Aileen Forsyth, Chair of trustees"
     },
     "grades": [
       {

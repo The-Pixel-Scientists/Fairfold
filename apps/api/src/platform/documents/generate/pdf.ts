@@ -91,29 +91,40 @@ function block(doc: Doc, parent: Parent, item: DocumentBlock) {
   }
 }
 
+/** A tagged PDF with its title, language and typefaces, and nothing on its first page yet. */
+async function openDocument(
+  title: string,
+  createdAt: Date,
+  layout: 'portrait' | 'landscape' = 'portrait',
+): Promise<Doc> {
+  const doc = new PDFDocument({
+    pdfVersion: '1.7',
+    subset: 'PDF/UA',
+    tagged: true,
+    displayTitle: true,
+    lang: DOCUMENT_LANGUAGE,
+    size: 'A4',
+    layout,
+    margin: 56,
+    info: {
+      Title: title,
+      CreationDate: createdAt,
+      Producer: 'Fairfold',
+      Creator: 'Fairfold',
+    },
+  });
+  const { body, bold } = await fontBytes();
+  doc.registerFont('body', body);
+  doc.registerFont('bold', bold);
+  doc.fillColor(INK);
+  return doc;
+}
+
 /** The document as a stream of pieces of its PDF. */
 export const renderPdf: DocumentRenderer = (model, createdAt) => {
   const checked: DocumentModel = documentModelSchema.parse(model);
   return (async function* pieces() {
-    const doc = new PDFDocument({
-      pdfVersion: '1.7',
-      subset: 'PDF/UA',
-      tagged: true,
-      displayTitle: true,
-      lang: DOCUMENT_LANGUAGE,
-      size: 'A4',
-      margin: 56,
-      info: {
-        Title: checked.title,
-        CreationDate: createdAt,
-        Producer: 'Fairfold',
-        Creator: 'Fairfold',
-      },
-    });
-    const { body, bold } = await fontBytes();
-    doc.registerFont('body', body);
-    doc.registerFont('bold', bold);
-    doc.fillColor(INK);
+    const doc = await openDocument(checked.title, createdAt);
 
     const document = doc.struct('Document');
     doc.addStructure(document);
@@ -136,8 +147,139 @@ export const renderPdf: DocumentRenderer = (model, createdAt) => {
 };
 
 /** The whole PDF in one piece, for a response small enough to hold. */
-export async function renderPdfBytes(model: DocumentModel, createdAt: Date): Promise<Uint8Array> {
+export const renderPdfBytes = (model: DocumentModel, createdAt: Date): Promise<Uint8Array> =>
+  whole(renderPdf(model, createdAt));
+
+/** One landscape page that says something about somebody, set in the middle under a frame. */
+export interface CertificatePage {
+  /** The PDF's title, and the first line of the page. */
+  readonly title: string;
+  /** Whose logo it is, for somebody who cannot see it. */
+  readonly organisation: string;
+  /** The organisation's logo as a PNG, at the top. */
+  readonly logo: Uint8Array | null;
+  readonly name: string;
+  /** The sentence under the name. */
+  readonly statement: string;
+  readonly words: string;
+  readonly facts: readonly { readonly term: string; readonly value: string }[];
+  /** The last lines: who it is from, and the day it was made. */
+  readonly signer: string;
+  readonly made: string;
+}
+
+const PALE = '#5c5a55';
+const FRAME = '#8a877f';
+
+/** The largest of these sizes that sets the text in so many lines, or the smallest. */
+function fitting(doc: Doc, text: string, sizes: readonly number[], width: number, lines: number) {
+  const fits = (size: number) =>
+    doc.fontSize(size).heightOfString(text, { width }) <= doc.currentLineHeight(true) * lines + 1;
+  return sizes.find(fits) ?? sizes.at(-1) ?? SIZE.body;
+}
+
+/**
+ * The page as a PDF, or null when the typeface lacks a letter of what it
+ * says: a name with a box in it is worse than no certificate.
+ */
+export async function renderCertificate(
+  page: CertificatePage,
+  createdAt: Date,
+): Promise<Uint8Array | null> {
+  const doc = await openDocument(page.title, createdAt, 'landscape');
+  doc.font('body');
+  const all = [page.name, page.statement, page.words, page.signer, page.made];
+  for (const text of [...all, ...page.facts.map(({ value }) => value)]) {
+    for (const letter of text) {
+      if (!doc._font.font.hasGlyphForCodePoint(letter.codePointAt(0) ?? 0)) return null;
+    }
+  }
+  const { width, height } = doc.page;
+  // The frame is decoration, so a screen reader is not told of it.
+  doc.markContent('Artifact', { type: 'Layout' });
+  doc.lineWidth(1.5).strokeColor(FRAME);
+  doc.rect(26, 26, width - 52, height - 52).stroke();
+  doc
+    .lineWidth(0.5)
+    .rect(32, 32, width - 64, height - 64)
+    .stroke();
+  doc.endMarkedContent();
+
+  const document = doc.struct('Document');
+  doc.addStructure(document);
+  const left = 90;
+  const across = width - left * 2;
+  const line = (
+    text: string,
+    structType: string,
+    { sizes, bold = false, colour = INK, gap, lines = 1 }: LineLook,
+  ) => {
+    if (text === '') return;
+    doc.font(bold ? 'bold' : 'body').fillColor(colour);
+    doc.fontSize(fitting(doc, text, sizes, across, lines));
+    doc.text(text, left, doc.y, {
+      width: across,
+      align: 'center',
+      structParent: document,
+      structType,
+    });
+    doc.y += gap;
+  };
+
+  doc.y = 110;
+  if (page.logo !== null) {
+    const { logo } = page;
+    const box = { width: 200, height: 62 };
+    document.add(
+      doc.struct('Figure', { alt: `${page.organisation} logo` }, () => {
+        doc.image(logo, (width - box.width) / 2, 58, {
+          fit: [box.width, box.height],
+          align: 'center',
+          valign: 'center',
+        });
+      }),
+    );
+    doc.y = 58 + box.height + 26;
+  }
+  line(page.title, 'H1', { sizes: [17], colour: PALE, gap: 14 });
+  line(page.name, 'P', { sizes: [34, 28, 22, 17, 13], bold: true, gap: 8, lines: 2 });
+  line(page.statement, 'P', { sizes: [15, 13, 11], gap: 12, lines: 2 });
+  line(page.words, 'P', { sizes: [12, 11, 10], colour: PALE, gap: 0, lines: 4 });
+
+  const list = doc.struct('L');
+  document.add(list);
+  const column = across / Math.max(page.facts.length, 1);
+  for (const [index, { term, value }] of page.facts.entries()) {
+    const at = left + column * index;
+    const set = { width: column - 12, align: 'center', structType: 'LBody' } as const;
+    const item = doc.struct('LI');
+    list.add(item);
+    doc.font('body').fillColor(PALE).fontSize(10);
+    doc.text(term, at + 6, height - 172, { ...set, structParent: item, structType: 'Lbl' });
+    doc.font('bold').fillColor(INK);
+    doc.fontSize(fitting(doc, value, [13, 11, 9], column - 12, 2));
+    doc.text(value, at + 6, height - 156, { ...set, structParent: item });
+    item.end();
+  }
+  list.end();
+  doc.y = height - 112;
+  line(page.signer, 'P', { sizes: [12, 11, 10], gap: 2 });
+  line(page.made, 'P', { sizes: [10], colour: PALE, gap: 0 });
+  document.end();
+  doc.end();
+  return whole(doc);
+}
+
+interface LineLook {
+  readonly sizes: readonly number[];
+  readonly bold?: boolean;
+  readonly colour?: string;
+  readonly gap: number;
+  readonly lines?: number;
+}
+
+async function whole(source: AsyncIterable<unknown>): Promise<Uint8Array> {
   const pieces: Uint8Array[] = [];
-  for await (const piece of renderPdf(model, createdAt)) pieces.push(piece);
+  for await (const piece of source) pieces.push(piece as Uint8Array);
   return Buffer.concat(pieces);
 }

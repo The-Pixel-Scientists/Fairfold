@@ -309,6 +309,9 @@ export interface MembershipReviewMember {
 }
 
 export interface MembershipSetting {
+  certificate_signer: Generated<string>;
+  certificate_words: Generated<string>;
+  certificates: Generated<boolean>;
   created_at: Generated<Timestamp>;
   created_by: string;
   currency: string;

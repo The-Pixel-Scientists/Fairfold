@@ -39,6 +39,8 @@ built as it is.
 - **The members' own pages.** Their membership, what they owe and how to pay,
   events, development and what the directory says about them. Someone who looks
   after an organisation's membership has that there too.
+- **A certificate** of membership as a PDF, for a member to download while
+  their membership is running, if the organisation gives one.
 - **Members from a file.** Bringing in the members there are already, each with
   the term they are in, after a check of who each one is on the shared record.
 - **A bank statement matched.** Payments in a bank's CSV file, each matched to
@@ -57,5 +59,7 @@ built as it is.
 - Taking money by card or Direct Debit. Payments are recorded by hand.
 - Reading a bank account by itself. Payments come from a file somebody chooses.
 - VAT. A price is what a member pays, with no tax worked out or shown.
-- Membership cards and certificates.
+- Cards. A certificate is one page to print, with no code to check it by.
+- Certificates for names in scripts the document typeface does not cover, such
+  as Greek, Cyrillic or Vietnamese.
 - Branches or regions, each with members of its own.

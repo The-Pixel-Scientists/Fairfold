@@ -540,6 +540,35 @@ describe('who may use it', () => {
     });
   });
 
+  it('makes a certificate for whoever holds a membership that is running, and nobody else', async () => {
+    const { account, memberId } = await joined('Rosalind');
+    const mine = `/${memberId}/certificate`;
+    const theirs = `/members/${memberId}/certificate`;
+    expect((await mineNow(account)).certificate).toBe(false);
+    await refused(send('GET', mine, undefined, account), 'noCertificate');
+
+    await save({ certificates: true, certificateSigner: 'Synthetic Chair' });
+    expect((await mineNow(account)).certificate).toBe(true);
+    expect((await get<Belongs>(`/members/${memberId}`)).certificate).toBe(true);
+    for (const reply of [await send('GET', mine, undefined, account), await send('GET', theirs)]) {
+      expect(reply.statusCode).toBe(200);
+      expect(reply.headers['content-type']).toBe('application/pdf');
+      expect(reply.headers['content-disposition']).toContain('membership-certificate.pdf');
+      expect(reply.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    }
+    expect((await send('GET', mine, undefined, await anAccount())).statusCode).toBe(404);
+
+    // Its term runs out. There is still grace, but a certificate would give a day that has gone.
+    await rowsOf(
+      t.tenantA,
+      'UPDATE membership.term SET starts_on = $2, ends_on = $3 WHERE member_id = $1',
+      [memberId, day(-300), day(-1)],
+    );
+    expect(await mineNow(account)).toMatchObject({ standing: 'late', certificate: false });
+    await refused(send('GET', theirs), 'noCertificate');
+    await save({ certificates: false, certificateSigner: '' });
+  });
+
   it('answers another organisation as if nothing were there', async () => {
     const other = await signedMember(t.tenantB, ['membership_manager']);
     await answer(send('POST', '/settings', undefined, other));
@@ -551,6 +580,7 @@ describe('who may use it', () => {
       `/members/${memberId}`,
       `/members/${memberId}/history`,
       `/members/${memberId}/development`,
+      `/members/${memberId}/certificate`,
       `/charges/${chargeId}`,
       `/charges/${chargeId}/history`,
       `/events/${event.id}`,

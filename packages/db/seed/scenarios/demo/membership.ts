@@ -451,6 +451,10 @@ export async function writeMembership(writer: PartWriter): Promise<void> {
         development: true,
         development_unit: 'hours',
         development_month: Number(yearStart.slice(5, 7)),
+        certificates: true,
+        certificate_words:
+          'Our members work and volunteer in community organisations on this coast, and share what they learn with each other.',
+        certificate_signer: 'Aileen Forsyth, Chair of trustees',
         ...madeOn(began, admin),
       });
       const grades = new Map<GradeKey, string>();

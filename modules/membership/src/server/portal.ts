@@ -42,6 +42,7 @@ import {
 } from './context.ts';
 import { reviewsOf } from './development-reads.ts';
 import { membersDirectory } from './directory.ts';
+import { certificates, hasCertificate } from './certificates.ts';
 import { cameAs, canBook, eventReads, isOver, placesLeft, type FullEvent } from './event-reads.ts';
 import { memberEventHandlers, type OnEvent } from './events.ts';
 import { memberHandlers, termsOf, type OnMember } from './members.ts';
@@ -92,6 +93,7 @@ export function portalHandlers(deps: MembershipDependencies) {
   const reads = memberReads(deps);
   const bills = billing(deps);
   const members = memberHandlers(deps);
+  const certificate = certificates(deps);
   const applications = applicationHandlers(deps);
   const money = moneyHandlers(deps);
   const events = eventReads(deps);
@@ -198,6 +200,7 @@ export function portalHandlers(deps: MembershipDependencies) {
       terms: await termsOf(tx, row.id),
       canChangeGrade: row.status === 'member' && !open,
       canLeave: row.status === 'member',
+      certificate: hasCertificate(row, rules, today),
       directory:
         rules.directory === 'off' || row.status !== 'member' ? null : await entryOf(tx, row.id),
     };
@@ -703,6 +706,10 @@ export function portalHandlers(deps: MembershipDependencies) {
     return myEvents(tx, context);
   }
 
+  async function downloadMyCertificate({ tx, context, input }: Args<OnMember>) {
+    return certificate(tx, await one(tx, context, input.params.memberId));
+  }
+
   return {
     handlers: {
       getMyMemberships,
@@ -712,6 +719,7 @@ export function portalHandlers(deps: MembershipDependencies) {
       withdrawMyMembershipApplication,
       renewMyMembership,
       leaveMyMembership,
+      downloadMyCertificate,
       saveMyDirectoryEntry,
       searchMembersDirectory,
       listMyEvents,

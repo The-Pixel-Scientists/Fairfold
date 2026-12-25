@@ -4,10 +4,11 @@
 // have paid, the events they came to, what they have logged, and every
 // change to the record.
 
-import { call } from '@pixel-scientists/domain/api';
+import { apiBasePath, call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
+  buttonClassName,
   DataTable,
   Link,
   Meter,
@@ -39,6 +40,7 @@ import {
 import { useCallback, useState } from 'react';
 
 import {
+  downloadMemberCertificate,
   formatAmount,
   formatDay,
   formatInstantDay,
@@ -364,6 +366,15 @@ function Actions({ member, ask }: { member: Member; ask: (asking: Asking) => voi
       ))}
       {manage && (member.status === 'lapsed' || member.status === 'left') && (
         <LinkButton to={NEW_MEMBER_PATH}>Bring them back</LinkButton>
+      )}
+      {member.certificate && (
+        <a
+          href={`${apiBasePath}${downloadMemberCertificate.path.replace(':memberId', member.id)}`}
+          download
+          className={buttonClassName('secondary')}
+        >
+          Download certificate (PDF)
+        </a>
       )}
     </>
   );

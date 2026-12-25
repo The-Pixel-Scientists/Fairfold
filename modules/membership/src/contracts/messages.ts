@@ -113,6 +113,10 @@ export const membershipRefusals = {
     'Somebody else has the email address in this row. Leave the row out, or take the address out of the file and check it again.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
+  noCertificate:
+    'There is a certificate only while membership is running, and only if the organisation gives one.',
+  certificateLetters:
+    'The certificate cannot be made, because its typeface does not have all the letters in this name.',
   leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',
   termLong: 'Their term ends too far ahead. Check the last day.',
   decided: 'This application has been answered already. Read it again to see where it stands.',

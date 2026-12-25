@@ -68,6 +68,23 @@ describe('before signing in', () => {
   });
 });
 
+describe('a certificate', () => {
+  it('is there for each membership that can have one', async () => {
+    stub({
+      [`GET ${OWN}`]: ok({
+        ...all,
+        memberships: [me, { ...den, certificate: false }],
+      }),
+    });
+    openPortal('/northfield/my-membership');
+    await heading('Your membership');
+    const links = await screen.findAllByRole('link', { name: /^Download your certificate/ });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/api${OWN}/${MINE}/certificate`,
+    ]);
+  });
+});
+
 describe('joining', () => {
   const apply = `POST ${OWN}/applications`;
 
