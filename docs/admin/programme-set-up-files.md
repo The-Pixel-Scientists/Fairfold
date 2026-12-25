@@ -34,6 +34,10 @@ Tick **Include the business case** to put that in too, with its budget. It is
 left out unless you ask, because it says what your organisation thinks. Leave it
 out of a file for another funder unless you want them to read it.
 
+Tick **Include the answers in your own fields** to put in what this programme has
+in them. It is left out unless you ask, for the same reason. Email addresses and phone
+numbers never go in.
+
 A file holds up to 1,000 labels, 1,000 saved views, and 1,000 reviewers and 10
 votes a round. Any past that stay behind, as do saved views of a round that is not in it.
 
@@ -41,8 +45,7 @@ It holds no applications and nobody's name, except where somebody wrote one in
 the words of the set-up itself. A saved view that looks for one
 applicant or organisation, or that has words in its search, stays behind,
 because it is about somebody. So do a vote's ballot, voters and
-count, the answers in your own fields on the programme itself, and the board
-decision behind a business case.
+count, and the board decision behind a business case.
 
 ## Import one
 
@@ -65,6 +68,7 @@ of yours is changed.
 | A label you do not have | It is added. One you have archived stays archived |
 | A field you do not have | It is added if you may also change your organisation's settings. Otherwise it is left out |
 | A field you have, set up in another way | Yours stays as it is, and whatever in the file uses it is left out |
+| An answer in one of your own fields | It is kept if you have the field and it can hold that answer. Money is kept only if both organisations use the same currency |
 | A team | It is matched by name. Teams are never added |
 | A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
 | A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |

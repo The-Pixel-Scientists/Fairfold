@@ -71538,6 +71538,7 @@
         "tags": ["Grants"],
         "parameters": [
           { "schema": { "type": "string" }, "in": "query", "name": "case", "required": false },
+          { "schema": { "type": "string" }, "in": "query", "name": "values", "required": false },
           {
             "schema": {
               "type": "string",
@@ -81313,6 +81314,96 @@
                         "additionalProperties": false
                       }
                     },
+                    "fieldValues": {
+                      "type": "object",
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "GBP",
+                            "EUR",
+                            "USD",
+                            "CAD",
+                            "AUD",
+                            "NZD",
+                            "CHF",
+                            "SEK",
+                            "NOK",
+                            "DKK",
+                            "PLN",
+                            "CZK",
+                            "HUF",
+                            "RON",
+                            "JPY",
+                            "KRW",
+                            "CNY",
+                            "HKD",
+                            "SGD",
+                            "TWD",
+                            "INR",
+                            "PKR",
+                            "BDT",
+                            "LKR",
+                            "NPR",
+                            "MYR",
+                            "IDR",
+                            "PHP",
+                            "THB",
+                            "VND",
+                            "AED",
+                            "SAR",
+                            "QAR",
+                            "ILS",
+                            "TRY",
+                            "EGP",
+                            "MAD",
+                            "NGN",
+                            "GHS",
+                            "KES",
+                            "UGX",
+                            "TZS",
+                            "RWF",
+                            "ETB",
+                            "ZAR",
+                            "ZMW",
+                            "MWK",
+                            "XOF",
+                            "XAF",
+                            "BRL",
+                            "MXN",
+                            "ARS",
+                            "CLP",
+                            "COP",
+                            "PEN"
+                          ]
+                        },
+                        "values": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "pattern": "^(?!tenant|actor|user|created_by|updated_by)[a-z][a-z0-9_]{1,39}$"
+                          },
+                          "additionalProperties": {
+                            "anyOf": [
+                              { "type": "string", "maxLength": 2000 },
+                              { "type": "number" },
+                              { "type": "boolean" },
+                              {
+                                "maxItems": 50,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^(?!tenant|actor|user|created_by|updated_by)[a-z][a-z0-9_]{1,39}$"
+                                }
+                              },
+                              { "type": "null" }
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["currency", "values"],
+                      "additionalProperties": false
+                    },
                     "views": {
                       "maxItems": 1000,
                       "type": "array",
@@ -90546,6 +90637,96 @@
                       "required": ["key", "label", "type", "records", "classification"],
                       "additionalProperties": false
                     }
+                  },
+                  "fieldValues": {
+                    "type": "object",
+                    "properties": {
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "GBP",
+                          "EUR",
+                          "USD",
+                          "CAD",
+                          "AUD",
+                          "NZD",
+                          "CHF",
+                          "SEK",
+                          "NOK",
+                          "DKK",
+                          "PLN",
+                          "CZK",
+                          "HUF",
+                          "RON",
+                          "JPY",
+                          "KRW",
+                          "CNY",
+                          "HKD",
+                          "SGD",
+                          "TWD",
+                          "INR",
+                          "PKR",
+                          "BDT",
+                          "LKR",
+                          "NPR",
+                          "MYR",
+                          "IDR",
+                          "PHP",
+                          "THB",
+                          "VND",
+                          "AED",
+                          "SAR",
+                          "QAR",
+                          "ILS",
+                          "TRY",
+                          "EGP",
+                          "MAD",
+                          "NGN",
+                          "GHS",
+                          "KES",
+                          "UGX",
+                          "TZS",
+                          "RWF",
+                          "ETB",
+                          "ZAR",
+                          "ZMW",
+                          "MWK",
+                          "XOF",
+                          "XAF",
+                          "BRL",
+                          "MXN",
+                          "ARS",
+                          "CLP",
+                          "COP",
+                          "PEN"
+                        ]
+                      },
+                      "values": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^(?!tenant|actor|user|created_by|updated_by)[a-z][a-z0-9_]{1,39}$"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            { "type": "string", "maxLength": 2000 },
+                            { "type": "number" },
+                            { "type": "boolean" },
+                            {
+                              "maxItems": 50,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^(?!tenant|actor|user|created_by|updated_by)[a-z][a-z0-9_]{1,39}$"
+                              }
+                            },
+                            { "type": "null" }
+                          ]
+                        }
+                      }
+                    },
+                    "required": ["currency", "values"],
+                    "additionalProperties": false
                   },
                   "views": {
                     "maxItems": 1000,

@@ -7,7 +7,7 @@
 // travel holds nothing about them.
 
 import { questionsOf, savesToOf, type FormDefinition } from '@pixel-scientists/domain/forms';
-import type { CustomField } from '@pixel-scientists/domain/platform';
+import type { CustomField, CustomValues } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_FILE_LABELS,
@@ -252,6 +252,20 @@ export const labelsNamedIn = (
     ),
     ...views.flatMap(({ filter }) => (filter.label === undefined ? [] : [filter.label])),
   ]);
+
+/** What a programme holds in the funder's own fields, without an address or a number that reaches a person. */
+export function fieldValuesForFile(
+  fields: readonly CustomField[],
+  values: CustomValues,
+): CustomValues {
+  return Object.fromEntries(
+    fields.flatMap(({ key, type }) => {
+      const value = values[key];
+      const travels = type !== 'email' && type !== 'phone';
+      return travels && value !== undefined && value !== null ? [[key, value]] : [];
+    }),
+  );
+}
 
 /** The fields a submission or a programme shows, and any other that a form saves to or a flow reads. */
 export function fieldsForFile(

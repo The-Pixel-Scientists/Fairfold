@@ -88,11 +88,12 @@ describe('the set-up file name', () => {
 });
 
 describe('downloading a set-up', () => {
-  const download = async (withCase = false) => {
+  const download = async (withCase = false, withValues = false) => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Download set-up' }));
     const dialog = within(await screen.findByRole('dialog'));
     if (withCase) await user.click(dialog.getByRole('checkbox', { name: /business case/ }));
+    if (withValues) await user.click(dialog.getByRole('checkbox', { name: /your own fields/ }));
     await user.click(dialog.getByRole('button', { name: 'Download' }));
   };
 
@@ -133,6 +134,19 @@ describe('downloading a set-up', () => {
       expect(saved).toHaveLength(2);
     });
     expect(sent.map(({ key }) => key).filter((key) => key.startsWith(FILE))).toEqual([asked, FILE]);
+  });
+
+  it('has the answers in their own fields in it only when they say so', async () => {
+    const asked = `${FILE}?values=true`;
+    const sent = stubApi({ ...manager(), ...reads, [asked]: ok(setUpFile) });
+    openConsole(`/northfield/programmes/${programme.id}`);
+    await heading('Community Spaces Fund');
+
+    await download(false, true);
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(sent.map(({ key }) => key).filter((key) => key.startsWith(FILE))).toEqual([asked]);
   });
 
   it('says that a full file leaves older rounds out', async () => {

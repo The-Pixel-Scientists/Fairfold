@@ -11,9 +11,11 @@
 import { idSchema } from '@pixel-scientists/domain';
 import {
   catalogueParams,
+  currencySchema,
   customFieldKeySchema,
   customFieldsSchema,
   customValueSchema,
+  customValuesSchema,
 } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
@@ -145,6 +147,16 @@ export const labelsFileSchema = z.array(labelInputSchema).max(MAX_FILE_LABELS);
 export type LabelsFile = z.infer<typeof labelsFileSchema>;
 
 export const fieldsFileSchema = customFieldsSchema.shape.fields;
+
+/**
+ * What the programme holds in the funder's own fields, by each field's key.
+ * Money in them is in the currency the file says. An email address or
+ * a phone number is left out, as the file is about nobody.
+ */
+export const fieldValuesFileSchema = z.strictObject({
+  currency: currencySchema,
+  values: customValuesSchema,
+});
 
 const { status, eligibility, late, outcome } = viewFilterSchema.shape;
 

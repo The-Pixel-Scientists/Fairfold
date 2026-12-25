@@ -7,9 +7,15 @@
 // organisation's settings. Whatever is left is said in words.
 
 import type { savesToOf } from '@pixel-scientists/domain/forms';
-import { MAX_CUSTOM_FIELDS, type CustomField } from '@pixel-scientists/domain/platform';
+import {
+  MAX_CUSTOM_FIELDS,
+  shownCustomValues,
+  type CustomField,
+  type CustomValue,
+  type CustomValues,
+} from '@pixel-scientists/domain/platform';
 
-import type { Label, LabelColour, LabelsFile } from '../../contracts/index.ts';
+import type { Label, LabelColour, LabelsFile, ProgrammeFile } from '../../contracts/index.ts';
 import type { AssessmentContext } from '../assessment/context.ts';
 import type { AwardContext } from '../award/handlers.ts';
 import { tenantFields } from '../award/fields.ts';
@@ -57,6 +63,33 @@ export interface SettledFields {
   /** Whether a question's answer has somewhere to go. */
   readonly takes: (link: NonNullable<ReturnType<typeof savesToOf>>) => boolean;
   readonly leftOut: string[];
+}
+
+/** Which of the file's values this organisation's fields take, and the labels of those they do not. */
+export function settleFieldValues(
+  file: Pick<ProgrammeFile, 'fields' | 'fieldValues'>,
+  here: readonly CustomField[],
+  currency: string,
+): { readonly values: CustomValues; readonly leftOut: string[] } {
+  const wanted = file.fieldValues;
+  const values: Record<string, CustomValue> = {};
+  const missed: string[] = [];
+  for (const [key, value] of Object.entries(wanted?.values ?? {})) {
+    const field = here.find((own) => own.key === key);
+    const fits =
+      field !== undefined &&
+      !(field.type === 'money' && wanted?.currency !== currency) &&
+      Object.hasOwn(shownCustomValues([field], 'programme', { [key]: value }), key);
+    if (fits) values[key] = value;
+    else missed.push(file.fields?.find((own) => own.key === key)?.label ?? field?.label ?? key);
+  }
+  return {
+    values,
+    leftOut:
+      missed.length === 0
+        ? []
+        : [`What the programme had in these fields, which do not take it here: ${quoted(missed)}.`],
+  };
 }
 
 export async function settleFields(

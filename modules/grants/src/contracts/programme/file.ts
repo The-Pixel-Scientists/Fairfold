@@ -20,6 +20,7 @@ import {
   caseFileSchema,
   colleaguesFileSchema,
   fieldsFileSchema,
+  fieldValuesFileSchema,
   flowFileSchema,
   labelsFileSchema,
   remindersFileSchema,
@@ -112,6 +113,8 @@ export const programmeFileSchema = z
     labels: labelsFileSchema.optional(),
     /** The funder's own fields on applications and programmes, and any other the forms or flow use. */
     fields: fieldsFileSchema.optional(),
+    /** What the programme holds in them, if whoever downloaded the file asked for it. */
+    fieldValues: fieldValuesFileSchema.optional(),
     /** The saved views of this programme's submissions. */
     views: viewsFileSchema.optional(),
   })
