@@ -6,12 +6,12 @@
 import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 import type { FileView } from '@pixel-scientists/domain/files';
 import {
-  asProblem,
   Button,
   DataTable,
   EmptyState,
   FormField,
-  useFormFieldControl,
+  Input,
+  asProblem,
   useSubmit,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
@@ -121,13 +121,10 @@ function AddDialog({ record, choices, onChanged, onClose }: PartProps & { onClos
 }
 
 function FileBox({ disabled, onFile }: { disabled: boolean; onFile: (file: File) => void }) {
-  const control = useFormFieldControl();
   return (
-    <input
-      {...control}
+    <Input
       type="file"
       disabled={disabled}
-      className="text-body text-ink"
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         if (file !== undefined) onFile(file);

@@ -8,12 +8,13 @@ import { fileTypeExtensions, fileTypes } from '@pixel-scientists/domain/files';
 import {
   Button,
   ErrorSummary,
+  Input,
   PageHeader,
+  WhenLoaded,
   useLeaveGuard,
   useLoad,
   useNavigate,
   useSubmit,
-  WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useEffect, useId, useState } from 'react';
 
@@ -84,12 +85,11 @@ function FileField({
           </Button>
         </p>
       )}
-      <input
+      <Input
         id={id}
         type="file"
         accept={accept}
         aria-describedby={`${id}-hint`}
-        className="text-body text-ink"
         disabled={sending}
         onChange={(event) => {
           const chosen = event.currentTarget.files?.[0];

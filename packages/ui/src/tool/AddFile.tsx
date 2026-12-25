@@ -2,12 +2,14 @@
 //
 // A file chooser that uploads the chosen file at once and hands back what the
 // server stored. The server scans the file before it answers, so a file that
-// comes back is clean and ready to link; it is linked only when the visit or
-// the answers are saved.
+// comes back is clean and ready to link; it is linked only when what it
+// belongs to is saved.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { FileView } from '@pixel-scientists/domain/files';
 import { useId, useState } from 'react';
+
+import { Input } from '../FormField.tsx';
 
 const NOT_SENT = 'The file was not added. Check your connection and try again.';
 
@@ -48,11 +50,10 @@ export function AddFile({
       <p id={`${id}-hint`} className="text-body text-muted">
         {sending ? 'Uploading and checking the file for viruses.' : hint}
       </p>
-      <input
+      <Input
         id={id}
         type="file"
         aria-describedby={`${id}-hint`}
-        className="text-body text-ink"
         disabled={sending}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];

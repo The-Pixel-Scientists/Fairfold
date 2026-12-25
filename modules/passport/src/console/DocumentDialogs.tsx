@@ -15,6 +15,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { AddFile } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -25,7 +26,6 @@ import {
   updateDocument,
 } from '../contracts/index.ts';
 import type { DocumentKind, ProfileDocument } from '../contracts/index.ts';
-import { AddFile } from './AddFile.tsx';
 import { sendProfileFile } from './loaders.ts';
 import { FormDialog } from './Page.tsx';
 import { naming, topField } from './problems.ts';

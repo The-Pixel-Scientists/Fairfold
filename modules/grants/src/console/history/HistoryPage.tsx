@@ -30,7 +30,6 @@ import {
   SaveMatchingField,
   Select,
   Stats,
-  useFormFieldControl,
   useImportSetup,
   useLocation,
   useLoad,
@@ -73,10 +72,9 @@ import {
   type ChosenFile,
 } from './words.ts';
 
-/** A file picker named by the FormField around it. */
+/** A file picker. */
 function FilePicker(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
-  const control = useFormFieldControl();
-  return <input {...control} {...props} type="file" className="text-body" />;
+  return <Input {...props} type="file" />;
 }
 
 const NONE = '';

@@ -10,21 +10,21 @@
 import { call, upload, uploadInParts } from '@pixel-scientists/domain/api';
 import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
-  PermittedLink,
-  asProblem,
   Button,
   DataTable,
   FormField,
+  Input,
   Meter,
   Notice,
   PageHeader,
   Panel,
+  PermittedLink,
   Select,
   Stats,
   Tag,
-  useFormFieldControl,
-  useLoad,
   WhenLoaded,
+  asProblem,
+  useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
@@ -60,10 +60,9 @@ import {
 
 const count = (value: number) => formatNumber(value);
 
-/** A file picker named by the FormField around it. */
+/** A file picker. */
 function FilePicker(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
-  const control = useFormFieldControl();
-  return <input {...control} {...props} type="file" className="text-body" />;
+  return <Input {...props} type="file" />;
 }
 
 interface Progress {

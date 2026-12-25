@@ -16,6 +16,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { AddFile } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -27,7 +28,6 @@ import {
   updateBidReport,
 } from '../contracts/index.ts';
 import type { Bid, BidFile, BidReport } from '../contracts/index.ts';
-import { AddFile } from './AddFile.tsx';
 import { AreaField, DayField, TextField } from './Fields.tsx';
 import { loadBid, sendBidFile } from './loaders.ts';
 import { ConfirmDialog, FormDialog, RowButton } from './Page.tsx';

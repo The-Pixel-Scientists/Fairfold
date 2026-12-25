@@ -24,14 +24,13 @@ import {
   useLoad,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { assureMessages, visitTypes, yesNoValues } from '../../contracts/index.ts';
 import type { Checklist, Visit, VisitUpdate, Visitor } from '../../contracts/index.ts';
 import { Gate, useParam } from '../Gate.tsx';
 import { AnswerField } from '../checklists/AnswerField.tsx';
-import { AddFile } from '../files/AddFile.tsx';
 import {
   changeVisit,
   loadVisit,
