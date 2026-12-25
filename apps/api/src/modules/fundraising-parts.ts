@@ -158,6 +158,7 @@ export function fundraisingDependencies({
         letterEmailQueue,
         { letterId },
         { sender: jobs, requestId: context.requestId, causingUserId: context.membership.id },
+        { singletonOn: ['letterId'] },
       );
     },
     purposes: async (tx) =>

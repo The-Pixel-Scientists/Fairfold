@@ -14,8 +14,9 @@ import type { z } from 'zod';
 
 import { isDefinedQueue, type Queue } from './queue.ts';
 
-/** Why sendJob() refused, before anything reached the database. */
-export type SendRefusal = 'no_tenant' | 'tenant_set' | 'invalid_payload' | 'invalid_options';
+/** Why sendJob() refused. Nothing it refuses is on the queue. */
+export type SendRefusal =
+  'no_tenant' | 'tenant_set' | 'invalid_payload' | 'invalid_options' | 'suppressed';
 
 export class JobSendError extends Error {
   override name = 'JobSendError';
@@ -133,10 +134,12 @@ const isEventQueue = (queue: Queue): boolean => queue.name.startsWith('events.')
 
 /**
  * Send a job on `queue` in the caller's transaction, and return its id, or
- * null when a job with the same singleton key suppressed it. `queue` must be
- * the instance defineQueue() returned; an event queue is refused, since only
- * publish() sends to one. A tenant queue needs a tenant set on `trx`; a
- * platform queue needs none.
+ * null when a job with the same singleton key suppressed it. A queue that
+ * keeps one job per key needs `singletonOn`: without a key its one waiting
+ * job would swallow every other, so a send that is swallowed is refused.
+ * `queue` must be the instance defineQueue() returned; an event queue is
+ * refused, since only publish() sends to one. A tenant queue needs a tenant
+ * set on `trx`; a platform queue needs none.
  */
 export async function sendJob<DB, S extends z.ZodObject>(
   trx: Transaction<DB>,
@@ -208,5 +211,9 @@ async function send<DB, S extends z.ZodObject>(
   const boss = bosses.get(context.sender);
   if (boss === undefined) throw new Error('Start the job sender with startJobSender().');
   const settings = sendOptions(queue, tenant ?? 'platform', parsed.data, options);
-  return boss.send(queue.name, payload.data, { ...settings, db: adapter(trx) });
+  const id = await boss.send(queue.name, payload.data, { ...settings, db: adapter(trx) });
+  if (id === null && settings.singletonKey === undefined) {
+    throw new JobSendError('suppressed', `${queue.name} needs a singleton key`);
+  }
+  return id;
 }
