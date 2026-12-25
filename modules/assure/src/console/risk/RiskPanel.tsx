@@ -5,7 +5,7 @@
 // then the incomes on record and the rating history one click away. A
 // member gives the rating; the signals only suggest one.
 
-import { plainAmount } from '@pixel-scientists/domain/platform';
+import { isCurrency, minorFrom, plainAmount } from '@pixel-scientists/domain/platform';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   Button,
@@ -139,8 +139,10 @@ function IncomeForm({
   const [source, setSource] = useState<IncomeInput['source']>('annual_accounts');
   const form = useSubmit(INCOME_BOXES, async () => {
     const plain = plainAmount(amount);
-    const pounds = Number(plain);
-    if (plain === null || pounds < 0) {
+    const code = currency.trim().toUpperCase();
+    // A code nobody knows goes to the server as it is, which says so beside its box.
+    const incomeMinor = plain === null ? null : minorFrom(plain, isCurrency(code) ? code : 'GBP');
+    if (incomeMinor === null) {
       throw new ProblemError(400, 'Check the income and try again.', {
         errors: [
           { field: 'income-amount', message: 'Enter the income as a number, such as 250000.' },
@@ -149,8 +151,8 @@ function IncomeForm({
     }
     onSaved(
       await enterIncome(organisationId, {
-        incomeMinor: Math.round(pounds * 100),
-        currency: currency.trim().toUpperCase(),
+        incomeMinor,
+        currency: code,
         yearEnd: yearEnd ?? '',
         source,
       }).catch((error: unknown) => {

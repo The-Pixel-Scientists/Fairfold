@@ -27,7 +27,7 @@ import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
-import { formatDate, paymentsCount, pounds, sourceWords, today } from './words.ts';
+import { formatDate, paymentsCount, plainAmount, pounds, sourceWords, today } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 const NO_QUERY: PaymentLedgerQuery = {};
@@ -154,7 +154,11 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       { header: 'Payee', value: (payment) => payment.payeeName },
       { header: 'For', value: (payment) => sourceWords(payment.source) },
       { header: 'Due', value: (payment) => payment.dueOn },
-      { header: 'Amount (£)', value: (payment) => (payment.amountMinor / 100).toFixed(2) },
+      {
+        header: 'Amount',
+        value: (payment) => plainAmount(payment.amountMinor, payment.currency),
+      },
+      { header: 'Currency', value: (payment) => payment.currency },
       { header: 'Came back on', value: (payment) => payment.cameBack?.on ?? '' },
       { header: 'Payment reference', value: (payment) => payment.id },
     ],

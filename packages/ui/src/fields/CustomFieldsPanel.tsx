@@ -10,7 +10,10 @@ import {
   editableNumber,
   formatDay,
   formatNumber,
+  minorDigitsOf,
+  minorFrom,
   plainAmount,
+  plainMoney,
   plainNumber,
   customValueWords,
   formatMoney,
@@ -62,11 +65,12 @@ export function shownValue(
 }
 
 /** "£1,200.50" or "€1,200.50": the hint for a money field in the funder's base currency. */
-const moneyExample = (currency: Currency) => formatMoney({ amountMinor: 120_050, currency });
+const moneyExample = (currency: Currency) =>
+  formatMoney({ amountMinor: minorDigitsOf(currency) === 0 ? 1_200 : 120_050, currency });
 
 type Draft = Record<string, string | string[] | null>;
 
-function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
+function draftOf(fields: readonly CustomField[], values: CustomValues, currency: Currency): Draft {
   return Object.fromEntries(
     fields.map((field): [string, string | string[] | null] => {
       const value = values[field.key];
@@ -78,7 +82,9 @@ function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
       if (field.type === 'money') {
         return [
           field.key,
-          typeof value === 'number' ? editableNumber((value / 100).toFixed(2)) : '',
+          typeof value === 'number'
+            ? editableNumber(plainMoney({ amountMinor: value, currency }))
+            : '',
         ];
       }
       if (typeof value === 'number') return [field.key, editableNumber(value)];
@@ -108,10 +114,9 @@ function changeOf(
       else return { problem: `${field.label} must be a number, such as 1200` };
     } else if (field.type === 'money') {
       const text = typeof entry === 'string' ? entry.trim() : '';
-      const plain = plainAmount(text);
+      const minor = minorFrom(plainAmount(text) ?? '', currency);
       if (text === '') values[field.key] = null;
-      else if (plain !== null && /^\d+(?:\.\d{1,2})?$/.test(plain))
-        values[field.key] = Math.round(Number(plain) * 100);
+      else if (minor !== null) values[field.key] = minor;
       else {
         return {
           problem: `${field.label} must be an amount, such as ${moneyExample(currency)}`,
@@ -290,7 +295,7 @@ function FieldsView({
             onClick={() => {
               setNotice('');
               setProblem('');
-              setDraft(draftOf(fields, values));
+              setDraft(draftOf(fields, values, currency));
             }}
           >
             Change <span className="sr-only">{title.toLowerCase()}</span>

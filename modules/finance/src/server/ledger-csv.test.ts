@@ -94,9 +94,12 @@ describe('the ledger export file', () => {
     expect(csvField('Plain')).toBe('Plain');
   });
 
-  it('writes pounds with two decimals, and nothing at all for no rows and no heading', () => {
+  it('writes an amount with the decimals its currency has, and nothing at all for no rows and no heading', () => {
     const pounds = ledgerLayoutSchema.parse({ ...DEFAULT_LEDGER_LAYOUT, columns: ['amount'] });
     expect(ledgerCsv([{ ...payment, amountMinor: 7 }], pounds)).toBe('Amount\r\n0.07\r\n');
+    expect(ledgerCsv([{ ...payment, amountMinor: 125_000, currency: 'JPY' }], pounds)).toBe(
+      'Amount\r\n125000\r\n',
+    );
     expect(ledgerCsv([], { ...pounds, header: false })).toBe('');
   });
 

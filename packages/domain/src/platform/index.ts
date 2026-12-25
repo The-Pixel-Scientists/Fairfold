@@ -170,6 +170,8 @@ export {
   majorUnits,
   MAX_MONEY_MINOR,
   minorDigitsOf,
+  minorFrom,
+  plainMoney,
   moneySchema,
   RATE_PLACES,
   rateSchema,

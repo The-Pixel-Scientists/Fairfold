@@ -386,8 +386,8 @@ function LayoutPanel({ loaded }: { loaded: LedgerLayoutAnswer }) {
                 change({ amountFormat: value === 'pence' ? 'pence' : 'pounds' });
               }}
               options={[
-                { value: 'pounds', label: `In pounds, like ${ledgerAmountFormats.pounds}` },
-                { value: 'pence', label: `In pence, like ${ledgerAmountFormats.pence}` },
+                { value: 'pounds', label: `With decimals, like ${ledgerAmountFormats.pounds}` },
+                { value: 'pence', label: `In pence or cents, like ${ledgerAmountFormats.pence}` },
               ]}
             />
             <Checkbox

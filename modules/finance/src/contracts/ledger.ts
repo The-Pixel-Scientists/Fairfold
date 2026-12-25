@@ -64,8 +64,7 @@ export const ledgerColumns = {
   },
   amount: {
     heading: 'Amount',
-    about:
-      'In pounds with two decimals, or in pence, as chosen. A return or a repayment is negative.',
+    about: 'With decimals, or in pence or cents, as chosen. A return or a repayment is negative.',
   },
   currency: { heading: 'Currency', about: 'The ISO 4217 code, such as GBP.' },
   payee_name: { heading: 'Payee', about: 'The name of the organisation or person paid.' },

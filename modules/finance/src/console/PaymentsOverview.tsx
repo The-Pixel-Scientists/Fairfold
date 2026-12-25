@@ -35,8 +35,9 @@ export function amountsIn(
   for (const { amountMinor, currency } of items) {
     totals.set(currency, (totals.get(currency) ?? 0) + amountMinor);
   }
-  if (totals.size === 0) return pounds(0, base);
-  return [...totals].map(([currency, minor]) => pounds(minor, currency)).join(' and ');
+  const held = [...totals].filter(([, minor]) => minor !== 0);
+  if (held.length === 0) return pounds(0, base);
+  return held.map(([currency, minor]) => pounds(minor, currency)).join(' and ');
 }
 
 const runsCount = (count: number): string => `${String(count)} ${count === 1 ? 'run' : 'runs'}`;

@@ -5,9 +5,11 @@
 import {
   dateFormatOf,
   editableNumber,
-  formatNumber,
-  plainAmount,
   formatMoney,
+  formatNumber,
+  majorUnits,
+  minorFrom,
+  plainAmount,
   type Currency,
 } from '@pixel-scientists/domain/platform';
 
@@ -48,21 +50,23 @@ export function formatCeiling(ceilingMinor: number | null, currency: Currency): 
     : `Up to ${formatMoney({ amountMinor: ceilingMinor, currency })}`;
 }
 
-/** A ceiling as it is typed into a box: pounds, without a sign or separators. */
-export function ceilingText(ceilingMinor: number | null): string {
-  return ceilingMinor === null ? '' : editableNumber(ceilingMinor / 100);
+/** A ceiling as it is typed into a box, without a sign or separators. */
+export function ceilingText(ceilingMinor: number | null, currency: Currency): string {
+  return ceilingMinor === null
+    ? ''
+    : editableNumber(majorUnits({ amountMinor: ceilingMinor, currency }));
 }
 
 export type Parsed<T> = { value: T } | { problem: string };
 
-/** Pounds typed in a box as minor units. An empty box is no ceiling. */
-export function parseCeiling(text: string): Parsed<number | null> {
+/** An amount typed in a box as minor units. An empty box is no ceiling. */
+export function parseCeiling(text: string, currency: Currency): Parsed<number | null> {
   if (text.trim() === '') return { value: null };
-  const clean = plainAmount(text) ?? '';
-  const value = /^\d+(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : Number.NaN;
-  return Number.isNaN(value) || value > MAX_CEILING_MINOR
+  const value = minorFrom(plainAmount(text) ?? '', currency);
+  const most = majorUnits({ amountMinor: MAX_CEILING_MINOR, currency });
+  return value === null || value > MAX_CEILING_MINOR
     ? {
-        problem: `Enter an amount up to ${formatNumber(1_000_000_000)}, such as 25000, or leave it empty for any amount.`,
+        problem: `Enter an amount up to ${formatNumber(most)}, such as 25000, or leave it empty for any amount.`,
       }
     : { value };
 }

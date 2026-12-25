@@ -106,6 +106,24 @@ export function majorUnits(money: Money): number {
   return money.amountMinor / 10 ** minorDigits[money.currency];
 }
 
+/** For a spreadsheet or another system: "25000.50" with the currency's own decimal places, so none for yen. */
+export function plainMoney({ amountMinor, currency }: Money): string {
+  const digits = minorDigits[currency];
+  const text = String(Math.abs(amountMinor)).padStart(digits + 1, '0');
+  const sign = amountMinor < 0 ? '-' : '';
+  if (digits === 0) return `${sign}${text}`;
+  return `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}
+
+/** Minor units for "25000.5" as `plainAmount` leaves it, or null for one below zero or finer than the currency goes. */
+export function minorFrom(plain: string, currency: Currency): number | null {
+  const digits = minorDigits[currency];
+  const [, whole, fraction = ''] = /^(\d+)(?:\.(\d+))?$/.exec(plain) ?? [];
+  if (whole === undefined || fraction.length > digits) return null;
+  const minor = Number(whole + fraction.padEnd(digits, '0'));
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
 /** As the content style guide writes it: "£25,000", with pence only when there are some, in the country's own figures. */
 export function formatMoney(money: Money, country?: FormatCountry): string {
   const digits = minorDigits[money.currency];

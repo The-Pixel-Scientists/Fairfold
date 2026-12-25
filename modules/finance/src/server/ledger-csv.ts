@@ -6,7 +6,7 @@
 // apostrophe, so no spreadsheet runs it as a formula. Each column's meaning
 // is in docs/admin/ledger-export.md.
 
-import { csvCell } from '@pixel-scientists/domain/platform';
+import { csvCell, plainMoney } from '@pixel-scientists/domain/platform';
 
 import { ledgerColumns } from '../contracts/index.ts';
 import type { LedgerColumn, LedgerLayout, LedgerRow } from '../contracts/index.ts';
@@ -35,11 +35,8 @@ function day(value: string | null, format: LedgerLayout['dateFormat']): string {
   return `${date ?? ''}/${month ?? ''}/${year ?? ''}`;
 }
 
-function amount(minor: number, format: LedgerLayout['amountFormat']): string {
-  if (format === 'pence') return String(minor);
-  const sign = minor < 0 ? '-' : '';
-  const whole = Math.abs(minor);
-  return `${sign}${String(Math.floor(whole / 100))}.${String(whole % 100).padStart(2, '0')}`;
+function amount(row: LedgerRow, format: LedgerLayout['amountFormat']): string {
+  return format === 'pence' ? String(row.amountMinor) : plainMoney(row);
 }
 
 /** One cell's text, before quoting. */
@@ -54,7 +51,7 @@ function cell(row: LedgerRow, column: LedgerColumn, layout: LedgerLayout): strin
     case 'paid_on':
       return day(row.paidOn, layout.dateFormat);
     case 'amount':
-      return amount(row.amountMinor, layout.amountFormat);
+      return amount(row, layout.amountFormat);
     case 'currency':
       return row.currency;
     case 'payee_name':
