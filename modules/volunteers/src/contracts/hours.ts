@@ -13,6 +13,7 @@ import {
   countSchema,
   cursorSchema,
   daySchema,
+  namedSchema,
   pageOf,
   paragraphs,
   timestampSchema,
@@ -42,6 +43,8 @@ export const hoursQuerySchema = z.strictObject({
   role: idSchema.optional(),
   from: daySchema.optional(),
   to: daySchema.optional(),
+  /** Only those the caller can confirm. */
+  mine: z.literal('yes').optional(),
   cursor: cursorSchema.optional(),
 });
 
@@ -59,6 +62,8 @@ export const hoursEntrySchema = z.object({
   returnNote: z.string(),
   /** Whether they came from a shift. */
   fromShift: z.boolean(),
+  /** Who has to confirm them, where that is somebody other than the caller. */
+  waitsFor: namedSchema.nullable(),
   updatedAt: timestampSchema,
 });
 
@@ -67,6 +72,8 @@ export type HoursEntry = z.infer<typeof hoursEntrySchema>;
 export const hoursPageSchema = z.object({
   /** The time every entry in the answer's filters adds up to, not only this page's. */
   minutes: countSchema,
+  /** Whether whoever looks after a role confirms its hours. */
+  leadConfirms: z.boolean(),
   ...pageOf(hoursEntrySchema).shape,
 });
 

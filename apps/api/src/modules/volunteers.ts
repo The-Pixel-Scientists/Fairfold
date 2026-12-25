@@ -392,7 +392,7 @@ export const volunteersCompositionAt =
 
         route(routes.listVolunteerHours, handlers.listVolunteerHours),
         route(routes.logVolunteerHours, handlers.logVolunteerHours, {
-          replay: ({ tx, id }) => handlers.replayHours(tx, created(id)),
+          replay: ({ tx, context, id }) => handlers.replayHours(tx, context, created(id)),
         }),
         route(routes.changeVolunteerHours, handlers.changeVolunteerHours),
         route(routes.removeVolunteerHours, handlers.removeVolunteerHours),

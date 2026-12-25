@@ -120,6 +120,8 @@ export const volunteersRefusals = {
   amountNeeded: 'Enter what each thing cost.',
   hoursSettled: 'These hours have been confirmed, so they cannot be changed.',
   hoursOwn: 'Someone else must confirm hours you gave yourself.',
+  hoursLead:
+    'Somebody else looks after a role you chose hours from, and confirms them. Choose only the hours you can confirm.',
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
   claimNotReady: 'This claim is not at that step any more. Read it again to see where it stands.',
   receiptsFull: 'A claim holds up to 20 receipts. Remove one first.',

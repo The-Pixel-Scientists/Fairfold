@@ -26,6 +26,7 @@ import {
   type VolunteersContext,
   type VolunteersDependencies,
 } from './context.ts';
+import { hoursRows, readHoursLeads, type HoursLeads } from './hours-leads.ts';
 
 type HoursFields = Omit<HoursInput, 'volunteerId'>;
 
@@ -158,9 +159,8 @@ export function hoursHandlers(deps: VolunteersDependencies) {
   const { refuse, place, namesOf, personOf } = helpers(deps);
   const rules = hoursRules(deps);
 
-  const matching = (tx: Tx, query: Omit<HoursQuery, 'cursor'>) =>
-    volunteersDb(tx)
-      .selectFrom('volunteers.hours as h')
+  const matching = (tx: Tx, query: Omit<HoursQuery, 'cursor' | 'mine'>) =>
+    hoursRows(tx)
       .$if(query.status !== undefined, (rows) => rows.where('h.status', '=', query.status ?? ''))
       .$if(query.volunteer !== undefined, (rows) =>
         rows.where('h.volunteer_id', '=', query.volunteer ?? ''),
@@ -172,6 +172,7 @@ export function hoursHandlers(deps: VolunteersDependencies) {
   /** Hours with their role and person, newest first. */
   async function entries(
     tx: Tx,
+    leads: HoursLeads,
     rows: ReturnType<typeof matching>,
     limit: number,
   ): Promise<HoursEntry[]> {
@@ -208,12 +209,14 @@ export function hoursHandlers(deps: VolunteersDependencies) {
       status: row.status as HoursEntry['status'],
       returnNote: row.return_note,
       fromShift: row.booking_id !== null,
+      waitsFor: row.status === 'logged' ? leads.waitsFor(row.role_id, row.volunteer_id) : null,
       updatedAt: iso(row.updated_at),
     }));
   }
 
-  async function entry(tx: Tx, id: string): Promise<HoursEntry> {
-    const [found] = await entries(tx, matching(tx, {}).where('h.id', '=', id), 1);
+  async function entry(tx: Tx, context: VolunteersContext, id: string): Promise<HoursEntry> {
+    const leads = await readHoursLeads(deps, tx, context);
+    const [found] = await entries(tx, leads, matching(tx, {}).where('h.id', '=', id), 1);
     if (found === undefined) throw deps.notFound();
     return found;
   }
@@ -229,19 +232,29 @@ export function hoursHandlers(deps: VolunteersDependencies) {
     return row.person_id === (await deps.personFor(tx, context.session.userId));
   }
 
+  /** Whether hours the caller writes down are confirmed by that: not their own, or another lead's to confirm. */
+  async function counts(tx: Tx, context: VolunteersContext, volunteerId: string, roleId: string) {
+    if (await isCaller(tx, context, volunteerId)) return false;
+    const leads = await readHoursLeads(deps, tx, context);
+    return leads.waitsFor(roleId, volunteerId) === null;
+  }
+
   async function listVolunteerHours({
     tx,
+    context,
     input,
   }: Args<{ query: HoursQuery }>): Promise<HoursPage> {
-    const { cursor, ...query } = input.query;
+    const { cursor, mine, ...query } = input.query;
     const after = place(cursor);
-    const totals = await matching(tx, query)
+    const leads = await readHoursLeads(deps, tx, context);
+    const asked = mine === undefined ? matching(tx, query) : leads.confirmable(matching(tx, query));
+    const totals = await asked
       .select((eb) => [
         eb.fn.countAll<string>().as('n'),
         eb.fn.coalesce(eb.fn.sum<string>('h.minutes'), eb.val('0')).as('minutes'),
       ])
       .executeTakeFirstOrThrow();
-    let rows = matching(tx, query);
+    let rows = asked;
     if (after !== null) {
       rows = rows.where((eb) =>
         eb.or([
@@ -250,11 +263,12 @@ export function hoursHandlers(deps: VolunteersDependencies) {
         ]),
       );
     }
-    const found = await entries(tx, rows, PAGE + 1);
+    const found = await entries(tx, leads, rows, PAGE + 1);
     const page = found.slice(0, PAGE);
     const last = page.at(-1);
     return {
       minutes: Number(totals.minutes),
+      leadConfirms: leads.asked,
       items: page,
       total: Number(totals.n),
       nextCursor:
@@ -266,8 +280,8 @@ export function hoursHandlers(deps: VolunteersDependencies) {
 
   async function logVolunteerHours({ tx, context, input }: Args<{ body: HoursInput }>) {
     const { volunteerId, ...fields } = input.body;
-    const own = await isCaller(tx, context, volunteerId);
-    return entry(tx, await rules.log(tx, context, volunteerId, fields, !own));
+    const confirmed = await counts(tx, context, volunteerId, fields.roleId);
+    return entry(tx, context, await rules.log(tx, context, volunteerId, fields, confirmed));
   }
 
   async function changeVolunteerHours({
@@ -277,9 +291,9 @@ export function hoursHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { hoursId: string }; body: HoursInput }>) {
     const { volunteerId, ...fields } = input.body;
     const row = await rules.open(tx, input.params.hoursId, volunteerId);
-    const own = await isCaller(tx, context, volunteerId);
-    await rules.change(tx, context, row, fields, !own);
-    return entry(tx, row.id);
+    const confirmed = await counts(tx, context, volunteerId, fields.roleId);
+    await rules.change(tx, context, row, fields, confirmed);
+    return entry(tx, context, row.id);
   }
 
   async function removeVolunteerHours({
@@ -299,13 +313,17 @@ export function hoursHandlers(deps: VolunteersDependencies) {
     const rows = await db
       .selectFrom('volunteers.hours as h')
       .innerJoin('volunteers.volunteer as v', 'v.id', 'h.volunteer_id')
-      .select(['h.id', 'v.person_id'])
+      .select(['h.id', 'h.role_id', 'h.volunteer_id', 'v.person_id'])
       .where('h.id', 'in', unique(ids))
       .where('h.status', '=', 'logged')
       .forUpdate('h')
       .execute();
     if (mine !== null && rows.some((row) => row.person_id === mine)) throw refuse('hoursOwn');
     if (rows.length === 0) return { settled: 0 };
+    const leads = await readHoursLeads(deps, tx, context);
+    if (rows.some((row) => leads.waitsFor(row.role_id, row.volunteer_id) !== null)) {
+      throw refuse('hoursLead');
+    }
     const status = outcome === 'confirm' ? 'confirmed' : 'returned';
     await db
       .updateTable('volunteers.hours')

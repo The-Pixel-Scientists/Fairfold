@@ -29,6 +29,7 @@ export async function readRules(tx: Tx) {
         'id',
         'intro',
         'hours_need_confirming',
+        'lead_confirms_hours',
         'cancel_notice_hours',
         'remind_days',
         'takes_expenses',
@@ -124,6 +125,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
     rules: {
       intro: rules.intro,
       hoursNeedConfirming: rules.hours_need_confirming,
+      leadConfirmsHours: rules.lead_confirms_hours,
       cancelNoticeHours: rules.cancel_notice_hours,
       remindDays: rules.remind_days,
       takesExpenses: rules.takes_expenses,
@@ -270,6 +272,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
   const ruleValues = ({ rules }: SettingsInput) => ({
     intro: rules.intro,
     hours_need_confirming: rules.hoursNeedConfirming,
+    lead_confirms_hours: rules.leadConfirmsHours,
     cancel_notice_hours: rules.cancelNoticeHours,
     remind_days: rules.remindDays,
     takes_expenses: rules.takesExpenses,
@@ -389,6 +392,10 @@ export function settingsHandlers(deps: VolunteersDependencies) {
         'volunteers.setting.hours_need_confirming': {
           before: before.rules.hoursNeedConfirming,
           after: body.rules.hoursNeedConfirming,
+        },
+        'volunteers.setting.lead_confirms_hours': {
+          before: before.rules.leadConfirmsHours,
+          after: body.rules.leadConfirmsHours,
         },
         'volunteers.setting.cancel_notice_hours': {
           before: before.rules.cancelNoticeHours,

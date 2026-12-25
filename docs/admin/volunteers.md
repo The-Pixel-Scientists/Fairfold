@@ -43,11 +43,12 @@ it, and **Save settings** when you have finished.
 - **Lists.** What people can claim for, why people leave, and how you say
   thank you. Give a kind of expense a unit and a rate, such as 45p a mile, and
   claims for it are worked out for you.
-- **Rules.** Whether staff confirm the hours volunteers log, how close to a
-  shift someone can give it up on the portal, how many days before something
-  lapses staff are reminded, whether volunteers can claim expenses, whether
-  they are emailed about their shifts, applications and claims, and how many
-  years a record is kept after someone stops.
+- **Rules.** Whether staff confirm the hours volunteers log, whether only the
+  person who looks after a role confirms its hours, how close to a shift someone
+  can give it up on the portal, how many days before something lapses staff are
+  reminded, whether volunteers can claim expenses, whether they are emailed
+  about their shifts, applications and claims, and how many years a record is
+  kept after someone stops.
 
 Taking out a stage, a check or a list entry keeps the history of it.
 
@@ -157,6 +158,25 @@ Volunteers log their own hours on the portal, or you log them. Under
 **Hours**, tick the entries waiting and choose **Confirm hours**, or **Send
 back** with a note that says what to change. Confirmed hours count in the
 figures and cannot be changed.
+
+Anyone who can work with volunteers confirms hours, but never their own. To
+leave it to the person who looks after the role, open the Volunteers settings
+and tick **Only whoever looks after a role confirms its hours, where somebody
+does**. After that:
+
+- Hours in a role that somebody looks after wait for that person, and each
+  entry says who. If you log hours for a volunteer in a colleague's role, those
+  wait for your colleague too.
+- Anyone can still confirm hours in a role that nobody looks after, and a
+  lead's own hours in their own role.
+- Hours from a shift are confirmed by whoever records who came, as before.
+- **Hours to confirm** on your overview and home page counts only the hours you
+  can confirm. On the hours page, choose **I can confirm them now** to see just
+  those.
+
+If a lead is away, choose someone else to look after the role and the hours
+wait for them instead. If a lead leaves or can no longer work with volunteers,
+anyone can confirm that role's hours.
 
 ## Expenses
 

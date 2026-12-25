@@ -17,6 +17,7 @@ import {
   type VolunteersDependencies,
 } from './context.ts';
 import { evidenceCounts, evidenceDays, evidenceListing } from './evidence-list.ts';
+import { hoursRows, readHoursLeads } from './hours-leads.ts';
 import { lastTwelveMonths, peopleHandlers } from './people.ts';
 import { readRules } from './settings.ts';
 import { dayStart, shiftHandlers } from './shifts.ts';
@@ -63,7 +64,7 @@ export function overviewHandlers(deps: VolunteersDependencies) {
     return rows.map((row) => row.volunteer_id);
   }
 
-  async function getVolunteerOverview({ tx }: Args<unknown>): Promise<Overview> {
+  async function getVolunteerOverview({ tx, context }: Args<unknown>): Promise<Overview> {
     const db = volunteersDb(tx);
     const moment = now();
     const days = await evidenceDays(tx, moment);
@@ -88,13 +89,18 @@ export function overviewHandlers(deps: VolunteersDependencies) {
     const hours = await db
       .selectFrom('volunteers.hours')
       .select((eb) => [
-        eb.fn.countAll<string>().filterWhere('status', '=', 'logged').as('waiting'),
         eb.fn
           .sum<string | null>('minutes')
           .filterWhere('status', '=', 'confirmed')
           .filterWhere('worked_on', '>', addDays(days.today, -365))
           .as('minutes'),
       ])
+      .executeTakeFirstOrThrow();
+    const { waiting } = await (
+      await readHoursLeads(deps, tx, context)
+    )
+      .confirmable(hoursRows(tx))
+      .select((eb) => eb.fn.countAll<string>().as('waiting'))
       .executeTakeFirstOrThrow();
     const claims = await db
       .selectFrom('volunteers.expense_claim')
@@ -146,7 +152,7 @@ export function overviewHandlers(deps: VolunteersDependencies) {
       },
       waiting: {
         applications: Number(kind('applying')?.rows ?? 0),
-        hours: Number(hours.waiting),
+        hours: Number(waiting),
         claimsToCheck: claim('claimed'),
         claimsToApprove: claim('asked'),
         claimsToPay: claim('approved'),

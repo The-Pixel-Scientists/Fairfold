@@ -810,6 +810,7 @@
   },
   "GET /console/volunteering/hours": {
     "minutes": 73455,
+    "leadConfirms": false,
     "items": [
       {
         "id": "00000000-0000-4000-8000-000000000086",
@@ -829,6 +830,7 @@
         "status": "logged",
         "returnNote": "",
         "fromShift": false,
+        "waitsFor": null,
         "updatedAt": "2026-12-20T12:00:00.000Z"
       },
       {
@@ -849,6 +851,7 @@
         "status": "logged",
         "returnNote": "",
         "fromShift": false,
+        "waitsFor": null,
         "updatedAt": "2026-12-19T12:00:00.000Z"
       },
       {
@@ -869,6 +872,7 @@
         "status": "logged",
         "returnNote": "",
         "fromShift": false,
+        "waitsFor": null,
         "updatedAt": "2026-12-17T12:00:00.000Z"
       },
       {
@@ -889,6 +893,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-16T12:00:00.000Z"
       },
       {
@@ -909,6 +914,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-16T12:00:00.000Z"
       },
       {
@@ -929,6 +935,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-16T12:00:00.000Z"
       },
       {
@@ -949,6 +956,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-16T12:00:00.000Z"
       },
       {
@@ -969,6 +977,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-15T09:00:00.000Z"
       },
       {
@@ -989,6 +998,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-15T09:00:00.000Z"
       },
       {
@@ -1009,6 +1019,7 @@
         "status": "logged",
         "returnNote": "",
         "fromShift": false,
+        "waitsFor": null,
         "updatedAt": "2026-12-14T12:00:00.000Z"
       },
       {
@@ -1029,6 +1040,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-11T16:00:00.000Z"
       },
       {
@@ -1049,6 +1061,7 @@
         "status": "confirmed",
         "returnNote": "",
         "fromShift": true,
+        "waitsFor": null,
         "updatedAt": "2026-12-11T16:00:00.000Z"
       }
     ],
@@ -1521,6 +1534,7 @@
     "rules": {
       "intro": "Volunteers run our drop-ins, our community days and half our office. Whatever time you have, there is probably something here for it.",
       "hoursNeedConfirming": true,
+      "leadConfirmsHours": false,
       "cancelNoticeHours": 24,
       "remindDays": 30,
       "takesExpenses": true,

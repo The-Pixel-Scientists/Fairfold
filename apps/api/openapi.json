@@ -547655,6 +547655,7 @@
                       "properties": {
                         "intro": { "type": "string", "maxLength": 2000 },
                         "hoursNeedConfirming": { "type": "boolean" },
+                        "leadConfirmsHours": { "type": "boolean" },
                         "cancelNoticeHours": { "type": "integer", "minimum": 0, "maximum": 336 },
                         "remindDays": { "type": "integer", "minimum": 1, "maximum": 180 },
                         "takesExpenses": { "type": "boolean" },
@@ -547669,6 +547670,7 @@
                       "required": [
                         "intro",
                         "hoursNeedConfirming",
+                        "leadConfirmsHours",
                         "cancelNoticeHours",
                         "remindDays",
                         "takesExpenses",
@@ -548001,6 +548003,7 @@
                       "properties": {
                         "intro": { "type": "string", "maxLength": 2000 },
                         "hoursNeedConfirming": { "type": "boolean" },
+                        "leadConfirmsHours": { "type": "boolean" },
                         "cancelNoticeHours": { "type": "integer", "minimum": 0, "maximum": 336 },
                         "remindDays": { "type": "integer", "minimum": 1, "maximum": 180 },
                         "takesExpenses": { "type": "boolean" },
@@ -548015,6 +548018,7 @@
                       "required": [
                         "intro",
                         "hoursNeedConfirming",
+                        "leadConfirmsHours",
                         "cancelNoticeHours",
                         "remindDays",
                         "takesExpenses",
@@ -548344,6 +548348,7 @@
                     "properties": {
                       "intro": { "type": "string", "maxLength": 2000 },
                       "hoursNeedConfirming": { "type": "boolean" },
+                      "leadConfirmsHours": { "type": "boolean" },
                       "cancelNoticeHours": { "type": "integer", "minimum": 0, "maximum": 336 },
                       "remindDays": { "type": "integer", "minimum": 1, "maximum": 180 },
                       "takesExpenses": { "type": "boolean" },
@@ -548358,6 +548363,7 @@
                     "required": [
                       "intro",
                       "hoursNeedConfirming",
+                      "leadConfirmsHours",
                       "cancelNoticeHours",
                       "remindDays",
                       "takesExpenses",
@@ -548497,6 +548503,7 @@
                       "properties": {
                         "intro": { "type": "string", "maxLength": 2000 },
                         "hoursNeedConfirming": { "type": "boolean" },
+                        "leadConfirmsHours": { "type": "boolean" },
                         "cancelNoticeHours": { "type": "integer", "minimum": 0, "maximum": 336 },
                         "remindDays": { "type": "integer", "minimum": 1, "maximum": 180 },
                         "takesExpenses": { "type": "boolean" },
@@ -548511,6 +548518,7 @@
                       "required": [
                         "intro",
                         "hoursNeedConfirming",
+                        "leadConfirmsHours",
                         "cancelNoticeHours",
                         "remindDays",
                         "takesExpenses",
@@ -565543,6 +565551,12 @@
             "required": false
           },
           {
+            "schema": { "type": "string", "enum": ["yes"] },
+            "in": "query",
+            "name": "mine",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
             "in": "query",
             "name": "cursor",
@@ -565558,6 +565572,7 @@
                   "type": "object",
                   "properties": {
                     "minutes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "leadConfirms": { "type": "boolean" },
                     "items": {
                       "type": "array",
                       "items": {
@@ -565622,6 +565637,24 @@
                           },
                           "returnNote": { "type": "string" },
                           "fromShift": { "type": "boolean" },
+                          "waitsFor": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -565639,6 +565672,7 @@
                           "status",
                           "returnNote",
                           "fromShift",
+                          "waitsFor",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -565652,7 +565686,7 @@
                       ]
                     }
                   },
-                  "required": ["minutes", "items", "total", "nextCursor"],
+                  "required": ["minutes", "leadConfirms", "items", "total", "nextCursor"],
                   "additionalProperties": false
                 }
               }
@@ -565962,6 +565996,24 @@
                     "status": { "type": "string", "enum": ["logged", "confirmed", "returned"] },
                     "returnNote": { "type": "string" },
                     "fromShift": { "type": "boolean" },
+                    "waitsFor": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -565979,6 +566031,7 @@
                     "status",
                     "returnNote",
                     "fromShift",
+                    "waitsFor",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -566340,6 +566393,24 @@
                     "status": { "type": "string", "enum": ["logged", "confirmed", "returned"] },
                     "returnNote": { "type": "string" },
                     "fromShift": { "type": "boolean" },
+                    "waitsFor": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -566357,6 +566428,7 @@
                     "status",
                     "returnNote",
                     "fromShift",
+                    "waitsFor",
                     "updatedAt"
                   ],
                   "additionalProperties": false

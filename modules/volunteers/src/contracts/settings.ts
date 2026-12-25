@@ -96,6 +96,8 @@ export const rulesSchema = z.strictObject({
   /** What anyone reads above the open roles on the portal. */
   intro: paragraphs(2000),
   hoursNeedConfirming: z.boolean(),
+  /** Whether only whoever looks after a role confirms its hours, where somebody does. */
+  leadConfirmsHours: z.boolean(),
   cancelNoticeHours: z
     .int(says(volunteersMessages.noticeHours))
     .min(0, says(volunteersMessages.noticeHours))
@@ -252,6 +254,7 @@ export const suggestedSettings: SettingsInput = {
   rules: {
     intro: '',
     hoursNeedConfirming: true,
+    leadConfirmsHours: false,
     cancelNoticeHours: 24,
     remindDays: 30,
     takesExpenses: true,
