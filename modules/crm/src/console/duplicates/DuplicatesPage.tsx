@@ -20,13 +20,16 @@ import { useRef, useState } from 'react';
 import type { DismissReason, DuplicatePair } from '../../contracts/index.ts';
 import { PartyLink, usePartyName } from '../labels.tsx';
 import { Needs } from '../Needs.tsx';
-import { usePaged } from '../paged.ts';
+import { usePaged, useShown } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
 import { comparePath } from '../paths.ts';
 import { dismiss, loadDuplicates, noDuplicateFilters } from './api.ts';
 import type { DuplicateFilters } from './api.ts';
 import { bandWords, matchWords, reasonsFor, reasonWords, signalWords } from './words.ts';
 import { SectionNav } from '../SectionNav.tsx';
+
+/** Each pair reads two records' names, so a long page comes out a part at a time. */
+const SHOWN = 25;
 
 const pairKey = (pair: DuplicatePair) => `${pair.partyId}:${pair.otherPartyId}`;
 
@@ -108,7 +111,7 @@ function PairNames({ pair }: { pair: DuplicatePair }) {
 
 function Duplicates() {
   const [filters, setFilters] = useState<DuplicateFilters>(noDuplicateFilters);
-  const paged = usePaged(loadDuplicates, filters);
+  const paged = useShown(usePaged(loadDuplicates, filters), SHOWN);
   // The comparison is where a merge starts, and its page is only for someone who may.
   const merges = useCan('crm.parties.merge');
   const [dismissing, setDismissing] = useState<DuplicatePair | null>(null);
@@ -201,12 +204,21 @@ function Duplicates() {
         columns={columns}
         rowKey={pairKey}
         empty={
-          <EmptyState title="No possible duplicates">
-            <p>
-              Records that look alike appear here. Try another kind or reason, or check back after
-              an import.
-            </p>
-          </EmptyState>
+          paged.hasMore ? (
+            <EmptyState title="Nothing so far">
+              <p>
+                There are a lot of records, and none of those checked yet look alike. Choose Show
+                more to check the next ones.
+              </p>
+            </EmptyState>
+          ) : (
+            <EmptyState title="No possible duplicates">
+              <p>
+                Records that look alike appear here. Try another kind or reason, or check back after
+                an import.
+              </p>
+            </EmptyState>
+          )
         }
       />
       {dismissing !== null && (
