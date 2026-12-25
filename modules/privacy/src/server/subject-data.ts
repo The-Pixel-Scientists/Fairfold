@@ -115,6 +115,20 @@ export const subjectTables: Readonly<
       ...internal('author_id', 'created_at'),
     ],
   },
+  // The files handed to them on the portal, and when they first downloaded each (migration 0467).
+  'privacy.request_file': {
+    column: 'request_id',
+    parent: 'privacy.rights_request',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'request_id',
+      'file_id',
+      'opened_at',
+      'created_at',
+      'created_by',
+    ),
+  },
   // Why their records are held, open or lifted (migration 0434). Staff read the
   // export before anyone sends it, and take out what the law lets them withhold.
   'privacy.legal_hold': {

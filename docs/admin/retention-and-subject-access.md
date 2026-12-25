@@ -97,8 +97,8 @@ Who can do what:
 
 If you use [Data Protection](../../modules/privacy/docs/rights-requests.md), log
 the request there and start the export from it: that keeps your record. The
-person can also send it themselves from the applicant portal. Without that
-tool, your own notes are the record.
+person can also send it themselves from the applicant portal, and you can hand
+them the checked file there. Without that tool, your own notes are the record.
 
 ## When a person asks you to erase their data
 

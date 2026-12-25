@@ -22,6 +22,10 @@ export const privacyAuditActions = defineAuditActions('privacy', [
   'privacy.rights_request.erasure_started',
   'privacy.rights_request.sent',
   'privacy.request_message.sent',
+  'privacy.request_file.added',
+  // The person downloaded it for the first time.
+  'privacy.request_file.opened',
+  'privacy.request_file.removed',
   'privacy.legal_hold.placed',
   'privacy.legal_hold.updated',
   'privacy.legal_hold.lifted',

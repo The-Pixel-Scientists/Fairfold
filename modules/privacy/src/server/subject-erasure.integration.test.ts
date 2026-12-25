@@ -162,6 +162,7 @@ describe('privacySubjectData', () => {
       'privacy.request_task',
       'privacy.request_reminder',
       'privacy.request_message',
+      'privacy.request_file',
       'privacy.legal_hold',
     ]);
     expect(result['privacy.rights_request']).toHaveLength(1);
@@ -239,6 +240,7 @@ describe('privacyErasure', () => {
       'privacy.rights_request': 1,
       'privacy.request_task': 1,
       'privacy.request_message': 1,
+      'app.file': 0,
       'privacy.legal_hold': 1,
     });
     expect(
@@ -262,6 +264,7 @@ describe('privacyErasure', () => {
       'privacy.rights_request': 0,
       'privacy.request_task': 0,
       'privacy.request_message': 0,
+      'app.file': 0,
       'privacy.legal_hold': 0,
     });
   });

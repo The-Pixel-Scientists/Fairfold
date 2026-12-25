@@ -15,7 +15,7 @@ it('gives each privacy audit action a rule, and a reason where it has no subject
   }
 });
 
-it('gives a subject to every action on a request, its tasks and messages, a hold or a consent history, and to no other', () => {
+it('gives a subject to every action on a request, its tasks, messages and files, a hold or a consent history, and to no other', () => {
   const about = Object.entries(privacySubjectRules)
     .filter(([, rule]) => 'subject' in rule)
     .map(([action]) => action.split('.')[1]);
@@ -24,6 +24,7 @@ it('gives a subject to every action on a request, its tasks and messages, a hold
     'rights_request',
     'request_task',
     'request_message',
+    'request_file',
     'legal_hold',
     'consent_history',
   ];

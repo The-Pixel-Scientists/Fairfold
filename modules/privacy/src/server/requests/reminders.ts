@@ -11,7 +11,9 @@
 //
 // Two more kinds are written as they happen (migration 0433, notices.ts):
 // `received` when a request arrives from the portal, and `message` when one
-// side has written to the other or the request's dates have changed.
+// side has written to the other or the request's dates have changed. A
+// third, `file`, tells the person that a file is there to download
+// (migration 0467), and is not sent if it has been taken back since.
 //
 // The email names the kind of request, its due date and a link to it. It
 // never names the person the request is about or what they asked: a
@@ -26,7 +28,7 @@ export const REMIND_DAYS = 7;
 
 export type RequestReminderKind = 'due_soon' | 'overdue';
 
-/** Every kind of email about a request. */
+/** Every kind of email staff get about a request. */
 export type RequestEmailKind = RequestReminderKind | 'received' | 'message';
 
 const DAY = 86_400_000;
@@ -191,6 +193,28 @@ export function senderUpdateEmail(input: {
   };
 }
 
+/** The email to that person when a file has been added for them. It names no file and says nothing of what is in it. */
+export function senderFileEmail(input: {
+  readonly funder: string;
+  readonly givenName: string | null;
+  readonly link: string;
+}): { subject: string; text: string } {
+  return {
+    subject: `${input.funder} has a file for you`,
+    text: [
+      `Hello ${input.givenName ?? 'there'},`,
+      '',
+      `${input.funder} has answered the request you sent about your personal data with a file for you to download. Sign in to get it:`,
+      '',
+      input.link,
+      '',
+      'You will be asked to confirm it is you first. The page says how long the file stays there.',
+      '',
+      'If you did not send a request, please tell them.',
+    ].join('\n'),
+  };
+}
+
 /** What the send needs from the platform. */
 export interface RequestReminderDependencies {
   /** The member's own address and given name, if they are active and may still manage requests. */
@@ -224,7 +248,8 @@ export interface RequestReminderDependencies {
 /** `done` when the row is finished or was already; `retry` when the mail server could not be reached; `missing` for no such row. */
 export type RequestReminderOutcome = 'done' | 'retry' | 'missing';
 
-type ReminderCode = 'request_closed' | 'date_moved' | 'no_recipient' | 'delivery_failed';
+type ReminderCode =
+  'request_closed' | 'date_moved' | 'no_recipient' | 'delivery_failed' | 'file_gone';
 
 /** One attempt at one reminder row. A request closed or given a new date since the scan sends nothing. */
 export function sendRequestReminder(deps: RequestReminderDependencies) {
@@ -260,17 +285,33 @@ export function sendRequestReminder(deps: RequestReminderDependencies) {
         .where('id', '=', job.reminderId)
         .execute();
 
-    const toSender = row.kind === 'message' && row.recipient_membership_id === row.sent_by;
+    const toSender =
+      (row.kind === 'message' || row.kind === 'file') &&
+      row.recipient_membership_id === row.sent_by;
     const dated = row.kind === 'due_soon' || row.kind === 'overdue';
 
     // Closing a request is itself news to either side; every other email is about an open one.
-    if (row.clock_state === 'closed' && row.kind !== 'message') {
+    if (row.clock_state === 'closed' && !toSender && row.kind !== 'message') {
       await finish('skipped', 'request_closed');
       return 'done';
     }
     if (dated && row.request_due_on !== row.reminder_due_on) {
       await finish('skipped', 'date_moved');
       return 'done';
+    }
+    if (row.kind === 'file') {
+      const waiting = await db
+        .selectFrom('privacy.request_file as l')
+        .innerJoin('app.file as f', 'f.id', 'l.file_id')
+        .select('l.id')
+        .where('l.request_id', '=', row.request_id)
+        .where('f.erased_at', 'is', null)
+        .limit(1)
+        .executeTakeFirst();
+      if (waiting === undefined) {
+        await finish('skipped', 'file_gone');
+        return 'done';
+      }
     }
     let to: string;
     let email: { subject: string; text: string };
@@ -281,7 +322,7 @@ export function sendRequestReminder(deps: RequestReminderDependencies) {
         return 'done';
       }
       to = sender.email;
-      email = senderUpdateEmail(sender);
+      email = row.kind === 'file' ? senderFileEmail(sender) : senderUpdateEmail(sender);
     } else {
       const recipient = await deps.recipient(tx, row.recipient_membership_id);
       if (recipient === null || recipient.email === '') {

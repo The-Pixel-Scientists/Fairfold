@@ -354,4 +354,72 @@ describe('the privacy screens', () => {
     expect(posts).toHaveLength(1);
     expect(posts[0]?.body).toEqual({ confirm: true });
   });
+
+  describe('files for the person who sent a request from the portal', () => {
+    const FILES = `/console/rights-requests/${uid(2)}/files`;
+    const file = {
+      id: uid(801),
+      name: 'your-data.docx',
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      bytes: 240_000,
+      uploadedAt: '2027-01-03T10:00:00.000Z',
+      openedAt: '2027-01-03T18:30:00.000Z',
+      until: '2027-04-02',
+    };
+    const fromPortal = (files: object[], changes: Record<string, unknown> = {}) => ({
+      ...member(everything),
+      ...detail({ kind: 'access', channel: 'portal', ...changes }),
+      [`GET /console/rights-requests/${uid(2)}/messages`]: {
+        status: 200,
+        body: { portal: true, messages: [] },
+      },
+      [`GET ${FILES}`]: { status: 200, body: { files } },
+    });
+    const open = () => {
+      vi.useRealTimers();
+      openConsole(`/northfield/privacy?view=request&id=${uid(2)}`);
+    };
+
+    it('shows whether they have it, and takes it back', async () => {
+      const user = userEvent.setup();
+      const REMOVE = `DELETE ${FILES}/${file.id}`;
+      const sent = stubApi({ ...fromPortal([file]), [REMOVE]: { status: 204 } });
+      open();
+      const link = await screen.findByRole('link', { name: 'your-data.docx' });
+      expect(link.getAttribute('href')).toBe(`/api${FILES}/${file.id}`);
+      await user.click(screen.getByRole('button', { name: 'Take back your-data.docx' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Take this file back?' });
+      expect(dialog.textContent).toContain('They already have a copy');
+      await user.click(screen.getByRole('button', { name: 'Take it back' }));
+      expect(await screen.findByText('your-data.docx is deleted.')).toBeTruthy();
+      expect(sent.some(({ key }) => key === REMOVE)).toBe(true);
+      expect(screen.queryByRole('link', { name: 'your-data.docx' })).toBeNull();
+    });
+
+    it('hands nothing over until somebody has read it', async () => {
+      const user = userEvent.setup();
+      const sent = stubApi(fromPortal([]));
+      open();
+      await user.click(await screen.findByRole('button', { name: 'Hand over a file' }));
+      await user.click(screen.getByRole('button', { name: 'Hand it over' }));
+      expect(await screen.findAllByText('Choose the file to hand over.')).not.toHaveLength(0);
+      expect(screen.getAllByText('Read the file first, then tick the box.')).not.toHaveLength(0);
+      await user.upload(
+        screen.getByLabelText('File'),
+        new File(['%PDF-1.7'], 'your-data.pdf', { type: 'application/pdf' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Hand it over' }));
+      expect(
+        await screen.findAllByText('Read the file first, then tick the box.'),
+      ).not.toHaveLength(0);
+      expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+    });
+
+    it('asks for the identity check first', async () => {
+      stubApi(fromPortal([], { identityCheck: 'requested' }));
+      open();
+      expect(await screen.findByText(/^Check who they are and record it/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Hand over a file' })).toBeNull();
+    });
+  });
 });

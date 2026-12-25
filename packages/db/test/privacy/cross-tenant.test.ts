@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
 import { addErasureRequest } from '../erasure/fixtures.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
@@ -28,10 +29,12 @@ import {
   breachRow,
   dpiaRow,
   eventRow,
+  fromPortal,
   holdRow,
   insertOutcome,
   messageRow,
   processorRow,
+  requestFileRow,
   requestRow,
   taskRow,
   type PrivacyParts,
@@ -71,6 +74,19 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'privacy.request_message': async (client, tenant) => {
     const member = await memberOf(client, tenant);
     return messageRow(tenant, await newRequest(client, tenant, member), member);
+  },
+  'privacy.request_file': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return requestFileRow(
+      tenant,
+      await insertRow(
+        client,
+        'privacy.rights_request',
+        requestRow(tenant, await addPerson(client, tenant), member, fromPortal(member)),
+      ),
+      await addFile(client, tenant, member),
+      member,
+    );
   },
   'privacy.legal_hold': async (client, tenant) =>
     holdRow(tenant, await addPerson(client, tenant), await memberOf(client, tenant)),
@@ -127,8 +143,8 @@ describe('privacy cross-tenant denial', { timeout: 180_000 }, () => {
 
 describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
-  let own: PrivacyParts & { job: string };
-  let other: PrivacyParts & { job: string };
+  let own: PrivacyParts & { job: string; file: string; sent: string };
+  let other: typeof own;
 
   beforeAll(async () => {
     const add = (tenant: TestTenant) =>
@@ -137,6 +153,12 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
         return {
           ...parts,
           job: await addErasureRequest(client, tenant, parts.member, parts.person),
+          file: await addFile(client, tenant, parts.member),
+          sent: await insertRow(
+            client,
+            'privacy.rights_request',
+            requestRow(tenant, parts.person, parts.member, fromPortal(parts.member)),
+          ),
         };
       });
     a = await createTestTenant();
@@ -164,6 +186,9 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
     ],
     ['request', 'privacy.request_message', messageRow(a, other.request, own.member)],
     ['membership', 'privacy.request_message', messageRow(a, own.request, other.member)],
+    ['request', 'privacy.request_file', requestFileRow(a, other.sent, own.file, own.member)],
+    ['file', 'privacy.request_file', requestFileRow(a, own.sent, other.file, own.member)],
+    ['membership', 'privacy.request_file', requestFileRow(a, own.sent, own.file, other.member)],
     ['person', 'privacy.legal_hold', holdRow(a, other.person, own.member)],
     ['membership', 'privacy.legal_hold', holdRow(a, own.person, other.member)],
     ['membership', 'privacy.breach', breachRow(a, other.member)],

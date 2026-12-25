@@ -137,6 +137,12 @@ Options 2, 5 and 7.
 - `privacy.requests.send` is a portal permission every applicant and trustee
   has. The export still goes to the member of staff who made it, who checks
   it for other people's details before sending it on.
+- Since migration 0467 staff can hand the checked file over on the request. It
+  is a file they choose and say they have read, never the export passed
+  straight through, because only a person can tell what in it is about somebody
+  else. The person confirms their sign-in again before each download. The file
+  is a second copy, so it goes after 90 days, before the request does, unless
+  the person is on hold.
 
 ## Consequences
 

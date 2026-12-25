@@ -14,7 +14,7 @@ keeps a record of each job and gives no legal advice.
   the clock while you wait for the person. Reminder emails before the date
   and after it.
 - People asking from the applicant portal, checked by their own sign-in, with
-  messages both ways.
+  messages both ways and the files staff hand over for them to download.
 - Exporting or erasing a person's data across every tool, each started by a
   named person. What the law keeps shows before anyone erases.
 - Legal holds, which stop an erasure while a claim or an investigation needs
@@ -29,8 +29,6 @@ keeps a record of each job and gives no legal advice.
 
 ## What comes later
 
-- Handing the export to the person through the portal. Until then a member of
-  staff checks it and sends it.
 - Reminder emails about breach deadlines, impact assessment reviews and legal
   hold reviews. Until then the overview shows what is due first.
 

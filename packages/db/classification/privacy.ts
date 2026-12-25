@@ -55,6 +55,11 @@ const under = (policy: string) => (sensitivity: Sensitivity) =>
   }) as const satisfies FieldClassification;
 const request = under('privacy_rights_request');
 const breach = under('privacy_breach');
+/** A file handed to somebody is a second copy, so it goes long before its request. */
+const handedOver = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 90, from: 'created_at', policy: 'privacy_rights_request' },
+} as const satisfies FieldClassification;
 
 export const privacy = {
   'privacy.rights_request': {
@@ -103,6 +108,15 @@ export const privacy = {
     body: request('special_category'),
     author_id: request('internal'),
     created_at: request('internal'),
+  },
+  // A file handed to the person who sent a request, and when they first downloaded it (migration 0467).
+  'privacy.request_file': {
+    ...keyIn(handedOver),
+    request_id: handedOver,
+    file_id: handedOver,
+    opened_at: handedOver,
+    created_at: handedOver,
+    created_by: handedOver,
   },
   // Why a person's records may not be erased or swept, until when, and who lifted it (migration 0434).
   'privacy.legal_hold': {
@@ -245,6 +259,7 @@ export const privacySubjects: SubjectPathRegistry = {
   'privacy.request_task': throughRequest,
   'privacy.request_reminder': throughRequest,
   'privacy.request_message': throughRequest,
+  'privacy.request_file': throughRequest,
   'privacy.legal_hold': { kind: 'party', column: 'person_id' },
   'privacy.portal_setting': register,
   'privacy.breach': incident,
@@ -288,6 +303,10 @@ export const privacyProcessing: ProcessingRegistry<typeof privacy> = {
   'privacy.request_task': duties(['other']),
   'privacy.request_reminder': duties([]),
   'privacy.request_message': withText(['identity', 'other']),
+  'privacy.request_file': {
+    ...duties(['identity', 'contact', 'financial', 'other']),
+    processors: ['hosting', 'backup', 'malware_scanning'],
+  },
   'privacy.legal_hold': withText(['other']),
   'privacy.portal_setting': duties([]),
   'privacy.breach': withText(['other']),

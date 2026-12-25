@@ -68,6 +68,7 @@ const TARGETS: readonly Target[] = [
   wholeTable('forms_responses', 'forms.response_note'),
   wholeTable('forms_responses', 'forms.response'),
   ...[
+    'request_file',
     'request_message',
     'request_reminder',
     'request_task',

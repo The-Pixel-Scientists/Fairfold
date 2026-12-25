@@ -19,6 +19,7 @@ import { settingHandlers } from './portal/setting.ts';
 import { clockHandlers } from './requests/clock.ts';
 import { processingHandlers } from './processing/handlers.ts';
 import { requestHandlers } from './requests/handlers.ts';
+import { requestFileHandlers } from './requests/files.ts';
 import { messageHandlers } from './requests/messages.ts';
 import { taskHandlers } from './requests/tasks.ts';
 import { rightsHandlers } from './rights/handlers.ts';
@@ -47,6 +48,7 @@ export function privacyHandlers(deps: PrivacyDependencies) {
     ...clockHandlers(deps),
     ...taskHandlers(deps),
     ...messageHandlers(deps),
+    ...requestFileHandlers(deps),
     ...portalHandlers(deps),
     ...settingHandlers(),
     ...holdHandlers(deps),

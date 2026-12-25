@@ -26,6 +26,7 @@ import {
 } from '../context.ts';
 import { clockHandlers } from '../requests/clock.ts';
 import type { RequestParams } from '../requests/handlers.ts';
+import { requestFiles, type FileParams } from '../requests/files.ts';
 import { addMessage, readMessages } from '../requests/messages.ts';
 import { tellManagers } from '../requests/notices.ts';
 import {
@@ -53,6 +54,7 @@ const TABLE = 'privacy.rights_request';
 
 export function portalHandlers(deps: PrivacyDependencies) {
   const { closeRightsRequest } = clockHandlers(deps);
+  const files = requestFiles(deps);
 
   /** The caller's own request, or not found. */
   async function ownRequest(
@@ -87,6 +89,7 @@ export function portalHandlers(deps: PrivacyDependencies) {
         body,
         sentAt,
       })),
+      files: [...(await files.forPerson(tx, context, row))],
     };
   }
 
@@ -215,6 +218,19 @@ export function portalHandlers(deps: PrivacyDependencies) {
     return read(args);
   }
 
+  /** Asked before a download, so the person confirms it is them on the page and not in place of the file. */
+  async function openPortalRequestFile(args: PortalArgs<FileParams>): Promise<undefined> {
+    const { tx, context, input } = args;
+    await files.open(tx, context, await ownRequest(args), input.params.fileId);
+    return undefined;
+  }
+
+  async function downloadPortalRequestFile(args: PortalArgs<FileParams>) {
+    const { tx, context, input } = args;
+    await files.open(tx, context, await ownRequest(args), input.params.fileId);
+    return context.files.send(input.params.fileId, { audit: true });
+  }
+
   /** A replayed send answers with the request it made. */
   const replaySentRequest = ({
     tx,
@@ -234,6 +250,8 @@ export function portalHandlers(deps: PrivacyDependencies) {
     getPortalRequest: read,
     writePortalMessage,
     withdrawPortalRequest,
+    openPortalRequestFile,
+    downloadPortalRequestFile,
     replaySentRequest,
     replayPortalRequest,
   };

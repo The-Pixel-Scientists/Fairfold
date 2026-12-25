@@ -327,6 +327,7 @@ privacy.processing_activity | privacy | data_protection | legal_obligation | int
 privacy.processing_activity_processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | other | privacy.request_clock_event.request_id
+privacy.request_file | privacy | data_protection | legal_obligation | internal | fixed 90 | identity,contact,financial,other | privacy.request_file.request_id
 privacy.request_message | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | identity,other | privacy.request_message.request_id
 privacy.request_reminder | privacy | data_protection | legal_obligation | internal | tenant_policy 2190 | - | privacy.request_reminder.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_policy 2190 | other | privacy.request_task.request_id

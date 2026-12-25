@@ -50,6 +50,7 @@ const TABLES = [
   'request_clock_event',
   'request_task',
   'request_message',
+  'request_file',
   'legal_hold',
   'portal_setting',
   'breach',
@@ -88,6 +89,9 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'body',
       'author_id',
     ]),
+    'DELETE on privacy.request_file',
+    ...columns('INSERT', 'request_file', ['tenant_id', 'request_id', 'file_id', 'created_by']),
+    ...columns('UPDATE', 'request_file', ['opened_at']),
     ...columns('SELECT', 'request_reminder', [
       'tenant_id',
       'id',
@@ -324,6 +328,7 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
     ]),
     'SELECT on privacy.request_clock_event',
     'SELECT on privacy.request_message',
+    'SELECT on privacy.request_file',
     'SELECT on privacy.legal_hold',
     ...columns('SELECT', 'request_task', [
       'tenant_id',

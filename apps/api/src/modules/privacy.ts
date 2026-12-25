@@ -305,6 +305,23 @@ export const privacyCompositionAt =
         route(routes.writeRequestMessage, handlers.writeRequestMessage, {
           replay: handlers.replayRequestMessage,
         }),
+        route(routes.listRequestFiles, handlers.listRequestFiles),
+        route(routes.addRequestFile, handlers.addRequestFile, {
+          replay: ({ tx, context, input, id }) => {
+            if (id === null) throw platform.notFound();
+            return handlers.readRequestFileAgain({
+              tx,
+              context,
+              input: { params: { ...input.params, fileId: id } },
+            });
+          },
+        }),
+        route(routes.downloadRequestFile, handlers.downloadRequestFile),
+        route(routes.removeRequestFile, handlers.removeRequestFile),
+        route(routes.openPortalRequestFile, handlers.openPortalRequestFile, {
+          replay: handlers.openPortalRequestFile,
+        }),
+        route(routes.downloadPortalRequestFile, handlers.downloadPortalRequestFile),
         route(routes.getPortalSetting, handlers.getPortalSetting),
         route(routes.updatePortalSetting, handlers.updatePortalSetting),
         route(routes.listLegalHolds, handlers.listLegalHolds),

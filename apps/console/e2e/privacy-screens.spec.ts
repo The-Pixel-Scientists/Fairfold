@@ -940,6 +940,19 @@ test.describe('accessibility', () => {
             },
           ],
         }),
+        [`GET /console/rights-requests/${uid(1)}/files`]: ok({
+          files: [
+            {
+              id: uid(601),
+              name: 'What we hold about you.docx',
+              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              bytes: 48_000,
+              uploadedAt: '2027-01-04T10:00:00.000Z',
+              openedAt: null,
+              until: '2027-04-04',
+            },
+          ],
+        }),
         'GET /console/rights-request-settings': ok({
           takesRequests: true,
           staffCheck: false,
@@ -949,7 +962,16 @@ test.describe('accessibility', () => {
     );
     await page.goto(screen('request', uid(1)));
     await expect(page.getByText('Only the latest one, please.')).toBeVisible(slow);
+    await expect(page.getByRole('link', { name: 'What we hold about you.docx' })).toBeVisible();
     await expectNoViolations(page);
+    await page.getByRole('button', { name: 'Hand over a file' }).click();
+    await expect(dialog(page, 'Hand Sam Taylor a file')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Take back/ }).click();
+    await expect(dialog(page, 'Take this file back?')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
     await page.goto(`${HOME}?view=settings`);
     await expect(h1(page, 'Data protection settings')).toBeVisible(slow);
     await expectNoViolations(page);

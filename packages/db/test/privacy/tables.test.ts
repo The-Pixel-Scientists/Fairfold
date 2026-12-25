@@ -12,6 +12,7 @@ import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { withClient } from '../connect.ts';
+import { addFile } from '../grants/application-fixtures.ts';
 import {
   asMigratorIn,
   asRoleIn,
@@ -27,7 +28,9 @@ import {
   assessmentRow,
   breachRow,
   eventRow,
+  fromPortal,
   insertOutcome,
+  requestFileRow,
   requestRow,
   type PrivacyParts,
 } from './fixtures.ts';
@@ -108,6 +111,77 @@ describe('a rights request', { timeout: 30_000 }, () => {
       }
       expect(await step(client, 'DELETE FROM privacy.rights_request')).toBe('42501');
     });
+  });
+});
+
+describe('a file handed over on a request', { timeout: 30_000 }, () => {
+  it('goes only with an open request from the portal, from someone identified, and is first opened once', async () => {
+    const { member, person } = parts;
+    const file = await asMigratorIn(tenant.id, (client) => addFile(client, tenant, member));
+    const sent = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'privacy.rights_request',
+        requestRow(tenant, person, member, fromPortal(member)),
+      ),
+    );
+    await asApi(async (client) => {
+      const hand = (request: string) =>
+        insert(client, 'privacy.request_file', requestFileRow(tenant, request, file, member));
+      const change = (column: string, value: string) =>
+        client.query(`UPDATE privacy.rights_request SET ${column} = $1 WHERE id = $2`, [
+          value,
+          sent,
+        ]);
+      // One staff logged, from somebody they had not identified.
+      expect(await hand(parts.request)).toBe('23514');
+      for (const check of ['not_started', 'requested', 'failed']) {
+        await change('identity_check', check);
+        expect(await hand(sent), check).toBe('23514');
+      }
+      await change('identity_check', 'verified');
+      expect(await hand(sent)).toBe('ok');
+
+      const openAt = (time: string) =>
+        step(client, `UPDATE privacy.request_file SET opened_at = ${time} WHERE request_id = $1`, [
+          sent,
+        ]);
+      expect(await openAt('now()')).toBe('ok');
+      expect(await openAt("now() + interval '1 hour'")).toBe('23514');
+      expect(await openAt('NULL')).toBe('23514');
+      expect(
+        await step(
+          client,
+          'UPDATE privacy.request_file SET file_id = file_id WHERE request_id = $1',
+          [sent],
+        ),
+      ).toBe('42501');
+
+      // Taking it back releases the file, and a closed request takes no other.
+      expect(
+        await step(client, 'DELETE FROM privacy.request_file WHERE request_id = $1', [sent]),
+      ).toBe('ok');
+      expect(
+        (
+          await one(client, 'SELECT released_at IS NOT NULL AS gone FROM app.file WHERE id = $1', [
+            file,
+          ])
+        )['gone'],
+      ).toBe(true);
+    });
+    await asMigratorIn(tenant.id, (client) =>
+      client.query("UPDATE privacy.rights_request SET clock_state = 'closed' WHERE id = $1", [
+        sent,
+      ]),
+    );
+    expect(
+      await insertOutcome(
+        'app_api',
+        tenant,
+        'privacy.request_file',
+        requestFileRow(tenant, sent, file, member),
+      ),
+    ).toBe('23514');
   });
 });
 
@@ -412,7 +486,9 @@ describe('the privacy functions', () => {
     expect(rows.map(({ name }) => name)).toEqual([
       'check_clock_event',
       'check_dpia',
+      'check_request_file',
       'erase_subject',
+      'keep_request_file',
       'refuse_erased_text',
       'refuse_signed_off_link',
       'set_archived_at',

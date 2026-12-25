@@ -92,6 +92,21 @@ export {
   type DpiaUpdate,
 } from './dpias.ts';
 export {
+  addRequestFile,
+  downloadPortalRequestFile,
+  downloadRequestFile,
+  listRequestFiles,
+  MAX_REQUEST_FILES,
+  openPortalRequestFile,
+  removeRequestFile,
+  REQUEST_FILE_DAYS,
+  requestFileListSchema,
+  requestFileRoutes,
+  requestFileSchema,
+  requestFileTypes,
+  type RequestFile,
+} from './files.ts';
+export {
   getLegalHold,
   getLegalHoldHistory,
   holdReasons,

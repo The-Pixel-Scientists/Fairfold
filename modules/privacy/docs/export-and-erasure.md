@@ -40,8 +40,11 @@ should not have. Both files hold the same data.
 
 Only you can download them. They are deleted after 7 days. The panel then says
 "The export has been deleted". Start another export if you need it again.
-Nothing is sent to the person. Check the file for other people's details
-before you send it to them yourself.
+Nothing is sent to the person for you. Check the file for other people's details
+first. If they asked from the portal, you can then
+[hand it over there](rights-requests.md#hand-them-a-file). If they did not,
+send it to them yourself. The JSON file cannot be handed over on the portal, so
+agree another safe way to send that one.
 
 If it fails, the panel says "No file was made." Ask the operator to check the
 service.
@@ -60,7 +63,8 @@ Erasure removes or anonymises personal data in every tool, including tools
 that are switched off. It does not delete the person's record. It anonymises it
 in place and marks it as erased, so everything that points to it still works.
 
-In this tool it clears the request summary and task titles. It keeps the
+In this tool it clears the request summary and task titles, and deletes any
+files handed over on the person's requests. It keeps the
 request's kind, dates, clock changes and outcome, so you can show you dealt
 with it.
 

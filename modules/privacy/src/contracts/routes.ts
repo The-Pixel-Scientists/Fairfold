@@ -10,6 +10,7 @@ import { consentRoutes } from './consent.ts';
 import { dpiaRoutes } from './dpias.ts';
 import { legalHoldRoutes } from './holds.ts';
 import { overviewRoutes } from './overview.ts';
+import { requestFileRoutes } from './files.ts';
 import { portalRequestRoutes } from './portal-requests.ts';
 import { processingRoutes } from './processing.ts';
 import { rightsRequestRoutes } from './requests.ts';
@@ -21,6 +22,7 @@ export const privacyRoutes = {
   ...requestTaskRoutes,
   ...subjectActionRoutes,
   ...portalRequestRoutes,
+  ...requestFileRoutes,
   ...legalHoldRoutes,
   ...breachRoutes,
   ...dpiaRoutes,

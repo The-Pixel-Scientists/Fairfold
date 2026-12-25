@@ -3,7 +3,7 @@
 import type { PortalRequest, PortalRequestList } from '@pixel-scientists/privacy/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { STEP_UP_NEEDED } from '../account/useStepUp.tsx';
 import { applicantSession, problem, stubApi } from '../testing/api.ts';
@@ -30,6 +30,7 @@ const request: PortalRequest = {
   messages: [
     { id: uuid(2), side: 'staff', body: 'Which one?', sentAt: '2026-12-17T10:00:00.000Z' },
   ],
+  files: [],
 };
 
 const list = (setting: Partial<PortalRequestList['setting']> = {}, requests = [request]) =>
@@ -116,6 +117,50 @@ describe('asking about your own data', () => {
 });
 
 describe('a request', () => {
+  it('hands over a file once the person confirms it is them', async () => {
+    const user = userEvent.setup();
+    const file: PortalRequest['files'][number] = {
+      id: uuid(7),
+      name: 'your-data.docx',
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      bytes: 240_000,
+      uploadedAt: '2026-12-18T10:00:00.000Z',
+      openedAt: null,
+      until: '2027-03-17',
+    };
+    let confirmed = false;
+    stubApi({
+      ...session,
+      [`GET ${own}`]: ok({ ...request, files: [file] }),
+      [`POST ${own}/files/${file.id}/opening`]: () =>
+        confirmed ? { status: 204 } : problem(403, STEP_UP_NEEDED),
+      'POST /auth/step-up/password': () => {
+        confirmed = true;
+        return ok(applicantSession({ modules: ['grants', 'privacy'] }));
+      },
+    });
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.getAttribute('href') ?? '');
+    });
+    openPortal(`/northfield/your-data/${uuid(1)}`);
+
+    expect(
+      await screen.findByText('Word document, 240 KB. Here until 17 March 2027.'),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Download your-data.docx' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(saved).toEqual([]);
+    await user.type(within(dialog).getByLabelText(/password/i), 'correct horse');
+    await user.click(within(dialog).getByRole('button', { name: /confirm/i }));
+    await waitFor(() => {
+      expect(saved).toEqual([`/api${own}/files/${file.id}`]);
+    });
+    vi.restoreAllMocks();
+  });
+
   it('sends a message, and names the funder but no member of staff', async () => {
     const user = userEvent.setup();
     const answer = {

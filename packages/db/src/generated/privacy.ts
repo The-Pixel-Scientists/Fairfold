@@ -171,6 +171,16 @@ export interface PrivacyRequestClockEvent {
   tenant_id: string;
 }
 
+export interface PrivacyRequestFile {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  file_id: string;
+  id: Generated<string>;
+  opened_at: Timestamp | null;
+  request_id: string;
+  tenant_id: string;
+}
+
 export interface PrivacyRequestMessage {
   author_id: string;
   body: string | null;
@@ -242,6 +252,7 @@ export interface DB {
   'privacy.processing_activity_processor': PrivacyProcessingActivityProcessor;
   'privacy.processor': PrivacyProcessor;
   'privacy.request_clock_event': PrivacyRequestClockEvent;
+  'privacy.request_file': PrivacyRequestFile;
   'privacy.request_message': PrivacyRequestMessage;
   'privacy.request_reminder': PrivacyRequestReminder;
   'privacy.request_task': PrivacyRequestTask;

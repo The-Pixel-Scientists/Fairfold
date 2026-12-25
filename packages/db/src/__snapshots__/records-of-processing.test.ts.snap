@@ -52559,6 +52559,114 @@ exports[`the shipped map > matches the committed register 1`] = `
     "table": "privacy.request_clock_event",
   },
   {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_by",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "file_id",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "opened_at",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "request_id",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "created_at",
+          "kind": "fixed",
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [
+      "identity",
+      "contact",
+      "financial",
+      "other",
+    ],
+    "dataSubjects": [
+      "applicant",
+      "applicant_contact",
+      "staff_member",
+      "reviewer",
+    ],
+    "highestSensitivity": "internal",
+    "legalBasis": "legal_obligation",
+    "processors": [
+      "hosting",
+      "backup",
+      "malware_scanning",
+    ],
+    "purpose": "data_protection",
+    "subjectPath": {
+      "column": "request_id",
+      "kind": "join",
+      "table": "privacy.rights_request",
+    },
+    "table": "privacy.request_file",
+  },
+  {
     "article9Condition": "legal_claims",
     "columns": [
       {

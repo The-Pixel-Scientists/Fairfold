@@ -382,6 +382,7 @@ export const app: SchemaCatalogue = {
             request_clock_event: ['tenant_id', 'request_id', 'kind', 'created_at'],
             request_task: ['tenant_id', 'request_id'],
             request_message: ['tenant_id', 'request_id'],
+            request_file: ['tenant_id', 'id', 'request_id', 'created_at'],
             request_reminder: ['tenant_id', 'request_id'],
             legal_hold: ['tenant_id', 'id', 'person_id', 'lifted_at'],
             breach: ['tenant_id', 'id', 'updated_at'],
@@ -416,6 +417,7 @@ export const app: SchemaCatalogue = {
             'request_clock_event',
             'request_task',
             'request_message',
+            'request_file',
             'request_reminder',
             'legal_hold',
             'breach',
@@ -645,6 +647,14 @@ export const app: SchemaCatalogue = {
           ),
           ...['tenant_id', 'id', 'person_id'].map(
             (column) => `SELECT on column volunteers.volunteer.${column}`,
+          ),
+          // A file handed to someone through their rights request (migration 0467).
+          'USAGE on schema privacy',
+          ...['tenant_id', 'request_id', 'file_id'].map(
+            (column) => `SELECT on column privacy.request_file.${column}`,
+          ),
+          ...['tenant_id', 'id', 'subject_person_id'].map(
+            (column) => `SELECT on column privacy.rights_request.${column}`,
           ),
         ],
         policies: ['app.restore_mode policy restore_mode_select'],

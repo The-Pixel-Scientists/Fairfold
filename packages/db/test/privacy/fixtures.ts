@@ -90,6 +90,21 @@ export const messageRow = (
   ...change,
 });
 
+/** A file handed over with `request`, which must be open, from the portal and from someone identified. */
+export const requestFileRow = (
+  tenant: TestTenant,
+  request: string,
+  file: string,
+  member: string,
+): Row => ({ tenant_id: tenant.id, request_id: request, file_id: file, created_by: member });
+
+/** The change that makes a request one `member` sent from the portal. */
+export const fromPortal = (member: string): Row => ({
+  channel: 'portal',
+  sent_by: member,
+  identity_check: 'verified',
+});
+
 export const holdRow = (
   tenant: TestTenant,
   person: string,

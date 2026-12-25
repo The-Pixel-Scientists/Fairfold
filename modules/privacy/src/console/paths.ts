@@ -6,6 +6,8 @@
 
 import { apiBasePath } from '@pixel-scientists/domain/api';
 
+import { downloadRequestFile } from '../contracts/index.ts';
+
 export const PRIVACY_PATH = '/privacy';
 
 export const views = [
@@ -30,6 +32,12 @@ export const viewPath = (view: View, id?: string): string =>
 
 /** The same file as a Word document, to read, check and send. */
 export const documentPath = (fileId: string): string => `${downloadPath(fileId)}/document`;
+
+/** Where a file handed to the person who sent a request opens, which the audit log records. */
+export const requestFilePath = (requestId: string, fileId: string): string =>
+  `${apiBasePath}${downloadRequestFile.path
+    .replace(':requestId', encodeURIComponent(requestId))
+    .replace(':fileId', encodeURIComponent(fileId))}`;
 
 /** The file download route: a plain link, so the server's headers and audit apply. */
 export const downloadPath = (fileId: string): string => `${apiBasePath}/console/files/${fileId}`;

@@ -796,6 +796,11 @@ export const places: Readonly<Record<string, Place>> = {
     { requestId: 'id' },
     'export_job_request_id IS NOT NULL',
   ),
+  '/console/rights-requests/:requestId/files/:fileId': evidence(
+    'privacy.request_file',
+    'requestId',
+    'request_id',
+  ),
   '/console/rights-requests/:requestId/tasks/:taskId': of('privacy.request_task', {
     requestId: 'request_id',
     taskId: 'id',
@@ -1072,6 +1077,11 @@ export const places: Readonly<Record<string, Place>> = {
     ids: { requestId: 'id' },
     membership: 'sent_by',
     where: 'sent_by IS NOT NULL',
+  },
+  '/portal/rights-requests/:requestId/files/:fileId': {
+    from: 'privacy.request_file f JOIN privacy.rights_request r ON r.id = f.request_id',
+    ids: { requestId: 'f.request_id', fileId: 'f.file_id' },
+    membership: 'r.sent_by',
   },
   '/portal/rounds/:roundId': of(
     'grants.round r JOIN grants.programme p ON p.id = r.programme_id',

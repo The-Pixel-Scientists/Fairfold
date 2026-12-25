@@ -916,6 +916,18 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       [requests[kind]],
     );
   }
+  // Data Protection. Two files for whoever sent the demo's request, for staff to take one back.
+  const { id: sent = '' } = await one(
+    "SELECT id FROM privacy.rights_request WHERE sent_by IS NOT NULL AND clock_state <> 'closed'",
+    'privacy.rights_request',
+  );
+  for (let files = 0; files < 2; files += 1) {
+    await make('privacy.request_file', {
+      request_id: sent,
+      file_id: await file(),
+      created_by: member,
+    });
+  }
   // Activities. The demo's projects keep no files.
   const { id: project = '' } = await one(
     'SELECT id FROM dca.project WHERE closed_at IS NULL',

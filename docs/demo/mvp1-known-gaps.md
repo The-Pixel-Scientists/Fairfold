@@ -55,8 +55,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   it; the Google Cloud module and the demo do not yet. Only people
   who sign in can be emailed a receipt, held to one response or put on a
   waiting list, and staff give out each place that comes free by hand.
-- **Data Protection.** People send a request from the applicant portal, but
-  the export does not come back to them there: staff check it and send it.
+- **Data Protection.** People send a request from the applicant portal, and
+  staff hand them the checked files there. The export never goes to them by
+  itself, and its JSON version cannot be handed over on the portal.
   Closed requests and breaches go after six years unless a funder sets its
   own period; that length is our judgement, so ask your adviser. Impact
   assessments and records of processing are kept for good.
