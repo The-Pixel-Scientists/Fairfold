@@ -122,6 +122,32 @@ describe('the payments page', () => {
     );
   });
 
+  it('does not call a payment ready that would go back to the details it came back from', async () => {
+    const paysAgain = {
+      requestId: id(12),
+      cameBackOn: '2026-12-15',
+      reason: 'account_closed',
+      sameDetails: true,
+    };
+    stubFetch(listApi([request(10), request(11, { paysAgain, payeeName: 'Mill Lane Arts' })]));
+    open('/payments', session(['finance.payment_runs.prepare', 'finance.payees.read']));
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    expect(within(figures).getByText('2 payments, 1 ready to pay')).toBeTruthy();
+    expect(
+      screen.getByText('1 payment would go to the same bank details it came back from'),
+    ).toBeTruthy();
+    // It can still go into a run, so the form says so rather than leaving it out.
+    expect(screen.getByText(/2 of 2 now\..* 1 of those goes to the same details/)).toBeTruthy();
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Bank details' }),
+      'Same details it came back from',
+    );
+    const waiting = screen.getByRole('table', { name: 'Payments waiting to be paid' });
+    expect(within(waiting).getByRole('link', { name: 'Mill Lane Arts' })).toBeTruthy();
+    expect(within(waiting).queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
+  });
+
   it('shows a reader the figures but no steps', async () => {
     stubFetch(listApi([request(10)], [summary(run({ status: 'submitted', createdBy: id(901) }))]));
     open('/payments', reader);
