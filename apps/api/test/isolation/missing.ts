@@ -39,6 +39,7 @@ import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   documentRow,
   monitoringRow,
+  namedRefereeRow,
   offerRow,
   wantedDocumentRow,
 } from '../../../../packages/db/test/people/fixtures.ts';
@@ -622,6 +623,7 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   };
   await insertRow(client, 'people.wanted_document', wantedDocumentRow(tenant, candidate));
   await insertRow(client, 'people.document', documentRow(tenant, candidate, await file()));
+  await insertRow(client, 'people.named_referee', namedRefereeRow(tenant, candidate));
   await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
   await insertRow(client, 'people.offer', offerRow(tenant, candidate));
 

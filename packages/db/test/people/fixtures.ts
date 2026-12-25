@@ -235,6 +235,17 @@ export const offerCheckRow = (
   ...change,
 });
 
+export const namedRefereeRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  candidate_id: parts.candidate,
+  name: 'Synthetic Referee',
+  email: 'referee@example.org',
+  capacity: 'Synthetic manager',
+  ask_first: false,
+  created_by: parts.member,
+  ...change,
+});
+
 export const referenceRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   candidate_id: parts.candidate,

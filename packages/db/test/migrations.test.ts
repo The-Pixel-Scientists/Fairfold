@@ -146,7 +146,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          people.question, people.candidate, people.stage_move, people.sheet,
                          people.score, people.slot, people.offer, people.offer_check,
                          people.document, people.monitoring_response, people.notice,
-                         people.reference, people.reference_answer,
+                         people.reference, people.reference_answer, people.named_referee,
                          membership.setting, membership.grade,
                          membership.list_item, membership.member,
                          membership.contact, membership.application,

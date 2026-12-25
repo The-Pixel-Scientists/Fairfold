@@ -97,6 +97,18 @@ export interface PeopleMonitoringResponse {
   vacancy_id: string;
 }
 
+export interface PeopleNamedReferee {
+  ask_first: boolean;
+  candidate_id: string;
+  capacity: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  id: Generated<string>;
+  name: string;
+  tenant_id: string;
+}
+
 export interface PeopleNotice {
   candidate_id: string;
   created_at: Generated<Timestamp>;
@@ -305,6 +317,7 @@ export interface PeopleVacancy {
   opened_at: Timestamp | null;
   place: Generated<string>;
   posts: Generated<number>;
+  referees_wanted: Generated<number>;
   reference: Generated<string>;
   salary_from_minor: Int8 | null;
   salary_note: Generated<string>;
@@ -338,6 +351,7 @@ export interface DB {
   'people.document': PeopleDocument;
   'people.list_item': PeopleListItem;
   'people.monitoring_response': PeopleMonitoringResponse;
+  'people.named_referee': PeopleNamedReferee;
   'people.notice': PeopleNotice;
   'people.offer': PeopleOffer;
   'people.offer_check': PeopleOfferCheck;

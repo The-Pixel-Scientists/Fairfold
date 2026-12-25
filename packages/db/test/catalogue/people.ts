@@ -106,6 +106,8 @@ export const people: SchemaCatalogue = {
               `DELETE on ${table}`,
             ],
           ),
+          ...columns('SELECT', 'people.named_referee', ['tenant_id', 'candidate_id']),
+          'DELETE on people.named_referee',
           ...columns('SELECT', 'people.reference', ['tenant_id', 'id', 'candidate_id']),
           'DELETE on people.reference',
           ...columns('SELECT', 'people.reference_answer', ['tenant_id', 'reference_id']),

@@ -276,7 +276,15 @@ export const peopleCompositionAt =
       });
     };
     const candidateHistory = recordHistory('people.candidate', 'candidateId', {
-      parts: ['document', 'sheet', 'slot', 'offer', 'offer_check', 'reference'].map((table) => ({
+      parts: [
+        'document',
+        'sheet',
+        'slot',
+        'offer',
+        'offer_check',
+        'named_referee',
+        'reference',
+      ].map((table) => ({
         table: `people.${table}`,
         column: 'candidate_id',
       })),
@@ -456,6 +464,8 @@ export const peopleCompositionAt =
         }),
         route(portal.getMyDocument, handlers.getMyDocument),
         route(portal.removeMyDocument, handlers.removeMyDocument),
+        route(portal.nameMyReferee, handlers.nameMyReferee),
+        route(portal.removeMyReferee, handlers.removeMyReferee),
         route(portal.chooseMyInterview, handlers.chooseMyInterview),
         route(portal.answerMyOffer, handlers.answerMyOffer),
         route(portal.getEqualityQuestions, handlers.getEqualityQuestions),

@@ -17,6 +17,7 @@ import type {
   MyApplication,
   MyApplications,
   MyApplicationSummary,
+  NameReferee,
   SalaryPeriod,
 } from '../contracts/index.ts';
 import { MAX_FILES } from '../contracts/index.ts';
@@ -38,6 +39,7 @@ import { interviewHandlers } from './interviews.ts';
 import { candidateRows, moving, type CandidateRow } from './moves.ts';
 import { answerOffer, openOffer } from './offers.ts';
 import { ownCandidate } from './own.ts';
+import { canAsk, namedReferees } from './references.ts';
 import { firstStage, inUse, readLists, readRules, readStages } from './settings.ts';
 import { holdVacancy, readVacancies, takesApplications, type VacancyRow } from './vacancies.ts';
 
@@ -49,7 +51,7 @@ export interface OnApplication<P = object> {
 const MAX_TIMES = 100;
 
 export function portalHandlers(deps: PeopleDependencies) {
-  const { refuse, now } = helpers(deps);
+  const { refuse, field, now } = helpers(deps);
   const { add } = candidateHandlers(deps);
   const { hold, move, tell } = moving(deps);
   const { take } = interviewHandlers(deps);
@@ -103,6 +105,7 @@ export function portalHandlers(deps: PeopleDependencies) {
       heard: inUse(await readLists(tx), 'heard'),
       blind: vacancy.blind,
       documents: wanted.map(({ name, required }) => ({ name, required })),
+      refereesWanted: vacancy.referees_wanted,
     };
   }
 
@@ -124,7 +127,7 @@ export function portalHandlers(deps: PeopleDependencies) {
     if (formId !== null && responseId === null) {
       throw refuse((await deps.forms.takes(tx, formId)) ? 'answerFirst' : 'formNotOpen');
     }
-    if (formId === null && message === '') throw helpers(deps).field('message', 'sayMore');
+    if (formId === null && message === '') throw field('message', 'sayMore');
     const id = await add(tx, context, {
       vacancyId,
       personId: person.personId,
@@ -154,6 +157,7 @@ export function portalHandlers(deps: PeopleDependencies) {
       await readWanted(tx, vacancyIds),
       await readDocuments(tx, ids),
     ];
+    const named = await namedReferees(tx, ids);
     const today = await funderToday(tx, now());
     const offers = await db
       .selectFrom('people.offer')
@@ -183,6 +187,12 @@ export function portalHandlers(deps: PeopleDependencies) {
       ).some((file) => file.required && !file.sent);
       const toDo: MyApplicationSummary['toDo'] = [];
       if (missing && filesOpen(row, vacancy)) toDo.push('documents');
+      if (
+        row.ended_at === null &&
+        (named.get(row.id) ?? []).length < (vacancy?.referees_wanted ?? 0)
+      ) {
+        toDo.push('referees');
+      }
       if (
         row.kind === 'interview' &&
         !booked.some((slot) => slot.candidate_id === row.id && slot.stage_id === row.stage_id) &&
@@ -284,6 +294,8 @@ export function portalHandlers(deps: PeopleDependencies) {
       documents: [...documents],
       documentsWanted: wantedState(wanted, documents),
       documentsOpen: filesOpen(row, vacancy),
+      refereesWanted: vacancy?.referees_wanted ?? 0,
+      referees: [...((await namedReferees(tx, [row.id])).get(row.id) ?? [])],
       interview: interview === undefined ? null : slot(interview),
       slots: times.filter((time) => time.candidate_id === null).map(slot),
       offer:
@@ -356,6 +368,59 @@ export function portalHandlers(deps: PeopleDependencies) {
       entityId: row.id,
       changes: { 'people.candidate.stage_id': { before: row.stage_id, after: to.id } },
     });
+    return toMine(tx, await own(tx, context, candidateId));
+  }
+
+  /** Naming someone emails nobody: a member asks for each reference (ADR 0095). */
+  async function nameMyReferee({
+    tx,
+    context,
+    input,
+  }: Args<OnApplication & { body: NameReferee }>): Promise<MyApplication> {
+    const { candidateId } = input.params;
+    const { name, email, capacity, askFirst } = input.body;
+    await own(tx, context, candidateId);
+    const row = await hold(tx, candidateId);
+    if (!canAsk(row)) throw refuse('ended');
+    const vacancy = (await readVacancies(tx, [row.vacancy_id])).get(row.vacancy_id);
+    const named = (await namedReferees(tx, [candidateId])).get(candidateId) ?? [];
+    if (named.length >= (vacancy?.referees_wanted ?? 0)) throw refuse('refereesEnough');
+    const same = (other: string): boolean => other.toLowerCase() === email.toLowerCase();
+    if (same(await context.session.email())) throw field('email', 'refereeSelf');
+    if (named.some((referee) => same(referee.email))) throw field('email', 'refereeNamed');
+    const { id } = await peopleDb(tx)
+      .insertInto('people.named_referee')
+      .values((eb) => ({
+        tenant_id: tenant(eb),
+        candidate_id: candidateId,
+        name,
+        email,
+        capacity,
+        ask_first: askFirst,
+        created_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({ action: 'people.named_referee.added', entityId: id });
+    return toMine(tx, await own(tx, context, candidateId));
+  }
+
+  async function removeMyReferee({
+    tx,
+    context,
+    input,
+  }: Args<OnApplication<{ refereeId: string }>>): Promise<MyApplication> {
+    const { candidateId, refereeId } = input.params;
+    await own(tx, context, candidateId);
+    // Held as asking for a reference holds it, so nobody is written to as they are taken out.
+    await hold(tx, candidateId);
+    const named = (await namedReferees(tx, [candidateId])).get(candidateId) ?? [];
+    const referee = named.find(({ id }) => id === refereeId);
+    if (referee === undefined) throw deps.notFound();
+    if (referee.asked) throw refuse('refereeAsked');
+    // Recorded first, so the event finds whose it was.
+    await context.audit.record({ action: 'people.named_referee.removed', entityId: refereeId });
+    await peopleDb(tx).deleteFrom('people.named_referee').where('id', '=', refereeId).execute();
     return toMine(tx, await own(tx, context, candidateId));
   }
 
@@ -491,6 +556,8 @@ export function portalHandlers(deps: PeopleDependencies) {
     addMyDocument,
     getMyDocument,
     removeMyDocument,
+    nameMyReferee,
+    removeMyReferee,
     chooseMyInterview,
     answerMyOffer,
   };

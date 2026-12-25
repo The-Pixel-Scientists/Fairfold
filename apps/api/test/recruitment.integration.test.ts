@@ -216,6 +216,7 @@ const criterion = (name: string, change: object = {}) => ({
 const selection = (change: object = {}) => ({
   blind: true,
   scorersNeeded: 2,
+  refereesWanted: 0,
   hiddenFields: [],
   criteria: [
     criterion('Has organised events', { weight: 3 }),
@@ -512,6 +513,104 @@ describe('a vacancy', () => {
     );
     const upside = await send('POST', '/vacancies', vacancyBody({ salaryToMinor: 1 }));
     expect(upside.statusCode).toBe(400);
+  });
+});
+
+describe('naming referees on the portal', () => {
+  const named = (change: object = {}) => ({
+    name: 'Rowan Referee',
+    email: `referee-${randomUUID()}@example.org`,
+    capacity: 'My last manager',
+    askFirst: false,
+    ...change,
+  });
+  type References = { named: { id: string; name: string; askFirst: boolean }[] };
+
+  it('asks for as many as the job wants, emails nobody, and shows staff who they are', async () => {
+    const vacancy = await anOpenJob({}, { blind: false, refereesWanted: 2 });
+    const applicant = await anAccount();
+    expect(await get<JobApplyState>(`/jobs/${vacancy.id}/application`, applicant)).toMatchObject({
+      refereesWanted: 2,
+    });
+    const mine = await applies(vacancy, applicant);
+    expect(mine).toMatchObject({ toDo: ['referees'], refereesWanted: 2, referees: [] });
+    const path = `/applications/${mine.id}/referees`;
+    const name = (change?: object, member: Member = applicant) =>
+      send('POST', path, named(change), member);
+
+    const one = await answer<MyApplication>(
+      name({ email: 'Rowan.Referee@Example.org', askFirst: true }),
+    );
+    expect(one.referees).toMatchObject([
+      { name: 'Rowan Referee', email: 'rowan.referee@example.org', askFirst: true, asked: false },
+    ]);
+    expect(one.toDo).toEqual(['referees']);
+    await refused(name({ email: 'rowan.referee@example.org' }), 'refereeNamed', 400);
+    await refused(name({ email: applicant.email?.toUpperCase() ?? '' }), 'refereeSelf', 400);
+    expect((await name({ capacity: ' ' })).statusCode).toBe(400);
+    const two = await answer<MyApplication>(name({ name: 'Second Referee' }));
+    expect(two.toDo).toEqual([]);
+    await refused(name(), 'refereesEnough');
+
+    // Somebody else on the portal finds nothing to add to or take from.
+    const other = await anAccount();
+    expect((await name({}, other)).statusCode).toBe(404);
+    const [first, second] = two.referees;
+    expect((await send('DELETE', `${path}/${first?.id ?? ''}`, undefined, other)).statusCode).toBe(
+      404,
+    );
+
+    const list = `/candidates/${mine.id}/references`;
+    expect((await get<References>(list)).named.map((referee) => referee.name)).toEqual([
+      'Rowan Referee',
+      'Second Referee',
+    ]);
+
+    // Once a reference is asked for, that one is no longer waiting and cannot be taken out.
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'people.reference', {
+        tenant_id: t.tenantA.id,
+        candidate_id: mine.id,
+        name: 'Rowan Referee',
+        email: 'Rowan.Referee@example.org',
+        token_hash: Buffer.alloc(32, 7),
+        created_by: recruiter.membershipId,
+        updated_by: recruiter.membershipId,
+      }),
+    );
+    expect((await get<References>(list)).named.map(({ id }) => id)).toEqual([second?.id]);
+    await refused(
+      send('DELETE', `${path}/${first?.id ?? ''}`, undefined, applicant),
+      'refereeAsked',
+    );
+    const left = await answer<MyApplication>(
+      send('DELETE', `${path}/${second?.id ?? ''}`, undefined, applicant),
+    );
+    expect(left.referees).toMatchObject([{ id: first?.id, asked: true }]);
+    expect(left.toDo).toEqual(['referees']);
+    for (const action of ['people.named_referee.added', 'people.named_referee.removed']) {
+      const logged = await events(t.tenantA, action);
+      expect(logged.map((event) => event.entity_id)).toContain(second?.id);
+      expect(JSON.stringify(logged)).not.toMatch(/Referee"|example\.org/);
+    }
+    await answer(send('POST', `/applications/${mine.id}/withdraw`, undefined, applicant));
+    await refused(name(), 'ended');
+  });
+
+  it('keeps them from whoever is shortlisting without names, and asks for none by default', async () => {
+    const vacancy = await anOpenJob({}, { refereesWanted: 1 });
+    const applicant = await anAccount();
+    const mine = await applies(vacancy, applicant);
+    await answer(send('POST', `/applications/${mine.id}/referees`, named(), applicant));
+    expect(
+      (await send('GET', `/candidates/${mine.id}/references`, undefined, ann)).statusCode,
+    ).not.toBe(200);
+    const plain = await applies(await anOpenJob(), applicant);
+    expect(plain).toMatchObject({ toDo: [], refereesWanted: 0 });
+    await refused(
+      send('POST', `/applications/${plain.id}/referees`, named(), applicant),
+      'refereesEnough',
+    );
   });
 });
 

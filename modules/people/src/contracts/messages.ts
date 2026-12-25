@@ -56,6 +56,9 @@ export const peopleMessages = {
   offerStatus: 'Choose accepted, declined or withdrawn.',
   seenOn: 'Enter the day it was seen.',
   refereeName: 'Enter who to ask.',
+  refereeOwnName: 'Enter their name.',
+  refereeCapacity: 'Say how they know you, such as your manager at your last job.',
+  refereesWanted: 'Choose from none to 3 referees.',
   oneAnswer: 'Answer at least one question before you send your reference.',
   consent: 'Tick the box to agree to your answers being used for equality monitoring.',
 } as const;
@@ -147,6 +150,10 @@ export const peopleRefusals = {
   referenceQuestions:
     'Add the questions you ask a referee in Recruitment’s settings first, then ask for a reference.',
   refereeTwice: 'This address has already been asked about this candidate.',
+  refereesEnough: 'You have named as many referees as this job asks for.',
+  refereeAsked: 'We have already asked them, so they cannot be taken out now.',
+  refereeSelf: 'Give the email address of someone else, not your own.',
+  refereeNamed: 'You have already named someone with this email address.',
   referencesFull: 'You have asked for as many references as one candidate can have.',
   referenceAnswered: 'They have already answered. Read the reference again to see what they said.',
   referenceAsks:

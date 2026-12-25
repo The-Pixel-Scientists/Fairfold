@@ -17,6 +17,7 @@ import { z } from 'zod';
 
 import { documentSchema, MAX_MESSAGE, offerSchema } from './candidates.ts';
 import { peopleMessages, says } from './messages.ts';
+import { namedRefereeSchema, nameRefereeSchema } from './references.ts';
 import { choice, daySchema, namedSchema, paragraphs, timestampSchema } from './schemas.ts';
 import { stageKinds } from './settings.ts';
 
@@ -37,6 +38,8 @@ export const jobApplyStateSchema = z.object({
   /** Whether the people shortlisting are not told who anyone is, so a message must not say. */
   blind: z.boolean(),
   documents: z.array(z.object({ name: z.string(), required: z.boolean() })),
+  /** How many referees they are asked to name once they have applied. */
+  refereesWanted: z.int(),
 });
 
 export type JobApplyState = z.infer<typeof jobApplyStateSchema>;
@@ -56,8 +59,8 @@ export const myApplicationSummarySchema = z.object({
   standing: z.string(),
   appliedAt: timestampSchema,
   ended: z.boolean(),
-  /** What is waiting for them: files to add, a time to choose, an offer to answer. */
-  toDo: z.array(z.enum(['documents', 'interview', 'offer'])),
+  /** What is waiting for them: files to add, referees to name, a time to choose, an offer to answer. */
+  toDo: z.array(z.enum(['documents', 'referees', 'interview', 'offer'])),
 });
 
 export type MyApplicationSummary = z.infer<typeof myApplicationSummarySchema>;
@@ -87,6 +90,14 @@ export const myApplicationSchema = z.object({
   ),
   /** Whether files may still be added and removed. */
   documentsOpen: z.boolean(),
+  /** How many referees the job asks for, and who they have named so far. */
+  refereesWanted: z.int(),
+  referees: z.array(
+    namedRefereeSchema.extend({
+      /** Whether we have written to them, which is when they can no longer be taken out. */
+      asked: z.boolean(),
+    }),
+  ),
   /** Their interview, and the times still free. */
   interview: mySlotSchema.nullable(),
   slots: z.array(mySlotSchema),
@@ -230,6 +241,25 @@ export const removeMyDocument = defineRoute({
   responses: { 204: null },
 });
 
+export const nameMyReferee = defineRoute({
+  ...own,
+  ...application,
+  method: 'POST',
+  path: '/portal/recruitment/applications/:candidateId/referees',
+  summary: 'Name someone who can give the caller a reference, which emails nobody',
+  body: nameRefereeSchema,
+  responses: { 200: myApplicationSchema },
+});
+
+export const removeMyReferee = defineRoute({
+  ...own,
+  params: z.strictObject({ candidateId: idSchema, refereeId: idSchema }),
+  method: 'DELETE',
+  path: '/portal/recruitment/applications/:candidateId/referees/:refereeId',
+  summary: 'Take out a referee nobody has asked yet',
+  responses: { 200: myApplicationSchema },
+});
+
 export const chooseMyInterview = defineRoute({
   ...own,
   params: z.strictObject({ candidateId: idSchema, slotId: idSchema }),
@@ -295,6 +325,8 @@ export const portalPeopleRoutes = {
   addMyDocument,
   getMyDocument,
   removeMyDocument,
+  nameMyReferee,
+  removeMyReferee,
   chooseMyInterview,
   answerMyOffer,
   getEqualityQuestions,

@@ -605945,6 +605945,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -606191,6 +606196,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -606934,6 +606940,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -607180,6 +607191,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -607700,6 +607712,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -607946,6 +607963,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -608615,6 +608633,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -608861,6 +608884,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -609135,6 +609159,7 @@
                 "properties": {
                   "blind": { "type": "boolean" },
                   "scorersNeeded": { "type": "integer", "minimum": 1, "maximum": 10 },
+                  "refereesWanted": { "type": "integer", "minimum": 0, "maximum": 3 },
                   "hiddenFields": {
                     "maxItems": 200,
                     "type": "array",
@@ -609194,7 +609219,14 @@
                     }
                   }
                 },
-                "required": ["blind", "scorersNeeded", "hiddenFields", "criteria", "panel"],
+                "required": [
+                  "blind",
+                  "scorersNeeded",
+                  "refereesWanted",
+                  "hiddenFields",
+                  "criteria",
+                  "panel"
+                ],
                 "additionalProperties": false
               }
             }
@@ -609379,6 +609411,11 @@
                     },
                     "blind": { "type": "boolean" },
                     "scorersNeeded": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refereesWanted": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -609629,6 +609666,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -610076,6 +610114,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -610322,6 +610365,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -610722,6 +610766,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -610968,6 +611017,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -611366,6 +611416,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -611612,6 +611667,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -612025,6 +612081,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -612271,6 +612332,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -612687,6 +612749,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -612933,6 +613000,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -613346,6 +613414,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "scoreWords": { "type": "array", "items": { "type": "string" } },
                     "hiddenFields": { "type": "array", "items": { "type": "string" } },
                     "formQuestions": {
@@ -613592,6 +613665,7 @@
                     "documents",
                     "blind",
                     "scorersNeeded",
+                    "refereesWanted",
                     "scoreWords",
                     "hiddenFields",
                     "formQuestions",
@@ -642223,9 +642297,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "named": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst"],
+                        "additionalProperties": false
+                      }
+                    },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "questions"],
+                  "required": ["references", "named", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -642552,9 +642645,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "named": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst"],
+                        "additionalProperties": false
+                      }
+                    },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "questions"],
+                  "required": ["references", "named", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -642914,9 +643026,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "named": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst"],
+                        "additionalProperties": false
+                      }
+                    },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "questions"],
+                  "required": ["references", "named", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -643228,9 +643359,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "named": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst"],
+                        "additionalProperties": false
+                      }
+                    },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "questions"],
+                  "required": ["references", "named", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -654069,6 +654219,11 @@
                         "required": ["name", "required"],
                         "additionalProperties": false
                       }
+                    },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -654079,7 +654234,8 @@
                     "applicationId",
                     "heard",
                     "blind",
-                    "documents"
+                    "documents",
+                    "refereesWanted"
                   ],
                   "additionalProperties": false
                 }
@@ -654347,7 +654503,10 @@
                     "ended": { "type": "boolean" },
                     "toDo": {
                       "type": "array",
-                      "items": { "type": "string", "enum": ["documents", "interview", "offer"] }
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
                     },
                     "timeZone": { "type": "string" },
                     "message": { "type": "string" },
@@ -654418,6 +654577,31 @@
                       }
                     },
                     "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
                     "interview": {
                       "anyOf": [
                         {
@@ -654593,6 +654777,8 @@
                     "documents",
                     "documentsWanted",
                     "documentsOpen",
+                    "refereesWanted",
+                    "referees",
                     "interview",
                     "slots",
                     "offer",
@@ -654846,7 +655032,7 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["documents", "interview", "offer"]
+                              "enum": ["documents", "referees", "interview", "offer"]
                             }
                           }
                         },
@@ -655099,7 +655285,10 @@
                     "ended": { "type": "boolean" },
                     "toDo": {
                       "type": "array",
-                      "items": { "type": "string", "enum": ["documents", "interview", "offer"] }
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
                     },
                     "timeZone": { "type": "string" },
                     "message": { "type": "string" },
@@ -655170,6 +655359,31 @@
                       }
                     },
                     "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
                     "interview": {
                       "anyOf": [
                         {
@@ -655345,6 +655559,8 @@
                     "documents",
                     "documentsWanted",
                     "documentsOpen",
+                    "refereesWanted",
+                    "referees",
                     "interview",
                     "slots",
                     "offer",
@@ -655596,7 +655812,10 @@
                     "ended": { "type": "boolean" },
                     "toDo": {
                       "type": "array",
-                      "items": { "type": "string", "enum": ["documents", "interview", "offer"] }
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
                     },
                     "timeZone": { "type": "string" },
                     "message": { "type": "string" },
@@ -655667,6 +655886,31 @@
                       }
                     },
                     "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
                     "interview": {
                       "anyOf": [
                         {
@@ -655842,6 +656086,8 @@
                     "documents",
                     "documentsWanted",
                     "documentsOpen",
+                    "refereesWanted",
+                    "referees",
                     "interview",
                     "slots",
                     "offer",
@@ -656858,10 +657104,28 @@
         }
       }
     },
-    "/portal/recruitment/applications/{candidateId}/interviews/{slotId}": {
+    "/portal/recruitment/applications/{candidateId}/referees": {
       "post": {
-        "summary": "Choose an interview time, or change to another",
+        "summary": "Name someone who can give the caller a reference, which emails nobody",
         "tags": ["Recruitment"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "maxLength": 200 },
+                  "email": { "format": "email", "type": "string" },
+                  "capacity": { "type": "string", "maxLength": 200 },
+                  "askFirst": { "type": "boolean" }
+                },
+                "required": ["name", "email", "capacity", "askFirst"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -656871,16 +657135,6 @@
             },
             "in": "path",
             "name": "candidateId",
-            "required": true
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "in": "path",
-            "name": "slotId",
             "required": true
           }
         ],
@@ -656911,7 +657165,10 @@
                     "ended": { "type": "boolean" },
                     "toDo": {
                       "type": "array",
-                      "items": { "type": "string", "enum": ["documents", "interview", "offer"] }
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
                     },
                     "timeZone": { "type": "string" },
                     "message": { "type": "string" },
@@ -656982,6 +657239,31 @@
                       }
                     },
                     "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
                     "interview": {
                       "anyOf": [
                         {
@@ -657157,6 +657439,1082 @@
                     "documents",
                     "documentsWanted",
                     "documentsOpen",
+                    "refereesWanted",
+                    "referees",
+                    "interview",
+                    "slots",
+                    "offer",
+                    "steps",
+                    "canWithdraw",
+                    "asksMonitoring",
+                    "deletedOn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/recruitment/applications/{candidateId}/referees/{refereeId}": {
+      "delete": {
+        "summary": "Take out a referee nobody has asked yet",
+        "tags": ["Recruitment"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "candidateId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "refereeId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "job": { "type": "string" },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["sift", "interview", "offer", "hired", "unsuccessful", "withdrawn"]
+                    },
+                    "standing": { "type": "string" },
+                    "appliedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "ended": { "type": "boolean" },
+                    "toDo": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
+                    },
+                    "timeZone": { "type": "string" },
+                    "message": { "type": "string" },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "application/pdf",
+                              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                              "application/vnd.oasis.opendocument.text",
+                              "application/vnd.oasis.opendocument.spreadsheet",
+                              "image/jpeg",
+                              "image/png",
+                              "text/csv"
+                            ]
+                          },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
+                          "uploadedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "item": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": { "type": "string" }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["id", "name", "type", "bytes", "uploadedAt", "item"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "documentsWanted": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "required": { "type": "boolean" },
+                          "sent": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "required", "sent"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "interview": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "place": { "type": "string" }
+                          },
+                          "required": ["id", "startsAt", "endsAt", "place"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "place": { "type": "string" }
+                        },
+                        "required": ["id", "startsAt", "endsAt", "place"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "offer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["made", "accepted", "declined", "withdrawn"]
+                            },
+                            "salaryMinor": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 100000000000 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "currency": { "type": "string" },
+                            "salaryPer": {
+                              "type": "string",
+                              "enum": ["year", "month", "day", "hour"]
+                            },
+                            "startsOn": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "replyBy": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "terms": { "type": "string" },
+                            "madeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "answeredAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "salaryMinor",
+                            "currency",
+                            "salaryPer",
+                            "startsOn",
+                            "replyBy",
+                            "terms",
+                            "madeAt",
+                            "answeredAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "words": { "type": "string" }
+                        },
+                        "required": ["at", "words"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canWithdraw": { "type": "boolean" },
+                    "asksMonitoring": { "type": "boolean" },
+                    "deletedOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "job",
+                    "kind",
+                    "standing",
+                    "appliedAt",
+                    "ended",
+                    "toDo",
+                    "timeZone",
+                    "message",
+                    "documents",
+                    "documentsWanted",
+                    "documentsOpen",
+                    "refereesWanted",
+                    "referees",
+                    "interview",
+                    "slots",
+                    "offer",
+                    "steps",
+                    "canWithdraw",
+                    "asksMonitoring",
+                    "deletedOn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/recruitment/applications/{candidateId}/interviews/{slotId}": {
+      "post": {
+        "summary": "Choose an interview time, or change to another",
+        "tags": ["Recruitment"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "candidateId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "slotId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "job": { "type": "string" },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["sift", "interview", "offer", "hired", "unsuccessful", "withdrawn"]
+                    },
+                    "standing": { "type": "string" },
+                    "appliedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "ended": { "type": "boolean" },
+                    "toDo": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
+                    },
+                    "timeZone": { "type": "string" },
+                    "message": { "type": "string" },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "application/pdf",
+                              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                              "application/vnd.oasis.opendocument.text",
+                              "application/vnd.oasis.opendocument.spreadsheet",
+                              "image/jpeg",
+                              "image/png",
+                              "text/csv"
+                            ]
+                          },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
+                          "uploadedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "item": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": { "type": "string" }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["id", "name", "type", "bytes", "uploadedAt", "item"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "documentsWanted": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "required": { "type": "boolean" },
+                          "sent": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "required", "sent"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "interview": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "place": { "type": "string" }
+                          },
+                          "required": ["id", "startsAt", "endsAt", "place"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "place": { "type": "string" }
+                        },
+                        "required": ["id", "startsAt", "endsAt", "place"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "offer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["made", "accepted", "declined", "withdrawn"]
+                            },
+                            "salaryMinor": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 100000000000 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "currency": { "type": "string" },
+                            "salaryPer": {
+                              "type": "string",
+                              "enum": ["year", "month", "day", "hour"]
+                            },
+                            "startsOn": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "replyBy": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "terms": { "type": "string" },
+                            "madeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "answeredAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "salaryMinor",
+                            "currency",
+                            "salaryPer",
+                            "startsOn",
+                            "replyBy",
+                            "terms",
+                            "madeAt",
+                            "answeredAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "words": { "type": "string" }
+                        },
+                        "required": ["at", "words"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canWithdraw": { "type": "boolean" },
+                    "asksMonitoring": { "type": "boolean" },
+                    "deletedOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "job",
+                    "kind",
+                    "standing",
+                    "appliedAt",
+                    "ended",
+                    "toDo",
+                    "timeZone",
+                    "message",
+                    "documents",
+                    "documentsWanted",
+                    "documentsOpen",
+                    "refereesWanted",
+                    "referees",
                     "interview",
                     "slots",
                     "offer",
@@ -657424,7 +658782,10 @@
                     "ended": { "type": "boolean" },
                     "toDo": {
                       "type": "array",
-                      "items": { "type": "string", "enum": ["documents", "interview", "offer"] }
+                      "items": {
+                        "type": "string",
+                        "enum": ["documents", "referees", "interview", "offer"]
+                      }
                     },
                     "timeZone": { "type": "string" },
                     "message": { "type": "string" },
@@ -657495,6 +658856,31 @@
                       }
                     },
                     "documentsOpen": { "type": "boolean" },
+                    "refereesWanted": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "referees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "email": { "type": "string" },
+                          "capacity": { "type": "string" },
+                          "askFirst": { "type": "boolean" },
+                          "asked": { "type": "boolean" }
+                        },
+                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "additionalProperties": false
+                      }
+                    },
                     "interview": {
                       "anyOf": [
                         {
@@ -657670,6 +659056,8 @@
                     "documents",
                     "documentsWanted",
                     "documentsOpen",
+                    "refereesWanted",
+                    "referees",
                     "interview",
                     "slots",
                     "offer",

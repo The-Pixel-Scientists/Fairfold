@@ -28,6 +28,30 @@ export const referenceStates = ['asked', 'expired', 'given', 'declined'] as cons
 
 export type ReferenceState = (typeof referenceStates)[number];
 
+/** The most referees a job can ask a candidate to name. */
+export const MAX_NAMED_REFEREES = 3;
+
+/** Someone a candidate has named, whether or not anyone has asked them yet. */
+export const namedRefereeSchema = z.object({
+  id: idSchema,
+  name: z.string(),
+  email: z.string(),
+  capacity: z.string(),
+  /** Whether the candidate wants to be told before anyone writes to them. */
+  askFirst: z.boolean(),
+});
+
+export type NamedReferee = z.infer<typeof namedRefereeSchema>;
+
+export const nameRefereeSchema = z.strictObject({
+  name: line(200, peopleMessages.refereeOwnName),
+  email: emailSchema,
+  capacity: line(200, peopleMessages.refereeCapacity),
+  askFirst: z.boolean(),
+});
+
+export type NameReferee = z.infer<typeof nameRefereeSchema>;
+
 export const referenceSchema = z.object({
   id: idSchema,
   name: z.string(),
@@ -48,6 +72,8 @@ export type Reference = z.infer<typeof referenceSchema>;
 
 export const referenceListSchema = z.object({
   references: z.array(referenceSchema),
+  /** Who the candidate has named and nobody has asked yet. */
+  named: z.array(namedRefereeSchema),
   /** What someone asked now would be asked. None until the settings have some. */
   questions: z.array(z.string()),
 });

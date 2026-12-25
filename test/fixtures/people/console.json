@@ -2215,6 +2215,7 @@
     "documents": [],
     "blind": true,
     "scorersNeeded": 2,
+    "refereesWanted": 2,
     "scoreWords": [
       "No evidence",
       "Little evidence",
@@ -2543,6 +2544,7 @@
     "documents": [],
     "blind": true,
     "scorersNeeded": 2,
+    "refereesWanted": 2,
     "scoreWords": [
       "No evidence",
       "Little evidence",
@@ -2818,6 +2820,7 @@
     "documents": [],
     "blind": true,
     "scorersNeeded": 2,
+    "refereesWanted": 2,
     "scoreWords": [
       "No evidence",
       "Little evidence",
@@ -3242,6 +3245,7 @@
     "documents": [],
     "blind": true,
     "scorersNeeded": 2,
+    "refereesWanted": 2,
     "scoreWords": [
       "No evidence",
       "Little evidence",
@@ -3839,7 +3843,8 @@
       "Where would they need support from us?",
       "Would you work with them again?",
       "Is there anything else we should know?"
-    ]
+    ],
+    "named": []
   },
   "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000008/references": {
     "references": [],
@@ -3850,6 +3855,15 @@
       "Where would they need support from us?",
       "Would you work with them again?",
       "Is there anything else we should know?"
+    ],
+    "named": [
+      {
+        "id": "00000000-0000-4000-8000-000000000941",
+        "name": "Desmond Achterberg",
+        "email": "d.achterberg@example.org",
+        "capacity": "Chair of a group I volunteer for",
+        "askFirst": true
+      }
     ]
   }
 }

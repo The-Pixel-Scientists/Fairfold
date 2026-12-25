@@ -21,6 +21,7 @@ import {
   REFERENCE_DAYS,
 } from '../contracts/index.ts';
 import type {
+  MyApplication,
   PeopleAuditAction,
   Reference,
   ReferenceInput,
@@ -68,8 +69,52 @@ export function refereeEmail(facts: {
   };
 }
 
+/** Who each candidate has named, in the order they named them, and whether we have written to them. */
+export async function namedReferees(
+  tx: Tx,
+  candidateIds: readonly string[],
+): Promise<ReadonlyMap<string, MyApplication['referees']>> {
+  if (candidateIds.length === 0) return new Map();
+  const rows = await peopleDb(tx)
+    .selectFrom('people.named_referee as n')
+    .select((eb) => [
+      'n.id',
+      'n.candidate_id',
+      'n.name',
+      'n.email',
+      'n.capacity',
+      'n.ask_first',
+      eb
+        .exists(
+          eb
+            .selectFrom('people.reference as r')
+            .select('r.id')
+            .whereRef('r.candidate_id', '=', 'n.candidate_id')
+            .where((of) => of(of.fn('lower', ['r.email']), '=', of.fn('lower', ['n.email']))),
+        )
+        .as('asked'),
+    ])
+    .where('n.candidate_id', 'in', candidateIds)
+    .orderBy('n.created_at')
+    .orderBy('n.id')
+    .execute();
+  return new Map(
+    [...Map.groupBy(rows, (row) => row.candidate_id)].map(([id, named]) => [
+      id,
+      named.map((row) => ({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        capacity: row.capacity,
+        askFirst: row.ask_first,
+        asked: row.asked === true,
+      })),
+    ]),
+  );
+}
+
 /** References are for someone still in it, and for someone hired before one came back. */
-const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
+export const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
   row.ended_at === null || row.kind === 'hired';
 
 export function referenceHandlers(deps: PeopleDependencies) {
@@ -79,6 +124,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
 
   async function toList(tx: Tx, candidateId: string): Promise<ReferenceList> {
     const db = peopleDb(tx);
+    const named = (await namedReferees(tx, [candidateId])).get(candidateId) ?? [];
     const rows = await db
       .selectFrom('people.reference')
       .select((eb) => [
@@ -130,6 +176,15 @@ export function referenceHandlers(deps: PeopleDependencies) {
           })),
         };
       }),
+      named: named
+        .filter((referee) => !referee.asked)
+        .map(({ id, name, email, capacity, askFirst }) => ({
+          id,
+          name,
+          email,
+          capacity,
+          askFirst,
+        })),
       questions: inUse(await readLists(tx), 'reference').map(({ name }) => name),
     };
   }

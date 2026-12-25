@@ -31,6 +31,7 @@ import {
   insertOutcome,
   monitoringRow,
   moveRow,
+  namedRefereeRow,
   offerCheckRow,
   offerRow,
   referenceAnswerRow,
@@ -203,6 +204,31 @@ describe('a reference', { timeout: 60_000 }, () => {
   });
 });
 
+describe('a referee the candidate named', { timeout: 60_000 }, () => {
+  it('is named once, says how they know them, and never changes', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const id = await insertRow(client, 'people.named_referee', namedRefereeRow(tenant, parts));
+      const again = insertStatement(
+        client,
+        'people.named_referee',
+        namedRefereeRow(tenant, parts, { email: 'Referee@Example.org' }),
+      );
+      expect(await outcome(client, again.text, again.values)).toBe(UNIQUE);
+      const unsaid = insertStatement(
+        client,
+        'people.named_referee',
+        namedRefereeRow(tenant, parts, { email: 'other@example.org', capacity: '' }),
+      );
+      expect(await outcome(client, unsaid.text, unsaid.values)).toBe(CHECK);
+      const change = "UPDATE people.named_referee SET name = 'Someone Else' WHERE id = $1";
+      expect(await outcome(client, change, [id])).not.toBe('ok');
+      expect(await outcome(client, 'DELETE FROM people.named_referee WHERE id = $1', [id])).toBe(
+        'ok',
+      );
+    });
+  });
+});
+
 describe('an interview slot', { timeout: 60_000 }, () => {
   it('goes to one candidate once a stage, and only one who came or was missed was booked', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
@@ -263,6 +289,7 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       await insertRow(client, 'people.offer', offerRow(tenant, own, { terms: 'Synthetic terms' }));
       await insertRow(client, 'people.offer_check', offerCheckRow(tenant, own));
       await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, own));
+      await insertRow(client, 'people.named_referee', namedRefereeRow(tenant, own));
       const reference = await insertRow(client, 'people.reference', referenceRow(tenant, own));
       await insertRow(client, 'people.reference_answer', referenceAnswerRow(tenant, reference));
       const file = await addFile(client, tenant, own.member);
@@ -280,7 +307,13 @@ describe('clearing a candidate', { timeout: 60_000 }, () => {
       note: '',
     });
     expect(candidate?.['cleared_at']).not.toBeNull();
-    for (const table of ['document', 'offer_check', 'monitoring_response', 'reference']) {
+    for (const table of [
+      'document',
+      'offer_check',
+      'monitoring_response',
+      'named_referee',
+      'reference',
+    ]) {
       expect(await rowsOf(tenant, `people.${table}`, 'candidate_id', own.candidate), table).toEqual(
         [],
       );
