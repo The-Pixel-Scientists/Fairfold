@@ -206,9 +206,11 @@ Things to know when you query it:
   `unit`. For the unit `money` they are whole pence, as everywhere else. How
   to combine an indicator's results is in its `aggregation`: `sum`, `average`
   or `latest`. An empty `programme_id` means the funder's work as a whole.
-  `source` is `manual` for the funder's own measurement and
+  `source` is `manual` for the funder's own measurement,
   `monitoring_report` for a figure from a grantee's report, which also names
-  the application in `application_id`.
+  the application in `application_id`, `project` for one from the
+  organisation's own project, and `form` for one worked out from the answers
+  to a form.
 - **`fct_commitment` holds released awards only.** An award that has been decided
   but not released is not in the file, in any table. In `fct_application`,
   `outcome` and `commitment_id` are empty until the decision is released.

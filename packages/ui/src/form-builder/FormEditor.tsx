@@ -65,7 +65,7 @@ export interface FormEditorProps {
   questionBank?: boolean;
   /** The funder's own fields the form can ask, and the records its answers are saved to. */
   library?: FieldLibrary;
-  /** The funder's indicators the form can ask for, on a progress report form alone. */
+  /** The organisation's indicators the form can ask for. */
   indicators?: readonly AskableIndicator[];
 }
 
@@ -300,7 +300,12 @@ export function FormEditor({
           )}
           {indicators !== undefined && (
             <div className="mt-3 flex flex-col">
-              <AddIndicator indicators={indicators} definition={definition} onAdd={addIndicator} />
+              <AddIndicator
+                purpose={purpose}
+                indicators={indicators}
+                definition={definition}
+                onAdd={addIndicator}
+              />
             </div>
           )}
         </div>
@@ -318,7 +323,12 @@ export function FormEditor({
           ) : (
             <div className="flex flex-col gap-4">
               <LinkedField field={field} library={library} onChange={changeField} />
-              <LinkedIndicator field={field} indicators={indicators} onChange={changeField} />
+              <LinkedIndicator
+                purpose={purpose}
+                field={field}
+                indicators={indicators}
+                onChange={changeField}
+              />
               <FieldEditor
                 key={field.id}
                 field={field}

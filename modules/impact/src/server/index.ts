@@ -7,6 +7,7 @@
 
 import type { ImpactDependencies } from './context.ts';
 import { evidenceHandlers } from './evidence.ts';
+import { formFigureHandlers } from './form-figures.ts';
 import { frameworkHandlers } from './frameworks.ts';
 import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
@@ -18,17 +19,19 @@ import { rollupHandlers } from './rollup.ts';
 import { summaryHandlers } from './summary.ts';
 import { targetHandlers } from './targets.ts';
 
-export type { ImpactContext, ImpactDependencies } from './context.ts';
+export type { FormAnswers, ImpactContext, ImpactDependencies } from './context.ts';
 export { impactSubjectRules } from './audit.ts';
 export { openIndicators, reportFigureHandlers, type ReportFigures } from './report-figures.ts';
 export { frameworksInUse } from './read.ts';
 export { impactWarehouse } from './warehouse.ts';
 
 export function impactHandlers(deps: ImpactDependencies) {
+  const results = resultHandlers(deps);
   return {
     ...frameworkHandlers(deps),
     ...targetHandlers(deps),
-    ...resultHandlers(deps),
+    ...results,
+    ...formFigureHandlers(deps, results.getResult),
     ...resultExportHandlers(deps),
     ...evidenceHandlers(deps),
     ...reportedHandlers(deps),

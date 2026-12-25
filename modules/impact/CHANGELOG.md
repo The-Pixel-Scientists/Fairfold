@@ -21,6 +21,8 @@ Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
   in the warehouse.
 - Progress for each indicator against its target, for every programme or one.
 - Results from a project the charity runs itself, recorded in Activities.
+- Indicators as questions in Forms, whose answers are added up or averaged and
+  recorded as a result that names the form.
 - Learning notes on a framework or an outcome.
 - Frameworks, targets and results in the warehouse snapshot and in reports.
 

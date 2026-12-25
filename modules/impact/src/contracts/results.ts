@@ -16,8 +16,11 @@
 // and the server checks it through grants (ADR 0016). It may name the
 // progress report the figure was in as well (#397). A figure from one of the
 // charity's own projects names the project the same way, is checked through
-// Activities, and has the source `project` (ADR 0074). Like its indicator,
-// programme and period, what a result is from never changes.
+// Activities, and has the source `project` (ADR 0074). A figure worked out
+// from the answers to one of the organisation's own forms names the form and
+// has the source `form`; it is recorded through form-figures.ts, which adds
+// the answers up, never typed in. Like its indicator, programme and period,
+// what a result is from never changes.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
@@ -35,7 +38,7 @@ import {
   unique,
 } from './schemas.ts';
 
-export const resultSources = ['manual', 'monitoring_report', 'project'] as const;
+export const resultSources = ['manual', 'monitoring_report', 'project', 'form'] as const;
 
 export type ResultSource = (typeof resultSources)[number];
 
@@ -93,6 +96,8 @@ export const resultSchema = z.object({
   /** The progress report it came from, where it came from one. */
   reportId: idSchema.nullable(),
   projectId: idSchema.nullable(),
+  /** The form whose answers it was worked out from. */
+  formId: idSchema.nullable(),
   ...periodShape,
   value: z.number(),
   note: z.string(),
@@ -122,6 +127,8 @@ export const resultPageSchema = z.object({
       evidenceCount: z.int().min(0),
       /** What the progress report it came from is called; null for none. */
       report: z.string().nullable(),
+      /** The title of the form it was worked out from; null for none. */
+      form: z.string().nullable(),
     }),
   ),
   nextCursor: cursorSchema.nullable(),

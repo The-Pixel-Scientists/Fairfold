@@ -73,6 +73,7 @@ import { SEARCH_PATH } from './shell/search/paths.ts';
 import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
 import { withProjectExtensions } from './activities/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
+import { withFormsExtensions } from './forms/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
 import { atlasConsoleRoutes } from '@pixel-scientists/atlas/console';
@@ -110,7 +111,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...withGrantExtensions(grantsRoutes),
     ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
-    ...toolRoutes('forms', formsRoutes),
+    ...toolRoutes('forms', withFormsExtensions(formsRoutes)),
     ...impactConsoleRoutes,
     ...toolRoutes('finance', financeConsoleRoutes),
     ...toolRoutes('governance', governanceConsoleRoutes),

@@ -5,14 +5,16 @@
 // say what they think of the funder, and open since the autumn. The others
 // show what else a funder runs through Forms: a briefing registration with
 // places that run out, an enquiry form two members work through, an
-// expression of interest and a partner consultation. The people who answered
+// expression of interest, a partner consultation and a monthly count that
+// asks for one of the funder's indicators. The people who answered
 // those are invented, at example.org addresses. Every time is counted from the day the seed runs;
 // the response table stamps its own times on insert, so the seed turns that
 // trigger off for its own transaction, as desk.ts does.
 
 import { createHash } from 'node:crypto';
 
-import { parseDefinition } from '@pixel-scientists/domain/forms';
+import { parseDefinition, questionFromIndicator } from '@pixel-scientists/domain/forms';
+import type { MeasureUnit } from '@pixel-scientists/domain/forms';
 
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated, OFFICER, staffMember } from './desk.ts';
@@ -299,7 +301,7 @@ const responses: readonly Answer[] = [
 
 interface Sent {
   readonly days: number;
-  readonly answers: Readonly<Record<string, string>>;
+  readonly answers: Readonly<Record<string, string | number>>;
   /** How far staff have got; `new` with nobody when left out. */
   readonly followUp?: 'in_hand' | 'done';
   readonly who?: 'manager' | 'officer';
@@ -638,6 +640,18 @@ const others = [
   },
 ] as const;
 
+/** How many sessions each group ran in the month, one group a row, by the day it answered. */
+const counted: readonly (readonly [group: string, sessions: number, days: number])[] = [
+  ['Hollinsea Makerspace', 3, -17],
+  ['Brantmoor Parents Forum', 2, -17],
+  ['Kettlewick Library Friends', 4, -16],
+  ['Low Fellgate Youth Project', 2, -15],
+  ['Hollinsea Deaf Club', 1, -12],
+  ['Edderby Colliery Welfare Hall', 5, -12],
+  ['Coldwell Staithes Men in Sheds', 2, -9],
+  ['Hollinsea Sea Cadets', 1, -6],
+];
+
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
 interface FormRow {
@@ -815,4 +829,70 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       });
     }
   }
+  // The monthly count: its answers wait on the responses page to be recorded in Impact.
+  const { rows: found } = await client.query<{
+    id: string;
+    framework_id: string;
+    framework: string;
+    name: string;
+    unit: MeasureUnit;
+    unit_label: string;
+  }>(
+    `SELECT i.id, i.framework_id, f.name AS framework, i.name, i.unit, i.unit_label
+       FROM impact.indicator i JOIN impact.framework f ON f.id = i.framework_id
+      WHERE i.tenant_id = $1 AND i.name = 'Sessions that bring different groups together'`,
+    [tenantId],
+  );
+  const sessions = found[0];
+  if (sessions === undefined) throw new Error('The demo funder has no indicator for sessions.');
+  const countId = await form({
+    kind: 'survey',
+    title: 'Monthly count: sessions in your neighbourhood',
+    description:
+      'Two questions for every group we fund, so we can say how often neighbours met this month.',
+    respondents: 'anonymous',
+    opensAt: daysFromNow(-20),
+    confirmation: 'Thank you. That is all we need until next month.',
+  });
+  const countVersion = await publish(countId, {
+    sections: [
+      {
+        id: 's_count',
+        title: 'This month',
+        fields: [
+          {
+            id: 'f_group',
+            type: 'short_text',
+            label: 'Which group are you answering for?',
+            required: true,
+            classification: 'internal',
+          },
+          {
+            ...questionFromIndicator(
+              {
+                frameworkId: sessions.framework_id,
+                framework: sessions.framework,
+                indicatorId: sessions.id,
+                name: sessions.name,
+                unit: sessions.unit,
+                unitLabel: sessions.unit_label,
+              },
+              'f_sessions',
+            ),
+            label: 'How many of your sessions brought different groups together?',
+            required: true,
+          },
+        ],
+      },
+    ],
+  });
+  await send(
+    countId,
+    countVersion,
+    'count',
+    counted.map(([group, count, days]) => ({
+      days,
+      answers: { f_group: group, f_sessions: count },
+    })),
+  );
 }

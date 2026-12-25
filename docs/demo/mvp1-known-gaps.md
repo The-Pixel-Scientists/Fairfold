@@ -87,8 +87,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   and that has not been tried with a real one. The Gift Aid Small Donations
   Scheme is not covered.
   Its front page takes about a second with 45,000 gifts.
-- **Impact.** A progress report's form can ask for indicators; a survey or a
-  public form in Forms cannot yet.
+- **Impact.** An indicator that measures money measures pounds alone. A form's
+  answers become a result only when somebody records them; there is no
+  schedule that does it.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
   comment there. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.

@@ -78,6 +78,50 @@ been archived or Impact has been switched off since the form was set.
 To stop an answer reaching Impact, open the question and choose **Stop sending
 answers to Impact**. Reports already scheduled keep the form they were given.
 
+## Ask for an indicator in a survey
+
+A survey or any other form in Forms can ask for an indicator, such as "How
+many hours did you volunteer this month?". You need to be able to build forms,
+and "View outcomes, indicators and results".
+
+1. Open the form in Forms. In the section the question belongs in, choose
+   **Add an indicator**, pick the indicator, and choose **Add this
+   indicator**.
+2. Change the wording as you would for any other question, then publish the
+   form.
+
+Nothing reaches Impact by itself. When you are ready to count the answers:
+
+1. Open the form's **Responses**. **Figures for Impact** shows, for each
+   indicator the form asks for, how many people have answered, the total of
+   their answers and the average.
+2. Choose **Record a result** beside an indicator, and enter the first and
+   last day to count.
+3. Choose **The total** or **The average**. It starts with the one that suits
+   how the indicator combines its results.
+4. Choose a programme if the figure is about one, change the note if you want
+   to, and choose **Record result**.
+
+The result names the form. The figure is worked out again from the answers as
+it is recorded, so nobody types it in. These are not counted:
+
+- responses marked as spam;
+- people on the form's waiting list, and people who gave up their place; and
+- answers staff cannot read, because the question's answers are only for
+  totals.
+
+Two results from one form for the same indicator cannot cover the same day, so
+no answer counts twice. If an answer is erased or marked as spam afterwards,
+the result stays as it was recorded: remove it and record it again if that
+matters.
+
+A result can be seen by colleagues who cannot open the form's responses. If
+fewer than five people answered, the page warns you that they may be able to
+work out what somebody said.
+
+A form adds up at most 5,000 responses at once. If a period had more, record
+shorter periods.
+
 ## Read progress
 
 The **Progress** table at the top of the framework's page has a row for each

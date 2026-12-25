@@ -297,6 +297,27 @@ describe('indicators', () => {
     expect(screen.queryByText(/This question asks for the indicator/)).toBeNull();
   });
 
+  it("says a form's answers are added up on its responses page", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        start={definitionOf({ id: 'f_name', type: 'short_text', label: 'Name' })}
+        selected="f_name"
+        purpose="form"
+        indicators={[visits]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add an indicator' }));
+    expect(screen.getByText(/responses page adds the answers up/)).toBeTruthy();
+    await user.selectOptions(
+      screen.getByLabelText('Which indicator should this form ask for?'),
+      visits.name,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add this indicator' }));
+    expect(screen.getByText(/for someone to record in Impact/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Stop counting answers for Impact' })).toBeTruthy();
+  });
+
   it('says when the indicator is gone, and offers none on a form without them', () => {
     const { measures } = {
       measures: { frameworkId: visits.frameworkId, indicatorId: visits.indicatorId },

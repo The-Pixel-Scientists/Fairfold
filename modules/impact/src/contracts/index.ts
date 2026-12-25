@@ -85,6 +85,17 @@ export {
   type ResultUpdate,
 } from './results.ts';
 export {
+  formFigureInputSchema,
+  formFigureRules,
+  formFiguresQuerySchema,
+  formFiguresSchema,
+  MAX_FORM_RESULTS,
+  type FormFigureInput,
+  type FormFigureRule,
+  type FormFigures,
+  type FormFiguresQuery,
+} from './form-figures.ts';
+export {
   acceptFigure,
   addFigureEvidence,
   archiveFramework,
@@ -98,6 +109,7 @@ export {
   downloadResultEvidence,
   exportResults,
   getApplicantFigures,
+  getFormFigures,
   getFramework,
   getFrameworkHistory,
   getFrameworkSummary,
@@ -116,6 +128,7 @@ export {
   listResults,
   listTargets,
   queryFigure,
+  recordFormFigure,
   removeFigureEvidence,
   removeLearningNote,
   removeResult,

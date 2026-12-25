@@ -44,7 +44,7 @@ import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
-import { projectPath, submissionPath } from './paths.ts';
+import { formResponsesPath, projectPath, submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import {
   figureLabel,
@@ -506,6 +506,7 @@ export function ResultsSection({
   const [taken, setTaken] = useState<string | null>(null);
   const canReadGrants = useCan('grants.applications.read');
   const canReadProjects = useCan('dca.records.read');
+  const canReadResponses = useCan('forms.responses.read');
 
   const [reads, setReads] = useState(0);
   const refresh = () => {
@@ -617,12 +618,15 @@ export function ResultsSection({
             ? { path: submissionPath(row.applicationId), what: 'the application' }
             : row.projectId !== null && canReadProjects
               ? { path: projectPath(row.projectId), what: 'the project' }
-              : null;
+              : row.formId !== null && canReadResponses
+                ? { path: formResponsesPath(row.formId), what: 'the responses' }
+                : null;
+        const words = row.report ?? row.form ?? sourceWords[row.source];
         return from === null ? (
-          (row.report ?? sourceWords[row.source])
+          words
         ) : (
           <Link to={from.path}>
-            {row.report ?? sourceWords[row.source]}
+            {words}
             <span className="sr-only">
               , {from.what} for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
             </span>

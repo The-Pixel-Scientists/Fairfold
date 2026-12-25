@@ -40,6 +40,8 @@ export const impactMessages = {
   projectProgramme: 'Leave the programme out for a figure from a project of your own.',
   evidenceFile: 'Choose a file that has finished uploading and is not used anywhere else.',
   question: 'Enter what you need the grantee to check or explain.',
+  formIndicator: 'Choose one of the indicators this form asks for.',
+  formPeriodEnd: 'Enter an end date that is today or earlier.',
   reportedIndicator: 'Choose one of the indicators listed for your grant.',
 } as const;
 
@@ -69,5 +71,10 @@ export const impactRefusals = {
   figureAccepted:
     'This figure has been accepted, so it can no longer change. Contact the funder if something is wrong.',
   grantClosed: 'This grant is closed, so it takes no more figures.',
+  noAnswers: 'Nobody answered this question between these dates. Choose other dates.',
+  tooManyAnswers:
+    'This form had too many responses between these dates to add up at once. Record a shorter period.',
+  formRecorded:
+    'A result from this form already covers some of these dates. Choose dates after it, or remove that result first.',
   evidenceFull: 'A figure takes up to 10 files. Remove one before adding another.',
 } as const;

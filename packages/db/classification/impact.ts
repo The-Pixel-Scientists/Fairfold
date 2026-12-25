@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the impact schema (migrations 0067, 0150, 0151
-// and 0217, ADR 0016).
+// Field classification for the impact schema (migrations 0067, 0150, 0151,
+// 0217, 0445 and 0470, ADR 0016).
 // impact holds outcomes frameworks, targets, results and what staff learned
 // from them: totals about the work, never a row about a person. No table
 // names a party, so none has a subject path. A result from a grantee's
 // report names its application by id, which belongs to grants, and grants
-// answers for the people on it. Ids, codes, figures, dates and times are
+// answers for the people on it. One worked out from the answers to a form
+// names the form by id and never a response. Ids, codes, figures, dates and times are
 // internal. Names, descriptions, result notes, evidence captions
 // and learning notes are staff's words about the work, which must not name
 // a person, as a crm list's description must not; the screens say so beside
@@ -91,6 +92,7 @@ export const impact = {
     application_id: internal,
     report_id: internal,
     project_id: internal,
+    form_id: internal,
     recorded_by: internal,
     updated_by: internal,
     ...times,

@@ -161,6 +161,8 @@ export async function stubImpact(
             ? 'manual'
             : 'monitoring_report',
         report: rest.reportId === report.id ? report.title : null,
+        formId: null,
+        form: null,
         recordedAt: STAMP,
         updatedAt: STAMP,
         evidenceCount: evidence.length,

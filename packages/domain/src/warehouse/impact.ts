@@ -4,9 +4,11 @@
 // with their outcomes and indicators, the targets set for them and the
 // results recorded against them. Every row is the funder's own figure or
 // configuration about its work, classified internal: none is a record about
-// a person, and none is derived from one. So a result goes as recorded,
-// without the small-number rule of ADR 0032, which is for counts the
-// platform makes from people's own answers; a funder's own total would no
+// a person. A result may be worked out from the answers to a form, by a
+// member who reads those answers and chose to record it; only answers staff
+// may read are counted, which are never special category. So a result goes as
+// recorded, without the small-number rule of ADR 0032, which is for
+// monitoring answers nobody on the staff sees; a funder's own total would no
 // longer add up if part of it were withheld from its own warehouse.
 //
 // Names go; descriptions, a result's note, its evidence and learning notes
@@ -90,6 +92,8 @@ export const impactTables = {
       report_id: nullable('uuid', 'impact.result.report_id'),
       // The charity's own project it is from; null for any other result.
       project_id: nullable('uuid', 'impact.result.project_id'),
+      // The form whose answers it was worked out from; null for any other result.
+      form_id: nullable('uuid', 'impact.result.form_id'),
       period_start: column('date', 'impact.result.period_start'),
       period_end: column('date', 'impact.result.period_end'),
       value: column('numeric', 'impact.result.value'),

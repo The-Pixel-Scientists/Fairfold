@@ -46,6 +46,7 @@ import {
   saveFormDraft,
 } from '../../contracts/index.ts';
 import type { Form } from '../../contracts/index.ts';
+import { useFormIndicators } from '../extensions.tsx';
 import { FormsPage, LinkButton, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, responsesPath, settingsPath, sharePath } from '../paths.ts';
 import { respondentWords, standingOf, standingTones, standingWords } from '../words.ts';
@@ -91,6 +92,7 @@ type Built = NonNullable<Awaited<ReturnType<typeof loadBuilder>>>;
 function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built) {
   const questionBank = useCan('platform.questions.manage');
   const library = useFieldLibrary(loadFieldLibrary, FORM_RECORDS);
+  const { state: indicators } = useLoad(useFormIndicators());
   const [form, setForm] = useState<Form>(loaded);
   const [earlier, setEarlier] = useState(first);
   const [next, setNext] = useState(firstNext);
@@ -303,6 +305,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
                 showAll={attempt > 0}
                 onImport={(file) => void importFile(file)}
                 library={library}
+                {...(indicators.status === 'ready' ? { indicators: indicators.value } : {})}
               />
             ),
           },

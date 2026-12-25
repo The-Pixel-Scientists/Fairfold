@@ -24,6 +24,11 @@ import {
 } from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
+import {
+  formFigureInputSchema,
+  formFiguresQuerySchema,
+  formFiguresSchema,
+} from './form-figures.ts';
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
 import {
   askableIndicatorListSchema,
@@ -455,6 +460,25 @@ export const getProjectOutcomes = defineRoute({
   responses: { 200: projectOutcomesSchema },
 });
 
+export const getFormFigures = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/form-figures',
+  summary: "Add up a form's answers for the indicators its questions ask for",
+  query: formFiguresQuerySchema,
+  responses: { 200: formFiguresSchema },
+});
+
+export const recordFormFigure = defineRoute({
+  ...record,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/form-figures',
+  summary: "Record what a form's answers come to over a period as a result",
+  body: formFigureInputSchema,
+  responses: { 201: resultSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -521,6 +545,8 @@ export const impactRoutes = {
   listReportedFigures,
   listGrantFigures,
   getProjectOutcomes,
+  getFormFigures,
+  recordFormFigure,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,
