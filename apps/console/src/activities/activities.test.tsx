@@ -118,7 +118,7 @@ const page = { total: 0, page: 1, pageSize: 25 };
 
 const reads = (session: NonNullable<Parameters<typeof consoleSession>[0]>) => ({
   'GET /auth/session': ok(consoleSession(session)),
-  'GET /console/activity-settings': ok(shippedDcaSettings),
+  'GET /console/activity-settings': ok({ ...shippedDcaSettings, updatedAt: null }),
   'GET /console/activity-choices': ok({
     staff: [],
     currencies: ['GBP'],

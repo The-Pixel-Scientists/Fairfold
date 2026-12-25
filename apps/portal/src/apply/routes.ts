@@ -15,6 +15,7 @@ import {
   BUDGET_PATH,
   COUNTRIES_PATH,
   CHECK_PATH,
+  COPY_ANSWERS_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
   REPORTS_PATH,
@@ -29,6 +30,7 @@ import {
   OUTCOME_PATH,
   PROGRAMMES_PATH,
   PROGRAMME_PATH,
+  QUESTIONS_PATH,
   SECTION_PATH,
   SENT_PATH,
   START_APPLICATION_PATH,
@@ -67,6 +69,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Programme',
     params: round,
     load: () => import('./RoundPage.tsx'),
+  },
+  {
+    path: QUESTIONS_PATH,
+    title: 'Questions you will answer',
+    params: round,
+    load: () => import('./QuestionsPage.tsx'),
   },
   {
     path: START_APPLICATION_PATH,
@@ -108,6 +116,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Countries',
     params: application,
     load: () => import('./CountriesPage.tsx'),
+  },
+  {
+    path: COPY_ANSWERS_PATH,
+    title: 'Copy answers',
+    params: application,
+    load: () => import('./CopyAnswersPage.tsx'),
   },
   {
     path: CHECK_PATH,

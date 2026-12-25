@@ -77,6 +77,10 @@ const states: State[] = [
     open: show(`/northfield/programmes/${ROUND_ID}`, 'Community Spaces Fund'),
   },
   {
+    name: 'every question of a round',
+    open: show(`/northfield/programmes/${ROUND_ID}/questions`, 'Questions you will answer'),
+  },
+  {
     name: 'a round that is not open',
     options: { open: false },
     open: async (page) => {
@@ -224,6 +228,18 @@ const states: State[] = [
     open: async (page) => {
       await page.goto(home);
       await expect(page.getByText('You cannot apply with your answers.').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'the answers another application has to copy',
+    options: {
+      applications: [draft({ answers: eligible }), sent({ answers: completeAnswers })],
+      organisationName: LONG_NAME,
+    },
+    open: async (page) => {
+      await page.goto(home);
+      await page.getByRole('link', { name: 'Copy answers from another application' }).click();
+      await expect(page.getByRole('button', { name: /^Copy \d+ answers$/ })).toBeVisible();
     },
   },
   {

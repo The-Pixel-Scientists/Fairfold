@@ -28,6 +28,7 @@ import {
   statusOf,
   withFiles,
 } from './form.ts';
+import { EarlierAnswers } from './EarlierAnswers.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { ProfileShare } from './ProfileShare.tsx';
@@ -223,6 +224,8 @@ function overviewView(loaded: ApplicationWithFiles): View {
         <Block title="Sections">
           <TaskList label="Application sections" items={items} />
         </Block>
+
+        <EarlierAnswers application={application} />
 
         {application.appliesAs !== 'individual' && (
           <Block title="Who is working on this">

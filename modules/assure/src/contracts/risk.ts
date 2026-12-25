@@ -270,6 +270,7 @@ export const getRiskSettings = defineRoute({
 export const setRiskSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/risk-settings',
   summary: 'Set the rules the due diligence risk signals use, replacing the country risk list',
   body: riskSettingsInputSchema,

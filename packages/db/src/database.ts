@@ -214,8 +214,10 @@ export function poolConfig(settings: DatabaseSettings): pg.PoolConfig {
     sslnegotiation: 'postgres',
     // Startup options outlast DISCARD ALL, and setting them here stops
     // PGOPTIONS adding any. The server checks every 10 seconds that the
-    // client of a long query is still there, and cancels it if not.
-    options: `-c statement_timeout=${statementTimeout} -c idle_in_transaction_session_timeout=${idleTimeout} -c client_connection_check_interval=10000`,
+    // client of a long query is still there, and cancels it if not. JIT is
+    // for queries that run for minutes: row-level security makes the planner
+    // guess high, and it spent a second compiling lists that take a tenth.
+    options: `-c statement_timeout=${statementTimeout} -c idle_in_transaction_session_timeout=${idleTimeout} -c client_connection_check_interval=10000 -c jit=off`,
   };
 }
 

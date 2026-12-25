@@ -16,7 +16,11 @@
 // What has no match is left out, and the answer says so.
 
 import { measuresOf, type FormDefinition } from '@pixel-scientists/domain/forms';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import type {
+  CustomFieldValues,
+  CustomValues,
+  Permission,
+} from '@pixel-scientists/domain/platform';
 
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import type {
@@ -60,7 +64,7 @@ import {
   MAX_VIEW_NAME_LENGTH,
   reviewKinds,
 } from '../../contracts/index.ts';
-import { tenantFields } from '../award/fields.ts';
+import { baseCurrency, tenantFields } from '../award/fields.ts';
 import { readPool } from '../assessment/pool.ts';
 import { flowTargets, latestQuestions } from '../flow/store.ts';
 import { definitionOf } from '../forms/read.ts';
@@ -79,6 +83,7 @@ import {
 } from './file-match.ts';
 import {
   fieldsForFile,
+  fieldValuesForFile,
   flowForFile,
   labelsForFile,
   labelsNamedIn,
@@ -88,7 +93,7 @@ import {
   votesForFile,
   type NamedStage,
 } from './file-read.ts';
-import { settleFields, settleLabels, type FileContext } from './file-settle.ts';
+import { settleFields, settleFieldValues, settleLabels, type FileContext } from './file-settle.ts';
 import { readRounds, readStages, readTemplates, reviewKindNames } from './read.ts';
 import { grantsDb, type Tx } from './tables.ts';
 
@@ -126,6 +131,11 @@ export interface ProgrammeFileSteps {
   readonly listLabels: Step<object, LabelList>;
   readonly createLabel: Step<{ body: { name: string; colour: LabelColour | null } }, Label>;
   readonly createSavedView: Step<{ body: ViewInput }, SavedView>;
+  readonly getProgrammeFields: Step<ProgrammeParams, CustomFieldValues>;
+  readonly updateProgrammeFields: Step<
+    ProgrammeParams & { body: { values: CustomValues } },
+    CustomFieldValues
+  >;
   readonly createVote: Step<RoundParams & { body: VoteBody }, unknown>;
   readonly getProgrammeCase: Step<ProgrammeParams, ProgrammeCase>;
   readonly saveProgrammeCase: Step<ProgrammeParams & { body: ProgrammeCaseInput }, unknown>;
@@ -279,7 +289,9 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     tx,
     context,
     input,
-  }: Args<ProgrammeParams & { query: { case?: boolean } }>): Promise<ProgrammeFile> {
+  }: Args<
+    ProgrammeParams & { query: { case?: boolean; values?: boolean } }
+  >): Promise<ProgrammeFile> {
     const { programmeId } = input.params;
     const programme = await grantsDb(tx)
       .selectFrom('grants.programme')
@@ -352,6 +364,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       entries.flatMap((entry) => [entry.applicationForm, entry.monitoringForm, entry.reportForm]),
       flows,
     );
+    const held =
+      input.query.values === true
+        ? await steps.getProgrammeFields({ tx, context, input: { params: { programmeId } } })
+        : undefined;
+    const values = held === undefined ? {} : fieldValuesForFile(held.fields, held.values);
     return {
       format: 'programme-configuration',
       formatVersion: 1,
@@ -365,6 +382,9 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       rounds: entries,
       ...(labels.length === 0 ? {} : { labels }),
       ...(fields.length === 0 ? {} : { fields }),
+      ...(held === undefined || Object.keys(values).length === 0
+        ? {}
+        : { fieldValues: { currency: held.currency, values } }),
       ...(views.length === 0 ? {} : { views }),
     };
   }
@@ -390,6 +410,14 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       (body) => run(steps.createLabel, { body }),
     );
     const settled = await settleFields(deps, { tx, context }, file.fields ?? []);
+    const { values, leftOut: unfilled } = settleFieldValues(
+      file,
+      settled.fields,
+      await baseCurrency(tx),
+    );
+    if (Object.keys(values).length > 0) {
+      await run(steps.updateProgrammeFields, { params: { programmeId }, body: { values } });
+    }
     const readers = await deps.membersWith(tx, 'grants.applications.read');
     const targets = await flowTargets(tx, readers);
     const here: Here = {
@@ -401,6 +429,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     const leftOut = [
       ...labelled.leftOut,
       ...settled.leftOut,
+      ...unfilled,
       ...(await bringCase({ tx, context }, file, programmeId)),
     ];
     const placed: { id: string; stages: readonly NamedStage[] }[] = [];
@@ -589,8 +618,9 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     if (programme === undefined) throw deps.notFound();
     const rounds = await readRounds(tx, programmeId);
     const partial =
-      [file.labels, file.fields, file.views, file.case].some((part) => part !== undefined) ||
-      file.rounds.some(({ flow, reviewers }) => flow !== undefined || reviewers !== undefined);
+      [file.labels, file.fields, file.fieldValues, file.views, file.case].some(
+        (part) => part !== undefined,
+      ) || file.rounds.some(({ flow, reviewers }) => flow !== undefined || reviewers !== undefined);
     return {
       id: programmeId,
       title: programme.title,

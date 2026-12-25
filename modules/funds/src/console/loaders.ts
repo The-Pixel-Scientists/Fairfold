@@ -5,10 +5,12 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   fundQuerySchema,
+  fundSettingsSchema,
   fundsRoutes as routes,
   moveQuerySchema,
   useQuerySchema,
@@ -19,6 +21,7 @@ import type {
   FundSettingsInput,
   MoveInput,
   PeriodInput,
+  SavedFundSettings,
   UseInput,
 } from '../contracts/index.ts';
 
@@ -107,7 +110,12 @@ export async function loadFundSettings() {
   const [settings, { periods }] = await Promise.all([loadSettings(), loadPeriods()]);
   return { settings, periods };
 }
-export const saveSettings = (body: FundSettingsInput) => call(routes.setFundSettings, { body });
+/** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
+export const saveSettings = keepingOthers<SavedFundSettings, FundSettingsInput>({
+  load: loadSettings,
+  input: (settings) => fundSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setFundSettings, { body }, options),
+});
 
 export const loadAwards = (search: string) =>
   call(routes.listAwardFunds, { query: queryFrom(useQuerySchema, search) });

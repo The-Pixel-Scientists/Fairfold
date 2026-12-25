@@ -8,8 +8,14 @@ import { sql, type Transaction } from 'kysely';
 /** Every table whose saves are checked. Each is named here, and never built at run time. */
 const TABLES = {
   'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
+  'atlas.gap': sql.table('atlas.gap'),
+  'cases.action': sql.table('cases.action'),
+  'cases.appointment': sql.table('cases.appointment'),
+  'cases.assessment': sql.table('cases.assessment'),
   'cases.case': sql.table('cases.case'),
   'cases.client': sql.table('cases.client'),
+  'cases.flag': sql.table('cases.flag'),
+  'cases.goal': sql.table('cases.goal'),
   'crm.relationship': sql.table('crm.relationship'),
   'crm.segment': sql.table('crm.segment'),
   'dca.contract': sql.table('dca.contract'),
@@ -22,12 +28,14 @@ const TABLES = {
   'finder.answer': sql.table('finder.answer'),
   'finder.bid': sql.table('finder.bid'),
   'finder.bid_question': sql.table('finder.bid_question'),
+  'finder.bid_report': sql.table('finder.bid_report'),
   'finder.funder': sql.table('finder.funder'),
   'fundraising.ask': sql.table('fundraising.ask'),
   'fundraising.campaign': sql.table('fundraising.campaign'),
   'fundraising.gift': sql.table('fundraising.gift'),
   'fundraising.legacy': sql.table('fundraising.legacy'),
   'fundraising.promise': sql.table('fundraising.promise'),
+  'forms.form': sql.table('forms.form'),
   'funds.fund': sql.table('funds.fund'),
   'governance.board': sql.table('governance.board'),
   'governance.decision_record': sql.table('governance.decision_record'),
@@ -37,10 +45,14 @@ const TABLES = {
   'governance.policy': sql.table('governance.policy'),
   'governance.proposal': sql.table('governance.proposal'),
   'governance.risk': sql.table('governance.risk'),
+  'grants.application': sql.table('grants.application'),
+  'grants.form_version': sql.table('grants.form_version'),
   'grants.programme': sql.table('grants.programme'),
   'grants.round': sql.table('grants.round'),
+  'grants.risk': sql.table('grants.risk'),
   'impact.framework': sql.table('impact.framework'),
   'impact.result': sql.table('impact.result'),
+  'insight.report_definition': sql.table('insight.report_definition'),
   'membership.member': sql.table('membership.member'),
   'party.organisation': sql.table('party.organisation'),
   'party.person': sql.table('party.person'),
@@ -71,6 +83,35 @@ export async function lockLastChange<DB>(
 ): Promise<Date | null> {
   const { rows } = await sql<{ updated_at: Date }>`
     SELECT updated_at FROM ${TABLES[table]} WHERE id = ${id} FOR UPDATE
+  `.execute(trx);
+  return rows[0]?.updated_at ?? null;
+}
+
+/** Every tool's settings, of which an organisation has one row. */
+const SETTINGS = {
+  'assure.risk_setting': sql.table('assure.risk_setting'),
+  'atlas.setting': sql.table('atlas.setting'),
+  'cases.setting': sql.table('cases.setting'),
+  'dca.settings': sql.table('dca.settings'),
+  'finance.owed_settings': sql.table('finance.owed_settings'),
+  'finder.setting': sql.table('finder.setting'),
+  'fundraising.settings': sql.table('fundraising.settings'),
+  'funds.settings': sql.table('funds.settings'),
+  'governance.register_setting': sql.table('governance.register_setting'),
+  'membership.setting': sql.table('membership.setting'),
+  'people.setting': sql.table('people.setting'),
+  'volunteers.setting': sql.table('volunteers.setting'),
+} as const;
+
+export type SettingsTable = keyof typeof SETTINGS;
+
+/** The same for a tool's settings: null until the organisation saves some. */
+export async function lockSettingsChange<DB>(
+  trx: Transaction<DB>,
+  table: SettingsTable,
+): Promise<Date | null> {
+  const { rows } = await sql<{ updated_at: Date }>`
+    SELECT updated_at FROM ${SETTINGS[table]} WHERE tenant_id = app.current_tenant_id() FOR UPDATE
   `.execute(trx);
   return rows[0]?.updated_at ?? null;
 }

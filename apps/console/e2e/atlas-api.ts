@@ -195,6 +195,7 @@ const gapSummary: GapSummary = {
 
 const gap: Gap = {
   ...gapSummary,
+  updatedAt: STAMP,
   why: 'Three applicants said they could find nobody else to ask.',
   notedBy: 'Mary Somerville',
   currency,
@@ -337,6 +338,7 @@ const views: SavedView[] = [
 ];
 
 const settings: AtlasSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   years: 5,
   fewGrants: 3,
   sizeEdges: [100_000],

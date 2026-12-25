@@ -3,14 +3,18 @@
 // Possible duplicates (ADR 0025): party's own candidates, listed as pairs
 // with their signals and a strength band, never the values that matched. A
 // pair is a suggestion; nothing here flags, blocks or merges anyone. The
-// tenant list reads a page of parties and asks party for each one's
+// tenant list reads parties a batch at a time and asks party for each one's
 // candidates, keeping a pair only on the lower id's turn so it appears once.
-// Pairs of people write `crm.duplicate.viewed` for each person in them.
+// It goes on to the next batch until it has a page of pairs or has looked for
+// long enough, so a large tenant with few pairs is not a run of empty pages.
+// Pairs of people write `crm.duplicate.viewed` for each person in them; a
+// person who was compared and matched nobody was shown to nobody.
 // Staff dismiss a pair with a reason; a dismissed pair leaves both lists, and
 // the dismissal stays as the record of what staff said. Nothing is merged or
 // changed on a party by dismissing.
 
 import type { DuplicateSignal, PartyKind } from '@pixel-scientists/party/contracts';
+import type { PartyRequest } from '@pixel-scientists/party/server';
 
 import {
   scoreBand,
@@ -30,8 +34,12 @@ import {
   type Tx,
 } from './context.ts';
 
-/** Parties asked about in one page of the tenant list. */
+/** Parties asked about in one batch of the tenant list. */
 const SCANNED = 25;
+/** The tenant list looks no further once it has this many pairs, */
+const ENOUGH = 25;
+/** or has been looking for this long. */
+const LOOK_MILLIS = 1_500;
 
 const strongestFirst = (a: DuplicatePair, b: DuplicatePair) =>
   scoreBands.indexOf(a.band) - scoreBands.indexOf(b.band) ||
@@ -130,33 +138,52 @@ export function duplicateHandlers(deps: CrmDependencies) {
     };
   }>): Promise<{ pairs: DuplicatePair[]; nextCursor: string | null }> {
     const { kind, signals, cursor } = input.body;
-    const scanned = await deps.parties.scan(tx, {
-      kind,
-      statuses: ['active', 'archived'],
-      filters: [],
-      afterId: readIdCursor(cursor, deps),
-      limit: SCANNED + 1,
-    });
-    const pairs: DuplicatePair[] = [];
-    for (const party of scanned.slice(0, SCANNED)) {
-      const candidates = await deps.merges.duplicateCandidates(partyRequest(tx, context), party.id);
-      for (const c of candidates) {
-        if (party.id >= c.partyId) continue;
-        if (signals !== undefined && !c.signals.some((s) => signals.includes(s))) continue;
-        pairs.push(pairOf(party.id, c.partyId, party.kind, c.signals));
-      }
-    }
-    const dismissed = await dismissedWith(
-      tx,
-      scanned.slice(0, SCANNED).map(({ id }) => id),
-    );
-    const listed = pairs.filter((pair) => !dismissed.has(pairKey(pair))).sort(strongestFirst);
-    await audited(context, listed);
-    const last = scanned[SCANNED - 1];
-    return {
-      pairs: listed,
-      nextCursor: scanned.length > SCANNED && last !== undefined ? idCursor(last.id) : null,
+    const started = performance.now();
+    const reads = new Map<string, () => Promise<void>>();
+    const request: PartyRequest = {
+      ...partyRequest(tx, context),
+      audit: {
+        record: (event) => context.audit.record(event),
+        read: (event) => {
+          reads.set(event.entityId, () => context.audit.read(event));
+          return Promise.resolve();
+        },
+      },
     };
+    const stop = () => listed.length >= ENOUGH || performance.now() - started >= LOOK_MILLIS;
+    const listed: DuplicatePair[] = [];
+    let afterId = readIdCursor(cursor, deps);
+    let left: boolean;
+    do {
+      const scanned = await deps.parties.scan(tx, {
+        kind,
+        statuses: ['active', 'archived'],
+        filters: [],
+        afterId,
+        limit: SCANNED + 1,
+      });
+      left = scanned.length > 0;
+      const dismissed = await dismissedWith(
+        tx,
+        scanned.map(({ id }) => id),
+      );
+      for (const [at, party] of scanned.slice(0, SCANNED).entries()) {
+        for (const c of await deps.merges.duplicateCandidates(request, party.id)) {
+          if (party.id >= c.partyId) continue;
+          if (signals !== undefined && !c.signals.some((s) => signals.includes(s))) continue;
+          const pair = pairOf(party.id, c.partyId, party.kind, c.signals);
+          if (!dismissed.has(pairKey(pair))) listed.push(pair);
+        }
+        afterId = party.id;
+        left = at + 1 < scanned.length;
+        if (stop()) break;
+      }
+    } while (left && !stop());
+    const nextCursor = left && afterId !== undefined ? idCursor(afterId) : null;
+    listed.sort(strongestFirst);
+    for (const id of new Set(listed.map(({ partyId }) => partyId))) await reads.get(id)?.();
+    await audited(context, listed);
+    return { pairs: listed, nextCursor };
   }
 
   const readDismissal = (tx: Tx, id: string) =>

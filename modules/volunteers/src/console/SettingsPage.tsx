@@ -23,19 +23,20 @@ import {
   AreaField,
   ChoiceField,
   ConfirmDialog,
-  Entry,
-  LinkButton,
-  TextField,
   counted,
+  Entry,
   keep,
+  keepingOthers,
+  LinkButton,
   moved,
   naming,
   pathField,
   send,
+  TextField,
   typedNumber,
+  useAskBeforeClearing,
   without,
   wrongIn,
-  useAskBeforeClearing,
 } from '@pixel-scientists/ui/tool';
 import type { Kept } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
@@ -204,6 +205,13 @@ function inputOf(draft: Draft): SettingsInput {
   };
 }
 
+/** Keeps what a colleague has changed since the page was opened. */
+const save = keepingOthers<Settings, SettingsInput>({
+  load: loadSettings,
+  input: (settings) => inputOf(draftOf(settings)),
+  send: (body, options) => call(saveVolunteerSettings, { body }, options),
+});
+
 const fieldsOf = (draft: Draft): string[] => [
   'rules-intro',
   'rules-cancelNoticeHours',
@@ -244,7 +252,7 @@ function Form({
       (field) => pathField(field).replace(/-levels-\d+$/, '-levels'),
       async () => {
         if (await clearing.mustAsk(yearsOf(draft.rules.keepYears))) return;
-        const saved = await call(saveVolunteerSettings, { body: inputOf(draft) });
+        const saved = await save(settings, inputOf(draft));
         setDone(true);
         onSaved(saved);
       },

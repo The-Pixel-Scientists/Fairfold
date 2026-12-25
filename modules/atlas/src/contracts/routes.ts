@@ -224,6 +224,7 @@ export const updateGap = defineRoute({
   path: `${at}/gaps/:gapId`,
   summary: 'Change a gap or move it to another stage',
   ...gap,
+  refusesStale: true,
   body: gapUpdateSchema,
   responses: { 200: gapSchema },
 });
@@ -351,6 +352,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/settings`,
   summary: "Change the tool's settings",
   body: settingsInputSchema,

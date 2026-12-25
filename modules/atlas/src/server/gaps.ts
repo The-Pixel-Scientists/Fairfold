@@ -108,6 +108,7 @@ export function gapHandlers(deps: AtlasDependencies) {
     const row = await rows(tx)
       .select((eb) => [
         'g.why',
+        'g.updated_at',
         'g.created_by',
         'g.currency',
         eb.cast<string>('g.first_year_on', 'text').as('first_year_on'),
@@ -161,6 +162,7 @@ export function gapHandlers(deps: AtlasDependencies) {
               to: named(thisYear, yearStart),
               ...since.figures,
             },
+      updatedAt: iso(row.updated_at),
       closedAt: isoOrNull(row.closed_at),
       notes: await readNotes(tx, gapId),
     };

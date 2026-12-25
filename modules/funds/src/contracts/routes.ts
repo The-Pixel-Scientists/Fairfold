@@ -44,7 +44,7 @@ import {
 } from './moves.ts';
 import { fundsOverviewSchema } from './overview.ts';
 import { periodInputSchema, periodListSchema, periodSchema } from './periods.ts';
-import { fundSettingsInputSchema, fundSettingsSchema } from './settings.ts';
+import { fundSettingsInputSchema, savedFundSettingsSchema } from './settings.ts';
 import { addFundTask, listFundTasks } from './tasks.ts';
 import {
   fundUseListSchema,
@@ -82,16 +82,17 @@ const getFundSettings = defineRoute({
   method: 'GET',
   path: '/console/fund-settings',
   summary: "Read the organisation's types of fund",
-  responses: { 200: fundSettingsSchema },
+  responses: { 200: savedFundSettingsSchema },
 });
 
 const setFundSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/fund-settings',
   summary: "Change the organisation's types of fund",
   body: fundSettingsInputSchema,
-  responses: { 200: fundSettingsSchema },
+  responses: { 200: savedFundSettingsSchema },
 });
 
 const listPeriods = defineRoute({

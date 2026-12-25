@@ -4,11 +4,53 @@
 // record the path names is locked first, as the save itself does, so that two
 // saves never wait for each other.
 
-import { lockLastChange, type Transaction } from '@pixel-scientists/db';
+import {
+  lockLastChange,
+  lockSettingsChange,
+  type CheckedTable,
+  type SettingsTable,
+  type Transaction,
+} from '@pixel-scientists/db';
+import type { DB as EngageTables } from '@pixel-scientists/db/generated/engage';
+import type { DB as FormsTables } from '@pixel-scientists/db/generated/forms';
 import type { DB as GovernanceTables } from '@pixel-scientists/db/generated/governance';
 import type { DB as GrantsTables } from '@pixel-scientists/db/generated/grants';
 
 import type { LastChange } from '../routes/stale.ts';
+
+/**
+ * A row that is part of another record, such as a goal on a case. Each is a
+ * table and the path parameter with its id: `partOf(['cases.case', 'caseId'],
+ * ['cases.goal', 'goalId'])`. The whole is locked first, as the save does.
+ */
+export const partOf = (
+  whole: readonly [CheckedTable, string],
+  part: readonly [CheckedTable, string],
+): { lastChange: LastChange } => ({
+  lastChange: async (tx, params) => {
+    const lock = ([table, param]: readonly [CheckedTable, string]) =>
+      lockLastChange(tx, table, params[param] ?? '');
+    await lock(whole);
+    return lock(part);
+  },
+});
+
+/** A tool's settings, of which an organisation has one row: `settingsChange('dca.settings')`. */
+export const settingsChange = (table: SettingsTable): { lastChange: LastChange } => ({
+  lastChange: (tx) => lockSettingsChange(tx, table),
+});
+
+/** The public page, of which an organisation has one. */
+export const publicPageChange: { lastChange: LastChange } = {
+  lastChange: async (tx) => {
+    const row = await (tx as unknown as Transaction<EngageTables>)
+      .selectFrom('engage.public_page')
+      .select('updated_at')
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
 
 /**
  * A policy's newest version: its draft, or the version a new draft starts
@@ -26,6 +68,25 @@ export const policyDraftChange: { lastChange: LastChange } = {
       .limit(1)
       .executeTakeFirst();
     return row?.updated_at ?? policy;
+  },
+};
+
+/**
+ * A form's draft, or the published version a new draft starts from. Before
+ * there is either it is the form itself.
+ */
+export const formDraftChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { formId = '' }) => {
+    const form = await lockLastChange(tx, 'forms.form', formId);
+    if (form === null) return null;
+    const row = await (tx as unknown as Transaction<FormsTables>)
+      .selectFrom('forms.form_version')
+      .select(['updated_at', 'published_at'])
+      .where('form_id', '=', formId)
+      .orderBy('version', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row === undefined ? form : (row.published_at ?? row.updated_at);
   },
 };
 

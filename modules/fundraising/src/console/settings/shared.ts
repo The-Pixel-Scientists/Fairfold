@@ -2,12 +2,12 @@
 
 import type { Action } from '@pixel-scientists/ui';
 
-import type { FundraisingSettings } from '../../contracts/index.ts';
+import type { SavedFundraisingSettings } from '../../contracts/index.ts';
 
 /** What each part of the settings page is given. */
 export interface SettingsPartProps {
-  settings: FundraisingSettings;
+  settings: SavedFundraisingSettings;
   canManage: boolean;
   action: Action;
-  onSaved: (settings: FundraisingSettings) => void;
+  onSaved: (settings: SavedFundraisingSettings) => void;
 }

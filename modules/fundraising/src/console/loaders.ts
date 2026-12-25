@@ -3,6 +3,7 @@
 // What each page reads from the API and asks of it. Defined once, here, so
 // useLoad reads again only when the page asks it to.
 
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { idSchema } from '@pixel-scientists/domain';
@@ -13,6 +14,7 @@ import {
   campaignQuerySchema,
   claimQuerySchema,
   fundraisingRoutes as routes,
+  fundraisingSettingsSchema,
   giftQuerySchema,
   legacyQuerySchema,
   letterQuerySchema,
@@ -31,6 +33,7 @@ import type {
   ImportCheck,
   LegacyInput,
   PromiseInput,
+  SavedFundraisingSettings,
   ScheduleLayout,
   SentClaim,
   SettledClaim,
@@ -57,8 +60,12 @@ export function idFrom(search: string, name: string): string {
 
 export const loadSettings = () => call(routes.getFundraisingSettings, {});
 export const loadChoices = () => call(routes.getFundraisingChoices, {});
-export const saveSettings = (body: FundraisingSettingsInput) =>
-  call(routes.setFundraisingSettings, { body });
+/** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
+export const saveSettings = keepingOthers<SavedFundraisingSettings, FundraisingSettingsInput>({
+  load: loadSettings,
+  input: (settings) => fundraisingSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setFundraisingSettings, { body }, options),
+});
 
 /** The organisation's words, and the campaigns, funds and people a form can offer. */
 export async function loadFormChoices() {

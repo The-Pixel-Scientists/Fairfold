@@ -776,6 +776,58 @@ describe('work on a case', () => {
     expect(settled.appointments[0]?.state).toBe('attended');
   });
 
+  it('tells the second of two people who change one goal, action, appointment or concern', async () => {
+    const made = await refer(openService);
+    const goal = { title: 'Somewhere safe to live', detail: '', state: 'active', dueOn: null };
+    const planned = await ok<Case>(send(intake, 'POST', at(made, '/goals'), goal));
+    const goalId = planned.goals[0]?.id ?? '';
+    const action = {
+      title: 'Ring the housing office',
+      doneBy: 'client',
+      memberId: null,
+      otherName: '',
+      dueOn: null,
+      doneOn: null,
+    };
+    await ok(send(intake, 'POST', at(made, `/goals/${goalId}/actions`), action));
+    const appointment = {
+      kind: 'support',
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      minutes: 60,
+      place: 'Room 2',
+      memberId: intake.membershipId,
+      note: '',
+      state: 'booked',
+    };
+    await ok(send(intake, 'POST', at(made, '/appointments'), appointment));
+    const concern = { kind: 'safeguarding_child', level: 'serious', detail: '', reviewOn: null };
+    const before = await ok<Case>(
+      send(intake, 'POST', at(made, '/flags'), { ...concern, detail: 'An invented worry.' }),
+    );
+
+    const parts: [string, { id: string; updatedAt: string } | undefined, (by: string) => object][] =
+      [
+        ['goals', before.goals[0], (detail) => ({ ...goal, detail })],
+        ['actions', before.goals[0]?.actions[0], (title) => ({ ...action, title })],
+        ['appointments', before.appointments[0], (note) => ({ ...appointment, note })],
+        ['flags', before.flags[0], (detail) => ({ ...concern, detail })],
+      ];
+    for (const [name, part, change] of parts) {
+      const save = (member: Member, openedAt?: string) =>
+        send(
+          member,
+          'PUT',
+          at(made, `/${name}/${part?.id ?? ''}`),
+          change(`Written by ${member.userId}`),
+          randomUUID(),
+          openedAt,
+        );
+      await ok(save(intake, part?.updatedAt));
+      await refused(save(colleague, part?.updatedAt), 409, staleProblem.detail);
+      await ok(save(colleague));
+    }
+  });
+
   it('shows the most serious concern on a list, until someone ends it and says why', async () => {
     const made = await opened();
     const concern = {

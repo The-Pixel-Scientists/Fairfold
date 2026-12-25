@@ -70,6 +70,7 @@ import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
 import { formsErasure, formsSubjectData } from './forms-subject.ts';
+import { formDraftChange } from './last-changes.ts';
 import { switchedOn } from './switched-on.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -205,7 +206,10 @@ export const formsComposition: ModuleFactory = ({
       route(getFormRetention, staff.getFormRetention),
       route(updateFormRetention, staff.updateFormRetention),
       route(getFormDraft, staff.getFormDraft),
-      route(saveFormDraft, staff.saveFormDraft, { bodyLimit: DRAFT_BODY_LIMIT_BYTES }),
+      route(saveFormDraft, staff.saveFormDraft, {
+        bodyLimit: DRAFT_BODY_LIMIT_BYTES,
+        ...formDraftChange,
+      }),
       route(previewFormDraft, staff.previewFormDraft),
       route(listFormVersions, staff.listFormVersions),
       route(getFormVersion, staff.getFormVersion),

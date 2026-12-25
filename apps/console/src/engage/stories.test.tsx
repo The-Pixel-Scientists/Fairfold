@@ -3,6 +3,7 @@
 // Pictures in stories, the list of stories, the public page's settings, and
 // what needs doing on the Communications page (ADR 0071).
 
+import { openedAtHeader } from '@pixel-scientists/domain/api';
 import { engageRefusals } from '@pixel-scientists/engage/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -330,6 +331,45 @@ describe('the public page', () => {
     const link = await screen.findByRole('link', { name: page.address });
     expect(link.getAttribute('href')).toBe(page.address);
     expect(sent.find(({ key }) => key === api.save)?.body).toEqual(settings);
+  });
+
+  it('goes on from what publishing it left, unless a colleague had changed its words', async () => {
+    const user = userEvent.setup();
+    const copies = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+    const at = (hour: string) => `2026-12-01T${hour}:00:00.000Z`;
+    const read = { ...page, id: uuid(30), updatedAt: at('09') };
+    let settings = read.settings;
+    stubApi({
+      ...session(),
+      [api.page]: ok(read),
+      [api.awards]: awards,
+      [api.publish]: () => ok({ ...read, settings, published: true, updatedAt: at('10') }),
+      'POST /console/public-page/unpublish': () => {
+        settings = { ...settings, heading: 'What a colleague wrote' };
+        return ok({ ...read, settings, updatedAt: at('11') });
+      },
+      [api.save]: ok({ ...read, updatedAt: at('12') }),
+    });
+    openConsole('/northfield/communications/public-page');
+
+    const press = async (name: string) => {
+      await user.click(await screen.findByRole('button', { name }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+    };
+    await press('Publish the page');
+    await press('Take the page down');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(copies()).toEqual([at('10')]);
+    });
   });
 
   it('keeps an award off with a reason that only staff see', async () => {

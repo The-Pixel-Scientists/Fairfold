@@ -7,6 +7,11 @@ lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
+This copy follows the main branch, which already holds
+[work for v1.1](../ROADMAP.md#on-main-for-v11), so some gaps in v1.0 are gone
+from it. If you run v1.0, read
+[the list it came with](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo/mvp1-known-gaps.md).
+
 ## Checks and paperwork
 
 - **Screen readers.** The screen reader script has been run with Orca on
@@ -27,14 +32,14 @@ than it is. Each module's own readme has the same list for that tool, and the
 
 - **Changing one record at the same time.** Most edit forms tell the second
   person to save that the record has changed, and keep what they typed.
-  Settings pages, and lists such as reasons and stages, do not: there, the last
-  save wins. No screen shows the two versions side by side.
+  A tool's settings keep both people's changes, and ask only when both changed
+  the same thing. Lists kept apart from the settings, such as a
+  programme's stages, do neither: there, the last save wins. No screen shows the two versions side by side.
 
 ## By tool
 
-- **Grants.** A programme's set-up file does not hold the answers in a
-  funder's own fields on the programme, or the board decision behind its business
-  case. A later file of past applications and payments
+- **Grants.** A programme's set-up file does not hold the board decision
+  behind its business case. A later file of past applications and payments
   compares dates, outcomes and amounts only, and adds decisions made since: it
   does not notice a changed answer or title. A ranked community vote is counted
   by points; transferable votes are not offered.

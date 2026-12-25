@@ -79,6 +79,7 @@ const themes = {
   ],
 };
 const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   years: 5,
   fewGrants: 3,
   sizeEdges: [100_000, 1_000_000],
@@ -98,6 +99,7 @@ const gapSummary = {
 };
 const figures = { grants: 1, amountMinor: 1_000_000, ownGrants: 0, ownAmountMinor: 0 };
 const gap = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   ...gapSummary,
   why: null,
   notedBy: 'Ada Example',

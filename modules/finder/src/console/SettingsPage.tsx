@@ -25,6 +25,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -47,6 +48,7 @@ import type {
   Choice,
   ChoiceList,
   FinderSettings,
+  SettingsInput,
   FitQuestion,
   Stage,
   StageKind,
@@ -86,18 +88,45 @@ const loadEverything = async () => {
   return { settings, stages, questions, choices };
 };
 
+/**
+ * The sign-off rule and its amount go together, as either without the other is
+ * refused. In a list they are compared whole, not one field at a time.
+ */
+type SignOff = Pick<SettingsInput, 'signOff' | 'signOffOverMinor'>;
+type Rules = Omit<SettingsInput, keyof SignOff> & { readonly signing: readonly [SignOff] };
+
+/** Keeps what a colleague has changed since the page was opened. */
+const saveSettings = keepingOthers<FinderSettings, Rules>({
+  load: loadSettings,
+  input: (settings) => ({
+    signing: [{ signOff: settings.signOff, signOffOverMinor: settings.signOffOverMinor }],
+    closingDays: settings.closingDays,
+    reportDays: settings.reportDays,
+    lookingFor: settings.lookingFor,
+    lookingIn: settings.lookingIn,
+    remindDays: settings.remindDays,
+    remindAgainDays: settings.remindAgainDays,
+  }),
+  send: ({ signing: [signing], ...rules }, options) =>
+    call(updateSettings, { body: { ...signing, ...rules } }, options),
+});
+
+const draftOf = (settings: FinderSettings) => ({
+  signOff: settings.signOff,
+  signOffOverMinor: settings.signOffOverMinor as Typed,
+  closingDays: String(settings.closingDays),
+  reportDays: String(settings.reportDays),
+  lookingFor: settings.lookingFor.join('\n'),
+  lookingIn: settings.lookingIn,
+  remindDays: String(settings.remindDays ?? ''),
+  remindAgainDays: String(settings.remindAgainDays ?? ''),
+});
+
 function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: () => void }) {
   const { currency } = settings;
-  const [draft, setDraft] = useState({
-    signOff: settings.signOff,
-    signOffOverMinor: settings.signOffOverMinor as Typed,
-    closingDays: String(settings.closingDays),
-    reportDays: String(settings.reportDays),
-    lookingFor: settings.lookingFor.join('\n'),
-    lookingIn: settings.lookingIn,
-    remindDays: String(settings.remindDays ?? ''),
-    remindAgainDays: String(settings.remindAgainDays ?? ''),
-  });
+  // Saving a list on another tab reads the settings again, but not into this form.
+  const [filled, setFilled] = useState(settings);
+  const [draft, setDraft] = useState(() => draftOf(settings));
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
@@ -113,23 +142,27 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
       'lookingIn',
     ],
     naming(topField, async () => {
-      await call(updateSettings, {
-        body: {
-          signOff: draft.signOff,
-          ...amounts({
-            signOffOverMinor: draft.signOff === 'over' ? draft.signOffOverMinor : null,
-          }),
-          closingDays: whole(draft.closingDays),
-          reportDays: whole(draft.reportDays),
-          lookingFor: draft.lookingFor
-            .split('\n')
-            .map((line) => line.trim())
-            .filter((line) => line !== ''),
-          lookingIn: draft.lookingIn,
-          remindDays: wholeOrNone(draft.remindDays),
-          remindAgainDays: wholeOrNone(draft.remindAgainDays),
-        },
+      const saved = await saveSettings(filled, {
+        signing: [
+          {
+            signOff: draft.signOff,
+            ...amounts({
+              signOffOverMinor: draft.signOff === 'over' ? draft.signOffOverMinor : null,
+            }),
+          },
+        ],
+        closingDays: whole(draft.closingDays),
+        reportDays: whole(draft.reportDays),
+        lookingFor: draft.lookingFor
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line !== ''),
+        lookingIn: draft.lookingIn,
+        remindDays: wholeOrNone(draft.remindDays),
+        remindAgainDays: wholeOrNone(draft.remindAgainDays),
       });
+      setFilled(saved);
+      setDraft(draftOf(saved));
       onSaved();
     }),
   );

@@ -65,6 +65,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { settingsChange } from './last-changes.ts';
 import { certificatePdf } from './membership-certificate.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
 import { newPeople } from './new-people.ts';
@@ -212,7 +213,11 @@ export const membershipCompositionAt =
         route(routes.getMembershipFigures, handlers.getMembershipFigures),
         route(routes.getMembershipSettings, handlers.getMembershipSettings),
         route(routes.setUpMembership, handlers.setUpMembership),
-        route(routes.saveMembershipSettings, handlers.saveMembershipSettings),
+        route(
+          routes.saveMembershipSettings,
+          handlers.saveMembershipSettings,
+          settingsChange('membership.setting'),
+        ),
         route(routes.countMembersToClear, handlers.countMembersToClear),
 
         route(routes.searchMembers, handlers.searchMembers),

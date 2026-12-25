@@ -20,9 +20,11 @@ export const WAIT_FOR_SAVE_MS = 5000;
  */
 export function trackSave<T>(applicationId: string, save: Promise<T>): Promise<T> {
   saving.set(applicationId, save);
-  void save.finally(() => {
+  const finished = () => {
     if (saving.get(applicationId) === save) saving.delete(applicationId);
-  });
+  };
+  // Whoever asked for the save hears that it failed; here it has only finished.
+  save.then(finished, finished);
   return save;
 }
 

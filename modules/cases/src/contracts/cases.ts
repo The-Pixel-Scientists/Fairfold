@@ -185,6 +185,8 @@ export type OnCase = z.infer<typeof onCaseSchema>;
 
 export const actionSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   title: z.string(),
   doneBy: z.enum(['staff', 'client', 'other']),
   member: personSchema.nullable(),
@@ -197,6 +199,8 @@ export type CaseAction = z.infer<typeof actionSchema>;
 
 export const goalSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   title: z.string(),
   detail: z.string(),
   state: z.enum(goalStates),
@@ -227,6 +231,8 @@ export type CaseNote = z.infer<typeof noteSchema>;
 
 export const appointmentSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   kind: codeSchema,
   startsAt: timestampSchema,
   minutes: z.int(),
@@ -240,6 +246,8 @@ export type CaseAppointment = z.infer<typeof appointmentSchema>;
 
 export const flagSchema = z.strictObject({
   id: idSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   kind: codeSchema,
   level: z.enum(flagLevels),
   detail: z.string(),
@@ -523,6 +531,8 @@ export const documentInputSchema = z.strictObject({
 export type DocumentInput = z.infer<typeof documentInputSchema>;
 
 export const assessmentSchema = assessmentSummarySchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   definition: formDefinitionSchema,
   /** Read as the person who filled it in reads it: whoever is on the case works from all of it. */
   answers: projectedAnswersSchemas.respondent,

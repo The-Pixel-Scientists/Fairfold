@@ -65,6 +65,7 @@ const page60 = { total: 60, page: 1, pageSize: 25 };
 const pounds = (amountMinor: number) => ({ currency: 'GBP', amountMinor });
 
 const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   words: {
     campaignKinds: [kept('appeal', 'Appeal'), { ...kept('event', 'Event'), archived: true }],
     askKinds: [kept('trust', 'Trust or foundation')],

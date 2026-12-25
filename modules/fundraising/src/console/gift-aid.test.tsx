@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,7 @@ import {
   type Declaration,
   type FundraisingSettingsInput,
   type GiftAid,
+  type SavedFundraisingSettings,
   type Supporter,
 } from '../contracts/index.ts';
 import {
@@ -141,6 +143,29 @@ describe('a claim', () => {
     expect(saved).toEqual(['gift-aid-claim-7.csv']);
   });
 
+  it('gives a big claim a file at a time, because a browser drops many at once', async () => {
+    const [line] = schedule.lines;
+    if (line === undefined) throw new Error('No line.');
+    const lines = Array.from({ length: 1001 }, () => line);
+    stubFetch({
+      [readClaim]: ok(claim()),
+      [`GET /gift-aid-claims/${CLAIM}/schedule?layout=gift`]: ok({ ...schedule, lines }),
+    });
+    const saved = savedFiles();
+    open(claimPath, claimer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download the gifts' }));
+    expect(await screen.findByText(/so this claim is in 2 files/)).toBeTruthy();
+    expect(saved).toEqual([]);
+    const list = within(screen.getByRole('list', { name: 'Files to download' }));
+    expect(list.getByText('1,000 lines, £50,000')).toBeTruthy();
+    await userEvent.click(list.getByRole('button', { name: 'Download part 2' }));
+    expect(saved).toEqual(['gift-aid-claim-7-part-2.csv']);
+    expect(list.getAllByText('Downloaded')).toHaveLength(1);
+    // The other layout is other files.
+    await userEvent.click(screen.getByLabelText('One for each donor in a financial year'));
+    expect(screen.queryByRole('list', { name: 'Files to download' })).toBeNull();
+  });
+
   it('is recorded as sent, and says where HMRC paid something else', async () => {
     const key = `POST /gift-aid-claims/${CLAIM}/sent`;
     let now = claim();
@@ -260,7 +285,7 @@ describe('a declaration before the charity’s name is known', () => {
     stubFetch({
       ...reads,
       [readSupporter]: ok(supporter()),
-      'PUT /fundraising-settings': (body) => ok(body),
+      'PUT /fundraising-settings': (body) => ok({ ...(body as object), updatedAt: null }),
     });
     open(from, fundraiser);
     await userEvent.click(await screen.findByRole('link', { name: 'Enter it in settings' }));
@@ -324,7 +349,7 @@ describe('the settings', () => {
   it('are saved a part at a time, with the rest as it was', async () => {
     const sent = stubFetch({
       ...formReads,
-      'PUT /fundraising-settings': (body) => ok(body),
+      'PUT /fundraising-settings': (body) => ok({ ...(body as object), updatedAt: null }),
     });
     open('/fundraising/settings', fundraiser);
     const name = await screen.findByLabelText('Charity name, as HMRC knows it');
@@ -333,10 +358,63 @@ describe('the settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save Gift Aid details' }));
     expect(await screen.findByText('Gift Aid details saved.')).toBeTruthy();
     const [saved] = sent.to('PUT /fundraising-settings') as [FundraisingSettingsInput];
-    expect(saved).toEqual({
+    expect({ ...saved, updatedAt: settings.updatedAt }).toEqual({
       ...settings,
       giftAid: { ...shippedFundraisingSettings.giftAid, charityName: 'The Northfield Foundation' },
     });
+  });
+
+  it('keep what a colleague changed while the page was open', async () => {
+    const [letter, ...others] = settings.letters;
+    if (letter === undefined) throw new Error('No letter.');
+    const theirs = [{ ...letter, subject: 'Their new subject' }, ...others];
+    let kept: SavedFundraisingSettings = settings;
+    let saves = 0;
+    const sent = stubFetch({
+      ...formReads,
+      'GET /fundraising-settings': () => ok(kept),
+      'PUT /fundraising-settings': (body) => {
+        saves += 1;
+        // They saved first, and both forms were filled in before that.
+        if (saves === 1 || saves === 3)
+          return { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+        kept = {
+          ...(body as FundraisingSettingsInput),
+          updatedAt: `2026-12-01T11:0${String(saves)}:00.000Z`,
+        };
+        return ok(kept);
+      },
+    });
+    open('/fundraising/settings', fundraiser);
+    const name = await screen.findByLabelText('Charity name, as HMRC knows it');
+    kept = {
+      ...settings,
+      letters: theirs,
+      thankDays: 21,
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    await userEvent.type(name, ' Trust');
+    await userEvent.click(screen.getByRole('button', { name: 'Save Gift Aid details' }));
+    expect(await screen.findByText('Gift Aid details saved.')).toBeTruthy();
+    expect(sent.to('PUT /fundraising-settings').at(-1)).toMatchObject({
+      letters: theirs,
+      giftAid: { charityName: 'Northfield Foundation Trust' },
+    });
+
+    // The reminders still show the old number of days, which must not go back over theirs.
+    const late = screen.getByLabelText('Days before a promised payment counts as missed');
+    await userEvent.clear(late);
+    await userEvent.type(late, '9');
+    await userEvent.click(screen.getByRole('button', { name: 'Save reminders' }));
+    expect(await screen.findByText('Reminders saved.')).toBeTruthy();
+    expect(sent.to('PUT /fundraising-settings').at(-1)).toMatchObject({
+      thankDays: 21,
+      lateDays: 9,
+      giftAid: { charityName: 'Northfield Foundation Trust' },
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Days before a thank-you is late').value).toBe(
+      '21',
+    );
   });
 
   it('can be read by someone who may not change them', async () => {

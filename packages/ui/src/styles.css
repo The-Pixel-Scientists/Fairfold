@@ -72,6 +72,17 @@
     text-wrap: pretty;
   }
 
+  @media print {
+    /* A table's total prints once, after its last row, and no row is split between pages. */
+    tfoot {
+      display: table-row-group;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+  }
+
   ::selection {
     background-color: color-mix(in srgb, var(--color-focus) 28%, transparent);
     color: var(--color-ink);

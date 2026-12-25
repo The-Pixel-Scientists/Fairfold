@@ -30,7 +30,7 @@ import {
   MAX_OWED_TEMPLATES,
   owedPlaceholders,
 } from '../contracts/index.ts';
-import type { OwedKind, OwedSettings, OwedTemplate } from '../contracts/index.ts';
+import type { OwedKind, OwedTemplate, SavedOwedSettings } from '../contracts/index.ts';
 import { loadOwedSettings, saveOwedSettings } from './loaders.ts';
 import { PaymentsScreen, refuse } from './owed-parts.tsx';
 import { OWED_PATH, PAYMENTS_PATH } from './paths.ts';
@@ -52,18 +52,18 @@ export function keyFor(name: string, taken: readonly string[], otherwise: string
 }
 
 interface PartProps {
-  settings: OwedSettings;
+  settings: SavedOwedSettings;
   canManage: boolean;
   action: Action;
-  onSaved: (settings: OwedSettings) => void;
+  onSaved: (settings: SavedOwedSettings) => void;
 }
 
 interface DialogProps<T> {
   /** What is being changed, or null for a new one. */
   entry: T | null;
-  settings: OwedSettings;
+  settings: SavedOwedSettings;
   onClose: () => void;
-  onSaved: (settings: OwedSettings) => void;
+  onSaved: (settings: SavedOwedSettings) => void;
 }
 
 /** The list with one entry put in its place, or added at the end. */
@@ -83,9 +83,7 @@ function KindDialog({ entry, settings, onClose, onSaved }: DialogProps<OwedKind>
       about,
       archived: entry?.archived ?? false,
     };
-    onSaved(
-      await saveOwedSettings({ ...settings, kinds: withEntry(settings.kinds, entry, saved) }),
-    );
+    onSaved(await saveOwedSettings(settings, { kinds: withEntry(settings.kinds, entry, saved) }));
   });
   return (
     <FormDialog
@@ -154,8 +152,7 @@ function Kinds({ settings, canManage, action, onSaved }: PartProps) {
                   onClick={() =>
                     void action.run(
                       () =>
-                        saveOwedSettings({
-                          ...settings,
+                        saveOwedSettings(settings, {
                           kinds: withEntry(settings.kinds, kind, {
                             ...kind,
                             archived: !kind.archived,
@@ -230,10 +227,7 @@ function TemplateDialog({ entry, settings, onClose, onSaved }: DialogProps<OwedT
     const taken = settings.templates.map(({ key }) => key);
     const saved = { key: entry?.key ?? keyFor(name, taken, 'reminder'), name, subject, body };
     onSaved(
-      await saveOwedSettings({
-        ...settings,
-        templates: withEntry(settings.templates, entry, saved),
-      }),
+      await saveOwedSettings(settings, { templates: withEntry(settings.templates, entry, saved) }),
     );
   });
   return (
@@ -295,7 +289,7 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
   const { templates } = settings;
   const save = (next: OwedTemplate[], done: string) =>
     void action.run(
-      () => saveOwedSettings({ ...settings, templates: next }),
+      () => saveOwedSettings(settings, { templates: next }),
       (saved) => {
         onSaved(saved);
         return done;
@@ -390,9 +384,13 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
 
 function ChaseDays({ settings, canManage, action, onSaved }: PartProps) {
   const [days, setDays] = useState(String(settings.chaseDays));
+  const [filled, setFilled] = useState(settings);
   const form = useSubmit(['chaseDays'], async () => {
     if (!/^\d{1,3}$/.test(days.trim())) refuse('chaseDays', financeMessages.owedChaseDays);
-    onSaved(await saveOwedSettings({ ...settings, chaseDays: Number(days) }));
+    const saved = await saveOwedSettings(filled, { chaseDays: Number(days) });
+    setFilled(saved);
+    setDays(String(saved.chaseDays));
+    onSaved(saved);
     action.say('Days saved.');
   });
   return (
@@ -431,7 +429,7 @@ function ChaseDays({ settings, canManage, action, onSaved }: PartProps) {
   );
 }
 
-function Settings({ loaded }: { loaded: OwedSettings }) {
+function Settings({ loaded }: { loaded: SavedOwedSettings }) {
   const [settings, setSettings] = useState(loaded);
   const canManage = useCan('finance.owed.manage');
   const action = useAction();

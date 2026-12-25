@@ -18,8 +18,22 @@ volunteers, roles, shifts, vacancies, candidates, visits, mailings, templates,
 stories, events, outcomes, boards and their registers, and impact assessments.
 Also on gifts, promises, legacies, campaigns and asks; purchases and supplier
 contracts; the answers in a bid; a programme's business case; the draft of a
-policy; and the breaches, processing activities, processors, legal holds and
-requests in Data Protection. Settings pages and small lists do not have it.
+policy; a case's goals, actions,
+appointments, concerns and assessments; the public page; a risk on an award; a
+bid's reports; a funding gap; the breaches, processing activities, processors, legal holds and
+requests in Data Protection; a programme's application form and a form in
+Forms, while each is a draft; and saved reports. Small lists do not have it.
+
+A tool's settings are read and saved as one, so they do more. The page keeps
+what a colleague has changed since it was opened, down to one line of a list,
+and adds this person's own changes. It tells them only where both changed the
+same thing, and then a second save replaces that alone. This is on the settings
+of Activities, Bid Manager, Case Management, Due Diligence, Fund Accounting,
+Fundraising, Funding Map, Governance, Membership, Payments (money owed),
+Recruitment and Volunteers.
+
+Publishing a form's draft saves it first, changed or not, so that nobody
+publishes what a colleague saved without having seen it.
 
 ## How a module uses it
 
@@ -41,10 +55,18 @@ route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundI
 The tables that can be named are listed in `packages/db/src/last-change.ts`.
 Add yours there first.
 
+If the row is part of another record, use `partOf()` from
+`apps/api/src/modules/last-changes.ts`, which locks the whole first, as the save
+does:
+
+```ts
+route(caseRoutes.updateCaseGoal, handlers.updateCaseGoal, partOf(['cases.case', 'caseId'], ['cases.goal', 'goalId'])),
+```
+
 If the row's id is not in the path, give `lastChange` a function of your own.
 `apps/api/src/modules/cases.ts` does this for a case's client, and
-`apps/api/src/modules/last-changes.ts` for a policy's draft and a programme's
-business case.
+`apps/api/src/modules/last-changes.ts` for a policy's draft, a form's draft and a
+programme's business case.
 
 ### 3. Send it from the form
 
@@ -61,6 +83,28 @@ start from the same copy. Pass it `null` or `undefined` for a new record.
 `call()` must be given options on such a route, so a form that forgets them does
 not compile. If the form hands its save to a page as a prop, the page passes the
 options on.
+
+### A tool's settings
+
+The answer has `updatedAt`, or null until the organisation has saved any. Add the
+table to the second list in `packages/db/src/last-change.ts`, and register the
+route with `settingsChange('dca.settings')`. Beside the page's other loaders:
+
+```ts
+export const saveSettings = keepingOthers<SavedDcaSettings, DcaSettingsInput>({
+  load: loadSettings,
+  input: (settings) => dcaSettingsSchema.parse(settings),
+  send: (body, options) => call(routes.setDcaSettings, { body }, options),
+});
+```
+
+Then `await saveSettings(settings, { warnDays })`, where `settings` is what the
+form was filled from. A form that stays open is filled again from what it
+answers, and keeps that. Where a page has several forms, each keeps its own copy,
+as another form's save can bring in a colleague's change to what this one shows.
+A list is merged a line at a time where every line has a `key`, `code` or `id`,
+and is taken whole where not. Two values that only make sense together go in as
+a list of one: see `signing` in the Bid Manager's settings.
 
 ## What breaks if you go around it
 

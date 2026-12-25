@@ -36,6 +36,32 @@ interface State<T, K> {
 }
 
 /**
+ * The same list, shown so many rows at a time: "Show more" brings out the rows
+ * already read before it asks for another page. For a page of no fixed size
+ * whose rows each ask the server for something, such as a name.
+ */
+export function useShown<T>(paged: Paged<T>, step: number): Paged<T> {
+  const [shown, setShown] = useState(step);
+  const loading = paged.status === 'loading';
+  const [was, setWas] = useState(loading);
+  if (was !== loading) {
+    setWas(loading);
+    if (loading) setShown(step);
+  }
+  const { items, more } = paged;
+  const held = items.length > shown;
+  return {
+    ...paged,
+    items: items.slice(0, shown),
+    hasMore: held || paged.hasMore,
+    more: useCallback(() => {
+      setShown((now) => now + step);
+      if (!held) more();
+    }, [held, more, step]),
+  };
+}
+
+/**
  * Define `load` once, outside the component, and give it the `key` it reads
  * by. The key may hold filters: it stays in memory and never reaches an address.
  */

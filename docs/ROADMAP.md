@@ -7,7 +7,7 @@ into a [milestone](https://github.com/The-Pixel-Scientists/Fairfold/milestones)
 for each release. This page is the summary. These are plans, and dates can
 move. When one does, the milestone changes first and this page follows.
 
-Last updated 24 December 2026.
+Last updated 25 December 2026.
 
 ## In one minute
 
@@ -29,7 +29,7 @@ Last updated 24 December 2026.
   Activities, Fundraising and Membership.
 - **Next:** testing the new tools harder, trying the links to accounts packages
   and to HMRC with the real thing, and fixing what that finds. Fixes come out as
-  v1.0.1 and so on.
+  v1.0.2 and so on. The main branch already holds [work for v1.1](#on-main-for-v11).
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -149,9 +149,7 @@ What v1.0 adds to v0.12.3, beside the fixes:
 - **AI agents can propose a change** to a record, for a person to decide on
   ([guide](admin/ai-agents.md)).
 - **Governance** keeps registers of risks, policies and incidents, and trustees
-  read their papers, ask about them and decide things between meetings on pages of
-  their own
-  ([guide](admin/governance-registers.md)).
+  read their papers on pages of their own ([guide](admin/governance-registers.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
@@ -167,6 +165,27 @@ What v1.0 adds to v0.12.3, beside the fixes:
   recorded or imported, regular gifts, pledges and legacies, campaigns, a
   pipeline of funders and major donors, thank-you letters, and Gift Aid claims
   that a person sends to HMRC.
+
+## On main, for v1.1
+
+These are built and on the main branch, and come out with v1.1. No date is set.
+
+- **Two people at once.** The second person to save a record is told that it has
+  changed. A tool's settings keep both people's changes.
+- **Applicants** can copy their answers from an earlier application, and read
+  every question before they start.
+- **Trustees** can decide something between meetings and ask about a meeting's
+  papers, in the portal.
+- **Calendars.** Shifts, interviews and appointments go into anyone's own
+  calendar, by a file or a private link.
+- **Bringing people in.** Members and volunteers come in from a spreadsheet, and
+  a person can be kept with no email address.
+- **Recruitment** collects references by email, and **Forms** keeps a waiting
+  list.
+- **Money** follows the organisation's own currency in Grants, Payments, Impact
+  and Forms. Gift Aid stays in pounds.
+- **Speed.** Case Management copes with thousands of cases, and CRM's possible
+  duplicates with tens of thousands of records.
 
 ## After v1.0
 

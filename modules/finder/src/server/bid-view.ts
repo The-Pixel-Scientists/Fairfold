@@ -197,6 +197,7 @@ export async function readBid(
     .selectFrom('finder.bid_report')
     .select((eb) => [
       'id',
+      'updated_at',
       'name',
       eb.cast<string>('due_on', 'text').as('due_on'),
       eb.cast<string | null>('sent_on', 'text').as('sent_on'),
@@ -245,6 +246,7 @@ export async function readBid(
     learned: row.learned,
     reports: reports.map((report): BidReport => ({
       id: report.id,
+      updatedAt: iso(report.updated_at),
       name: report.name,
       dueOn: report.due_on,
       sentOn: report.sent_on,

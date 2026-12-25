@@ -227,7 +227,7 @@ describe('setting up', () => {
     // Settings saved first, or a stage of its own, are kept and do not stand in for the rest.
     const kept = await ok<object>('GET', '/settings', undefined, admin);
     // The currency is the workspace's, shown here and not set here.
-    const early = { ...kept, currency: undefined };
+    const early = { ...kept, currency: undefined, updatedAt: undefined };
     await ok('PUT', '/settings', { ...early, closingDays: 45 }, admin);
     await ok('POST', '/stages', { name: 'Ours', kind: 'dropped' }, admin);
     expect(await overview()).toMatchObject({ setUp: false });
@@ -295,7 +295,12 @@ describe('setting up', () => {
       lookingIn: [],
     };
     // The reminder emails a caller does not mention stay as they were.
-    const usual = { remindDays: 14, remindAgainDays: 3, currency: 'GBP' };
+    const usual = {
+      remindDays: 14,
+      remindAgainDays: 3,
+      currency: 'GBP',
+      updatedAt: expect.any(String) as string,
+    };
     expect(await ok('PUT', '/settings', change, admin)).toEqual({ ...change, ...usual });
     expect(await ok('GET', '/settings')).toEqual({ ...change, ...usual });
     const none = { ...change, remindDays: null, remindAgainDays: null };
@@ -978,7 +983,7 @@ describe('a bid', () => {
     );
     const rules = Object.fromEntries(
       Object.entries(await ok<FinderSettings>('GET', '/settings')).filter(
-        ([key]) => key !== 'currency',
+        ([key]) => key !== 'currency' && key !== 'updatedAt',
       ),
     );
     await ok('PUT', '/settings', { ...rules, signOff: 'never', signOffOverMinor: null }, admin);

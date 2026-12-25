@@ -118,6 +118,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .selectFrom('cases.goal')
       .select((eb) => [
         'id',
+        'updated_at',
         'title',
         'detail',
         'state',
@@ -133,6 +134,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .selectFrom('cases.action')
       .select((eb) => [
         'id',
+        'updated_at',
         'goal_id',
         'title',
         'done_by',
@@ -158,6 +160,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .selectFrom('cases.flag')
       .select((eb) => [
         'id',
+        'updated_at',
         'kind',
         'level',
         'detail',
@@ -303,6 +306,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       }),
       goals: goals.map((goal) => ({
         id: goal.id,
+        updatedAt: iso(goal.updated_at),
         title: goal.title,
         detail: goal.detail,
         state: goal.state as GoalState,
@@ -312,6 +316,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
           .filter(({ goal_id: of }) => of === goal.id)
           .map((action) => ({
             id: action.id,
+            updatedAt: iso(action.updated_at),
             title: action.title,
             doneBy: action.done_by as 'staff' | 'client' | 'other',
             member: action.membership_id === null ? null : named(action.membership_id),
@@ -322,6 +327,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       })),
       appointments: appointments.map((one) => ({
         id: one.id,
+        updatedAt: iso(one.updated_at),
         kind: one.kind,
         startsAt: iso(one.starts_at),
         minutes: one.minutes,
@@ -332,6 +338,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       })),
       flags: flags.map((flag) => ({
         id: flag.id,
+        updatedAt: iso(flag.updated_at),
         kind: flag.kind,
         level: flag.level as FlagLevel,
         detail: flag.detail,
@@ -438,6 +445,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         'a.finished_at',
         'a.created_by',
         'a.answers',
+        'a.updated_at',
         'f.name',
         'v.version',
         'v.definition',
@@ -457,6 +465,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
     doneOn: row.done_on,
     finishedAt: isoOrNull(row.finished_at),
     by,
+    updatedAt: iso(row.updated_at),
     definition: row.definition as FormDefinition,
     answers: projectedAnswers(
       row.definition as FormDefinition,

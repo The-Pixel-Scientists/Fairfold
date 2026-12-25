@@ -73,6 +73,7 @@ import {
   formResponse,
   latestResponse,
 } from './forms-invitations.ts';
+import { settingsChange } from './last-changes.ts';
 import { personEmails } from './person-email.ts';
 import { switchedOn } from './switched-on.ts';
 import type { Mail, ModuleFactory } from './types.ts';
@@ -358,7 +359,11 @@ export const peopleCompositionAt =
         route(routes.getRecruitmentFigures, handlers.getRecruitmentFigures),
         route(routes.getRecruitmentSettings, handlers.getRecruitmentSettings),
         route(routes.setUpRecruitment, handlers.setUpRecruitment),
-        route(routes.saveRecruitmentSettings, handlers.saveRecruitmentSettings),
+        route(
+          routes.saveRecruitmentSettings,
+          handlers.saveRecruitmentSettings,
+          settingsChange('people.setting'),
+        ),
 
         route(routes.listVacancies, handlers.listVacancies),
         route(routes.getVacancyChoices, handlers.getVacancyChoices),

@@ -27,6 +27,7 @@ import {
   Entry,
   inCurrency,
   keep,
+  keepingOthers,
   LinkButton,
   minorOf,
   MoneyField,
@@ -38,8 +39,8 @@ import {
   send,
   TextField,
   typedNumber,
-  without,
   useAskBeforeClearing,
+  without,
   wrongIn,
 } from '@pixel-scientists/ui/tool';
 import type { Kept } from '@pixel-scientists/ui/tool';
@@ -256,6 +257,13 @@ const gradeFields = [
   'postNominals',
   'developmentTarget',
 ] as const;
+
+/** Keeps what a colleague has changed since the page was opened. */
+const save = keepingOthers<Settings, SettingsInput>({
+  load: loadSettings,
+  input: (settings) => inputOf(draftOf(settings)),
+  send: (body, options) => call(saveMembershipSettings, { body }, options),
+});
 
 const fieldsOf = (draft: Draft): string[] => [
   ...ruleFields.map((name) => `rules-${name}`),
@@ -795,7 +803,7 @@ function SettingsForm({
       (field) => pathField(field).replace(/^(rules-remind(?:Before|After))-\d+$/, '$1'),
       async () => {
         if (await clearing.mustAsk(typedOrNull(draft.rules.keepYears))) return;
-        const saved = await call(saveMembershipSettings, { body: inputOf(draft) });
+        const saved = await save(settings, inputOf(draft));
         setDone(true);
         onSaved(saved);
       },

@@ -13,7 +13,7 @@ import {
   type Ask,
   type Claim,
   type FundraisingChoices,
-  type FundraisingSettings,
+  type SavedFundraisingSettings,
   type Gift,
   type GiftRow,
   type PromiseRecord,
@@ -126,7 +126,8 @@ export const staff = { membershipId: id(50), name: 'Sam Okoro' };
 const transfer = { key: 'transfer', label: 'Bank transfer' };
 const stamp = '2026-12-01T09:00:00.000Z';
 
-export const settings: FundraisingSettings = {
+export const settings: SavedFundraisingSettings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   ...shippedFundraisingSettings,
   giftAid: { ...shippedFundraisingSettings.giftAid, charityName: 'Northfield Foundation' },
 };

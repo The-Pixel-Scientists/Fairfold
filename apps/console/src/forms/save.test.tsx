@@ -2,7 +2,8 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
+import { describe, expect, it, vi } from 'vitest';
 
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -24,6 +25,15 @@ const save = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole('button', { name: 'Save draft' }));
 
 const summary = () => screen.findByRole('alert', { name: 'There is a problem' });
+
+/** When the draft each save was made from had last changed, as the save says. */
+const openedAts = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([, init]) => init?.method === 'PUT')
+    .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+
+const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
 
 const keys = (sent: readonly { key: string }[]) => sent.map(({ key }) => key);
 
@@ -226,6 +236,27 @@ describe('what the server refuses', () => {
     expect(screen.getByText('You have changes that are not saved.')).toBeTruthy();
   });
 
+  it('says that a colleague saved first, keeps the work, and replaces theirs when saved again', async () => {
+    const user = userEvent.setup();
+    let theirs = true;
+    await openDraft({
+      [SAVE]: () => (theirs ? stale : ok({ ...draft, updatedAt: '2026-10-15T10:00:00.000Z' })),
+    });
+    await user.type(within(editor()).getByRole('textbox', { name: 'Question' }), '!');
+
+    await save(user);
+
+    expect((await summary()).textContent).toContain(staleProblem.detail);
+    expect(within(editor()).getByRole('textbox', { name: 'Question' })).toHaveProperty(
+      'value',
+      'Organisation name!',
+    );
+    theirs = false;
+    await save(user);
+    await screen.findByText(/^Saved 15 October/);
+    expect(openedAts()).toEqual([draft.updatedAt, null]);
+  });
+
   it('is said in plain words when the service cannot be reached', async () => {
     const user = userEvent.setup();
     await openDraft({ [SAVE]: problem(503, 'The service is busy. Try again in a minute.') });
@@ -290,6 +321,17 @@ describe('publishing a draft', () => {
     });
   });
 
+  it('is not offered when a colleague has changed the draft since it was opened', async () => {
+    const user = userEvent.setup();
+    await openDraft({ [SAVE]: stale });
+
+    await user.click(screen.getByRole('button', { name: 'Publish version 2' }));
+
+    expect((await summary()).textContent).toContain(staleProblem.detail);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(openedAts()).toEqual([draft.updatedAt]);
+  });
+
   it('asks the server nothing more when a draft has problems, and shows them', async () => {
     const user = userEvent.setup();
     const sent = await openDraft(saves);
@@ -307,6 +349,7 @@ describe('publishing a draft', () => {
     const user = userEvent.setup();
     const words = 'This version is already published.';
     await openDraft({
+      ...saves,
       [api.publish(ids.draft)]: problem(409, words),
     });
     await user.click(screen.getByRole('button', { name: 'Publish version 2' }));

@@ -7,13 +7,23 @@
 import {
   fundsMessages,
   fundSettingsSchema,
+  savedFundSettingsSchema,
   shippedFundSettings,
   type FundSettings,
   type FundSettingsInput,
   type FundType,
+  type SavedFundSettings,
 } from '../contracts/index.ts';
-import { fieldProblem, fundsDb, type Args, type FundsDependencies, type Tx } from './context.ts';
+import {
+  fieldProblem,
+  fundsDb,
+  iso,
+  type Args,
+  type FundsDependencies,
+  type Tx,
+} from './context.ts';
 
+/** Also what the warehouse reads, which may not see when they were saved. */
 export async function readSettings(tx: Tx): Promise<FundSettings & { id: string | null }> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
@@ -24,6 +34,15 @@ export async function readSettings(tx: Tx): Promise<FundSettings & { id: string 
     id: row.id,
     ...fundSettingsSchema.parse({ types: row.types, warnDays: row.warn_days }),
   };
+}
+
+async function readSaved(tx: Tx): Promise<SavedFundSettings> {
+  const row = await fundsDb(tx)
+    .selectFrom('funds.settings')
+    .select('updated_at')
+    .executeTakeFirst();
+  const updatedAt = row === undefined ? null : iso(row.updated_at);
+  return savedFundSettingsSchema.parse({ ...(await readSettings(tx)), updatedAt });
 }
 
 /** A fund's type by its key. A key with no type left reads as an unrestricted one named by its key. */
@@ -42,16 +61,15 @@ export function typeOf(settings: FundSettings, key: string): FundType {
 export function settingsHandlers(deps: FundsDependencies) {
   const field = fieldProblem(deps);
 
-  async function getFundSettings({ tx }: Args<unknown>): Promise<FundSettings> {
-    const { types, warnDays } = await readSettings(tx);
-    return { types, warnDays };
+  async function getFundSettings({ tx }: Args<unknown>): Promise<SavedFundSettings> {
+    return readSaved(tx);
   }
 
   async function setFundSettings({
     tx,
     context,
     input,
-  }: Args<{ body: FundSettingsInput }>): Promise<FundSettings> {
+  }: Args<{ body: FundSettingsInput }>): Promise<SavedFundSettings> {
     const { types, warnDays } = input.body;
     const db = fundsDb(tx);
     const before = await readSettings(tx);
@@ -75,7 +93,7 @@ export function settingsHandlers(deps: FundsDependencies) {
       entityId: id,
       changes: { 'funds.settings.types': {}, 'funds.settings.warn_days': {} },
     });
-    return { types, warnDays };
+    return readSaved(tx);
   }
 
   return { getFundSettings, setFundSettings };

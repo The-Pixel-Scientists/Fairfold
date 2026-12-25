@@ -23,18 +23,21 @@ const HEADINGS = [
 export interface ScheduleFile {
   readonly name: string;
   readonly text: string;
+  readonly lines: number;
+  /** What its lines come to, in pence, to check against HMRC's spreadsheet. */
+  readonly totalMinor: number;
 }
 
 /** One file for each part HMRC takes, because a schedule holds 1,000 lines at most. */
 export function scheduleFiles({ number, lines }: ClaimSchedule): ScheduleFile[] {
   const parts = Math.max(1, Math.ceil(lines.length / SCHEDULE_LINES));
-  return Array.from({ length: parts }, (_, part) => ({
-    name: `gift-aid-claim-${String(number)}${parts === 1 ? '' : `-part-${String(part + 1)}`}.csv`,
-    text: csvText(
-      HEADINGS,
-      lines
-        .slice(part * SCHEDULE_LINES, (part + 1) * SCHEDULE_LINES)
-        .map((line) => [
+  return Array.from({ length: parts }, (_, part) => {
+    const held = lines.slice(part * SCHEDULE_LINES, (part + 1) * SCHEDULE_LINES);
+    return {
+      name: `gift-aid-claim-${String(number)}${parts === 1 ? '' : `-part-${String(part + 1)}`}.csv`,
+      text: csvText(
+        HEADINGS,
+        held.map((line) => [
           line.title,
           line.firstName,
           line.lastName,
@@ -45,6 +48,9 @@ export function scheduleFiles({ number, lines }: ClaimSchedule): ScheduleFile[] 
           line.date,
           line.amount,
         ]),
-    ),
-  }));
+      ),
+      lines: held.length,
+      totalMinor: held.reduce((sum, { amount }) => sum + Math.round(Number(amount) * 100), 0),
+    };
+  });
 }

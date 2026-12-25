@@ -174,6 +174,7 @@ export const fundPage = (funds: FundRow[], total = funds.length) => ({
 });
 
 export const settings = {
+  updatedAt: '2026-12-01T09:00:00.000Z',
   types: [
     { ...unrestricted, description: 'Spend it on anything we are for.', archived: false },
     { ...restricted, description: '', archived: false },

@@ -112,7 +112,9 @@ export interface StaffStore {
   ): Promise<DraftRow>;
   saveDraft(draftId: string, definition: FormDefinition, actor: string): Promise<DraftRow>;
   /** The published versions' respondents and definitions, the oldest first. */
-  published(formId: string): Promise<Pick<VersionRow, 'respondents' | 'definition'>[]>;
+  published(
+    formId: string,
+  ): Promise<Pick<VersionRow, 'respondents' | 'definition' | 'publishedAt'>[]>;
   /** The published versions without their definitions, the newest first. */
   versions(formId: string): Promise<Omit<VersionRow, 'definition'>[]>;
   version(formId: string, versionId: string): Promise<VersionRow | undefined>;

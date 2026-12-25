@@ -43,7 +43,7 @@ import {
 import {
   registerChoicesSchema,
   registerSettingsInputSchema,
-  registerSettingsSchema,
+  savedRegisterSettingsSchema,
 } from './registers.ts';
 import {
   riskCloseSchema,
@@ -82,16 +82,17 @@ export const getRegisterSettings = defineRoute({
   method: 'GET',
   path: '/console/governance-settings',
   summary: "Read the registers' words, categories and rules",
-  responses: { 200: registerSettingsSchema },
+  responses: { 200: savedRegisterSettingsSchema },
 });
 
 export const setRegisterSettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/governance-settings',
   summary: "Change the registers' words, categories and rules",
   body: registerSettingsInputSchema,
-  responses: { 200: registerSettingsSchema },
+  responses: { 200: savedRegisterSettingsSchema },
 });
 
 export const listRisks = defineRoute({

@@ -9,7 +9,15 @@
 import { z } from 'zod';
 
 import { fundraisingMessages, says } from './messages.ts';
-import { issueOf, keyOf, KEY_PATTERN, line, paragraphs, whole } from './schemas.ts';
+import {
+  issueOf,
+  keyOf,
+  KEY_PATTERN,
+  line,
+  paragraphs,
+  timestampSchema,
+  whole,
+} from './schemas.ts';
 
 export const MAX_WORDS = 40;
 export const MAX_LETTERS = 20;
@@ -218,6 +226,13 @@ export type FundraisingSettingsInput = z.infer<typeof fundraisingSettingsInputSc
 export const fundraisingSettingsSchema = z.object(settings);
 
 export type FundraisingSettings = z.infer<typeof fundraisingSettingsSchema>;
+
+/** As they are read, with when they were last saved: null until the organisation saves some. */
+export const savedFundraisingSettingsSchema = fundraisingSettingsSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedFundraisingSettings = z.infer<typeof savedFundraisingSettingsSchema>;
 
 const words = (entries: Readonly<Record<string, string>>): Word[] =>
   Object.entries(entries).map(([key, label]) => ({ key, label, archived: false }));
