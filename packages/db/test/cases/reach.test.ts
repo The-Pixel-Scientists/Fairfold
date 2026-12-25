@@ -902,3 +902,38 @@ describe('the audit log', { timeout: 60_000 }, () => {
     expect(await log(on.colleague)).toEqual([]);
   });
 });
+
+describe('reading a long list', { timeout: 60_000 }, () => {
+  // A policy that calls the function is planned again for every row: with
+  // 2,600 cases, a month of contacts took over half a minute (migration 0485).
+  it('asks the case, and never calls a function for every row', async () => {
+    const { rows } = await withClient('migrator', (client) =>
+      client.query<{ on: string; asks: boolean }>(
+        `SELECT schemaname || '.' || tablename AS on,
+                qual ~ 'FROM cases."case" c' AND qual !~ 'reaches_case' AS asks
+           FROM pg_catalog.pg_policies
+          WHERE cmd = 'SELECT' AND 'app_api' = ANY (roles) AND qual ~ 'case_id|cases'
+            AND permissive = 'RESTRICTIVE' AND tablename NOT IN ('case', 'client')
+          ORDER BY 1`,
+      ),
+    );
+    expect(rows).toEqual(
+      [
+        'app.audit_event',
+        ...[
+          'action',
+          'appointment',
+          'assessment',
+          'case_access',
+          'case_event',
+          'contact',
+          'copy_request',
+          'document',
+          'flag',
+          'goal',
+          'outcome',
+        ].map((table) => `cases.${table}`),
+      ].map((table) => ({ on: table, asks: true })),
+    );
+  });
+});
