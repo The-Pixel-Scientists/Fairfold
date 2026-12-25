@@ -18,8 +18,8 @@
 // the caller's transaction, so row-level security leaves out any other
 // tenant, and whether or not the tenant has the module switched on.
 
-import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
-import type { Answers } from '@pixel-scientists/domain/forms';
+import { answerCells, answersShown, pinnedDefinitions } from '@pixel-scientists/db';
+import { parseDefinition, type Answers } from '@pixel-scientists/domain/forms';
 import type {
   SubjectData,
   SubjectDataContribution,
@@ -499,6 +499,12 @@ export const withheld = {
 type Tables = Record<string, Record<string, unknown>>;
 type StoredRow = Record<string, unknown>;
 
+/** What is read to make a row, and is not a cell of its own. */
+const alsoRead: Readonly<Record<string, readonly string[]>> = {
+  'grants.application': ['answers'],
+  'grants.progress_report': ['definition'],
+};
+
 /** The cell for a stored value; a timestamp is its ISO text. */
 function cellValue(value: unknown): Cell['value'] {
   if (value instanceof Date) return value.toISOString();
@@ -519,7 +525,7 @@ function rowsOf(
   const query = tx
     .$extendTables<Tables>()
     .selectFrom(table)
-    .select(table === 'grants.application' ? [...read, 'answers'] : read)
+    .select([...read, ...(alsoRead[table] ?? [])])
     .where(column, 'in', values);
   return (only === undefined ? query : query.where(only[0], only[1], null)).orderBy('id').execute();
 }
@@ -540,18 +546,24 @@ async function withAnswers(tx: Tx, columns: Columns, rows: StoredRow[]): Promise
   );
   return rows.map((row) => {
     const definition = definitions.get(String(row['id']));
-    const answers = definition ? classifyAnswers(definition, row['answers'] as Answers) : {};
     return {
       ...toRow('grants.application', columns, row),
-      ...Object.fromEntries(
-        Object.entries(answers).flatMap(([id, answer]) =>
-          'value' in answer
-            ? [[id, { value: cellValue(answer.value), sensitivity: answer.classification }]]
-            : [],
-        ),
-      ),
+      ...(definition === undefined ? {} : answerCells(definition, row['answers'] as Answers)),
     };
   });
+}
+
+const REPORT = 'grants.progress_report';
+const REPORT_ANSWERS = 'grants.progress_report.answers';
+
+/** Progress reports, whose answers are one cell: each shown under the question it answers. */
+function withReportAnswers(columns: Columns, row: StoredRow): SubjectDataRow {
+  const made = toRow(REPORT, columns, row);
+  const cell = made[REPORT_ANSWERS];
+  const definition = parseDefinition(row['definition']);
+  if (cell === undefined || row['answers'] === null || !definition.success) return made;
+  const shown = answersShown(definition.data, row['answers'] as Answers);
+  return { ...made, [REPORT_ANSWERS]: { ...cell, shown } };
 }
 
 export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
@@ -574,7 +586,9 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
       data[table] =
         table === 'grants.application'
           ? await withAnswers(tx, columns, rows)
-          : rows.map((row) => toRow(table, columns, row));
+          : rows.map((row) =>
+              table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
+            );
     }
     for (const [table, { through, from, column, columns }] of Object.entries(linkedTables)) {
       const rows = await rowsOf(

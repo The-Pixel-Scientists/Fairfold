@@ -117,7 +117,7 @@ export {
   type JobOutputs,
 } from './job-output.ts';
 export { jobCopies, type JobCopies } from './job-copy.ts';
-export { downloadJobFileHandler } from './download.ts';
+export { downloadJobFileHandler, ownOutput } from './download.ts';
 export { jobFiles, type JobFileDependencies, type JobFiles } from './job-read.ts';
 export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './recheck.ts';
 export { scanUpload, type UploadScanDependencies } from './upload-scan.ts';
@@ -180,3 +180,4 @@ export function createFilesJob(
   };
 }
 export type { Verdict } from './clamd.ts';
+export { contentDisposition } from './send.ts';

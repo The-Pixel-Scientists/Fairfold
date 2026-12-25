@@ -9,11 +9,14 @@
 import {
   answerClassifications,
   answersUpTo,
+  answerWords,
   parseDefinition,
+  questionsOf,
   type Answers,
   type Classification,
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
+import type { ShownValue, SubjectDataRow } from '@pixel-scientists/domain/platform/subject-access';
 import { sql, type Transaction } from 'kysely';
 
 export interface ClassifiedAnswer {
@@ -41,6 +44,47 @@ export function classifyAnswers(
     }),
   );
 }
+
+/** The questions that were answered, in the order the form asks them, each with its class. */
+const answered = (definition: FormDefinition, answers: Answers) => {
+  const classified = classifyAnswers(definition, answers);
+  return questionsOf(definition).flatMap((field) => {
+    const { classification, value } = (Object.hasOwn(classified, field.id)
+      ? classified[field.id]
+      : undefined) ?? { classification: 'special_category' };
+    return value === undefined || value === null ? [] : [{ field, classification, value }];
+  });
+};
+
+/**
+ * The answers as a subject access export holds them: each under its field id,
+ * with its class, its question and the answer in the form's own words. A key
+ * that is not a question is left out.
+ */
+export const answerCells = (definition: FormDefinition, answers: Answers): SubjectDataRow =>
+  Object.fromEntries(
+    answered(definition, answers).map(({ field, classification, value }) => {
+      const shown = answerWords(field, value);
+      return [
+        field.id,
+        {
+          value: value as SubjectDataRow[string]['value'],
+          sensitivity: classification,
+          question: field.label,
+          // Text, a number or a date is its own words.
+          ...(shown === value ? {} : { shown }),
+        },
+      ];
+    }),
+  );
+
+/** The answers in words, for a column that holds all of them in one value. */
+export const answersShown = (definition: FormDefinition, answers: Answers): ShownValue => ({
+  answers: answered(definition, answers).map(({ field, value }) => ({
+    question: field.label,
+    answer: answerWords(field, value),
+  })),
+});
 
 /** Only the answers classed at or below `ceiling`: the engine's own projection. */
 export function answersAtOrBelow(

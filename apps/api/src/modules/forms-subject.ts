@@ -14,7 +14,7 @@
 // classification map and each answer under its field id, classed by the
 // version the response pinned, then the notes staff wrote about them.
 
-import { classifyAnswers, type Transaction } from '@pixel-scientists/db';
+import { answerCells, type Transaction } from '@pixel-scientists/db';
 import { classification } from '@pixel-scientists/db/classification';
 import { parseDefinition, type Answers } from '@pixel-scientists/domain/forms';
 import type {
@@ -141,16 +141,9 @@ export const formsSubjectData: SubjectDataContribution<'forms', Tx> = {
       [TABLE]: rows.map((row) => {
         const definition = parseDefinition(row.definition);
         if (!definition.success) throw new Error('A response has no readable pinned form version.');
-        const answers = classifyAnswers(definition.data, row.answers as Answers);
         return {
           ...cells(TABLE, COLUMNS, row),
-          ...Object.fromEntries(
-            Object.entries(answers).flatMap(([id, answer]) =>
-              'value' in answer
-                ? [[id, { value: cellValue(answer.value), sensitivity: answer.classification }]]
-                : [],
-            ),
-          ),
+          ...answerCells(definition.data, row.answers as Answers),
         };
       }),
       [NOTES]: notes.map((row) => cells(NOTES, NOTE_COLUMNS, row)),

@@ -14,6 +14,7 @@ import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readErasureRequest,
+  readSubjectAccessDocument,
   readSubjectAccessRequest,
   requestErasure,
   requestSubjectAccess,
@@ -252,6 +253,7 @@ describe('composeModules', () => {
       requestSubjectAccess,
       readSubjectAccessRequest,
       downloadJobFile,
+      readSubjectAccessDocument,
       searchTerm,
       ...Object.values(approvalRoutes),
       ...Object.values(approvalSettingsRoutes),

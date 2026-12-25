@@ -70,13 +70,17 @@ data. You decide what to send.
 5. Under **Subject access export**, choose **Create subject access export**.
 6. Confirm it is you if asked. The next page says the export is waiting to
    start, then being made. It updates by itself and usually takes a few minutes.
-7. When the page says "Your export is ready", choose **Download export
-   (JSON)**.
-8. Check what you have gathered before you send it. It may name other people.
+7. When the page says "Your export is ready", choose **Download as a Word
+   document**.
+8. Read it before you send it, and take out what the person should not have.
+   It may name other people.
 9. Keep a record of what you sent and when.
 
 The export holds everything your funder stores about the person in every tool,
-including tools that are switched off, as one JSON file. Bank details in
+including tools that are switched off. The Word document sets it out tool by
+tool, with each question the person was asked beside what they answered.
+**Download for a computer (JSON)** is the same data for another system to read,
+which is what a portability request asks for. Bank details in
 Payments are sealed, so the export shows the last four digits of the account
 and says the rest is held. If the person asks for them, someone who may
 manage bank details can show them in Payments. It may hold sensitive

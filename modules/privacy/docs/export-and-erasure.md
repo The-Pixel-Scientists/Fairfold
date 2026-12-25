@@ -26,14 +26,20 @@ button.
 4. The panel says "The export is being made". A background job makes the file,
    so the service's worker must be running. The panel checks again by itself
    and usually takes a few minutes.
-5. When it says "The export is ready", choose **Download file**.
+5. When it says "The export is ready", choose **Download as a Word document**
+   for an access request. For a portability request, choose **Download for a
+   computer (JSON)**: Article 20 asks for a format another system can read.
 
 The export collects what you hold about the person from every tool, including
 tools you have switched off. The field classification map decides which fields
 it reads, so a new field is included from the day it ships.
 
-Only you can download the file. It is deleted after 7 days. The panel then
-says "The export has been deleted". Start another export if you need it again.
+The Word document sets the data out tool by tool, with each question the person
+was asked beside what they answered, so you can read it and take out what they
+should not have. Both files hold the same data.
+
+Only you can download them. They are deleted after 7 days. The panel then says
+"The export has been deleted". Start another export if you need it again.
 Nothing is sent to the person. Check the file for other people's details
 before you send it to them yourself.
 

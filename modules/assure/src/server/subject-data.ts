@@ -288,6 +288,42 @@ function rowsOf(
     .execute();
 }
 
+/** The columns that hold a checklist's answers, by item id. */
+const answerColumns: ReadonlySet<string> = new Set([
+  'assure.checklist_response.answers',
+  'assure.monitoring_visit.checklist_answers',
+]);
+
+type Items = readonly { readonly id: string; readonly label: string }[];
+type ChecklistAnswer = { readonly value?: string; readonly fileIds?: readonly string[] };
+
+/** The items of each checklist version these rows answer, by version id. */
+async function itemsOf(tx: Tx, rows: readonly StoredRow[]): Promise<ReadonlyMap<string, Items>> {
+  const ids = rows.flatMap(({ checklist_version_id: id }) => (typeof id === 'string' ? [id] : []));
+  if (ids.length === 0) return new Map();
+  const versions = await tx
+    .$extendTables<Tables>()
+    .selectFrom('assure.checklist_version')
+    .select(['id', 'items'])
+    .where('id', 'in', [...new Set(ids)])
+    .execute();
+  return new Map(versions.map(({ id, items }) => [String(id), items as Items]));
+}
+
+const answerShown = ({ value, fileIds }: ChecklistAnswer): string => {
+  if (value === 'yes') return 'Yes';
+  if (value === 'no') return 'No';
+  return value ?? `${String(fileIds?.length ?? 0)} files`;
+};
+
+/** A checklist's answers under the items they answer, in the checklist's order. */
+const answersShown = (items: Items, answers: Readonly<Record<string, ChecklistAnswer>>) => ({
+  answers: items.flatMap(({ id, label }) => {
+    const answer = answers[id];
+    return answer === undefined ? [] : [{ question: label, answer: answerShown(answer) }];
+  }),
+});
+
 export const assureSubjectData: SubjectDataContribution<'assure', Tx> = {
   module: 'assure',
   async subjectData(tx, subjectPartyId) {
@@ -312,11 +348,20 @@ export const assureSubjectData: SubjectDataContribution<'assure', Tx> = {
           : (read[parent] ?? []).map((row) => String(row['id'])),
       );
       read[table] = rows;
+      const versions = await itemsOf(tx, rows);
+      const cellOf = (row: StoredRow, name: string, sensitivity: Cell['sensitivity']): Cell => {
+        const field = `${table}.${name}`;
+        const cell = { value: cellValue(field, row[name]), sensitivity };
+        const items = versions.get(String(row['checklist_version_id']));
+        if (!answerColumns.has(field) || items === undefined || row[name] === null) return cell;
+        const answers = row[name] as Readonly<Record<string, ChecklistAnswer>>;
+        return { ...cell, shown: answersShown(items, answers) };
+      };
       data[table] = rows.map((row) =>
         Object.fromEntries(
           columns.map(([name, sensitivity]) => [
             `${table}.${name}`,
-            { value: cellValue(`${table}.${name}`, row[name]), sensitivity },
+            cellOf(row, name, sensitivity),
           ]),
         ),
       );

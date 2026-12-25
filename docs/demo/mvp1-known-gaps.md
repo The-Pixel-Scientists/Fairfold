@@ -84,7 +84,7 @@ than it is. Each module's own readme has the same list for that tool, and the
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
   Scheme is not covered.
-  Its front page takes two or three seconds with 45,000 gifts.
+  Its front page takes about a second with 45,000 gifts.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or

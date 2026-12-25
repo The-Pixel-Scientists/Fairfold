@@ -31,6 +31,7 @@ export {
 } from './keep.ts';
 export {
   readErasureRequest,
+  readSubjectAccessDocument,
   readSubjectAccessRequest,
   requestErasure,
   requestSubjectAccess,
@@ -42,6 +43,7 @@ export {
   jobRequestStatuses,
   requestAcceptedSchema,
   requestParamsSchema,
+  shownValueSchema,
   subjectAccessExportSchema,
   subjectAccessRequestSchema,
   subjectAuditEventSchema,
@@ -52,6 +54,7 @@ export {
   tableNameSchema,
   type JobRequest,
   type JobRequestStatus,
+  type ShownValue,
   type SubjectAccessExport,
   type SubjectAccessRequest,
   type SubjectData,

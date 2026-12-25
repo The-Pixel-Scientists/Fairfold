@@ -29,7 +29,7 @@ import {
 import type { ErasurePreview, RightsRequest } from '../../contracts/index.ts';
 import { usePolled, useRead, useZone } from '../hooks.ts';
 import { ActionDialog, refuse, text } from '../parts.tsx';
-import { downloadPath, viewPath } from '../paths.ts';
+import { documentPath, downloadPath, viewPath } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { formatDate, formatMoment } from '../words.ts';
 
@@ -65,12 +65,21 @@ function ExportStatus({ requestId }: { requestId: string }) {
           tone="success"
           title="The export is ready"
           action={
-            <a href={downloadPath(job.fileId)} className={buttonClassName('primary')}>
-              Download file
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <a href={documentPath(job.fileId)} className={buttonClassName('primary')}>
+                Download as a Word document
+              </a>
+              <a href={downloadPath(job.fileId)} className={buttonClassName('secondary')}>
+                Download for a computer (JSON)
+              </a>
+            </div>
           }
         >
-          <p>Only you can download it. It is deleted at {formatMoment(job.expiresAt, zone)}.</p>
+          <p>
+            Check the Word document and take out other people&apos;s details before you send it. The
+            other file holds every id and code as well. Only you can download them, until{' '}
+            {formatMoment(job.expiresAt, zone)}.
+          </p>
         </Notice>
       );
     case 'failed':
@@ -251,7 +260,7 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
         open={dialog === 'export'}
         onClose={close}
         title="Export this person's data"
-        description={`We will collect everything we hold about ${who} from every tool, including tools that are switched off, into one file. Only you can download it, and it is deleted after 7 days.`}
+        description={`We will collect everything we hold about ${who} from every tool, including tools that are switched off, as a Word document and a file for a computer. Only you can download them, and they are deleted after 7 days.`}
         submit="Export this person's data"
         fields={['export']}
         action={async (_data, idempotencyKey) => {

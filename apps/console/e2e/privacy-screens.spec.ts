@@ -257,8 +257,12 @@ test.describe('export and erasure', () => {
     await form.getByRole('button', { name: "Export this person's data" }).click();
     await confirmItsYou(page, 'correct horse', '123456');
 
-    const link = page.getByRole('link', { name: 'Download file' });
+    const link = page.getByRole('link', { name: 'Download for a computer (JSON)' });
     await expect(link).toHaveAttribute('href', new RegExp(`/console/files/${uid(800)}$`));
+    await expect(page.getByRole('link', { name: 'Download as a Word document' })).toHaveAttribute(
+      'href',
+      new RegExp(`/console/files/${uid(800)}/document$`),
+    );
     const sends = stub.sent.filter(
       ({ key }) => key === `POST /console/rights-requests/${uid(1)}/export`,
     );

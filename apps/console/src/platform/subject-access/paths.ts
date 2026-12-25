@@ -14,5 +14,8 @@ export const exportPath = (requestId: string) => `${SUBJECT_ACCESS_PATH}/exports
 export const erasureStatusPath = (requestId: string) =>
   `${SUBJECT_ACCESS_PATH}/erasures/${requestId}`;
 
+/** The same file as a Word document, to read, check and send. */
+export const documentPath = (fileId: string) => `${downloadPath(fileId)}/document`;
+
 /** The file download route: a plain link, so the server's headers and audit apply. */
 export const downloadPath = (fileId: string) => `${apiBasePath}/console/files/${fileId}`;

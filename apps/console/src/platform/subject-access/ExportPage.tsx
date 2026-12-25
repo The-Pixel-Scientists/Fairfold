@@ -19,7 +19,7 @@ import { callApi } from '../../api.ts';
 import { formatWhen } from '../audit-log/words.ts';
 import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { NotFound, useIdParam, usePolled } from './common.tsx';
-import { SUBJECT_ACCESS_PATH, downloadPath } from './paths.ts';
+import { SUBJECT_ACCESS_PATH, documentPath, downloadPath } from './paths.ts';
 
 const finalWords: Partial<Record<JobRequest['status'], string>> = {
   ready: 'Your export is ready to download.',
@@ -58,11 +58,20 @@ function Status({ request }: { request: JobRequest }) {
           tone="success"
           title="Your export is ready"
           action={
-            <a href={downloadPath(request.fileId)} className={buttonClassName('primary')}>
-              Download export (JSON)
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <a href={documentPath(request.fileId)} className={buttonClassName('primary')}>
+                Download as a Word document
+              </a>
+              <a href={downloadPath(request.fileId)} className={buttonClassName('secondary')}>
+                Download for a computer (JSON)
+              </a>
+            </div>
           }
         >
+          <p>
+            The Word document is the one to check and send. Take out other people&apos;s details
+            first. The other file holds every id and code as well.
+          </p>
           <p>
             You can download it until {formatWhen(request.expiresAt, timeZone)}{' '}
             {zoneWords(timeZone)}, then it is deleted. It may hold sensitive and special category
@@ -97,7 +106,7 @@ function Export({ requestId }: { requestId: string }) {
     <SettingsLayout>
       <PageHeader
         title="Subject access export"
-        description="Everything your organisation stores about one person, as one JSON file."
+        description="Everything your organisation stores about one person, to read, check and send."
       />
       <p role="status" className="sr-only">
         {state.status === 'ready' && state.changed ? finalWords[state.value.status] : ''}

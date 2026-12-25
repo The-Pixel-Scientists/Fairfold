@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export { collectSubjectAccess, type MergeSet } from './collect.ts';
+export { readSubjectAccessDocumentHandler } from './document.ts';
 export {
   exportChunks,
   MONITORING_NOTICE,

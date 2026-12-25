@@ -20,6 +20,8 @@ export {
 } from './audit.ts';
 export {
   answersAtOrBelow,
+  answerCells,
+  answersShown,
   classifyAnswers,
   pinnedDefinitions,
   type ClassifiedAnswer,
@@ -49,6 +51,7 @@ export {
   type RateLimitScope,
 } from './rate-limits.ts';
 export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './operator.ts';
+export { recordNames, type IdsByField, type NamesByField } from './record-names.ts';
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
 export { moveRows, type PartyColumn } from './move-rows.ts';

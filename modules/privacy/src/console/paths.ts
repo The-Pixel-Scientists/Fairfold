@@ -28,5 +28,8 @@ export type View = (typeof views)[number];
 export const viewPath = (view: View, id?: string): string =>
   `${PRIVACY_PATH}?view=${view}${id === undefined ? '' : `&id=${id}`}`;
 
+/** The same file as a Word document, to read, check and send. */
+export const documentPath = (fileId: string): string => `${downloadPath(fileId)}/document`;
+
 /** The file download route: a plain link, so the server's headers and audit apply. */
 export const downloadPath = (fileId: string): string => `${apiBasePath}/console/files/${fileId}`;

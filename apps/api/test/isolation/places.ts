@@ -976,6 +976,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: 'output_file_id IS NOT NULL',
     membership: 'requested_by',
   },
+  '/console/files/:fileId/document': {
+    from: 'app.job_request',
+    ids: { fileId: 'output_file_id' },
+    where: "output_file_id IS NOT NULL AND kind = 'subject_access'",
+    membership: 'requested_by',
+  },
   '/console/question-bank/:questionId': of('app.question_bank', { questionId: 'id' }),
   '/console/settings/embed-origins/:originId': of('app.embed_origin', { originId: 'id' }),
   '/console/sso/providers/:providerId': of('auth.sso_provider', { providerId: 'id' }),
