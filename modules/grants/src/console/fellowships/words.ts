@@ -13,17 +13,15 @@ import { useCallback } from 'react';
 
 import { getFellowship, listFellowships } from '../../contracts/index.ts';
 import type { FellowshipQuery, FellowshipStanding } from '../../contracts/index.ts';
+import { listAddress } from '../listAddress.ts';
 
 export const FELLOWSHIPS_PATH = '/fellowships';
 
 /** One fellowship's page, by the submission it was awarded on. */
 export const fellowshipPath = (submissionId: string) => `${FELLOWSHIPS_PATH}/${submissionId}`;
 
-/** The list's address for these filters, leaving out what is not set. */
-export function fellowshipsAddress(query: FellowshipQuery): string {
-  const entries = Object.entries(query).filter(([, value]) => value !== '');
-  return `${FELLOWSHIPS_PATH}${entries.length === 0 ? '' : `?${new URLSearchParams(entries).toString()}`}`;
-}
+/** The list's address for these filters. */
+export const fellowshipsAddress = (query: FellowshipQuery) => listAddress(FELLOWSHIPS_PATH, query);
 
 export const standingTones: Record<FellowshipStanding, TagTone> = {
   upcoming: 'neutral',

@@ -10,6 +10,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 import { getVote, listVotes } from '../../contracts/index.ts';
 import type { VoteDetail, VoteKind, VoteQuery, VoteState } from '../../contracts/index.ts';
 import { pounds } from '../finance/drafts.ts';
+import { listAddress } from '../listAddress.ts';
 
 export const VOTES_PATH = '/votes';
 export const NEW_VOTE_PATH = '/votes/new';
@@ -19,11 +20,8 @@ export const votePath = (voteId: string) => `${VOTES_PATH}/${voteId}`;
 /** Starts a vote with its round already chosen. */
 export const newVotePath = (roundId: string) => `${NEW_VOTE_PATH}?round=${roundId}`;
 
-/** The list's address for these filters, leaving out what is not set. */
-export function votesAddress(query: VoteQuery): string {
-  const entries = Object.entries(query).filter(([, value]) => value !== '');
-  return `${VOTES_PATH}${entries.length === 0 ? '' : `?${new URLSearchParams(entries).toString()}`}`;
-}
+/** The list's address for these filters. */
+export const votesAddress = (query: VoteQuery) => listAddress(VOTES_PATH, query);
 
 export const stateTones: Record<VoteState, TagTone> = {
   draft: 'neutral',
