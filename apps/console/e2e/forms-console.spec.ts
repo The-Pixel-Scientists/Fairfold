@@ -519,6 +519,7 @@ test.describe('forms: following up and comparing', () => {
               reportId: null,
               projectId: null,
               formId,
+              caseServiceId: null,
               source: 'form',
               note: '',
               evidence: [],
