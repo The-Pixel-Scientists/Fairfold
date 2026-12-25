@@ -46,6 +46,33 @@ run "clamd_is_private_and_reached_only_from_the_cloud_run_subnet" {
   }
 }
 
+run "a_demo_scanner_runs_beside_the_demo_in_belgium" {
+  command = plan
+
+  variables {
+    region = "europe-west1"
+  }
+
+  assert {
+    condition = (
+      google_compute_instance.scanner.zone == "europe-west1-b" &&
+      google_compute_address.scanner.region == "europe-west1"
+    )
+    error_message = "The scanner must be in the region given, in a zone that region has."
+  }
+}
+
+run "production_keeps_its_region" {
+  command = plan
+
+  variables {
+    environment = "production"
+    region      = "europe-west1"
+  }
+
+  expect_failures = [var.region]
+}
+
 run "a_demo_scanner_is_a_small_spot_machine_that_reloads_in_place" {
   command = plan
 
@@ -58,8 +85,9 @@ run "a_demo_scanner_is_a_small_spot_machine_that_reloads_in_place" {
   assert {
     condition = (
       google_compute_instance.scanner.scheduling[0].provisioning_model == "SPOT" &&
-      strcontains(google_compute_instance.scanner.metadata["startup-script"], "CLAMD_CONF_ConcurrentDatabaseReload=no")
+      strcontains(google_compute_instance.scanner.metadata["startup-script"], "CLAMD_CONF_ConcurrentDatabaseReload=no") &&
+      strcontains(google_compute_instance.scanner.metadata["startup-script"], "FRESHCLAM_CONF_TestDatabases=no")
     )
-    error_message = "A demo scanner must be Spot, and reload its signatures in place to fit in 2 GB."
+    error_message = "A demo scanner must be Spot, and never hold its signatures twice, to fit in 2 GB."
   }
 }

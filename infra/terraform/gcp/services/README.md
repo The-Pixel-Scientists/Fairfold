@@ -191,7 +191,12 @@ pool: the console and portal each run the API beside the web server, which
 forwards `/api/` to it with `--front-end`, and the console runs the worker
 too, all as the API's account. Each answers on its `run.app` address,
 scales from zero to one instance, and sends only private traffic through
-the VPC, so the network root runs without NAT (`nat = false`). The origins
+the VPC, so the network root runs without NAT (`nat = false`) unless there is
+a scanner, which needs it. `clamd = null` runs with no scanner
+(`TPS_SCANNER=off`, [ADR 0094](../../../../docs/adr/0094-running-with-no-virus-scanner.md)).
+`always_on` keeps an instance of the services it names at all times, and
+`keep_awake` has Cloud Scheduler ask for a page on a schedule, which mostly
+does; both are empty by default. The origins
 and `api_trust_proxy` are worked out, not given. Nothing is public until
 `public = true`. With `domains` the services are mapped to those names, and
 the `dns_records` output lists what each needs; Cloud Run maps domains only

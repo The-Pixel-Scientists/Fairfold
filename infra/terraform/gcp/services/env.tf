@@ -25,19 +25,25 @@ locals {
   }
 
   # Path-style requests to Cloud Storage's S3-compatible API (storage.tf).
-  files_env = {
+  files_env = merge(local.scanner_env, {
     TPS_STORAGE_ENDPOINT              = "https://storage.googleapis.com"
     TPS_STORAGE_REGION                = "auto"
     TPS_STORAGE_BUCKET                = google_storage_bucket.files.name
     TPS_STORAGE_WRITE_ACCESS_KEY_ID   = google_storage_hmac_key.files["write"].access_id
     TPS_STORAGE_READ_ACCESS_KEY_ID    = google_storage_hmac_key.files["read"].access_id
     TPS_STORAGE_SCANNER_ACCESS_KEY_ID = google_storage_hmac_key.files["scanner"].access_id
-    TPS_CLAMD_HOST                    = var.clamd.host
-    TPS_CLAMD_PORT                    = tostring(var.clamd.port)
+    TPS_FILES_MAX_STORES              = "4"
+  })
+
+  # A demo may have no scanner (ADR 0094). The address is still given, one
+  # nothing answers on: a release from before TPS_SCANNER asks for it, and
+  # with it refuses each file, where one that knows the setting ignores it.
+  scanner_env = merge(var.clamd == null ? { TPS_SCANNER = "off" } : {}, {
+    TPS_CLAMD_HOST = var.clamd == null ? "127.0.0.1" : var.clamd.host
+    TPS_CLAMD_PORT = var.clamd == null ? "3310" : tostring(var.clamd.port)
     # ADR 0047: how long one request waits for a scan. Larger files wait longer, in the worker (ADR 0065).
     TPS_CLAMD_TIMEOUT_MS = "25000"
-    TPS_FILES_MAX_STORES = "4"
-  }
+  })
 
   smtp_env = {
     TPS_SMTP_HOST = var.smtp.host

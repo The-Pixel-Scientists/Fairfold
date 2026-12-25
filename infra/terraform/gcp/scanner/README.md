@@ -16,6 +16,12 @@ ClamAV takes about a minute to load its signatures after each boot, and
 freshclam keeps them up to date through the cell's Cloud NAT. While it is
 down, uploads stop and everything else keeps working.
 
+For [a demo](../../demo/README.md#what-you-can-turn-on), `region` puts it
+beside the demo's services, and `low_memory` fits it on an `e2-small`: clamd
+then scans nothing while it reloads its signatures, and freshclam does not
+load new ones to test them first. An apply starts the machine again if Google
+or a person stopped it.
+
 ## Apply
 
 After the network root:

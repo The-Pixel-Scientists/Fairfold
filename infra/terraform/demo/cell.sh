@@ -12,7 +12,8 @@
 #   tools       install OpenTofu and enable the project's APIs
 #   state       the state bucket (its own state stays in ~/tps-state)
 #   release     the release registry and the release workflow's sign-in
-#   network     the VPC, subnet and private services access, with no NAT
+#   network     the VPC, subnet and private services access; NAT only while the
+#               scanner is on
 #   database    Cloud SQL db-f1-micro, zonal, no backups, you its operator
 #   images      the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
 #   follow      after the release workflow promoted a tag to the demo, the
@@ -24,6 +25,12 @@
 #               { console = "console.demo.example.org", portal = "grants.demo.example.org" },
 #               on those names, and it prints the DNS records they need
 #   open        let anyone with the addresses in; close shuts them again
+#   costs       what is switched on that costs money, and what each switch costs
+#   scanner     on: a virus scanner, so people can add files, about £16 a month;
+#               off: takes it away again
+#   console     when the console keeps an instance on, so nobody waits for it to
+#               start: office-hours, about £30 a month; always, about £110;
+#               off: only while somebody uses it, for pennies
 #   tenant      a funder: --slug, --name and --admin-email, as tenant:create
 #   mail-test   send one message through the relay: --to <address>
 #   seed-image  build the demo seed image with Cloud Build (persona sign-in)
@@ -37,10 +44,11 @@
 # ~/.tps-demo.env for the next; it holds no secret. Every value that is a
 # secret goes straight to Secret Manager.
 #
-# The demo layout (README.md): no load balancer, NAT or virus scanner; the
-# API runs beside each web server and the worker beside the console's, on
-# Cloud Run's own run.app addresses, scaling to zero; the smallest database,
-# with no backups, since the demo holds only synthetic data and is wiped.
+# The demo layout (README.md): no load balancer, and no NAT or virus scanner
+# until the scanner step turns them on; the API runs beside each web server
+# and the worker beside the console's, on Cloud Run's own run.app addresses,
+# scaling to zero; the smallest database, with no backups, since the demo
+# holds only synthetic data and is wiped.
 # Staging and production keep the roots' defaults.
 
 set -euo pipefail
@@ -90,12 +98,28 @@ output() {
   "$TOFU" -chdir="$ROOTS/$1" output -raw "$2"
 }
 
+# Which services keep an instance while nobody uses them. A request now and
+# then is enough to keep one, though Cloud Run does not promise it. It is free
+# for the portal, which is billed only while it answers, so an open demo
+# always does it. The console is billed for as long as it runs, for the
+# worker beside it, so that is a switch (the console step).
+keep_running() {
+  local awake='portal = "*/5 * * * *"'
+  export TF_VAR_always_on='[]' TF_VAR_keep_awake='{}'
+  [ "$TF_VAR_public" = true ] || return 0
+  case ${TPS_DEMO_CONSOLE_ON:-off} in
+    office-hours) awake+=', console = "*/5 8-17 * * 1-5"' ;;
+    always) TF_VAR_always_on='["console"]' ;;
+  esac
+  TF_VAR_keep_awake="{ $awake }"
+}
+
 services_inputs() {
   export TF_VAR_demo=true
   export TF_VAR_images="${TPS_DEMO_IMAGES:?Run the images step first.}"
-  # No scanner: clamd's address answers nothing, so uploads are refused as
-  # not checked (README.md).
-  export TF_VAR_clamd='{ host = "127.0.0.1", port = 3310 }'
+  # No scanner, so the demo says that it takes no files, unless the scanner
+  # step turned one on.
+  export TF_VAR_clamd="${TPS_DEMO_CLAMD:-null}"
   export TF_VAR_worker_memory=512Mi
   if [ -z "${TPS_DEMO_SMTP:-}" ]; then
     echo 'Set TPS_DEMO_SMTP, such as { host = "smtp-relay.brevo.com", port = 587, tls = "starttls", user = "<login>", from = "<address>" }' >&2
@@ -107,12 +131,30 @@ services_inputs() {
   # The Scottish and Northern Irish charity registers, as a JSON object (README.md).
   export TF_VAR_charity_register_urls="${TPS_DEMO_CHARITY_REGISTER_URLS:-{\}}"
   export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
+  keep_running
   if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
     export TF_VAR_domains="$TPS_DEMO_DOMAINS"
   fi
   if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
     export TF_VAR_personas=true TF_VAR_demo_seed_image="$TPS_DEMO_SEED_IMAGE"
     export TF_VAR_reset_schedule="${TPS_DEMO_RESET_SCHEDULE:-0 3 * * *}"
+  fi
+}
+
+# The images the release workflow last rolled out, so an apply keeps them.
+follow() {
+  image() {
+    gcloud run "$1" describe "$NAME-$2" --region="$REGION" --format=json |
+      jq --exit-status --raw-output "$3"
+  }
+  local api console portal seed
+  api=$(image services console '.spec.template.spec.containers[] | select(.name == "api") | .image')
+  console=$(image services console '.spec.template.spec.containers[] | select(.name == "web") | .image')
+  portal=$(image services portal '.spec.template.spec.containers[] | select(.name == "web") | .image')
+  remember TPS_DEMO_IMAGES "{ api = \"$api\", console = \"$console\", portal = \"$portal\" }"
+  if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+    seed=$(image jobs demo-reset '.spec.template.spec.template.spec.containers[0].image')
+    remember TPS_DEMO_SEED_IMAGE "$seed"
   fi
 }
 
@@ -167,7 +209,10 @@ case $step in
   network)
     # Every later step must use the same region: keep it.
     [ -n "${TPS_DEMO_REGION:-}" ] || remember TPS_DEMO_REGION "$REGION"
-    TF_VAR_nat=false apply network
+    # NAT is for the scanner alone, which fetches its signatures through it.
+    TF_VAR_nat=$([ -n "${TPS_DEMO_CLAMD:-}" ] && echo true || echo false)
+    export TF_VAR_nat
+    apply network
     ;;
   database)
     # db-f1-micro allows 25 connections; the two APIs and the worker can
@@ -188,17 +233,7 @@ case $step in
     echo "$TPS_DEMO_IMAGES"
     ;;
   follow)
-    image() {
-      gcloud run "$1" describe "$NAME-$2" --region="$REGION" --format=json |
-        jq --exit-status --raw-output "$3"
-    }
-    api=$(image services console '.spec.template.spec.containers[] | select(.name == "api") | .image')
-    console=$(image services console '.spec.template.spec.containers[] | select(.name == "web") | .image')
-    portal=$(image services portal '.spec.template.spec.containers[] | select(.name == "web") | .image')
-    remember TPS_DEMO_IMAGES "{ api = \"$api\", console = \"$console\", portal = \"$portal\" }"
-    if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
-      remember TPS_DEMO_SEED_IMAGE "$(image jobs demo-reset '.spec.template.spec.template.spec.containers[0].image')"
-    fi
+    follow
     echo "$TPS_DEMO_IMAGES"
     ;;
   secrets)
@@ -249,6 +284,65 @@ case $step in
     export TF_VAR_public
     apply services
     remember TPS_DEMO_PUBLIC "$TF_VAR_public"
+    ;;
+  costs)
+    echo "Virus scanner: $([ -n "${TPS_DEMO_CLAMD:-}" ] && echo 'on, about £16 a month' || echo 'off (scanner on: about £16 a month)')"
+    case ${TPS_DEMO_CONSOLE_ON:-off} in
+      office-hours) echo 'Console kept on: in office hours, about £30 a month' ;;
+      always) echo 'Console kept on: always, about £110 a month' ;;
+      *) echo 'Console kept on: no (console office-hours: about £30 a month; console always: about £110)' ;;
+    esac
+    echo 'Everything else, the database mostly: about £10 a month (README.md)'
+    ;;
+  scanner)
+    # e2-small, which holds ClamAV's signatures once and no more. Spot costs
+    # about £6 a month less, and Google may stop it for good at any time,
+    # until this step runs again.
+    export TF_VAR_machine_type=e2-small TF_VAR_low_memory=true
+    export TF_VAR_spot="${TPS_DEMO_SCANNER_SPOT:-false}"
+    case ${2:-} in
+      on)
+        follow
+        TF_VAR_nat=true apply network
+        apply scanner
+        remember TPS_DEMO_CLAMD "$("$TOFU" -chdir="$ROOTS/scanner" output -json clamd)"
+        services_inputs
+        apply services
+        echo 'The scanner is on. Files can be added in about five minutes, once it has its signatures.'
+        ;;
+      off)
+        follow
+        # The services first, so they never ask a scanner that has gone.
+        TPS_DEMO_CLAMD='' services_inputs
+        apply services
+        apply scanner -destroy
+        remember TPS_DEMO_CLAMD ''
+        TF_VAR_nat=false apply network
+        echo 'The scanner is off, and nothing of it is left to pay for.'
+        ;;
+      *)
+        echo 'Say scanner on or scanner off.' >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  console)
+    case ${2:-} in
+      office-hours | always | off) ;;
+      *)
+        echo 'Say console office-hours, console always or console off.' >&2
+        exit 2
+        ;;
+    esac
+    if [ "${TPS_DEMO_PUBLIC:-false}" != true ]; then
+      echo 'Run the open step first: a demo nobody can reach is not kept on.' >&2
+      exit 1
+    fi
+    follow
+    TPS_DEMO_CONSOLE_ON=$2
+    services_inputs
+    apply services
+    remember TPS_DEMO_CONSOLE_ON "$2"
     ;;
   tenant)
     shift
@@ -303,7 +397,7 @@ case $step in
     gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
     ;;
   *)
-    sed -n '4,43p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,52p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
