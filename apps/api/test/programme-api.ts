@@ -255,11 +255,13 @@ export async function startProgrammeApi(
     app: 'console' | 'portal' = member?.app ?? 'console',
     recentAuthAt: Date | null = null,
     key: string = randomUUID(),
+    headers: Readonly<Record<string, string>> = {},
   ) =>
     api.inject({
       method,
       url: `/api${url}`,
       headers: {
+        ...headers,
         ...(method === 'POST' ? { 'idempotency-key': key } : {}),
         ...(member === undefined ? {} : sessionHeaders(member, app, recentAuthAt)),
       },
@@ -305,6 +307,8 @@ export async function startProgrammeApi(
     jobs,
     /** The app itself, for a request no member sends. */
     api,
+    /** The API's own database, as `app_api`. */
+    database,
     send,
     upload,
     aProgramme,

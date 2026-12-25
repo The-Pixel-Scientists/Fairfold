@@ -45,6 +45,7 @@ const organisation = (id: string, name: string) =>
         countryCode: 'GB',
       },
       website: null,
+      updatedAt: '2026-10-01T09:00:00.000Z',
       contacts: [],
     },
     lists: [],

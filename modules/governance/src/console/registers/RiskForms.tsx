@@ -6,6 +6,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -102,6 +103,7 @@ export function RiskDialog({
   const [identifiedOn, setIdentifiedOn] = useState(risk?.identifiedOn ?? today);
   const [nextReviewOn, setNextReviewOn] = useState(addMonths(today, settings.riskReviewMonths));
 
+  const opened = useOpened(risk);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -140,7 +142,9 @@ export function RiskDialog({
                 nextReviewOn: orNull(nextReviewOn),
               },
             })
-          : await call(updateRisk, { params: { riskId: risk.id }, body: details }),
+          : await opened((options) =>
+              call(updateRisk, { params: { riskId: risk.id }, body: details }, options),
+            ),
       );
     }),
   );

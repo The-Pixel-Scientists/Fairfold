@@ -97,6 +97,7 @@ RESTRICT`. Use check constraints for enums. No text-typed foreign keys and
 | Search providers        | [search-providers.md](search-providers.md)               | Your records appear in the console search              |
 | Events and the outbox   | [events-and-outbox.md](events-and-outbox.md)             | Another module needs to know something happened        |
 | Idempotent creates      | [idempotent-creates.md](idempotent-creates.md)           | A route creates a record                               |
+| Out-of-date saves       | [stale-saves.md](stale-saves.md)                         | A form changes a record two people may have open       |
 
 Each page has the same four parts: what it is for, how to use it, what it
 protects and what breaks if you go around it, and a checklist for the author

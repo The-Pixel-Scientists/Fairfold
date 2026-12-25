@@ -227,6 +227,7 @@ export async function stubGrants(page: Page, options: GrantsOptions = {}): Promi
         countryCode: 'GB',
       },
       website: null,
+      updatedAt: '2026-10-01T09:00:00.000Z',
       contacts: [
         { ...contact, email: 'sam@example.org', relationshipId: uuid(4001), startsOn: null },
       ],

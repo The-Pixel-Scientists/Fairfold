@@ -53,6 +53,7 @@ import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { readErasureRequestHandler, requestErasureHandler } from '../platform/erasure/request.ts';
 import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { ownPerson } from './own-person.ts';
@@ -326,7 +327,7 @@ export const privacyCompositionAt =
         route(routes.listDpias, handlers.listDpias),
         route(routes.createDpia, handlers.createDpia, { replay: handlers.replayDpia }),
         route(routes.getDpia, handlers.getDpia),
-        route(routes.updateDpia, handlers.updateDpia),
+        route(routes.updateDpia, handlers.updateDpia, changeOf('privacy.dpia', 'dpiaId')),
         route(routes.signOffDpia, handlers.signOffDpia, { replay: handlers.replayDpia }),
         route(routes.getProcessingRecord, handlers.getProcessingRecord),
         route(routes.listProcessingActivities, handlers.listProcessingActivities),

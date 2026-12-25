@@ -128,6 +128,7 @@ describe("a round's adjustments", () => {
             countryCode: 'GB',
           },
           website: null,
+          updatedAt: '2026-10-01T09:00:00.000Z',
           contacts: [
             {
               personId: assisted().contact.personId,

@@ -22,7 +22,13 @@ export const programmeValues = ({
   description,
   status,
   kind,
-}: Omit<Programme, 'id'>): ConfigObject => ({ title, summary, description, status, kind });
+}: Omit<Programme, 'id' | 'updatedAt'>): ConfigObject => ({
+  title,
+  summary,
+  description,
+  status,
+  kind,
+});
 
 export const templateValues = (
   templates: Record<Outcome, { subject: string; body: string }>,
@@ -35,7 +41,9 @@ export const templateValues = (
   ),
 });
 
-export const roundValues = (round: Omit<Round, 'id' | 'programmeId'>): ConfigObject => ({
+export const roundValues = (
+  round: Omit<Round, 'id' | 'programmeId' | 'updatedAt'>,
+): ConfigObject => ({
   title: round.title,
   opensAt: round.opensAt,
   closesAt: round.closesAt,

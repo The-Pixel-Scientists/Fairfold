@@ -58,6 +58,7 @@ const answerRows = (tx: Tx) =>
       't.name as topic',
       eb.cast<string | null>('a.review_on', 'text').as('review_on'),
       'a.archived_at',
+      'a.updated_at',
       'newest.version_id',
       'newest.number',
       'newest.body',
@@ -147,6 +148,7 @@ export function answerHandlers(deps: FinderDependencies) {
     const names = await deps.members(tx, [...new Set(versions.map((row) => row.created_by))]);
     return {
       ...summaryOf(await deps.today(tx))(row),
+      updatedAt: iso(row.updated_at),
       versions: versions.map((version) => ({
         id: version.id,
         number: version.number,

@@ -221,6 +221,8 @@ export type FunderSummary = z.infer<typeof funderSummarySchema>;
 
 export const funderSchema = z.strictObject({
   ...funderSummarySchema.shape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   currency: currencySchema,
   website: z.string().nullable(),
   about: z.string().nullable(),

@@ -1,0 +1,59 @@
+# ADR 0089: Telling someone a record has changed
+
+- **Status:** proposed
+- **Date:** 2026-12-25
+- **Deciders:** Aaron Gardner
+
+## Context
+
+Two people can have one record open. The first saves, then the second. The
+second save wrote over the first, both screens said "saved", and the first
+person's words were gone. The record's history named the field that changed and
+not what it said, because the audit log never copies personal or free text. A
+test of the live demo on 24 December 2026 found it on a fund and a volunteer.
+
+Some screens already guarded against it, each in its own way: an application's
+answers, the question bank, a payment's reference.
+
+## Options considered
+
+1. **Last save wins.** What we had. It is rare, and it loses work silently.
+2. **Lock a record while someone edits it.** People close laptops. Somebody has
+   to be able to break a lock, and everyone else waits.
+3. **Merge the two saves field by field.** It joins two sentences nobody wrote
+   together, and the person who saved never sees the result.
+4. **Refuse the second save once, and say so.** The person keeps what they
+   typed, can look at what is there, and decides.
+
+## Decision
+
+Option 4, in one place for every tool.
+
+- A route that changes one record sets `refusesStale: true` in its contract. It
+  must be a console or portal `PUT` or `PATCH`.
+- The request says when the copy being changed was last changed, in the
+  `Opened-At` header. That is the `updatedAt` the record was read with.
+- The API locks the row and compares. If the times differ, it answers 409 with
+  the type `/problems/record-changed`, and the handler never runs. This comes
+  after the permission and scope checks, so the answer tells nobody anything
+  they could not already read.
+- The form shows the reason and keeps what was typed. Saving again leaves the
+  header out and goes through, so nobody is ever stuck.
+- With no header the last save wins, as before. API clients and older callers
+  carry on working, and a client can send the header if it wants the check.
+
+A route of this kind that does not name its record, or a record named on any
+other route, stops the API from starting.
+
+## Consequences
+
+- The check is on the whole row. If a colleague changed another part of the
+  record, the person is told too, and saves again. We prefer one press too many
+  to a lost paragraph.
+- Someone with the same record open in two windows is told about their own save.
+- Changes to rows of their own, such as a bid's questions or the people on a
+  case, do not count as a change to the record.
+- There is no comparison of the two versions on the screen. The words tell the
+  person to open the record in another tab.
+- The four older guards stay as they are.
+- Settings pages, and lists such as reasons and stages, are not covered yet.

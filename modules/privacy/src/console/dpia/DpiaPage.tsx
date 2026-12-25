@@ -19,6 +19,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -173,6 +174,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
     focusId.current = neighbour === undefined ? 'add-risk' : `${neighbour.id}-description`;
   };
 
+  const opened = useOpened(saved);
   const form = useSubmit(FIELDS, () =>
     once(async (idempotencyKey) => {
       const body = {
@@ -190,10 +192,13 @@ function Form({ dpia }: { dpia: Dpia | null }) {
         setCreatedId(created.id);
         return;
       }
-      const updated = await call(updateDpia, {
-        params: { dpiaId: saved.id },
-        body: { ...body, status: draft.status },
-      });
+      const updated = await opened((options) =>
+        call(
+          updateDpia,
+          { params: { dpiaId: saved.id }, body: { ...body, status: draft.status } },
+          options,
+        ),
+      );
       setSaved(updated);
       setDraft(draftOf(updated));
       setDone(true);

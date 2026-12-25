@@ -44,6 +44,8 @@ export const answerVersionSchema = z.strictObject({
 });
 export const answerSchema = z.strictObject({
   ...answerSummarySchema.shape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   /** Newest first. */
   versions: z.array(answerVersionSchema).min(1),
   bids: z.array(z.strictObject({ ...nameSchema.shape, version: z.int().min(1) })),

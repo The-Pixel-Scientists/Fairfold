@@ -27,6 +27,7 @@ export const choices = {
 };
 
 export const risk: Risk = {
+  updatedAt: '2026-10-01T09:00:00.000Z',
   id: uuid(30),
   title: 'Our largest donor stops giving',
   category: 'Financial',
@@ -110,6 +111,7 @@ const [draft, inForce] = [
 ];
 
 export const policy: Policy = {
+  updatedAt: '2026-10-01T09:00:00.000Z',
   id: uuid(50),
   title: 'Reserves',
   category: 'Finance',
@@ -153,6 +155,7 @@ export const policyList: PolicyList = {
 };
 
 export const incident: Incident = {
+  updatedAt: '2026-10-01T09:00:00.000Z',
   id: uuid(70),
   title: 'A laptop was left on a train',
   kind: 'Loss of money or property',

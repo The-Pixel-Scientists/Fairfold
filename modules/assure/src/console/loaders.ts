@@ -5,6 +5,7 @@
 
 import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   addOrganisationIncome,
@@ -155,8 +156,8 @@ export const loadVisitChoices = () => call(getVisitChoices, {});
 export const recordVisit = (body: VisitInput, idempotencyKey?: string) =>
   call(createVisit, { body }, idempotencyKey === undefined ? {} : { idempotencyKey });
 
-export const changeVisit = (visitId: string, body: VisitUpdate) =>
-  call(updateVisit, { params: { visitId }, body });
+export const changeVisit = (visitId: string, body: VisitUpdate, options: OpenedAt) =>
+  call(updateVisit, { params: { visitId }, body }, options);
 
 /** Organisations, people and applications by name, from the platform search. The term stays in the body. */
 export async function findRecords(term: string, module: 'party' | 'grants', kind: string) {

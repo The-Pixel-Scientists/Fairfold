@@ -17,6 +17,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -50,20 +51,28 @@ function MinutesDialog({
   onSaved: () => void;
 }) {
   const [minutes, setMinutes] = useState(meeting.minutes);
+  const opened = useOpened(meeting);
   const form = useSubmit(
     ['minutes'],
     naming(topField, async () => {
-      await call(updateMeeting, {
-        params: { meetingId: meeting.id },
-        body: {
-          title: meeting.title,
-          heldOn: meeting.heldOn,
-          location: meeting.location,
-          agenda: meeting.agenda.map(({ title, notes }) => ({ title, notes })),
-          status: meeting.status === 'planned' && minutes.trim() !== '' ? 'held' : meeting.status,
-          minutes,
-        },
-      });
+      await opened((options) =>
+        call(
+          updateMeeting,
+          {
+            params: { meetingId: meeting.id },
+            body: {
+              title: meeting.title,
+              heldOn: meeting.heldOn,
+              location: meeting.location,
+              agenda: meeting.agenda.map(({ title, notes }) => ({ title, notes })),
+              status:
+                meeting.status === 'planned' && minutes.trim() !== '' ? 'held' : meeting.status,
+              minutes,
+            },
+          },
+          options,
+        ),
+      );
       onSaved();
     }),
   );

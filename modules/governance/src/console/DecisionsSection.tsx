@@ -15,6 +15,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
@@ -121,6 +122,7 @@ function DecisionDialog({
   /** Named votes set the counts, so the count boxes are for a vote nobody named. */
   const named = namedVotes.length > 0;
 
+  const opened = useOpened(decision);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -154,7 +156,9 @@ function DecisionDialog({
           body: { boardId, meetingId: meetingId === OUTSIDE ? null : meetingId, ...wording },
         });
       } else {
-        await call(updateDecision, { params: { decisionId: decision.id }, body: wording });
+        await opened((options) =>
+          call(updateDecision, { params: { decisionId: decision.id }, body: wording }, options),
+        );
       }
       onSaved();
     }),

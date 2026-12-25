@@ -58,6 +58,7 @@ const selectIncidents = (tx: Tx) =>
       'owner_id',
       'risk_id',
       eb.cast<string | null>('closed_on', 'text').as('closed_on'),
+      'updated_at',
     ]);
 
 type IncidentRecord = Awaited<
@@ -266,6 +267,7 @@ export function incidentHandlers(deps: GovernanceDependencies) {
       ...toRow(incident, owner(incident.owner_id), notices.length, openTasks(incidentId)),
       settings,
       today,
+      updatedAt: incident.updated_at.toISOString(),
       description: incident.description,
       done: incident.done,
       lessons: incident.lessons,

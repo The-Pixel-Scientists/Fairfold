@@ -31,6 +31,7 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
 import { partyLabels } from './party-labels.ts';
@@ -102,7 +103,7 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
           handlers.getFund({ tx, context, input: { params: { fundId: platform.created(id) } } }),
       }),
       route(fundsRoutes.getFund, handlers.getFund),
-      route(fundsRoutes.updateFund, handlers.updateFund),
+      route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundId')),
       route(fundsRoutes.closeFund, handlers.closeFund),
       route(fundsRoutes.reopenFund, handlers.reopenFund),
       route(fundsRoutes.getFundHistory, recordHistory('funds.fund', 'fundId')),

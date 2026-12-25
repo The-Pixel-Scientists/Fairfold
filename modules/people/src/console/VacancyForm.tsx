@@ -29,6 +29,7 @@ import {
   TextField,
   topField,
   typedNumber,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
@@ -128,6 +129,7 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
   };
   // Once advertised, how a job was approved and the form people have answered are fixed.
   const advertised = vacancy !== undefined && vacancy.openedAt !== null;
+  const opened = useOpened(vacancy);
   const form = useSubmit(
     [
       'title',
@@ -152,7 +154,9 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
       const body = inputOf(draft, timeZone);
       const saved = await (vacancy === undefined
         ? call(createVacancy, { body })
-        : call(updateVacancy, { params: { vacancyId: vacancy.id }, body }));
+        : opened((options) =>
+            call(updateVacancy, { params: { vacancyId: vacancy.id }, body }, options),
+          ));
       setSavedTo(vacancyPath(saved.id));
     }),
   );

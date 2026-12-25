@@ -141,6 +141,8 @@ export const policyVersionSchema = z.object({
 export type PolicyVersion = z.infer<typeof policyVersionSchema>;
 
 export const policySchema = policyRowSchema.extend({
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   today: dateSchema,
   summary: z.string(),
   reviewMonths: z.int(),

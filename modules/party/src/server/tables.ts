@@ -24,6 +24,13 @@ type Generated<T> = {
   readonly __update__: T;
 };
 
+/** A column the database sets on every write, so nothing here gives it. */
+type OnWrite = {
+  readonly __select__: Date;
+  readonly __insert__: never;
+  readonly __update__: never;
+};
+
 type PartyTables = {
   'party.party': {
     id: Generated<string>;
@@ -47,6 +54,7 @@ type PartyTables = {
     website: string | null;
     created_by: string | null;
     updated_by: string | null;
+    updated_at: OnWrite;
   };
   'party.organisation_identifier': {
     id: Generated<string>;
@@ -69,6 +77,7 @@ type PartyTables = {
     user_id: string | null;
     created_by: string | null;
     updated_by: string | null;
+    updated_at: OnWrite;
   };
   'party.relationship': {
     id: Generated<string>;

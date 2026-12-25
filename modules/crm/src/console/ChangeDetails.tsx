@@ -32,6 +32,7 @@ import {
   Select,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 const countryOptions = countryChoices;
@@ -182,11 +183,18 @@ export function OrganisationDetailsForm({
   onCancel,
 }: FormProps<ConsoleOrganisation>) {
   const [values, setValues] = useState(() => organisationValues(record));
+  const opened = useOpened(record);
   const form = useSubmit(Object.values(organisationIds), async () => {
-    await call(updateOrganisation, {
-      params: { organisationId: record.id },
-      body: organisationBody(values),
-    });
+    await opened((options) =>
+      call(
+        updateOrganisation,
+        {
+          params: { organisationId: record.id },
+          body: organisationBody(values),
+        },
+        options,
+      ),
+    );
     onSaved();
   });
 
@@ -215,15 +223,22 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
     familyName: record.familyName ?? '',
     phone: record.phone ?? '',
   });
+  const opened = useOpened(record);
   const form = useSubmit(Object.values(personIds), async () => {
-    await call(updatePerson, {
-      params: { personId: record.id },
-      body: {
-        givenName: values.givenName,
-        familyName: values.familyName,
-        ...(values.phone === '' ? {} : { phone: values.phone }),
-      },
-    });
+    await opened((options) =>
+      call(
+        updatePerson,
+        {
+          params: { personId: record.id },
+          body: {
+            givenName: values.givenName,
+            familyName: values.familyName,
+            ...(values.phone === '' ? {} : { phone: values.phone }),
+          },
+        },
+        options,
+      ),
+    );
     onSaved();
   });
 

@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Checkbox, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addAnswer, updateAnswer } from '../contracts/index.ts';
@@ -32,6 +33,7 @@ export function AnswerDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(answer);
   const form = useSubmit(
     ['title', 'topicId', 'reviewOn', 'body'],
     naming(topField, async () => {
@@ -40,7 +42,13 @@ export function AnswerDialog({
       onSaved(
         await (answer === undefined
           ? call(addAnswer, { body })
-          : call(updateAnswer, { params: { answerId: answer.id }, body: { ...body, archived } })),
+          : opened((options) =>
+              call(
+                updateAnswer,
+                { params: { answerId: answer.id }, body: { ...body, archived } },
+                options,
+              ),
+            )),
       );
     }),
   );

@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Checkbox, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addFunder, updateFunder } from '../contracts/index.ts';
@@ -34,6 +35,7 @@ export function FunderDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(funder);
   const form = useSubmit(
     ['name', 'website', 'about', 'ownerId'],
     naming(topField, async () => {
@@ -46,7 +48,13 @@ export function FunderDialog({
       onSaved(
         await (funder === undefined
           ? call(addFunder, { body })
-          : call(updateFunder, { params: { funderId: funder.id }, body: { ...body, archived } })),
+          : opened((options) =>
+              call(
+                updateFunder,
+                { params: { funderId: funder.id }, body: { ...body, archived } },
+                options,
+              ),
+            )),
       );
     }),
   );

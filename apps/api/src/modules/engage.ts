@@ -58,6 +58,7 @@ import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { fundingPublicRoutes } from '../public/funding.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { registrants, registrationForms } from './engage-events.ts';
 import { formInvitations } from './forms-invitations.ts';
@@ -232,7 +233,11 @@ export const engageComposition: ModuleFactory = (deps) => {
             input: { params: { mailingId: platform.created(id) } },
           }),
       }),
-      route(engageRoutes.updateMailing, handlers.updateMailing),
+      route(
+        engageRoutes.updateMailing,
+        handlers.updateMailing,
+        changeOf('engage.mailing', 'mailingId'),
+      ),
       route(engageRoutes.removeMailing, handlers.removeMailing),
       route(engageRoutes.sendMailing, handlers.sendMailing),
       route(engageRoutes.cancelMailing, handlers.cancelMailing),
@@ -245,7 +250,11 @@ export const engageComposition: ModuleFactory = (deps) => {
           return template;
         },
       }),
-      route(engageRoutes.updateTemplate, handlers.updateTemplate),
+      route(
+        engageRoutes.updateTemplate,
+        handlers.updateTemplate,
+        changeOf('engage.mailing_template', 'templateId'),
+      ),
       route(engageRoutes.removeTemplate, handlers.removeTemplate),
       route(engageRoutes.listStories, handlers.listStories),
       route(engageRoutes.listPublishedStories, handlers.listPublishedStories),
@@ -254,7 +263,7 @@ export const engageComposition: ModuleFactory = (deps) => {
         replay: ({ tx, context, id }) =>
           handlers.getStory({ tx, context, input: { params: { storyId: platform.created(id) } } }),
       }),
-      route(engageRoutes.updateStory, handlers.updateStory),
+      route(engageRoutes.updateStory, handlers.updateStory, changeOf('engage.story', 'storyId')),
       route(engageRoutes.removeStory, handlers.removeStory),
       route(engageRoutes.addStoryConsent, handlers.addStoryConsent),
       route(engageRoutes.removeStoryConsent, handlers.removeStoryConsent),
@@ -311,7 +320,10 @@ export const engageComposition: ModuleFactory = (deps) => {
           handlers.getEvent({ tx, context, input: { params: { eventId: platform.created(id) } } }),
       }),
       // An API client's change of a record is replayed from the record as it reads now (ADR 0066).
-      route(engageRoutes.updateEvent, handlers.updateEvent, { replay: handlers.getEvent }),
+      route(engageRoutes.updateEvent, handlers.updateEvent, {
+        replay: handlers.getEvent,
+        ...changeOf('engage.event', 'eventId'),
+      }),
       route(engageRoutes.removeEvent, handlers.removeEvent),
       route(engageRoutes.cancelEvent, handlers.cancelEvent),
       route(engageRoutes.addAttendee, handlers.addAttendee, { replay: handlers.getEvent }),

@@ -20,6 +20,7 @@ import {
   refuseFields,
   TextField,
   topField,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -237,14 +238,21 @@ export function LeaveDialog({ member, choices, onSaved, onClose }: OneProps) {
 export function DetailsDialog({ member, onSaved, onClose }: OneProps) {
   const [note, setNote] = useState(member.note);
   const [contactIds, setContactIds] = useState(member.contacts.map(({ personId }) => personId));
+  const opened = useOpened(member);
   const form = useSubmit(
     ['contactIds', 'note'],
     naming(topField, async () => {
       onSaved(
-        await call(updateMembershipMember, {
-          params: { memberId: member.id },
-          body: { note, contactIds },
-        }),
+        await opened((options) =>
+          call(
+            updateMembershipMember,
+            {
+              params: { memberId: member.id },
+              body: { note, contactIds },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

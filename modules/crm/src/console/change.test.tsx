@@ -45,6 +45,7 @@ const personRecord = {
     email: 'sam@example.org',
     phone: null,
     organisations: [],
+    updatedAt: '2026-10-01T09:00:00.000Z',
     consents: [],
   },
   lists: [],
@@ -290,6 +291,7 @@ describe("an organisation's contacts", () => {
       ...record,
       organisation: {
         ...record.organisation,
+        updatedAt: '2026-10-01T09:00:00.000Z',
         contacts: [
           {
             personId: CONTACT,

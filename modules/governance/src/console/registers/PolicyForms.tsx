@@ -5,6 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Checkbox, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addMonths, approvePolicy, createPolicy, updatePolicy } from '../../contracts/index.ts';
@@ -51,6 +52,7 @@ export function PolicyDialog({
   const [staffRead, setStaffRead] = useState(policy?.staffRead ?? true);
   const [trusteesRead, setTrusteesRead] = useState(policy?.trusteesRead ?? false);
 
+  const opened = useOpened(policy);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -73,7 +75,9 @@ export function PolicyDialog({
       onSaved(
         policy === undefined
           ? await call(createPolicy, { body })
-          : await call(updatePolicy, { params: { policyId: policy.id }, body }),
+          : await opened((options) =>
+              call(updatePolicy, { params: { policyId: policy.id }, body }, options),
+            ),
       );
     }),
   );

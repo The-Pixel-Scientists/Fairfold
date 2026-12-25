@@ -1072,6 +1072,7 @@
     "postNominals": "MHCF",
     "endedOn": null,
     "leavingReason": null,
+    "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [],
     "terms": [
@@ -1262,6 +1263,7 @@
     "postNominals": "MHCF",
     "endedOn": null,
     "leavingReason": null,
+    "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [],
     "terms": [
@@ -1381,6 +1383,7 @@
     "postNominals": "",
     "endedOn": null,
     "leavingReason": null,
+    "updatedAt": "2026-10-01T09:00:00.000Z",
     "note": "",
     "contacts": [
       {

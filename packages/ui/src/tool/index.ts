@@ -42,6 +42,8 @@ export type { Filters } from './filters.tsx';
 export { usePaged } from './paged.ts';
 export type { Page, Paged } from './paged.ts';
 export { naming, topField, refuseFields, chosen, pathField } from './problems.ts';
+export { useOpened } from './useOpened.ts';
+export type { OpenedAt } from './useOpened.ts';
 export { useStepUp } from './useStepUp.tsx';
 export type { StepUp } from './useStepUp.tsx';
 export { count, counted, money, shortMonth, longMonth, monthsAfter, percent } from './words.ts';

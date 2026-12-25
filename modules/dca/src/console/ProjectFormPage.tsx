@@ -17,6 +17,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { currencyName } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 
@@ -69,20 +70,27 @@ function ProjectForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadProject
       : [lead]),
   ].map((each) => ({ value: each.membershipId, label: personName(each) }));
 
+  const opened = useOpened(project);
   const form = useSubmit(FIELDS, async () => {
-    const saved = await saveProject(project?.id ?? null, {
-      name,
-      reference,
-      kindKey,
-      stageKey,
-      activityKey: activityKey === '' ? null : activityKey,
-      leadId: leadId === '' ? null : leadId,
-      summary,
-      startsOn,
-      endsOn,
-      currency: currency as ProjectInput['currency'],
-      frameworkIds,
-    });
+    const saved = await opened((options) =>
+      saveProject(
+        project?.id ?? null,
+        {
+          name,
+          reference,
+          kindKey,
+          stageKey,
+          activityKey: activityKey === '' ? null : activityKey,
+          leadId: leadId === '' ? null : leadId,
+          summary,
+          startsOn,
+          endsOn,
+          currency: currency as ProjectInput['currency'],
+          frameworkIds,
+        },
+        options,
+      ),
+    );
     navigate(projectPath(saved.id));
   });
 

@@ -190,6 +190,7 @@ const updateFund = defineRoute({
   ...manage,
   ...fund,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/funds/:fundId',
   summary: 'Change a fund',
   body: fundInputSchema,

@@ -167,6 +167,7 @@ export const updateDpia = defineRoute({
   ...manage,
   ...dpia,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/dpias/:dpiaId',
   summary: 'Change a data protection impact assessment',
   body: dpiaUpdateSchema,

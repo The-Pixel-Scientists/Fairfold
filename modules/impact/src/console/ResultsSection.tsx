@@ -17,6 +17,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -164,6 +165,7 @@ export function ResultDialog({
   const [saved] = useState(() => new Set(result?.evidence.map(({ fileId }) => fileId)));
   const [uploading, setUploading] = useState(false);
 
+  const opened = useOpened(result);
   const form = useSubmit(
     [
       'indicatorId',
@@ -216,10 +218,16 @@ export function ResultDialog({
           },
         });
       } else {
-        await call(updateResult, {
-          params: { resultId: result.id },
-          body: { value: figure, note, evidence },
-        });
+        await opened((options) =>
+          call(
+            updateResult,
+            {
+              params: { resultId: result.id },
+              body: { value: figure, note, evidence },
+            },
+            options,
+          ),
+        );
       }
       onSaved();
     }),

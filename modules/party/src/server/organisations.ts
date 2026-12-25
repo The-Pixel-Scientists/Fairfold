@@ -337,6 +337,7 @@ const ORGANISATION_COLUMNS = [
   'address_postcode',
   'address_country_code',
   'website',
+  'updated_at',
 ] as const;
 
 /** One organisation as its contact sees it: no verification, no other contacts. */
@@ -422,6 +423,7 @@ export async function consoleOrganisation(
       relationshipId: contact.relationship_id,
       startsOn: contact.starts_on,
     })),
+    updatedAt: row.updated_at.toISOString(),
   };
 }
 

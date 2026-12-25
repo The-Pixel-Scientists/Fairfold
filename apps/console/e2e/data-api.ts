@@ -61,6 +61,7 @@ const round = (id: string, title: string, opensAt: string, closesAt: string) => 
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
   countriesRequest: 'none',
+  updatedAt: '2026-10-01T09:00:00.000Z',
 });
 
 const grant = (

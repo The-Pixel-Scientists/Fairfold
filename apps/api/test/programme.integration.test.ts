@@ -143,6 +143,7 @@ describe('programmes', () => {
       description: '',
       status: 'draft',
       kind: 'grant',
+      updatedAt: expect.any(String) as string,
     });
     expect(await answer(t.send(t.managerA, 'GET', `/console/programmes/${created.id}`))).toEqual(
       created,
@@ -250,7 +251,11 @@ describe('programmes', () => {
       t.send(t.managerA, 'PUT', `/console/programmes/${programme.id}`, programmeBody(change)),
     );
 
-    expect(changed).toEqual({ ...programme, ...change });
+    expect(changed).toEqual({
+      ...programme,
+      ...change,
+      updatedAt: expect.any(String) as string,
+    });
     const versions = await storedVersions(t.tenantA, 'grants.programme', programme.id);
     expect(versions.map((row) => row.version)).toEqual([1, 2]);
     expect(versions[1]).toMatchObject({ author_id: t.ada.membershipId });

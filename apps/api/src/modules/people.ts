@@ -54,6 +54,7 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import {
@@ -266,7 +267,11 @@ export const peopleCompositionAt =
             handlers.getVacancy({ tx, context, input: { params: { vacancyId: created(id) } } }),
         }),
         route(routes.getVacancy, handlers.getVacancy),
-        route(routes.updateVacancy, handlers.updateVacancy),
+        route(
+          routes.updateVacancy,
+          handlers.updateVacancy,
+          changeOf('people.vacancy', 'vacancyId'),
+        ),
         route(routes.copyVacancy, handlers.copyVacancy, {
           replay: ({ tx, context, id }) =>
             handlers.getVacancy({ tx, context, input: { params: { vacancyId: created(id) } } }),

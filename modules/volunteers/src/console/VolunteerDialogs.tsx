@@ -16,6 +16,7 @@ import {
   naming,
   titled,
   topField,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -431,14 +432,21 @@ export function DetailsDialog({
 }: Pick<DialogProps, 'volunteer' | 'onSaved' | 'onClose'>) {
   const [sinceOn, setSinceOn] = useState(volunteer.sinceOn);
   const [note, setNote] = useState(volunteer.note);
+  const opened = useOpened(volunteer);
   const form = useSubmit(
     ['sinceOn', 'note'],
     naming(topField, async () => {
       onSaved(
-        await call(updateVolunteer, {
-          params: { volunteerId: volunteer.id },
-          body: { sinceOn, note },
-        }),
+        await opened((options) =>
+          call(
+            updateVolunteer,
+            {
+              params: { volunteerId: volunteer.id },
+              body: { sinceOn, note },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

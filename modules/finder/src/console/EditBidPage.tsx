@@ -34,8 +34,8 @@ function Page() {
             start={{ funderId: '', fundId: '', ownerId: '' }}
             submit="Save bid"
             cancel={bidPath(bidId)}
-            save={async (body) => {
-              await call(updateBid, { params: { bidId }, body });
+            save={async (body, options) => {
+              await call(updateBid, { params: { bidId }, body }, options);
               navigate(bidPath(bidId));
             }}
           />

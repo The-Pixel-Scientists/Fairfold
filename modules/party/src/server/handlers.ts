@@ -297,7 +297,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     const db = partyDb(tx);
     const person = await db
       .selectFrom('party.person')
-      .select(['id', 'given_name', 'family_name', 'email', 'phone'])
+      .select(['id', 'given_name', 'family_name', 'email', 'phone', 'updated_at'])
       .where('id', '=', personId)
       .executeTakeFirst();
     if (person === undefined) throw notFound();
@@ -313,6 +313,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
         name,
       })),
       consents: await currentConsents(db, personId),
+      updatedAt: person.updated_at.toISOString(),
     };
   }
 

@@ -58,6 +58,11 @@ export const messages = {
   keyInProgressTitle: 'Still being saved',
   keyInProgress: 'This is still being saved. Wait a moment, then check whether it was saved.',
 
+  // Two people changing one record (ADR 0089).
+  recordChangedTitle: 'Changed since you opened it',
+  recordChanged:
+    'This has been changed since you opened it, so your changes are not saved yet. Open it in another tab to see what is there now. If you save again, yours replace it.',
+
   // Accounts and sign-in.
   email: 'Enter an email address in the correct format, like name@example.com.',
   emailTooLong: 'Enter an email address of 254 characters or fewer.',

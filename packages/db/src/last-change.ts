@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// When a row last changed, for refusing a save made from an older copy of it
+// (ADR 0089).
+
+import { sql, type Transaction } from 'kysely';
+
+/** Every table whose saves are checked. Each is named here, and never built at run time. */
+const TABLES = {
+  'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
+  'cases.case': sql.table('cases.case'),
+  'cases.client': sql.table('cases.client'),
+  'dca.project': sql.table('dca.project'),
+  'engage.event': sql.table('engage.event'),
+  'engage.mailing': sql.table('engage.mailing'),
+  'engage.mailing_template': sql.table('engage.mailing_template'),
+  'engage.story': sql.table('engage.story'),
+  'finder.answer': sql.table('finder.answer'),
+  'finder.bid': sql.table('finder.bid'),
+  'finder.funder': sql.table('finder.funder'),
+  'funds.fund': sql.table('funds.fund'),
+  'governance.board': sql.table('governance.board'),
+  'governance.decision_record': sql.table('governance.decision_record'),
+  'governance.declared_interest': sql.table('governance.declared_interest'),
+  'governance.incident': sql.table('governance.incident'),
+  'governance.meeting': sql.table('governance.meeting'),
+  'governance.policy': sql.table('governance.policy'),
+  'governance.risk': sql.table('governance.risk'),
+  'grants.programme': sql.table('grants.programme'),
+  'grants.round': sql.table('grants.round'),
+  'impact.framework': sql.table('impact.framework'),
+  'impact.result': sql.table('impact.result'),
+  'membership.member': sql.table('membership.member'),
+  'party.organisation': sql.table('party.organisation'),
+  'party.person': sql.table('party.person'),
+  'people.vacancy': sql.table('people.vacancy'),
+  'privacy.dpia': sql.table('privacy.dpia'),
+  'volunteers.role': sql.table('volunteers.role'),
+  'volunteers.shift': sql.table('volunteers.shift'),
+  'volunteers.volunteer': sql.table('volunteers.volunteer'),
+} as const;
+
+export type CheckedTable = keyof typeof TABLES;
+
+/**
+ * The row's `updated_at`, or null where the caller cannot see such a row. It
+ * is locked for the rest of `trx`, so two saves at the same moment take turns
+ * and the second reads what the first left.
+ */
+export async function lockLastChange<DB>(
+  trx: Transaction<DB>,
+  table: CheckedTable,
+  id: string,
+): Promise<Date | null> {
+  const { rows } = await sql<{ updated_at: Date }>`
+    SELECT updated_at FROM ${TABLES[table]} WHERE id = ${id} FOR UPDATE
+  `.execute(trx);
+  return rows[0]?.updated_at ?? null;
+}

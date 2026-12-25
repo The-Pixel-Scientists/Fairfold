@@ -210,6 +210,8 @@ export const bidSchema = z.strictObject({
   startsOn: dateSchema.nullable(),
   endsOn: dateSchema.nullable(),
   createdAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   questions: z.array(bidQuestionSchema),
   budget: z.array(budgetLineSchema),
   signOff: signOffSchema,

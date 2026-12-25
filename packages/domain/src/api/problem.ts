@@ -30,6 +30,14 @@ export const idempotencyProblems = {
   },
 } as const;
 
+/** A save from a copy that is out of date (ADR 0089). Saving again without `Opened-At` goes through. */
+export const staleProblem = {
+  type: '/problems/record-changed',
+  status: 409,
+  title: messages.recordChangedTitle,
+  detail: messages.recordChanged,
+} as const;
+
 /**
  * Every problem type the API answers. A module keeps its own problems' words
  * beside its contracts and its type here, so the apps can tell it apart:
@@ -39,6 +47,7 @@ export const problemTypes = [
   'about:blank',
   idempotencyProblems.reused.type,
   idempotencyProblems.inProgress.type,
+  staleProblem.type,
   '/problems/form-changed',
   '/problems/form-closed',
   '/problems/form-full',

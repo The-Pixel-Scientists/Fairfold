@@ -35,6 +35,7 @@ export const person = ok({
     phone: null,
     organisations: [],
     consents: [],
+    updatedAt: '2026-05-01T09:00:00.000Z',
   },
   lists: [],
   externalReferences: [],

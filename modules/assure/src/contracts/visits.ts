@@ -220,6 +220,7 @@ export const updateVisit = defineRoute({
     fields: { visitedOn: 'Date of the visit', type: 'How it takes place', findings: 'Findings' },
   },
   method: 'PUT',
+  refusesStale: true,
   path: '/console/visits/:visitId',
   summary: "Change a monitoring visit's record",
   body: visitUpdateSchema,

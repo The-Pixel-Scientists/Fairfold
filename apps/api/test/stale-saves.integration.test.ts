@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Two people changing one record (ADR 0089), through the whole API as
+// app_api: the second is told before anything of the first's is replaced.
+// Fund Accounting stands for every tool, and the last test asks each route
+// that refuses a stale save when its own record last changed.
+
+import { randomUUID } from 'node:crypto';
+
+import { staleProblem } from '@pixel-scientists/domain/api';
+import type { Fund, FundInput } from '@pixel-scientists/funds/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { composeModules } from '../src/modules.ts';
+import { addActor, type Actor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import { events, type Member } from './settings-api.ts';
+import { tenantId } from './support.ts';
+
+// Each request runs a few statements in a transaction, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
+type Staff = Member & Actor;
+
+let t: ProgrammeApi;
+let first: Staff;
+let second: Staff;
+
+const staff = async (): Promise<Staff> => {
+  const actor = await addActor(t.tenantA, ['funds_manager']);
+  return { ...actor, membershipId: actor.id, app: 'console' };
+};
+
+beforeAll(async () => {
+  t = await startProgrammeApi('41589');
+  first = await staff();
+  second = await staff();
+  await switchModule(t.tenantA, 'funds');
+}, 60_000);
+
+afterAll(async () => {
+  await t.close();
+});
+
+const body = (description: string): FundInput => ({
+  name: `Synthetic fund ${randomUUID()}`,
+  code: null,
+  typeKey: 'restricted',
+  currency: 'GBP',
+  description,
+  restriction: '',
+  donorId: null,
+  uses: ['grants'],
+  programmeIds: [],
+  spendFrom: null,
+  spendBy: null,
+});
+
+const aFund = () => answer<Fund>(t.send(first, 'POST', '/console/funds', body('As it was.')), 201);
+const read = (id: string) => answer<Fund>(t.send(second, 'GET', `/console/funds/${id}`));
+const save = (member: Member, id: string, description: string, openedAt?: string) =>
+  t.send(
+    member,
+    'PUT',
+    `/console/funds/${id}`,
+    body(description),
+    'console',
+    null,
+    randomUUID(),
+    openedAt === undefined ? {} : { 'opened-at': openedAt },
+  );
+
+describe('a save from a copy that is out of date', () => {
+  it('is refused with nothing written, and goes through once it is sent again without the copy', async () => {
+    const { id, updatedAt } = await aFund();
+    const theirs = await answer<Fund>(save(first, id, 'What the first person wrote.', updatedAt));
+    expect(theirs.updatedAt).not.toBe(updatedAt);
+
+    const refused = await save(second, id, 'What the second person wrote.', updatedAt);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json<Problem>()).toMatchObject({
+      type: staleProblem.type,
+      detail: staleProblem.detail,
+    });
+    expect((await read(id)).description).toBe('What the first person wrote.');
+    const changes = async () =>
+      (await events(t.tenantA, 'funds.fund.changed')).filter((event) => event.entity_id === id);
+    expect(await changes()).toHaveLength(1);
+
+    await answer(save(second, id, 'What the second person wrote.'));
+    expect((await read(id)).description).toBe('What the second person wrote.');
+    expect(await changes()).toHaveLength(2);
+  });
+
+  it('is told apart from the one before it, so a form that stays open can save twice', async () => {
+    const { id, updatedAt } = await aFund();
+    const once = await answer<Fund>(save(first, id, 'Once.', updatedAt));
+    const twice = await answer<Fund>(save(first, id, 'Twice.', once.updatedAt));
+    expect(twice.description).toBe('Twice.');
+  });
+
+  it('is refused to one of two people who press save together', async () => {
+    const { id, updatedAt } = await aFund();
+    const both = await Promise.all([
+      save(first, id, 'One.', updatedAt),
+      save(second, id, 'The other.', updatedAt),
+    ]);
+    expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
+  });
+
+  it('is a bad request where the time is not one, and not found where the record is not there', async () => {
+    const { id, updatedAt } = await aFund();
+    expect((await save(first, id, 'x', 'yesterday')).statusCode).toBe(400);
+    expect((await save(first, randomUUID(), 'x', updatedAt)).statusCode).toBe(404);
+  });
+});
+
+it('every route that refuses one can say when its record last changed', async () => {
+  const { routes } = composeModules({ publicTenants: t.database.publicTenants });
+  const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
+  expect(guarded.length).toBeGreaterThan(30);
+  await t.database.inTenant(tenantId(t.tenantA.id), async (tx) => {
+    for (const { contract, lastChange } of guarded) {
+      const params = Object.fromEntries(
+        [...contract.path.matchAll(/:(\w+)/g)].map(([, name = '']) => [name, randomUUID()]),
+      );
+      expect(await lastChange?.(tx, params), contract.path).toBeNull();
+    }
+  });
+});

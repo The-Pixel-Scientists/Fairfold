@@ -148,7 +148,7 @@ export function roundHandlers(deps: GrantsDependencies) {
       .returning(['id', 'name', 'position', 'review_kind'])
       .execute();
 
-    const round: Round = {
+    const round: Omit<Round, 'updatedAt'> = {
       id,
       programmeId,
       ...input.body,
@@ -174,12 +174,15 @@ export function roundHandlers(deps: GrantsDependencies) {
       entityId: id,
       changes: columnChanges('grants.round', roundColumns, diff),
     });
-    return round;
+    return roundNow(tx, id);
   }
 
-  async function getRound({ tx, input }: Args<RoundParams>): Promise<Round> {
-    return (await readRound(tx, input.params.roundId)) ?? Promise.reject(deps.notFound());
+  async function roundNow(tx: Tx, roundId: string): Promise<Round> {
+    return (await readRound(tx, roundId)) ?? Promise.reject(deps.notFound());
   }
+
+  const getRound = ({ tx, input }: Args<RoundParams>): Promise<Round> =>
+    roundNow(tx, input.params.roundId);
 
   async function updateRound({
     tx,
@@ -201,7 +204,7 @@ export function roundHandlers(deps: GrantsDependencies) {
     }
     const times = await instants(tx, context.session.tenant, input.body);
 
-    const round: Round = {
+    const round: Omit<Round, 'updatedAt'> = {
       ...found,
       ...input.body,
       reportDueSoonDays: input.body.reportDueSoonDays ?? found.reportDueSoonDays,
@@ -224,7 +227,7 @@ export function roundHandlers(deps: GrantsDependencies) {
         changes: columnChanges('grants.round', roundColumns, diff),
       });
     }
-    return round;
+    return roundNow(tx, roundId);
   }
 
   async function listAwardCurrencies({ tx }: Args<unknown>): Promise<AwardCurrencyList> {

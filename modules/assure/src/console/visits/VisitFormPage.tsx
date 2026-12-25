@@ -24,6 +24,7 @@ import {
   useLoad,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { assureMessages, visitTypes, yesNoValues } from '../../contracts/index.ts';
@@ -156,6 +157,7 @@ function Form({ visit }: { visit: Visit | null }) {
     if (done !== null) confirmation.current?.focus();
   }, [done]);
 
+  const opened = useOpened(visit);
   const form = useSubmit(fieldsFor(followUps, evidence, checklist), async () => {
     const missing = [
       ...(visit === null && organisation === null
@@ -184,7 +186,7 @@ function Form({ visit }: { visit: Visit | null }) {
       checklistAnswers: answersToSend(checklist, answers),
     };
     if (visit !== null) {
-      const changed = await changeVisit(visit.id, shape);
+      const changed = await opened((options) => changeVisit(visit.id, shape, options));
       setEvidence(evidenceOf(changed));
       setDone(changed);
       return;

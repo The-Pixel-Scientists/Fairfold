@@ -31,6 +31,7 @@ import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleFactory } from './types.ts';
 
 const MANAGE = 'finder.bids.manage';
@@ -158,7 +159,7 @@ export const finderComposition: ModuleFactory = ({ platform }) => {
         replay: ({ tx, id }) => handlers.readFunder(tx, created(id)),
       }),
       route(routes.getFunder, handlers.getFunder),
-      route(routes.updateFunder, handlers.updateFunder),
+      route(routes.updateFunder, handlers.updateFunder, changeOf('finder.funder', 'funderId')),
       route(routes.getFunderHistory, recordHistory('finder.funder', 'funderId')),
       route(routes.addContact, handlers.addContact, {
         replay: ({ tx, input }) => handlers.readFunder(tx, input.params.funderId),
@@ -180,7 +181,7 @@ export const finderComposition: ModuleFactory = ({ platform }) => {
         replay: ({ tx, id }) => handlers.readAnswer(tx, created(id)),
       }),
       route(routes.getAnswer, handlers.getAnswer),
-      route(routes.updateAnswer, handlers.updateAnswer),
+      route(routes.updateAnswer, handlers.updateAnswer, changeOf('finder.answer', 'answerId')),
       route(routes.findMaterial, handlers.findMaterial),
       route(routes.listBids, handlers.listBids),
       route(routes.getBoard, handlers.getBoard),
@@ -189,7 +190,7 @@ export const finderComposition: ModuleFactory = ({ platform }) => {
         replay: ({ tx, context, id }) => handlers.readBid({ tx, context }, created(id)),
       }),
       route(routes.getBid, handlers.getBid),
-      route(routes.updateBid, handlers.updateBid),
+      route(routes.updateBid, handlers.updateBid, changeOf('finder.bid', 'bidId')),
       route(routes.moveBid, handlers.moveBid),
       route(routes.setBidResult, handlers.setBidResult),
       route(routes.getBidHistory, recordHistory('finder.bid', 'bidId')),

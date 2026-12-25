@@ -20,6 +20,7 @@ import {
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -87,7 +88,7 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
           }),
       }),
       route(dcaRoutes.getProject, handlers.getProject),
-      route(dcaRoutes.updateProject, handlers.updateProject),
+      route(dcaRoutes.updateProject, handlers.updateProject, changeOf('dca.project', 'projectId')),
       route(dcaRoutes.closeProject, handlers.closeProject),
       route(dcaRoutes.reopenProject, handlers.reopenProject),
       route(dcaRoutes.getProjectHistory, recordHistory('dca.project', 'projectId')),

@@ -19,6 +19,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -48,12 +49,16 @@ function TemplateDialog({
   const [name, setName] = useState(template?.name ?? '');
   const [subject, setSubject] = useState(template?.subject ?? '');
   const [message, setMessage] = useState(template?.body ?? '');
+  const opened = useOpened(template);
   const form = useSubmit(
     ['name', 'subject', 'message'],
     naming(boxFor, async () => {
       const body: TemplateInput = { name, subject, body: message };
       if (template === undefined) await call(createTemplate, { body });
-      else await call(updateTemplate, { params: { templateId: template.id }, body });
+      else
+        await opened((options) =>
+          call(updateTemplate, { params: { templateId: template.id }, body }, options),
+        );
       await saved();
     }),
   );

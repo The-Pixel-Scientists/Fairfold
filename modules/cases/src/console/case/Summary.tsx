@@ -18,6 +18,7 @@ import {
   useWording,
 } from '@pixel-scientists/ui';
 import type { SummaryItem } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -39,14 +40,21 @@ function ClientDialog({
 }: PartProps & { client: CaseClient; onClose: () => void }) {
   const seesCrm = useSeesCrm();
   const [draft, setDraft] = useState(() => draftOf(client));
+  const opened = useOpened(client);
   const form = useSubmit(
     clientFields,
     naming(lastField, async () => {
       onChanged(
-        await call(updateCaseClient, {
-          params: { caseId: record.id },
-          body: clientBody(draft, seesCrm),
-        }),
+        await opened((options) =>
+          call(
+            updateCaseClient,
+            {
+              params: { caseId: record.id },
+              body: clientBody(draft, seesCrm),
+            },
+            options,
+          ),
+        ),
       );
       onClose();
     }),
@@ -89,14 +97,21 @@ function ReferralDialog({
   }));
   const [draft, setDraft] = useState<Parameters<typeof referralBody>[0]>(first);
   const [reviewOn, setReviewOn] = useState(record.reviewOn);
+  const opened = useOpened(record);
   const form = useSubmit(
     [...referralFields, 'reviewOn'],
     naming(lastField, async () => {
       onChanged(
-        await call(updateCase, {
-          params: { caseId: record.id },
-          body: { ...referralBody(draft, seesCrm), reviewOn },
-        }),
+        await opened((options) =>
+          call(
+            updateCase,
+            {
+              params: { caseId: record.id },
+              body: { ...referralBody(draft, seesCrm), reviewOn },
+            },
+            options,
+          ),
+        ),
       );
       onClose();
     }),

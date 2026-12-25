@@ -55,6 +55,7 @@ export const programme: Programme = {
   description: 'Funds repairs, equipment and running costs.',
   status: 'draft',
   kind: 'grant',
+  updatedAt: '2026-10-01T09:00:00.000Z',
 };
 
 export const round: Round = {
@@ -72,6 +73,7 @@ export const round: Round = {
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
   countriesRequest: 'none',
+  updatedAt: '2026-10-01T09:00:00.000Z',
 };
 
 const criterion = (id: string, label: string, weight: number): Criterion => ({
@@ -291,7 +293,11 @@ export async function stubProgrammes(
           : [],
       }),
     'POST /console/programmes': (body) => {
-      const created = { id: ids.programme, ...(body as Omit<Programme, 'id'>) };
+      const created = {
+        id: ids.programme,
+        updatedAt: programme.updatedAt,
+        ...(body as Omit<Programme, 'id' | 'updatedAt'>),
+      };
       setUp.programme = created;
       record(setUp.programmeVersions, null, programmeConfig(created, setUp.templates));
       return { status: 201, body: created };
@@ -299,7 +305,11 @@ export async function stubProgrammes(
     [`GET ${programmeBase}`]: () => ok(setUp.programme),
     [`PUT ${programmeBase}`]: (body) => {
       const before = setUp.programme;
-      const changed = { id: ids.programme, ...(body as Omit<Programme, 'id'>) };
+      const changed = {
+        id: ids.programme,
+        updatedAt: programme.updatedAt,
+        ...(body as Omit<Programme, 'id' | 'updatedAt'>),
+      };
       setUp.programme = changed;
       record(
         setUp.programmeVersions,
@@ -314,7 +324,8 @@ export async function stubProgrammes(
         id: ids.round,
         programmeId: ids.programme,
         timeZone: 'Europe/London',
-        ...(body as Omit<Round, 'id' | 'programmeId' | 'timeZone'>),
+        updatedAt: round.updatedAt,
+        ...(body as Omit<Round, 'id' | 'programmeId' | 'timeZone' | 'updatedAt'>),
       };
       saveRound(created, defaultStages(), null, []);
       return { status: 201, body: created };

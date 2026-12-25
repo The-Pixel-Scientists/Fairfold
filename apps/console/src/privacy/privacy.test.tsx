@@ -65,7 +65,14 @@ const member = (permissions: string[]) => ({
   'GET /console/team': problem(403, 'You cannot do this.'),
   [`GET /console/people/${person.id}`]: {
     status: 200,
-    body: { ...person, email: 'sam@example.org', phone: null, organisations: [], consents: [] },
+    body: {
+      ...person,
+      email: 'sam@example.org',
+      phone: null,
+      organisations: [],
+      consents: [],
+      updatedAt: '2026-10-01T09:00:00.000Z',
+    },
   },
 });
 

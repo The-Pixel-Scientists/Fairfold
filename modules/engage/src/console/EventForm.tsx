@@ -13,6 +13,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { createEvent, eventKinds, MAX_EVENT_DESCRIPTION, updateEvent } from '../contracts/index.ts';
@@ -85,6 +86,7 @@ export function EventForm({ event, choices }: { event?: Event; choices: EventCho
       ? [...choices.registrationForms, event.registrationForm]
       : choices.registrationForms;
 
+  const opened = useOpened(event);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -120,7 +122,11 @@ export function EventForm({ event, choices }: { event?: Event; choices: EventCho
       setSavedId(
         event === undefined
           ? (await call(createEvent, { body })).id
-          : (await call(updateEvent, { params: { eventId: event.id }, body })).id,
+          : (
+              await opened((options) =>
+                call(updateEvent, { params: { eventId: event.id }, body }, options),
+              )
+            ).id,
       );
     }),
   );

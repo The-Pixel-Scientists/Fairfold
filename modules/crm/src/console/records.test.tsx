@@ -283,6 +283,7 @@ describe('organisation', () => {
       ],
       registeredAddress: address,
       website: null,
+      updatedAt: '2026-10-01T09:00:00.000Z',
       contacts: [
         {
           personId: id(2),
@@ -565,6 +566,7 @@ describe('person', () => {
             email: 'sam@example.org',
             phone: null,
             organisations: [{ id: id(1), name: 'Riverside Trust' }],
+            updatedAt: '2026-10-01T09:00:00.000Z',
             consents: [],
           },
           lists: [],

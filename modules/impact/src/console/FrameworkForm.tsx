@@ -13,6 +13,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -277,6 +278,7 @@ export function FrameworkForm({ framework }: { framework?: Framework }) {
     focusAfter.current = null;
   }, [draft]);
 
+  const opened = useOpened(framework);
   const form = useSubmit(
     frameworkBoxes(draft),
     naming(boxFor, async () => {
@@ -284,7 +286,11 @@ export function FrameworkForm({ framework }: { framework?: Framework }) {
       setSavedId(
         framework === undefined
           ? (await call(createFramework, { body })).id
-          : (await call(updateFramework, { params: { frameworkId: framework.id }, body })).id,
+          : (
+              await opened((options) =>
+                call(updateFramework, { params: { frameworkId: framework.id }, body }, options),
+              )
+            ).id,
       );
     }),
   );
