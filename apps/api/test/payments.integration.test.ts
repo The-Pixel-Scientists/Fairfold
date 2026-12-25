@@ -1165,7 +1165,33 @@ describe('an instalment of an award', () => {
       },
     ]);
     await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'paidAgainInRun');
+    // It still does once the payee's details have changed. A run made after that pays the new ones.
+    const changed = await ok<Version>(
+      call(clerk, 'POST', `/payees/${trust}/bank-details`, {
+        ...DETAILS,
+        accountNumber: '24681357',
+      }),
+      201,
+    );
+    await ok(
+      call(checkerA, 'POST', `/bank-details/${changed.id}/approve`, { method: 'in_person' }),
+    );
+    await ok(
+      call(checkerB, 'POST', `/bank-details/${changed.id}/approve`, { method: 'in_person' }),
+    );
+    await endCoolingOff(tenantA, changed.id);
+    const sameAccount = (made: Run) =>
+      made.items.map(
+        (item) => (item as { paysAgain?: Returned['paysAgain'] }).paysAgain?.sameDetails,
+      );
+    expect(sameAccount(await ok<Run>(call(clerk, 'GET', `/runs/${second.id}`)))).toEqual([true]);
     await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
+    const third = await ok<Run>(
+      call(clerk, 'POST', '/runs', { requestIds: [again.again.id] }),
+      201,
+    );
+    expect(sameAccount(third)).toEqual([false]);
+    await ok(call(clerk, 'POST', `/runs/${third.id}/cancel`));
     expect(await events(tenantA, 'finance.payment_request.return_undone')).toHaveLength(1);
   });
 
