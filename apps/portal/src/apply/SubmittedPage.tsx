@@ -71,8 +71,7 @@ function Sent({ application }: { application: Application }) {
     <div className="flex flex-col gap-6 rounded-lg border border-divider bg-surface p-6 shadow-(--shadow-raised) sm:p-8">
       <Tick />
       <p className="max-w-prose text-lg text-ink">
-        Thank you. We have received your application for {nameOf(application)}
-        {funder === null ? '' : ` from ${funder}`}.
+        Thank you. {funder ?? 'The funder'} has received your application for {nameOf(application)}.
       </p>
       <dl className="grid gap-x-8 gap-y-4 border-y border-divider py-5 sm:grid-cols-2">
         <div className="flex flex-col gap-1">

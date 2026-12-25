@@ -95,7 +95,7 @@ export const formMessages = {
   amountBetween: (min: Money, max: Money) =>
     `Enter an amount from ${formatMoney(min)} to ${formatMoney(max)}.`,
   amountAtLeast: (min: Money) => `Enter an amount of ${formatMoney(min)} or more.`,
-  realDate: 'Enter a real date, like 27 March 2027.',
+  realDate: 'Enter a real date: a day, a month and a year.',
   phone: 'Enter a phone number, like 01632 960 001 or +44 7700 900 982.',
   webAddress: 'Enter a web address that starts with https://, like https://www.example.org.',
   address: 'Enter the address in the boxes given, with no more than 100 characters in each.',
