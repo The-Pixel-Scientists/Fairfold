@@ -12,6 +12,7 @@ auth.sso_provider | platform | account_security | contract | internal | tenant_l
 auth.two_factor | platform | account_security | contract | personal | account_lifetime - | identity | auth.two_factor.user_id
 auth.user | platform | account_security | contract | personal | account_lifetime - | identity,contact | auth.user.id
 auth.verification | platform | account_security | contract | personal | fixed 1 | contact | -
+app.calendar_feed | platform | tenant_administration | legitimate_interests | internal | tenant_lifetime - | other | app.calendar_feed.membership_id
 app.config_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.document_template_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.embed_origin | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -

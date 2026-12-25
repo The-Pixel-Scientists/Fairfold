@@ -75,6 +75,27 @@ const states: State[] = [
     },
   },
   {
+    name: 'your account with a calendar link just made',
+    handlers: {
+      'GET /auth/session': { status: 200, body: applicantSession({ modules: ['volunteers'] }) },
+      'GET /auth/passkeys': { status: 200, body: { passkeys: [] } },
+      'GET /auth/account/calendar': { status: 200, body: { link: null } },
+      'POST /auth/account/calendar': {
+        status: 200,
+        body: {
+          address: `https://apply.example.org/api/public/calendar?key=fcd_${'synthetic'.repeat(9)}`,
+          link: { madeAt: '2026-12-25T09:00:00.000Z', readAt: null },
+        },
+      },
+    },
+    open: async (page) => {
+      await page.goto('/northfield/account');
+      await page.getByRole('button', { name: 'Make a calendar link' }).click();
+      await page.getByText('How to add it to your calendar').click();
+      await expect(page.getByText('Google Calendar')).toBeVisible();
+    },
+  },
+  {
     name: 'your account asking for the password before a change',
     handlers: {
       'GET /auth/session': signedIn,

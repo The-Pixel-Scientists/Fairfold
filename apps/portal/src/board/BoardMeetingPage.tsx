@@ -5,7 +5,11 @@
 
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import { todayIn } from '@pixel-scientists/domain/platform';
-import { downloadTrusteePack, getTrusteeMeeting } from '@pixel-scientists/governance/contracts';
+import {
+  downloadTrusteePack,
+  getTrusteeMeeting,
+  meetingEntry,
+} from '@pixel-scientists/governance/contracts';
 import type { TrusteeMeeting } from '@pixel-scientists/governance/contracts';
 import { AddToCalendar, buttonLook, useParams, useTenantTimeZone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
@@ -35,15 +39,7 @@ function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
           </a>
           {meeting.status === 'planned' && meeting.heldOn >= today && (
             <AddToCalendar
-              entries={[
-                {
-                  id: `meeting-${meeting.id}`,
-                  title: `${meeting.board.name}: ${meeting.title}`,
-                  when: { startsOn: meeting.heldOn },
-                  place: meeting.location,
-                  to: boardMeetingPath(meeting.id),
-                },
-              ]}
+              entries={[meetingEntry(meeting, boardMeetingPath(meeting.id))]}
               className="w-full sm:w-auto"
             />
           )}

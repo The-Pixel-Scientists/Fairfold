@@ -26,8 +26,9 @@ import {
   peopleMatching,
   personIdForUser,
 } from '@pixel-scientists/party/server';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import type { PathCalendarEntry, Permission } from '@pixel-scientists/domain/platform';
 import {
+  myInterviewEntry,
   peopleRoutes as routes,
   portalPeopleRoutes as portal,
   publicJobListSchema,
@@ -37,6 +38,7 @@ import {
 } from '@pixel-scientists/people/contracts';
 import {
   clearDueCandidates,
+  panelCalendar,
   peopleErasure,
   peopleHandlers,
   peopleRepoint,
@@ -247,6 +249,32 @@ export const peopleCompositionAt =
     };
 
     return {
+      calendars: [
+        {
+          like: portal.listMyApplications,
+          entries: async ({ tx, context }) => {
+            const { applications } = await handlers.listMyApplications({
+              tx,
+              context,
+              input: undefined,
+            });
+            const entries: PathCalendarEntry[] = [];
+            for (const { id, ended, job } of applications) {
+              if (ended) continue;
+              const input = { params: { candidateId: id } };
+              const { interview } = await handlers.getMyApplication({ tx, context, input });
+              if (interview !== null && new Date(interview.endsAt) > now()) {
+                entries.push(myInterviewEntry(job, interview, `/job-applications/${id}`));
+              }
+            }
+            return entries;
+          },
+        },
+        {
+          like: routes.listMyScoring,
+          entries: ({ tx, context }) => panelCalendar(tx, context.membership.id),
+        },
+      ],
       routes: [
         route(publicJobRoutes.listPublicJobs, async ({ input }) => {
           const list = await publicJobs(database.pool, input.params.slug);

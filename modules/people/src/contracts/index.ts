@@ -277,5 +277,6 @@ export {
   type VacancyStatusInput,
   type VacancySummary,
 } from './vacancies.ts';
+export { interviewEntry, myInterviewEntry } from './calendar.ts';
 export { VACANCY_STEP, VACANCY_WORKFLOW, vacancyWorkflow } from './workflow.ts';
 export { amountMinorSchema, type Named } from './schemas.ts';

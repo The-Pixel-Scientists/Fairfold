@@ -8,6 +8,7 @@
 import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import { projectFrameworks } from '@pixel-scientists/dca/server';
+import { readCalendar } from '@pixel-scientists/domain/calendar';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
@@ -91,7 +92,11 @@ import {
   submissionProgramme,
   triageProposals,
 } from '@pixel-scientists/grants/server';
-import { governanceRoutes } from '@pixel-scientists/governance/contracts';
+import {
+  governanceRoutes,
+  meetingEntry,
+  type TrusteeMeetingRow,
+} from '@pixel-scientists/governance/contracts';
 import {
   boardNames,
   delegationFor,
@@ -168,6 +173,8 @@ import {
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
+import { calendarFeed } from './calendar/feed.ts';
+import { auditFor } from './context.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
@@ -624,6 +631,7 @@ export function mergeCompositions(
       all.flatMap(({ openToAll = [] }) => openToAll),
       'public page of',
     ),
+    calendars: all.flatMap(({ calendars = [] }) => calendars),
     restricted,
   };
 }
@@ -1567,6 +1575,37 @@ export function composeModules(
       route(governanceRoutes.declareTrusteeInterest, governance.declareTrusteeInterest),
       route(governanceRoutes.endTrusteeInterest, governance.endTrusteeInterest),
       route(governanceRoutes.confirmTrusteeInterests, governance.confirmTrusteeInterests),
+      route(
+        readCalendar,
+        calendarFeed({
+          inTenant: deps.database.inTenant,
+          sources: [
+            ...composed.calendars,
+            {
+              like: governanceRoutes.listTrusteeMeetings,
+              entries: async ({ tx, context }) => {
+                const found: TrusteeMeetingRow[] = [];
+                for (let page = 1, pages = 1; page <= pages; page += 1) {
+                  const list = await governance.listTrusteeMeetings({
+                    tx,
+                    context,
+                    input: { query: { when: 'planned', page: String(page) } },
+                  });
+                  found.push(...list.meetings);
+                  pages = list.pages;
+                }
+                return found.map((meeting) =>
+                  meetingEntry(meeting, `/board/meetings/${meeting.id}`),
+                );
+              },
+            },
+          ],
+          resolvers: composed.resolvers,
+          audit: auditFor(composed.subjectRules),
+          accessLostSince: deps.agents.accessLostSince,
+          bases: { console: deps.agents.consoleBase, portal: deps.mail.portalOrigin },
+        }),
+      ),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

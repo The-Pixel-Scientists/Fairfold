@@ -38,6 +38,7 @@ export function peopleHandlers(deps: PeopleDependencies) {
 
 export { peopleApprovalKinds } from './approvals.ts';
 export { peopleSubjectRules } from './audit.ts';
+export { panelCalendar } from './calendar.ts';
 export { clearDueCandidates } from './clearing.ts';
 export type { PeopleContext, PeopleDependencies } from './context.ts';
 export { peopleErasure } from './erasure.ts';

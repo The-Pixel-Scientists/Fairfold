@@ -58,7 +58,8 @@ built as it is.
 ## What is not built yet
 
 - Posting adverts to jobs websites.
-- Calendar invitations for interviews.
+- Calendar invitations for interviews. A candidate or panel member can link
+  their own calendar ([ADR 0093](../../docs/adr/0093-a-members-own-calendar-link.md)).
 - Looking for names inside what a candidate wrote. The portal asks people to
   leave them out.
 - Collecting references. Staff record that they were seen.

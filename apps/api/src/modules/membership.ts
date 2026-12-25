@@ -38,6 +38,7 @@ import {
   personIdForUser,
 } from '@pixel-scientists/party/server';
 import {
+  memberEventEntry,
   membershipRoutes as routes,
   portalMembershipRoutes as portal,
   publicMembershipRoutes,
@@ -182,6 +183,17 @@ export const membershipCompositionAt =
     };
 
     return {
+      calendars: [
+        {
+          like: portal.listMyEvents,
+          entries: async ({ tx, context }) => {
+            const { coming } = await handlers.listMyEvents({ tx, context, input: undefined });
+            return coming
+              .filter((event) => event.mine !== null && !event.over && !event.cancelled)
+              .map((event) => memberEventEntry(event, '/my-membership/events'));
+          },
+        },
+      ],
       routes: [
         route(publicMembershipRoutes.getPublicMembership, async ({ input }) => {
           const found = await publicMembership(database.pool, input.params.slug);

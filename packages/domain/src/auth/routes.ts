@@ -24,6 +24,7 @@ import {
   startTotpChange,
 } from './account-routes.ts';
 import { countBackupCodes, generateBackupCodes, verifyBackupCode } from './backup-code-routes.ts';
+import { getCalendarLink, makeCalendarLink, stopCalendarLink } from './calendar-routes.ts';
 import { listDemoPersonas, signInAsDemoPersona } from './demo-routes.ts';
 import { acceptInvitation } from './invitation-routes.ts';
 import { confirmTotp, enrolTotp, stepUp, stepUpWithPassword, verifyTotp } from './mfa-routes.ts';
@@ -161,6 +162,9 @@ export const authRoutes = {
   completeEmailChange,
   changePassword,
   chooseFormats,
+  getCalendarLink,
+  makeCalendarLink,
+  stopCalendarLink,
   passkeyRegistrationOptions,
   addPasskey,
   listPasskeys,

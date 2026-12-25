@@ -90,6 +90,16 @@ export type TenantTables = {
     /** The member's own formats, a country's tag, or null to follow the tenant's. */
     formats: Generated<string | null>;
   };
+  /** A member's calendar link, by its hash (migration 0475). */
+  'app.calendar_feed': {
+    id: Generated<string>;
+    tenant_id: string;
+    membership_id: string;
+    app: App;
+    token_hash: Buffer;
+    created_at: Generated<Date>;
+    last_read_at: Generated<Date | null>;
+  };
   'app.invitation': {
     tenant_id: string;
     id: string;

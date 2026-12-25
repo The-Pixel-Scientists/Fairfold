@@ -5,6 +5,7 @@
 // the reach of `cases.case`. The rest serve the platform.
 
 import { accessHandlers } from './access.ts';
+import { calendarHandlers } from './calendar.ts';
 import type { CaseContext, CaseDependencies } from './context.ts';
 import { overviewHandlers } from './overview.ts';
 import { readHandlers } from './read.ts';
@@ -38,6 +39,7 @@ export function caseHandlers<Context extends CaseContext>(deps: CaseDependencies
     ...overviewHandlers(deps),
     ...read,
     ...access,
+    ...calendarHandlers(deps),
     ...stepHandlers(deps, read, access),
     ...workHandlers(deps, read, access),
   };

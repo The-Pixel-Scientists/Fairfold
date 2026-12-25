@@ -11,6 +11,7 @@ import {
   formatPrice,
   formatWhen,
   listMyEvents,
+  memberEventEntry,
 } from '@pixel-scientists/membership/contracts';
 import type { MyEvent, MyEvents, MyPlace } from '@pixel-scientists/membership/contracts';
 import {
@@ -166,16 +167,7 @@ function Place({
       )}
       {!event.over && !event.cancelled && (
         <AddToCalendar
-          entries={[
-            {
-              id: `member-event-${event.id}`,
-              title: event.title,
-              when: event,
-              place: event.place,
-              notes: event.joiningWords,
-              to: MEMBER_EVENTS_PATH,
-            },
-          ]}
+          entries={[memberEventEntry(event, MEMBER_EVENTS_PATH)]}
           about={event.title}
           className="w-full sm:w-auto"
         />

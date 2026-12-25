@@ -391,4 +391,5 @@ export {
   formatInstantDay,
   formatWhen,
 } from './format.ts';
+export { memberEventEntry } from './calendar.ts';
 export { amountMinorSchema, type Named } from './schemas.ts';

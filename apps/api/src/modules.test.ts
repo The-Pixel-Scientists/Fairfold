@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
+import { readCalendar } from '@pixel-scientists/domain/calendar';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -370,6 +371,7 @@ describe('composeModules', () => {
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
       ...Object.values(governanceRoutes),
+      readCalendar,
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsLibraryRoutes),

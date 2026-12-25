@@ -89,6 +89,7 @@ export {
 } from './duplicates/index.ts';
 export {
   VISIT_KIND,
+  visitCalendar,
   visitFieldSource,
   visitHandlers,
   visitProposal,

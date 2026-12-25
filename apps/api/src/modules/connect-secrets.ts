@@ -31,6 +31,8 @@ export const credentialKinds = {
   code: 'fcc_',
   access: 'fca_',
   refresh: 'fcr_',
+  // A member's own calendar link (ADR 0093), which is not connect's: it only makes one the same way.
+  calendar: 'fcd_',
 } as const;
 export type CredentialKind = keyof typeof credentialKinds;
 

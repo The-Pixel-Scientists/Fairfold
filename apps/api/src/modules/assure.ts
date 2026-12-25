@@ -43,6 +43,7 @@ import {
   submissionSubscriber,
   templateHandlers,
   uploadedFile,
+  visitCalendar,
   visitFieldSource,
   visitHandlers,
   visitProposal,
@@ -351,5 +352,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     warehouse: [assureWarehouse],
     repoints: [assureRepoint],
     fieldSources: [visitFieldSource(visits, platform.notFound)],
+    calendars: [
+      {
+        like: assureRoutes.listVisits,
+        entries: ({ tx, context }) => visitCalendar(tx, context.membership.id),
+      },
+    ],
   };
 };

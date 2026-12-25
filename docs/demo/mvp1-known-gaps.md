@@ -120,16 +120,16 @@ than it is. Each module's own readme has the same list for that tool, and the
   only. Money in other currencies is counted and not added up. In the demo no
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
-- **Volunteers** (first version). Someone can add
-  their shifts to their own calendar, and adds a shift again if it moves.
-  Fairfold records that a criminal record check was seen, and never carries one
+- **Volunteers** (first version). How soon a shift
+  that moves changes in someone's own calendar is up to that calendar: some take
+  a day. Fairfold records that a criminal record check was seen, and never carries one
   out.
 - **Field App** (first version). Monitoring visits are the only records it takes out so far. A
   visit is planned in the office first, and work is sent back only while the
   page is open. It runs in the phone's browser: there is no app store version.
 - **Recruitment** (first version). Jobs are advertised on your own portal, and Fairfold does
   not post them to jobs websites. Interview times are not sent as calendar
-  invitations: each person adds them to their own calendar. Names are hidden by leaving out names, contact details, files
+  invitations: each person adds them to their own calendar, or links it. Names are hidden by leaving out names, contact details, files
   and the questions you pick: Fairfold does not read an answer to look for a
   name someone wrote in it, though the portal asks people not to. References
   are recorded as seen, and are not collected here. It ends at an accepted
@@ -140,9 +140,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. The demo has no evidence files
   and no application waiting for a colleague to approve it.
-- **Case Management** (first version). Clients have no sign-in of their own, no
-  reminders are sent, and an appointment added to a calendar does not move there
-  by itself. Partners refer
+- **Case Management** (first version). Clients have no sign-in of their own, and
+  no reminders are sent. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and
   handed over by a person: Fairfold does not black out other people's names.
 

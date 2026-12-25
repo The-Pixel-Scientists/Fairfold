@@ -15,6 +15,7 @@ import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientist
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import { finderMessages, finderRoutes as routes } from '@pixel-scientists/finder/contracts';
 import {
+  bidCalendar,
   bidFile,
   bidTasks,
   finderErasure,
@@ -219,6 +220,13 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
     subjectData: [finderSubjectData],
     subjectRules: finderSubjectRules,
     taskOwners: [bidTasks],
+    calendars: [
+      {
+        like: routes.listBids,
+        entries: async ({ tx, context }) =>
+          bidCalendar(tx, context.membership.id, await funderToday(tx)),
+      },
+    ],
     routes: [
       route(routes.getOverview, handlers.getOverview),
       route(routes.getFinderTodo, handlers.getFinderTodo),

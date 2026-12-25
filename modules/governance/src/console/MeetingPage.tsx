@@ -28,6 +28,7 @@ import {
   approveMinutes,
   downloadMeetingPack,
   listMeetingTasks,
+  meetingEntry,
   updateMeeting,
 } from '../contracts/index.ts';
 import type { Meeting } from '../contracts/index.ts';
@@ -159,15 +160,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
             )}
             {meeting.status === 'planned' && meeting.heldOn >= today && (
               <AddToCalendar
-                entries={[
-                  {
-                    id: `meeting-${meeting.id}`,
-                    title: `${board.name}: ${meeting.title}`,
-                    when: { startsOn: meeting.heldOn },
-                    place: meeting.location,
-                    to: meetingPath(meeting.id),
-                  },
-                ]}
+                entries={[meetingEntry({ ...meeting, board }, meetingPath(meeting.id))]}
               />
             )}
           </div>

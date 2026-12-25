@@ -38,6 +38,7 @@ import {
   bookInterview,
   changeInterview,
   formatInterview,
+  interviewEntry,
   peopleMessages,
   recordInterview,
   removeInterview,
@@ -388,13 +389,7 @@ export function InterviewTimes({
         <div className="flex flex-col gap-2">
           <AddToCalendar
             label="Add the booked interviews to your calendar"
-            entries={booked.map((row) => ({
-              id: `interview-${row.id}`,
-              title: `Interview: ${row.vacancy.name}, ${row.stage.name}`,
-              when: { startsAt: row.startsAt, endsAt: row.endsAt },
-              place: row.place,
-              to: vacancyPath(row.vacancy.id),
-            }))}
+            entries={booked.map((row) => interviewEntry(row, vacancyPath(row.vacancy.id)))}
           />
           <p className="text-sm text-muted">
             Your calendar gets the job, not the candidate’s name.

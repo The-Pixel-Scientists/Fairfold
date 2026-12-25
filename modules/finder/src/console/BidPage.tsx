@@ -21,7 +21,7 @@ import {
 import type { SummaryItem } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
-import { bidTaskRoutes } from '../contracts/index.ts';
+import { bidEntry, bidTaskRoutes } from '../contracts/index.ts';
 import type { Bid } from '../contracts/index.ts';
 import { BidBudget } from './BidBudget.tsx';
 import { BidFiles, BidNotes, BidReports } from './BidPapers.tsx';
@@ -84,12 +84,11 @@ function About({ bid }: { bid: Bid }) {
           <AddToCalendar
             label="Add the deadline to your calendar"
             entries={[
-              {
-                id: `bid-${bid.id}`,
-                title: `Bid due: ${bid.title}, ${bid.funder.name}`,
-                when: { startsOn: bid.deadlineOn },
-                to: bidPath(bid.id),
-              },
+              bidEntry(
+                { id: bid.id, title: bid.title, funder: bid.funder.name },
+                bid.deadlineOn,
+                bidPath(bid.id),
+              ),
             ]}
           />
         )

@@ -2,8 +2,9 @@
 //
 // Calendar files (iCalendar, RFC 5545), which every calendar app opens. A
 // screen makes one from what it already shows, so nothing new is asked of the
-// API and no calendar is ever read. Each entry keeps the same id every time,
-// so adding it again after a change moves the one a person has.
+// API and no calendar is ever read. A member's own calendar link (ADR 0093)
+// answers with the same file. Each entry keeps the same id every time, so
+// adding it again after a change moves the one a person has.
 //
 // A calendar is often shared, and kept by another company. An entry therefore
 // never names somebody a record is about: it says what and when, and links to
@@ -32,6 +33,17 @@ export interface CalendarEntry {
   readonly notes?: string;
   /** The page it came from, in full. */
   readonly url?: string;
+}
+
+/** An entry whose page is a path in the console or the portal, under the organisation's address. */
+export type PathCalendarEntry = Omit<CalendarEntry, 'url'> & { readonly to: string };
+
+/** What a calendar that reads the file again by itself is told. */
+export interface CalendarFeed {
+  /** What the calendar app calls it. */
+  readonly name: string;
+  /** How often to read it again, which each app takes as a suggestion. */
+  readonly everyHours: number;
 }
 
 export const CALENDAR_TYPE = 'text/calendar;charset=utf-8';
@@ -112,7 +124,7 @@ function whenLines(when: CalendarWhen): string[] {
  */
 export function calendarFile(
   entries: readonly CalendarEntry[],
-  { host, now = new Date() }: { host: string; now?: Date },
+  { host, now = new Date(), feed }: { host: string; now?: Date; feed?: CalendarFeed },
 ): string {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -120,6 +132,14 @@ export function calendarFile(
     'PRODID:-//The Pixel Scientists//Fairfold//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
+    ...(feed === undefined
+      ? []
+      : [
+          `NAME:${escaped(feed.name)}`,
+          `X-WR-CALNAME:${escaped(feed.name)}`,
+          `REFRESH-INTERVAL;VALUE=DURATION:PT${String(feed.everyHours)}H`,
+          `X-PUBLISHED-TTL:PT${String(feed.everyHours)}H`,
+        ]),
     ...entries.flatMap(({ id, title, when, place = '', notes = '', url }) => [
       'BEGIN:VEVENT',
       `UID:${escaped(`${id}@${host}`)}`,

@@ -17,6 +17,8 @@ platform.membership.suspended: Membership suspended
 platform.membership.reinstated: Membership reinstated
 platform.membership.removed: Membership removed
 platform.membership.formats_changed: Membership formats changed
+platform.calendar_feed.made: Calendar link made
+platform.calendar_feed.stopped: Calendar link stopped
 platform.role.created: Role created
 platform.role.changed: Role changed
 platform.role.removed: Role removed

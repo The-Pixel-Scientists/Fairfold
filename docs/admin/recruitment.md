@@ -92,6 +92,8 @@ portal, or you book them in. They can change it while other times are free.
 A candidate can add their interview to their own calendar, and
 **Add the booked interviews to your calendar** under the list does it for you.
 Your entries give the job and link to it, and leave out who the candidate is.
+A [private link](your-calendar.md) keeps either calendar right when a time
+changes.
 
 After an interview, record whether they came. The panel then scores it the
 same way as shortlisting.

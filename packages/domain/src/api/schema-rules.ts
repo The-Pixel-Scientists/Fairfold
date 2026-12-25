@@ -139,8 +139,14 @@ export function paramProblems(names: readonly string[], schema: z.ZodType | unde
   return problems;
 }
 
-/** The content types a public route's raw response may have (S03-11): a stylesheet or an image. */
-export const rawContentTypes = ['text/css', 'image/jpeg', 'image/png', 'image/webp'] as const;
+/** The content types a public route's raw response may have (S03-11): a stylesheet, an image or a calendar (ADR 0093). */
+export const rawContentTypes = [
+  'text/css',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'text/calendar',
+] as const;
 
 export type RawContentType = (typeof rawContentTypes)[number];
 

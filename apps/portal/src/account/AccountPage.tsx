@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { chooseFormats, listPasskeys } from '@pixel-scientists/domain/auth';
+import {
+  chooseFormats,
+  getCalendarLink,
+  listPasskeys,
+  makeCalendarLink,
+  stopCalendarLink,
+} from '@pixel-scientists/domain/auth';
 import {
   FormatsForm,
   PageHeading,
@@ -8,6 +14,7 @@ import {
   buttonLook,
   useSession,
 } from '@pixel-scientists/ui';
+import { CalendarLink, useCalendarParts } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -34,6 +41,7 @@ function Passkeys({ onSignedOut }: { onSignedOut: () => void }) {
         <>
           <Details passkeyCount={passkeys.length} />
           <Formats />
+          <Calendar />
           <Security onSignedOut={onSignedOut} />
         </>
       )}
@@ -52,6 +60,25 @@ function Formats() {
         Choose the country whose way of writing them you want to see, and to type amounts in.
       </p>
       <FormatsForm save={(formats) => callApi(chooseFormats, { body: { formats } })} />
+    </section>
+  );
+}
+
+/** What they have said they will come to, in the calendar they already use. */
+function Calendar() {
+  const dates = useCalendarParts('portal');
+  if (dates.length === 0) return null;
+  return (
+    <section aria-labelledby="calendar-heading" className="flex flex-col gap-4">
+      <h2 id="calendar-heading" className="text-2xl font-semibold text-ink">
+        Your dates in your own calendar
+      </h2>
+      <CalendarLink
+        parts={dates}
+        load={() => callApi(getCalendarLink, {})}
+        make={() => callApi(makeCalendarLink, {})}
+        stop={() => callApi(stopCalendarLink, {})}
+      />
     </section>
   );
 }

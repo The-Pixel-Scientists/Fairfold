@@ -345,5 +345,6 @@ export {
   type ShiftQuery,
   type ShiftSummary,
 } from './shifts.ts';
+export { shiftEntry } from './calendar.ts';
 export { EXPENSE_STEP, EXPENSE_WORKFLOW, expenseClaimWorkflow } from './workflow.ts';
 export { amountMinorSchema, type Named } from './schemas.ts';
