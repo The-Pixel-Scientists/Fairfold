@@ -5,6 +5,7 @@ import type { KeyboardEvent, Ref } from 'react';
 
 import { cx } from '../cx.ts';
 import { Input } from '../FormField.tsx';
+import { usePickerError } from './PickerFrame.tsx';
 
 export interface ComboboxOption {
   id: string;
@@ -69,6 +70,7 @@ export function Combobox({
   compact = false,
 }: ComboboxProps) {
   const base = useId();
+  const errorId = usePickerError();
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState({ groups, index: -1 });
   const list = useRef<HTMLDivElement>(null);
@@ -188,7 +190,8 @@ export function Combobox({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeId}
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={cx(hint && hintId, errorId) || undefined}
+        aria-invalid={errorId === undefined ? undefined : true}
         autoComplete="off"
         spellCheck={false}
         placeholder={compact ? label : undefined}

@@ -13,6 +13,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  PickerFrame,
   RadioGroup,
   Select,
   Textarea,
@@ -228,7 +229,7 @@ function Form({ visit }: { visit: Visit | null }) {
       <Panel title="Visit">
         {visit === null ? (
           <>
-            <div id="organisationId" tabIndex={-1} className="flex flex-col gap-2">
+            <PickerFrame id="organisationId" error={form.errorFor('organisationId')}>
               <RecordPicker
                 label="Organisation"
                 hint="Search by name. Choose the organisation you visited."
@@ -237,10 +238,7 @@ function Form({ visit }: { visit: Visit | null }) {
                 onPick={setOrganisation}
               />
               <Chosen found={organisation} empty="No organisation chosen." />
-              {form.errorFor('organisationId') !== undefined && (
-                <p className="font-medium text-danger">{form.errorFor('organisationId')}</p>
-              )}
-            </div>
+            </PickerFrame>
             {findsApplications && (
               <div className="flex flex-col gap-2">
                 <RecordPicker

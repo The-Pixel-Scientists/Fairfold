@@ -13,7 +13,7 @@ import {
 } from '@pixel-scientists/domain/platform/search';
 import { useEffect, useState } from 'react';
 
-import { Combobox, NeedsSharedRecord, asProblem, useCan } from '../index.ts';
+import { Combobox, NeedsSharedRecord, PickerFrame, asProblem, useCan } from '../index.ts';
 import type { PartyKind } from '../index.ts';
 
 export interface Found {
@@ -154,7 +154,7 @@ export function PickedField({
     }
 )) {
   return (
-    <div id={id} tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id={id} error={error}>
       {picked === null ? (
         'kind' in from ? (
           <PersonPicker label={label} hint={hint} kind={from.kind} onPick={onChange} />
@@ -177,8 +177,7 @@ export function PickedField({
           </button>
         </p>
       )}
-      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }
 

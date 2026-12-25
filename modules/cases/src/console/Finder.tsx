@@ -10,7 +10,7 @@ import {
   SEARCH_TERM_MIN_CHARACTERS,
   searchTerm,
 } from '@pixel-scientists/domain/platform/search';
-import { asProblem, Button, Combobox } from '@pixel-scientists/ui';
+import { asProblem, Button, Combobox, PickerFrame } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 export interface Found {
@@ -85,7 +85,7 @@ export function Finder({
 
   const shown = ready && outcome?.term === term ? outcome : null;
   return (
-    <div id={id} tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id={id} error={error}>
       {chosen === null ? (
         <Combobox
           label={label}
@@ -117,7 +117,6 @@ export function Finder({
           </Button>
         </p>
       )}
-      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }

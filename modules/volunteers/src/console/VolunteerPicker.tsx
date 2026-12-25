@@ -3,7 +3,7 @@
 // Chooses one of the organisation's volunteers by name. The name goes in
 // the request's body and is never kept.
 
-import { asProblem, Combobox } from '@pixel-scientists/ui';
+import { asProblem, Combobox, PickerFrame } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 import type { VolunteerSummary } from '../contracts/index.ts';
@@ -95,7 +95,7 @@ export function VolunteerField({
   error: string | undefined;
 }) {
   return (
-    <div id="volunteerId" tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id="volunteerId" error={error}>
       {volunteer === null ? (
         <VolunteerPicker onPick={onChange} />
       ) : (
@@ -114,7 +114,6 @@ export function VolunteerField({
           </button>
         </p>
       )}
-      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }

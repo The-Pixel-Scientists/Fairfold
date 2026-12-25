@@ -11,6 +11,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  PickerFrame,
   Select,
   Textarea,
   useSubmit,
@@ -136,7 +137,7 @@ function Chosen({
   onChange: (found: Found | null) => void;
 }) {
   return (
-    <div id={boxId(field)} tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id={boxId(field)} error={error}>
       {chosen === null ? (
         <PartyPicker label={label} hint={hint} kind={kind} onPick={onChange} />
       ) : (
@@ -154,8 +155,7 @@ function Chosen({
           </Button>
         </p>
       )}
-      {error !== undefined && <p className="text-body text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }
 
@@ -365,7 +365,7 @@ export function PersonForm({
           kind="crm.person"
           field="personId"
           chosen={chosen}
-          error={form.errorFor(boxId('personId')) === undefined ? undefined : 'Choose a person.'}
+          error={form.errorFor(boxId('personId'))}
           onChange={setChosen}
         />
       )}

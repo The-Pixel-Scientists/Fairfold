@@ -5,13 +5,13 @@
 
 import { createHash } from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AuditEvent } from '../../audit/writer.ts';
 import type { RequestAudit } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
-import type { FileType } from '@pixel-scientists/domain/files';
+import { scannerAwayMessage, type FileType } from '@pixel-scientists/domain/files';
 
 import type { Verdict } from './clamd.ts';
 import type { Storage } from './storage.ts';
@@ -25,7 +25,14 @@ const FILE = '33333333-3333-4333-8333-333333333333';
 const PDF_TYPE: FileType = 'application/pdf';
 const pdf = Buffer.from('%PDF-1.7\nAccounts\n%%EOF');
 
-function setup(options: { verdict?: () => Promise<Verdict>; maxStores?: number } = {}) {
+function setup(
+  options: {
+    verdict?: () => Promise<Verdict>;
+    maxStores?: number;
+    scannerAway?: boolean;
+    version?: null;
+  } = {},
+) {
   const rows: [string, Record<string, unknown>][] = [];
   const puts: { key: string; bytes: Uint8Array }[] = [];
   const events: AuditEvent[] = [];
@@ -72,11 +79,13 @@ function setup(options: { verdict?: () => Promise<Verdict>; maxStores?: number }
     audit,
     afterCommit: () => undefined,
   };
+  const versionNow = vi.fn(() => Promise.resolve(options.scannerAway === true ? null : 27_850));
   const store = createStore({
     storage,
     scan: options.verdict ?? (() => Promise.resolve('clean')),
     slots: createSlots(options.maxStores ?? 4),
-    version: () => Promise.resolve(27_850),
+    version: () => Promise.resolve(options.version === undefined ? 27_850 : options.version),
+    versionNow,
   });
   const input: StoreInput = {
     name: 'Accounts 2025.pdf',
@@ -89,6 +98,7 @@ function setup(options: { verdict?: () => Promise<Verdict>; maxStores?: number }
     rows,
     puts,
     events,
+    versionNow,
     failPut: () => {
       failPut = true;
     },
@@ -206,6 +216,21 @@ describe('store', () => {
     expect(t.puts).toEqual([]);
     expect(t.events).toMatchObject([{ action: 'platform.file.refused', entityId: FILE }]);
     expect(t.events[0]?.changes?.['app.file.scan_state']).toEqual({ after: verdict });
+  });
+
+  it('blames no file when the scanner is not there, and keeps nothing', async () => {
+    const t = setup({ verdict: () => Promise.resolve('error'), scannerAway: true });
+    const error = await t.run().catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 503, detail: scannerAwayMessage });
+    expect(t.rows.map(([kind]) => kind)).toEqual(['insert']);
+    expect(t.puts).toEqual([]);
+    expect(t.events).toEqual([]);
+  });
+
+  it('does not ask again, with the transaction open, a scanner that gave no version', async () => {
+    const t = setup({ verdict: () => Promise.resolve('error'), version: null });
+    await expect(t.run()).rejects.toMatchObject({ status: 503, detail: scannerAwayMessage });
+    expect(t.versionNow).not.toHaveBeenCalled();
   });
 
   it('answers 503 when storage fails, and leaves the file not clean', async () => {

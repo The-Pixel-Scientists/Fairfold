@@ -19,6 +19,7 @@ export {
   fileRefusals,
   fileWithheldMessages,
   type FileRefusal,
+  scannerAwayMessage,
 } from './messages.ts';
 export {
   decodeFileNameHeader,

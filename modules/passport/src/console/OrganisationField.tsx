@@ -3,6 +3,7 @@
 // An organisation a form may name, chosen from the shared record. A person is
 // chosen the same way, with PersonField.
 
+import { PickerFrame } from '@pixel-scientists/ui';
 import { PersonPicker, type FoundPerson } from '@pixel-scientists/ui/tool';
 
 /**
@@ -26,7 +27,7 @@ export function OrganisationField({
   error: string | undefined;
 }) {
   return (
-    <div id={id} tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id={id} error={error}>
       {organisation === null ? (
         <PersonPicker kind="party.organisation" label={label} hint={hint} onPick={onChange} />
       ) : (
@@ -45,7 +46,6 @@ export function OrganisationField({
           </button>
         </p>
       )}
-      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }
