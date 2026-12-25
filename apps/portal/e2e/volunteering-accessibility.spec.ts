@@ -46,6 +46,7 @@ const applicationForm = {
       description: '',
       closesAt: null,
       closedMessage: '',
+      waitingList: false,
       responseId: null,
       formVersionId: VERSION_ID,
       definition,
