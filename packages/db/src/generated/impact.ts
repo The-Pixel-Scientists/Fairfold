@@ -96,6 +96,7 @@ export interface ImpactReportedFigureEvidence {
 
 export interface ImpactResult {
   application_id: string | null;
+  case_service_id: string | null;
   created_at: Generated<Timestamp>;
   form_id: string | null;
   framework_id: string;

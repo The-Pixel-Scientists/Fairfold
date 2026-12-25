@@ -88,8 +88,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   Scheme is not covered.
   Its front page takes about a second with 45,000 gifts.
 - **Impact.** An indicator that measures money measures pounds alone. A form's
-  answers become a result only when somebody records them; there is no
-  schedule that does it.
+  answers, or a casework service's numbers, become a result only when somebody
+  records them; there is no schedule that does it.
 - **Governance.** Trustees answer in the portal what they are asked between
   meetings. They cannot vote there on something raised at a meeting, or comment
   on its papers. An interest somebody declares in their own words is checked

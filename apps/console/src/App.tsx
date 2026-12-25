@@ -72,6 +72,7 @@ import { memberRoutes } from './shell/memberRoutes.tsx';
 import { SEARCH_PATH } from './shell/search/paths.ts';
 import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
 import { withProjectExtensions } from './activities/extensions.tsx';
+import { withCaseExtensions } from './cases/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withFormsExtensions } from './forms/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
@@ -123,7 +124,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
     ...toolRoutes('membership', membershipConsoleRoutes),
-    ...toolRoutes('cases', casesConsoleRoutes),
+    ...toolRoutes('cases', withCaseExtensions(casesConsoleRoutes)),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),
     ...toolRoutes('fundraising', fundraisingConsoleRoutes),

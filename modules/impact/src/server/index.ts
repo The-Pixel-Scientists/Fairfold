@@ -5,6 +5,7 @@
 // `impactSubjectRules` is for the platform's audit writer alone, and
 // `impactWarehouse` feeds the warehouse snapshot.
 
+import { caseworkFigureHandlers } from './casework-figures.ts';
 import type { ImpactDependencies } from './context.ts';
 import { evidenceHandlers } from './evidence.ts';
 import { formFigureHandlers } from './form-figures.ts';
@@ -19,7 +20,7 @@ import { rollupHandlers } from './rollup.ts';
 import { summaryHandlers } from './summary.ts';
 import { targetHandlers } from './targets.ts';
 
-export type { FormAnswers, ImpactContext, ImpactDependencies } from './context.ts';
+export type { CaseworkCounts, FormAnswers, ImpactContext, ImpactDependencies } from './context.ts';
 export { impactSubjectRules } from './audit.ts';
 export { openIndicators, reportFigureHandlers, type ReportFigures } from './report-figures.ts';
 export { frameworksInUse } from './read.ts';
@@ -32,6 +33,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...targetHandlers(deps),
     ...results,
     ...formFigureHandlers(deps, results.getResult),
+    ...caseworkFigureHandlers(deps, results.getResult),
     ...resultExportHandlers(deps),
     ...evidenceHandlers(deps),
     ...reportedHandlers(deps),

@@ -256,6 +256,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'report_id',
         'project_id',
         'form_id',
+        'case_service_id',
         'period_start',
         'period_end',
         'value',

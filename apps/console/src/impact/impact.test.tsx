@@ -71,6 +71,8 @@ const result = {
   projectId: null,
   formId: null,
   form: null,
+  caseServiceId: null,
+  caseService: null,
   periodStart: '2026-04-01',
   periodEnd: '2026-06-30',
   value: 30,

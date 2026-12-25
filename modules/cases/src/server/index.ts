@@ -20,6 +20,7 @@ export type {
   Reach,
   Team,
 } from './context.ts';
+export { serviceFigures, type ServiceFigures } from './figures.ts';
 export {
   casesErasure,
   casesRepoint,

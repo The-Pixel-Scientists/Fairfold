@@ -25,6 +25,11 @@ import {
 import { z } from 'zod';
 
 import {
+  caseworkFigureInputSchema,
+  caseworkFiguresQuerySchema,
+  caseworkFiguresSchema,
+} from './casework-figures.ts';
+import {
   formFigureInputSchema,
   formFiguresQuerySchema,
   formFiguresSchema,
@@ -479,6 +484,25 @@ export const recordFormFigure = defineRoute({
   responses: { 201: resultSchema },
 });
 
+export const getCaseworkFigures = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/casework-figures',
+  summary: "Count a casework service's cases for the framework it works towards",
+  query: caseworkFiguresQuerySchema,
+  responses: { 200: caseworkFiguresSchema },
+});
+
+export const recordCaseworkFigure = defineRoute({
+  ...record,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/casework-figures',
+  summary: "Record what a casework service's cases come to over some months as a result",
+  body: caseworkFigureInputSchema,
+  responses: { 201: resultSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -547,6 +571,8 @@ export const impactRoutes = {
   getProjectOutcomes,
   getFormFigures,
   recordFormFigure,
+  getCaseworkFigures,
+  recordCaseworkFigure,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,

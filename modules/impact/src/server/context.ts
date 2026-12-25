@@ -107,6 +107,24 @@ export interface FormAnswers {
   readonly more: boolean;
 }
 
+/**
+ * What a service's cases come to over some months. A number from 1 to 4
+ * could point to a person, so Case Management gives null in its place.
+ */
+export interface CaseworkCounts {
+  readonly name: string;
+  /** The framework its cases close against; null for none. */
+  readonly frameworkId: string | null;
+  readonly referred: number | null;
+  readonly opened: number | null;
+  readonly closed: number | null;
+  /** Of the cases closed, those that reached an outcome in full, and in full or in part. */
+  readonly outcomes: ReadonlyMap<
+    string,
+    { readonly reached: number | null; readonly partly: number | null }
+  >;
+}
+
 /** What the platform passes in. */
 export interface ImpactDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -168,6 +186,21 @@ export interface ImpactDependencies {
   ) => Promise<FormAnswers | null>;
   /** The title of each form, by id. */
   readonly formTitles: (tx: Tx, formIds: readonly string[]) => Promise<ReadonlyMap<string, string>>;
+  /**
+   * What a service's cases come to between two months, `YYYY-MM`, both
+   * counted, or null when it has no such service, through Case Management's
+   * own server (ADR 0016, ADR 0092).
+   */
+  readonly caseworkCounts: (
+    tx: Tx,
+    serviceId: string,
+    months: { readonly from: string; readonly to: string },
+  ) => Promise<CaseworkCounts | null>;
+  /** The name of each casework service, by id. */
+  readonly caseServiceNames: (
+    tx: Tx,
+    serviceIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
   /** Today's date in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
 }

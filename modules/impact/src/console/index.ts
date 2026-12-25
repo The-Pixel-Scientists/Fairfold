@@ -48,6 +48,7 @@ export const impactConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
+export { CaseworkFiguresPanel } from './CaseworkFigures.tsx';
 export { FormFiguresPanel } from './FormFigures.tsx';
 export { GrantFiguresPanel } from './GrantFigures.tsx';
 export { loadAskableIndicators } from './loaders.ts';

@@ -122,6 +122,35 @@ work out what somebody said.
 A form adds up at most 5,000 responses at once. If a period had more, record
 shorter periods.
 
+## Record results from casework
+
+A service in Case Management can close its cases against a framework's
+outcomes. Its numbers can then be recorded as results: how many referrals came
+in, how many cases started or closed, and how many of those closed reached an
+outcome. You need "See totals for every service, without opening a case"
+and "Record results, evidence and learning notes". No built-in role holds both, so give someone the Case manager
+and Programme manager roles, or make a role of your own.
+
+1. Open **Case Management**, then **Figures**, and choose the service.
+2. Under **Results for Impact**, choose **Record a result**.
+3. Choose the first and last month to count. Only months that have finished
+   are offered, going back three years.
+4. Choose what to count, and the indicator it is a result for. Only
+   indicators that count things or people are offered.
+5. Check the number, change the note if you want to, and choose **Record
+   result**.
+
+The result names the service, and nothing in it leads to a case. A number from
+1 to 4 could point to a person, so it cannot be recorded, or typed in when you
+correct the result: choose more months.
+
+These are counts of cases. Someone with two cases in the same months counts
+twice.
+
+Two results from one service for the same indicator cannot cover the same
+month. If a case is reopened or its dates change afterwards, the result stays
+as it was recorded: remove it and record it again if that matters.
+
 ## Read progress
 
 The **Progress** table at the top of the framework's page has a row for each

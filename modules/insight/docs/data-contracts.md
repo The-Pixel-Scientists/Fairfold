@@ -407,7 +407,7 @@ you do not use Bid Manager.
 | `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                                            |
 | `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                                            |
 | `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                            |
-| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `project_id`, `form_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `project_id`, `form_id`, `case_service_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
 
@@ -427,14 +427,16 @@ What the less obvious columns mean:
   `grants_application`, and is empty otherwise. `report_id` is the same for
   every result that came in one progress report, and is empty where none is
   recorded. `source` is `project` for a figure from a project of your own, which
-  `project_id` names, and `form` for one worked out from the answers to a form,
-  which `form_id` names.
+  `project_id` names, `form` for one worked out from the answers to a form,
+  which `form_id` names, and `casework` for one counted from the cases in a
+  service, which `case_service_id` names.
 
 All of these columns are internal. A result goes as you recorded it, small
 figures included: it is your own total about your work, and it would no longer
 add up if part of it were withheld. A figure worked out from a form's answers
 is one somebody who reads those answers chose to record, and never counts an
-answer staff may not read. The tables are empty if you do not use Impact.
+answer staff may not read. One counted from cases is never from 1 to 4. The
+tables are empty if you do not use Impact.
 
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and

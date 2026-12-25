@@ -283,6 +283,7 @@ const impactContract = defineDataContract('impact', 1, {
     report_id: 'internal',
     project_id: 'internal',
     form_id: 'internal',
+    case_service_id: 'internal',
     period_start: 'internal',
     period_end: 'internal',
     value: 'internal',

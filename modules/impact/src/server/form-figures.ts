@@ -191,6 +191,7 @@ export function formFigureHandlers(
       reportId: null,
       projectId: null,
       formId,
+      caseServiceId: null,
       source: 'form',
       periodStart,
       periodEnd,

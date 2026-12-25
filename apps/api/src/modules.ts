@@ -197,6 +197,7 @@ import {
 import { governanceJobs } from './modules/governance-proposals.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
+import { caseServiceNames, caseworkCounts } from './modules/impact-cases.ts';
 import { formAnswers, formTitles } from './modules/impact-forms.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
@@ -704,6 +705,8 @@ export function composeModules(
     projects: projectFrameworks,
     formAnswers,
     formTitles,
+    caseworkCounts,
+    caseServiceNames,
     today: tenantToday,
   });
   const governance = governanceHandlers({
@@ -1351,6 +1354,11 @@ export function composeModules(
       route(impactRoutes.getProjectOutcomes, impact.getProjectOutcomes),
       route(impactRoutes.getFormFigures, impact.getFormFigures),
       route(impactRoutes.recordFormFigure, impact.recordFormFigure, {
+        replay: ({ tx, context, id }) =>
+          impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
+      }),
+      route(impactRoutes.getCaseworkFigures, impact.getCaseworkFigures),
+      route(impactRoutes.recordCaseworkFigure, impact.recordCaseworkFigure, {
         replay: ({ tx, context, id }) =>
           impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
       }),

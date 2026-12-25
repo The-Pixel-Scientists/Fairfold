@@ -161,6 +161,7 @@ describe("a project's page", () => {
           applicationId: null,
           projectId: PROJECT,
           formId: null,
+          caseServiceId: null,
           reportId: null,
           periodStart: '2026-07-01',
           periodEnd: '2026-09-30',

@@ -377,6 +377,12 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
       await row({ source: 'monitoring_report', application_id: application, report_id: report }),
     ).toBe('ok');
     expect(await row({ report_id: report })).toBe('23514');
+    // Casework names its service, and never a count from 1 to 4 (migration 0473).
+    const casework = { source: 'casework', case_service_id: randomUUID() };
+    for (const value of [0, 5]) expect(await row({ ...casework, value })).toBe('ok');
+    for (const value of [1, 4]) expect(await row({ ...casework, value })).toBe('23514');
+    expect(await row({ source: 'casework' })).toBe('23514');
+    expect(await row({ case_service_id: randomUUID() })).toBe('23514');
 
     const reported = await asMigratorIn(tenant.id, (client) =>
       insertRow(

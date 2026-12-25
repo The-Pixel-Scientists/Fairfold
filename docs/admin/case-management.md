@@ -176,6 +176,11 @@ Reporting gets counts by service and month, and nothing else. A count from 1
 to 4 is left out and marked as withheld, and so is the usual wait of fewer than
 5 cases.
 
+With Impact on, choose one service in **Figures** to record its numbers as
+results against the framework it works towards. A number from 1 to 4 cannot be
+recorded there either. See
+[Record results from casework](../../modules/impact/docs/targets-and-results.md#record-results-from-casework).
+
 ## Not yet available
 
 - Clients have no sign-in of their own, and no appointment reminders are sent.

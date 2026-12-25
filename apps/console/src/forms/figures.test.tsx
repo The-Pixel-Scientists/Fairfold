@@ -116,6 +116,7 @@ describe("the figures on a form's responses page", () => {
           reportId: null,
           projectId: null,
           formId: FORM,
+          caseServiceId: null,
           source: 'form',
           note: '',
           evidence: [],

@@ -1440,8 +1440,16 @@ const additions: Record<string, Record<number, string[]>> = {
   governance: {
     1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
-  // The progress report a result came from (#397), the charity's own project (ADR 0074), or a form.
-  impact: { 1: ['impact_result.report_id', 'impact_result.project_id', 'impact_result.form_id'] },
+  // What a result is from: a progress report (#397), the charity's own project (ADR 0074),
+  // a form, or a casework service (ADR 0092).
+  impact: {
+    1: [
+      'impact_result.report_id',
+      'impact_result.project_id',
+      'impact_result.form_id',
+      'impact_result.case_service_id',
+    ],
+  },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).

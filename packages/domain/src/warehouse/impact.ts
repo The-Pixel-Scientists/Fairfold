@@ -94,6 +94,8 @@ export const impactTables = {
       project_id: nullable('uuid', 'impact.result.project_id'),
       // The form whose answers it was worked out from; null for any other result.
       form_id: nullable('uuid', 'impact.result.form_id'),
+      // The casework service whose cases it counts; null for any other result.
+      case_service_id: nullable('uuid', 'impact.result.case_service_id'),
       period_start: column('date', 'impact.result.period_start'),
       period_end: column('date', 'impact.result.period_end'),
       value: column('numeric', 'impact.result.value'),

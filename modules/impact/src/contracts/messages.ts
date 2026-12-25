@@ -42,6 +42,10 @@ export const impactMessages = {
   question: 'Enter what you need the grantee to check or explain.',
   formIndicator: 'Choose one of the indicators this form asks for.',
   formPeriodEnd: 'Enter an end date that is today or earlier.',
+  monthOrder: 'Choose a last month that is the same as the first or after it.',
+  monthRange: 'Choose months from the last three years that have finished.',
+  countIndicator:
+    "Choose one of the indicators in this service's framework that counts things or people.",
   reportedIndicator: 'Choose one of the indicators listed for your grant.',
 } as const;
 
@@ -76,5 +80,11 @@ export const impactRefusals = {
     'This form had too many responses between these dates to add up at once. Record a shorter period.',
   formRecorded:
     'A result from this form already covers some of these dates. Choose dates after it, or remove that result first.',
+  noServiceFramework:
+    'This service has no framework to record results for. Choose one in its settings first.',
+  tooFewCases:
+    'This comes to fewer than five cases, which could point to a person. Record more months together.',
+  serviceRecorded:
+    'A result from this service already covers some of these months for this indicator. Choose months after it, or remove that result first.',
   evidenceFull: 'A figure takes up to 10 files. Remove one before adding another.',
 } as const;

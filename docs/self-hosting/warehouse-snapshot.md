@@ -209,8 +209,9 @@ Things to know when you query it:
   `source` is `manual` for the funder's own measurement,
   `monitoring_report` for a figure from a grantee's report, which also names
   the application in `application_id`, `project` for one from the
-  organisation's own project, and `form` for one worked out from the answers
-  to a form.
+  organisation's own project, `form` for one worked out from the answers to a
+  form, and `casework` for one counted from the cases in a service, which
+  `case_service_id` names.
 - **`fct_commitment` holds released awards only.** An award that has been decided
   but not released is not in the file, in any table. In `fct_application`,
   `outcome` and `commitment_id` are empty until the decision is released.

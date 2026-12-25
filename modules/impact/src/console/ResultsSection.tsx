@@ -44,7 +44,7 @@ import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
-import { formResponsesPath, projectPath, submissionPath } from './paths.ts';
+import { caseFiguresPath, formResponsesPath, projectPath, submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import {
   figureLabel,
@@ -507,6 +507,7 @@ export function ResultsSection({
   const canReadGrants = useCan('grants.applications.read');
   const canReadProjects = useCan('dca.records.read');
   const canReadResponses = useCan('forms.responses.read');
+  const canReadCaseFigures = useCan('cases.figures.read');
 
   const [reads, setReads] = useState(0);
   const refresh = () => {
@@ -620,8 +621,10 @@ export function ResultsSection({
               ? { path: projectPath(row.projectId), what: 'the project' }
               : row.formId !== null && canReadResponses
                 ? { path: formResponsesPath(row.formId), what: 'the responses' }
-                : null;
-        const words = row.report ?? row.form ?? sourceWords[row.source];
+                : row.caseServiceId !== null && canReadCaseFigures
+                  ? { path: caseFiguresPath(row.caseServiceId), what: 'the figures' }
+                  : null;
+        const words = row.report ?? row.form ?? row.caseService ?? sourceWords[row.source];
         return from === null ? (
           words
         ) : (

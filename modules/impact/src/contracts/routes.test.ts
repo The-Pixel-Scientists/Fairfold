@@ -76,6 +76,7 @@ describe('impact routes', () => {
         'GET /console/grant-figures',
         'GET /console/project-outcomes',
         'GET /console/form-figures',
+        'GET /console/casework-figures',
         'GET /console/reported-figures/:figureId/evidence/:fileId',
       ],
       'impact.frameworks.manage': [
@@ -95,6 +96,7 @@ describe('impact routes', () => {
         'POST /console/learning-notes',
         'DELETE /console/learning-notes/:noteId',
         'POST /console/form-figures',
+        'POST /console/casework-figures',
         'POST /console/reported-figures/:figureId/accept',
         'POST /console/reported-figures/:figureId/query',
       ],
@@ -133,6 +135,7 @@ describe('impact routes', () => {
       routes.reportFigure,
       routes.addFigureEvidence,
       routes.recordFormFigure,
+      routes.recordCaseworkFigure,
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });

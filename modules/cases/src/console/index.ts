@@ -75,3 +75,5 @@ export const casesConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
+export { FiguresExtensions } from './extensions.tsx';
+export type { FiguresExtension, FiguresPartProps } from './extensions.tsx';

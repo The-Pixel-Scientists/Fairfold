@@ -9,6 +9,7 @@
 import type { AuditChanges } from '@pixel-scientists/db';
 
 import {
+  FEWEST_CASES,
   impactMessages,
   impactRefusals,
   type Result,
@@ -63,6 +64,7 @@ const selectResults = (db: ImpactDb) =>
       'r.report_id',
       'r.project_id',
       'r.form_id',
+      'r.case_service_id',
       eb.cast<string>('r.period_start', 'text').as('period_start'),
       eb.cast<string>('r.period_end', 'text').as('period_end'),
       'r.value',
@@ -83,6 +85,7 @@ const toSummary = (row: ResultRow) => ({
   reportId: row.report_id,
   projectId: row.project_id,
   formId: row.form_id,
+  caseServiceId: row.case_service_id,
   periodStart: row.period_start,
   periodEnd: row.period_end,
   value: figure(row.value),
@@ -113,6 +116,7 @@ export async function addResult(
     | 'reportId'
     | 'projectId'
     | 'formId'
+    | 'caseServiceId'
     | 'source'
     | 'periodStart'
     | 'periodEnd'
@@ -132,6 +136,7 @@ export async function addResult(
       report_id: result.reportId,
       project_id: result.projectId,
       form_id: result.formId,
+      case_service_id: result.caseServiceId,
       source: result.source,
       period_start: result.periodStart,
       period_end: result.periodEnd,
@@ -154,6 +159,9 @@ export async function addResult(
         : { 'impact.result.report_id': { after: result.reportId } }),
       'impact.result.project_id': { after: result.projectId },
       ...(result.formId === null ? {} : { 'impact.result.form_id': { after: result.formId } }),
+      ...(result.caseServiceId === null
+        ? {}
+        : { 'impact.result.case_service_id': { after: result.caseServiceId } }),
       'impact.result.period_start': { after: result.periodStart },
       'impact.result.period_end': { after: result.periodEnd },
       'impact.result.value': { after: result.value },
@@ -207,12 +215,19 @@ export function resultHandlers(deps: ImpactDependencies) {
     const forms = await deps.formTitles(tx, [
       ...new Set(page.flatMap((row) => (row.form_id === null ? [] : [row.form_id]))),
     ]);
+    const services = await deps.caseServiceNames(tx, [
+      ...new Set(
+        page.flatMap((row) => (row.case_service_id === null ? [] : [row.case_service_id])),
+      ),
+    ]);
     return {
       results: page.map((row) => ({
         ...toSummary(row),
         evidenceCount: Number(row.evidence_count ?? 0),
         report: row.report_id === null ? null : (titles.get(row.report_id) ?? null),
         form: row.form_id === null ? null : (forms.get(row.form_id) ?? null),
+        caseService:
+          row.case_service_id === null ? null : (services.get(row.case_service_id) ?? null),
       })),
       nextCursor:
         rows.length > PAGE_SIZE && last !== undefined
@@ -314,6 +329,7 @@ export function resultHandlers(deps: ImpactDependencies) {
       reportId,
       projectId,
       formId: null,
+      caseServiceId: null,
       source,
       periodStart,
       periodEnd,
@@ -368,6 +384,10 @@ export function resultHandlers(deps: ImpactDependencies) {
 
     const unit = await checks.indicatorUnit(tx, found.framework_id, found.indicator_id);
     checks.checkFigures(unit, [value]);
+    // A count that could point to a person is refused here as it is when it is recorded (ADR 0092).
+    if (found.case_service_id !== null && value > 0 && value < FEWEST_CASES) {
+      throw deps.refuse(409, impactRefusals.tooFewCases);
+    }
     await checkFiles(
       db,
       evidence,
@@ -417,6 +437,9 @@ export function resultHandlers(deps: ImpactDependencies) {
         'impact.result.application_id': { before: found.application_id },
         'impact.result.project_id': { before: found.project_id },
         ...(found.form_id === null ? {} : { 'impact.result.form_id': { before: found.form_id } }),
+        ...(found.case_service_id === null
+          ? {}
+          : { 'impact.result.case_service_id': { before: found.case_service_id } }),
         'impact.result.period_start': { before: found.period_start },
         'impact.result.period_end': { before: found.period_end },
         'impact.result.value': { before: figure(found.value) },
