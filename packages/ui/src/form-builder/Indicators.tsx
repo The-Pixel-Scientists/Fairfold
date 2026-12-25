@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The funder's indicators (Impact) as questions a progress report can ask.
-// Picking one adds a question made from it: its name, its unit in the hint
-// and its limits. The question is linked to the indicator, so each answer
-// arrives in Impact for a person to accept. The link shows on the question,
-// and the manager can undo it, which keeps the question as a plain one.
+// The organisation's indicators (Impact) as questions a progress report, a
+// survey or a public form can ask. Picking one adds a question made from it:
+// its name, its unit in the hint and its limits. The question is linked to
+// the indicator. Each answer in a progress report arrives in Impact for a
+// person to accept; a form's answers are added up, for a person to record.
+// The link shows on the question, and the manager can undo it, which keeps
+// the question as a plain one.
 
 import {
   fieldsOf,
@@ -17,13 +19,34 @@ import { useState } from 'react';
 
 import { Button } from '../Button.tsx';
 import { FormField as Field, Select } from '../FormField.tsx';
+import type { FormPurpose } from './respondents.tsx';
+
+/** What becomes of the answers: a report's go to Impact one by one, a form's together. */
+const fate = (purpose: FormPurpose) =>
+  purpose === 'form'
+    ? {
+        adding:
+          "This form's responses page adds the answers up. They count in Impact once someone records them there.",
+        linked: 'The responses page adds the answers up, for someone to record in Impact.',
+        gone: 'are no longer counted',
+        stop: 'Stop counting answers for Impact',
+      }
+    : {
+        adding:
+          'Each answer goes to Impact when the report is sent. It counts once someone accepts it there.',
+        linked: 'Each answer goes to Impact when the report is sent, for someone to accept.',
+        gone: 'stay in the report alone',
+        stop: 'Stop sending answers to Impact',
+      };
 
 /** A button that opens a list of the funder's indicators by framework, and adds the one picked. */
 export function AddIndicator({
+  purpose,
   indicators,
   definition,
   onAdd,
 }: {
+  purpose: FormPurpose;
   indicators: readonly AskableIndicator[];
   definition: FormDefinition;
   onAdd: (indicator: AskableIndicator) => void;
@@ -58,7 +81,7 @@ export function AddIndicator({
       <Field
         id="indicator"
         label="Which indicator should this form ask for?"
-        hint="Each answer goes to Impact when the report is sent. It counts once someone accepts it there."
+        hint={fate(purpose).adding}
       >
         <Select
           value={picked}
@@ -104,10 +127,12 @@ export function AddIndicator({
 
 /** On a question that asks for an indicator: which, what happens to the answer, and a way to unlink it. */
 export function LinkedIndicator({
+  purpose,
   field,
   indicators,
   onChange,
 }: {
+  purpose: FormPurpose;
   field: FormField;
   /** None while they load or when the member may not read them. */
   indicators: readonly AskableIndicator[] | undefined;
@@ -115,6 +140,7 @@ export function LinkedIndicator({
 }) {
   const link = measuresOf(field);
   if (link === undefined) return null;
+  const words = fate(purpose);
   const source = indicators?.find(({ indicatorId }) => indicatorId === link.indicatorId);
   return (
     <div className="flex flex-col gap-2 rounded-md border border-accent/40 bg-accent-soft p-3 text-body text-ink">
@@ -127,10 +153,10 @@ export function LinkedIndicator({
             <strong className="font-semibold">{source.name}</strong> in {source.framework}.
           </>
         )}{' '}
-        Each answer goes to Impact when the report is sent, for someone to accept.
+        {words.linked}
         {indicators !== undefined &&
           source === undefined &&
-          ' The indicator has been removed or its framework archived, so its answers stay in the report alone.'}
+          ` The indicator has been removed or its framework archived, so its answers ${words.gone}.`}
       </p>
       <div>
         <Button
@@ -140,7 +166,7 @@ export function LinkedIndicator({
             onChange(plain);
           }}
         >
-          Stop sending answers to Impact
+          {words.stop}
         </Button>
       </div>
     </div>

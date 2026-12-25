@@ -88,6 +88,11 @@ export const rulesSchema = z.strictObject({
   developmentMonth: monthOfYear,
   /** Years what a former member wrote is kept, or null until they are erased. */
   keepYears: whole(1, MAX_KEEP_YEARS, membershipMessages.keepYears).nullable(),
+  /** Whether a member with a term running can download a certificate. */
+  certificates: z.boolean(),
+  /** What it says under their name, and who it is from. */
+  certificateWords: optionalLine(300),
+  certificateSigner: optionalLine(120),
 });
 
 export type Rules = z.infer<typeof rulesSchema>;
@@ -268,6 +273,9 @@ export const suggestedSettings: SettingsInput = {
     developmentUnit: 'hours',
     developmentMonth: 1,
     keepYears: null,
+    certificates: false,
+    certificateWords: '',
+    certificateSigner: '',
   },
   grades: [
     grade('Member', { summary: 'For anyone who works in or cares about what we do.' }),

@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The page a referee's link opens (ADR 0095). Every name is invented.
+
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { RefereePage } from '@pixel-scientists/people/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { problem, stubApi } from '../testing/api.ts';
+import type { Reply } from '../testing/api.ts';
+import { ok } from '../testing/party.ts';
+import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+
+setUpPortalTests();
+
+const KEY = 'fcf_a-made-up-key';
+const PAGE = 'POST /public/references/page';
+const GIVE = 'POST /public/references/answers';
+const REFUSE = 'POST /public/references/refusal';
+
+const page: RefereePage = {
+  organisation: 'Northfield Foundation',
+  referee: 'Bronwen Achebe',
+  candidate: 'Tegan Gill',
+  job: 'Digital inclusion project worker',
+  linkEndsAt: '2027-01-12T10:00:00.000Z',
+  timeZone: 'Europe/London',
+  questions: ['How do you know them?', 'Would you work with them again?'],
+};
+
+const open = async (more: Record<string, Reply | ((body: unknown) => Reply)> = {}) => {
+  const sent = stubApi({ [PAGE]: ok(page), ...more });
+  openPortal(`/northfield/reference#token=${KEY}`);
+  await screen.findByRole('heading', { level: 1 });
+  return sent;
+};
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+
+describe('a referee', () => {
+  it('answers what they can, once, with nobody signed in', async () => {
+    const user = userEvent.setup();
+    const sent = await open({ [GIVE]: ok({ given: true }) });
+    await heading('Give a reference for Tegan Gill');
+    expect(window.location.hash).toBe('');
+    expect(screen.getByText(/12 January 2027/)).toBeTruthy();
+
+    await user.type(screen.getByLabelText('How do you know them?'), 'I was their manager.');
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+
+    const done = await heading('Thank you for your reference');
+    expect(document.activeElement).toBe(done);
+    expect(sent.find(({ key }) => key === GIVE)?.body).toEqual({
+      key: KEY,
+      answers: ['I was their manager.', ''],
+    });
+    expect(sent.some(({ key }) => key === 'GET /auth/session')).toBe(false);
+  });
+
+  it('is told when nothing is written, and nothing is sent', async () => {
+    const user = userEvent.setup();
+    const sent = await open();
+    await heading('Give a reference for Tegan Gill');
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+    const summary = await screen.findByRole('alert', { name: 'There is a problem' });
+    expect(within(summary).getByRole('link').getAttribute('href')).toBe('#answers-0');
+    expect(sent.some(({ key }) => key === GIVE)).toBe(false);
+  });
+
+  it('says no after being asked once more', async () => {
+    const user = userEvent.setup();
+    const sent = await open({ [REFUSE]: ok({ declined: true }) });
+    await heading('Give a reference for Tegan Gill');
+    await user.click(screen.getByRole('button', { name: 'I cannot give a reference' }));
+    expect(sent.some(({ key }) => key === REFUSE)).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Tell them I cannot' }));
+    await heading('Thank you for telling us');
+  });
+
+  it('reads that a used link does not work, and not that a page is missing', async () => {
+    await open({ [PAGE]: problem(404, 'Not found.') });
+    await heading('This link does not work any more');
+    expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
+  it('keeps what was typed when the link has stopped working or the answer is lost', async () => {
+    const user = userEvent.setup();
+    let status = 500;
+    await open({ [GIVE]: () => problem(status, 'No.') });
+    await heading('Give a reference for Tegan Gill');
+    const box = screen.getByLabelText<HTMLTextAreaElement>('How do you know them?');
+    await user.type(box, 'I was their manager.');
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+    expect(
+      await screen.findByText(/We could not tell whether your reference arrived/),
+    ).toBeTruthy();
+    status = 404;
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+    expect(await screen.findByText(/your first one may have arrived/)).toBeTruthy();
+    expect(box.value).toBe('I was their manager.');
+  });
+});

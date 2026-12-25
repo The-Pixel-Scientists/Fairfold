@@ -25,10 +25,6 @@ after a change, hourly or daily is a platform feature on the **Data** page
 ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md),
 [ADR 0085](../../docs/adr/0085-feeds-soon-after-a-change.md)), not part of this tool.
 
-## What comes later
-
-- Personal data in the warehouse, which a funder would have to choose.
-
 ## Switching it on
 
 No tenant has this tool until a tenant admin or the operator switches it on

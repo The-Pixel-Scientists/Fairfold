@@ -240,6 +240,8 @@ const ruleFields = [
   'developmentUnit',
   'developmentMonth',
   'keepYears',
+  'certificateWords',
+  'certificateSigner',
 ] as const;
 
 const gradeFields = [
@@ -489,6 +491,50 @@ function DevelopmentRules({ form, rules, change }: RulesProps) {
               options={months}
             />
           </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function CertificateRules({ form, rules, change }: RulesProps) {
+  return (
+    <Panel title="Certificates">
+      <div className="flex flex-col gap-5">
+        <Checkbox
+          label="Members can download a certificate while their membership is running"
+          checked={rules.certificates}
+          onCheckedChange={(certificates) => {
+            change({ certificates });
+          }}
+        />
+        {rules.certificates && (
+          <>
+            <p className="max-w-prose text-body text-muted">
+              It has your name and logo, their name, grade and number, and the days their membership
+              runs. It is made as the record stands each time, and we do not keep it.
+            </p>
+            <TextField
+              form={form}
+              id="rules-certificateWords"
+              label="What else it says (optional)"
+              hint="One or two sentences, such as what membership means."
+              value={rules.certificateWords}
+              onChange={(certificateWords) => {
+                change({ certificateWords });
+              }}
+            />
+            <TextField
+              form={form}
+              id="rules-certificateSigner"
+              label="Who it is from (optional)"
+              hint="A name and role, such as the chair’s. It is printed, not signed."
+              value={rules.certificateSigner}
+              onChange={(certificateSigner) => {
+                change({ certificateSigner });
+              }}
+            />
+          </>
         )}
       </div>
     </Panel>
@@ -784,6 +830,7 @@ function SettingsForm({
       <MoneyRules {...shared} />
       <PortalRules {...shared} />
       <DevelopmentRules {...shared} />
+      <CertificateRules {...shared} />
       <KeepingRules {...shared} />
       <OwnLists
         form={form}

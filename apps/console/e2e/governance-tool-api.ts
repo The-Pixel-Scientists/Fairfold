@@ -19,6 +19,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 
 export const boardId = uuid(1);
 export const meetingId = uuid(2);
+const proposalId = uuid(60);
 const teamId = uuid(3);
 const STAMP = '2026-12-01T09:00:00.000Z';
 
@@ -48,11 +49,21 @@ export async function stubGovernance(
   { permissions = admin }: { permissions?: string[] } = {},
 ): Promise<GovernanceStub> {
   let board: Row | null = null;
+  let proposal: Row | null = null;
   let meeting: Row | null = null;
   const decisions: Row[] = [];
   const rules: Row[] = [];
   const members: Row[] = [];
   const interests: Row[] = [];
+  const comments = [
+    {
+      id: uuid(70),
+      name: PERSON_NAME,
+      staff: false,
+      text: 'Do the accounts include the summer appeal?',
+      at: STAMP,
+    },
+  ];
 
   const meetingRows = () =>
     meeting === null
@@ -67,6 +78,7 @@ export async function stubGovernance(
             status: meeting.status,
             minutesApprovedAt: meeting.minutesApprovedAt,
             decisionCount: decisions.length,
+            commentCount: comments.length,
           },
         ];
 
@@ -87,6 +99,74 @@ export async function stubGovernance(
     [`GET /console/boards/${boardId}/meetings`]: () => ok({ meetings: meetingRows() }),
     [`GET /console/boards/${boardId}/decisions`]: () => ok({ decisions }),
     [`GET /console/boards/${boardId}/members`]: () => ok({ members }),
+    [`GET /console/boards/${boardId}/proposals`]: () =>
+      ok({ today: '2026-12-03', proposals: proposal === null ? [] : [proposal] }),
+    'POST /console/board-proposals': (body) => {
+      const { title, text, closesOn } = body as Row;
+      proposal = {
+        id: proposalId,
+        title,
+        text,
+        reading: 'as-first-put',
+        closesOn,
+        status: 'open',
+        answered: 1,
+        asked: 3,
+        decision: null,
+        today: '2026-12-03',
+        board: {
+          id: boardId,
+          name: board?.['name'],
+          quorum: 3,
+          conflictRule: 'warn',
+          archived: false,
+        },
+        subjects: [{ id: uuid(61), name: 'Harbour Lunch Club' }],
+        remindedOn: null,
+        people: [
+          {
+            personId: uuid(62),
+            name: 'Mary Somerville',
+            choice: 'for',
+            answeredAt: '2026-12-03T09:00:00.000Z',
+            declaredInterest: true,
+            hasAccess: true,
+            sits: true,
+          },
+          {
+            personId: uuid(63),
+            name: 'Noor Khan',
+            choice: null,
+            answeredAt: null,
+            declaredInterest: false,
+            hasAccess: true,
+            sits: true,
+          },
+          {
+            personId: uuid(64),
+            name: null,
+            choice: null,
+            answeredAt: null,
+            declaredInterest: false,
+            hasAccess: false,
+            sits: true,
+          },
+        ],
+        comments: [
+          {
+            id: uuid(65),
+            name: 'Mary Somerville',
+            staff: false,
+            text: 'Is there a break clause?',
+            at: '2026-12-03T09:05:00.000Z',
+          },
+        ],
+        createdAt: '2026-12-02T09:00:00.000Z',
+        updatedAt: '2026-12-02T09:00:00.000Z',
+      };
+      return { status: 201, body: proposal };
+    },
+    [`GET /console/board-proposals/${proposalId}`]: () => ok(proposal),
     [`GET /console/boards/${boardId}/attendance`]: () =>
       ok({ since: '2025-12-01', held: 0, people: [] }),
     'GET /console/terms-ending': ok({ seats: [] }),
@@ -95,6 +175,7 @@ export async function stubGovernance(
       upcoming: [],
       unfinished: [],
       unfinishedCount: 0,
+      proposals: [],
       meetingsThisYear: 0,
       decisionsThisYear: 0,
       delegationsEnding: [],
@@ -149,6 +230,7 @@ export async function stubGovernance(
       return created(meeting);
     },
     [`GET /console/board-meetings/${meetingId}`]: () => ok(meeting),
+    [`GET /console/board-meetings/${meetingId}/comments`]: () => ok({ comments, open: true }),
     [`GET /console/board-meetings/${meetingId}/attendance`]: () =>
       ok({
         people: members.map((member) => ({

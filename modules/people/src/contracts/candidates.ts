@@ -90,8 +90,8 @@ export const candidateQuerySchema = z.strictObject({
   words: z.string().trim().max(100).optional(),
   vacancy: idSchema.optional(),
   stage: idSchema.optional(),
-  /** `open` for those still in it; a kind for one part of it. */
-  standing: z.enum(['open', ...stageKinds]).optional(),
+  /** `open` for those still in it; a kind for one part of it; `reference` for those with one to read. */
+  standing: z.enum(['open', ...stageKinds, 'reference']).optional(),
   cursor: cursorSchema.optional(),
 });
 

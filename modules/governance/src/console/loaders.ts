@@ -11,6 +11,8 @@ import {
   getGovernanceOverview,
   getMeeting,
   getMeetingAttendance,
+  getMeetingComments,
+  getProposal,
   listBoards,
   listDecisions,
   listDelegationHolders,
@@ -18,6 +20,7 @@ import {
   listInterests,
   listMeetings,
   listMembers,
+  listProposals,
   listTermsEnding,
 } from '../contracts/index.ts';
 
@@ -33,10 +36,10 @@ export async function loadLanding() {
   return { boards, seats, overview };
 }
 
-/** A group with every group (for the one it reports to), its members, its meetings and its decisions. */
+/** A group with every group (for the one it reports to), its members, its meetings, what it is asked between them and its decisions. */
 export async function loadBoardPage(boardId: string) {
   const params = { boardId };
-  const [board, { boards }, { members }, { meetings }, { decisions }, attendance] =
+  const [board, { boards }, { members }, { meetings }, { decisions }, attendance, proposals] =
     await Promise.all([
       call(getBoard, { params }),
       loadBoards(),
@@ -44,32 +47,37 @@ export async function loadBoardPage(boardId: string) {
       call(listMeetings, { params }),
       call(listDecisions, { params }),
       call(getBoardAttendance, { params }),
+      call(listProposals, { params }),
     ]);
-  return { board, boards, members, meetings, decisions, attendance };
+  return { board, boards, members, meetings, decisions, attendance, proposals };
 }
 
 export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
 
-/** A meeting with its group, the group's members and the decisions made at it. */
+/** A meeting with its group, the group's members, the decisions made at it and what was said about its papers. */
 export async function loadMeetingPage(meetingId: string) {
   const meeting = await call(getMeeting, { params: { meetingId } });
   const params = { boardId: meeting.boardId };
-  const [board, { members }, { decisions }, attendance] = await Promise.all([
+  const [board, { members }, { decisions }, attendance, comments] = await Promise.all([
     call(getBoard, { params }),
     call(listMembers, { params }),
     call(listDecisions, { params }),
     call(getMeetingAttendance, { params: { meetingId } }),
+    call(getMeetingComments, { params: { meetingId } }),
   ]);
   return {
     meeting,
     board,
     members,
     attendance,
+    comments,
     decisions: decisions.filter((decision) => decision.meetingId === meetingId),
   };
 }
 
 export type MeetingPageData = Awaited<ReturnType<typeof loadMeetingPage>>;
+
+export const loadProposal = (proposalId: string) => call(getProposal, { params: { proposalId } });
 
 /** The delegation rules, and who a rule can be held by for a member who may set them. */
 export async function loadDelegations(withHolders: boolean) {

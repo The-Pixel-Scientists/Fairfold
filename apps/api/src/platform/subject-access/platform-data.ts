@@ -63,6 +63,7 @@ export const membershipTables: Readonly<Record<string, string>> = Object.fromEnt
 /** Columns no export carries, each with why. */
 export const withheldColumns: Readonly<Record<string, string>> = {
   'app.invitation.token_hash': 'A credential digest, not data about the person.',
+  'app.calendar_feed.token_hash': 'A credential digest, not data about the person.',
   'app.file.job_output':
     'A flag for how the file was made, which says nothing about the person. The worker role holds no right to read it (migration 0118).',
   'app.job_request.filters':

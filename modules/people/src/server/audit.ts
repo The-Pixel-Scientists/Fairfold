@@ -34,7 +34,13 @@ const candidate: SubjectRule = {
 
 /** The candidate a row names in its candidate_id column. */
 const through = (
-  table: 'people.document' | 'people.sheet' | 'people.slot' | 'people.offer' | 'people.offer_check',
+  table:
+    | 'people.document'
+    | 'people.sheet'
+    | 'people.slot'
+    | 'people.offer'
+    | 'people.offer_check'
+    | 'people.reference',
 ): SubjectRule => ({
   subject: async (tx, { entityId }) =>
     (
@@ -57,6 +63,7 @@ const sheet = through('people.sheet');
 const slot = through('people.slot');
 const offer = through('people.offer');
 const check = through('people.offer_check');
+const reference = through('people.reference');
 
 export const peopleSubjectRules: Readonly<Record<PeopleAuditAction, SubjectRule>> = {
   'people.setting.set_up': structure,
@@ -96,6 +103,11 @@ export const peopleSubjectRules: Readonly<Record<PeopleAuditAction, SubjectRule>
   'people.offer.answered': offer,
   'people.offer.withdrawn': offer,
   'people.offer_check.recorded': check,
+  'people.reference.asked': reference,
+  'people.reference.asked_again': reference,
+  'people.reference.given': reference,
+  'people.reference.declined': reference,
+  'people.reference.removed': reference,
   'people.monitoring.saved': candidate,
   'people.monitoring.read': candidate,
   'people.monitoring.withdrawn': candidate,

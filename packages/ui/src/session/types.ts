@@ -10,9 +10,8 @@ export interface SessionMembership {
 
 /**
  * What these components need of a session. The domain package's `Session`
- * fits it, so the library does not import { type FormatCountry } from '@pixel-scientists/domain/platform';
-import the API contracts: the app passes
- * in the functions that read and end the session.
+ * fits it, so the library does not import the API contracts:
+ * the app passes in the functions that read and end the session.
  */
 export interface SessionData {
   /** Whether MFA is still to come (`enrol`, `verify`), or settled (`complete`, `not_required`). */
@@ -23,6 +22,8 @@ export interface SessionData {
   readonly recentAuthUntil?: string | null;
   readonly user: { readonly email: string; readonly name?: string | null };
   readonly permissions: readonly string[];
+  /** The tools switched on for the active funder, when the API reports them. */
+  readonly modules?: readonly string[] | undefined;
   readonly activeMembership: SessionMembership | null;
   readonly memberships: readonly SessionMembership[];
   /** The active funder's time zone, when the API reports it. */

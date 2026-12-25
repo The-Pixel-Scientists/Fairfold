@@ -69,6 +69,15 @@ const states: State[] = [
   },
   { name: 'a candidate’s scores', ...offered, then: tab(/^Scores/) },
   { name: 'a candidate’s offer and checks', ...offered, then: tab(/offer/) },
+  { name: 'a candidate’s references', ...offered, then: tab(/^References/) },
+  {
+    name: 'the ask for a reference dialog',
+    ...interviewing,
+    then: async (page) => {
+      await tab(/^References/)(page);
+      await press('Ask for a reference')(page);
+    },
+  },
   { name: 'the choices made about a candidate', ...offered, then: tab(/^Choices/) },
   { name: 'the move dialog', ...interviewing, then: press(/^Move/) },
   { name: 'the offer dialog', ...interviewing, then: press(/^Offer/) },

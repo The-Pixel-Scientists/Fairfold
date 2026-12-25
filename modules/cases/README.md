@@ -33,7 +33,8 @@ administrators is [Case Management](../../docs/admin/case-management.md).
 - **The person's rights.** A copy of a case for someone on it to read and hand
   over, and erasure by hand, from CRM, or when a closed case's time is up.
 - **For managers.** Up to 36 months of referrals, waits, caseloads, reasons and
-  outcomes, which count every case and open none.
+  outcomes, which count every case and open none. A service's numbers can be
+  recorded as results in Impact.
 - **Settings.** Services with their own limits, assessments, and eight lists in
   the organisation's own words.
 
@@ -41,12 +42,12 @@ administrators is [Case Management](../../docs/admin/case-management.md).
 
 No case, client or note goes to the warehouse, CRM, Communications, webhooks,
 API clients, agents or the Field App. Reporting gets counts by service and
-month, with 1 to 4 withheld.
+month, with 1 to 4 withheld. Impact gets the numbers someone chooses to record
+from one service, under the same rule.
 
 ## What it does not do yet
 
 - Clients have no sign-in of their own, and no reminders are sent.
-- An appointment added to a calendar does not move there when it changes here.
 - Partners refer through a form, and cannot see what came of it.
 - A copy of a case is read and handed over by a person. Other people's names are
   not blacked out for them.

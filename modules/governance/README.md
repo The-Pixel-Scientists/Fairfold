@@ -33,6 +33,15 @@ Code name: `governance`.
   each member voted: for, against, abstained or took no part. With names
   recorded, the count is worked out from them. A decision can be recorded
   outside a meeting.
+- **Decisions between meetings.** Staff put a question to a group with a day to
+  answer by, and each trustee answers in the portal. They see how many have
+  answered and never who voted which way. Members can ask questions the whole
+  group reads, staff remind whoever has not answered once a day at most, and
+  recording the outcome makes a decision with the answers as its named votes
+  ([ADR 0091](../../docs/adr/0091-deciding-between-meetings.md)).
+- **Questions about a meeting's papers.** Trustees ask in the portal, staff
+  answer on the meeting's page, and the whole group reads both until the minutes
+  are approved. They are in neither the pack nor the minutes.
 - **Register of interests.** What a person has declared, the kind of
   interest in the organisation's own words, when it was declared and when it
   ended, and the organisation it is in where there is one. It has its own
@@ -96,7 +105,8 @@ Code name: `governance`.
 
 - A register of safeguarding concerns. It waits for records that only named
   people may open.
-- Voting or commenting in the portal.
+- Voting in the portal on something raised at a meeting.
+- An email when somebody comments on a meeting's papers.
 
 ## Switching it on
 
@@ -110,7 +120,7 @@ keeps its data, which returns when it is switched back on.
 | Permission                      | What it allows                                         | Roles that have it by default            |
 | ------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
 | `governance.records.read`       | Read boards, meetings, decisions and delegation rules  | Tenant admin, programme manager, analyst |
-| `governance.meetings.manage`    | Plan meetings, write minutes, record decisions         | Tenant admin, programme manager          |
+| `governance.meetings.manage`    | Run meetings, ask for and record decisions             | Tenant admin, programme manager          |
 | `governance.boards.manage`      | Add, change and archive boards, and who sits on them   | Tenant admin                             |
 | `governance.delegations.manage` | Set, change and remove delegation rules                | Tenant admin                             |
 | `governance.interests.read`     | Read the register of interests                         | Tenant admin, programme manager          |
@@ -153,13 +163,15 @@ Seats, votes and declared interests each point at a person in the shared
 record, and nowhere else. That link is what the privacy tools work from:
 
 - **Subject access.** A person's export includes their seats, their votes
-  and the interests they declared.
+  and the interests they declared, with what they answered and wrote when their
+  group was asked to decide something between meetings.
 - **Trustees.** A person's export includes when they confirmed their
   interests and when they had access to the trustees' pages. Erasing them ends
   that access and removes the address the invitation went to. A merge moves
   both to the surviving record, unless it has access of its own.
 - **Erasure.** When a person is erased, the kind and wording of each interest
-  they declared is replaced with "erased". Their seats and votes stay, since
+  they declared, and each comment they made on a question put to their group, is
+  replaced with "erased". Their seats, votes and answers stay, since
   they hold no free text and a decision's count must still add up; the
   person's name is gone from the shared record, so the screens show "Name
   not on record". The database refuses a new seat, vote or interest for an

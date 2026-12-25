@@ -33,7 +33,7 @@ export function session(permissions = everything, modules = ['assure']): Session
     activeMembership: northfield,
     memberships: [northfield],
     modules,
-  } as SessionData;
+  };
 }
 
 export type Handler = (body: unknown) => { status: number; body?: unknown };

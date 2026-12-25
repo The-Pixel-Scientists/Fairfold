@@ -9,6 +9,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
+import { trusteeCommentSchema } from './comments.ts';
 import { decisionSchema } from './decisions.ts';
 import { interestSchema } from './interests.ts';
 import { meetingStatuses } from './meetings.ts';
@@ -126,6 +127,10 @@ export const trusteeHomeSchema = z.object({
   ),
   /** Planned meetings from today, soonest first. */
   upcoming: z.array(trusteeMeetingRowSchema),
+  /** What their groups have been asked to decide and they have not answered, soonest first. */
+  proposals: z.array(
+    z.object({ id: idSchema, title: z.string(), board: namedSchema, closesOn: dateSchema }),
+  ),
   policiesToRead: z.int().min(0),
   interests: z.int().min(0),
   confirmedOn: dateSchema.nullable(),
@@ -168,6 +173,10 @@ export const trusteeMeetingSchema = trusteeMeetingRowSchema.extend({
   /** Null until they are approved. */
   minutes: z.string().nullable(),
   recorded: z.array(trusteeDecisionSchema),
+  /** What the group and staff said about its papers, oldest first. */
+  comments: z.array(trusteeCommentSchema),
+  /** False once it is cancelled or its minutes are approved. */
+  takesComments: z.boolean(),
 });
 export type TrusteeMeeting = z.infer<typeof trusteeMeetingSchema>;
 

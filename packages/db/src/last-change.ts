@@ -24,6 +24,7 @@ const TABLES = {
   'governance.declared_interest': sql.table('governance.declared_interest'),
   'governance.incident': sql.table('governance.incident'),
   'governance.meeting': sql.table('governance.meeting'),
+  'governance.proposal': sql.table('governance.proposal'),
   'governance.policy': sql.table('governance.policy'),
   'governance.risk': sql.table('governance.risk'),
   'grants.programme': sql.table('grants.programme'),

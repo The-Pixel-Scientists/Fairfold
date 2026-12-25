@@ -115,7 +115,10 @@ export function nextAction(parts: {
   }
   if (requests !== null && requests.awaitingFirst !== null) {
     return {
-      text: `Reply to ${plural(requests.awaitingReply, 'person', 'people')} waiting to hear from you about a request.`,
+      text:
+        requests.awaitingReply === 1
+          ? 'Reply to the person waiting to hear from you about their request.'
+          : `${formatNumber(requests.awaitingReply)} people are waiting to hear from you about a request. Reply first to the one due soonest.`,
       to: viewPath('request', requests.awaitingFirst),
     };
   }

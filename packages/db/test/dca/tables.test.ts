@@ -318,7 +318,8 @@ describe('who reaches dca', { timeout: 60_000 }, () => {
           WHERE table_schema = 'dca' AND grantee = 'app_warehouse'
             AND (column_name IN ('note', 'reason', 'summary', 'need', 'close_note', 'end_note',
                                  'cancel_reason', 'given_by', 'lead_id', 'description')
-                 OR table_name IN ('quote', 'purchase_approval', 'team_member', 'document'))`,
+                 OR column_name IN ('cancelled_by', 'created_by', 'settled_by', 'warnings')
+                 OR table_name IN ('team_member', 'document'))`,
       );
       expect(rows).toEqual([]);
     });

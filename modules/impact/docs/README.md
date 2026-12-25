@@ -45,13 +45,16 @@ Permissions are named as the role catalogue names them.
 | Record, correct or remove a result                    | Record results, evidence and learning notes |
 | Add or remove a learning note                         | Record results, evidence and learning notes |
 
+Recording a figure from a form also needs "View form responses". Recording one
+from casework also needs "See totals for every service, without opening a case".
+
 To link a result to a grantee's application, and to follow that link, you
 also need to be able to read applications in Grants.
 
 ## What is not in this release
 
-- Indicators as questions in Forms. A progress report's form can ask for them.
-- Outcomes for anything other than grants programmes.
+- Recording a form's or a casework service's figures by themselves on a
+  schedule. Somebody records them each time.
 - Currencies other than pounds for an indicator that measures money.
 
 ## What the software does and what you do

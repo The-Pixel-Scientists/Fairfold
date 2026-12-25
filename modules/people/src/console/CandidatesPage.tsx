@@ -34,7 +34,7 @@ import { SectionNav } from './SectionNav.tsx';
 import { candidateColumns } from './tables.tsx';
 import { candidateName, stageKindWords } from './words.ts';
 
-const known = { standing: oneOf(['open', ...stageKinds]), stage: anId, vacancy: anId };
+const known = { standing: oneOf(['open', ...stageKinds, 'reference']), stage: anId, vacancy: anId };
 
 const nobody: ReadonlySet<string> = new Set();
 
@@ -86,6 +86,7 @@ function List({
           options={[
             { value: 'open', label: 'Still in it' },
             ...stageKinds.map((kind) => ({ value: kind, label: stageKindWords[kind] })),
+            { value: 'reference', label: 'With a reference to read' },
           ]}
           onChange={(standing) => {
             narrow({ standing });

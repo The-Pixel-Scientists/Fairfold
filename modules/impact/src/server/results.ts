@@ -9,6 +9,7 @@
 import type { AuditChanges } from '@pixel-scientists/db';
 
 import {
+  FEWEST_CASES,
   impactMessages,
   impactRefusals,
   type Result,
@@ -23,6 +24,7 @@ import {
   impactDb,
   iso,
   type Args,
+  type ImpactContext,
   type ImpactDb,
   type ImpactDependencies,
   type Tx,
@@ -61,6 +63,8 @@ const selectResults = (db: ImpactDb) =>
       'r.application_id',
       'r.report_id',
       'r.project_id',
+      'r.form_id',
+      'r.case_service_id',
       eb.cast<string>('r.period_start', 'text').as('period_start'),
       eb.cast<string>('r.period_end', 'text').as('period_end'),
       'r.value',
@@ -80,6 +84,8 @@ const toSummary = (row: ResultRow) => ({
   applicationId: row.application_id,
   reportId: row.report_id,
   projectId: row.project_id,
+  formId: row.form_id,
+  caseServiceId: row.case_service_id,
   periodStart: row.period_start,
   periodEnd: row.period_end,
   value: figure(row.value),
@@ -96,6 +102,73 @@ const readEvidence = (db: ImpactDb, resultId: string): Promise<Evidence> =>
     .orderBy('created_at')
     .orderBy('id')
     .execute();
+
+/** Adds a result the caller has checked, and its audit event. Answers its id. */
+export async function addResult(
+  tx: Tx,
+  context: ImpactContext,
+  result: Pick<
+    Result,
+    | 'frameworkId'
+    | 'indicatorId'
+    | 'programmeId'
+    | 'applicationId'
+    | 'reportId'
+    | 'projectId'
+    | 'formId'
+    | 'caseServiceId'
+    | 'source'
+    | 'periodStart'
+    | 'periodEnd'
+    | 'value'
+    | 'note'
+  >,
+): Promise<string> {
+  const actor = context.membership.id;
+  const { id } = await impactDb(tx)
+    .insertInto('impact.result')
+    .values((eb) => ({
+      tenant_id: eb.fn<string>('app.current_tenant_id', []),
+      framework_id: result.frameworkId,
+      indicator_id: result.indicatorId,
+      programme_id: result.programmeId,
+      application_id: result.applicationId,
+      report_id: result.reportId,
+      project_id: result.projectId,
+      form_id: result.formId,
+      case_service_id: result.caseServiceId,
+      source: result.source,
+      period_start: result.periodStart,
+      period_end: result.periodEnd,
+      value: result.value,
+      note: result.note,
+      recorded_by: actor,
+      updated_by: actor,
+    }))
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await context.audit.record({
+    action: 'impact.result.recorded',
+    entityId: id,
+    changes: {
+      'impact.result.indicator_id': { after: result.indicatorId },
+      'impact.result.programme_id': { after: result.programmeId },
+      'impact.result.application_id': { after: result.applicationId },
+      ...(result.reportId === null
+        ? {}
+        : { 'impact.result.report_id': { after: result.reportId } }),
+      'impact.result.project_id': { after: result.projectId },
+      ...(result.formId === null ? {} : { 'impact.result.form_id': { after: result.formId } }),
+      ...(result.caseServiceId === null
+        ? {}
+        : { 'impact.result.case_service_id': { after: result.caseServiceId } }),
+      'impact.result.period_start': { after: result.periodStart },
+      'impact.result.period_end': { after: result.periodEnd },
+      'impact.result.value': { after: result.value },
+    },
+  });
+  return id;
+}
 
 export function resultHandlers(deps: ImpactDependencies) {
   const checks = writeChecks(deps);
@@ -139,11 +212,22 @@ export function resultHandlers(deps: ImpactDependencies) {
       tx,
       page.flatMap((row) => (row.report_id === null ? [] : [row.report_id])),
     );
+    const forms = await deps.formTitles(tx, [
+      ...new Set(page.flatMap((row) => (row.form_id === null ? [] : [row.form_id]))),
+    ]);
+    const services = await deps.caseServiceNames(tx, [
+      ...new Set(
+        page.flatMap((row) => (row.case_service_id === null ? [] : [row.case_service_id])),
+      ),
+    ]);
     return {
       results: page.map((row) => ({
         ...toSummary(row),
         evidenceCount: Number(row.evidence_count ?? 0),
         report: row.report_id === null ? null : (titles.get(row.report_id) ?? null),
+        form: row.form_id === null ? null : (forms.get(row.form_id) ?? null),
+        caseService:
+          row.case_service_id === null ? null : (services.get(row.case_service_id) ?? null),
       })),
       nextCursor:
         rows.length > PAGE_SIZE && last !== undefined
@@ -237,41 +321,22 @@ export function resultHandlers(deps: ImpactDependencies) {
     const source: ResultSource =
       applicationId !== null ? 'monitoring_report' : projectId !== null ? 'project' : 'manual';
 
-    const { id } = await db
-      .insertInto('impact.result')
-      .values((eb) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        framework_id: frameworkId,
-        indicator_id: indicatorId,
-        programme_id: programmeId,
-        application_id: applicationId,
-        report_id: reportId,
-        project_id: projectId,
-        source,
-        period_start: periodStart,
-        period_end: periodEnd,
-        value,
-        note,
-        recorded_by: actor,
-        updated_by: actor,
-      }))
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    await addEvidence(db, frameworkId, id, actor, evidence);
-    await context.audit.record({
-      action: 'impact.result.recorded',
-      entityId: id,
-      changes: {
-        'impact.result.indicator_id': { after: indicatorId },
-        'impact.result.programme_id': { after: programmeId },
-        'impact.result.application_id': { after: applicationId },
-        ...(reportId === null ? {} : { 'impact.result.report_id': { after: reportId } }),
-        'impact.result.project_id': { after: projectId },
-        'impact.result.period_start': { after: periodStart },
-        'impact.result.period_end': { after: periodEnd },
-        'impact.result.value': { after: value },
-      },
+    const id = await addResult(tx, context, {
+      frameworkId,
+      indicatorId,
+      programmeId,
+      applicationId,
+      reportId,
+      projectId,
+      formId: null,
+      caseServiceId: null,
+      source,
+      periodStart,
+      periodEnd,
+      value,
+      note,
     });
+    await addEvidence(db, frameworkId, id, actor, evidence);
     return getResult({ tx, context, input: { params: { resultId: id } } });
   }
 
@@ -319,6 +384,10 @@ export function resultHandlers(deps: ImpactDependencies) {
 
     const unit = await checks.indicatorUnit(tx, found.framework_id, found.indicator_id);
     checks.checkFigures(unit, [value]);
+    // A count that could point to a person is refused here as it is when it is recorded (ADR 0092).
+    if (found.case_service_id !== null && value > 0 && value < FEWEST_CASES) {
+      throw deps.refuse(409, impactRefusals.tooFewCases);
+    }
     await checkFiles(
       db,
       evidence,
@@ -367,6 +436,10 @@ export function resultHandlers(deps: ImpactDependencies) {
         'impact.result.programme_id': { before: found.programme_id },
         'impact.result.application_id': { before: found.application_id },
         'impact.result.project_id': { before: found.project_id },
+        ...(found.form_id === null ? {} : { 'impact.result.form_id': { before: found.form_id } }),
+        ...(found.case_service_id === null
+          ? {}
+          : { 'impact.result.case_service_id': { before: found.case_service_id } }),
         'impact.result.period_start': { before: found.period_start },
         'impact.result.period_end': { before: found.period_end },
         'impact.result.value': { before: figure(found.value) },

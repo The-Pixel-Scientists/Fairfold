@@ -18,10 +18,14 @@ import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures
 import {
   accessRow,
   addGovernanceParts,
+  answerRow,
   attendanceRow,
+  commentRow,
   confirmationRow,
   decisionRow,
   interestRow,
+  meetingCommentRow,
+  proposalRow,
   seatRow,
   voteRow,
   type GovernanceParts,
@@ -52,6 +56,9 @@ interface Fixture {
   readonly attendance: string;
   readonly confirmation: string;
   readonly access: string;
+  readonly answer: string;
+  readonly comment: string;
+  readonly question: string;
 }
 
 type Database = ReturnType<typeof createDatabase<unknown>>;
@@ -118,6 +125,31 @@ async function addFixture(): Promise<Fixture> {
       'governance.trustee_access',
       accessRow(tenant, parts.member, bystander),
     );
+    const proposal = await insertRow(client, 'governance.proposal', proposalRow(tenant, parts));
+    const [answer, comment] = [
+      await insertRow(client, 'governance.proposal_answer', answerRow(tenant, proposal, person)),
+      await insertRow(
+        client,
+        'governance.proposal_comment',
+        commentRow(tenant, parts.member, proposal, person),
+      ),
+    ];
+    await insertRow(client, 'governance.proposal_answer', answerRow(tenant, proposal, bystander));
+    await insertRow(
+      client,
+      'governance.proposal_comment',
+      commentRow(tenant, parts.member, proposal, bystander),
+    );
+    const question = await insertRow(
+      client,
+      'governance.meeting_comment',
+      meetingCommentRow(tenant, parts, person),
+    );
+    await insertRow(
+      client,
+      'governance.meeting_comment',
+      meetingCommentRow(tenant, parts, bystander),
+    );
     return {
       tenant,
       parts,
@@ -130,6 +162,9 @@ async function addFixture(): Promise<Fixture> {
       attendance,
       confirmation,
       access,
+      answer,
+      comment,
+      question,
     };
   });
 }
@@ -259,6 +294,9 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
         { table: 'governance.meeting_attendance', rowId: b.attendance, change: 'repointed' },
         { table: 'governance.interest_confirmation', rowId: b.confirmation, change: 'repointed' },
         { table: 'governance.trustee_access', rowId: b.access, change: 'repointed' },
+        { table: 'governance.proposal_answer', rowId: b.answer, change: 'repointed' },
+        { table: 'governance.proposal_comment', rowId: b.comment, change: 'repointed' },
+        { table: 'governance.meeting_comment', rowId: b.question, change: 'repointed' },
       ],
     });
     for (const table of Object.keys(subjectTables)) {
@@ -288,6 +326,8 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     expect(result.ok && result.rows.map((row) => row.table)).toEqual([
       'governance.declared_interest',
       'governance.interest_confirmation',
+      'governance.proposal_comment',
+      'governance.meeting_comment',
     ]);
     expect(await stored(b, 'governance.vote')).toEqual(before);
     expect(
@@ -381,10 +421,14 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
     expect(await inWorker(a, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
       'governance.declared_interest': 0,
       'governance.trustee_access': 0,
+      'governance.proposal_comment': 0,
+      'governance.meeting_comment': 0,
     });
     expect(await inWorker(b, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
       'governance.declared_interest': 0,
       'governance.trustee_access': 0,
+      'governance.proposal_comment': 0,
+      'governance.meeting_comment': 0,
     });
     const interests = await stored(a, 'governance.declared_interest');
     expect(interests.every((row) => row['summary'] !== 'erased')).toBe(true);
@@ -404,7 +448,22 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
     expect(counts).toEqual({
       'governance.declared_interest': 1,
       'governance.trustee_access': 1,
+      'governance.proposal_comment': 1,
+      'governance.meeting_comment': 1,
     });
+    const comments = await stored(a, 'governance.proposal_comment');
+    expect(comments.find((row) => row.id === a.comment)?.['body']).toBe('erased');
+    expect(comments.find((row) => row.person_id === a.bystander)?.['body']).toBe(
+      'Synthetic comment.',
+    );
+    expect((await stored(a, 'governance.proposal_answer')).map((row) => row.id)).toContain(
+      a.answer,
+    );
+    const questions = await stored(a, 'governance.meeting_comment');
+    expect(questions.find((row) => row.id === a.question)?.['body']).toBe('erased');
+    expect(questions.find((row) => row.person_id === a.bystander)?.['body']).toBe(
+      'Synthetic question.',
+    );
     const access = await stored(a, 'governance.trustee_access');
     expect(access.find((row) => row.id === a.access)).toMatchObject({
       status: 'ended',
@@ -427,6 +486,8 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
     expect(again).toEqual({
       'governance.declared_interest': 0,
       'governance.trustee_access': 0,
+      'governance.proposal_comment': 0,
+      'governance.meeting_comment': 0,
     });
   });
 

@@ -55,6 +55,8 @@ export const peopleMessages = {
   answer: 'Choose accept or decline.',
   offerStatus: 'Choose accepted, declined or withdrawn.',
   seenOn: 'Enter the day it was seen.',
+  refereeName: 'Enter who to ask.',
+  oneAnswer: 'Answer at least one question before you send your reference.',
   consent: 'Tick the box to agree to your answers being used for equality monitoring.',
 } as const;
 
@@ -142,6 +144,15 @@ export const peopleRefusals = {
   offerStage: 'Your settings have no stage for offers. Add one first.',
   pastDay: 'Enter a day that is not in the past.',
   futureDay: 'Enter a day that is not in the future.',
+  referenceQuestions:
+    'Add the questions you ask a referee in Recruitment’s settings first, then ask for a reference.',
+  refereeTwice: 'This address has already been asked about this candidate.',
+  referencesFull: 'You have asked for as many references as one candidate can have.',
+  referenceAnswered: 'They have already answered. Read the reference again to see what they said.',
+  referenceAsks:
+    'They have been sent as many links as one person can be. Contact them another way.',
+  referenceChanged: 'Answer each question the page shows. Open the link in your email again.',
+
   documentsClosed: 'Files for this application can no longer be changed.',
   documentKind: 'Choose one of the files this job asks for.',
   documentsFull: 'You have added as many files as you can to this application.',

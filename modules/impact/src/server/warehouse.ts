@@ -96,6 +96,8 @@ export const impactWarehouse: WarehouseContribution<'impact', Tx> = {
           'application_id',
           'report_id',
           'project_id',
+          'form_id',
+          'case_service_id',
           eb.cast<string>('period_start', 'text').as('period_start'),
           eb.cast<string>('period_end', 'text').as('period_end'),
           'value',

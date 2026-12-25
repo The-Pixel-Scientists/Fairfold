@@ -86,6 +86,21 @@ export function membershipDb(tx: Tx) {
   return tx.$extendTables<Tables>();
 }
 
+/** What a certificate of membership says, for the platform to set as a PDF. */
+export interface Certificate {
+  readonly name: string;
+  readonly grade: string;
+  readonly number: string | null;
+  readonly postNominals: string;
+  readonly joinedOn: string | null;
+  /** The last day of their term, or null for life. */
+  readonly endsOn: string | null;
+  readonly words: string;
+  readonly signer: string;
+  /** The day it was made. */
+  readonly madeOn: string;
+}
+
 /** What a handler reads from the request context. */
 export interface MembershipContext {
   readonly audit: {
@@ -161,6 +176,15 @@ export type SharedEventInput = Pick<
 
 /** What the platform and other modules pass in. */
 export interface MembershipDependencies {
+  /** Sets a certificate as a PDF in the organisation's name, or null where the typeface lacks a letter of it. */
+  readonly certificatePdf: (
+    tx: Tx,
+    certificate: Certificate,
+  ) => Promise<{
+    readonly type: 'application/pdf';
+    readonly body: Uint8Array;
+    readonly headers: Readonly<Record<string, string>>;
+  } | null>;
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
   /** A failure the caller can fix, in plain words, with the fields at fault. */

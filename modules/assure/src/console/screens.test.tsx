@@ -33,7 +33,7 @@ function session(permissions = allowed, modules = ['assure']): SessionData {
     activeMembership: northfield,
     memberships: [northfield],
     modules,
-  } as SessionData;
+  };
 }
 
 const routes: readonly RouteDefinition[] = [

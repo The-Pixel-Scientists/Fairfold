@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the governance tests (migrations 0163 and 0417), with plainly
+// Fixtures for the governance tests (migrations 0163, 0417 and 0471), with plainly
 // synthetic values. Rows are added through a client with the tenant set,
 // as migrator.
 
@@ -249,6 +249,62 @@ export const accessRow = (
   email: 'trustee@example.org',
   token_hash: randomBytes(32).toString('hex'),
   ...by(member),
+  ...change,
+});
+
+export const proposalRow = (
+  tenant: TestTenant,
+  parts: Pick<GovernanceParts, 'member' | 'board'>,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  board_id: parts.board,
+  title: 'Synthetic proposal',
+  body: 'Synthetic wording.',
+  closes_on: '2099-12-31',
+  ...by(parts.member),
+  ...change,
+});
+
+export const answerRow = (
+  tenant: TestTenant,
+  proposal: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  proposal_id: proposal,
+  person_id: person,
+  choice: 'for',
+  ...change,
+});
+
+export const commentRow = (
+  tenant: TestTenant,
+  member: string,
+  proposal: string,
+  person: string | null,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  proposal_id: proposal,
+  person_id: person,
+  body: 'Synthetic comment.',
+  created_by: member,
+  ...change,
+});
+
+export const meetingCommentRow = (
+  tenant: TestTenant,
+  { member, meeting }: Pick<GovernanceParts, 'member' | 'meeting'>,
+  person: string | null,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  meeting_id: meeting,
+  person_id: person,
+  body: 'Synthetic question.',
+  created_by: member,
   ...change,
 });
 

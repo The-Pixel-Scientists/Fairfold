@@ -8,6 +8,7 @@
 import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import { projectFrameworks } from '@pixel-scientists/dca/server';
+import { readCalendar } from '@pixel-scientists/domain/calendar';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
@@ -91,7 +92,11 @@ import {
   submissionProgramme,
   triageProposals,
 } from '@pixel-scientists/grants/server';
-import { governanceRoutes } from '@pixel-scientists/governance/contracts';
+import {
+  governanceRoutes,
+  meetingEntry,
+  type TrusteeMeetingRow,
+} from '@pixel-scientists/governance/contracts';
 import {
   boardNames,
   delegationFor,
@@ -168,6 +173,8 @@ import {
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
+import { calendarFeed } from './calendar/feed.ts';
+import { auditFor } from './context.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
@@ -194,8 +201,11 @@ import {
   governanceResolvers,
   reviewerInterests,
 } from './modules/governance-platform.ts';
+import { governanceJobs } from './modules/governance-proposals.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
+import { caseServiceNames, caseworkCounts } from './modules/impact-cases.ts';
+import { formAnswers, formTitles } from './modules/impact-forms.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { casesComposition } from './modules/cases.ts';
@@ -519,6 +529,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   finderComposition,
   dcaComposition,
   fundraisingComposition,
+  governanceJobs,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
@@ -620,6 +631,7 @@ export function mergeCompositions(
       all.flatMap(({ openToAll = [] }) => openToAll),
       'public page of',
     ),
+    calendars: all.flatMap(({ calendars = [] }) => calendars),
     restricted,
   };
 }
@@ -699,6 +711,11 @@ export function composeModules(
     sentReports,
     reportTitles,
     projects: projectFrameworks,
+    formAnswers,
+    formTitles,
+    caseworkCounts,
+    caseServiceNames,
+    today: tenantToday,
   });
   const governance = governanceHandlers({
     notFound,
@@ -707,7 +724,7 @@ export function composeModules(
     people: peopleByIds,
     organisations: organisationNames,
     today: tenantToday,
-    ...governancePlatform(deps.mail),
+    ...governancePlatform(deps.mail, deps.jobs),
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -1343,6 +1360,16 @@ export function composeModules(
       route(impactRoutes.listReportedFigures, impact.listReportedFigures),
       route(impactRoutes.listGrantFigures, impact.listGrantFigures),
       route(impactRoutes.getProjectOutcomes, impact.getProjectOutcomes),
+      route(impactRoutes.getFormFigures, impact.getFormFigures),
+      route(impactRoutes.recordFormFigure, impact.recordFormFigure, {
+        replay: ({ tx, context, id }) =>
+          impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
+      }),
+      route(impactRoutes.getCaseworkFigures, impact.getCaseworkFigures),
+      route(impactRoutes.recordCaseworkFigure, impact.recordCaseworkFigure, {
+        replay: ({ tx, context, id }) =>
+          impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
+      }),
       route(impactRoutes.acceptFigure, impact.acceptFigure),
       route(impactRoutes.queryFigure, impact.queryFigure),
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
@@ -1512,10 +1539,32 @@ export function composeModules(
         'incidentId',
         incidentTasks,
       ),
+      route(governanceRoutes.getMeetingComments, governance.getMeetingComments),
+      route(governanceRoutes.commentOnMeeting, governance.commentOnMeeting),
+      route(governanceRoutes.listProposals, governance.listProposals),
+      route(governanceRoutes.getProposal, governance.getProposal),
+      route(governanceRoutes.createProposal, governance.createProposal, {
+        replay: ({ tx, context, id }) =>
+          governance.getProposal({ tx, context, input: { params: { proposalId: created(id) } } }),
+      }),
+      route(
+        governanceRoutes.updateProposal,
+        governance.updateProposal,
+        changeOf('governance.proposal', 'proposalId'),
+      ),
+      route(governanceRoutes.withdrawProposal, governance.withdrawProposal),
+      route(governanceRoutes.remindProposal, governance.remindProposal),
+      route(governanceRoutes.commentOnProposal, governance.commentOnProposal),
+      route(governanceRoutes.decideProposal, governance.decideProposal),
+      route(governanceRoutes.listTrusteeProposals, governance.listTrusteeProposals),
+      route(governanceRoutes.getTrusteeProposal, governance.getTrusteeProposal),
+      route(governanceRoutes.answerProposal, governance.answerProposal),
+      route(governanceRoutes.commentAsTrustee, governance.commentAsTrustee),
       route(governanceRoutes.joinBoard, governance.joinBoard),
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
       route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),
       route(governanceRoutes.getTrusteeMeeting, governance.getTrusteeMeeting),
+      route(governanceRoutes.commentOnTrusteeMeeting, governance.commentOnTrusteeMeeting),
       route<typeof governanceRoutes.downloadTrusteePack>(
         governanceRoutes.downloadTrusteePack,
         meetingPackHandler(governance.trusteePack),
@@ -1529,6 +1578,37 @@ export function composeModules(
       route(governanceRoutes.declareTrusteeInterest, governance.declareTrusteeInterest),
       route(governanceRoutes.endTrusteeInterest, governance.endTrusteeInterest),
       route(governanceRoutes.confirmTrusteeInterests, governance.confirmTrusteeInterests),
+      route(
+        readCalendar,
+        calendarFeed({
+          inTenant: deps.database.inTenant,
+          sources: [
+            ...composed.calendars,
+            {
+              like: governanceRoutes.listTrusteeMeetings,
+              entries: async ({ tx, context }) => {
+                const found: TrusteeMeetingRow[] = [];
+                for (let page = 1, pages = 1; page <= pages; page += 1) {
+                  const list = await governance.listTrusteeMeetings({
+                    tx,
+                    context,
+                    input: { query: { when: 'planned', page: String(page) } },
+                  });
+                  found.push(...list.meetings);
+                  pages = list.pages;
+                }
+                return found.map((meeting) =>
+                  meetingEntry(meeting, `/board/meetings/${meeting.id}`),
+                );
+              },
+            },
+          ],
+          resolvers: composed.resolvers,
+          audit: auditFor(composed.subjectRules),
+          accessLostSince: deps.agents.accessLostSince,
+          bases: { console: deps.agents.consoleBase, portal: deps.mail.portalOrigin },
+        }),
+      ),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

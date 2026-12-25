@@ -46,8 +46,6 @@ explains how to set it up and use it.
 - It sends nothing to HMRC. Direct submission needs HMRC to recognise the
   software.
 - The Gift Aid Small Donations Scheme is not covered.
-- A donor with no email address cannot be on the shared record, so their gift
-  has no donor and no Gift Aid.
 - The downloaded lines follow HMRC's published guidance on its schedule. They
   have not been tried in the spreadsheet itself or in a real claim.
 - Appeals are written and sent in Communications, and what a mailing brought in

@@ -301,6 +301,8 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         dca_partner: [],
         dca_budget_line: [],
         dca_cost: [],
+        dca_purchase: [],
+        dca_quote: [],
         dca_contract: [],
         dca_contract_payment: [],
         dca_support: [],

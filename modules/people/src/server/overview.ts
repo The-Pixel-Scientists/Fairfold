@@ -166,6 +166,15 @@ export function overviewHandlers(deps: PeopleDependencies) {
         .where('k.seen_on', 'is', null)
         .where('c.cleared_at', 'is', null),
     );
+    const referencesToRead = context.membership.permissions.has('people.candidates.manage')
+      ? await countOf(
+          db
+            .selectFrom('people.reference')
+            .select((eb) => eb.fn.count<string>('candidate_id').distinct().as('n'))
+            .where('status', '=', 'given')
+            .where('read_at', 'is', null),
+        )
+      : 0;
     const clearing =
       rules === null
         ? 0
@@ -264,6 +273,7 @@ export function overviewHandlers(deps: PeopleDependencies) {
         attendance: Number(slots.over),
         offersToAnswer: offersOut,
         checksToSee,
+        referencesToRead,
         noOutcome: Number(candidates.over),
         clearing,
       },

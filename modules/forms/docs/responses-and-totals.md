@@ -127,6 +127,15 @@ about a group and a lot about them.
 each has got and who has it where the form is followed up, and each person's
 place where it has a number of them.
 
+## Figures for Impact
+
+If a question asks for one of your indicators in Impact, the page adds its
+answers up and averages them, and somebody who may record results can record
+either as a result. See [Ask for an indicator in a
+survey](../../impact/docs/targets-and-results.md#ask-for-an-indicator-in-a-survey).
+This shows only while Impact is on, and only to people who can see its
+outcomes.
+
 ## How long responses are kept, and requests from respondents
 
 A response is kept for the months set on the form (12 by default, at most 12

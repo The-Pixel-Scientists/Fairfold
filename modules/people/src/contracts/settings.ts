@@ -32,7 +32,14 @@ export const endedKinds: readonly StageKind[] = ['hired', 'unsuccessful', 'withd
 /** The kinds an organisation cannot do without. */
 const neededKinds: readonly StageKind[] = ['sift', 'offer', 'hired', 'unsuccessful', 'withdrawn'];
 
-export const listNames = ['contract', 'heard', 'reason', 'offer_check', 'document'] as const;
+export const listNames = [
+  'contract',
+  'heard',
+  'reason',
+  'offer_check',
+  'document',
+  'reference',
+] as const;
 
 export type ListName = (typeof listNames)[number];
 
@@ -262,5 +269,14 @@ export const suggestedSettings: SettingsInput = {
     ),
     ...items('offer_check', 'Right to work', 'Two references', 'Criminal record check'),
     ...items('document', 'CV', 'Covering letter'),
+    ...items(
+      'reference',
+      'How do you know them, and for how long?',
+      'What was their role, and what were they responsible for?',
+      'What did they do well?',
+      'Where would they need support from us?',
+      'Would you work with them again?',
+      'Is there anything else we should know?',
+    ),
   ],
 };

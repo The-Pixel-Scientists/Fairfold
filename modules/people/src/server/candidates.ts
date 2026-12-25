@@ -349,11 +349,13 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const themselves = row.source === 'portal' ? row.created_by : null;
     const members = await deps.memberNames(
       tx,
-      unique([
-        ...moves.map((line) => line.created_by),
-        ...offers.map((offer) => offer.created_by),
-        ...checks.flatMap((check) => (check.seen_by === null ? [] : [check.seen_by])),
-      ]).filter((id) => id !== themselves),
+      unique(
+        [
+          ...moves.map((line) => line.created_by),
+          ...offers.map((offer) => offer.created_by),
+          ...checks.map((check) => check.seen_by),
+        ].flatMap((id) => (id === null || id === themselves ? [] : [id])),
+      ),
     );
     const by = (id: string | null) => (id === null ? null : (members.get(id) ?? null));
     const rules = await readRules(tx);
@@ -455,7 +457,18 @@ export function candidateHandlers(deps: PeopleDependencies) {
     if (vacancy !== undefined) query = query.where('c.vacancy_id', '=', vacancy);
     if (stage !== undefined) query = query.where('c.stage_id', '=', stage);
     if (standing === 'open') query = query.where('c.ended_at', 'is', null);
-    else if (standing !== undefined) query = query.where('s.kind', '=', standing);
+    else if (standing === 'reference') {
+      query = query.where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('people.reference as r')
+            .select('r.id')
+            .whereRef('r.candidate_id', '=', 'c.id')
+            .where('r.status', '=', 'given')
+            .where('r.read_at', 'is', null),
+        ),
+      );
+    } else if (standing !== undefined) query = query.where('s.kind', '=', standing);
     const { total } = await query
       .select((eb) => eb.fn.countAll<string>().as('total'))
       .executeTakeFirstOrThrow();

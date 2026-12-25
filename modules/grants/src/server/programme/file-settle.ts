@@ -11,6 +11,7 @@ import { MAX_CUSTOM_FIELDS, type CustomField } from '@pixel-scientists/domain/pl
 
 import type { Label, LabelColour, LabelsFile } from '../../contracts/index.ts';
 import type { AssessmentContext } from '../assessment/context.ts';
+import type { AwardContext } from '../award/handlers.ts';
 import { tenantFields } from '../award/fields.ts';
 import type { FlowContext } from '../flow/handlers.ts';
 import type { NoteContext } from '../notes/context.ts';
@@ -23,6 +24,7 @@ import type { Tx } from './tables.ts';
 export type FileContext = GrantsContext &
   ViewContext &
   FlowContext &
+  AwardContext &
   AssessmentContext &
   NoteContext;
 

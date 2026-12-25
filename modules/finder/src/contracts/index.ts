@@ -9,6 +9,7 @@ export * from './answers.ts';
 export * from './audit.ts';
 export * from './bid-parts.ts';
 export * from './bids.ts';
+export * from './calendar.ts';
 export * from './funders.ts';
 export * from './messages.ts';
 export * from './overview.ts';

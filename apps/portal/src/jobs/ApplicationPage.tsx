@@ -17,6 +17,7 @@ import {
   formatPay,
   getMyApplication,
   getMyDocument,
+  myInterviewEntry,
   removeMyDocument,
   withdrawMyApplication,
 } from '@pixel-scientists/people/contracts';
@@ -200,15 +201,7 @@ function Interview({ application, change }: PartProps) {
       )}
       {interview !== null && Date.parse(interview.endsAt) > now && (
         <AddToCalendar
-          entries={[
-            {
-              id: `interview-${interview.id}`,
-              title: `Interview: ${application.job}`,
-              when: { startsAt: interview.startsAt, endsAt: interview.endsAt },
-              place: interview.place,
-              to: jobApplicationPath(id),
-            },
-          ]}
+          entries={[myInterviewEntry(application.job, interview, jobApplicationPath(id))]}
           className="w-full sm:w-auto"
         />
       )}

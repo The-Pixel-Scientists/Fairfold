@@ -132,7 +132,8 @@ overlaps another of theirs.
 
 On the portal, **Add to your calendar** beside a shift saves a file that any
 calendar app opens. If the shift moves, they add it again and the old entry
-moves with it.
+moves with it. With a [private link](your-calendar.md) from their account page,
+their calendar follows by itself.
 
 After a shift, open it to record who came. The hours of everyone who came are
 logged and confirmed as you save. If you were on the shift yourself, your own

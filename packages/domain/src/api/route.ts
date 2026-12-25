@@ -576,7 +576,7 @@ function isMember(audience: Audience): boolean {
 
 /**
  * The content types a route may answer raw, or null if it may not: a GET
- * route only, a stylesheet or an image for the public, a stored file's type
+ * route only, a stylesheet, an image or a calendar for the public, a stored file's type
  * for the console and portal (ADR 0047), and an export's for the console
  * (S10-01). Never on auth routes.
  */

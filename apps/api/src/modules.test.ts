@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
+import { readCalendar } from '@pixel-scientists/domain/calendar';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -154,6 +155,8 @@ import {
   peopleRoutes,
   portalPeopleRoutes,
   publicJobRoutes,
+  publicReferenceRoutes as publicRefereeRoutes,
+  referenceRoutes,
 } from '@pixel-scientists/people/contracts';
 import { peopleSubjectRules } from '@pixel-scientists/people/server';
 import { volunteersSubjectRules } from '@pixel-scientists/volunteers/server';
@@ -370,6 +373,7 @@ describe('composeModules', () => {
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
       ...Object.values(governanceRoutes),
+      readCalendar,
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsLibraryRoutes),
@@ -480,10 +484,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities, Fundraising and Membership', () => {
+  it('has one composition per wave 1 module, one for the Governance emails, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities, Fundraising and Membership', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(20);
+    expect(compositions).toHaveLength(21);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -514,7 +518,9 @@ describe('the module compositions', () => {
     const contracts = (composition.routes ?? []).map(({ contract }) => contract);
     const expected = [
       ...Object.values(publicJobRoutes),
+      ...Object.values(publicRefereeRoutes),
       ...Object.values(peopleRoutes),
+      ...Object.values(referenceRoutes),
       ...Object.values(portalPeopleRoutes),
     ];
 
@@ -656,6 +662,7 @@ describe('the module compositions', () => {
       'finder.reminder_scan',
       'finder.reminder_send',
       'fundraising.letter_email',
+      'governance.proposal_email',
     ]);
   });
 

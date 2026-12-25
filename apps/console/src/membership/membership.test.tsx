@@ -3,7 +3,7 @@
 // The Membership screens, over answers captured from the demo funder
 // (test/fixtures/membership), which apps/api checks against the contracts.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -433,6 +433,21 @@ describe('a member', () => {
   });
 });
 
+describe('a certificate', () => {
+  it('is offered on a member’s page only while one can be made', async () => {
+    const page = `GET ${BASE}/members/${MEMBER}`;
+    stub();
+    openConsole(`/northfield/membership/members/${MEMBER}`);
+    const link = await screen.findByRole('link', { name: 'Download certificate (PDF)' });
+    expect(link.getAttribute('href')).toBe(`/api${BASE}/members/${MEMBER}/certificate`);
+    cleanup();
+    stub({ [page]: ok({ ...answer(page), certificate: false }) });
+    openConsole(`/northfield/membership/members/${MEMBER}`);
+    await screen.findByRole('tab', { name: 'Membership' });
+    expect(screen.queryByRole('link', { name: 'Download certificate (PDF)' })).toBeNull();
+  });
+});
+
 describe('an application', () => {
   const read = `GET ${BASE}/applications/${JOINING}`;
   const decision = `POST ${BASE}/applications/${JOINING}/decision`;
@@ -683,5 +698,24 @@ describe('settings', () => {
     await waitFor(() => {
       expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
     });
+  });
+
+  it('ask what a certificate says only when members can have one', async () => {
+    const user = userEvent.setup();
+    const save = `PUT ${BASE}/settings`;
+    const sent = stub({ [save]: ok(answer(`GET ${BASE}/settings`)) });
+    openConsole('/northfield/membership/settings');
+
+    const from = await screen.findByLabelText('Who it is from (optional)');
+    await user.clear(from);
+    await user.type(from, 'Bronwen Achebe, Chair');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === save)?.body).toMatchObject({
+        rules: { certificates: true, certificateSigner: 'Bronwen Achebe, Chair' },
+      });
+    });
+    await user.click(screen.getByRole('checkbox', { name: /^Members can download/ }));
+    expect(screen.queryByLabelText('Who it is from (optional)')).toBeNull();
   });
 });

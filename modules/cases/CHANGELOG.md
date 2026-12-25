@@ -11,4 +11,5 @@
 - Copies for the person, erasure, and a keeping time for each service.
 - Figures over 12, 24 or 36 months, and counts for the warehouse with small
   numbers withheld.
+- A service's numbers recorded as results in Impact, never one from 1 to 4.
 - Settings for services, assessments and lists.

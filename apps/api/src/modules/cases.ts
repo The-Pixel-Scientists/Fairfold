@@ -562,6 +562,9 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
     subjectData: [casesSubjectData],
     repoints: [casesRepoint],
     subjectRules: casesSubjectRules,
+    calendars: [
+      { like: caseRoutes.getCaseOverview, entries: (args) => handlers.myAppointments(args) },
+    ],
   };
 };
 

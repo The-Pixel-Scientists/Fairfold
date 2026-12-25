@@ -127,6 +127,7 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "certificate": true,
         "directory": {
           "shown": true,
           "forAnyone": true,
@@ -228,6 +229,7 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "certificate": true,
         "directory": {
           "shown": true,
           "forAnyone": true,

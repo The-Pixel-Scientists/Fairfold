@@ -26,6 +26,8 @@ export const resultSourceWords = {
   manual: 'Our own measurement',
   monitoring_report: "A grantee's report",
   project: 'One of our projects',
+  form: 'Answers to one of our forms',
+  casework: 'Cases in one of our services',
 } as const satisfies Record<ResultSource, string>;
 
 /**

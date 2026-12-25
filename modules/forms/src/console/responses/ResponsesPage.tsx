@@ -33,6 +33,7 @@ import {
   responseRoutes,
 } from '../../contracts/index.ts';
 import type { ResponseSummary } from '../../contracts/index.ts';
+import { useResponsesExtensions } from '../extensions.tsx';
 import { formatMoment } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
@@ -212,6 +213,7 @@ function Responses({ formId }: { formId: string }) {
   const { state, retry } = useLoad(load, formId);
   const [filters, setFilters] = useRemembered<Filters>(`responses:${formId}`, noFilters);
   const word = useWording();
+  const extensions = useResponsesExtensions();
   const set = (change: Partial<Filters>) => {
     setFilters({ ...filters, ...change });
   };
@@ -391,6 +393,9 @@ function Responses({ formId }: { formId: string }) {
               <Totals formId={formId} filters={counted} />
               <Trend formId={formId} filters={counted} />
               <Answers formId={formId} filters={counted} />
+              {extensions.map(({ key, Panels }) => (
+                <Panels key={key} formId={formId} />
+              ))}
               <h2 className="text-lg font-semibold text-ink">Each response</h2>
               <ResponseTable
                 key={JSON.stringify(filters)}

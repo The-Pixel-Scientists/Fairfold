@@ -32,9 +32,9 @@ than it is. Each module's own readme has the same list for that tool, and the
 
 ## By tool
 
-- **Grants.** A programme's set-up file does not hold the settings of a
-  community vote, or the programme's business case, risks and partners: those
-  are set up again by hand. A later file of past applications and payments
+- **Grants.** A programme's set-up file does not hold the answers in a
+  funder's own fields on the programme, or the board decision behind its business
+  case. A later file of past applications and payments
   compares dates, outcomes and amounts only, and adds decisions made since: it
   does not notice a changed answer or title. A ranked community vote is counted
   by points; transferable votes are not offered.
@@ -80,17 +80,18 @@ than it is. Each module's own readme has the same list for that tool, and the
   package, but moves between budgets are not sent. A fund has one currency.
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
   project has one currency. The headings of its report on charitable
-  activities have not been checked by an accountant. Purchases are not in the
-  warehouse snapshot.
+  activities have not been checked by an accountant.
 - **Fundraising** (first version). It takes no card or Direct Debit payments and
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
   Scheme is not covered.
   Its front page takes about a second with 45,000 gifts.
-- **Impact.** A progress report's form can ask for indicators; a survey or a
-  public form in Forms cannot yet.
-- **Governance.** Trustees read their papers in the portal and cannot vote or
-  comment there. An interest somebody declares in their own words is checked
+- **Impact.** An indicator that measures money measures pounds alone. A form's
+  answers, or a casework service's numbers, become a result only when somebody
+  records them; there is no schedule that does it.
+- **Governance.** Trustees answer in the portal what they are asked between
+  meetings. They cannot vote there on something raised at a meeting, and nobody
+  is emailed when somebody comments on its papers. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.
@@ -119,19 +120,19 @@ than it is. Each module's own readme has the same list for that tool, and the
   only. Money in other currencies is counted and not added up. In the demo no
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
-- **Volunteers** (first version). Someone can add
-  their shifts to their own calendar, and adds a shift again if it moves.
-  Fairfold records that a criminal record check was seen, and never carries one
+- **Volunteers** (first version). How soon a shift
+  that moves changes in someone's own calendar is up to that calendar: some take
+  a day. Fairfold records that a criminal record check was seen, and never carries one
   out.
 - **Field App** (first version). Monitoring visits are the only records it takes out so far. A
   visit is planned in the office first, and work is sent back only while the
   page is open. It runs in the phone's browser: there is no app store version.
 - **Recruitment** (first version). Jobs are advertised on your own portal, and Fairfold does
   not post them to jobs websites. Interview times are not sent as calendar
-  invitations: each person adds them to their own calendar. Names are hidden by leaving out names, contact details, files
+  invitations: each person adds them to their own calendar, or links it. Names are hidden by leaving out names, contact details, files
   and the questions you pick: Fairfold does not read an answer to look for a
-  name someone wrote in it, though the portal asks people not to. References
-  are recorded as seen, and are not collected here. It ends at an accepted
+  name someone wrote in it, though the portal asks people not to. Staff type in
+  who to ask for a reference: candidates do not name them on the portal. It ends at an accepted
   offer, with no staff records.
 - **Membership** (first version). Payments are recorded by hand, or matched from a
   bank statement's file: nothing is taken by card or Direct Debit, and Fairfold
@@ -139,9 +140,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. The demo has no evidence files
   and no application waiting for a colleague to approve it.
-- **Case Management** (first version). Clients have no sign-in of their own, no
-  reminders are sent, and an appointment added to a calendar does not move there
-  by itself. Partners refer
+- **Case Management** (first version). Clients have no sign-in of their own, and
+  no reminders are sent. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and
   handed over by a person: Fairfold does not black out other people's names.
 

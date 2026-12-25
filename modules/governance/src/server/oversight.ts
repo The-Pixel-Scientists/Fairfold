@@ -36,6 +36,8 @@ import {
 import { delegationsEnding } from './delegations.ts';
 import { lockMeeting, type MeetingParams } from './meetings.ts';
 import { selectMembers, toMember } from './members.ts';
+import { answersTo, inOrder, selectProposals, toRow } from './proposal-rows.ts';
+import { openSeats } from './trustees.ts';
 
 /** How many decisions the register reads before its search narrows them. */
 const SCAN = 5000;
@@ -327,7 +329,11 @@ export function oversightHandlers(deps: GovernanceDependencies) {
       .where('m.minutes_approved_at', 'is', null)
       .where((eb) => eb.or([eb('m.status', '=', 'held'), eb('m.held_on', '<', day)]));
     const yearStart = `${day.slice(0, 4)}-01-01`;
-    const [upcoming, open, openCount, year, ending] = await Promise.all([
+    const proposals = selectProposals(db)
+      .where('p.status', '=', 'open')
+      .where('b.archived_at', 'is', null)
+      .execute();
+    const [upcoming, open, openCount, year, ending, undecided, seats] = await Promise.all([
       meetings
         .where('m.status', '=', 'planned')
         .where('m.held_on', '>=', day)
@@ -355,7 +361,10 @@ export function oversightHandlers(deps: GovernanceDependencies) {
         .where('m.held_on', '<=', day)
         .executeTakeFirstOrThrow(),
       delegationsEnding(deps, tx, day),
+      proposals,
+      openSeats(tx, day),
     ]);
+    const answers = await answersTo(tx, undecided);
     const line = (row: (typeof upcoming)[number]): OverviewMeeting => ({
       id: row.id,
       boardId: row.board_id,
@@ -370,6 +379,10 @@ export function oversightHandlers(deps: GovernanceDependencies) {
       upcoming: upcoming.map(line),
       unfinished: open.map(line),
       unfinishedCount: Number(openCount.count),
+      proposals: inOrder(undecided).map((stored) => {
+        const { id, title, closesOn, answered, asked } = toRow(stored, answers, seats);
+        return { id, title, boardName: stored.board_name, closesOn, answered, asked };
+      }),
       meetingsThisYear: Number(year.meetings),
       decisionsThisYear: Number(year.decisions),
       delegationsEnding: ending,

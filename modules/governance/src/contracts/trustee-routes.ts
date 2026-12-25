@@ -10,6 +10,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileTypes } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
+import { commentInputSchema } from './comments.ts';
 import { policyLibrarySchema, policyReadSchema, policyToReadSchema } from './policies.ts';
 import {
   joinBoardSchema,
@@ -66,6 +67,16 @@ export const getTrusteeMeeting = defineRoute({
   method: 'GET',
   path: '/portal/board/meetings/:meetingId',
   summary: "Read a meeting of one of the caller's groups, with its minutes once approved",
+  responses: { 200: trusteeMeetingSchema },
+});
+
+export const commentOnTrusteeMeeting = defineRoute({
+  ...board,
+  ...meeting,
+  method: 'POST',
+  path: '/portal/board/meetings/:meetingId/comments',
+  summary: "Say something about a meeting's papers, where the whole group can read it",
+  body: commentInputSchema,
   responses: { 200: trusteeMeetingSchema },
 });
 
@@ -162,6 +173,7 @@ export const trusteeRoutes = {
   getTrusteeHome,
   listTrusteeMeetings,
   getTrusteeMeeting,
+  commentOnTrusteeMeeting,
   downloadTrusteePack,
   listTrusteeDecisions,
   getTrusteePolicies,

@@ -80,6 +80,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.config_version.diff',
   'app.file.sha256',
   'app.invitation.token_hash',
+  'app.calendar_feed.token_hash',
   'app.idempotency_key.request_hash',
   'app.request_limit.key_hash',
   'app.audit_event.changes',
@@ -196,6 +197,16 @@ export const app = {
     drafted_by: internal,
     created_at: internal,
     updated_at: internal,
+  },
+  // A member's own calendar link (ADR 0093), its secret kept as a hash.
+  'app.calendar_feed': {
+    tenant_id: internal,
+    id: internal,
+    membership_id: internal,
+    app: internal,
+    token_hash: internal,
+    created_at: internal,
+    last_read_at: internal,
   },
   'app.list_download': {
     tenant_id: internal,
@@ -843,6 +854,8 @@ export const appSubjects: SubjectPathRegistry = {
     column: 'recipient_membership_id',
     table: 'app.membership',
   },
+  // A calendar link is about the member whose dates it gives.
+  'app.calendar_feed': { kind: 'join', column: 'membership_id', table: 'app.membership' },
   // A list download is about the member who took it.
   'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
   // A task is about the member who does it; the record it is for is reached
@@ -969,6 +982,14 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     processors: stored,
     dataSubjects: ['visitor'],
     dataCategories: ['online_identifiers'],
+  },
+  // A calendar link gives its owner's own dates to the calendar they chose.
+  'app.calendar_feed': {
+    purpose: 'tenant_administration',
+    legalBasis: 'legitimate_interests',
+    processors: stored,
+    dataSubjects: members,
+    dataCategories: ['other'],
   },
   'app.audit_event': auditRow,
   // Who downloaded which list, kept as evidence beside the audit event.

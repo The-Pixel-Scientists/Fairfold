@@ -87,6 +87,7 @@ import { PortalCss } from './shell/PortalCss.tsx';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
+import { RefereeRouter, isRefereePath } from './referee/RefereeRouter.tsx';
 import { UnsubscribeApp, isUnsubscribePath } from './unsubscribe/index.tsx';
 import OpenRolePage from './volunteering/OpenRolePage.tsx';
 import OpenRolesPage from './volunteering/OpenRolesPage.tsx';
@@ -248,12 +249,15 @@ function FunderRouter({ slug }: { slug: string }) {
       />
     );
   }
-  // A form anyone can answer, and a vote, read no session and set no cookie.
+  // A form anyone can answer, a vote and a referee's page read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
     return <PublicFormRouter slug={slug} embedded={false} layout={PublicFormLayout} />;
   }
   if (isVotePath(slug, window.location.pathname)) {
     return <VoteRouter slug={slug} layout={TopLayout} />;
+  }
+  if (isRefereePath(slug, window.location.pathname)) {
+    return <RefereeRouter slug={slug} layout={TopLayout} />;
   }
   return (
     <SessionProvider load={loadSession} signOut={endSession}>

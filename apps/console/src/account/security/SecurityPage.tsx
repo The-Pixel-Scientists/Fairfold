@@ -43,7 +43,7 @@ export default function SecurityPage() {
 
   if (ended) return <SignedOutEverywhere heading={heading} />;
   return (
-    <>
+    <div className="flex flex-col gap-stack">
       <PageHeader
         title="Account security"
         description="How you sign in, and the ways to get back in. Each change asks you to confirm it is you."
@@ -61,6 +61,6 @@ export default function SecurityPage() {
         <PasswordSection stepUp={stepUp} />
       </div>
       {stepUp.dialog}
-    </>
+    </div>
   );
 }

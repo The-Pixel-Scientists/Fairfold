@@ -7,6 +7,7 @@ import type {
   TrusteeHome,
   TrusteeMeeting,
   TrusteeMeetingRow,
+  TrusteeProposal,
 } from '@pixel-scientists/governance/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -57,6 +58,8 @@ const heldMeeting: TrusteeMeeting = {
   agenda: [{ title: 'Reserves', notes: 'The treasurer to speak.' }],
   minutes: null,
   recorded: [decision],
+  comments: [],
+  takesComments: true,
 };
 
 const home: TrusteeHome = {
@@ -73,6 +76,9 @@ const home: TrusteeHome = {
     },
   ],
   upcoming: [meetingRow],
+  proposals: [
+    { id: uuid(10), title: 'Renew the lease on the hall', board, closesOn: '2026-12-30' },
+  ],
   policiesToRead: 1,
   interests: 1,
   confirmedOn: '2025-12-07',
@@ -128,6 +134,9 @@ describe('the trustees’ first page', () => {
     expect(screen.getByRole('link', { name: 'Check them' }).getAttribute('href')).toBe(
       '/northfield/board/interests',
     );
+    expect(
+      screen.getByRole('link', { name: 'Answer Renew the lease on the hall' }).getAttribute('href'),
+    ).toBe(`/northfield/board/proposals/${uuid(10)}`);
     expect(screen.getByText('1 policy for you to read')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Winter meeting' }).getAttribute('href')).toBe(
       `/northfield/board/meetings/${meetingRow.id}`,
@@ -143,6 +152,7 @@ describe('the trustees’ first page', () => {
       'GET /portal/board': ok({
         ...home,
         upcoming: [],
+        proposals: [],
         policiesToRead: 0,
         confirmationDue: false,
       }),
@@ -176,6 +186,50 @@ describe('a meeting', () => {
   });
 });
 
+describe('comments on a meeting', () => {
+  const path = `/portal/board/meetings/${uuid(4)}`;
+  const question = {
+    id: uuid(20),
+    name: 'Mary Somerville',
+    staff: false,
+    own: true,
+    text: 'Does this include the hall?',
+    at: '2026-12-21T10:00:00.000Z',
+  };
+
+  it('are sent to the group, and the page says so', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [`GET ${path}`]: ok(heldMeeting),
+      [`POST ${path}/comments`]: ok({ ...heldMeeting, comments: [question] }),
+    });
+    openPortal(`/northfield/board/meetings/${uuid(4)}`);
+
+    const box = await screen.findByRole('textbox', { name: /Ask a question or say something/ });
+    await user.type(box, question.text);
+    await user.click(screen.getByRole('button', { name: 'Send it to the group' }));
+
+    expect(await screen.findByText('Your comment is there for the group to read.')).toBeTruthy();
+    expect(screen.getByText('You')).toBeTruthy();
+    expect(screen.getByText(question.text)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${path}/comments`)?.body).toEqual({
+      text: question.text,
+    });
+  });
+
+  it('are still read once the minutes are agreed, and no more are taken', async () => {
+    stubApi({
+      ...session(),
+      [`GET ${path}`]: ok({ ...heldMeeting, comments: [question], takesComments: false }),
+    });
+    openPortal(`/northfield/board/meetings/${uuid(4)}`);
+
+    expect(await screen.findByText(question.text)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send it to the group' })).toBeNull();
+  });
+});
+
 describe('decisions', () => {
   it('are searched, and turn page by page', async () => {
     const user = userEvent.setup();
@@ -200,6 +254,151 @@ describe('decisions', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText(/^No decisions match/)).toBeTruthy();
     expect(window.location.search).toBe('?search=reserves');
+  });
+});
+
+describe('something to decide between meetings', () => {
+  const proposal: TrusteeProposal = {
+    id: uuid(10),
+    title: 'Renew the lease on the hall',
+    board,
+    closesOn: '2026-12-30',
+    status: 'open',
+    answered: 1,
+    asked: 3,
+    decision: null,
+    open: true,
+    choice: null,
+    today: '2026-12-22',
+    text: 'Three more years at the same rent.',
+    reading: 'as-first-put',
+    subjects: ['Harbour Trust'],
+    answeredAt: null,
+    conflict: null,
+    votes: null,
+    comments: [],
+  };
+  const address = `/portal/board/proposals/${proposal.id}`;
+  const page = `/northfield/board/proposals/${proposal.id}`;
+
+  it('takes an answer, which can be changed, and a question for the group', async () => {
+    const user = userEvent.setup();
+    const answered: TrusteeProposal = {
+      ...proposal,
+      choice: 'for',
+      answered: 2,
+      answeredAt: '2026-12-22T10:00:00.000Z',
+    };
+    const sent = stubApi({
+      ...session(),
+      [`GET ${address}`]: ok(proposal),
+      [`PUT ${address}/answer`]: ok(answered),
+      [`POST ${address}/comments`]: ok({
+        ...answered,
+        comments: [
+          {
+            id: uuid(11),
+            name: 'Ada',
+            staff: false,
+            own: true,
+            text: 'Is there a break clause?',
+            at: '2026-12-22T10:05:00.000Z',
+          },
+        ],
+      }),
+    });
+    openPortal(page);
+
+    expect(await heading('Renew the lease on the hall')).toBeTruthy();
+    expect(screen.getByText(/^1 of 3 have answered/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Send your answer' }));
+    expect(await screen.findByText('Choose how you vote.')).toBeTruthy();
+    expect(sent.some(({ key }) => key === `PUT ${address}/answer`)).toBe(false);
+
+    await user.click(screen.getByRole('radio', { name: 'For' }));
+    await user.click(screen.getByRole('button', { name: 'Send your answer' }));
+    const said = await screen.findByText('Your answer is in. You voted for it.');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(said);
+    });
+    expect(sent.at(-1)?.body).toEqual({
+      choice: 'for',
+      conflictConfirmed: false,
+      reading: 'as-first-put',
+    });
+    expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
+
+    await user.type(
+      screen.getByLabelText('Ask a question or say something'),
+      'Is there a break clause?',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send it to the group' }));
+    expect(await screen.findByText('Is there a break clause?')).toBeTruthy();
+    expect(sent.at(-1)?.body).toEqual({ text: 'Is there a break clause?' });
+  });
+
+  it('asks someone with an interest to say that they still mean to vote', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [`GET ${address}`]: ok({ ...proposal, conflict: 'warn' }),
+      [`PUT ${address}/answer`]: ok({ ...proposal, conflict: 'warn', choice: 'against' }),
+    });
+    openPortal(page);
+
+    expect(await screen.findByText('You declared an interest in this')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Against' }));
+    await user.click(screen.getByRole('checkbox', { name: /still want to vote/ }));
+    await user.click(screen.getByRole('button', { name: 'Send your answer' }));
+    expect(await screen.findByText('Your answer is in. You voted against it.')).toBeTruthy();
+    expect(sent.at(-1)?.body).toEqual({
+      choice: 'against',
+      conflictConfirmed: true,
+      reading: 'as-first-put',
+    });
+  });
+
+  it('offers only taking no part where the rule of the group is that they step back', async () => {
+    stubApi({ ...session(), [`GET ${address}`]: ok({ ...proposal, conflict: 'stop' }) });
+    openPortal(page);
+
+    expect(await screen.findByRole('radio', { name: 'Take no part' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getAllByRole('radio')).toHaveLength(1);
+  });
+
+  it('says what came of it, and takes no more', async () => {
+    const decided: TrusteeProposal = {
+      ...proposal,
+      open: false,
+      status: 'decided',
+      choice: 'against',
+      votes: { for: 2, against: 1, abstained: 0 },
+      decision: { id: uuid(12), outcome: 'Approved', decidedOn: '2026-12-20' },
+    };
+    stubApi({
+      ...session(),
+      [`GET ${address}`]: ok(decided),
+      'GET /portal/board/proposals': ok({
+        today: '2026-12-22',
+        proposals: [proposal, { ...decided, id: uuid(13), title: 'Renew the insurance' }],
+        total: 2,
+        page: 1,
+        pages: 1,
+      }),
+    });
+    openPortal(page);
+
+    expect(await screen.findByText('Approved on 20 December 2026')).toBeTruthy();
+    expect(screen.getByText('2 for, 1 against, 0 abstained. You voted against it.')).toBeTruthy();
+    const main = within(screen.getByRole('main'));
+    expect(main.queryByRole('radio')).toBeNull();
+    expect(main.queryByRole('textbox')).toBeNull();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', { name: 'Decisions between meetings' }));
+    expect(await screen.findByText('You have not answered')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Closed' })).toBeTruthy();
   });
 });
 

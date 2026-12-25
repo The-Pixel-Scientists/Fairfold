@@ -26,6 +26,8 @@ import type {
   LabelList,
   PoolAddInput,
   Programme,
+  ProgrammeCase,
+  ProgrammeCaseInput,
   ProgrammeFile,
   ProgrammeImport,
   ReminderSetting,
@@ -38,6 +40,7 @@ import type {
   SavedView,
   StageList,
   ViewInput,
+  VoteBody,
 } from '../../contracts/index.ts';
 import type { Flow, FormDraftInput, RoundMonitoringFormInput } from '../../contracts/index.ts';
 import type {
@@ -82,6 +85,7 @@ import {
   readNames,
   remindersForFile,
   viewsForFile,
+  votesForFile,
   type NamedStage,
 } from './file-read.ts';
 import { settleFields, settleLabels, type FileContext } from './file-settle.ts';
@@ -122,6 +126,9 @@ export interface ProgrammeFileSteps {
   readonly listLabels: Step<object, LabelList>;
   readonly createLabel: Step<{ body: { name: string; colour: LabelColour | null } }, Label>;
   readonly createSavedView: Step<{ body: ViewInput }, SavedView>;
+  readonly createVote: Step<RoundParams & { body: VoteBody }, unknown>;
+  readonly getProgrammeCase: Step<ProgrammeParams, ProgrammeCase>;
+  readonly saveProgrammeCase: Step<ProgrammeParams & { body: ProgrammeCaseInput }, unknown>;
 }
 
 /** What the import reads of the platform, beside its steps. */
@@ -181,7 +188,7 @@ async function roundForms(tx: Tx, roundId: string) {
 }
 
 const ALREADY =
-  'This file had been imported a moment before. Check the flow, reviewers, labels, fields and saved views, because any that did not fit were left out.';
+  'This file had been imported a moment before. Check the business case, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.';
 
 export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: ProgrammeFileSteps) {
   /** A round's own report form, flow, reminders and reviewers; each left out where there is none. */
@@ -199,6 +206,10 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     const { reviewers } = args.context.membership.permissions.has('grants.reviews.assign')
       ? await readPool(args.tx, roundId)
       : { reviewers: [] };
+    // As a vote's own page, for those who read submissions.
+    const votes = args.context.membership.permissions.has('grants.applications.read')
+      ? await votesForFile(args.tx, roundId)
+      : [];
     return {
       ...(definition === null ? {} : { reportForm: definition }),
       ...(flow === null ? {} : { flow: flowForFile(flow, stages, names) }),
@@ -211,14 +222,64 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
               .sort()
               .slice(0, MAX_FILE_REVIEWERS),
           }),
+      ...(votes.length === 0 ? {} : { votes }),
     };
+  }
+
+  /** The business case, or nothing where none is written. */
+  async function caseForFile(
+    args: Omit<Args<unknown>, 'input'>,
+    programmeId: string,
+  ): Promise<ProgrammeFile['case']> {
+    const written = await steps.getProgrammeCase({ ...args, input: { params: { programmeId } } });
+    if (written.status === 'none') return undefined;
+    const { activity, need, strategicFit, outcomes, indicators, risks, budgetMinor } = written;
+    return {
+      activity,
+      need,
+      strategicFit,
+      outcomes,
+      indicators,
+      risks,
+      budgetMinor,
+      sponsorId: written.sponsor?.membershipId ?? null,
+      budgetHolderId: written.budgetHolder?.membershipId ?? null,
+    };
+  }
+
+  /** Saves the file's business case as a draft, and says who it could not name in it. */
+  async function bringCase(
+    { tx, context }: Omit<Args<unknown>, 'input'>,
+    { case: written }: ProgrammeFile,
+    programmeId: string,
+  ): Promise<string[]> {
+    if (written === undefined) return [];
+    const staff = new Set(await deps.membersWith(tx, 'grants.programmes.manage'));
+    const here = (id: string | null) => (id !== null && staff.has(id) ? id : null);
+    const sponsorId = here(written.sponsorId);
+    const budgetHolderId = here(written.budgetHolderId);
+    await steps.saveProgrammeCase({
+      tx,
+      context,
+      input: {
+        params: { programmeId },
+        body: { ...written, sponsorId, budgetHolderId, boardDecisionId: null },
+      },
+    });
+    const missing = [
+      ...(sponsorId === written.sponsorId ? [] : ['sponsor']),
+      ...(budgetHolderId === written.budgetHolderId ? [] : ['budget holder']),
+    ];
+    return missing.length === 0
+      ? []
+      : [`The business case’s ${missing.join(' and ')}, who cannot manage programmes here.`];
   }
 
   async function exportProgrammeFile({
     tx,
     context,
     input,
-  }: Args<ProgrammeParams>): Promise<ProgrammeFile> {
+  }: Args<ProgrammeParams & { query: { case?: boolean } }>): Promise<ProgrammeFile> {
     const { programmeId } = input.params;
     const programme = await grantsDb(tx)
       .selectFrom('grants.programme')
@@ -282,6 +343,8 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     const views = context.membership.permissions.has('grants.applications.read')
       ? viewsForFile(await storedViews(tx), programmeId, placed, names)
       : [];
+    const written =
+      input.query.case === true ? await caseForFile({ tx, context }, programmeId) : undefined;
     const flows = entries.map(({ flow }) => flow);
     const labels = await labelsForFile(tx, programmeId, labelsNamedIn(flows, views));
     const fields = fieldsForFile(
@@ -298,6 +361,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         waitlisted: template(templates.waitlisted),
         declined: template(templates.declined),
       },
+      ...(written === undefined ? {} : { case: written }),
       rounds: entries,
       ...(labels.length === 0 ? {} : { labels }),
       ...(fields.length === 0 ? {} : { fields }),
@@ -334,7 +398,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       fields: settled.fields,
       readers: targets.readers,
     };
-    const leftOut = [...labelled.leftOut, ...settled.leftOut];
+    const leftOut = [
+      ...labelled.leftOut,
+      ...settled.leftOut,
+      ...(await bringCase({ tx, context }, file, programmeId)),
+    ];
     const placed: { id: string; stages: readonly NamedStage[] }[] = [];
     /** A form with no link to a field or an indicator that is not here. */
     const own = (
@@ -445,6 +513,10 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
           ...new Set(matched.leftOut.map((what) => `The flow of “${round.title}”: ${what}.`)),
         );
       }
+      // Each vote waits, as a draft, for a ballot and for staff to set it.
+      for (const body of entry.votes ?? []) {
+        await run(steps.createVote, { params: { roundId }, body });
+      }
       if (entry.reviewers !== undefined && entry.reviewers.length > 0) {
         const wanted = [...new Set(entry.reviewers)];
         const canReview = new Set(await deps.membersWith(tx, 'grants.reviews.score'));
@@ -517,7 +589,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     if (programme === undefined) throw deps.notFound();
     const rounds = await readRounds(tx, programmeId);
     const partial =
-      [file.labels, file.fields, file.views].some((part) => part !== undefined) ||
+      [file.labels, file.fields, file.views, file.case].some((part) => part !== undefined) ||
       file.rounds.some(({ flow, reviewers }) => flow !== undefined || reviewers !== undefined);
     return {
       id: programmeId,

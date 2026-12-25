@@ -82,3 +82,6 @@ export const formsRoutes: readonly RouteDefinition[] = [
     load: () => import('./responses/ResponsePage.tsx'),
   },
 ];
+
+export { FormIndicators, ResponsesExtensions } from './extensions.tsx';
+export type { LoadFormIndicators, ResponsesExtension } from './extensions.tsx';

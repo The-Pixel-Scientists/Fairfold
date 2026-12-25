@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The Activities module's own warehouse tables (ADR 0016, ADR 0074): the
-// charity's own projects, what they cost, who works on them, the contracts
-// under them and the help given to grantees. Amounts are in the project's
-// currency. A payment asked for through Payments is in `finance_payment`
-// too, joined by its `source_id`. Notes, reasons and quotes never go.
+// charity's own projects, what they cost, who works on them, what they buy
+// and the quotes for it, the contracts under them and the help given to
+// grantees. Amounts are in the project's currency. A payment asked for
+// through Payments is in `finance_payment` too, joined by its `source_id`.
+// Notes, reasons and what a purchase is needed for never go.
 
 import { column, nullable, type WarehouseTable } from './model.ts';
 
@@ -80,6 +81,49 @@ export const dcaTables = {
       amount_minor: column('bigint', 'dca.cost.amount_minor'),
     },
   },
+  dca_purchase: {
+    module: 'dca',
+    rows: 'Each thing a project needs to buy, cancelled ones included.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'dca.purchase.id'),
+      project_id: column('uuid', 'dca.purchase.project_id'),
+      title: column('text', 'dca.purchase.title'),
+      category: column('text', 'dca.purchase.category_key', 'dca.settings.words'),
+      // open, waiting (for approval), approved, contracted or cancelled.
+      state: column(
+        'text',
+        'dca.purchase.cancelled_at',
+        'dca.contract.purchase_id',
+        'dca.purchase_approval.status',
+      ),
+      estimate_minor: column('bigint', 'dca.purchase.estimate_minor'),
+      needed_by: nullable('date', 'dca.purchase.needed_by'),
+      // When its supplier was approved.
+      approved_at: nullable(
+        'timestamptz',
+        'dca.purchase_approval.settled_at',
+        'dca.purchase_approval.status',
+      ),
+      cancelled_at: nullable('timestamptz', 'dca.purchase.cancelled_at'),
+      created_at: column('timestamptz', 'dca.purchase.created_at'),
+    },
+  },
+  dca_quote: {
+    module: 'dca',
+    rows: 'Each quote recorded for a purchase.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'dca.quote.id'),
+      purchase_id: column('uuid', 'dca.quote.purchase_id'),
+      supplier_party_id: column('uuid', 'dca.quote.supplier_party_id'),
+      amount_minor: column('bigint', 'dca.quote.amount_minor'),
+      received_on: column('date', 'dca.quote.received_on'),
+      valid_until: nullable('date', 'dca.quote.valid_until'),
+      // Whether this is the quote that was approved.
+      approved: column('boolean', 'dca.purchase_approval.quote_id', 'dca.purchase_approval.status'),
+    },
+  },
   dca_contract: {
     module: 'dca',
     rows: 'Each contract with a supplier, ended ones included.',
@@ -87,6 +131,8 @@ export const dcaTables = {
     columns: {
       id: column('uuid', 'dca.contract.id'),
       project_id: column('uuid', 'dca.contract.project_id'),
+      // Empty for a contract that did not come from a purchase.
+      purchase_id: nullable('uuid', 'dca.contract.purchase_id'),
       supplier_party_id: column('uuid', 'dca.contract.supplier_party_id'),
       reference: column('text', 'dca.contract.reference'),
       title: column('text', 'dca.contract.title'),

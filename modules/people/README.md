@@ -36,6 +36,9 @@ built as it is.
   choose for themselves, who came, and scores.
 - **Offers**, answered on the portal, and what was seen before someone starts.
   A check is only ever recorded as seen: there is nowhere to put what it says.
+- **References**, asked for by email. The referee needs no account: a link opens
+  the organisation's own questions, works once, and is not shown to anyone who
+  shortlists ([ADR 0095](../../docs/adr/0095-references-from-people-with-no-account.md)).
 - **Every choice and its reason**, by whom and when. No score moves or turns
   down anyone.
 - **Equality monitoring** kept apart from applications, which candidates can
@@ -58,10 +61,11 @@ built as it is.
 ## What is not built yet
 
 - Posting adverts to jobs websites.
-- Calendar invitations for interviews.
+- Calendar invitations for interviews. A candidate or panel member can link
+  their own calendar ([ADR 0093](../../docs/adr/0093-a-members-own-calendar-link.md)).
 - Looking for names inside what a candidate wrote. The portal asks people to
   leave them out.
-- Collecting references. Staff record that they were seen.
+- Candidates naming their own referees. Staff type them in.
 - Staff records and payroll, which Fairfold leaves to other systems.
 - Criminal record checks themselves. Fairfold records that a check was seen
   and never carries one out

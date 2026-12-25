@@ -111,8 +111,9 @@ export async function writeDemo(
     await writeAwards(writer);
     await writePaymentRoles(writer);
     await writeOwnRoles(writer);
-    await writeSurvey(writer);
     await writeImpact(writer);
+    // After writeImpact(), because one of the forms asks for an indicator.
+    await writeSurvey(writer);
     await writeReports(writer);
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);

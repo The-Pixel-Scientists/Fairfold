@@ -15,6 +15,7 @@ import {
   formId,
   grantId,
   responseId,
+  SERVICE,
   stubCases,
 } from './cases-api.ts';
 
@@ -83,6 +84,18 @@ const states: { name: string; open: (page: Page) => Promise<unknown> }[] = [
     open: at(`${CASE_PAGE.replace('/northfield', '')}/assessments/${assessmentId}`, 'Wellbeing'),
   },
   { name: 'the figures', open: at('/cases/figures', 'Case figures') },
+  {
+    name: 'a count recorded as a result, with its problems',
+    open: async (page) => {
+      await at(`/cases/figures?serviceId=${SERVICE.id}`, 'Case figures')(page);
+      await page.getByRole('button', { name: 'Record a result' }).click();
+      const record = page.getByRole('dialog');
+      await record.getByLabel('What to count').selectOption('Reached: Feels safe');
+      await expect(record.getByText('The result to record is 12.')).toBeVisible();
+      await record.getByRole('button', { name: 'Record result' }).click();
+      await expect(record.getByRole('alert')).toBeFocused();
+    },
+  },
   { name: 'the services', open: at('/cases/settings/services', 'Services') },
   { name: 'the assessments', open: at('/cases/settings/assessments', 'Assessments') },
   {

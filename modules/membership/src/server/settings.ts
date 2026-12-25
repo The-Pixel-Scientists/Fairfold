@@ -60,6 +60,9 @@ export async function readRules(tx: Tx) {
         'development_unit',
         'development_month',
         'keep_years',
+        'certificates',
+        'certificate_words',
+        'certificate_signer',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -170,6 +173,9 @@ const toRules = (row: RulesRow): Rules => ({
   developmentUnit: row.development_unit,
   developmentMonth: row.development_month,
   keepYears: row.keep_years,
+  certificates: row.certificates,
+  certificateWords: row.certificate_words,
+  certificateSigner: row.certificate_signer,
 });
 
 const ruleValues = ({ rules }: SettingsInput) => ({
@@ -193,6 +199,9 @@ const ruleValues = ({ rules }: SettingsInput) => ({
   development_unit: rules.developmentUnit,
   development_month: rules.developmentMonth,
   keep_years: rules.keepYears,
+  certificates: rules.certificates,
+  certificate_words: rules.certificateWords,
+  certificate_signer: rules.certificateSigner,
 });
 
 type Table = 'membership.grade' | 'membership.list_item';
@@ -467,6 +476,7 @@ export function settingsHandlers(deps: MembershipDependencies) {
         ['development', 'development'],
         ['development_month', 'developmentMonth'],
         ['keep_years', 'keepYears'],
+        ['certificates', 'certificates'],
       ] as const
     ).filter(([, rule]) => before.rules[rule] !== body.rules[rule]);
     await context.audit.record({

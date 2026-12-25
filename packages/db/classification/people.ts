@@ -14,9 +14,13 @@
 //
 // The tenant's own setting decides how long a candidate's record is kept
 // once their application ends. people.clear_candidate() then removes every
-// personal and special category value, the files and the link to the person,
-// and the ids, dates and scores that stay are kept for the tenant's
-// lifetime, for its figures. The daily job calls it, and so does erasure.
+// personal and special category value, the files, the link to the person and
+// their own account from what they did (migration 0472), and the ids, dates
+// and scores that stay are kept for the tenant's lifetime, for its figures.
+// The daily job calls it, and so does erasure.
+//
+// A referee is not in the shared record. Their name, address and words belong
+// to the candidate they are about, and are deleted with them (ADR 0095).
 //
 // Equality answers are special category data given under their own consent
 // (ADR 0032). That someone gave them, when, and against which notice is
@@ -256,6 +260,30 @@ export const people = {
     created_at: internal,
     updated_at: internal,
   },
+  'people.reference': {
+    ...key,
+    candidate_id: internal,
+    name: personal,
+    email: personal,
+    capacity: personal,
+    status: internal,
+    token_hash: internal,
+    asked_at: internal,
+    asks: internal,
+    expires_at: internal,
+    answered_at: internal,
+    read_at: internal,
+    ...changed,
+  },
+  'people.reference_answer': {
+    ...key,
+    reference_id: internal,
+    position: internal,
+    question: internal,
+    answer: personal,
+    created_at: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const viaCandidate = {
@@ -276,6 +304,12 @@ export const peopleSubjects: SubjectPathRegistry = {
   'people.monitoring_response': viaCandidate,
   'people.notice': viaCandidate,
   'people.score': { kind: 'join', column: 'sheet_id', table: 'people.sheet' },
+  'people.reference': viaCandidate,
+  'people.reference_answer': {
+    kind: 'join',
+    column: 'reference_id',
+    table: 'people.reference',
+  },
 };
 
 const setUp: ProcessingEntry = {
@@ -320,4 +354,10 @@ export const peopleProcessing: ProcessingRegistry<typeof people> = {
     article9Condition: 'explicit_consent',
   },
   'people.notice': { ...about('other'), processors: ['hosting', 'backup', 'email'] },
+  'people.reference': {
+    ...about('identity', 'contact', 'other'),
+    dataSubjects: ['candidate', 'referee'],
+    processors: ['hosting', 'backup', 'email'],
+  },
+  'people.reference_answer': { ...about('other'), dataSubjects: ['candidate', 'referee'] },
 };

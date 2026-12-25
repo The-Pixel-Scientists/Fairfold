@@ -487,7 +487,10 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       count: requests.awaitingReply,
       one: 'person is waiting for your reply about their data',
       other: 'people are waiting for your reply about their data',
-      detail: 'They wrote to you last, from the portal.',
+      detail:
+        requests.awaitingReply === 1
+          ? 'They wrote to you last, from the portal.'
+          : 'They wrote to you last, from the portal. The one due soonest opens first.',
       to:
         requests.awaitingFirst === null
           ? '/privacy?view=requests'
@@ -964,10 +967,16 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       add({
         key: 'recruitment_steps',
         tone: 'info',
-        count: waiting.noSlot + waiting.attendance + waiting.checksToSee + waiting.noOutcome,
+        count:
+          waiting.noSlot +
+          waiting.attendance +
+          waiting.checksToSee +
+          waiting.referencesToRead +
+          waiting.noOutcome,
         one: 'recruitment step to finish',
         other: 'recruitment steps to finish',
-        detail: 'Interview times, who came, checks to see and outcomes to give.',
+        detail:
+          'Interview times, who came, checks to see, references to read and outcomes to give.',
         to: '/recruitment',
         action: 'See which',
       });

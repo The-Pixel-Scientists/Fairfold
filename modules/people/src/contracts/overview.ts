@@ -36,6 +36,8 @@ export const overviewSchema = z.object({
     attendance: countSchema,
     offersToAnswer: countSchema,
     checksToSee: countSchema,
+    /** Candidates with a reference nobody has opened, for a caller who may. */
+    referencesToRead: countSchema,
     /** Candidates in a closed vacancy with no outcome. */
     noOutcome: countSchema,
     /** Records due for deletion in the next month. */

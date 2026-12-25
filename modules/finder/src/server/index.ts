@@ -17,6 +17,7 @@ import { setupHandlers } from './setup.ts';
 export type { FinderContext, FinderDependencies, FoundFunder } from './context.ts';
 export { finderSubjectRules } from './audit.ts';
 export { bidFile } from './bids.ts';
+export { bidCalendar } from './calendar.ts';
 export { finderErasure } from './erasure.ts';
 export { uploadedBidFile } from './files.ts';
 export { scanBidReminders, sendBidReminder } from './reminders.ts';

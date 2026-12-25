@@ -71,7 +71,9 @@ where a check stands or by the organisation's rating, and download the list.
 **Visit calendar** shows monitoring visits a month at a time. To plan one,
 record the visit and tick **Planned, not yet made**, with the date it is
 planned for. Untick it once the visit has taken place. Under **Visits**,
-**Add these to your calendar** puts the ones coming up in your own calendar.
+**Add these to your calendar** puts the ones coming up in your own calendar. A
+[private link](your-calendar.md) puts in the ones you are going on, and moves
+them when they change.
 
 Under **Who is going**, tick the staff making the visit, and choose a checklist
 if there is one to fill in. With [Field App](field-app.md) on, they can take the

@@ -41,6 +41,7 @@ import {
   type MembershipDependencies,
   type Tx,
 } from './context.ts';
+import { certificates, hasCertificate } from './certificates.ts';
 import { doneIn } from './development-reads.ts';
 import {
   atStanding,
@@ -98,6 +99,7 @@ export async function termsOf(tx: Tx, memberId: string): Promise<Term[]> {
 export function memberHandlers(deps: MembershipDependencies) {
   const { refuse, field, place, today: todayFor } = helpers(deps);
   const reads = memberReads(deps);
+  const certificate = certificates(deps);
   const events = eventReads(deps);
   const bills = billing(deps);
   const { summaries: applicationSummaries, applicationRows } = applicationReads(deps);
@@ -180,6 +182,7 @@ export function memberHandlers(deps: MembershipDependencies) {
         canRenewNow(latestOf(row), at.today, rules?.renew_days ?? 0),
       places: await events.placesOf(tx, deps.people, memberId, 20),
       listed: listed?.shown ?? false,
+      certificate: summary.party.current && hasCertificate(row, rules, at.today),
       development:
         rules?.development === true && year !== null && row.person_id !== null
           ? {
@@ -468,6 +471,15 @@ export function memberHandlers(deps: MembershipDependencies) {
     const member = await toMember(tx, input.params.memberId);
     await context.audit.read({ action: 'membership.member.read', entityId: member.id });
     return member;
+  }
+
+  async function downloadMemberCertificate({ tx, context, input }: Args<OnMember>) {
+    const { memberId } = input.params;
+    const row = await memberRows(tx).where('m.id', '=', memberId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const pdf = await certificate(tx, row);
+    await context.audit.read({ action: 'membership.member.read', entityId: memberId });
+    return pdf;
   }
 
   async function updateMembershipMember({
@@ -760,6 +772,7 @@ export function memberHandlers(deps: MembershipDependencies) {
       listOrganisationContacts,
       addMembershipMember,
       getMembershipMember,
+      downloadMemberCertificate,
       updateMembershipMember,
       changeMemberGrade,
       recordMemberLeaving,

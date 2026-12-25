@@ -38,6 +38,7 @@ describe('platform subject tables', () => {
     expect(membershipTables).toEqual({
       'app.approval_decision': 'decided_by',
       'app.approval_request': 'requested_by',
+      'app.calendar_feed': 'membership_id',
       'app.file': 'created_by',
       'app.invitation': 'accepted_membership_id',
       'app.job_request': 'requested_by',

@@ -156,7 +156,9 @@ the model later is empty in versions kept before it existed.
 | `brg_project_partner`           | Each partner on a project, once for each role                                                                                     | `project_id`, `party_id`, `partner_role`, `from_on`, `to_on`                                                                                                                                                                        |
 | `fct_project_budget_line`       | Each line of a project's budget                                                                                                   | `project_id`, `category`, `support_cost`, `amount_minor`                                                                                                                                                                            |
 | `fct_project_cost`              | Each cost recorded on a project                                                                                                   | `project_id`, `category`, `support_cost`, `spent_on`, `amount_minor`                                                                                                                                                                |
-| `dim_supplier_contract`         | Each contract with a supplier                                                                                                     | `supplier_contract_id`, `project_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `starts_on`, `ends_on`, `ended_on`                                                                          |
+| `dim_purchase`                  | Each thing a project needs to buy, cancelled ones included                                                                        | `purchase_id`, `project_id`, `title`, `category`, `state` (`open`, `waiting`, `approved`, `contracted` or `cancelled`), `estimate_minor`, `needed_by`, `approved_at`, `cancelled_at`                                                |
+| `fct_purchase_quote`            | Each quote recorded for a purchase                                                                                                | `purchase_id`, `supplier_party_id`, `amount_minor`, `received_on`, `valid_until`, `approved`                                                                                                                                        |
+| `dim_supplier_contract`         | Each contract with a supplier                                                                                                     | `supplier_contract_id`, `project_id`, `purchase_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `starts_on`, `ends_on`, `ended_on`                                                           |
 | `fct_supplier_contract_payment` | Each payment planned or made under a contract                                                                                     | `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                                                                                                        |
 | `fct_grantee_support`           | Each time help was given to a grantee beside its money                                                                            | `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                                                                                                                 |
 | `dim_fundraising_campaign`      | Each campaign, and each appeal inside one                                                                                         | `fundraising_campaign_id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                                                         |
@@ -206,9 +208,12 @@ Things to know when you query it:
   `unit`. For the unit `money` they are whole pence, as everywhere else. How
   to combine an indicator's results is in its `aggregation`: `sum`, `average`
   or `latest`. An empty `programme_id` means the funder's work as a whole.
-  `source` is `manual` for the funder's own measurement and
+  `source` is `manual` for the funder's own measurement,
   `monitoring_report` for a figure from a grantee's report, which also names
-  the application in `application_id`.
+  the application in `application_id`, `project` for one from the
+  organisation's own project, `form` for one worked out from the answers to a
+  form, and `casework` for one counted from the cases in a service, which
+  `case_service_id` names.
 - **`fct_commitment` holds released awards only.** An award that has been decided
   but not released is not in the file, in any table. In `fct_application`,
   `outcome` and `commitment_id` are empty until the decision is released.

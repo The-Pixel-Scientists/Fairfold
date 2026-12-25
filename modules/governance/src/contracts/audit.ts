@@ -61,6 +61,24 @@ export const governanceAuditActions = defineAuditActions('governance', [
   'governance.trustee_access.invited',
   'governance.trustee_access.accepted',
   'governance.trustee_access.ended',
+  // Deciding between meetings (migration 0471). The wording, a comment and how
+  // somebody answered are named and never kept.
+  'governance.proposal.opened',
+  'governance.proposal.changed',
+  'governance.proposal.withdrawn',
+  'governance.proposal.decided',
+  'governance.proposal.reopened',
+  'governance.proposal.reminded',
+  // Something staff said about it; a trustee's own comment is the last below.
+  'governance.proposal.commented',
+  // The worker's email to one member about it.
+  'governance.proposal.emailed',
+  'governance.proposal.email_not_sent',
+  'governance.proposal_answer.given',
+  'governance.proposal_comment.added',
+  // A trustee's comment on a meeting's papers, and one from staff (migration 0478).
+  'governance.meeting_comment.added',
+  'governance.meeting.commented',
 ]);
 
 export type GovernanceAuditAction = (typeof governanceAuditActions)[number];

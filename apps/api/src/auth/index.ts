@@ -65,6 +65,7 @@ import { authenticatorRoutes } from './authenticators/routes.ts';
 import { backupCodeRoutes } from './backup-codes/routes.ts';
 import { createBetterAuth } from './better-auth.ts';
 import { demoRoutes } from './demo.ts';
+import { calendarRoutes } from './calendar.ts';
 import { clientTracker } from './clients.ts';
 import { emailChangeRoutes } from './email-change/routes.ts';
 import { copyAuthEvent, recordAuthEvent } from './events.ts';
@@ -400,6 +401,34 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       running.add(task);
     },
   };
+  const users = auth.$extendTables<AuthTables>();
+  const accessLostSince: Auth['accessLostSince'] = async (userId, tenantId, since) => {
+    const account = await users
+      .selectFrom('auth.user')
+      .select('status')
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    if (account?.status !== 'active') return true;
+    const lost = await users
+      .selectFrom('auth.audit_event')
+      .select('id')
+      .where('user_id', '=', userId)
+      .where('occurred_at', '>', since)
+      .where((eb) =>
+        eb.or([
+          eb('code', 'in', ['password_reset_completed', 'mfa_removed']),
+          eb.and([
+            eb('code', '=', 'sessions_revoked'),
+            eb.or([eb('tenant_id', 'is', null), eb('tenant_id', '=', tenantId)]),
+            // A role change ends sessions, and a connection reads its member's roles at each call.
+            eb.or([eb('reason', 'is', null), eb('reason', '<>', 'roles_changed')]),
+          ]),
+        ]),
+      )
+      .limit(1)
+      .executeTakeFirst();
+    return lost !== undefined;
+  };
   const totpKey = async () => (await betterAuth.$context).secretConfig;
   const ssoKeys = ssoSecretKeys(settings.secrets);
   const consoleBase = `${settings.origins.console}${settings.consolePathPrefix ?? ''}`;
@@ -410,6 +439,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     ...stepUpRoutes(routeDeps, totpKey),
     ...switchTenantRoutes(routeDeps),
     ...formatRoutes(routeDeps),
+    ...calendarRoutes({ ...routeDeps, accessLostSince }),
     ...invitationRoutes(routeDeps),
     ...authenticatorRoutes(routeDeps, totpKey),
     passwordChangeRoute(routeDeps),
@@ -424,7 +454,6 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     }),
     ...(settings.demo === true ? demoRoutes(routeDeps) : []),
   ];
-  const users = auth.$extendTables<AuthTables>();
   const invitations = {
     consoleBase: `${settings.origins.console}${settings.consolePathPrefix ?? ''}`,
     sender: deps.sender,
@@ -556,33 +585,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       await copyAuthEvent({ api, auth, log: deps.log }, event, tenant);
       return count;
     },
-    async accessLostSince(userId, tenantId, since) {
-      const account = await users
-        .selectFrom('auth.user')
-        .select('status')
-        .where('id', '=', userId)
-        .executeTakeFirst();
-      if (account?.status !== 'active') return true;
-      const lost = await users
-        .selectFrom('auth.audit_event')
-        .select('id')
-        .where('user_id', '=', userId)
-        .where('occurred_at', '>', since)
-        .where((eb) =>
-          eb.or([
-            eb('code', 'in', ['password_reset_completed', 'mfa_removed']),
-            eb.and([
-              eb('code', '=', 'sessions_revoked'),
-              eb.or([eb('tenant_id', 'is', null), eb('tenant_id', '=', tenantId)]),
-              // A role change ends sessions, and a connection reads its member's roles at each call.
-              eb.or([eb('reason', 'is', null), eb('reason', '<>', 'roles_changed')]),
-            ]),
-          ]),
-        )
-        .limit(1)
-        .executeTakeFirst();
-      return lost !== undefined;
-    },
+    accessLostSince,
     recordBreachCheckSetting: () => recordBreachCheckSetting(auth, settings.breachCheck),
     demoAllowed: async () => settings.demo !== true || (await isDemoDatabase(api)),
     async close() {

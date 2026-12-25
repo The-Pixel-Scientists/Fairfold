@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Field classification for the governance schema (migrations 0163, 0164,
-// 0219 and 0417, ADR 0016).
+// 0219, 0417 and 0471, ADR 0016).
 // governance holds a tenant's boards and the other groups that decide, their
 // meetings and agendas, the decisions they record, and the rules for who may
 // approve what. Ids, codes, counts, amounts, dates and times are internal,
@@ -39,6 +39,11 @@
 // name a person. The address an invitation went to goes when it is taken up
 // or ended, and its link is kept only as a hash. Who read a policy names an
 // account, as other records of what members did.
+//
+// A proposal put to a group between meetings (migration 0471) is as a decision
+// is: its title is internal and its wording personal. An answer is as a vote
+// is. What somebody says about a proposal is personal, and where it was a
+// member of the group it names them, and becomes 'erased' with them.
 //
 // Every row is kept for the tenant's lifetime: minutes and decisions are the
 // organisation's record of how it was governed.
@@ -303,6 +308,48 @@ export const governance = {
     ended_at: internal,
     ...changed,
   },
+  'governance.proposal': {
+    ...key,
+    board_id: internal,
+    title: internal,
+    body: personal,
+    closes_on: internal,
+    status: internal,
+    decision_id: internal,
+    reminded_on: internal,
+    ...changed,
+  },
+  'governance.proposal_subject': {
+    ...key,
+    proposal_id: internal,
+    organisation_id: internal,
+    created_at: internal,
+  },
+  'governance.proposal_answer': {
+    ...key,
+    proposal_id: internal,
+    person_id: internal,
+    choice: internal,
+    conflict_interest_id: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
+  'governance.proposal_comment': {
+    ...key,
+    proposal_id: internal,
+    person_id: internal,
+    body: personal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'governance.meeting_comment': {
+    ...key,
+    meeting_id: internal,
+    person_id: internal,
+    body: personal,
+    created_at: internal,
+    created_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const business = {
@@ -337,6 +384,11 @@ export const governanceSubjects: SubjectPathRegistry = {
   },
   'governance.interest_confirmation': { kind: 'party', column: 'person_id' },
   'governance.trustee_access': { kind: 'party', column: 'person_id' },
+  'governance.proposal': business,
+  'governance.proposal_subject': { kind: 'party', column: 'organisation_id' },
+  'governance.proposal_answer': { kind: 'party', column: 'person_id' },
+  'governance.proposal_comment': { kind: 'party', column: 'person_id' },
+  'governance.meeting_comment': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -372,4 +424,9 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.incident_task': record(false),
   'governance.interest_confirmation': record(true),
   'governance.trustee_access': record(true),
+  'governance.proposal': record(true),
+  'governance.proposal_subject': record(false),
+  'governance.proposal_answer': record(true),
+  'governance.proposal_comment': record(true),
+  'governance.meeting_comment': record(true),
 };

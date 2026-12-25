@@ -8,7 +8,8 @@
 // versions and templates and passes in the store they read and write through.
 // `formsResponseHandlers` serves the staff and portal response routes the same
 // way, and `formsResolvers` is the portal routes' scope rules. The two emails'
-// words are here too; the API sends them.
+// words are here too; the API sends them. `measuredForm` adds up the answers
+// to questions that ask for an indicator, for Impact.
 
 export type {
   PublicArgs,
@@ -54,6 +55,12 @@ export type {
   SummaryRow,
   Totals,
 } from './responses/index.ts';
+export {
+  measuredForm,
+  type MeasuredQuestion,
+  type StoredAnswers,
+  type StoredVersion,
+} from './measured.ts';
 export { newResponsesEmail, placeEmail, receiptEmail, type Email } from './emails.ts';
 export { tokenHash } from './public/hash.ts';
 export { warehouseAnswers } from './warehouse.ts';

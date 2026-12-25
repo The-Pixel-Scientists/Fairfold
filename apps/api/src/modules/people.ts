@@ -5,9 +5,10 @@
 // Every signed-in handler runs in the request's transaction, so row-level
 // security keeps each answer in the caller's organisation, and the platform
 // has checked the module switch, the permission and the step-up window
-// before it runs. The public route sets no tenant: it reads through
+// before it runs. The public list of jobs sets no tenant: it reads through
 // people.public_vacancies() alone (migration 0427), and an organisation with
-// no open job reads the same as one that does not exist.
+// no open job reads the same as one that does not exist. A referee's page
+// sets the tenant their link's key names, and finds nothing there without it.
 //
 // Names come through the party module's server and members' names from their
 // own person records. The forms a job may ask for are read as a mailing's
@@ -26,37 +27,46 @@ import {
   peopleMatching,
   personIdForUser,
 } from '@pixel-scientists/party/server';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import type { PathCalendarEntry, Permission } from '@pixel-scientists/domain/platform';
 import {
+  myInterviewEntry,
   peopleRoutes as routes,
   portalPeopleRoutes as portal,
   publicJobListSchema,
   publicJobRoutes,
+  publicReferenceRoutes as referee,
+  referenceRoutes,
   type Named,
   type PublicJobList,
 } from '@pixel-scientists/people/contracts';
 import {
   clearDueCandidates,
+  panelCalendar,
   peopleErasure,
   peopleHandlers,
   peopleRepoint,
   peopleSubjectData,
   peopleSubjectRules,
   peopleWarehouse,
+  refereeHandlers,
   sendCandidateNotice,
+  type PeopleDependencies,
 } from '@pixel-scientists/people/server';
 import { privacyHold } from '@pixel-scientists/privacy/server';
 import { z } from 'zod';
 
+import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
+import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { makeCredential, readCredential } from './connect-secrets.ts';
 import {
   formInvitations,
   formQuestions,
@@ -64,7 +74,8 @@ import {
   latestResponse,
 } from './forms-invitations.ts';
 import { personEmails } from './person-email.ts';
-import type { ModuleFactory } from './types.ts';
+import { switchedOn } from './switched-on.ts';
+import type { Mail, ModuleFactory } from './types.ts';
 
 /** Migration 0426's queues: the daily scan holds a slot, the send one notice row's id. */
 export const candidateClearQueue = defineQueue(
@@ -174,6 +185,33 @@ async function publicJobs(pool: Kysely<unknown>, slug: string): Promise<PublicJo
   return parsed.data;
 }
 
+type TenantRow = { 'app.tenant': { id: string; slug: string; name: string } };
+
+/** A referee's link and its email (ADR 0095). The key goes in the part of an address no server is sent. */
+const referees = (mail: Mail): PeopleDependencies['referees'] => ({
+  async newLink(tx) {
+    const { id, slug, name } = await tx
+      .$extendTables<TenantRow>()
+      .selectFrom('app.tenant')
+      .select(['id', 'slug', 'name'])
+      .executeTakeFirstOrThrow();
+    const { value, hash } = makeCredential('reference', id);
+    return {
+      hash,
+      address: `${mail.portalOrigin}/${encodeURIComponent(slug)}/reference#token=${value}`,
+      organisation: name,
+    };
+  },
+  async send(to, email, requestId) {
+    const sent = await mail.sender.send({ to, ...email, requestId });
+    if (!sent.sent) {
+      throw new ApiError(503, 'The email could not be sent. Try again in a few minutes.', {
+        reason: sent.code,
+      });
+    }
+  },
+});
+
 /** The module composed with `now` as the server clock, so a test can fix it. */
 export const peopleCompositionAt =
   (now: () => Date): ModuleFactory =>
@@ -206,11 +244,39 @@ export const peopleCompositionAt =
       recordConfig: async (tx, authorId, entityType, entityId, changes) => {
         await platform.recordConfig(tx, authorId, entityType, entityId, changes);
       },
+      referees: referees(mail),
       now,
     });
     const { created } = platform;
+
+    /**
+     * Runs a referee's request in the tenant their key names, with nobody
+     * signed in. The tenant is a claim: the key's hash has to be found there.
+     */
+    const asReferee = async <T>(
+      key: string,
+      requestId: string,
+      work: (
+        page: ReturnType<typeof refereeHandlers>,
+        tx: TenantTransaction,
+        keyHash: Buffer,
+      ) => Promise<T>,
+    ): Promise<T> => {
+      const credential = readCredential('reference', key);
+      if (credential === null) throw platform.notFound();
+      return database.inTenant(trustedTenantId(credential.tenantId), async (tx) => {
+        if (!(await switchedOn(tx, 'people'))) throw platform.notFound();
+        const page = refereeHandlers({
+          notFound: platform.notFound,
+          refuse: platform.refuse,
+          people: peopleByIds,
+          record: (trx, event) => recordAudit(trx, { kind: 'system', requestId }, event),
+        });
+        return work(page, tx, credential.hash);
+      });
+    };
     const candidateHistory = recordHistory('people.candidate', 'candidateId', {
-      parts: ['document', 'sheet', 'slot', 'offer', 'offer_check'].map((table) => ({
+      parts: ['document', 'sheet', 'slot', 'offer', 'offer_check', 'reference'].map((table) => ({
         table: `people.${table}`,
         column: 'candidate_id',
       })),
@@ -247,6 +313,32 @@ export const peopleCompositionAt =
     };
 
     return {
+      calendars: [
+        {
+          like: portal.listMyApplications,
+          entries: async ({ tx, context }) => {
+            const { applications } = await handlers.listMyApplications({
+              tx,
+              context,
+              input: undefined,
+            });
+            const entries: PathCalendarEntry[] = [];
+            for (const { id, ended, job } of applications) {
+              if (ended) continue;
+              const input = { params: { candidateId: id } };
+              const { interview } = await handlers.getMyApplication({ tx, context, input });
+              if (interview !== null && new Date(interview.endsAt) > now()) {
+                entries.push(myInterviewEntry(job, interview, `/job-applications/${id}`));
+              }
+            }
+            return entries;
+          },
+        },
+        {
+          like: routes.listMyScoring,
+          entries: ({ tx, context }) => panelCalendar(tx, context.membership.id),
+        },
+      ],
       routes: [
         route(publicJobRoutes.listPublicJobs, async ({ input }) => {
           const list = await publicJobs(database.pool, input.params.slug);
@@ -308,6 +400,28 @@ export const peopleCompositionAt =
         route(routes.settleOffer, handlers.settleOffer),
         route(routes.recordOfferCheck, handlers.recordOfferCheck),
         route(routes.returnSheet, handlers.returnSheet),
+        route(referenceRoutes.listReferences, handlers.listReferences),
+        route(referenceRoutes.askForReference, handlers.askForReference, {
+          replay: ({ tx, context, input }) =>
+            handlers.listReferences({ tx, context, input: { params: input.params } }),
+        }),
+        route(referenceRoutes.askForReferenceAgain, handlers.askForReferenceAgain),
+        route(referenceRoutes.removeReference, handlers.removeReference),
+        route(referee.readRefereePage, ({ context, input: { body } }) =>
+          asReferee(body.key, context.requestId, (page, tx, keyHash) => page.readPage(tx, keyHash)),
+        ),
+        route(referee.giveReference, ({ context, input: { body } }) =>
+          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
+            await page.give(tx, keyHash, body.answers);
+            return { given: true as const };
+          }),
+        ),
+        route(referee.declineReference, ({ context, input: { body } }) =>
+          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
+            await page.decline(tx, keyHash);
+            return { declined: true as const };
+          }),
+        ),
         route(routes.readPersonRecruitment, handlers.readPersonRecruitment),
 
         route(routes.listInterviews, handlers.listInterviews),

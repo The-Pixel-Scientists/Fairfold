@@ -80,6 +80,9 @@ export const membership = {
     development_unit: internal,
     development_month: internal,
     keep_years: internal,
+    certificates: internal,
+    certificate_words: internal,
+    certificate_signer: internal,
     ...changed,
   },
   'membership.grade': {

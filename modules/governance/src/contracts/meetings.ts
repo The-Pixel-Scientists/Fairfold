@@ -70,7 +70,9 @@ export type Meeting = z.infer<typeof meetingSchema>;
 
 /** A group's meetings, latest first. */
 export const meetingListSchema = z.object({
-  meetings: z.array(z.object({ ...summary, decisionCount: z.int().min(0) })),
+  meetings: z.array(
+    z.object({ ...summary, decisionCount: z.int().min(0), commentCount: z.int().min(0) }),
+  ),
 });
 
 export type MeetingList = z.infer<typeof meetingListSchema>;

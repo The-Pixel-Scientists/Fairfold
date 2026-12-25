@@ -75,6 +75,29 @@ const interests = {
   confirmedOn: '2025-12-07',
   dueOn: '2026-12-07',
 };
+const proposal = {
+  id: uuid(11),
+  board,
+  title: 'Move money to the Digital Inclusion Fund',
+  closesOn: '2026-12-30',
+  status: 'open',
+  answered: 2,
+  asked: 5,
+  decision: null,
+  open: true,
+  choice: null,
+};
+const settled = {
+  ...proposal,
+  id: uuid(12),
+  title: 'Renew the insurance',
+  closesOn: '2026-11-17',
+  status: 'decided',
+  answered: 4,
+  decision: { id: uuid(13), outcome: 'Approved', decidedOn: '2026-11-17' },
+  open: false,
+  choice: 'for',
+};
 const lists = { total: 30, page: 1, pages: 2, boards: [board, committee] };
 
 const inside = {
@@ -103,6 +126,7 @@ const stub = (page: Page) =>
         },
       ],
       upcoming: [planned],
+      proposals: [{ id: proposal.id, title: proposal.title, board, closesOn: proposal.closesOn }],
       policiesToRead: 1,
       interests: 1,
       confirmedOn: '2025-12-07',
@@ -116,8 +140,73 @@ const stub = (page: Page) =>
       agenda: [{ title: 'Reserves', notes: 'The treasurer to speak.' }],
       minutes: null,
       recorded: [decision],
+      comments: [
+        {
+          id: uuid(16),
+          name: 'Noor Khan',
+          staff: false,
+          own: false,
+          text: 'Is the reserves policy still the one from 2024?',
+          at: '2026-12-20T10:00:00.000Z',
+        },
+        {
+          id: uuid(17),
+          name: 'Tomos Bevan',
+          staff: true,
+          own: false,
+          text: 'Yes, and it is up for review at this meeting.',
+          at: '2026-12-20T11:00:00.000Z',
+        },
+      ],
+      takesComments: true,
     }),
     'GET /portal/board/decisions': ok({ ...lists, decisions: [decision] }),
+    'GET /portal/board/proposals': ok({
+      today: '2026-12-22',
+      total: 2,
+      page: 1,
+      pages: 1,
+      proposals: [proposal, settled],
+    }),
+    [`GET /portal/board/proposals/${proposal.id}`]: ok({
+      ...proposal,
+      today: '2026-12-22',
+      text: 'The fund has more good applications than money.\n\nWe ask you to move £6,000.',
+      reading: 'as-first-put',
+      subjects: ['Harbour Lunch Club'],
+      answeredAt: null,
+      conflict: 'warn',
+      votes: null,
+      comments: [
+        {
+          id: uuid(14),
+          name: 'Noor Khan',
+          staff: false,
+          own: false,
+          text: 'Does this leave enough for the spring?',
+          at: '2026-12-21T10:00:00.000Z',
+        },
+        {
+          id: uuid(15),
+          name: 'Tomos Bevan',
+          staff: true,
+          own: false,
+          text: 'Yes.',
+          at: '2026-12-21T11:00:00.000Z',
+        },
+      ],
+    }),
+    [`GET /portal/board/proposals/${settled.id}`]: ok({
+      ...settled,
+      today: '2026-12-22',
+      text: 'The broker compared four insurers.',
+      reading: 'as-first-put',
+      subjects: [],
+      answeredAt: '2026-11-10T10:00:00.000Z',
+      conflict: null,
+      votes: { for: 4, against: 0, abstained: 0 },
+      comments: [],
+    }),
     'GET /portal/board/policies': ok({
       policies: [
         policy,
@@ -131,6 +220,21 @@ const stub = (page: Page) =>
       changeNote: 'Gifts are now covered.',
     }),
     'GET /portal/board/interests': ok(interests),
+    [`PUT /portal/board/proposals/${proposal.id}/answer`]: {
+      status: 400,
+      body: {
+        type: 'about:blank',
+        title: 'Bad Request',
+        status: 400,
+        detail: 'Check the form.',
+        errors: [
+          {
+            field: 'body.conflictConfirmed',
+            message: 'Choose Take no part, or confirm that you still want to vote.',
+          },
+        ],
+      },
+    },
   });
 
 const at = (path: string, heading: string) => async (page: Page) => {
@@ -145,6 +249,23 @@ const states = [
   { name: 'the meetings', open: at('/meetings', 'Meetings') },
   { name: 'a meeting', open: at(`/meetings/${held.id}`, 'Autumn meeting') },
   { name: 'the decisions', open: at('/decisions', 'Decisions') },
+  {
+    name: 'the decisions between meetings',
+    open: at('/proposals', 'Decisions between meetings'),
+  },
+  {
+    name: 'something to decide, with an interest declared',
+    open: async (page: Page) => {
+      await at(`/proposals/${proposal.id}`, proposal.title)(page);
+      await page.getByRole('radio', { name: 'For', exact: true }).check();
+      await page.getByRole('button', { name: 'Send your answer' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+    },
+  },
+  {
+    name: 'something the group has decided',
+    open: at(`/proposals/${settled.id}`, settled.title),
+  },
   { name: 'the policies', open: at('/policies', 'Policies') },
   { name: 'a policy to read', open: at(`/policies/${policy.id}`, 'Conflicts of interest') },
   { name: 'their interests', open: at('/interests', 'Your interests') },

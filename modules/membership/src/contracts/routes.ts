@@ -235,6 +235,15 @@ export const getMembershipMember = defineRoute({
   responses: { 200: memberSchema },
 });
 
+export const downloadMemberCertificate = defineRoute({
+  ...read,
+  ...member,
+  method: 'GET',
+  path: '/console/membership/members/:memberId/certificate',
+  summary: "Download a member's certificate, recording the read",
+  responses: { 200: { raw: ['application/pdf'] } },
+});
+
 export const updateMembershipMember = defineRoute({
   ...write,
   ...member,
@@ -658,6 +667,7 @@ export const membershipRoutes = {
   checkMemberImport,
   importMembers,
   getMembershipMember,
+  downloadMemberCertificate,
   updateMembershipMember,
   changeMemberGrade,
   recordMemberLeaving,
