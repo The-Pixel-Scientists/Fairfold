@@ -1,6 +1,6 @@
 # ADR 0088: A file any accounts package can import
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** Aaron Gardner
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md) and

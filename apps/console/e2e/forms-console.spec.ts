@@ -365,6 +365,7 @@ test.describe('forms: a waiting list', () => {
       }),
       [`GET /console/form-responses/${responseId}`]: ok({
         ...waiting,
+        respondent: null,
         definition,
         answers: { f_comment: 'The volunteers were kind.' },
       }),
@@ -521,6 +522,7 @@ test.describe('forms: following up and comparing', () => {
               reportId: null,
               projectId: null,
               formId,
+              caseServiceId: null,
               source: 'form',
               note: '',
               evidence: [],
