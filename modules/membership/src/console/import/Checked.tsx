@@ -15,10 +15,16 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { counted, naming, RowsInPages, topField, UnreadRows } from '@pixel-scientists/ui/tool';
+import {
+  counted,
+  naming,
+  RowsInPages,
+  topField,
+  UnreadRows,
+  useRequestKey,
+} from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
-import { useRequestKey } from '../again.ts';
 import { formatDay, importMembers, newMemberPersonSchema } from '../../contracts/index.ts';
 import type {
   Done,
@@ -224,8 +230,12 @@ export function Checked({
             </Tag>
           )}
           {row.found.by === 'email' && 'Same email address'}
-          {row.found.by === 'none' && row.person?.email === '' && (
-            <span className="text-muted">Has no email address, so is not emailed</span>
+          {row.stop === null && row.found.by === 'none' && row.person !== null && (
+            <span className="text-muted">
+              {row.person.email === ''
+                ? 'Not in CRM yet. Has no email address, so is not emailed'
+                : 'Not in CRM yet'}
+            </span>
           )}
           {row.stop === null && row.found.party === null && row.person === null && (
             <>
@@ -242,7 +252,7 @@ export function Checked({
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <Notice tone="info" title={`${members} to add`}>
+      <Notice tone="info" title={kept.length === 0 ? 'Nobody to add' : `${members} to add`}>
         {[
           people > 0 ? `${counted(people, 'person', 'people')} will be added to CRM.` : '',
           guesses > 0
@@ -254,7 +264,9 @@ export function Checked({
           strangers > 0
             ? `${counted(strangers, 'person is', 'people are')} not in CRM, and you cannot add people there. Ask someone who can to add them or to bring in the file.`
             : '',
-          'Nobody is added until you say so, and adding them sends no email. Anyone near the end of their term is asked to renew on the day your settings say.',
+          kept.length > 0
+            ? 'Nobody is added until you say so, and adding them sends no email. Anyone near the end of their term is asked to renew on the day your settings say.'
+            : '',
         ]
           .filter(Boolean)
           .join(' ')}

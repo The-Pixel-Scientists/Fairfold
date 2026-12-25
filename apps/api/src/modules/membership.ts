@@ -109,7 +109,7 @@ export const membershipCompositionAt =
       partiesNamed: (tx, kind, names) =>
         (kind === 'person' ? peopleByName : organisationsByName)(tx, names),
       mayAddPeople: people.mayAdd,
-      addPerson: people.add,
+      addPeople: people.addEach,
       contactsOf: contactsOfEach,
       isContact: isCurrentContact,
       organisationsOf: async (tx, personId) =>

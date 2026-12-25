@@ -26,12 +26,12 @@ import {
   RowsInPages,
   topField,
   UnreadRows,
+  useRequestKey,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { formatDay, MAX_STATEMENT_PAYMENTS, recordStatement } from '../../contracts/index.ts';
 import type { MemberChoices, StatementChecked, StatementMatch } from '../../contracts/index.ts';
-import { useRequestKey } from '../again.ts';
 import { chargeWords, nameOf } from '../words.ts';
 import type { ReadPayment, UnreadPayment } from './rows.ts';
 

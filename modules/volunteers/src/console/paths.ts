@@ -3,6 +3,7 @@
 export const VOLUNTEERS_PATH = '/volunteers';
 export const PEOPLE_PATH = '/volunteers/people';
 export const NEW_VOLUNTEER_PATH = '/volunteers/people/new';
+export const IMPORT_VOLUNTEERS_PATH = '/volunteers/people/import';
 export const APPLICATIONS_PATH = '/volunteers/applications';
 export const CHECKS_PATH = '/volunteers/checks';
 export const VOLUNTEER_ROLES_PATH = '/volunteers/roles';

@@ -164,7 +164,7 @@ describe('bringing in the members there are already', () => {
 
     expect(await screen.findByText('2 members to add')).toBeTruthy();
     expect(screen.getByText('More than one person has this name')).toBeTruthy();
-    expect(screen.getByText('Has no email address, so is not emailed')).toBeTruthy();
+    expect(screen.getByText(/Has no email address, so is not emailed$/)).toBeTruthy();
 
     const keys = () =>
       vi

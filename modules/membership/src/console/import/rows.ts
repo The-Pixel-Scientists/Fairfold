@@ -2,7 +2,7 @@
 //
 // A file's rows read into members, in the browser, before anything is sent.
 
-import { addDays, addMonths, readDay } from '@pixel-scientists/domain/platform';
+import { addDays, addMonths, readFullDay, splitName } from '@pixel-scientists/domain/platform';
 
 import { memberNumberSchema } from '../../contracts/index.ts';
 import type { MemberChoices, MemberImportField } from '../../contracts/index.ts';
@@ -37,15 +37,6 @@ export interface UnreadMember {
 /** The furthest ahead a term may end, as the service has it. */
 const MOST_YEARS_AHEAD = 10;
 
-/** A first and a last name from a whole one: the last word is the last name. */
-function splitName(name: string): { firstName: string; lastName: string } {
-  const words = name.trim().split(/\s+/);
-  return { firstName: words.slice(0, -1).join(' '), lastName: words.at(-1) ?? '' };
-}
-
-/** A day with its year in full: "12/03/98" could be either century, and people joined in both. */
-const dayIn = (text: string): string | null => (/\d{4}/.test(text) ? readDay(text) : null);
-
 interface Term {
   readonly joinedOn: string;
   readonly startsOn: string;
@@ -58,12 +49,12 @@ function termOf(
   grade: Grade,
   today: string,
 ): Term | string {
-  const unreadable = Object.values(cells).find((text) => text !== '' && dayIn(text) === null);
+  const unreadable = Object.values(cells).find((text) => text !== '' && readFullDay(text) === null);
   if (unreadable !== undefined) {
     return `“${unreadable}” is not a day we can read. Write it in full, such as 31/03/2027.`;
   }
   const [joined, starts, endsOn] = [cells.joinedOn, cells.startsOn, cells.endsOn].map((text) =>
-    text === '' ? null : dayIn(text),
+    text === '' ? null : readFullDay(text),
   ) as [string | null, string | null, string | null];
   if (endsOn === null && grade.months !== null) {
     return `It has no last day, and ${grade.name} is not for life.`;

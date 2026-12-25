@@ -64,6 +64,36 @@ Taking out a stage, a check or a list entry keeps the history of it.
    people who sign in can apply. It comes off the portal after its last day to
    apply, or when you close it.
 
+## Bring in the people who volunteer already
+
+Open **People** and choose **Bring in volunteers**. Make your roles first,
+because each person goes into one. You need a CSV file of up to 500 rows, with
+a row for each role someone is in. The file is read on your own computer and
+is not kept.
+
+1. Choose the file and check which column holds what: a name or an email
+   address, the role, and the day they started.
+2. Say which of your roles each word in the file means. If everyone in it is
+   in one role, leave the column out and choose the role once.
+3. Choose the stage they are all at, which is usually your active one. If the
+   file does not say when somebody started, give a day to use instead.
+4. Choose **Check the file**. For each row you see who we think it is and why.
+5. Change any that are wrong. A row can go to the person found, add somebody
+   new to CRM, or be left out.
+6. Choose **Add**. Nobody is added before this, and nothing is sent to anyone.
+
+A row that matches by name alone is marked, because two people can share a
+name. If more than one person in CRM has the name, the row is left out until
+you say who they are. Anyone in the role already, waiting to hear about it, or
+who has left stays as they are, so you can bring in the same file again.
+
+**References and checks do not come in with the file.** Each person's page
+shows what their role asks for as missing until someone who has seen it
+records it.
+
+Adding people to CRM needs the right to add and change CRM records too.
+Without it you can add only those CRM has already.
+
 ## Take someone on
 
 **Applications** lists everyone between first contact and starting, with
@@ -76,7 +106,8 @@ anyway**, and the record keeps what was missing. Nobody is moved or turned
 away unless one of you does it.
 
 Someone who got in touch another way can be added under **People** with **Add
-a volunteer**.
+a volunteer**, or from [a file](#bring-in-the-people-who-volunteer-already) with
+everyone else.
 
 ## Record a check
 

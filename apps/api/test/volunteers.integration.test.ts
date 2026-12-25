@@ -32,8 +32,10 @@ import {
   type Shift,
   type ShiftPage,
   type Volunteer,
+  type VolunteerImportChecked,
   type VolunteerPage,
   type VolunteerQuery,
+  type VolunteersImported,
 } from '@pixel-scientists/volunteers/contracts';
 import {
   scanVolunteerReminders,
@@ -683,6 +685,153 @@ describe('from first contact to active', () => {
       volunteer: { person: { name: 'Wilhelmina Thistlewood' } },
     });
     expect(await get(`/person?person=${await aPerson(t.tenantA)}`)).toEqual({ volunteer: null });
+  });
+});
+
+describe('bringing in the people who volunteer already', () => {
+  const row = (role: Role, change: object) => ({
+    personId: null,
+    newPerson: null,
+    roleId: role.id,
+    sinceOn: '2021-03-01',
+    ...change,
+  });
+  const check = (rows: object[], member?: Member) =>
+    answer<VolunteerImportChecked>(send('POST', '/volunteer-imports/check', { rows }, member));
+  const bring = (rows: object[], member?: Member, stageId = stage('Active')) =>
+    send('POST', '/volunteer-imports', { stageId, rows }, member);
+
+  it('finds each by email or by a name only they have, with the roles they are in', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const email = `import-${mark}@example.org`;
+    const byEmail = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { email, given_name: 'Ivy', family_name: mark }),
+    );
+    await aPerson(t.tenantA, 'Same', mark);
+    await aPerson(t.tenantA, 'Same', mark);
+    const elsewhere = `Else${mark}`;
+    await aPerson(t.tenantB, 'Only', elsewhere);
+    const role = await aRole();
+    await answer(
+      send('POST', '/volunteers', {
+        personId: await aPerson(t.tenantA, 'Held', mark),
+        sinceOn: TODAY,
+        roleId: role.id,
+        stageId: stage('Applied'),
+      }),
+      201,
+    );
+    const { rows, mayAddPeople } = await check([
+      { name: 'Written differently', email: email.toUpperCase() },
+      { name: `Same ${mark}`, email: '' },
+      { name: ` held ${mark} `, email: '' },
+      { name: `Only ${elsewhere}`, email: '' },
+    ]);
+    expect(mayAddPeople).toBe(false);
+    expect(rows).toEqual([
+      { person: { id: byEmail, name: `Ivy ${mark}` }, by: 'email', left: false, roles: [] },
+      { person: null, by: 'several', left: false, roles: [] },
+      expect.objectContaining({ by: 'name', roles: [{ id: role.id, kind: 'applying' }] }),
+      { person: null, by: 'none', left: false, roles: [] },
+    ]);
+  });
+
+  it('adds someone to each of their roles, since the earlier day, and adds nobody twice', async () => {
+    const [garden, drivers] = [await aRole(), await aRole()];
+    const mark = randomUUID().slice(0, 8);
+    const both = await aPerson(t.tenantA, 'Both', mark);
+    const one = await aPerson(t.tenantA, 'One', mark);
+    const rows = [
+      row(garden, { personId: both, sinceOn: '2022-05-01' }),
+      row(drivers, { personId: both, sinceOn: '2019-02-01' }),
+      row(garden, { personId: one }),
+      row(garden, { personId: one }),
+    ];
+    expect(await answer<VolunteersImported>(bring(rows), 201)).toEqual({ people: 2, skipped: 1 });
+    // The same file again, as after an answer that was lost.
+    expect(await answer<VolunteersImported>(bring(rows), 201)).toEqual({ people: 0, skipped: 4 });
+
+    const { items } = await search({ search: `Both ${mark}` });
+    const volunteer = await get<Volunteer>(`/volunteers/${items[0]?.id ?? ''}`);
+    expect(volunteer.sinceOn).toBe('2019-02-01');
+    expect(
+      volunteer.involvements
+        .map(({ role, stage: at, startedOn }) => [role.id, at.name, startedOn])
+        .sort(),
+    ).toEqual(
+      [
+        [garden.id, 'Active', '2022-05-01'],
+        [drivers.id, 'Active', '2019-02-01'],
+      ].sort(),
+    );
+    const notices = await rowsOf(
+      t.tenantA,
+      'SELECT n.id FROM volunteers.notice n JOIN volunteers.volunteer v ON v.id = n.volunteer_id WHERE v.id = $1',
+      [volunteer.id],
+    );
+    expect(notices).toEqual([]);
+  });
+
+  it('leaves someone who has left as they are', async () => {
+    const role = await aRole();
+    const gone = await aVolunteer(role);
+    await answer(
+      send('POST', `/volunteers/${gone.id}/leave`, {
+        leftOn: TODAY,
+        reasonId: item('Moved away'),
+        stageId: stage('Finished'),
+      }),
+    );
+    const rows = [row(role, { personId: gone.person.personId })];
+    expect(await answer<VolunteersImported>(bring(rows), 201)).toEqual({ people: 0, skipped: 1 });
+    expect((await get<Volunteer>(`/volunteers/${gone.id}`)).leftOn).toBe(TODAY);
+  });
+
+  it('adds people to the shared record once each, for someone who may', async () => {
+    const [garden, drivers] = [await aRole(), await aRole()];
+    const email = `new-${randomUUID()}@example.org`;
+    const newPerson = { firstName: 'Asha', lastName: 'Imported', email };
+    const rows = [
+      row(garden, { newPerson }),
+      row(drivers, { newPerson: { ...newPerson, email: email.toUpperCase() } }),
+    ];
+    await refused(bring(rows), 'newPeople');
+    const adder = await addActor(t.tenantA, ['volunteer_coordinator', 'programme_manager']);
+    const member: Member = { ...adder, membershipId: adder.id, app: 'console' };
+    expect((await check([{ name: 'Nobody', email: '' }], member)).mayAddPeople).toBe(true);
+    expect(await answer<VolunteersImported>(bring(rows, member), 201)).toEqual({
+      people: 1,
+      skipped: 0,
+    });
+    const people = await rowsOf(
+      t.tenantA,
+      'SELECT given_name FROM party.person WHERE lower(email) = $1',
+      [email],
+    );
+    expect(people).toEqual([{ given_name: 'Asha' }]);
+  });
+
+  it('adds nobody when a row cannot be right, and says which', async () => {
+    const role = await aRole();
+    const closed = await aRole();
+    await answer(send('POST', `/roles/${closed.id}/status`, { status: 'closed' }));
+    const personId = await aPerson(t.tenantA);
+    const good = row(role, { personId: await aPerson(t.tenantA) });
+    const at = async (rows: object[], stageId?: string) => {
+      const answered = await bring(rows, coordinator, stageId);
+      expect(answered.statusCode, answered.body).toBe(400);
+      return answered.json<Problem>().errors?.map((error) => error.field);
+    };
+    expect(await at([good, row(closed, { personId })])).toEqual(['body.rows.1.roleId']);
+    expect(await at([good, row(role, { personId, sinceOn: '2026-11-19' })])).toEqual([
+      'body.rows.1.sinceOn',
+    ]);
+    expect(await at([good, row(role, { personId: await aPerson(t.tenantB) })])).toEqual([
+      'body.rows.1.personId',
+    ]);
+    expect(await at([good, row(role, {})])).toEqual(['body.rows.1.personId']);
+    expect(await at([good], stage('Finished'))).toEqual(['body.stageId']);
+    expect(await answer<VolunteersImported>(bring([good]), 201)).toEqual({ people: 1, skipped: 0 });
   });
 });
 

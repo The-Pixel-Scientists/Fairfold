@@ -28,7 +28,7 @@ import { formatDay, volunteerStates, wholeHours } from '../contracts/index.ts';
 import type { RoleSummary, VolunteerSummary } from '../contracts/index.ts';
 import { loadRoles, pageOfVolunteers } from './loaders.ts';
 import { Gate } from './Page.tsx';
-import { NEW_VOLUNTEER_PATH, rolePath } from './paths.ts';
+import { IMPORT_VOLUNTEERS_PATH, NEW_VOLUNTEER_PATH, rolePath } from './paths.ts';
 import { VolunteerLink } from './PersonName.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { stageTones, volunteerStateWords } from './words.ts';
@@ -125,15 +125,18 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
               title="No volunteers yet"
               action={
                 manage && (
-                  <LinkButton to={NEW_VOLUNTEER_PATH} variant="primary">
-                    Add a volunteer
-                  </LinkButton>
+                  <span className="flex flex-wrap gap-3">
+                    <LinkButton to={IMPORT_VOLUNTEERS_PATH} variant="primary">
+                      Bring in volunteers
+                    </LinkButton>
+                    <LinkButton to={NEW_VOLUNTEER_PATH}>Add a volunteer</LinkButton>
+                  </span>
                 )
               }
             >
               <p>
-                People who apply on the portal appear here. Add anyone who already volunteers from
-                your shared record.
+                People who apply on the portal appear here. Bring in the people who volunteer
+                already from a spreadsheet, or add them one at a time.
               </p>
             </EmptyState>
           )
@@ -150,7 +153,14 @@ export default function VolunteersPage() {
       <PageHeader
         title="People who volunteer"
         description="Everyone who volunteers, has applied or once did, with where they stand."
-        actions={manage && <LinkButton to={NEW_VOLUNTEER_PATH}>Add a volunteer</LinkButton>}
+        actions={
+          manage && (
+            <>
+              <LinkButton to={IMPORT_VOLUNTEERS_PATH}>Bring in volunteers</LinkButton>
+              <LinkButton to={NEW_VOLUNTEER_PATH}>Add a volunteer</LinkButton>
+            </>
+          )
+        }
       >
         <SectionNav />
       </PageHeader>

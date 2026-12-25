@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { shippedFundraisingSettings, type ToThank } from '../contracts/index.ts';
 import { scheduleFiles } from './claims/schedule-csv.ts';
 import { giftsCsv, supportersCsv } from './lists-csv.ts';
-import { noteNaming, readRows, splitName } from './import/rows.ts';
+import { noteNaming, readRows } from './import/rows.ts';
 import { givenIn, writeLetter } from './thanks/letter.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -68,7 +68,6 @@ describe('the rows of a file', () => {
   });
 
   it('keep the name the file gave where the gift will not', () => {
-    expect(splitName('Prince')).toEqual({ firstName: '', lastName: 'Prince' });
     expect(noteNaming({ note: 'For the hall', name: 'A Friend' })).toBe(
       'For the hall The file named A Friend.',
     );

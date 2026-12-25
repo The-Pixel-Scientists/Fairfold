@@ -24,7 +24,8 @@ built as it is.
   anyone to read, and closes by itself after its closing day.
 - **Applications.** People apply on the portal through a form the
   organisation builds in Forms, or with a short message where a role has no
-  form. Staff can add someone who got in touch another way.
+  form. Staff can add someone who got in touch another way, or bring in the
+  people who volunteer already from a CSV file.
 - **Stages.** From first contact to active, a break and the end, in the
   organisation's own words and order. Each stage says what happens when
   something the role asks for is missing: nothing, a warning, or a refusal.

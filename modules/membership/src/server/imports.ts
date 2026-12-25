@@ -6,13 +6,14 @@
 // are in. Nobody is asked to pay for that term, and nothing is sent. The
 // file itself never reaches the server.
 
+import { toLookFor, whoIs } from '@pixel-scientists/domain/platform';
+
 import type {
   Done,
   MemberImport,
   MemberImportCheck,
   MemberImportChecked,
   MemberStatus,
-  NewMemberPerson,
   PartyKind,
 } from '../contracts/index.ts';
 import { billing } from './billing.ts';
@@ -21,18 +22,11 @@ import {
   membershipDb,
   unique,
   type Args,
-  type MembershipContext,
   type MembershipDependencies,
   type Tx,
 } from './context.ts';
 import { memberHandlers } from './members.ts';
 import { gradesById, suits } from './settings.ts';
-
-const lower = (value: string): string => value.trim().toLowerCase();
-
-/** What was written, each once and in lower case, with the empty left out. */
-const written = (values: readonly string[]): string[] =>
-  unique(values.map(lower)).filter((value) => value !== '');
 
 export function importHandlers(deps: MembershipDependencies) {
   const { refuse, field, today: todayFor } = helpers(deps);
@@ -81,18 +75,10 @@ export function importHandlers(deps: MembershipDependencies) {
     const { kind, rows } = body;
     const byEmail =
       kind === 'person'
-        ? await deps.peopleByEmail(tx, written(rows.map(({ email }) => email)))
+        ? await deps.peopleByEmail(tx, toLookFor(rows.map(({ email }) => email)))
         : new Map<string, string>();
-    const byName = await deps.partiesNamed(tx, kind, written(rows.map(({ name }) => name)));
-    const matched = rows.map(({ email, name }) => {
-      const emailed = byEmail.get(lower(email));
-      if (emailed !== undefined) return { id: emailed, by: 'email' as const };
-      const namesakes = byName.get(lower(name)) ?? [];
-      // Two people with one name is a choice for a person to make.
-      return namesakes.length === 1 && namesakes[0] !== undefined
-        ? { id: namesakes[0], by: 'name' as const }
-        : { id: null, by: namesakes.length > 1 ? ('several' as const) : ('none' as const) };
-    });
+    const byName = await deps.partiesNamed(tx, kind, toLookFor(rows.map(({ name }) => name)));
+    const matched = rows.map((row) => whoIs(row, byEmail, byName));
     const ids = unique(matched.flatMap(({ id }) => id ?? []));
     const names = await namesOf(tx, kind, ids);
     const held = await heldAmong(tx, kind, ids);
@@ -114,26 +100,6 @@ export function importHandlers(deps: MembershipDependencies) {
         };
       }),
     };
-  }
-
-  /** The people to add, each once: by email address, so two rows for one person are one person. */
-  async function addPeople(
-    tx: Tx,
-    context: MembershipContext,
-    wanted: readonly NewMemberPerson[],
-  ): Promise<ReadonlyMap<NewMemberPerson, string>> {
-    const added = new Map<NewMemberPerson, string>();
-    if (wanted.length === 0) return added;
-    if (!deps.mayAddPeople(context)) throw refuse('newPeople');
-    const ids = new Map(await deps.peopleByEmail(tx, written(wanted.map(({ email }) => email))));
-    for (const person of wanted) {
-      const email = lower(person.email);
-      const id = ids.get(email) ?? (await deps.addPerson(tx, context, person));
-      // Two people can share a name, so nobody without an address is taken for another.
-      if (email !== '') ids.set(email, id);
-      added.set(person, id);
-    }
-    return added;
   }
 
   /**
@@ -166,11 +132,9 @@ export function importHandlers(deps: MembershipDependencies) {
       }
       checkTerm(today, row, at(index));
     });
-    const added = await addPeople(
-      tx,
-      context,
-      rows.flatMap(({ newPerson }) => newPerson ?? []),
-    );
+    const strangers = rows.flatMap(({ newPerson }) => newPerson ?? []);
+    if (strangers.length > 0 && !deps.mayAddPeople(context)) throw refuse('newPeople');
+    const added = await deps.addPeople(tx, context, strangers);
     const who = rows.map(({ partyId, newPerson }) =>
       newPerson === null ? partyId : (added.get(newPerson) ?? null),
     );

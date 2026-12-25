@@ -4,15 +4,11 @@ import { call } from '@pixel-scientists/domain/api';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
   Button,
-  EmptyState,
   ErrorSummary,
   PageHeader,
-  useCan,
-  useLoad,
   useNavigate,
   useSubmit,
   useTenantTimeZone,
-  WhenLoaded,
 } from '@pixel-scientists/ui';
 import {
   ChoiceField,
@@ -29,10 +25,10 @@ import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addVolunteer } from '../contracts/index.ts';
-import { loadChoices } from './loaders.ts';
 import type { Choices } from './loaders.ts';
 import { Gate } from './Page.tsx';
-import { NEW_ROLE_PATH, PEOPLE_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
+import { PEOPLE_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
+import { WithRoles } from './WithRoles.tsx';
 
 function Form({ choices }: { choices: Choices }) {
   const navigate = useNavigate();
@@ -103,27 +99,6 @@ function Form({ choices }: { choices: Choices }) {
   );
 }
 
-function Body() {
-  const { state, retry } = useLoad(loadChoices);
-  const roles = useCan('volunteers.roles.manage');
-  return (
-    <WhenLoaded state={state} label="Loading the form" retry={retry}>
-      {(choices) =>
-        choices.roles.some(({ status }) => status !== 'closed') ? (
-          <Form choices={choices} />
-        ) : (
-          <EmptyState
-            title="Make a role first"
-            action={roles && <LinkButton to={NEW_ROLE_PATH}>Make a role</LinkButton>}
-          >
-            <p>Everyone here volunteers in a role, so there needs to be one to add them to.</p>
-          </EmptyState>
-        )
-      }
-    </WhenLoaded>
-  );
-}
-
 export default function NewVolunteerPage() {
   return (
     <Gate permission="volunteers.records.manage" title="Add a volunteer">
@@ -136,7 +111,7 @@ export default function NewVolunteerPage() {
           { label: 'Add a volunteer' },
         ]}
       />
-      <Body />
+      <WithRoles>{(choices) => <Form choices={choices} />}</WithRoles>
     </Gate>
   );
 }
