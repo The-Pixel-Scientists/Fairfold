@@ -36,6 +36,7 @@ import {
   useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { discardFormDraft, publishFormDraft, saveFormDraft } from '../../contracts/index.ts';
@@ -99,6 +100,7 @@ function DraftEditor({
   const [definition, setDefinition] = useState(start);
   const [saved, setSaved] = useState(() => JSON.stringify(start));
   const [savedAt, setSavedAt] = useState(version.updatedAt);
+  const opened = useOpened(version);
   const [selection, setSelection] = useState<Selection>(() => firstSelection(start));
   const [attempt, setAttempt] = useState(0);
   const [refused, setRefused] = useState<readonly Problem[]>([]);
@@ -149,22 +151,26 @@ function DraftEditor({
     }
   }
 
-  /** Saves the draft if it has changed. Says whether it is saved now. */
-  async function save(): Promise<boolean> {
+  /**
+   * Saves the draft if it has changed. Says whether it is saved now. Before
+   * publishing it is sent either way, so that nobody publishes what a
+   * colleague has saved without having seen it.
+   */
+  async function save(publishing = false): Promise<boolean> {
     if (checked.definition === null) {
       showProblems(checked.problems);
       return false;
     }
-    if (!dirty) return true;
+    if (!dirty && !publishing) return true;
     if (running.current) return false;
     running.current = true;
     setBusy(true);
     try {
       const sent = JSON.stringify(definition);
-      const result = await call(saveFormDraft, {
-        params: { formVersionId: version.id },
-        body: { definition: checked.definition },
-      });
+      const body = { definition: checked.definition };
+      const result = await opened((options) =>
+        call(saveFormDraft, { params: { formVersionId: version.id }, body }, options),
+      );
       setSaved(sent);
       setSavedAt(result.updatedAt);
       setAttempt(0);
@@ -186,7 +192,7 @@ function DraftEditor({
       setAttempt((count) => count + 1);
       return;
     }
-    if (!(await save())) return;
+    if (!(await save(true))) return;
     if (lowered.length > 0) {
       showProblems(lowered);
       return;

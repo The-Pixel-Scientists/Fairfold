@@ -18,8 +18,13 @@ volunteers, roles, shifts, vacancies, candidates, visits, mailings, templates,
 stories, events, outcomes, boards and their registers, and impact assessments.
 Also on gifts, promises, legacies, campaigns and asks; purchases and supplier
 contracts; the answers in a bid; a programme's business case; the draft of a
-policy; and the breaches, processing activities, processors, legal holds and
-requests in Data Protection. Settings pages and small lists do not have it.
+policy; the breaches, processing activities, processors, legal holds and
+requests in Data Protection; a programme's application form and a form in
+Forms, while each is a draft; and saved reports. Settings pages and small lists
+do not have it.
+
+Publishing a form's draft saves it first, changed or not, so that nobody
+publishes what a colleague saved without having seen it.
 
 ## How a module uses it
 
@@ -43,8 +48,8 @@ Add yours there first.
 
 If the row's id is not in the path, give `lastChange` a function of your own.
 `apps/api/src/modules/cases.ts` does this for a case's client, and
-`apps/api/src/modules/last-changes.ts` for a policy's draft and a programme's
-business case.
+`apps/api/src/modules/last-changes.ts` for a policy's draft, a form's draft and a
+programme's business case.
 
 ### 3. Send it from the form
 

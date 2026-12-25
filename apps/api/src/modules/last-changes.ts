@@ -5,6 +5,7 @@
 // saves never wait for each other.
 
 import { lockLastChange, type Transaction } from '@pixel-scientists/db';
+import type { DB as FormsTables } from '@pixel-scientists/db/generated/forms';
 import type { DB as GovernanceTables } from '@pixel-scientists/db/generated/governance';
 import type { DB as GrantsTables } from '@pixel-scientists/db/generated/grants';
 
@@ -26,6 +27,25 @@ export const policyDraftChange: { lastChange: LastChange } = {
       .limit(1)
       .executeTakeFirst();
     return row?.updated_at ?? policy;
+  },
+};
+
+/**
+ * A form's draft, or the published version a new draft starts from. Before
+ * there is either it is the form itself.
+ */
+export const formDraftChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { formId = '' }) => {
+    const form = await lockLastChange(tx, 'forms.form', formId);
+    if (form === null) return null;
+    const row = await (tx as unknown as Transaction<FormsTables>)
+      .selectFrom('forms.form_version')
+      .select(['updated_at', 'published_at'])
+      .where('form_id', '=', formId)
+      .orderBy('version', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row === undefined ? form : (row.published_at ?? row.updated_at);
   },
 };
 

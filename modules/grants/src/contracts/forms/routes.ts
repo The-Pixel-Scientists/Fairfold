@@ -52,6 +52,7 @@ export const saveFormDraft = defineRoute({
   ...version,
   method: 'PUT',
   path: '/console/form-versions/:formVersionId/definition',
+  refusesStale: true,
   summary: "Replace a draft's definition, checked by the form engine",
   body: formDraftInputSchema,
   responses: { 200: formVersionSchema },

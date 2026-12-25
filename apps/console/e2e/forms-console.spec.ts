@@ -285,6 +285,13 @@ test.describe('forms: build, preview and publish', () => {
     const refusal =
       'This question had another type when it was published. Change it back, or add a new question instead.';
     await open(page, `/forms/${formId}`, {
+      // Publishing sends the draft first, changed or not.
+      [`PUT /console/forms/${formId}/draft`]: (body) =>
+        ok({
+          formId,
+          definition: (body as { definition: unknown }).definition,
+          updatedAt: '2027-01-04T14:02:00Z',
+        }),
       [`POST /console/forms/${formId}/versions`]: problem(422, 'This form cannot be published.', [
         { field: 'f_helped', message: refusal },
       ]),

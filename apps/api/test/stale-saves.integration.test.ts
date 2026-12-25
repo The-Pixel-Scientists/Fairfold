@@ -7,10 +7,11 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { staleProblem } from '@pixel-scientists/domain/api';
+import { staleProblem, type CallResult } from '@pixel-scientists/domain/api';
 import type { Fund, FundInput } from '@pixel-scientists/funds/contracts';
+import type { Form, getFormDraft } from '@pixel-scientists/forms/contracts';
 import type { Policy } from '@pixel-scientists/governance/contracts';
-import type { ProgrammeCase } from '@pixel-scientists/grants/contracts';
+import type { FormVersion, ProgrammeCase } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { composeModules } from '../src/modules.ts';
@@ -24,6 +25,7 @@ import { tenantId } from './support.ts';
 vi.setConfig({ testTimeout: 30_000 });
 
 type Staff = Member & Actor;
+type FormDraft = CallResult<typeof getFormDraft>;
 
 let t: ProgrammeApi;
 let first: Staff;
@@ -179,10 +181,74 @@ it("a programme's business case is refused to someone who opened it before it ch
   await isRefused(at(t.managerA, url, written('The second.'), openedAt));
 });
 
+it("a form's draft is refused to the second person who saved it, before and after it is published", async () => {
+  await switchModule(t.tenantA, 'forms');
+  const actor = await addActor(t.tenantA, ['programme_manager']);
+  const editor: Staff = { ...actor, membershipId: actor.id, app: 'console' };
+  const form = await answer<Form>(
+    t.send(editor, 'POST', '/console/forms', {
+      title: `Synthetic form ${randomUUID()}`,
+      description: '',
+      respondents: 'signed_in',
+      kind: 'other',
+      opensAt: null,
+      closesAt: null,
+      responseLimit: null,
+      confirmationMessage: '',
+    }),
+    201,
+  );
+  const url = `/console/forms/${form.id}/draft`;
+  const opened = () => answer<FormDraft>(t.send(editor, 'GET', url));
+  const asks = (label: string) => ({
+    definition: {
+      sections: [
+        { id: 's_one', title: 'One', fields: [{ id: 'f_one', type: 'short_text', label }] },
+      ],
+    },
+  });
+
+  const first = (await opened()).updatedAt;
+  const saved = await answer<FormDraft>(at(editor, url, asks('The first?'), first));
+  await isRefused(at(editor, url, asks('The second?'), first));
+
+  // With no draft, the copy is the published version, and its time is when it was published.
+  await answer(t.send(editor, 'POST', `/console/forms/${form.id}/versions`), 201);
+  await isRefused(at(editor, url, asks('The second?'), saved.updatedAt));
+  const published = (await opened()).updatedAt;
+  await answer<FormDraft>(at(editor, url, asks('The first, again?'), published));
+  await isRefused(at(editor, url, asks('The second?'), published));
+  expect((await opened()).definition).toMatchObject(asks('The first, again?').definition);
+});
+
+it("a round's form draft is refused to someone who opened it before it changed", async () => {
+  const { id } = await t.aProgramme();
+  const round = await t.aRound(id);
+  const url = `/console/rounds/${round.id}/form-versions`;
+  const draft = await answer<FormVersion>(t.send(t.managerA, 'POST', url), 201);
+  const definition = (label: string) => ({
+    definition: {
+      sections: [
+        { id: 's_one', title: 'One', fields: [{ id: 'f_one', type: 'short_text', label }] },
+      ],
+    },
+  });
+  const save = (label: string) =>
+    at(
+      t.managerA,
+      `/console/form-versions/${draft.id}/definition`,
+      definition(label),
+      draft.updatedAt,
+    );
+  const saved = await answer<FormVersion>(save('The first?'));
+  expect(saved.updatedAt).not.toBe(draft.updatedAt);
+  await isRefused(save('The second?'));
+});
+
 it('every route that refuses one can say when its record last changed', async () => {
   const { routes } = composeModules({ publicTenants: t.database.publicTenants });
   const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
-  expect(guarded.length).toBeGreaterThan(45);
+  expect(guarded.length).toBeGreaterThan(48);
   await t.database.inTenant(tenantId(t.tenantA.id), async (tx) => {
     for (const { contract, lastChange } of guarded) {
       const params = Object.fromEntries(

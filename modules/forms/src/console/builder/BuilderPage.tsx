@@ -5,7 +5,7 @@
 // half-built question could never be saved by itself. Publishing is a named
 // action with a confirmation; a published version cannot change.
 
-import { call } from '@pixel-scientists/domain/api';
+import { call, ProblemError, staleProblem } from '@pixel-scientists/domain/api';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
 import {
   Button,
@@ -29,10 +29,12 @@ import {
   loweredProblems,
   placeOf,
   problemsOf,
+  refusedProblems,
   summaryOf,
   useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useMemo, useRef, useState } from 'react';
 
 import {
@@ -82,6 +84,8 @@ async function loadBuilder(formId: string) {
   return {
     form,
     draft,
+    // Until there is a draft, what is read is the published version it would start from.
+    unpublished: versions.every(({ publishedAt }) => publishedAt !== draft.updatedAt),
     earlier: published.map(({ definition }) => definition),
     next: Math.max(0, ...versions.map(({ version }) => version)) + 1,
   };
@@ -89,7 +93,13 @@ async function loadBuilder(formId: string) {
 
 type Built = NonNullable<Awaited<ReturnType<typeof loadBuilder>>>;
 
-function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built) {
+function Builder({
+  form: loaded,
+  draft,
+  unpublished: begun,
+  earlier: first,
+  next: firstNext,
+}: Built) {
   const questionBank = useCan('platform.questions.manage');
   const library = useFieldLibrary(loadFieldLibrary, FORM_RECORDS);
   const { state: indicators } = useLoad(useFormIndicators());
@@ -100,6 +110,8 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
   const [definition, setDefinition] = useState(start);
   const [saved, setSaved] = useState(() => JSON.stringify(start));
   const [savedAt, setSavedAt] = useState(draft.updatedAt);
+  const [unpublished, setUnpublished] = useState(begun);
+  const opened = useOpened(draft);
   const [state, setState] = useState<SaveState>({ status: 'idle' });
   const [selection, setSelection] = useState<Selection>(() => firstSelection(start));
   const [attempt, setAttempt] = useState(0);
@@ -141,31 +153,43 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
     }
   }
 
-  /** Saves the draft if it changed. Says whether the server has it now. */
-  async function save(): Promise<boolean> {
+  /**
+   * Saves the draft if it changed. Says whether the server has it now. Before
+   * publishing a draft it is sent either way, so that nobody publishes what a
+   * colleague has saved without having seen it.
+   */
+  async function save(publishing = false): Promise<boolean> {
     if (checked.definition === null) {
       showProblems(checked.problems);
       return false;
     }
-    if (!dirty) return true;
+    if (!dirty && !(publishing && unpublished)) return true;
     if (running.current) return false;
     running.current = true;
     setBusy(true);
     setState({ status: 'saving' });
     try {
       const sent = JSON.stringify(definition);
-      const result = await call(saveFormDraft, {
-        params: { formId: form.id },
-        body: { definition: checked.definition },
-      });
+      const body = { definition: checked.definition };
+      const result = await opened((options) =>
+        call(saveFormDraft, { params: { formId: form.id }, body }, options),
+      );
       setSaved(sent);
       setSavedAt(result.updatedAt);
+      setUnpublished(true);
       setState({ status: 'saved', at: new Date() });
       setAttempt(0);
       setRefused([]);
       return true;
-    } catch {
-      setState({ status: 'failed' });
+    } catch (error) {
+      if (error instanceof ProblemError && error.type === staleProblem.type) {
+        setState({ status: 'idle' });
+        const found = refusedProblems(error);
+        setRefused(found);
+        showProblems(found);
+      } else {
+        setState({ status: 'failed' });
+      }
       return false;
     } finally {
       running.current = false;
@@ -174,7 +198,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
   }
 
   async function startPublish() {
-    if (!(await save())) return;
+    if (!(await save(true))) return;
     if (lowered.length > 0) {
       showProblems(lowered);
       return;
@@ -188,6 +212,8 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
     setBusy(true);
     try {
       const version = await call(publishForm, { params: { formId: form.id } });
+      // The next draft starts from this version.
+      setUnpublished(false);
       setEarlier([...earlier, version.definition]);
       setNext(version.version + 1);
       setForm({ ...form, status: 'published', latestVersion: version.version });

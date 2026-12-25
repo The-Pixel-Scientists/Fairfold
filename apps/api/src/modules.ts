@@ -910,7 +910,10 @@ export function composeModules(
           }),
       }),
       route(formRoutes.getFormVersion, grants.getFormVersion),
-      route(formRoutes.saveFormDraft, grants.saveFormDraft, { bodyLimit: FORM_BODY_LIMIT_BYTES }),
+      route(formRoutes.saveFormDraft, grants.saveFormDraft, {
+        bodyLimit: FORM_BODY_LIMIT_BYTES,
+        ...changeOf('grants.form_version', 'formVersionId'),
+      }),
       route(formRoutes.publishFormDraft, grants.publishFormDraft),
       route(formRoutes.discardFormDraft, grants.discardFormDraft),
       route(applicationRoutes.listOpenRounds, grants.listOpenRounds),
