@@ -5,7 +5,7 @@ import {
   DemoSignInNote,
   ErrorSummary,
   formText,
-  isDemoTab,
+  useDemoTab,
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -36,6 +36,7 @@ function SignIn() {
   const slug = useTenantSlug();
   const { setSession } = useSession();
   const { notice } = usePageSearch();
+  const demo = useDemoTab();
   const form = useSubmit(FIELDS, async (data) => {
     try {
       setSession(
@@ -68,7 +69,7 @@ function SignIn() {
       <div className="flex flex-col items-start">
         <Prompt to={FORGOT_PASSWORD_PATH} link="Forgot your password?" />
         {/* In a demo nobody signs up: the personas are the way in. */}
-        {!isDemoTab() && (
+        {!demo && (
           <Prompt to={SIGN_UP_PATH} link="Create an account">
             New here?
           </Prompt>

@@ -47,6 +47,8 @@ interface Returnable {
   readonly returned_on: string | null;
   readonly returned_reason: string | null;
   readonly returned_note: string;
+  /** For a payment in a run, the bank details the run pays, which may no longer be those in use. */
+  readonly bank_account_version_id?: string;
 }
 
 /** The returns among these requests, and the returns the others pay again. */
@@ -114,7 +116,9 @@ export async function returnFacts(tx: Tx, rows: readonly Returnable[]): Promise<
             requestId: source.id,
             cameBackOn: source.returned_on,
             reason: source.returned_reason as ReturnReason,
-            sameDetails: source.active_version === source.bank_account_version_id,
+            sameDetails:
+              (row.bank_account_version_id ?? source.active_version) ===
+              source.bank_account_version_id,
           },
         ],
       ];

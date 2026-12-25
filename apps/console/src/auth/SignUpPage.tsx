@@ -3,6 +3,7 @@
 import { startSignUp } from '@pixel-scientists/domain/auth';
 import {
   Button,
+  DemoSignInNote,
   ErrorSummary,
   FormField,
   Input,
@@ -16,6 +17,7 @@ import {
 import { callApi } from '../api.ts';
 import { useTenantSlug } from '../tenant.ts';
 import { Screen } from './Screen.tsx';
+import { useOnDemo } from './useOnDemo.ts';
 
 function SignUp() {
   const slug = useTenantSlug();
@@ -24,6 +26,16 @@ function SignUp() {
     await callApi(startSignUp, { params: { slug }, body: { email: formText(data, 'email') } });
     navigate('/sign-up/check-email');
   });
+
+  // In a demo the personas are the way in, and no address is asked for.
+  if (useOnDemo(slug)) {
+    return (
+      <>
+        <PageHeading>Create your account</PageHeading>
+        <DemoSignInNote signUp />
+      </>
+    );
+  }
 
   return (
     <>

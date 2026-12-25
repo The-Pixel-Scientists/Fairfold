@@ -24,8 +24,9 @@ export function publicRoutes(
   log?: PublicLog,
   openToAll: readonly OpenToAll[] = [],
   portalCss = true,
+  demo = false,
 ): readonly Route[] {
-  const handlers = publicHandlers(tenants, log, openToAll, portalCss);
+  const handlers = publicHandlers(tenants, log, openToAll, portalCss, demo);
   const programmes = programmeHandlers(tenants);
   return [
     route(getPublicTenant, handlers.getPublicTenantHandler),

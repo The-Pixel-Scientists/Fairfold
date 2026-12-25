@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { DemoPersonasLink, useDemoTab } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
@@ -11,6 +12,7 @@ import { SignOutButton } from './SignOutButton.tsx';
  * blamed, and the way forward is clear: sign out, then sign in again here.
  */
 export function CannotApply({ session }: { session: SessionData }) {
+  const demo = useDemoTab();
   return (
     <PageColumn>
       <PageIntro title="This account cannot apply to this funder">
@@ -25,7 +27,9 @@ export function CannotApply({ session }: { session: SessionData }) {
         </p>
       </PageIntro>
       <div className="flex flex-col items-start gap-3">
-        <SignOutButton primary />
+        {/* In a demo no one has an account of their own: another persona is the way on. */}
+        <DemoPersonasLink />
+        <SignOutButton primary={!demo} />
       </div>
     </PageColumn>
   );

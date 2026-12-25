@@ -33,7 +33,7 @@ export interface DemoPersonasProps {
   readonly signIn: (persona: DemoPersonaItem) => Promise<void>;
 }
 
-const OTHER_APP = { console: 'the staff console', portal: 'the applicant portal' } as const;
+const OTHER_APP = { console: 'the staff console', portal: 'the portal' } as const;
 
 export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
   const [personas, setPersonas] = useState<readonly DemoPersonaItem[] | null>(null);
@@ -69,6 +69,8 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
 
   return (
     <section aria-labelledby="demo-personas" className="flex flex-col gap-stack">
+      {/* React moves it to the head: a demo's made-up funders have no place in search results. */}
+      <meta name="robots" content="noindex" />
       <div className="flex flex-col gap-2">
         <h2 id="demo-personas" className="text-lg font-semibold tracking-tight text-ink">
           Try Fairfold as someone else

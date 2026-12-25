@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, buttonLook, useSession } from '@pixel-scientists/ui';
+import { DemoPersonasLink, Link, buttonLook, useDemoTab, useSession } from '@pixel-scientists/ui';
 
 import { Screen } from '../auth/Screen.tsx';
 import { PageTitle } from '../apply/parts.tsx';
@@ -19,26 +19,50 @@ import {
 } from '../paths.ts';
 import { FrontDoor } from '../shell/FrontDoor.tsx';
 
+/** The two ways in, with the one most visitors need first; on a demo, the personas. */
+function WaysIn({ first }: { first: 'sign-in' | 'sign-up' }) {
+  const demo = useDemoTab();
+  const look = (primary: boolean) =>
+    buttonLook(primary ? 'primary' : 'secondary', 'w-full sm:w-auto');
+  const signIn = (
+    <Link key="sign-in" to={SIGN_IN_PATH} {...look(first === 'sign-in')}>
+      Sign in
+    </Link>
+  );
+  const signUp = (
+    <Link key="sign-up" to={SIGN_UP_PATH} {...look(first === 'sign-up')}>
+      Create an account
+    </Link>
+  );
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {demo ? (
+        <DemoPersonasLink className="w-full sm:w-auto">Choose a persona</DemoPersonasLink>
+      ) : first === 'sign-in' ? (
+        [signIn, signUp]
+      ) : (
+        [signUp, signIn]
+      )}
+    </div>
+  );
+}
+
 /** What someone who is not signed in sees first: two ways in, and what to expect. */
 function Welcome() {
+  const demo = useDemoTab();
   const funder = useFunderName() ?? 'the funder';
   return (
     <PageColumn>
       <PageIntro title="Apply for a grant">
         <p>
-          You can see which grants {funder} has open before you sign in. To apply, create an account
-          with your email address.
+          You can see which grants {funder} has open before you sign in.
+          {demo
+            ? ' This is a demo, so to apply you choose a persona to sign in as.'
+            : ' To apply, create an account with your email address.'}
         </p>
-        <p>Setting up takes a few minutes. You only need your email address.</p>
+        {!demo && <p>Setting up takes a few minutes. You only need your email address.</p>}
       </PageIntro>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Link to={SIGN_UP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
-          Create an account
-        </Link>
-        <Link to={SIGN_IN_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
-          Sign in
-        </Link>
-      </div>
+      <WaysIn first="sign-up" />
       <div className="flex flex-col gap-3">
         <Link to={OPEN_GRANTS_PATH} className={standaloneLink}>
           See open grants
@@ -108,14 +132,28 @@ function Sections({ name, open }: { name: string; open: readonly string[] }) {
           ))}
       </ul>
       <FundingLink />
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Link to={SIGN_IN_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
-          Sign in
-        </Link>
-        <Link to={SIGN_UP_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
-          Create an account
-        </Link>
-      </div>
+      <WaysIn first="sign-in" />
+    </PageColumn>
+  );
+}
+
+/**
+ * What a visitor sees where nothing is open to anyone: a funder between
+ * grants, or an organisation that gives none. Neither is told to apply.
+ */
+function NothingOpen({ name }: { name: string }) {
+  return (
+    <PageColumn>
+      <PageTitle title={name} />
+      <PageIntro title={name}>
+        <p>
+          Nothing is open to apply for or join at the moment. When something opens, you will see it
+          here.
+        </p>
+        <p>If {name} has asked you for something, sign in to find it.</p>
+      </PageIntro>
+      <WaysIn first="sign-in" />
+      <FundingLink />
     </PageColumn>
   );
 }
@@ -123,8 +161,13 @@ function Sections({ name, open }: { name: string; open: readonly string[] }) {
 /** The start page for someone not signed in: the grants welcome, or a choice where the organisation has more open than grants. */
 function Visitor() {
   const funder = useFunder();
-  const more = funder?.status === 'ready' && funder.open.some((id) => id !== 'grants');
-  return more ? <Sections name={funder.name} open={funder.open} /> : <Welcome />;
+  if (funder?.status !== 'ready') return <Welcome />;
+  if (funder.open.length === 0) return <NothingOpen name={funder.name} />;
+  return funder.open.some((id) => id !== 'grants') ? (
+    <Sections name={funder.name} open={funder.open} />
+  ) : (
+    <Welcome />
+  );
 }
 
 /** The funder's front door: the start page for a visitor, and the applicant's own page once signed in. */

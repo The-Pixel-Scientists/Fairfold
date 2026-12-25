@@ -323,8 +323,8 @@ export const paysAgainSchema = z.object({
   cameBackOn: date,
   reason: z.enum(keysOf(returnReasons)),
   /**
-   * Whether the payee's bank details in use are those the bank sent the
-   * money back from, so they may need changing before a run takes it.
+   * Whether it would go to the bank details the bank sent the money back
+   * from: those the payee has in use or, once a run has it, those the run pays.
    */
   sameDetails: z.boolean(),
 });
@@ -477,6 +477,8 @@ export const paymentRunItemSchema = z.object({
   source: sourceSchema,
   /** Where the bank sent this payment back (#285). */
   cameBack: cameBackSchema.nullable().default(null),
+  /** Where it pays again one that came back. */
+  paysAgain: paysAgainSchema.nullable().default(null),
 });
 
 export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;

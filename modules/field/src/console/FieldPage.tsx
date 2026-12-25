@@ -239,7 +239,10 @@ function Overview() {
               {
                 label: 'On your phones',
                 value: overview.recordsOut,
-                detail: `On ${counted(overview.phoneCount, 'phone', 'phones')}, not sent back yet`,
+                detail:
+                  overview.recordsOut === 0
+                    ? `${counted(overview.phoneCount, 'phone', 'phones')} set up, nothing taken out`
+                    : `On ${counted(overview.phoneCount, 'phone', 'phones')}, not sent back yet`,
               },
               {
                 label: 'Waiting for a choice',

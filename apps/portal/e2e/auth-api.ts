@@ -146,7 +146,10 @@ export async function stubApi(
       const handler =
         handlers[key] ??
         (key === FUNDER
-          ? { status: 200, body: { name, theme: { brandColour, preset, hasLogo } } }
+          ? {
+              status: 200,
+              body: { name, theme: { brandColour, preset, hasLogo }, open: ['grants'] },
+            }
           : undefined);
       if (handlers[key] !== undefined || key !== FUNDER) sent.push({ key, body });
       const reply =

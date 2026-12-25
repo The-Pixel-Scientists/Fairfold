@@ -18,7 +18,7 @@ import type {
   PaymentRunSummary,
 } from '../contracts/index.ts';
 import { ACCOUNTS_PATH, OWED_PATH, PAYEES_PATH, runPath } from './paths.ts';
-import { count, paymentsCount, pounds, today as todayOnCalendar } from './words.ts';
+import { count, paymentsCount, pounds, readinessOf, today as todayOnCalendar } from './words.ts';
 
 const DAY = 86_400_000;
 
@@ -143,7 +143,8 @@ export function PaymentsOverview({
 
   const base = (list: readonly PaymentRequest[]) =>
     amountsIn(list.map(({ base: { amountMinor, currency } }) => ({ amountMinor, currency })));
-  const ready = requests.filter((request) => request.payable);
+  const ready = requests.filter((request) => readinessOf(request) === 'ready');
+  const again = requests.filter((request) => readinessOf(request) === 'same');
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
@@ -191,6 +192,16 @@ export function PaymentsOverview({
           ? 'One payee has no bank details in use'
           : `${String(payees)} payees have no bank details in use`,
       detail: `${paymentsCount(notReady.length)} (${base(notReady)}) cannot go into a run until their details are approved and in use.`,
+      action: { to: PAYEES_PATH, label: 'Payees and bank details' },
+    });
+  }
+
+  if (again.length > 0 && canSeePayees) {
+    steps.push({
+      key: 'same-details',
+      tone: 'warning',
+      title: `${paymentsCount(again.length)} would go to the same bank details ${again.length === 1 ? 'it' : 'they'} came back from`,
+      detail: `Check with the payee before ${again.length === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }

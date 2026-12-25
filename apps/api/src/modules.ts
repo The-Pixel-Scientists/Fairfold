@@ -458,6 +458,8 @@ export interface ModuleInputs {
   auth?: TeamAuth & Partial<SsoAuth>;
   /** Whether funders may use their own CSS on the portal (ADR 0046). Left out, they may. */
   portalCss?: boolean | undefined;
+  /** Whether this is a hosted demo (ADR 0051). Left out, it is not. */
+  demo?: boolean | undefined;
   settings?: ModuleSettings;
   /** The key the voting page's limits are counted under. Without one, a process makes its own. */
   limitKey?: Secret;
@@ -766,7 +768,13 @@ export function composeModules(
       ...questionBankRoutes,
       ...currencyRoutes,
       ...daysOffRoutes,
-      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll, deps.portalCss),
+      ...publicRoutes(
+        inputs.publicTenants,
+        inputs.log,
+        composed.openToAll,
+        deps.portalCss,
+        inputs.demo,
+      ),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
       route(partyRoutes.recordConsent, party.recordConsent, {

@@ -230,7 +230,10 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
         </div>
       )}
 
-      <Block title="Send your application" className="border-t border-divider pt-8">
+      <Block
+        title={revising ? 'Send your changes' : 'Submit your application'}
+        className="border-t border-divider pt-8"
+      >
         {complete ? (
           <>
             <p className="max-w-prose text-body text-ink">

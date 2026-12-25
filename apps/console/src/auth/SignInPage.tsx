@@ -4,7 +4,6 @@ import { signIn } from '@pixel-scientists/domain/auth';
 import {
   Button,
   DemoSignInNote,
-  isDemoTab,
   ErrorSummary,
   FormField,
   Input,
@@ -16,6 +15,7 @@ import {
 } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
+import { useOnDemo } from './useOnDemo.ts';
 import { useTenantSlug } from '../tenant.ts';
 import { refused, signInFailed } from './failures.ts';
 import { PasswordField } from './PasswordField.tsx';
@@ -38,6 +38,7 @@ function SignIn() {
   const slug = useTenantSlug();
   const { setSession } = useSession();
   const { notice } = usePageSearch();
+  const demo = useOnDemo(slug);
   const form = useSubmit(FIELDS, async (data) => {
     try {
       setSession(
@@ -82,7 +83,7 @@ function SignIn() {
         <Link to="/forgot-password">Forgot your password?</Link>
       </p>
       {/* In a demo nobody signs up or uses single sign-on: the personas are the way in. */}
-      {!isDemoTab() && (
+      {!demo && (
         <>
           <p className="text-body">
             Do not have an account yet? <Link to="/sign-up">Create an account</Link>

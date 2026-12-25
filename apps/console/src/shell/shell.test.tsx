@@ -286,6 +286,19 @@ describe('a signed-in person who is not working for this funder', () => {
     expect(sent.map(({ key }) => key)).toContain('POST /auth/sign-out');
   });
 
+  it('offers another persona on a demo, where no one is invited', async () => {
+    stubApi(session(consoleSession({ active: null, memberships: [eastmere] })));
+    window.sessionStorage.setItem('tps.demo-tab', '1');
+    try {
+      openConsole('/northfield/');
+      const link = await screen.findByRole('link', { name: 'Choose another persona' });
+      expect(link.getAttribute('href')).toBe('/');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    } finally {
+      window.sessionStorage.removeItem('tps.demo-tab');
+    }
+  });
+
   it('says so when they have no funder at all', async () => {
     stubApi(session(consoleSession({ active: null, memberships: [] })));
     openConsole('/northfield/');

@@ -41,6 +41,9 @@ describe('the front door', () => {
 
     await screen.findByRole('link', { name: 'Your details and organisations' });
     expect(screen.queryByRole('link', { name: 'Grants' })).toBeNull();
+    // Nobody is told to apply for a grant, or to get ready to, where there are none.
+    expect(screen.getByRole('heading', { level: 1, name: 'Start page' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Get ready to apply' })).toBeNull();
   });
 
   it('shows the not-found page for a tool that is off', async () => {

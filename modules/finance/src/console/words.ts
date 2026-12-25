@@ -166,3 +166,17 @@ export const releaseProblemWords = {
   approvers_not_independent:
     'Everyone who approved this run also approved bank details it pays. Cancel the run, make it again and ask someone who did not approve those details.',
 } as const satisfies Record<ReleaseProblem, string>;
+
+/** Whether a waiting payment has bank details it can go to, in the words the lists use. */
+export const readiness = {
+  ready: 'Ready to pay',
+  same: 'Same details it came back from',
+  none: 'None in use',
+} as const;
+
+/** The details the bank sent a payment back from may still be the ones in use (#285). */
+export const readinessOf = ({
+  payable,
+  paysAgain,
+}: Pick<PaymentRequest, 'payable' | 'paysAgain'>): keyof typeof readiness =>
+  !payable ? 'none' : paysAgain?.sameDetails === true ? 'same' : 'ready';

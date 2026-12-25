@@ -1152,6 +1152,18 @@ describe('an instalment of an award', () => {
       201,
     );
     expect(second.totalMinor).toBe(7_500);
+    // Its approvers see that it goes to the account the money came back from.
+    expect(second.items).toMatchObject([
+      {
+        requestId: again.again.id,
+        paysAgain: {
+          requestId,
+          cameBackOn: today,
+          reason: 'account_closed',
+          sameDetails: true,
+        },
+      },
+    ]);
     await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'paidAgainInRun');
     await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
     expect(await events(tenantA, 'finance.payment_request.return_undone')).toHaveLength(1);

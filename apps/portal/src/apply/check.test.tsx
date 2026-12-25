@@ -122,7 +122,9 @@ describe('check your answers', () => {
     expect(server.current.status).toBe('submitted');
     expect(window.location.pathname).toBe(`${home}/submitted`);
     expect(await screen.findByText('You do not need to do anything now.')).toBeTruthy();
-    expect(screen.getByText(/^Thank you\. We have received your application for/)).toBeTruthy();
+    expect(
+      screen.getByText(/^Thank you\. .+ has received your application for Community Spaces Fund/),
+    ).toBeTruthy();
     expect(screen.getByText('Submitted')).toBeTruthy();
     expect(screen.getByText(/^21 October 2026 at \d/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toBeTruthy();

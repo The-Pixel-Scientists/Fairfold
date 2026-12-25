@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  FUNDER,
   applicantSession,
   eastmere,
   funderReply,
@@ -37,6 +38,40 @@ describe("a funder's start page for a visitor", () => {
     ).toBeTruthy();
     expect(window.location.pathname).toBe('/northfield/');
     await expectTitle('Apply for a grant – Fairfold');
+  });
+
+  it('sends a visitor to a demo to the personas, not to make an account', async () => {
+    stubApi({ 'GET /auth/session': signedOut, [FUNDER]: funderReply({ demo: true }) });
+    try {
+      openPortal('/northfield/');
+      const link = await screen.findByRole('link', { name: 'Choose a persona' });
+      expect(link.getAttribute('href')).toBe('/');
+      expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+
+      cleanup();
+      openPortal('/northfield/sign-up');
+      await screen.findByText(/nobody makes an account here/);
+      expect(screen.queryByRole('textbox')).toBeNull();
+
+      // A tab opened at the sign-in page, which has never seen the personas.
+      cleanup();
+      window.sessionStorage.clear();
+      openPortal('/northfield/sign-in');
+      await screen.findByText(/nobody here has a password/);
+      expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+    } finally {
+      window.sessionStorage.clear();
+    }
+  });
+
+  it('does not tell anyone to apply where nothing is open', async () => {
+    stubApi({ 'GET /auth/session': signedOut, [FUNDER]: funderReply({ open: [] }) });
+    openPortal('/northfield/');
+
+    await heading('Northfield Foundation');
+    expect(screen.getByText(/Nothing is open to apply for or join/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'See open grants' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   });
 
   it('links to how applying works, which is outside the funder, as a plain link', async () => {

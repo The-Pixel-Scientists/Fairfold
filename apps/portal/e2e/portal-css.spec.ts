@@ -29,6 +29,7 @@ async function open(page: Page, path: string) {
         name: 'Northfield Foundation',
         theme: { brandColour: '#1f4bb8', preset: 'standard', hasLogo: false },
         portalCss: true,
+        open: ['grants'],
       },
     },
     'GET /public/tenants/northfield/rounds': { status: 200, body: { rounds: [] } },

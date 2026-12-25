@@ -1673,10 +1673,15 @@ describe('professional development', () => {
       400,
     );
     const files = `/development/activities/${activityId}/files`;
+    const key = randomUUID();
     const file = await answer<{ id: string }>(
-      t.upload(account, `${MINE}${files}`, 'certificate.pdf', PDF),
+      t.upload(account, `${MINE}${files}`, 'certificate.pdf', PDF, key),
       201,
     );
+    // Sent again when the connection dropped before the answer: one file, and the same answer.
+    expect(
+      await answer(t.upload(account, `${MINE}${files}`, 'certificate.pdf', PDF, key), 201),
+    ).toEqual(file);
     expect((await send('GET', `${files}/${file.id}`, undefined, account)).statusCode).toBe(200);
     const stranger = await joined('Caliban');
     expectLooksMissing(

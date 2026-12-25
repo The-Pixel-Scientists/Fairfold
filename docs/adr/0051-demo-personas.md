@@ -108,8 +108,10 @@ the root pages say what they say today.
   `demo` variable when `environment` is `production`.
 - A persona's session has no factor, so a step-up after its first minutes
   cannot be completed. Signing in as the persona again starts a new one.
-- Sign-up stays open in the demo, so a visitor could still type a real
-  address. The reset removes it within a day. Turning sign-up off in a demo
-  is a follow-up.
+- The sign-in and sign-up pages of a demo point to the personas, and the
+  sign-up pages ask for no address. A workspace's public look
+  (`GET /public/tenants/:slug`) carries `demo: true` there, and nowhere
+  else, so a link straight to one of these pages knows it too. The sign-up
+  route itself still answers, and the reset removes anything it is sent.
 - The reset drops the API's and worker's tables under them; requests fail
   for the seconds it takes. Run it when nobody is looking.

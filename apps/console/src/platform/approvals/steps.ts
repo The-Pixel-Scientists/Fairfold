@@ -24,17 +24,23 @@ import {
   stageMoveWorkflow,
   variationWorkflow,
 } from '@pixel-scientists/grants/contracts';
+import { applicationWorkflow } from '@pixel-scientists/membership/contracts';
+import { vacancyWorkflow } from '@pixel-scientists/people/contracts';
 import { stepLabel } from '@pixel-scientists/ui';
+import { expenseClaimWorkflow } from '@pixel-scientists/volunteers/contracts';
 
 const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
+  applicationWorkflow,
   awardWorkflow,
   bankDetailsWorkflow,
   budgetMoveWorkflow,
   bidWorkflow,
+  expenseClaimWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
   purchaseWorkflow,
   stageMoveWorkflow,
+  vacancyWorkflow,
   variationWorkflow,
   writeOffWorkflow,
 ];
@@ -78,6 +84,13 @@ export interface SubjectPage {
 // 0038) and each one sends the approver to the tool. An award is approved
 // here: approving is all there is to it (#334).
 const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>> = {
+  [applicationWorkflow.key]: (id) => ({
+    to: `/membership/applications/${id}`,
+    label: 'Open the membership application',
+    needs: 'membership.records.read',
+    decidedThere:
+      'Accept or turn down the application on its own page in Membership, which makes them a member once it is approved.',
+  }),
   [awardWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
@@ -102,6 +115,13 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     label: 'Open the bid',
     decidedThere: 'Sign off or turn back the bid on its own page in Bid Manager.',
   }),
+  [expenseClaimWorkflow.key]: (id) => ({
+    to: `/volunteers/expenses/${id}`,
+    label: 'Open the expense claim',
+    needs: 'volunteers.records.read',
+    decidedThere:
+      'Approve or refuse the claim on its own page in Volunteers, beside what it is for.',
+  }),
   [paymentRunWorkflow.key]: (id) => ({
     to: `/payments/runs/${id}`,
     label: 'Open the payment run',
@@ -125,6 +145,13 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     needs: 'grants.applications.read',
     decidedThere:
       'Approve or reject the move on the application’s page, which makes the move once it is approved.',
+  }),
+  [vacancyWorkflow.key]: (id) => ({
+    to: `/recruitment/vacancies/${id}`,
+    label: 'Open the vacancy',
+    needs: 'people.vacancies.read',
+    decidedThere:
+      'Approve or turn down the vacancy on its own page in Recruitment, beside why the post is needed.',
   }),
   // A variation is reached through its grant's application.
   [variationWorkflow.key]: (id) => ({

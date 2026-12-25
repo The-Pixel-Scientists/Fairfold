@@ -48,7 +48,7 @@ import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
-import { formatDate, plainAmount, pounds, sourceWords } from './words.ts';
+import { formatDate, plainAmount, pounds, readiness, readinessOf, sourceWords } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 export const runTones = {
@@ -95,6 +95,7 @@ function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
     navigate(runPath(run.id));
   });
   const ready = waiting.filter((request) => request.payable).length;
+  const again = waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
@@ -103,6 +104,8 @@ function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
           A run takes the waiting payments whose payees have bank details in use: {ready} of{' '}
           {waiting.length} now. Someone else then approves the run before its payment file can be
           released.
+          {again > 0 &&
+            ` ${String(again)} of those ${again === 1 ? 'goes' : 'go'} to the same details ${again === 1 ? 'it' : 'they'} came back from.`}
         </p>
         <DateInput
           legend="Take payments due on or before (optional)"
@@ -270,15 +273,10 @@ function Payments({
     {
       key: 'ready',
       header: 'Bank details',
-      cell: (request) =>
-        !request.payable ? (
-          <Tag tone="warning">None in use</Tag>
-        ) : request.paysAgain?.sameDetails === true ? (
-          // The details the bank sent it back from are still the ones in use (#285).
-          <Tag tone="warning">Same details it came back from</Tag>
-        ) : (
-          <Tag tone="success">Ready to pay</Tag>
-        ),
+      cell: (request) => {
+        const standing = readinessOf(request);
+        return <Tag tone={standing === 'ready' ? 'success' : 'warning'}>{readiness[standing]}</Tag>;
+      },
     },
     {
       key: 'tasks',
@@ -342,11 +340,8 @@ function Payments({
         key: 'ready',
         label: 'Bank details',
         all: 'Ready or not',
-        options: [
-          { value: 'yes', label: 'Ready to pay' },
-          { value: 'no', label: 'None in use' },
-        ],
-        matches: (request, value) => request.payable === (value === 'yes'),
+        options: Object.entries(readiness).map(([value, label]) => ({ value, label })),
+        matches: (request, value) => readinessOf(request) === value,
       },
     ],
     sorts: {
@@ -371,7 +366,7 @@ function Payments({
       },
       {
         header: 'Bank details',
-        value: (request) => (request.payable ? 'Ready to pay' : 'None in use'),
+        value: (request) => readiness[readinessOf(request)],
       },
     ],
   });
