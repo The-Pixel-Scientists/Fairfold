@@ -14,6 +14,10 @@ interface GovernanceContracts {
   readonly meetingStatuses: readonly string[];
   readonly delegatedActions: readonly string[];
   readonly holderKinds: readonly string[];
+  readonly proposalStatuses: readonly string[];
+  readonly voteChoices: readonly string[];
+  readonly MAX_PROPOSAL_TEXT: number;
+  readonly MAX_PROPOSAL_COMMENT: number;
   readonly MAX_AGENDA_ITEMS: number;
   readonly MAX_APPROVERS: number;
   readonly MAX_CEILING_MINOR: number;
@@ -63,6 +67,19 @@ describe('the governance checks in migration 0163', () => {
     );
     expect(check('delegation_rule_ceiling_minor_check')).toBe(
       `CHECK (((ceiling_minor >= 0) AND (ceiling_minor <= '${String(governance.MAX_CEILING_MINOR)}'::bigint)))`,
+    );
+  });
+});
+
+describe('the governance checks in migration 0471', () => {
+  it('copy what a proposal can be, the choices and how long its words are', () => {
+    expect(literals('proposal_status_check')).toEqual(governance.proposalStatuses);
+    expect(literals('proposal_answer_choice_check')).toEqual(governance.voteChoices);
+    expect(check('proposal_body_check')).toBe(
+      `CHECK (((char_length(body) >= 1) AND (char_length(body) <= ${String(governance.MAX_PROPOSAL_TEXT)})))`,
+    );
+    expect(check('proposal_comment_body_check')).toBe(
+      `CHECK (((char_length(body) >= 1) AND (char_length(body) <= ${String(governance.MAX_PROPOSAL_COMMENT)})))`,
     );
   });
 });

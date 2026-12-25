@@ -41,7 +41,9 @@ type GovernanceTables = Omit<
   | 'governance.incident'
   | 'governance.incident_notice'
   | 'governance.interest_confirmation'
+  | 'governance.proposal'
 > & {
+  'governance.proposal': Dated<DB['governance.proposal'], 'closes_on', 'reminded_on'>;
   'governance.risk': Dated<DB['governance.risk'], 'identified_on', 'next_review_on' | 'closed_on'>;
   'governance.risk_rating': Dated<DB['governance.risk_rating'], 'rated_on'>;
   'governance.policy': Dated<DB['governance.policy'], never, 'next_review_on' | 'retired_on'>;
@@ -186,6 +188,9 @@ export interface TrusteeAccounts {
   readonly invite: (tx: Tx, context: PersonalContext, to: string, token: string) => Promise<void>;
 }
 
+/** Told that a proposal has been put to them, or reminded that they have not answered it. */
+export type ProposalEmailKind = 'opened' | 'reminder';
+
 /** What the platform passes in. */
 export interface GovernanceDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -220,6 +225,14 @@ export interface GovernanceDependencies {
   /** Which of these tasks are still open, through the platform. */
   readonly openTasks: (tx: Tx, taskIds: readonly string[]) => Promise<ReadonlySet<string>>;
   readonly trustees: TrusteeAccounts;
+  /** Queues one email to each of these members about a proposal, for the worker to send. */
+  readonly emailAboutProposal: (
+    tx: Tx,
+    context: PersonalContext,
+    proposalId: string,
+    personIds: readonly string[],
+    kind: ProposalEmailKind,
+  ) => Promise<void>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
   readonly today?: (tx: Tx) => Promise<string>;
 }

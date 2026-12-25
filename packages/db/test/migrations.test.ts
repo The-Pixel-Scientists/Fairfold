@@ -303,6 +303,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0464's down refuses while an email about a place waits, which
       // giving someone a place on a form queues.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'forms.place_send%'`.execute(trx);
+      // And 0471's down refuses while an email about a proposal waits.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'governance.%'`.execute(trx);
       // And 0390's down refuses while a rights request email waits, which
       // sending a request from the portal queues.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'privacy.%'`.execute(trx);

@@ -29,6 +29,7 @@ import { MeetingDialog } from './MeetingDialog.tsx';
 import { MembersSection } from './MembersSection.tsx';
 import { Gate, RemoveDialog, Section, useParam } from './Page.tsx';
 import { boardPath, GOVERNANCE_PATH, meetingPath } from './paths.ts';
+import { ProposalsSection } from './ProposalsSection.tsx';
 import { formatDay, statusWords } from './words.ts';
 
 type MeetingRow = MeetingList['meetings'][number];
@@ -60,7 +61,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'archive' | 'meeting' | null>(null);
   const navigate = useNavigate();
-  const { board, boards, members, meetings, decisions, attendance } = data;
+  const { board, boards, members, meetings, decisions, attendance, proposals } = data;
   const archived = board.archivedAt !== null;
   const canSetUp = useCan('governance.boards.manage') && !archived;
   const canRun = useCan('governance.meetings.manage') && !archived;
@@ -167,6 +168,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
           />
         )}
       </Section>
+      <ProposalsSection boardId={board.id} list={proposals} canChange={canRun} />
       <BoardHistory boardId={board.id} />
       <DecisionsSection
         boardId={board.id}

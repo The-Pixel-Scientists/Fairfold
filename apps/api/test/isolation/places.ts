@@ -758,6 +758,12 @@ export const places: Readonly<Record<string, Place>> = {
     `EXISTS (SELECT FROM governance.board_member s
        WHERE s.board_id = meeting.board_id AND s.person_id = ${TRUSTEE})`,
   ),
+  '/portal/board/proposals/:proposalId': ofTrustee(
+    'governance.proposal',
+    'proposalId',
+    `status = 'open' AND EXISTS (SELECT FROM governance.board_member s
+       WHERE s.board_id = proposal.board_id AND s.person_id = ${TRUSTEE})`,
+  ),
   '/portal/board/policies/:policyId': ofTrustee('governance.policy', 'policyId', inForce()),
   '/portal/board/policies/:policyId/file': ofTrustee(
     'governance.policy',
@@ -772,6 +778,11 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/boards/:boardId': of('governance.board', { boardId: 'id' }),
   '/console/board-members/:memberId': of('governance.board_member', { memberId: 'id' }),
   '/console/board-meetings/:meetingId': of('governance.meeting', { meetingId: 'id' }),
+  '/console/board-proposals/:proposalId': of(
+    'governance.proposal',
+    { proposalId: 'id' },
+    "status = 'open'",
+  ),
   '/console/board-decisions/:decisionId': of('governance.decision_record', { decisionId: 'id' }),
   '/console/declared-interests/:interestId': of('governance.declared_interest', {
     interestId: 'id',

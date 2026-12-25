@@ -42,6 +42,7 @@ import {
 } from './context.ts';
 import { lockMeeting } from './meetings.ts';
 import { everSatOn } from './members.ts';
+import { reopenProposal } from './proposal-rows.ts';
 
 export interface DecisionParams {
   readonly params: { readonly decisionId: string };
@@ -201,6 +202,19 @@ const sameSubjects = (before: readonly SubjectRow[], after: readonly string[]) =
   before.length === after.length &&
   after.every((id) => before.some((row) => row.organisation_id === id));
 
+/** Each organisation is on the shared record. */
+export async function checkSubjects(
+  deps: GovernanceDependencies,
+  tx: Tx,
+  subjectIds: readonly string[],
+): Promise<void> {
+  if (subjectIds.length === 0) return;
+  const known = await deps.organisations(tx, subjectIds);
+  if (!subjectIds.every((id) => known.has(id))) {
+    throw fieldProblem(deps)('subjectIds', governanceMessages.subjects);
+  }
+}
+
 export function decisionHandlers(deps: GovernanceDependencies) {
   const field = fieldProblem(deps);
 
@@ -260,15 +274,6 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     const seated = await everSatOn(tx, boardId);
     if (!votes.every(({ personId }) => seated.has(personId))) {
       throw field('namedVotes', governanceMessages.namedVotes);
-    }
-  }
-
-  /** Each organisation is on the shared record. */
-  async function checkSubjects(tx: Tx, subjectIds: readonly string[]) {
-    if (subjectIds.length === 0) return;
-    const known = await deps.organisations(tx, subjectIds);
-    if (!subjectIds.every((id) => known.has(id))) {
-      throw field('subjectIds', governanceMessages.subjects);
     }
   }
 
@@ -411,7 +416,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       }
     }
     await checkVoters(tx, boardId, input.body.namedVotes);
-    await checkSubjects(tx, input.body.subjectIds);
+    await checkSubjects(deps, tx, input.body.subjectIds);
     const conflicts = await checkConflicts(tx, board, input.body);
     const values = written(input.body);
     const { id } = await governanceDb(tx)
@@ -455,7 +460,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     const { row: found, board } = await openDecision(tx, decisionId);
     const { namedVotes, subjectIds } = input.body;
     await checkVoters(tx, found.board_id, namedVotes);
-    await checkSubjects(tx, subjectIds);
+    await checkSubjects(deps, tx, subjectIds);
     const conflicts = await checkConflicts(tx, board, input.body);
     const values = written(input.body);
     const changes = changesBetween('governance.decision_record', { ...found }, values, ['body']);
@@ -496,6 +501,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   async function removeDecision({ tx, context, input }: Args<DecisionParams>): Promise<undefined> {
     const { decisionId } = input.params;
     const { row: found } = await openDecision(tx, decisionId);
+    await reopenProposal(tx, context, decisionId);
     await governanceDb(tx)
       .deleteFrom('governance.decision_record')
       .where('id', '=', decisionId)

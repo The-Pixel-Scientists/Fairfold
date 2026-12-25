@@ -194,6 +194,7 @@ import {
   governanceResolvers,
   reviewerInterests,
 } from './modules/governance-platform.ts';
+import { governanceJobs } from './modules/governance-proposals.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
 import { formAnswers, formTitles } from './modules/impact-forms.ts';
@@ -520,6 +521,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   finderComposition,
   dcaComposition,
   fundraisingComposition,
+  governanceJobs,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
@@ -711,7 +713,7 @@ export function composeModules(
     people: peopleByIds,
     organisations: organisationNames,
     today: tenantToday,
-    ...governancePlatform(deps.mail),
+    ...governancePlatform(deps.mail, deps.jobs),
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -1521,6 +1523,25 @@ export function composeModules(
         'incidentId',
         incidentTasks,
       ),
+      route(governanceRoutes.listProposals, governance.listProposals),
+      route(governanceRoutes.getProposal, governance.getProposal),
+      route(governanceRoutes.createProposal, governance.createProposal, {
+        replay: ({ tx, context, id }) =>
+          governance.getProposal({ tx, context, input: { params: { proposalId: created(id) } } }),
+      }),
+      route(
+        governanceRoutes.updateProposal,
+        governance.updateProposal,
+        changeOf('governance.proposal', 'proposalId'),
+      ),
+      route(governanceRoutes.withdrawProposal, governance.withdrawProposal),
+      route(governanceRoutes.remindProposal, governance.remindProposal),
+      route(governanceRoutes.commentOnProposal, governance.commentOnProposal),
+      route(governanceRoutes.decideProposal, governance.decideProposal),
+      route(governanceRoutes.listTrusteeProposals, governance.listTrusteeProposals),
+      route(governanceRoutes.getTrusteeProposal, governance.getTrusteeProposal),
+      route(governanceRoutes.answerProposal, governance.answerProposal),
+      route(governanceRoutes.commentAsTrustee, governance.commentAsTrustee),
       route(governanceRoutes.joinBoard, governance.joinBoard),
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
       route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),

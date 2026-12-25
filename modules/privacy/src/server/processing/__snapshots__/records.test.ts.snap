@@ -92,6 +92,10 @@ governance.meeting_task | governance | tenant_administration | legitimate_intere
 governance.policy | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.policy_reading | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.policy_reading.membership_id
 governance.policy_version | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.proposal | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.proposal_answer | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.proposal_answer.person_id
+governance.proposal_comment | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.proposal_comment.person_id
+governance.proposal_subject | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | governance.proposal_subject.organisation_id
 governance.register_setting | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.risk | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.risk_rating | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -

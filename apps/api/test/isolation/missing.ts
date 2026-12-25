@@ -21,6 +21,7 @@ import {
   accessRow,
   boardRow,
   policyRow,
+  proposalRow,
   seatRow,
   versionRow,
 } from '../../../../packages/db/test/governance/fixtures.ts';
@@ -91,6 +92,7 @@ export async function seatTrustee(
   const person = await addPerson(client, tenant, { user_id: account.userId });
   const board = await insertRow(client, 'governance.board', boardRow(tenant, member));
   await insertRow(client, 'governance.board_member', seatRow(tenant, { member, board }, person));
+  await insertRow(client, 'governance.proposal', proposalRow(tenant, { member, board }));
   const access = await insertRow(
     client,
     'governance.trustee_access',
@@ -158,6 +160,18 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'party.person p',
     'app.membership m',
   );
+  // The walk withdraws one proposal and decides another before it asks for the rest.
+  const { board = '' } = await one(
+    "SELECT board_id AS board FROM governance.proposal WHERE status = 'open'",
+    'governance.proposal',
+  );
+  for (const title of ['Second proposal', 'Third proposal']) {
+    await insertRow(
+      client,
+      'governance.proposal',
+      proposalRow(tenant, { member, board }, { title }),
+    );
+  }
   /** A clean file whose bytes are STORED, which the walk's storage answers for a key it does not keep. */
   const file = async (change: Row = {}, bytes = STORED): Promise<string> => {
     const id = await make('app.file', {

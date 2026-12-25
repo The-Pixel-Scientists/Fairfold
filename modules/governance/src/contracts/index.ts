@@ -369,3 +369,4 @@ export {
   trusteeRoutes,
 } from './trustee-routes.ts';
 export { type Named } from './schemas.ts';
+export * from './proposals.ts';

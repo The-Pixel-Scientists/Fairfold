@@ -480,10 +480,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities, Fundraising and Membership', () => {
+  it('has one composition per wave 1 module, one for the Governance emails, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities, Fundraising and Membership', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(20);
+    expect(compositions).toHaveLength(21);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -656,6 +656,7 @@ describe('the module compositions', () => {
       'finder.reminder_scan',
       'finder.reminder_send',
       'fundraising.letter_email',
+      'governance.proposal_email',
     ]);
   });
 

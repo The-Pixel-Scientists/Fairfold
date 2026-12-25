@@ -15,7 +15,7 @@ it('each governance audit action has a rule, and no other is listed', () => {
   }
 });
 
-it("only a seat, a declared interest, its confirmation and access to the trustees' pages are about a person", () => {
+it("only a seat, an interest and its confirmation, an answer and a comment on a proposal, and access to the trustees' pages are about a person", () => {
   const about = Object.entries(governanceSubjectRules)
     .filter(([, rule]) => 'subject' in rule)
     .map(([action]) => action.split('.')[1]);
@@ -23,6 +23,8 @@ it("only a seat, a declared interest, its confirmation and access to the trustee
     'board_member',
     'declared_interest',
     'interest_confirmation',
+    'proposal_answer',
+    'proposal_comment',
     'trustee_access',
   ]);
 });

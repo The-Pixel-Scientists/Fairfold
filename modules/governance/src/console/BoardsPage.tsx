@@ -27,7 +27,7 @@ import type {
 import { BoardDialog } from './BoardDialog.tsx';
 import { loadLanding } from './loaders.ts';
 import { Gate, None, Section } from './Page.tsx';
-import { boardPath, DELEGATIONS_PATH, meetingPath } from './paths.ts';
+import { boardPath, DELEGATIONS_PATH, meetingPath, proposalPath } from './paths.ts';
 import { AskedOfYou, RegistersSection } from './RegistersSection.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { formatDay, personWords } from './words.ts';
@@ -261,6 +261,60 @@ function UnfinishedSection({ overview }: { overview: GovernanceOverview }) {
   );
 }
 
+type OpenProposal = GovernanceOverview['proposals'][number];
+
+const proposalColumns = (today: string): readonly Column<OpenProposal>[] => [
+  {
+    key: 'title',
+    header: 'What they are asked',
+    rowHeader: true,
+    cell: (row) => <Link to={proposalPath(row.id)}>{row.title}</Link>,
+  },
+  { key: 'group', header: 'Group', cell: (row) => row.boardName },
+  {
+    key: 'closes',
+    header: 'Answer by',
+    cell: (row) => {
+      const days = daysFrom(today, row.closesOn);
+      return (
+        <span className="flex flex-wrap items-baseline gap-2">
+          {formatDay(row.closesOn)}
+          <Tag tone={days < 0 ? 'warning' : 'info'}>
+            {days < 0
+              ? 'Record the outcome'
+              : days === 0
+                ? 'Today'
+                : days === 1
+                  ? 'Tomorrow'
+                  : `In ${String(days)} days`}
+          </Tag>
+        </span>
+      );
+    },
+  },
+  {
+    key: 'answered',
+    header: 'Answered',
+    cell: (row) => `${String(row.answered)} of ${String(row.asked)}`,
+  },
+];
+
+/** What groups are asked to decide between meetings and has no outcome yet (ADR 0091). */
+function ProposalsSection({ overview }: { overview: GovernanceOverview }) {
+  if (overview.proposals.length === 0) return null;
+  return (
+    <Section title="Waiting for a decision">
+      <DataTable
+        caption="What groups are asked to decide between meetings, soonest to close first"
+        captionHidden
+        columns={proposalColumns(overview.today)}
+        rows={overview.proposals}
+        rowKey={(row) => row.id}
+      />
+    </Section>
+  );
+}
+
 function UpcomingSection({ overview }: { overview: GovernanceOverview }) {
   if (overview.upcoming.length === 0) return null;
   return (
@@ -328,6 +382,7 @@ function Boards() {
             {boards.length > 0 && (
               <>
                 <Glance overview={overview} seats={seats} />
+                <ProposalsSection overview={overview} />
                 <UnfinishedSection overview={overview} />
                 <UpcomingSection overview={overview} />
               </>

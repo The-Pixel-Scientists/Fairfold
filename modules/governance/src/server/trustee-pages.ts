@@ -34,6 +34,7 @@ import type { MeetingParams } from './meetings.ts';
 import { packHandlers, type MeetingPack } from './pack.ts';
 import { policyHandlers, type PolicyParams } from './policies.ts';
 import { readSettings } from './settings.ts';
+import { waitingFor } from './trustee-proposals.ts';
 import { confirmAgainOn, confirmations, openSeats, trusteeOf, type Trustee } from './trustees.ts';
 
 const boardsOf = (trustee: Trustee): Named[] => [
@@ -141,19 +142,21 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
     const { tx, context } = args;
     const trustee = await caller(args);
     const { today, personId, seats } = trustee;
-    const [settings, everyMeeting, everySeat, library, confirmed, interests] = await Promise.all([
-      readSettings(tx),
-      meetingRows(tx, trustee),
-      openSeats(tx, today),
-      policies.getPolicyLibrary({ tx, context, input: undefined }),
-      confirmations(tx, [personId]),
-      governanceDb(tx)
-        .selectFrom('governance.declared_interest')
-        .select((eb) => eb.fn.countAll<string>().as('count'))
-        .where('person_id', '=', personId)
-        .where((eb) => eb.or([eb('ended_on', 'is', null), eb('ended_on', '>', today)]))
-        .executeTakeFirstOrThrow(),
-    ]);
+    const [settings, everyMeeting, everySeat, library, confirmed, proposals, interests] =
+      await Promise.all([
+        readSettings(tx),
+        meetingRows(tx, trustee),
+        openSeats(tx, today),
+        policies.getPolicyLibrary({ tx, context, input: undefined }),
+        confirmations(tx, [personId]),
+        waitingFor(tx, trustee),
+        governanceDb(tx)
+          .selectFrom('governance.declared_interest')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where('person_id', '=', personId)
+          .where((eb) => eb.or([eb('ended_on', 'is', null), eb('ended_on', '>', today)]))
+          .executeTakeFirstOrThrow(),
+      ]);
     const people = await deps.people(
       tx,
       everySeat.map((seat) => seat.person_id),
@@ -186,6 +189,7 @@ export function trusteePageHandlers(deps: GovernanceDependencies) {
         .filter((meeting) => meeting.status === 'planned' && meeting.heldOn >= today)
         .reverse()
         .slice(0, 5),
+      proposals,
       policiesToRead: library.policies.filter((policy) => policy.asked && policy.readAt === null)
         .length,
       interests: Number(interests.count),

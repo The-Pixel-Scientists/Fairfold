@@ -22,7 +22,9 @@ import { ownInterestHandlers } from './own-interests.ts';
 import { packHandlers } from './pack.ts';
 import { policyHandlers } from './policies.ts';
 import { riskHandlers } from './risks.ts';
+import { proposalHandlers } from './proposals.ts';
 import { choiceHandlers, settingsHandlers } from './settings.ts';
+import { trusteeProposalHandlers } from './trustee-proposals.ts';
 import { trusteePageHandlers } from './trustee-pages.ts';
 import { trusteeAccessHandlers } from './trustees.ts';
 
@@ -33,9 +35,11 @@ export type {
   MemberLabel,
   PersonalContext,
   PersonLabel,
+  ProposalEmailKind,
   TeamName,
   TrusteeAccounts,
 } from './context.ts';
+export { sendProposalEmail } from './proposal-emails.ts';
 export { isTrustee } from './trustees.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';
@@ -64,6 +68,8 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...ownInterestHandlers(deps),
     ...trusteeAccessHandlers(deps),
     ...trusteePageHandlers(deps),
+    ...proposalHandlers(deps),
+    ...trusteeProposalHandlers(deps),
   };
 }
 export { incidentTasks, meetingTasks, riskTasks } from './tasks.ts';

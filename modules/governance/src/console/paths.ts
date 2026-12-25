@@ -10,6 +10,8 @@ export const REGISTER_PATH = '/governance/decisions';
 export const boardPath = (boardId: string) => `/governance/${boardId}`;
 export const meetingPath = (meetingId: string) => `/governance/meetings/${meetingId}`;
 
+export const proposalPath = (proposalId: string) => `/governance/proposals/${proposalId}`;
+
 export const RISKS_PATH = '/governance/risks';
 export const POLICIES_PATH = '/governance/policies';
 export const LIBRARY_PATH = '/governance/library';

@@ -158,6 +158,7 @@ const quietOverview = {
   upcoming: [],
   unfinished: [],
   unfinishedCount: 0,
+  proposals: [],
   meetingsThisYear: 0,
   decisionsThisYear: 0,
   delegationsEnding: [],
@@ -173,6 +174,7 @@ const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /console/terms-ending': ok({ seats: [] }),
   'GET /console/governance-overview': ok(quietOverview),
   [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
+  [`GET /console/boards/${BOARD}/proposals`]: ok({ today: '2026-12-03', proposals: [] }),
   [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
 });
 
@@ -213,6 +215,7 @@ describe('the boards list', () => {
       [`GET /console/boards/${made.id}/meetings`]: ok({ meetings: [] }),
       [`GET /console/boards/${made.id}/decisions`]: ok({ decisions: [] }),
       [`GET /console/boards/${made.id}/attendance`]: ok(noAttendance),
+      [`GET /console/boards/${made.id}/proposals`]: ok({ today: '2026-12-03', proposals: [] }),
     });
     openConsole('/northfield/governance');
 
@@ -719,6 +722,7 @@ describe('governance across every group', () => {
           },
         ],
         unfinishedCount: 4,
+        proposals: [],
         meetingsThisYear: 5,
         decisionsThisYear: 21,
         delegationsEnding: [

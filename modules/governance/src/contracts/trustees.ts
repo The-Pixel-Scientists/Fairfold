@@ -126,6 +126,10 @@ export const trusteeHomeSchema = z.object({
   ),
   /** Planned meetings from today, soonest first. */
   upcoming: z.array(trusteeMeetingRowSchema),
+  /** What their groups have been asked to decide and they have not answered, soonest first. */
+  proposals: z.array(
+    z.object({ id: idSchema, title: z.string(), board: namedSchema, closesOn: dateSchema }),
+  ),
   policiesToRead: z.int().min(0),
   interests: z.int().min(0),
   confirmedOn: dateSchema.nullable(),

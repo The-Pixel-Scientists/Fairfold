@@ -12,6 +12,9 @@
 //   Trustees   the chair has taken up her invitation, and is a persona
 //              (aileen.forsyth@board.hollinsea.example); one trustee has an
 //              invitation waiting and one let theirs run out.
+//   Proposals  the board is asked for one decision this week, with two
+//              answers in and the chair's still to come, and one was settled
+//              the same way a month ago.
 //   Interests  an assessor has declared one in a group whose application is
 //              at panel, so sharing out reviews has something to check.
 //
@@ -883,6 +886,112 @@ async function writeTrustees(writer: PartWriter): Promise<void> {
   });
 }
 
+const SHIRIN = ['Shirin', 'Kazemi'] as const;
+const KOFI = ['Kofi', 'Adjei'] as const;
+const BEATRIZ = ['Beatriz', 'Lowther'] as const;
+
+/** What the board is asked to decide between its meetings (ADR 0091). */
+async function writeProposals(writer: PartWriter, boardId: string): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const admin = staffMember(writer, MAEVE);
+  const by = { created_by: admin, updated_by: admin };
+  const ask = async (
+    title: string,
+    body: string,
+    [asked, closes]: readonly [asked: number, closes: number],
+    answers: readonly (readonly [name: Name, choice: 'for' | 'against', on: number])[],
+    comments: readonly (readonly [name: Name | null, body: string, on: number])[],
+  ) => {
+    const proposalId = await insert('governance.proposal', {
+      tenant_id: tenantId,
+      board_id: boardId,
+      title,
+      body,
+      closes_on: day(closes),
+      created_at: at(asked),
+      updated_at: at(asked),
+      ...by,
+    });
+    for (const [name, choice, on] of answers) {
+      await insert('governance.proposal_answer', {
+        tenant_id: tenantId,
+        proposal_id: proposalId,
+        person_id: await personOf(writer, name),
+        choice,
+        created_at: at(on),
+        updated_at: at(on),
+      });
+    }
+    for (const [name, text, on] of comments) {
+      await insert('governance.proposal_comment', {
+        tenant_id: tenantId,
+        proposal_id: proposalId,
+        person_id: name === null ? null : await personOf(writer, name),
+        body: text,
+        created_at: at(on),
+        created_by: admin,
+      });
+    }
+    return proposalId;
+  };
+
+  await ask(
+    'Move £6,000 to the Digital Inclusion Fund',
+    'The Digital Inclusion Fund has more good applications than money, and the next board meeting is after its awards are due.\n\nWe ask you to move £6,000 from the unspent part of the Young Makers Fund, which has no round open. That would pay for two more groups on the shortlist.\n\nIf you agree, we will tell the groups this month. If not, we will bring it to the winter meeting and those two groups will wait.',
+    [-3, 5],
+    [
+      [SHIRIN, 'for', -2],
+      [BEATRIZ, 'for', -1],
+    ],
+    [
+      [SHIRIN, 'Does this leave enough to open the Young Makers Fund in the spring?', -2],
+      [null, 'Yes. It leaves £34,000, and the first round needs £30,000.', -2],
+    ],
+  );
+
+  const settled = await ask(
+    'Renew the insurance with the same insurer',
+    'Our insurance runs out before the next meeting. The broker compared four insurers and the one we have is the cheapest for the same cover, at £2,140 for the year.\n\nWe ask you to agree to renew it.',
+    [-46, -38],
+    [
+      [TRUSTEE, 'for', -45],
+      [KOFI, 'for', -44],
+      [SHIRIN, 'for', -44],
+      [BEATRIZ, 'for', -40],
+    ],
+    [[KOFI, 'The excess has gone up by £100, which I am content with.', -44]],
+  );
+  const decisionId = await insert('governance.decision_record', {
+    tenant_id: tenantId,
+    board_id: boardId,
+    meeting_id: null,
+    title: 'Renew the insurance with the same insurer',
+    body: 'To renew the insurance with the same insurer, at £2,140 for the year.',
+    outcome: 'Approved',
+    decided_on: day(-38),
+    votes_for: 4,
+    votes_against: 0,
+    votes_abstained: 0,
+    created_at: at(-38),
+    updated_at: at(-38),
+    ...by,
+  });
+  for (const name of [TRUSTEE, KOFI, SHIRIN, BEATRIZ]) {
+    await insert('governance.vote', {
+      tenant_id: tenantId,
+      decision_id: decisionId,
+      person_id: await personOf(writer, name),
+      choice: 'for',
+      created_at: at(-38),
+    });
+  }
+  await client.query(
+    `UPDATE governance.proposal SET status = 'decided', decision_id = $2, updated_at = $3
+      WHERE id = $1`,
+    [settled, decisionId, at(-38)],
+  );
+}
+
 /** Run after writeTools(), whose groups, trustees and decisions these rows name. */
 export async function writeRegisters(writer: PartWriter): Promise<void> {
   await backdated(
@@ -899,10 +1008,21 @@ export async function writeRegisters(writer: PartWriter): Promise<void> {
         'interest_confirmation',
         'trustee_access',
         'declared_interest',
+        'proposal',
+        'proposal_answer',
+        'proposal_comment',
+        'decision_record',
+        'vote',
       ].map((table) => [`governance.${table}`, 'set_created_at'] as const),
-      ...['risk', 'policy', 'policy_version', 'incident', 'trustee_access'].map(
-        (table) => [`governance.${table}`, 'set_updated_at'] as const,
-      ),
+      ...[
+        'risk',
+        'policy',
+        'policy_version',
+        'incident',
+        'trustee_access',
+        'proposal',
+        'proposal_answer',
+      ].map((table) => [`governance.${table}`, 'set_updated_at'] as const),
       // Seeded invitations keep the day they were sent, and run out on time.
       ['governance.trustee_access', 'stamp_trustee_access'],
     ],
@@ -917,6 +1037,7 @@ export async function writeRegisters(writer: PartWriter): Promise<void> {
       await writePolicies(writer, boards.board);
       await writeIncidents(writer, riskIds);
       await writeTrustees(writer);
+      await writeProposals(writer, boards.board);
     },
   );
 }

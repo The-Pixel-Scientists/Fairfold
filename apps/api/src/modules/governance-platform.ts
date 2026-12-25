@@ -5,6 +5,7 @@
 // interests that Grants asks for. Governance never reads a membership, a
 // task or an account itself (ADR 0016).
 
+import type { JobSender } from '@pixel-scientists/db/jobs';
 import { isRoleOf, moduleOn, productName } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 import {
@@ -19,6 +20,7 @@ import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { ApiError } from '../problems.ts';
+import { emailAboutProposal } from './governance-proposals.ts';
 import { ownPerson } from './own-person.ts';
 import type { Mail } from './types.ts';
 
@@ -169,11 +171,16 @@ export const governanceResolvers = {
 /** What Governance's registers and trustees' pages are given. */
 export const governancePlatform = (
   mail: Mail,
-): Pick<GovernanceDependencies, 'memberNames' | 'members' | 'openTasks' | 'trustees'> => ({
+  jobs: JobSender,
+): Pick<
+  GovernanceDependencies,
+  'memberNames' | 'members' | 'openTasks' | 'trustees' | 'emailAboutProposal'
+> => ({
   memberNames,
   members,
   openTasks,
   trustees: trustees(mail),
+  emailAboutProposal: emailAboutProposal(jobs),
 });
 
 /** Which reviewers have declared an interest in an applicant; none where Governance is off. */

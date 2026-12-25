@@ -11,6 +11,7 @@ import {
   getGovernanceOverview,
   getMeeting,
   getMeetingAttendance,
+  getProposal,
   listBoards,
   listDecisions,
   listDelegationHolders,
@@ -18,6 +19,7 @@ import {
   listInterests,
   listMeetings,
   listMembers,
+  listProposals,
   listTermsEnding,
 } from '../contracts/index.ts';
 
@@ -33,10 +35,10 @@ export async function loadLanding() {
   return { boards, seats, overview };
 }
 
-/** A group with every group (for the one it reports to), its members, its meetings and its decisions. */
+/** A group with every group (for the one it reports to), its members, its meetings, what it is asked between them and its decisions. */
 export async function loadBoardPage(boardId: string) {
   const params = { boardId };
-  const [board, { boards }, { members }, { meetings }, { decisions }, attendance] =
+  const [board, { boards }, { members }, { meetings }, { decisions }, attendance, proposals] =
     await Promise.all([
       call(getBoard, { params }),
       loadBoards(),
@@ -44,8 +46,9 @@ export async function loadBoardPage(boardId: string) {
       call(listMeetings, { params }),
       call(listDecisions, { params }),
       call(getBoardAttendance, { params }),
+      call(listProposals, { params }),
     ]);
-  return { board, boards, members, meetings, decisions, attendance };
+  return { board, boards, members, meetings, decisions, attendance, proposals };
 }
 
 export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
@@ -70,6 +73,8 @@ export async function loadMeetingPage(meetingId: string) {
 }
 
 export type MeetingPageData = Awaited<ReturnType<typeof loadMeetingPage>>;
+
+export const loadProposal = (proposalId: string) => call(getProposal, { params: { proposalId } });
 
 /** The delegation rules, and who a rule can be held by for a member who may set them. */
 export async function loadDelegations(withHolders: boolean) {

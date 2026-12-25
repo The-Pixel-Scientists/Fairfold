@@ -754,6 +754,7 @@ describe('the console home', () => {
           },
         ],
         unfinishedCount: 2,
+        proposals: [],
         meetingsThisYear: 6,
         decisionsThisYear: 7,
         delegationsEnding: [],
