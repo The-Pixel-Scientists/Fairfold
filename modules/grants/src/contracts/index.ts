@@ -746,10 +746,12 @@ export {
   MAX_FILE_LABELS,
   MAX_FILE_REVIEWERS,
   MAX_FILE_VIEWS,
+  MAX_FILE_VOTES,
   type FlowFile,
   type LabelsFile,
   type RemindersFile,
   type ViewsFile,
+  type VotesFile,
 } from './programme/file-parts.ts';
 export {
   exportProgrammeFile,

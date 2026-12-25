@@ -70628,6 +70628,7 @@
         "summary": "Read a programme's set-up as a file, to import into another programme",
         "tags": ["Grants"],
         "parameters": [
+          { "schema": { "type": "string" }, "in": "query", "name": "case", "required": false },
           {
             "schema": {
               "type": "string",
@@ -70698,6 +70699,58 @@
                         }
                       },
                       "required": ["accepted", "waitlisted", "declined"],
+                      "additionalProperties": false
+                    },
+                    "case": {
+                      "type": "object",
+                      "properties": {
+                        "activity": {
+                          "type": "string",
+                          "enum": ["grant_making", "direct_charitable"]
+                        },
+                        "need": { "type": "string" },
+                        "strategicFit": { "type": "string" },
+                        "outcomes": { "type": "string" },
+                        "indicators": { "type": "string" },
+                        "risks": { "type": "string" },
+                        "sponsorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "budgetHolderId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "budgetMinor": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 100000000000 },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "activity",
+                        "need",
+                        "strategicFit",
+                        "outcomes",
+                        "indicators",
+                        "risks",
+                        "sponsorId",
+                        "budgetHolderId",
+                        "budgetMinor"
+                      ],
                       "additionalProperties": false
                     },
                     "rounds": {
@@ -79800,6 +79853,82 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             }
+                          },
+                          "votes": {
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                                "introduction": {
+                                  "default": "",
+                                  "type": "string",
+                                  "maxLength": 4000
+                                },
+                                "eligibility": {
+                                  "default": "",
+                                  "type": "string",
+                                  "maxLength": 1000
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": ["one", "several", "ranked", "budget"]
+                                },
+                                "maxChoices": {
+                                  "default": null,
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 1, "maximum": 100 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "budgetMinor": {
+                                  "default": null,
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 1, "maximum": 100000000000 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "opensAt": {
+                                  "type": "string",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$"
+                                },
+                                "closesAt": {
+                                  "type": "string",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$"
+                                },
+                                "signUp": { "default": false, "type": "boolean" },
+                                "postcodeAreas": {
+                                  "default": [],
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{1,2}([0-9][0-9A-Z]?)?$"
+                                  }
+                                },
+                                "keepVotersDays": {
+                                  "default": 180,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 365
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "introduction",
+                                "eligibility",
+                                "kind",
+                                "maxChoices",
+                                "budgetMinor",
+                                "opensAt",
+                                "closesAt",
+                                "signUp",
+                                "postcodeAreas",
+                                "keepVotersDays"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": ["round", "stages", "applicationForm", "monitoringForm"],
@@ -80286,6 +80415,58 @@
                       }
                     },
                     "required": ["accepted", "waitlisted", "declined"],
+                    "additionalProperties": false
+                  },
+                  "case": {
+                    "type": "object",
+                    "properties": {
+                      "activity": {
+                        "type": "string",
+                        "enum": ["grant_making", "direct_charitable"]
+                      },
+                      "need": { "type": "string" },
+                      "strategicFit": { "type": "string" },
+                      "outcomes": { "type": "string" },
+                      "indicators": { "type": "string" },
+                      "risks": { "type": "string" },
+                      "sponsorId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "budgetHolderId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "budgetMinor": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 100000000000 },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "activity",
+                      "need",
+                      "strategicFit",
+                      "outcomes",
+                      "indicators",
+                      "risks",
+                      "sponsorId",
+                      "budgetHolderId",
+                      "budgetMinor"
+                    ],
                     "additionalProperties": false
                   },
                   "rounds": {
@@ -88569,6 +88750,66 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "votes": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                              "introduction": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "eligibility": { "default": "", "type": "string", "maxLength": 1000 },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["one", "several", "ranked", "budget"]
+                              },
+                              "maxChoices": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 1, "maximum": 100 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "budgetMinor": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 1, "maximum": 100000000000 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "opensAt": {
+                                "type": "string",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$"
+                              },
+                              "closesAt": {
+                                "type": "string",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$"
+                              },
+                              "signUp": { "default": false, "type": "boolean" },
+                              "postcodeAreas": {
+                                "default": [],
+                                "maxItems": 200,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{1,2}([0-9][0-9A-Z]?)?$"
+                                }
+                              },
+                              "keepVotersDays": {
+                                "default": 180,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 365
+                              }
+                            },
+                            "required": ["title", "kind", "opensAt", "closesAt"],
+                            "additionalProperties": false
                           }
                         }
                       },

@@ -32,9 +32,9 @@ than it is. Each module's own readme has the same list for that tool, and the
 
 ## By tool
 
-- **Grants.** A programme's set-up file does not hold the settings of a
-  community vote, or the programme's business case, risks and partners: those
-  are set up again by hand. A later file of past applications and payments
+- **Grants.** A programme's set-up file does not hold the answers in a
+  funder's own fields on the programme, or the board decision behind its business
+  case. A later file of past applications and payments
   compares dates, outcomes and amounts only, and adds decisions made since: it
   does not notice a changed answer or title. A ranked community vote is counted
   by points; transferable votes are not offered.

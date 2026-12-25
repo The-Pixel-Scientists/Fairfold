@@ -27,6 +27,8 @@ import {
 import { reminderSettingInputSchema } from '../reminders/inputs.ts';
 import { labelInputSchema } from '../triage/schemas.ts';
 import { viewFilterSchema, viewInputSchema } from '../views/schemas.ts';
+import { voteInputSchema } from '../votes/routes.ts';
+import { programmeCaseInputSchema } from './case.ts';
 import { programmeMessages } from './messages.ts';
 import { line } from './text.ts';
 
@@ -37,6 +39,7 @@ import { line } from './text.ts';
 export const MAX_FILE_LABELS = 1000;
 export const MAX_FILE_VIEWS = 1000;
 export const MAX_FILE_REVIEWERS = 1000;
+export const MAX_FILE_VOTES = 10;
 
 /** A stage, by its name in the round. */
 const stageName = line(60, programmeMessages.stageName);
@@ -119,6 +122,23 @@ export const remindersFileSchema = reminderSettingInputSchema.refine(
 export type RemindersFile = z.infer<typeof remindersFileSchema>;
 
 export const colleaguesFileSchema = z.array(idSchema).max(MAX_FILE_REVIEWERS);
+
+/**
+ * A round's community votes as they were set up: the words, the way of voting,
+ * the dates and who may join. The ballot, the voters and the count are about
+ * people who applied and voted, so none of them is here.
+ */
+export const votesFileSchema = z.array(voteInputSchema).max(MAX_FILE_VOTES);
+
+export type VotesFile = z.infer<typeof votesFileSchema>;
+
+/**
+ * The programme's business case, only where whoever downloads the file asks
+ * for it. The board decision behind it was about one programme, so it stays.
+ */
+export const caseFileSchema = programmeCaseInputSchema.omit({ boardDecisionId: true });
+
+export type CaseFile = z.infer<typeof caseFileSchema>;
 
 export const labelsFileSchema = z.array(labelInputSchema).max(MAX_FILE_LABELS);
 

@@ -9,7 +9,12 @@
 import { questionsOf, savesToOf, type FormDefinition } from '@pixel-scientists/domain/forms';
 import type { CustomField } from '@pixel-scientists/domain/platform';
 
-import { MAX_FILE_LABELS, MAX_FILE_VIEWS } from '../../contracts/index.ts';
+import {
+  MAX_FILE_LABELS,
+  MAX_FILE_VIEWS,
+  MAX_FILE_VOTES,
+  voteInputSchema,
+} from '../../contracts/index.ts';
 import type {
   Flow,
   FlowFile,
@@ -18,9 +23,12 @@ import type {
   RemindersFile,
   SavedView,
   ViewsFile,
+  VotesFile,
 } from '../../contracts/index.ts';
-import type { Tx } from './tables.ts';
 import { triageDb } from '../triage/tables.ts';
+import { voteDb } from '../votes/tables.ts';
+import type { Tx } from './tables.ts';
+import { localAt } from './time.ts';
 
 export interface NamedStage {
   readonly id: string;
@@ -95,6 +103,39 @@ export function flowForFile(flow: Flow, stages: readonly NamedStage[], names: Na
       return place === undefined ? [] : [{ stage: name, ...place }];
     }),
   };
+}
+
+/**
+ * A round's community votes as they were set up, the earliest first; one that
+ * was cancelled stays behind. So does one closed in the minute it opened,
+ * whose times no longer make a vote.
+ */
+export async function votesForFile(tx: Tx, roundId: string): Promise<VotesFile> {
+  const votes = await voteDb(tx)
+    .selectFrom('grants.vote')
+    .selectAll()
+    .where('round_id', '=', roundId)
+    .where('status', '!=', 'cancelled')
+    .orderBy('opens_at')
+    .orderBy('id')
+    .limit(MAX_FILE_VOTES)
+    .execute();
+  return votes.flatMap((vote) => {
+    const { success, data } = voteInputSchema.safeParse({
+      title: vote.title,
+      introduction: vote.introduction,
+      eligibility: vote.eligibility,
+      kind: vote.kind,
+      maxChoices: vote.max_choices,
+      budgetMinor: vote.budget_minor === null ? null : Number(vote.budget_minor),
+      opensAt: localAt(vote.timezone, vote.opens_at),
+      closesAt: localAt(vote.timezone, vote.closes_at),
+      signUp: vote.sign_up,
+      postcodeAreas: vote.postcode_areas,
+      keepVotersDays: vote.keep_voters_days,
+    });
+    return success ? [data] : [];
+  });
 }
 
 /** A round's reminders with the words each sends, or the shipped words where it has none of its own. */

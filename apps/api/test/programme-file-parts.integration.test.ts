@@ -79,8 +79,8 @@ const fieldKeys = async (member: Member) =>
     ({ key }) => key,
   );
 
-const exportOf = (programmeId: string, member: Member = leadA) =>
-  answer<ProgrammeFile>(t.send(member, 'GET', `/console/programmes/${programmeId}/file`));
+const exportOf = (programmeId: string, member: Member = leadA, query = '') =>
+  answer<ProgrammeFile>(t.send(member, 'GET', `/console/programmes/${programmeId}/file${query}`));
 const importAs = (member: Member, file: unknown, key: string = randomUUID()) =>
   answer<ProgrammeImport>(
     t.send(member, 'POST', '/console/programme-files', file, 'console', null, key),
@@ -129,6 +129,20 @@ async function aFramework() {
   );
   return { id, indicator };
 }
+
+const VOTE = {
+  title: 'Which play space next?',
+  introduction: 'Three play spaces are ready to build, and the money covers one.',
+  eligibility: 'I live in Hollinsea and I am 11 or older.',
+  kind: 'ranked',
+  maxChoices: 3,
+  budgetMinor: null,
+  opensAt: '2027-05-01T09:00',
+  closesAt: '2027-05-14T17:00',
+  signUp: true,
+  postcodeAreas: ['EX4', 'EX5'],
+  keepVotersDays: 90,
+};
 
 /** A programme in tenant A whose round uses one of everything. */
 async function setUpInA() {
@@ -221,6 +235,7 @@ async function setUpInA() {
       ),
     }),
   );
+  await answer(t.send(leadA, 'POST', `/console/rounds/${round.id}/votes`, VOTE), 201);
   const view = (name: string, filter: object) =>
     answer(
       t.send(leadA, 'POST', '/console/saved-views', {
@@ -406,7 +421,7 @@ describe('the parts of a set-up file that name other things', () => {
 
     expect(second.id).toBe(first.id);
     expect(second.leftOut).toEqual([
-      'This file had been imported a moment before. Check the flow, reviewers, labels, fields and saved views, because any that did not fit were left out.',
+      'This file had been imported a moment before. Check the business case, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.',
     ]);
   });
 
@@ -455,5 +470,68 @@ describe('the parts of a set-up file that name other things', () => {
       [made.id],
     );
     expect(round).toEqual({ flow: null, report_form: null });
+  });
+
+  it('hold a vote as it was set up, but not one that was cancelled', async () => {
+    const { programme, round } = await setUpInA();
+    const dropped = await answer<{ id: string }>(
+      t.send(leadA, 'POST', `/console/rounds/${round.id}/votes`, { ...VOTE, title: 'Dropped' }),
+      201,
+    );
+    await answer(t.send(leadA, 'POST', `/console/votes/${dropped.id}/move`, { to: 'cancelled' }));
+    const file = await exportOf(programme.id);
+    expect(file.rounds[0]?.votes).toEqual([VOTE]);
+
+    const made = await importAs(leadB, file);
+    expect(
+      await rowsOf(
+        t.tenantB,
+        `SELECT v.title, v.status, v.created_by FROM grants.vote v
+           JOIN grants.round r ON r.id = v.round_id WHERE r.programme_id = $1`,
+        [made.id],
+      ),
+    ).toEqual([{ title: VOTE.title, status: 'draft', created_by: leadB.membershipId }]);
+    expect((await exportOf(made.id, leadB)).rounds[0]?.votes).toEqual([VOTE]);
+  });
+
+  it('hold the business case only when asked, and bring it back as a draft', async () => {
+    const { programme } = await setUpInA();
+    // Asked for where none is written, there is still none.
+    expect((await exportOf(programme.id, leadA, '?case=true')).case).toBeUndefined();
+    const written = {
+      activity: 'direct_charitable',
+      need: 'Few places to play.',
+      strategicFit: 'Our aim for families.',
+      outcomes: 'More play.',
+      indicators: '',
+      risks: 'Rain.',
+      budgetMinor: 5_000_000,
+      sponsorId: leadA.membershipId,
+      budgetHolderId: null,
+    };
+    await answer(
+      t.send(leadA, 'PUT', `/console/programmes/${programme.id}/case`, {
+        ...written,
+        boardDecisionId: null,
+      }),
+    );
+    expect((await exportOf(programme.id)).case).toBeUndefined();
+    const file = await exportOf(programme.id, leadA, '?case=true');
+    expect(file.case).toEqual(written);
+
+    const again = await importAs(leadA, file);
+    expect(again.leftOut).toEqual([]);
+    expect(
+      await answer(t.send(leadA, 'GET', `/console/programmes/${again.id}/case`)),
+    ).toMatchObject({ status: 'draft', need: written.need, budgetMinor: 5_000_000 });
+
+    const elsewhere = await importAs(leadB, file);
+    expect(elsewhere.leftOut).toContain(
+      'The business case’s sponsor, who cannot manage programmes here.',
+    );
+    expect((await exportOf(elsewhere.id, leadB, '?case=true')).case).toEqual({
+      ...written,
+      sponsorId: null,
+    });
   });
 });

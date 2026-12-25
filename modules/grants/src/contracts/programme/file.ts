@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { reportFormInputSchema } from '../reports/routes.ts';
 import {
+  caseFileSchema,
   colleaguesFileSchema,
   fieldsFileSchema,
   flowFileSchema,
@@ -24,6 +25,7 @@ import {
   remindersFileSchema,
   stagesNamedIn,
   viewsFileSchema,
+  votesFileSchema,
 } from './file-parts.ts';
 import { MAX_STAGES, programmeInputSchema, roundInputSchema, rubricInputSchema } from './inputs.ts';
 import { reviewKindSchema } from './lists.ts';
@@ -83,6 +85,8 @@ const roundFileSchema = z
     reminders: remindersFileSchema.optional(),
     /** The round's reviewers, who can be found only in the organisation the file came from. */
     reviewers: colleaguesFileSchema.optional(),
+    /** The round's community votes, without a ballot or a voter. */
+    votes: votesFileSchema.optional(),
   })
   .superRefine(({ stages, flow }, context) => {
     const names = new Set(stages.map(({ name }) => name));
@@ -101,6 +105,8 @@ export const programmeFileSchema = z
     formatVersion: z.literal(1),
     programme: programmeInputSchema.omit({ status: true }),
     emailTemplates: emailTemplatesInputSchema,
+    /** The business case, if whoever downloaded the file asked for it. */
+    case: caseFileSchema.optional(),
     rounds: z.array(roundFileSchema).max(MAX_FILE_ROUNDS),
     /** The labels the programme's flow, views and submissions use. */
     labels: labelsFileSchema.optional(),
