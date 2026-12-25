@@ -278,24 +278,25 @@ function Dashboards({ home }: { home: Home }) {
 
 /**
  * What the member may do, as one string, so the home is read again only when
- * that changes: their permissions, then the tools switched on.
+ * that changes: their permissions, the tools switched on, then the word for the regulator.
  */
-const accessKey = (session: SessionData) =>
-  `${session.permissions.join(',')}|${(session as NavigationSession).modules?.join(',') ?? '-'}`;
+const accessKey = (session: SessionData, regulator: string) =>
+  `${session.permissions.join(',')}|${(session as NavigationSession).modules?.join(',') ?? '-'}|${regulator}`;
 
 /** Reads the home for the access a key names. Defined once, so a render never reads it again. */
 function loadFor(key: string) {
-  const [permissions = '', modules = '-'] = key.split('|');
+  const [permissions = '', modules = '-', ...regulator] = key.split('|');
   const held = new Set(permissions.split(','));
   const on = modules === '-' ? undefined : modules.split(',');
   return loadHome({
     can: (permission) => held.has(permission),
     on: (module: SwitchableModuleId) => moduleOn(module, on?.includes(module)),
+    regulator: regulator.join('|'),
   });
 }
 
 function HomeFor({ session }: { session: SessionData }) {
-  const { state, retry } = useLoad(loadFor, accessKey(session));
+  const { state, retry } = useLoad(loadFor, accessKey(session, useWording()('regulator.short')));
   const funder = session.activeMembership?.tenant.name ?? 'your organisation';
   // Only a member who may read applications sees how the grants stand.
   const grants = session.permissions.includes('grants.applications.read');

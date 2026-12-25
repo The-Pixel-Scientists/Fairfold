@@ -10,7 +10,7 @@ import {
   updateBreach,
 } from '../../contracts/index.ts';
 import type { Breach } from '../../contracts/index.ts';
-import { useNow, useZone } from '../hooks.ts';
+import { useNow, useRegulator, useZone } from '../hooks.ts';
 import { ActionDialog, ChoiceGroup, refuse, text, texts } from '../parts.tsx';
 import { categoryLabel, instantFrom, localInput } from '../words.ts';
 
@@ -50,6 +50,7 @@ interface Props {
  * was recorded.
  */
 export function BreachDialog({ open, onClose, breach, onSaved }: Props) {
+  const regulator = useRegulator();
   const zone = useZone();
   const now = localInput(useNow(), zone);
   const found = breach === undefined ? now : localInput(breach.discoveredAt, zone);
@@ -61,7 +62,7 @@ export function BreachDialog({ open, onClose, breach, onSaved }: Props) {
       title={breach === undefined ? 'Record breach' : 'Change details'}
       description={
         breach === undefined
-          ? 'Nothing is sent to the ICO. Your colleagues who manage breaches get an email to say one has been recorded, and not what happened.'
+          ? `Nothing is sent to the ${regulator}. Your colleagues who manage breaches get an email to say one has been recorded, and not what happened.`
           : 'For what you have learned since. When you became aware cannot be changed, because it starts the 72-hour clock.'
       }
       submit={breach === undefined ? 'Record breach' : 'Save details'}

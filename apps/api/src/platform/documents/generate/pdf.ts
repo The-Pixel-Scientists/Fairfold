@@ -7,8 +7,9 @@
 // as its structure element (headings, paragraphs, lists, and tables whose
 // first row is header cells). Every character is set in the embedded,
 // subset Atkinson Hyperlegible Next (ADR 0045), or in Noto Sans where that
-// lacks a letter of the text, and the model's text is set as text, never read as markup or a link. Nothing names an author, a
-// tenant or a version. This is the only file that imports pdfkit.
+// lacks a letter of the text, and the model's text is set as text, never read
+// as markup or a link. Nothing names an author, a tenant or a version. This is
+// the only file that imports pdfkit.
 
 import { readFile } from 'node:fs/promises';
 

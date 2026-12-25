@@ -58,19 +58,19 @@ describe('breachClockText', () => {
   const open = { becameAwareAt, icoNotified: false, late: false };
 
   it('counts hours to the deadline in the funder time zone', () => {
-    expect(breachClockText(open, '2026-12-07T15:30:00.000Z', 'Europe/London')).toBe(
+    expect(breachClockText(open, '2026-12-07T15:30:00.000Z', 'Europe/London', 'ICO')).toBe(
       '47 hours left to tell the ICO, by 3:15pm on 9 December 2026',
     );
   });
 
   it('says less than an hour in the last hour', () => {
-    expect(breachClockText(open, '2026-12-09T14:45:00.000Z', 'Europe/London')).toBe(
+    expect(breachClockText(open, '2026-12-09T14:45:00.000Z', 'Europe/London', 'ICO')).toBe(
       'Less than 1 hour left to tell the ICO, by 3:15pm on 9 December 2026',
     );
   });
 
   it('says how long ago the deadline passed', () => {
-    expect(breachClockText(open, '2026-12-09T20:15:00.000Z', 'Europe/London')).toBe(
+    expect(breachClockText(open, '2026-12-09T20:15:00.000Z', 'Europe/London', 'ICO')).toBe(
       'ICO deadline passed 5 hours ago',
     );
     expect(deadlinePassed(becameAwareAt, '2026-12-09T15:16:00.000Z')).toBe(true);
@@ -84,22 +84,38 @@ describe('breachClockText', () => {
         { ...open, becameAwareAt: aware },
         '2026-10-25T12:00:00.000Z',
         'Europe/London',
+        'ICO',
       ),
     ).toBe('24 hours left to tell the ICO, by 12:00pm on 26 October 2026');
   });
 
   it('stops counting once the current assessment says the ICO need not be told', () => {
     expect(
-      breachClockText({ ...open, icoNeeded: false }, '2026-12-20T12:00:00.000Z', 'Europe/London'),
+      breachClockText(
+        { ...open, icoNeeded: false },
+        '2026-12-20T12:00:00.000Z',
+        'Europe/London',
+        'ICO',
+      ),
     ).toBe('No need to tell the ICO');
     expect(
-      breachClockText({ ...open, icoNeeded: true }, '2026-12-09T20:15:00.000Z', 'Europe/London'),
+      breachClockText(
+        { ...open, icoNeeded: true },
+        '2026-12-09T20:15:00.000Z',
+        'Europe/London',
+        'ICO',
+      ),
     ).toBe('ICO deadline passed 5 hours ago');
   });
 
   it('reports a notified breach without a countdown', () => {
     expect(
-      breachClockText({ ...open, icoNotified: true }, '2026-12-08T00:00:00.000Z', 'Europe/London'),
+      breachClockText(
+        { ...open, icoNotified: true },
+        '2026-12-08T00:00:00.000Z',
+        'Europe/London',
+        'ICO',
+      ),
     ).toBe('ICO told');
   });
 });

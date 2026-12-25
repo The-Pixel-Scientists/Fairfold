@@ -36,6 +36,8 @@ import type {
   subjectCategories,
   transferSafeguards,
 } from '../contracts/index.ts';
+import { capitalised } from '@pixel-scientists/domain/platform';
+
 import { breachClock, calendarDateIn, specialCategoryData } from '../contracts/index.ts';
 
 type Words<T extends readonly string[]> = Readonly<Record<T[number], string>>;
@@ -290,11 +292,12 @@ export function clockText(
 
 const HOUR = 3_600_000;
 
-/** The ICO clock for an open breach, or what happened, in words. Updates with `now`. */
 /**
- * The 72-hour clock in words. `icoNeeded` is what the current assessment
- * says (null before there is one): once it says the ICO need not be told,
- * the clock no longer counts down or reads as overdue.
+ * The 72-hour clock for an open breach, or what happened, in words. Updates
+ * with `now`. `regulator` is what the organisation calls it. `icoNeeded` is
+ * what the current assessment says (null before there is one): once it says
+ * the regulator need not be told, the clock no longer counts down or reads
+ * as overdue.
  */
 export function breachClockText(
   breach: Pick<Breach, 'becameAwareAt'> & {
@@ -304,14 +307,16 @@ export function breachClockText(
   },
   now: string,
   timeZone: string,
+  regulator: string,
 ): string {
-  if (breach.icoNotified) return breach.late ? 'ICO told after the deadline' : 'ICO told';
-  if (breach.icoNeeded === false) return 'No need to tell the ICO';
+  const told = `${capitalised(regulator)} told`;
+  if (breach.icoNotified) return breach.late ? `${told} after the deadline` : told;
+  if (breach.icoNeeded === false) return `No need to tell the ${regulator}`;
   const { deadline, hoursRemaining } = breachClock(breach.becameAwareAt, null, now);
   const passed = Date.parse(now) > Date.parse(deadline);
   if (!passed) {
     const left = hoursRemaining === 0 ? 'Less than 1 hour' : plural(hoursRemaining, 'hour');
-    return `${left} left to tell the ICO, by ${formatMoment(deadline, timeZone)}`;
+    return `${left} left to tell the ${regulator}, by ${formatMoment(deadline, timeZone)}`;
   }
   const hours = Math.floor((Date.parse(now) - Date.parse(deadline)) / HOUR);
   const ago =
@@ -320,7 +325,7 @@ export function breachClockText(
       : hours < 48
         ? plural(hours, 'hour')
         : plural(Math.floor(hours / 24), 'day');
-  return `ICO deadline passed ${ago} ago`;
+  return `${capitalised(regulator)} deadline passed ${ago} ago`;
 }
 
 export const deadlinePassed = (becameAwareAt: string, now: string): boolean =>

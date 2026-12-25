@@ -106,6 +106,7 @@ export const messages = {
   wordHidden: 'Remove line breaks and hidden characters.',
   wordVisible: 'Enter words that include at least one letter or number.',
   wordOnce: 'Send each word once.',
+  wordPage: 'Enter the whole address of a web page, starting https://.',
   stageOnce: 'Give each stage a different name.',
   sectionName: 'Give the section a name.',
   sectionNameLength: 'Keep the section name to 40 characters.',

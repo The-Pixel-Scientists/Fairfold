@@ -153,6 +153,8 @@ export const visitWindow = (now: Date = new Date()) => ({
 export interface HomeAccess {
   can: (permission: string) => boolean;
   on: (module: SwitchableModuleId) => boolean;
+  /** What the organisation calls its data protection regulator. */
+  regulator: string;
 }
 
 /**
@@ -204,7 +206,7 @@ const isRefusal = (error: unknown) =>
 
 const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info: 2 };
 
-export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
+export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
   const failed = new Set<Part>();
@@ -519,7 +521,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         count: breaches.steps.assess,
         one: 'personal data breach to assess',
         other: 'personal data breaches to assess',
-        detail: 'Decide how serious each one is, and whether the ICO must be told.',
+        detail: `Decide how serious each one is, and whether the ${regulator} must be told.`,
         to: '/privacy?view=breaches',
         action: 'Assess them',
       });
@@ -528,9 +530,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         key: 'breaches_clock',
         tone: 'danger',
         count: breaches.clockRunning.length,
-        one: 'breach may need reporting to the ICO',
-        other: 'breaches may need reporting to the ICO',
-        detail: `The ICO has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
+        one: `breach may need reporting to the ${regulator}`,
+        other: `breaches may need reporting to the ${regulator}`,
+        detail: `The ${regulator} has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
         to: viewOf('breach', first.id, breaches.clockRunning.length),
         action: 'Act on them',
       });

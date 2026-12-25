@@ -24,7 +24,8 @@ import {
 } from '@pixel-scientists/party/server';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import { readWording, wordFor } from '@pixel-scientists/domain/platform';
+import type { Permission, Wording } from '@pixel-scientists/domain/platform';
 import {
   calendarDateIn,
   privacyRoutes as routes,
@@ -97,7 +98,7 @@ const MANAGES = {
 } as const satisfies Record<DeadlineSubject, Permission>;
 
 type WorkerTables = {
-  'app.tenant': { timezone: string; name: string; slug: string };
+  'app.tenant': { timezone: string; name: string; slug: string; wording: unknown };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
@@ -109,6 +110,18 @@ const timeZoneOf = async (tx: TenantTransaction): Promise<string> =>
       .select('timezone')
       .executeTakeFirstOrThrow()
   ).timezone;
+
+/** The words the tenant uses in place of the shipped ones. */
+const ownWords = async (tx: TenantTransaction): Promise<Wording> =>
+  readWording(
+    (
+      await tx
+        .$extendTables<WorkerTables>()
+        .selectFrom('app.tenant')
+        .select('wording')
+        .executeTakeFirstOrThrow()
+    ).wording,
+  );
 
 /** Whether Data Protection is on for the tenant. */
 async function isOn(tx: TenantTransaction): Promise<boolean> {
@@ -296,6 +309,7 @@ export const privacyCompositionAt =
       link: (tx, subject, id) =>
         consoleLink(tx, mail.consoleAddress ?? null, `/privacy?view=${subject}&id=${id}`),
       timeZone: timeZoneOf,
+      regulator: async (tx) => wordFor(await ownWords(tx), 'regulator.short'),
       now,
       send: (email) => mail.sender.send(email),
       transient: (code) => TRANSIENT.has(code),

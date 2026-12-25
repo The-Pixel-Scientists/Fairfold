@@ -19835,7 +19835,10 @@
                               "fellowship_reason.other",
                               "risk.low",
                               "risk.medium",
-                              "risk.high"
+                              "risk.high",
+                              "regulator.short",
+                              "regulator.name",
+                              "regulator.complaints"
                             ]
                           },
                           "text": { "type": "string" }
@@ -20057,7 +20060,7 @@
                 "type": "object",
                 "properties": {
                   "words": {
-                    "maxItems": 138,
+                    "maxItems": 141,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -20202,7 +20205,10 @@
                             "fellowship_reason.other",
                             "risk.low",
                             "risk.medium",
-                            "risk.high"
+                            "risk.high",
+                            "regulator.short",
+                            "regulator.name",
+                            "regulator.complaints"
                           ]
                         },
                         "text": {
@@ -20386,7 +20392,10 @@
                               "fellowship_reason.other",
                               "risk.low",
                               "risk.medium",
-                              "risk.high"
+                              "risk.high",
+                              "regulator.short",
+                              "regulator.name",
+                              "regulator.complaints"
                             ]
                           },
                           "text": { "type": "string" }

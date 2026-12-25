@@ -526,7 +526,7 @@ test.describe('breaches and the 72-hour clock', () => {
   test('refuses a late record of telling the ICO until there is a reason', async ({ page }) => {
     await fixClock(page, '2026-12-10T12:00:00.000Z');
     const reason =
-      'The ICO was told more than 72 hours after you became aware. Choose why it was late.';
+      'The regulator was told more than 72 hours after you became aware. Choose why it was late.';
     const stub = await stubPrivacy(
       page,
       {},

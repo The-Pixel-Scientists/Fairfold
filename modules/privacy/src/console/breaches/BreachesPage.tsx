@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { capitalised } from '@pixel-scientists/domain/platform';
 import { Button, DataTable, EmptyState, Link, PageHeader } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { listBreaches } from '../../contracts/index.ts';
-import { useNow, usePages, useZone } from '../hooks.ts';
+import { useNow, usePages, useRegulator, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { breachClockText, categoryWords, formatMoment, riskWords } from '../words.ts';
@@ -20,6 +21,7 @@ const load = (cursor: string | undefined) =>
 export function BreachesPage() {
   const zone = useZone();
   const now = useNow();
+  const regulator = useRegulator();
   const { state, loadingMore, moreFailed, more, reload } = usePages(load, '');
   const [recording, setRecording] = useState(false);
   const record = () => {
@@ -30,7 +32,7 @@ export function BreachesPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Personal data breaches"
-        description="The log of breaches, newest first. The ICO must be told within 72 hours of becoming aware, when the breach is a risk to people."
+        description={`The log of breaches, newest first. The ${regulator} must be told within 72 hours of becoming aware, when the breach is a risk to people.`}
         actions={
           <Button variant="primary" onClick={record}>
             Record breach
@@ -79,7 +81,7 @@ export function BreachesPage() {
                 },
                 {
                   key: 'ico',
-                  header: 'ICO',
+                  header: capitalised(regulator),
                   cell: (row) =>
                     row.icoNotified ? 'Told' : row.icoNeeded === false ? 'Not needed' : 'Not told',
                 },
@@ -96,6 +98,7 @@ export function BreachesPage() {
                       },
                       now,
                       zone,
+                      regulator,
                     ),
                 },
               ]}

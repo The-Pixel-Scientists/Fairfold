@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { asProblem, useTenantTimeZone } from '@pixel-scientists/ui';
+import { asProblem, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
@@ -222,3 +222,6 @@ export function useOnce() {
     }
   };
 }
+
+/** What the organisation calls its regulator, to follow “the” in a sentence. */
+export const useRegulator = (): string => useWording()('regulator.short');

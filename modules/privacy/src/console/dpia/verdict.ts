@@ -43,7 +43,12 @@ const count = (n: number, one: string, other = `${one}s`) =>
   `${formatNumber(n)} ${n === 1 ? one : other}`;
 
 /** What the draft says, against the screening questions asked. */
-export function verdictOf(draft: Drafted, questionIds: readonly string[]): Verdict {
+export function verdictOf(
+  draft: Drafted,
+  questionIds: readonly string[],
+  /** What the organisation calls its data protection regulator. */
+  regulator: string,
+): Verdict {
   const answers = questionIds.map((id) => draft.screening[id]);
   const yes = answers.filter((answer) => answer === 'yes').length;
   const unsure = answers.filter((answer) => answer === 'unsure').length;
@@ -84,7 +89,7 @@ export function verdictOf(draft: Drafted, questionIds: readonly string[]): Verdi
   }
   if (levels.high > 0) {
     says.push(
-      'If a risk stays high after the steps you take, you must consult the ICO before the processing starts (UK GDPR Article 36).',
+      `If a risk stays high after the steps you take, you must consult the ${regulator} before the processing starts (GDPR, Article 36).`,
     );
   }
   if (draft.dpoAdvice.trim() === '') {

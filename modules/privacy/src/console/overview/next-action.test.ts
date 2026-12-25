@@ -21,7 +21,7 @@ it('puts a person waiting for a reply first, and a hold to look at only for some
     holdsToReview: 1,
     soonest: [],
   };
-  const parts = { requests, breaches: null, dpias: null, holds: true };
+  const parts = { requests, breaches: null, dpias: null, holds: true, regulator: 'ICO' };
   expect(nextAction(parts)).toEqual({
     text: 'Reply to the person waiting to hear from you about their request.',
     to: `/privacy?view=request&id=${ID}`,

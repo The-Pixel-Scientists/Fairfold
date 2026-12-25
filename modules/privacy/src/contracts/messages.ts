@@ -51,11 +51,12 @@ export const privacyMessages = {
   breachDescription: 'Enter what happened.',
   count: 'Enter a whole number of 0 or more, or leave it blank if you do not know.',
   riskLevel: 'Choose the risk to people: unlikely, a risk, or a high risk.',
-  icoReference: 'Enter the reference the ICO gave you.',
-  lateReason: 'Choose why the ICO was told more than 72 hours after you became aware.',
+  icoReference: 'Enter the reference the regulator gave you.',
+  lateReason: 'Choose why the regulator was told more than 72 hours after you became aware.',
   lateReasonRequired:
-    'The ICO was told more than 72 hours after you became aware. Choose why it was late.',
-  lateReasonNotNeeded: 'The ICO was told within 72 hours. Leave the reason for lateness blank.',
+    'The regulator was told more than 72 hours after you became aware. Choose why it was late.',
+  lateReasonNotNeeded:
+    'The regulator was told within 72 hours. Leave the reason for lateness blank.',
   timeInFuture: 'Enter a time that is now or earlier.',
   notifiedBeforeAware: 'Enter a time after you became aware of the breach.',
   notificationMethod: 'Choose how people were told: email, post, phone or in person.',
