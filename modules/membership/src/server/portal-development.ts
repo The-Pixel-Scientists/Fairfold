@@ -486,20 +486,15 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
   }
 
   /** One file with an activity already there, for a request sent again. */
-  async function evidenceById(tx: Tx, context: MembershipContext, id: string): Promise<FileView> {
-    const { row } = await mine(tx, context);
-    const evidence = await membershipDb(tx)
-      .selectFrom('membership.evidence')
-      .select(['activity_id', 'file_id'])
-      .where('id', '=', id)
-      .where('member_id', '=', row.id)
-      .executeTakeFirst();
-    const file =
-      evidence === undefined
-        ? undefined
-        : (await evidenceOf(tx, [evidence.activity_id]))
-            .get(evidence.activity_id)
-            ?.find((one) => one.id === evidence.file_id);
+  async function evidenceAgain(
+    tx: Tx,
+    context: MembershipContext,
+    { activityId, fileId }: { activityId: string; fileId: string },
+  ): Promise<FileView> {
+    await ownEvidence(tx, context, { activityId, fileId });
+    const file = (await evidenceOf(tx, [activityId]))
+      .get(activityId)
+      ?.find(({ id }) => id === fileId);
     if (file === undefined) throw deps.notFound();
     return file;
   }
@@ -562,6 +557,6 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
       removeMyEvidence,
       sendMyReview,
     },
-    evidenceById,
+    evidenceAgain,
   };
 }

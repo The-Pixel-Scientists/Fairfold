@@ -310,7 +310,11 @@ export const membershipCompositionAt =
         route(portal.saveMyActivity, handlers.saveMyActivity),
         route(portal.removeMyActivity, handlers.removeMyActivity),
         route(portal.addMyEvidence, handlers.addMyEvidence, {
-          replay: ({ tx, context, id }) => handlers.readMyEvidence(tx, context, created(id)),
+          replay: ({ tx, context, input, id }) =>
+            handlers.readMyEvidence(tx, context, {
+              activityId: input.params.activityId,
+              fileId: created(id),
+            }),
         }),
         route(portal.getMyEvidence, handlers.getMyEvidence),
         route(portal.removeMyEvidence, handlers.removeMyEvidence),

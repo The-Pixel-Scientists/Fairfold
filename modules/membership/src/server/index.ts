@@ -44,7 +44,7 @@ export function membershipHandlers(deps: MembershipDependencies) {
     ...reviewHandlers(deps).handlers,
     ...portalHandlers(deps).handlers,
     ...development.handlers,
-    /** One file by its evidence row, for an upload sent again with the same key. */
-    readMyEvidence: development.evidenceById,
+    /** One file the caller added, for an upload sent again with the same key. */
+    readMyEvidence: development.evidenceAgain,
   };
 }
