@@ -108,8 +108,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   the same install, and a profile does not fill in an application's answers.
   In the demo no file is stored, so a profile's documents show their dates
   and versions and cannot be downloaded.
-- **Funding Map** (first version). It goes no smaller than a nation or region, and
-  reads JSON and CSV, not the spreadsheets most single funders publish. Funders
+- **Funding Map** (first version). It goes no smaller than a nation or region.
+  Whoever runs the install chooses which published files it reads. Funders
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 - **Bid Manager** (first version). It keeps a bid and does not send it: the

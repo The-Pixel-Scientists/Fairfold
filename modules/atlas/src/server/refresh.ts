@@ -16,6 +16,7 @@ import { atlasDb, type Tx } from './context.ts';
 import { grantRow, type GrantRow } from './grant-row.ts';
 import { csvReader, jsonReader, UnreadableFile } from './read-file.ts';
 import type { GrantsSource } from './sources.ts';
+import { MAX_WORKBOOK_BYTES, workbookGrants } from './xlsx.ts';
 import {
   addOpenGrants,
   finishOpenLoad,
@@ -86,9 +87,17 @@ const storing =
     }
   };
 
-/** What a server may call each format. A web page, which an outage often answers with, is neither. */
+/** What each format is asked for as. */
+const ACCEPT = {
+  json: 'application/json',
+  csv: 'text/csv',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+/** What a server may call each format. A web page, which an outage often answers with, is none of them. */
 const TYPES = {
   json: /^\s*(application\/([\w.+-]*\+)?json|text\/plain|application\/octet-stream|text\/json)\b/i,
+  xlsx: /^\s*application\/(vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-excel|octet-stream|zip|x-zip-compressed)\b/i,
   csv: /^\s*(text\/csv|text\/plain|application\/(csv|octet-stream|vnd\.ms-excel))\b/i,
 };
 
@@ -118,21 +127,42 @@ async function* pieces(
   response: Response,
   hash: RunningHash,
   maxBytes: number,
-): AsyncGenerator<string> {
-  const decoder = new TextDecoder('utf-8', { fatal: true });
+): AsyncGenerator<Uint8Array> {
   let size = 0;
   for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
     size += chunk.byteLength;
     if (size > maxBytes) throw new LoadFailed('too_large');
     hash.update(chunk);
+    yield chunk;
+  }
+}
+
+/** The grants in a file of text as it arrives, or in a workbook once it has. */
+async function* grantsIn(
+  source: GrantsSource,
+  response: Response,
+  hash: RunningHash,
+  maxBytes: number,
+): AsyncGenerator<readonly unknown[]> {
+  if (source.format === 'xlsx') {
+    const held: Uint8Array[] = [];
+    const most = Math.min(maxBytes, MAX_WORKBOOK_BYTES);
+    for await (const chunk of pieces(response, hash, most)) held.push(chunk);
+    yield* workbookGrants(Buffer.concat(held));
+    return;
+  }
+  const reader = source.format === 'json' ? jsonReader() : csvReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for await (const chunk of pieces(response, hash, maxBytes)) {
     let text: string;
     try {
       text = decoder.decode(chunk, { stream: true });
     } catch {
       throw new LoadFailed('unreadable');
     }
-    yield text;
+    yield reader.push(text);
   }
+  yield reader.end();
 }
 
 async function refreshOne(
@@ -146,7 +176,7 @@ async function refreshOne(
     source,
     deps.fetcherFor(source.url),
     {
-      Accept: source.format === 'json' ? 'application/json' : 'text/csv',
+      Accept: ACCEPT[source.format],
       ...(etag === null ? {} : { 'If-None-Match': etag }),
     },
     AbortSignal.timeout(limits.ms),
@@ -162,7 +192,6 @@ async function refreshOne(
   }
 
   const loadId = await inTransaction((tx) => startOpenLoad(tx, source.key));
-  const reader = source.format === 'json' ? jsonReader() : csvReader();
   const hash = deps.hash();
   const leftOut: Partial<Record<LeftOutReason, number>> = {};
   let batch: GrantRow[] = [];
@@ -179,8 +208,7 @@ async function refreshOne(
       if (batch.length >= BATCH) await store();
     }
   };
-  for await (const text of pieces(response, hash, limits.bytes)) await take(reader.push(text));
-  await take(reader.end());
+  for await (const grants of grantsIn(source, response, hash, limits.bytes)) await take(grants);
   await store();
   const newEtag = response.headers.get('etag');
   return inTransaction((tx) =>

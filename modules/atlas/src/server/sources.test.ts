@@ -33,7 +33,7 @@ describe('readSources', () => {
     [{ key: 'Not a key' }, 'key'],
     [{ credit: '' }, 'credit'],
     [{ licence: undefined }, 'licence'],
-    [{ format: 'xlsx' }, 'format'],
+    [{ format: 'xls' }, 'format'],
     [{ since: 'last year' }, 'since'],
   ])('refuses %j, naming the field and never its value', (change, field) => {
     expect(() => read([source(change)])).toThrow(

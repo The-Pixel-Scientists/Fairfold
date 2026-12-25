@@ -347,7 +347,7 @@
               "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
               "title": { "type": "string", "minLength": 1, "maxLength": 200 },
               "url": { "type": "string", "pattern": "^https://" },
-              "format": { "enum": ["json", "csv"] },
+              "format": { "enum": ["json", "csv", "xlsx"] },
               "licence": { "type": "string", "minLength": 1, "maxLength": 200 },
               "licenceUrl": { "type": "string", "pattern": "^https?://" },
               "credit": { "type": "string", "minLength": 1, "maxLength": 500 },
