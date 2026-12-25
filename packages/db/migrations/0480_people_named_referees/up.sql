@@ -36,7 +36,7 @@ CREATE UNIQUE INDEX named_referee_one_each
 SELECT app.enable_tenant_rls('people.named_referee');
 CREATE TRIGGER set_created_at BEFORE INSERT ON people.named_referee
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
-CREATE TRIGGER keep_cleared BEFORE INSERT ON people.named_referee
+CREATE TRIGGER keep_cleared BEFORE INSERT OR UPDATE ON people.named_referee
   FOR EACH ROW EXECUTE FUNCTION people.keep_cleared('{}', 'candidate_id');
 SELECT app.deny_command('people.named_referee', 'UPDATE');
 GRANT SELECT, DELETE,
