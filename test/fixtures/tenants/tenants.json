@@ -146,6 +146,7 @@
     "receivedId": "@absent",
     "vacancyId": "@absent",
     "candidateId": "@absent",
+    "refereeId": "@absent",
     "slotId": "@absent",
     "sheetId": "@absent",
     "itemId": "@absent",
