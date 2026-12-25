@@ -427,6 +427,7 @@ export const app: SchemaCatalogue = {
             'volunteer',
             'involvement',
             'stage_move',
+            'booking',
             'evidence',
             'thanks',
             'hours',
