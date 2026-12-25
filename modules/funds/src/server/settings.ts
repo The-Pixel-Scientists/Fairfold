@@ -23,17 +23,26 @@ import {
   type Tx,
 } from './context.ts';
 
-export async function readSettings(tx: Tx): Promise<SavedFundSettings & { id: string | null }> {
+/** Also what the warehouse reads, which may not see when they were saved. */
+export async function readSettings(tx: Tx): Promise<FundSettings & { id: string | null }> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
-    .select(['id', 'types', 'warn_days', 'updated_at'])
+    .select(['id', 'types', 'warn_days'])
     .executeTakeFirst();
-  if (row === undefined) return { id: null, updatedAt: null, ...shippedFundSettings };
+  if (row === undefined) return { id: null, ...shippedFundSettings };
   return {
     id: row.id,
-    updatedAt: iso(row.updated_at),
     ...fundSettingsSchema.parse({ types: row.types, warnDays: row.warn_days }),
   };
+}
+
+async function readSaved(tx: Tx): Promise<SavedFundSettings> {
+  const row = await fundsDb(tx)
+    .selectFrom('funds.settings')
+    .select('updated_at')
+    .executeTakeFirst();
+  const updatedAt = row === undefined ? null : iso(row.updated_at);
+  return savedFundSettingsSchema.parse({ ...(await readSettings(tx)), updatedAt });
 }
 
 /** A fund's type by its key. A key with no type left reads as an unrestricted one named by its key. */
@@ -53,7 +62,7 @@ export function settingsHandlers(deps: FundsDependencies) {
   const field = fieldProblem(deps);
 
   async function getFundSettings({ tx }: Args<unknown>): Promise<SavedFundSettings> {
-    return savedFundSettingsSchema.parse(await readSettings(tx));
+    return readSaved(tx);
   }
 
   async function setFundSettings({
@@ -84,7 +93,7 @@ export function settingsHandlers(deps: FundsDependencies) {
       entityId: id,
       changes: { 'funds.settings.types': {}, 'funds.settings.warn_days': {} },
     });
-    return savedFundSettingsSchema.parse(await readSettings(tx));
+    return readSaved(tx);
   }
 
   return { getFundSettings, setFundSettings };
