@@ -370,6 +370,11 @@ describe('the export', () => {
           ", 'application_id', c.application_id",
         );
         await client.query('DROP TABLE copies');
+        // Until the statistics know of these rows, a query that joins them compares
+        // every award with every application, here and in the tests that follow.
+        await client.query(
+          'ANALYZE party.organisation, party.organisation_snapshot, grants.application, grants.decision',
+        );
       });
 
     await copyAwards(MAX_EXPORT_GRANTS - 1);
