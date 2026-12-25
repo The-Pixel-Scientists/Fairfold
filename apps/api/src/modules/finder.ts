@@ -28,6 +28,7 @@ import {
   sendBidReminder,
   uploadedBidFile,
 } from '@pixel-scientists/finder/server';
+import { baseConverter } from '@pixel-scientists/grants/server';
 import { partiesGone, partyNewRecords, peopleByIds } from '@pixel-scientists/party/server';
 import { profileFacts } from '@pixel-scientists/passport/server';
 import { z } from 'zod';
@@ -133,6 +134,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       const { base_currency: currency, fiscal_year_start_month: yearStart } = await tenant(tx);
       return { currency, yearStart };
     },
+    converter: baseConverter,
     openData: async (tx) =>
       (await toolOn(tx, 'atlas'))
         ? {

@@ -65,6 +65,12 @@ describe('the first page', () => {
     expect(screen.getByText('67%')).toBeTruthy();
   });
 
+  it('says when money is left out because a currency has no rate', async () => {
+    stubApi({ [`GET ${API}`]: ok({ ...overview, missingRates: ['EUR', 'USD'] }) });
+    openConsole(AT);
+    expect(await screen.findByText(/No exchange rate is recorded yet for EUR, USD/)).toBeTruthy();
+  });
+
   it('offers the usual setup to an administrator, and sends nothing until asked', async () => {
     const user = userEvent.setup();
     const sent = stubApi(

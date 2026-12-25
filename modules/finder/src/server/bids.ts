@@ -34,6 +34,7 @@ import {
   containing,
   fieldProblem,
   finderDb,
+  moneyIn,
   num,
   type Args,
   type FinderDependencies,
@@ -285,20 +286,22 @@ export function bidHandlers(deps: FinderDependencies) {
 
     getBoard: async ({ tx, input }: Args<{ query: BoardQuery }>): Promise<Board> => {
       const { owner } = input.query;
-      const { currency } = await deps.books(tx);
+      const { currency, minor, missingRates } = await moneyIn(deps, tx);
       const stages = (await readStages(tx)).filter(({ kind }) => OPEN.includes(kind));
       const columns: Board['columns'] = [];
       for (const { id, name, kind, archived } of stages) {
         let within = bidRows(tx).where('b.stage_id', '=', id);
         if (owner !== undefined) within = within.where('b.owner_id', '=', owner);
-        const { bids, asked } = await within
+        const sums = await within
           .clearSelect()
           .select((eb) => [
+            'b.currency',
             eb.fn.countAll<string>().as('bids'),
-            eb.fn.sum<string>('b.asked_minor').filterWhere('b.currency', '=', currency).as('asked'),
+            eb.fn.sum<string>('b.asked_minor').as('asked'),
           ])
-          .executeTakeFirstOrThrow();
-        if (archived && num(bids) === 0) continue;
+          .groupBy('b.currency')
+          .execute();
+        if (archived && sums.length === 0) continue;
         const rows = await within
           .orderBy(kind === 'preparing' ? 'b.deadline_on' : 'b.expected_on', (order) =>
             order.asc().nullsLast(),
@@ -309,12 +312,12 @@ export function bidHandlers(deps: FinderDependencies) {
           .execute();
         columns.push({
           stage: { id, name, kind },
-          total: num(bids),
-          askedMinor: num(asked),
+          total: sums.reduce((total, { bids }) => total + num(bids), 0),
+          askedMinor: sums.reduce((sum, row) => sum + minor(row.asked, row.currency), 0),
           bids: await summaries(tx, deps, rows),
         });
       }
-      return { columns, currency };
+      return { columns, currency, missingRates: missingRates() };
     },
 
     listBidOwners: async ({ tx }: Reading) => {

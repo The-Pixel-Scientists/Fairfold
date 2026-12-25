@@ -20,6 +20,7 @@ import {
   line,
   memberSchema,
   minorSchema,
+  missingRatesSchema,
   nameSchema,
   optionalLine,
   paragraphs,
@@ -300,6 +301,7 @@ export const boardSchema = z.strictObject({
     }),
   ),
   currency: currencySchema,
+  missingRates: missingRatesSchema,
 });
 export type Board = z.infer<typeof boardSchema>;
 

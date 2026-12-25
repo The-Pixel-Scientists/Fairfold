@@ -3,13 +3,13 @@
 // How bids have gone. A bid counts as sent in the year it was sent, and as
 // won or lost in the year the organisation heard, so a year's money won is
 // what came in that year whenever it was asked for. Money is added up in the
-// workspace's own currency; a bid in another is counted, never converted.
+// workspace's own currency, with a bid in another turned into it at today's rate.
 
 import type { Figures, FiguresQuery, Tally } from '../contracts/index.ts';
 import {
   daysBetween,
   finderDb,
-  num,
+  moneyIn,
   type Args,
   type FinderDependencies,
   type Tx,
@@ -22,7 +22,7 @@ export interface BidFact {
   readonly reason: { readonly id: string; readonly name: string } | null;
   readonly ownerId: string;
   readonly state: string;
-  readonly currency: string;
+  /** Both in the workspace's own currency. */
   readonly askedMinor: number;
   readonly awardedMinor: number;
   readonly sentOn: string;
@@ -30,7 +30,10 @@ export interface BidFact {
 }
 
 /** Every bid that was sent to a funder, whatever became of it. */
-export async function sentBids(tx: Tx): Promise<BidFact[]> {
+export async function sentBids(
+  tx: Tx,
+  inOurs: (amount: string | null, currency: string) => number,
+): Promise<BidFact[]> {
   const rows = await finderDb(tx)
     .selectFrom('finder.bid as b')
     .innerJoin('finder.funder as r', 'r.id', 'b.funder_id')
@@ -55,31 +58,25 @@ export async function sentBids(tx: Tx): Promise<BidFact[]> {
     reason: row.reason_id === null ? null : { id: row.reason_id, name: row.reason ?? '' },
     ownerId: row.owner_id,
     state: row.state,
-    currency: row.currency,
-    askedMinor: num(row.asked_minor),
-    awardedMinor: num(row.awarded_minor),
+    askedMinor: inOurs(row.asked_minor, row.currency),
+    awardedMinor: inOurs(row.awarded_minor, row.currency),
     sentOn: row.sent_on,
     decidedOn: row.decided_on,
   }));
 }
 
 /** Bids added up between two days, both included. */
-export function tally(
-  bids: readonly BidFact[],
-  currency: string,
-  within: (day: string) => boolean,
-): Tally {
+export function tally(bids: readonly BidFact[], within: (day: string) => boolean): Tally {
   let [sent, won, lost, askedMinor, wonMinor] = [0, 0, 0, 0, 0];
   for (const bid of bids) {
-    const ours = bid.currency === currency;
     if (within(bid.sentOn)) {
       sent += 1;
-      if (ours) askedMinor += bid.askedMinor;
+      askedMinor += bid.askedMinor;
     }
     if (bid.decidedOn === null || !within(bid.decidedOn)) continue;
     if (bid.state === 'won') {
       won += 1;
-      if (ours) wonMinor += bid.awardedMinor;
+      wonMinor += bid.awardedMinor;
     }
     if (bid.state === 'lost') lost += 1;
   }
@@ -110,9 +107,10 @@ export function figureHandlers(deps: FinderDependencies) {
   return {
     getFigures: async ({ tx, input }: Args<{ query: FiguresQuery }>): Promise<Figures> => {
       const { by = 'funder' } = input.query;
-      const { currency, yearStart } = await deps.books(tx);
+      const { yearStart } = await deps.books(tx);
+      const { currency, minor, missingRates } = await moneyIn(deps, tx);
       const thisYear = yearOf(await deps.today(tx), yearStart);
-      const bids = await sentBids(tx);
+      const bids = await sentBids(tx, minor);
       const first = Math.min(thisYear, ...bids.map(({ sentOn }) => yearOf(sentOn, yearStart)));
       const from = Math.min(
         input.query.from ?? Math.max(first, (input.query.to ?? thisYear) - YEARS + 1),
@@ -156,18 +154,18 @@ export function figureHandlers(deps: FinderDependencies) {
           return {
             year,
             name: yearName(year, yearStart),
-            ...tally(bids, currency, (day) => yearOf(day, yearStart) === year),
+            ...tally(bids, (day) => yearOf(day, yearStart) === year),
           };
         }),
-        total: tally(counted, currency, inside),
+        total: tally(counted, inside),
         daysToHear: median(heard),
         by,
         rows: [...groups]
-          .map(([id, { name, bids: own }]) => ({ id, name, ...tally(own, currency, inside) }))
+          .map(([id, { name, bids: own }]) => ({ id, name, ...tally(own, inside) }))
           .sort(
             (a, b) => b.wonMinor - a.wonMinor || b.sent - a.sent || a.name.localeCompare(b.name),
           ),
-        otherCurrencies: counted.filter((bid) => bid.currency !== currency).length,
+        missingRates: missingRates(),
       };
     },
   };

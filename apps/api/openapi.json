@@ -790330,7 +790330,11 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
-                    "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    }
                   },
                   "required": [
                     "setUp",
@@ -790340,7 +790344,8 @@
                     "thisYear",
                     "lastYear",
                     "waitingMinor",
-                    "waiting"
+                    "waiting",
+                    "missingRates"
                   ],
                   "additionalProperties": false
                 }
@@ -791065,7 +791070,11 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
-                    "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    }
                   },
                   "required": [
                     "setUp",
@@ -791075,7 +791084,8 @@
                     "thisYear",
                     "lastYear",
                     "waitingMinor",
-                    "waiting"
+                    "waiting",
+                    "missingRates"
                   ],
                   "additionalProperties": false
                 }
@@ -791442,10 +791452,9 @@
                         "additionalProperties": false
                       }
                     },
-                    "otherCurrencies": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
                     }
                   },
                   "required": [
@@ -791457,7 +791466,7 @@
                     "daysToHear",
                     "by",
                     "rows",
-                    "otherCurrencies"
+                    "missingRates"
                   ],
                   "additionalProperties": false
                 }
@@ -791755,6 +791764,10 @@
                     },
                     "total": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "nextCursor": {
                       "anyOf": [
                         { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -791762,7 +791775,7 @@
                       ]
                     }
                   },
-                  "required": ["items", "total", "currency", "nextCursor"],
+                  "required": ["items", "total", "currency", "missingRates", "nextCursor"],
                   "additionalProperties": false
                 }
               }
@@ -792058,6 +792071,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "website": { "type": ["string", "null"] },
                     "about": { "type": ["string", "null"] },
                     "openFunderId": {
@@ -792385,6 +792402,7 @@
                     "wonMinor",
                     "updatedAt",
                     "currency",
+                    "missingRates",
                     "website",
                     "about",
                     "openFunderId",
@@ -793224,6 +793242,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "website": { "type": ["string", "null"] },
                     "about": { "type": ["string", "null"] },
                     "openFunderId": {
@@ -793551,6 +793573,7 @@
                     "wonMinor",
                     "updatedAt",
                     "currency",
+                    "missingRates",
                     "website",
                     "about",
                     "openFunderId",
@@ -793865,6 +793888,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "website": { "type": ["string", "null"] },
                     "about": { "type": ["string", "null"] },
                     "openFunderId": {
@@ -794192,6 +794219,7 @@
                     "wonMinor",
                     "updatedAt",
                     "currency",
+                    "missingRates",
                     "website",
                     "about",
                     "openFunderId",
@@ -794960,6 +794988,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "website": { "type": ["string", "null"] },
                     "about": { "type": ["string", "null"] },
                     "openFunderId": {
@@ -795287,6 +795319,7 @@
                     "wonMinor",
                     "updatedAt",
                     "currency",
+                    "missingRates",
                     "website",
                     "about",
                     "openFunderId",
@@ -795628,6 +795661,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    },
                     "website": { "type": ["string", "null"] },
                     "about": { "type": ["string", "null"] },
                     "openFunderId": {
@@ -795955,6 +795992,7 @@
                     "wonMinor",
                     "updatedAt",
                     "currency",
+                    "missingRates",
                     "website",
                     "about",
                     "openFunderId",
@@ -803025,9 +803063,13 @@
                         "additionalProperties": false
                       }
                     },
-                    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                    "missingRates": {
+                      "type": "array",
+                      "items": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    }
                   },
-                  "required": ["columns", "currency"],
+                  "required": ["columns", "currency", "missingRates"],
                   "additionalProperties": false
                 }
               }

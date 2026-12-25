@@ -93,7 +93,9 @@ funder, reason or person.
 
 - A bid counts in the year it was sent, and a win in the year you heard.
 - The win rate leaves out bids you are still waiting on.
-- Bids in another currency are counted and left out of the money.
+- Bids in another currency are turned into yours at the rate in use today,
+  which somebody records in **Settings**, **Currencies**. Where there is no rate,
+  the bid is counted, its money is left out and the page says so.
 
 ## Who can do what
 

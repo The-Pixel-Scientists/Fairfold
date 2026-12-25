@@ -17,6 +17,7 @@ import {
   line,
   memberSchema,
   minorSchema,
+  missingRatesSchema,
   nameSchema,
   optionalLine,
   paragraphs,
@@ -224,6 +225,7 @@ export const funderSchema = z.strictObject({
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: timestampSchema,
   currency: currencySchema,
+  missingRates: missingRatesSchema,
   website: z.string().nullable(),
   about: z.string().nullable(),
   /** The same funder on the Funding Map, where that tool is on. */
@@ -258,6 +260,7 @@ export const funderListSchema = z.strictObject({
   items: z.array(funderSummarySchema),
   total: count,
   currency: currencySchema,
+  missingRates: missingRatesSchema,
   nextCursor: cursorSchema.nullable(),
 });
 export type FunderList = z.infer<typeof funderListSchema>;

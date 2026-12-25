@@ -16,6 +16,7 @@ import type {
   Board,
   Choice,
   Figures,
+  FinderSettings,
   FitQuestion,
   Fund,
   Funder,
@@ -33,6 +34,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { addActor, type Actor } from '../../test/approvals-support.ts';
@@ -882,9 +884,29 @@ describe('a bid', () => {
     expect(await list(`?show=all&funder=${funder.id}&sort=asked`)).toHaveLength(3);
     expect(await list(`?show=all&owner=${admin.id}`)).toEqual([]);
     const board = await ok<Board>('GET', '/board');
-    expect(board.columns.filter(({ total }) => total > 0)).toMatchObject([
+    const planning = ({ columns }: Board) => columns.filter(({ total }) => total > 0);
+    expect(planning(board)).toMatchObject([
       { stage: { name: 'Planning' }, total: 1, askedMinor: 0 },
     ]);
+    // With no rate to turn it into pounds the money is left out, and the page is told.
+    expect(board.missingRates).toEqual(['EUR']);
+    expect((await overview()).missingRates).toEqual(['EUR']);
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.exchange_rate', {
+        tenant_id: tenant.id,
+        currency: 'EUR',
+        base_currency: 'GBP',
+        rate: '0.5',
+        effective_on: day(-1),
+        created_by: admin.id,
+      }),
+    );
+    const rated = await ok<Board>('GET', '/board');
+    expect(planning(rated)).toMatchObject([{ askedMinor: (euros.askedMinor ?? 0) / 2 }]);
+    expect(rated.missingRates).toEqual([]);
+    expect((await overview()).stages.find(({ bids }) => bids > 0)?.askedMinor).toBe(
+      (euros.askedMinor ?? 0) / 2,
+    );
     const dropped = await move(euros.id, 'dropped');
     expect(dropped.decidedOn).toBe(day(0));
     expect((await move(euros.id, 'preparing')).decidedOn).toBeNull();
@@ -901,7 +923,7 @@ describe('a bid', () => {
     expect(figures).toMatchObject({
       currency: 'GBP',
       daysToHear: 19,
-      otherCurrencies: 0,
+      missingRates: [],
     });
     const sum = (key: 'sent' | 'won' | 'lost' | 'wonMinor') =>
       figures.years.reduce((total, year) => total + year[key], 0);
@@ -911,6 +933,32 @@ describe('a bid', () => {
     const byOwner = await ok<Figures>('GET', '/figures?by=owner');
     expect(byOwner.rows).toMatchObject([{ id: writer.id, sent: 2 }]);
     expect((await refused('GET', '/figures?from=2026&to=2025'))[0]).toBe(400);
+  });
+
+  it('adds money won in another currency to its funder and its year', async () => {
+    const other = await ok<Funder>('POST', '/funders', funderBody({ name: 'A fund in euros' }));
+    const euros = await ok<Bid>(
+      'POST',
+      '/bids',
+      bidBody(other.id, { title: 'A twinning visit', currency: 'EUR', askedMinor: 90_000 }),
+    );
+    const rules = Object.fromEntries(
+      Object.entries(await ok<FinderSettings>('GET', '/settings')).filter(
+        ([key]) => key !== 'currency',
+      ),
+    );
+    await ok('PUT', '/settings', { ...rules, signOff: 'never', signOffOverMinor: null }, admin);
+    const { total: before } = await ok<Figures>('GET', '/figures');
+    await move(euros.id, 'sent', { sentOn: day(0) });
+    await move(euros.id, 'won', { sentOn: day(0), decidedOn: day(0), awardedMinor: 80_000 });
+    const { total: after, missingRates } = await ok<Figures>('GET', '/figures');
+    expect([after.askedMinor - before.askedMinor, after.wonMinor - before.wonMinor]).toEqual([
+      45_000, 40_000,
+    ]);
+    expect(missingRates).toEqual([]);
+    const { items } = await ok<FunderList>('GET', '/funders');
+    expect(items.find(({ id }) => id === other.id)?.wonMinor).toBe(40_000);
+    await ok('PUT', '/settings', rules, admin);
   });
 
   it('says who changed what, and never what a bid says', async () => {

@@ -31,7 +31,7 @@ import { FunderDialog } from './FunderDialog.tsx';
 import { loadFunderHistory } from './history.ts';
 import { loadFunder } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, RowButton, Said, useParam } from './Page.tsx';
-import { BidTable, FundTable } from './parts.tsx';
+import { BidTable, FundTable, MissingRates } from './parts.tsx';
 import { FINDER_PATH, FUNDERS_PATH, NEW_BID_PATH, openFunderPath, withChoices } from './paths.ts';
 import { naming } from './problems.ts';
 import { refuse } from './refuse.ts';
@@ -347,6 +347,7 @@ function FunderView({
           )
         }
       />
+      <MissingRates currencies={funder.missingRates} />
       <Stats
         label="How bids to them have gone"
         items={[

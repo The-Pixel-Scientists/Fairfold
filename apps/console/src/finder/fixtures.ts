@@ -216,6 +216,7 @@ export const wonBid: Bid = {
 
 export const board: Board = {
   currency,
+  missingRates: [],
   columns: [
     { stage: label(ids.planning), total: 0, askedMinor: 0, bids: [] },
     { stage: label(ids.writing), total: 1, askedMinor: 2_400_000, bids: [bidSummary] },
@@ -296,6 +297,7 @@ export const funder: Funder = {
   ...funderSummary,
   updatedAt: '2026-10-01T09:00:00.000Z',
   currency,
+  missingRates: [],
   website: 'https://merrowdale.example',
   about: 'Likes a phone call before a bid.',
   openFunderId: ids.open,
@@ -376,6 +378,7 @@ export const noBids: Tally = {
 export const overview: Overview = {
   setUp: true,
   currency,
+  missingRates: [],
   todo: {
     items: [
       { kind: 'sign_off', id: ids.bid, name: bid.title, funder: funderName.name, on: '2026-12-31' },
@@ -438,7 +441,7 @@ export const figures: Figures = {
     { ...funderName, ...tally },
     { id: ids.other, name: 'Loomsby Mill Trust', ...tally, won: 0, winRate: 0, wonMinor: 0 },
   ],
-  otherCurrencies: 1,
+  missingRates: ['EUR'],
 };
 
 export const choices: Choice[] = [
@@ -498,7 +501,7 @@ export const reads: Readonly<Record<string, { status: number; body: unknown }>> 
   [`GET ${AT}/bids/${ids.won}/tasks`]: ok({ tasks: [] }),
   [`GET ${AT}/board`]: ok(board),
   [`GET ${AT}/owners`]: ok({ owners: [me, writer] }),
-  [`GET ${AT}/funders`]: ok({ ...list([funderSummary]), currency }),
+  [`GET ${AT}/funders`]: ok({ ...list([funderSummary]), currency, missingRates: [] }),
   [`GET ${AT}/funders/${ids.funder}`]: ok(funder),
   [`GET ${AT}/funders/${ids.funder}/history`]: quiet,
   [`GET ${AT}/funder-names`]: ok({

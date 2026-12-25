@@ -16,7 +16,7 @@ import {
 import {
   addDays,
   finderDb,
-  num,
+  moneyIn,
   type Args,
   type FinderContext,
   type FinderDependencies,
@@ -217,18 +217,17 @@ export function overviewHandlers(deps: FinderDependencies) {
       context,
     }: Pick<Args<unknown>, 'tx' | 'context'>): Promise<Overview> => {
       const today = await deps.today(tx);
-      const { currency, yearStart } = await deps.books(tx);
-      const asked = new Map(
-        (
-          await finderDb(tx)
-            .selectFrom('finder.bid')
-            .select((eb) => ['stage_id', eb.fn.sum<string>('asked_minor').as('asked')])
-            .where('state', 'in', [...OPEN])
-            .where('currency', '=', currency)
-            .groupBy('stage_id')
-            .execute()
-        ).map((row) => [row.stage_id, num(row.asked)]),
-      );
+      const { yearStart } = await deps.books(tx);
+      const { currency, minor, missingRates } = await moneyIn(deps, tx);
+      const asked = new Map<string, number>();
+      for (const row of await finderDb(tx)
+        .selectFrom('finder.bid')
+        .select((eb) => ['stage_id', 'currency', eb.fn.sum<string>('asked_minor').as('asked')])
+        .where('state', 'in', [...OPEN])
+        .groupBy(['stage_id', 'currency'])
+        .execute()) {
+        asked.set(row.stage_id, (asked.get(row.stage_id) ?? 0) + minor(row.asked, row.currency));
+      }
       const allStages = await readStages(tx);
       const stages = allStages
         .filter(({ kind, archived, bids }) => OPEN.includes(kind) && (!archived || bids > 0))
@@ -237,11 +236,11 @@ export function overviewHandlers(deps: FinderDependencies) {
           bids,
           askedMinor: asked.get(id) ?? 0,
         }));
-      const sent = await sentBids(tx);
+      const sent = await sentBids(tx, minor);
       const thisYear = yearOf(today, yearStart);
       const yearly = (year: number) => ({
         name: yearName(year, yearStart),
-        ...tally(sent, currency, (day) => yearOf(day, yearStart) === year),
+        ...tally(sent, (day) => yearOf(day, yearStart) === year),
       });
       const waiting = stages.filter(({ stage }) => stage.kind === 'sent');
       return {
@@ -253,6 +252,7 @@ export function overviewHandlers(deps: FinderDependencies) {
         lastYear: yearly(thisYear - 1),
         waiting: waiting.reduce((sum, { bids }) => sum + bids, 0),
         waitingMinor: waiting.reduce((sum, { askedMinor }) => sum + askedMinor, 0),
+        missingRates: missingRates(),
       };
     },
   };

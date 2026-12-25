@@ -26,6 +26,7 @@ import {
   containing,
   fieldProblem,
   finderDb,
+  moneyIn,
   iso,
   num,
   takenBy,
@@ -61,7 +62,7 @@ export function funderHandlers(deps: FinderDependencies) {
     }
   };
 
-  const rowsOf = (tx: Tx, today: string, currency: string) =>
+  const rowsOf = (tx: Tx, today: string) =>
     finderDb(tx)
       .selectFrom('finder.funder as r')
       .leftJoinLateral(
@@ -75,10 +76,6 @@ export function funderHandlers(deps: FinderDependencies) {
                 .as('open_bids'),
               of.fn.countAll<string>().filterWhere('b.state', '=', 'won').as('won'),
               of.fn.countAll<string>().filterWhere('b.state', '=', 'lost').as('lost'),
-              of.fn
-                .sum<string>('b.awarded_minor')
-                .filterWhere('b.currency', '=', currency)
-                .as('won_minor'),
             ])
             .whereRef('b.funder_id', '=', 'r.id')
             .as('t'),
@@ -96,7 +93,6 @@ export function funderHandlers(deps: FinderDependencies) {
         't.open_bids',
         't.won',
         't.lost',
-        't.won_minor',
         eb
           .selectFrom('finder.fund as f')
           .select((of) => of.fn.countAll<string>().as('funds'))
@@ -113,8 +109,31 @@ export function funderHandlers(deps: FinderDependencies) {
       ]);
   type Row = Awaited<ReturnType<ReturnType<typeof rowsOf>['execute']>>[number];
 
+  /** What each funder has given, in the workspace's own currency. */
+  const wonFrom = async (tx: Tx, funderIds: readonly string[]) => {
+    const { currency, minor, missingRates } = await moneyIn(deps, tx);
+    const won = new Map<string, number>();
+    const rows =
+      funderIds.length === 0
+        ? []
+        : await finderDb(tx)
+            .selectFrom('finder.bid')
+            .select((eb) => [
+              'funder_id',
+              'currency',
+              eb.fn.sum<string>('awarded_minor').as('awarded'),
+            ])
+            .where('funder_id', 'in', funderIds)
+            .groupBy(['funder_id', 'currency'])
+            .execute();
+    for (const row of rows) {
+      won.set(row.funder_id, (won.get(row.funder_id) ?? 0) + minor(row.awarded, row.currency));
+    }
+    return { currency, missingRates: missingRates(), won };
+  };
+
   const summaryOf =
-    (names: ReadonlyMap<string, string | null>) =>
+    (names: ReadonlyMap<string, string | null>, won: ReadonlyMap<string, number>) =>
     (row: Row): FunderSummary => ({
       id: row.id,
       name: row.name,
@@ -125,7 +144,7 @@ export function funderHandlers(deps: FinderDependencies) {
       openBids: num(row.open_bids),
       won: num(row.won),
       lost: num(row.lost),
-      wonMinor: num(row.won_minor),
+      wonMinor: won.get(row.id) ?? 0,
     });
 
   const contactsOf = async (tx: Tx, funderId: string): Promise<Contact[]> => {
@@ -151,8 +170,7 @@ export function funderHandlers(deps: FinderDependencies) {
   };
 
   const readFunder = async (tx: Tx, funderId: string): Promise<Funder> => {
-    const { currency } = await deps.books(tx);
-    const row = await rowsOf(tx, await deps.today(tx), currency)
+    const row = await rowsOf(tx, await deps.today(tx))
       .where('r.id', '=', funderId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
@@ -162,10 +180,12 @@ export function funderHandlers(deps: FinderDependencies) {
       .orderBy('b.created_at', 'desc')
       .limit(100)
       .execute();
+    const { currency, missingRates, won } = await wonFrom(tx, [funderId]);
     return {
-      ...summaryOf(names)(row),
+      ...summaryOf(names, won)(row),
       updatedAt: iso(row.updated_at),
       currency,
+      missingRates,
       website: row.website,
       about: row.about,
       openFunderId: row.open_funder_id,
@@ -225,8 +245,7 @@ export function funderHandlers(deps: FinderDependencies) {
       const { search, archived, cursor } = input.query;
       const offset = decodeCursor(cursor);
       if (offset === null) throw problem('cursor', finderMessages.choice);
-      const { currency } = await deps.books(tx);
-      let matching = rowsOf(tx, await deps.today(tx), currency).where(
+      let matching = rowsOf(tx, await deps.today(tx)).where(
         'r.archived_at',
         archived === 'true' ? 'is not' : 'is',
         null,
@@ -247,7 +266,16 @@ export function funderHandlers(deps: FinderDependencies) {
       const names = await deps.members(tx, [
         ...new Set(rows.flatMap((row) => (row.owner_id === null ? [] : [row.owner_id]))),
       ]);
-      return { ...toPage(rows.map(summaryOf(names)), offset), total: num(total), currency };
+      const { currency, missingRates, won } = await wonFrom(
+        tx,
+        rows.map(({ id }) => id),
+      );
+      return {
+        ...toPage(rows.map(summaryOf(names, won)), offset),
+        total: num(total),
+        currency,
+        missingRates,
+      };
     },
 
     listFunderNames: async ({ tx }: Reading): Promise<FunderNames> => {

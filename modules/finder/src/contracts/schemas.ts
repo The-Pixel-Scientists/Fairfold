@@ -71,6 +71,9 @@ export const cursorSchema = z.string().min(1).max(200);
 
 export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
 
+/** Currencies with no exchange rate recorded, whose bids are counted but not in the money. */
+export const missingRatesSchema = z.array(currencySchema);
+
 /** An amount in a currency's minor units. */
 export const minorSchema = z.int().min(0);
 
