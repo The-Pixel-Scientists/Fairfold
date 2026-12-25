@@ -91,7 +91,10 @@ describe('bringing in the members there are already', () => {
 
   it('reads a file, asks what its words for grades mean, and adds those a person keeps', async () => {
     const user = userEvent.setup();
-    const sent = stub({ [CHECK]: ok(found), [BRING]: ok({ done: 3, skipped: 0 }) });
+    const sent = stub({
+      [CHECK]: ok(found),
+      [BRING]: { ...ok({ done: 3, skipped: 0 }), status: 201 },
+    });
     await add(user);
 
     // A word that is a grade's own name is matched, and the other one is asked about.
@@ -141,6 +144,48 @@ describe('bringing in the members there are already', () => {
           endsOn: '2027-01-31',
         },
       ],
+    });
+  });
+
+  it('adds someone with no email address, unless others have their name, and sends a lost request again', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [CHECK]: ok({ rows: [{ ...none, by: 'several' }, none, none, found.rows[3]] }),
+      [BRING]: problem(503, 'Try again.'),
+    });
+    openConsole('/northfield/membership/members/import');
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      new File([FILE.replace('ada@example.org', '')], 'members.csv', { type: 'text/csv' }),
+    );
+    await screen.findByText('Which column holds what?');
+    await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
+    await user.click(screen.getByRole('button', { name: 'Check the file' }));
+
+    expect(await screen.findByText('2 members to add')).toBeTruthy();
+    expect(screen.getByText('More than one person has this name')).toBeTruthy();
+    expect(screen.getByText('Has no email address, so is not emailed')).toBeTruthy();
+
+    const keys = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => (url as string).endsWith('/member-imports'))
+        .map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === BRING).length).toBeGreaterThan(1);
+    });
+    expect(new Set(keys()).size).toBe(1);
+    await waitFor(() => {
+      const button = screen.getByRole('button', { name: 'Add 2 members' });
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+    });
+    await user.selectOptions(screen.getByLabelText('Line 2, add as'), 'new');
+    await user.click(screen.getByRole('button', { name: 'Add 3 members' }));
+    await waitFor(() => {
+      expect(new Set(keys()).size).toBe(2);
     });
   });
 

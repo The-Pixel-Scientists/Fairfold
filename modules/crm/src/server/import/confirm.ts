@@ -62,7 +62,7 @@ export function createdFields(party: NewParty): AuditChanges {
     return fields('party.person', [
       'given_name',
       'family_name',
-      'email',
+      ...(party.input.email === null ? [] : ['email']),
       ...(party.input.phone === undefined ? [] : ['phone']),
     ]);
   }

@@ -35,9 +35,11 @@ describe('import mapping', () => {
   });
 
   it('needs every required field, each field and column once, and columns 1 to 50', () => {
-    expect(messages({ ...people, mapping: people.mapping.slice(0, 2) })).toEqual([
+    expect(messages({ ...people, mapping: people.mapping.slice(0, 1) })).toEqual([
       crmMessages.importRequired,
     ]);
+    // A file may hold people with no email address.
+    expect(messages({ ...people, mapping: people.mapping.slice(0, 2) })).toBeUndefined();
     expect(messages(withColumn(1, 'phone'))).toEqual([crmMessages.listedOnce]);
     expect(messages(withColumn(51, 'phone'))).toEqual([crmMessages.importColumn]);
   });

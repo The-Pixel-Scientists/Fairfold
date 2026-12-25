@@ -203,11 +203,13 @@ export const checkMemberImport = defineRoute({
 export const importMembers = defineRoute({
   ...write,
   method: 'POST',
+  // Somebody with no email address could not be told from themselves in a file sent twice.
+  idempotent: true,
   path: '/console/membership/member-imports',
   summary:
     'Add the members in a file, each with the term they are in, leaving out any already here',
   body: memberImportSchema,
-  responses: { 200: doneSchema },
+  responses: { 201: doneSchema },
 });
 
 export const getMembershipMember = defineRoute({

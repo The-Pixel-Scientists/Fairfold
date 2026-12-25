@@ -18,7 +18,8 @@ export async function loadPerson(personId: string): Promise<PersonRead> {
     const record = await callApi(getPersonRecord, { params: { personId } });
     if (record.state !== 'current') return { status: 'gone' };
     const { givenName, familyName, email } = record.person;
-    return { status: 'found', name: [givenName, familyName].filter(Boolean).join(' ') || email };
+    const name = [givenName, familyName].filter(Boolean).join(' ') || email;
+    return { status: 'found', name: name ?? 'No name' };
   } catch (error) {
     if (isNotFound(error)) return { status: 'notFound' };
     throw error;

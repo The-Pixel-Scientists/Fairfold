@@ -18,6 +18,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { counted, naming, RowsInPages, topField, UnreadRows } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
+import { useRequestKey } from '../again.ts';
 import { formatDay, importMembers, newMemberPersonSchema } from '../../contracts/index.ts';
 import type {
   Done,
@@ -88,13 +89,14 @@ const rowsFrom = ({ kind, read, found }: CheckedMembers, mayAdd: boolean): Row[]
 function firstChoice({ found, person, stop }: Row): Choice {
   if (stop !== null) return 'skip';
   if (found.party !== null) return 'found';
-  return person === null ? 'skip' : 'new';
+  // Somebody whose name others have may be one of them, so a person says who.
+  return person === null || (found.by === 'several' && person.email === '') ? 'skip' : 'new';
 }
 
 /** What it takes to add somebody the shared record does not have. */
 function missing(kind: PartyKind, mayAdd: boolean): string {
   if (kind === 'organisation') return 'Add it there first';
-  return mayAdd ? 'Needs a full name and an email address' : '';
+  return mayAdd ? 'Needs a full name, and an email address that can be read if there is one' : '';
 }
 
 export function Checked({
@@ -126,6 +128,7 @@ export function Checked({
     return show === 'check' ? row.found.by === 'name' : choiceOf(row) === show;
   });
 
+  const keyFor = useRequestKey();
   const form = useSubmit(
     ['rows'],
     naming(topField, async () => {
@@ -141,7 +144,7 @@ export function Checked({
           endsOn: row.endsOn,
         })),
       };
-      onDone(await call(importMembers, { body }));
+      onDone(await call(importMembers, { body }, keyFor(body)));
     }),
   );
 
@@ -213,7 +216,17 @@ export function Checked({
         <span className="flex min-w-44 flex-col items-start gap-1 text-sm whitespace-normal">
           {row.stop !== null && <Tag tone="warning">{row.stop}</Tag>}
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
+          {row.found.by === 'several' && (
+            <Tag tone="warning">
+              {kind === 'person'
+                ? 'More than one person has this name'
+                : 'More than one organisation has this name'}
+            </Tag>
+          )}
           {row.found.by === 'email' && 'Same email address'}
+          {row.found.by === 'none' && row.person?.email === '' && (
+            <span className="text-muted">Has no email address, so is not emailed</span>
+          )}
           {row.stop === null && row.found.party === null && row.person === null && (
             <>
               <Tag tone="warning">Not in CRM</Tag>

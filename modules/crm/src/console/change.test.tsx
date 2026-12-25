@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { partyMessages } from '@pixel-scientists/party/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -279,6 +280,34 @@ describe('changing a person', () => {
         phone: '01632 960001',
       });
     });
+  });
+
+  it('adds an email address where there is none, once', async () => {
+    const without = {
+      ...personRecord,
+      person: { ...personRecord.person, email: null, phone: null },
+    };
+    const sent = stubFetch({
+      [`GET /console/crm/people/${PERSON}`]: { status: 200, body: without },
+      [`GET /console/crm/parties/${PERSON}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/people/${PERSON}/history`]: { status: 200, body: history },
+      [`PUT /console/people/${PERSON}`]: problem(409, partyMessages.emailHeld),
+    });
+    const user = userEvent.setup();
+    open(`/crm/people/${PERSON}`, manager);
+
+    expect(await screen.findByText('None on record')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change details' }));
+    await user.type(screen.getByLabelText(/^Email address/), 'sam@example.org');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(sent.find(({ key }) => key === `PUT /console/people/${PERSON}`)?.body).toEqual({
+      givenName: 'Sam',
+      familyName: 'Patel',
+      email: 'sam@example.org',
+    });
+    // Somebody else added one first.
+    expect(await screen.findByText(partyMessages.emailHeld)).toBeTruthy();
   });
 });
 

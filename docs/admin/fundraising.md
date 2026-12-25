@@ -9,13 +9,13 @@ a file.
 
 ## Who can do what
 
-| Task                                                                                                    | Permission                                                                     | Roles that have it                                                                                      |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| See everything in Fundraising, and download its lists                                                   | View supporters, donations, pledges, legacies, campaigns and Gift Aid          | Administrator, Programme manager, Analyst, Fundraise and look after supporters, Claim Gift Aid          |
-| Record and import gifts, regular gifts, pledges, legacies and declarations, and thank donors            | Record donations, pledges, legacies and Gift Aid declarations, and thank donors | Administrator, Programme manager, Fundraise and look after supporters, Claim Gift Aid                   |
-| Add and close campaigns, and look after the pipeline of asks                                            | Plan campaigns and look after the fundraising pipeline                         | Administrator, Programme manager, Fundraise and look after supporters                                   |
-| Make up a Gift Aid claim, download its lines, and record it sent and paid                               | Make up Gift Aid claims and download their schedules                           | Claim Gift Aid                                                                                          |
-| Change the lists, letters, Gift Aid wording and reminders                                               | Change the words, letters and Gift Aid wording for Fundraising                 | Administrator, Fundraise and look after supporters                                                      |
+| Task                                                                                         | Permission                                                                      | Roles that have it                                                                             |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| See everything in Fundraising, and download its lists                                        | View supporters, donations, pledges, legacies, campaigns and Gift Aid           | Administrator, Programme manager, Analyst, Fundraise and look after supporters, Claim Gift Aid |
+| Record and import gifts, regular gifts, pledges, legacies and declarations, and thank donors | Record donations, pledges, legacies and Gift Aid declarations, and thank donors | Administrator, Programme manager, Fundraise and look after supporters, Claim Gift Aid          |
+| Add and close campaigns, and look after the pipeline of asks                                 | Plan campaigns and look after the fundraising pipeline                          | Administrator, Programme manager, Fundraise and look after supporters                          |
+| Make up a Gift Aid claim, download its lines, and record it sent and paid                    | Make up Gift Aid claims and download their schedules                            | Claim Gift Aid                                                                                 |
+| Change the lists, letters, Gift Aid wording and reminders                                    | Change the words, letters and Gift Aid wording for Fundraising                  | Administrator, Fundraise and look after supporters                                             |
 
 Someone changing or downloading a claim is asked to confirm it is them,
 because the file holds names and home addresses.
@@ -69,7 +69,9 @@ It is read on your own computer and is not kept.
 4. Choose **Record**. Nothing is saved before this.
 
 A row that matches by name alone is marked, because two people can share a
-name. A gift that looks recorded already is left out unless you say otherwise.
+name. A donor with no email address in the file starts as nobody named: choose
+**Add** for each one you want in CRM. They can then have Gift Aid claimed and
+be thanked by a printed letter. A gift that looks recorded already is left out unless you say otherwise.
 
 ## Regular gifts, pledges and legacies
 
@@ -169,5 +171,3 @@ anyone.
 - Taking card or Direct Debit payments.
 - Sending a claim to HMRC from here.
 - The Gift Aid Small Donations Scheme.
-- Recording a donor who has no email address. Their gift can be recorded with
-  nobody named, and their name in the note.

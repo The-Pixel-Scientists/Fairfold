@@ -65,8 +65,13 @@ const rowsFrom = ({ read, found }: CheckedFile, mayAdd: boolean): Row[] =>
 const firstChoice = ({ found, person, repeated }: Row): Choice => {
   if (found.duplicate || repeated) return 'skip';
   if (found.donor !== null) return 'found';
-  return person === null ? 'unnamed' : 'new';
+  // A bank writes a name its own way, so nobody is added by name alone unless a person says so.
+  return person === null || person.email === '' ? 'unnamed' : 'new';
 };
+
+/** Two rows with one key add one person. */
+const personKey = ({ firstName, lastName, email }: NonNullable<Row['person']>) =>
+  (email === '' ? `${firstName} ${lastName}` : email).toLowerCase();
 
 const byName = (row: Row) => row.found.by === 'name';
 
@@ -93,7 +98,7 @@ export function Checked({
   const guesses = kept.filter((row) => choiceOf(row) === 'found' && byName(row)).length;
   const people = new Set(
     kept.flatMap((row) =>
-      choiceOf(row) === 'new' && row.person !== null ? [row.person.email.toLowerCase()] : [],
+      choiceOf(row) === 'new' && row.person !== null ? [personKey(row.person)] : [],
     ),
   ).size;
   const shown = rows.filter((row) =>
@@ -186,6 +191,12 @@ export function Checked({
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
           {row.found.by === 'email' && 'Same email address'}
           {row.found.by === 'reference' && 'Same reference as an earlier gift'}
+          {row.found.by === 'several' && (
+            <Tag tone="warning">More than one person has this name</Tag>
+          )}
+          {row.found.by === 'none' && row.person?.email === '' && (
+            <span className="text-muted">Not known, with no email address in the file</span>
+          )}
           {row.found.by === 'none' && row.person === null && row.name !== '' && (
             <span className="text-muted">
               {mayAdd ? 'Not known, with too little to add them' : 'Not known'}

@@ -309,7 +309,7 @@ export function ContactsPanel({
       rowHeader: true,
       cell: (row) => <Link to={personPath(row.personId)}>{personName(row)}</Link>,
     },
-    { key: 'email', header: 'Email address', cell: (row) => row.email },
+    { key: 'email', header: 'Email address', cell: (row) => row.email ?? 'None on record' },
     ...(may
       ? [
           {

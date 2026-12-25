@@ -48,6 +48,39 @@ beforeAll(async () => {
   stranger = await asMigratorIn(other.id, (client) => addMember(client, other));
 }, 30_000);
 
+describe('a person with no email address', { timeout: 30_000 }, () => {
+  it('has a name and no account', async () => {
+    const named = { given_name: 'Edna', family_name: 'Moss', email: null };
+    await asMigratorIn(tenant.id, (client) => addPerson(client, tenant, named));
+    for (const change of [
+      { ...named, family_name: null },
+      { ...named, user_id: await createTestUser() },
+    ]) {
+      await expect(
+        asMigratorIn(tenant.id, (client) => addPerson(client, tenant, change)),
+      ).rejects.toMatchObject({ constraint: 'person_without_email' });
+    }
+  });
+
+  it('is given one by a request once, and is found by name until then', async () => {
+    const edna = await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, { given_name: 'Edna', family_name: 'Moss', email: null }),
+    );
+    const set = 'UPDATE party.person SET email = $1 WHERE id = $2';
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const { rows } = await client.query(
+        "SELECT id FROM party.person WHERE id = $1 AND search_vector @@ to_tsquery('simple', 'moss')",
+        [edna],
+      );
+      expect(rows).toHaveLength(1);
+      await client.query(set, ['edna@example.test', edna]);
+      expect(await outcome(client, set, ['edna@example.test', edna])).toBe('ok');
+      expect(await outcome(client, set, ['other@example.test', edna])).toBe('42501');
+      expect(await outcome(client, set, [null, edna])).toBe('42501');
+    });
+  });
+});
+
 describe('the party schema', { timeout: 30_000 }, () => {
   it('is owned by migrator, and only app_api and app_worker may use it', async () => {
     const { rows } = await withClient('app_api', (client) =>

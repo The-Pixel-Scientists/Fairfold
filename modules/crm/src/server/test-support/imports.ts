@@ -57,7 +57,7 @@ type Tables = {
     tenant_id: string;
     given_name: string | null;
     family_name: string | null;
-    email: string;
+    email: string | null;
     phone: string | null;
     created_by: string | null;
     updated_by: string | null;

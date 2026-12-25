@@ -77,6 +77,10 @@ name. Members keep the number in the file, and those without one are given the
 next. Anyone who is a member already, has applied or was a member once is left
 as they are, so you can bring in the same file again.
 
+Somebody with no email address is added without one, and is not emailed about
+their membership. If more than one person in CRM has their name, the row is
+left out until you say who they are.
+
 Nobody is asked to pay for the term they are in, and nothing is sent when you
 add them. **Anyone close to the end of their term is then asked to renew as
 your settings say**, so check those settings first.

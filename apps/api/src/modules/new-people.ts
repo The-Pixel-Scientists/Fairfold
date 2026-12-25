@@ -36,7 +36,7 @@ export function newPeople(platform: ModuleDependencies['platform']) {
   });
   return {
     mayAdd: (context: Caller): boolean => context.membership.permissions.has(ADD_PEOPLE),
-    /** Adds a person and answers with their id. */
+    /** Adds a person and answers with their id. An empty address is somebody who has none. */
     add: async (
       tx: TenantTransaction,
       context: Caller,
@@ -45,7 +45,10 @@ export function newPeople(platform: ModuleDependencies['platform']) {
       const { firstName, lastName, email } = person;
       const id = await records.create(
         tx,
-        { kind: 'person', input: { givenName: firstName, familyName: lastName, email } },
+        {
+          kind: 'person',
+          input: { givenName: firstName, familyName: lastName, email: email === '' ? null : email },
+        },
         { membershipId: context.membership.id, permission: ADD_PEOPLE },
       );
       // The context is the request's own, whose audit takes any module's
@@ -57,7 +60,7 @@ export function newPeople(platform: ModuleDependencies['platform']) {
         changes: {
           'party.person.given_name': {},
           'party.person.family_name': {},
-          'party.person.email': {},
+          ...(email === '' ? {} : { 'party.person.email': {} }),
         },
       });
       return id;

@@ -102,8 +102,9 @@ export const memberImportCheckedSchema = z.object({
   rows: z.array(
     z.object({
       party: namedSchema.nullable(),
-      /** How they were found. A name alone is a guess for a person to check. */
-      by: z.enum(['email', 'name', 'none']),
+      /** How they were found. A name alone is a guess for a person to check, and
+       * `several` have the name, so nobody was chosen. */
+      by: z.enum(['email', 'name', 'several', 'none']),
       /** Where they stand, for someone membership has a record of already. */
       held: z.enum(memberStatuses).nullable(),
       /** Another member has the number in the file. */
@@ -117,8 +118,9 @@ export type MemberImportChecked = z.infer<typeof memberImportCheckedSchema>;
 export const newMemberPersonSchema = z.strictObject({
   firstName: line(100, membershipMessages.personName),
   lastName: line(100, membershipMessages.personName),
+  /** Empty for somebody who has none. */
   email: optionalLine(254).refine(
-    (value) => EMAIL.test(value),
+    (value) => value === '' || EMAIL.test(value),
     says(membershipMessages.personEmail),
   ),
 });

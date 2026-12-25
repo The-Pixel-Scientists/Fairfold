@@ -104,7 +104,8 @@ export const importCheckSchema = z.strictObject({
 
 export type ImportCheck = z.infer<typeof importCheckSchema>;
 
-export const matchKinds = ['reference', 'email', 'name', 'none'] as const;
+/** `several` people have the name, so nobody was chosen. */
+export const matchKinds = ['reference', 'email', 'name', 'several', 'none'] as const;
 
 /** What was found for each row, in the order they were sent. */
 export const importCheckedSchema = z.object({
@@ -126,8 +127,9 @@ export type ImportChecked = z.infer<typeof importCheckedSchema>;
 export const newDonorSchema = z.strictObject({
   firstName: line(100, fundraisingMessages.personName),
   lastName: line(100, fundraisingMessages.personName),
+  /** Empty for somebody who has none. */
   email: optionalLine(254).refine(
-    (value) => EMAIL.test(value),
+    (value) => value === '' || EMAIL.test(value),
     says(fundraisingMessages.personEmail),
   ),
 });

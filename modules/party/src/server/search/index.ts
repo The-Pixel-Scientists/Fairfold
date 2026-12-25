@@ -184,7 +184,9 @@ const people =
     (await findPeople(partyDb(tx), request)).map((row): SearchHit<'party.person'> => ({
       kind: 'party.person',
       id: row.id,
-      label: clipLabel([row.given_name, row.family_name].filter(Boolean).join(' ') || row.email),
+      label: clipLabel(
+        [row.given_name, row.family_name].filter(Boolean).join(' ') || (row.email ?? ''),
+      ),
       module: 'party',
     }));
 

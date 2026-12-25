@@ -350,6 +350,33 @@ describe('updatePerson', () => {
   });
 });
 
+describe('updatePerson, for an email address', () => {
+  const change = (personId: string, email: string) => {
+    const { events, context } = request(a);
+    const body = { givenName: 'Edna', familyName: 'Moss', email };
+    return inTenant(a, (tx) =>
+      handlers.updatePerson({ tx, context, input: { params: { personId }, body } }),
+    ).then((person) => ({ person, events }));
+  };
+
+  it('adds one where there is none, and then leaves it to the person', async () => {
+    const edna = await asMigratorIn(a.tenant.id, (client) =>
+      addPerson(client, a.tenant, { given_name: 'Edna', family_name: 'Moss', email: null }),
+    );
+    const { person, events } = await change(edna, 'edna@example.test');
+    expect(person.email).toBe('edna@example.test');
+    expect(events).toMatchObject([
+      { action: 'party.person.updated', changes: { 'party.person.email': {} } },
+    ]);
+    expect(await history(a, edna)).toMatchObject([
+      { field_id: 'person.email', old_value: null, new_value: 'edna@example.test' },
+    ]);
+    // Sent as it is, it changes nothing. Any other is refused.
+    expect((await change(edna, 'edna@example.test')).events).toEqual([]);
+    await expect(change(edna, 'other@example.test')).rejects.toMatchObject({ status: 409 });
+  });
+});
+
 describe('identifiers', () => {
   it('adds an unverified identifier once per scheme and keeps it in history', async () => {
     const { events, context } = request(a);

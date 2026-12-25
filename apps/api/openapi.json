@@ -55496,7 +55496,7 @@
                           },
                           "givenName": { "type": ["string", "null"] },
                           "familyName": { "type": ["string", "null"] },
-                          "email": { "type": "string" },
+                          "email": { "type": ["string", "null"] },
                           "relationshipId": {
                             "type": "string",
                             "format": "uuid",
@@ -56252,7 +56252,7 @@
                     },
                     "givenName": { "type": ["string", "null"] },
                     "familyName": { "type": ["string", "null"] },
-                    "email": { "type": "string" },
+                    "email": { "type": ["string", "null"] },
                     "phone": { "type": ["string", "null"] },
                     "organisations": {
                       "type": "array",
@@ -56514,7 +56514,7 @@
         }
       },
       "put": {
-        "summary": "Change a person's name and phone number",
+        "summary": "Change a person's name and phone number, or add an email address where there is none",
         "tags": ["Organisations and people"],
         "requestBody": {
           "required": true,
@@ -56525,7 +56525,8 @@
                 "properties": {
                   "givenName": { "type": "string", "maxLength": 100 },
                   "familyName": { "type": "string", "maxLength": 100 },
-                  "phone": { "type": "string", "maxLength": 25 }
+                  "phone": { "type": "string", "maxLength": 25 },
+                  "email": { "format": "email", "type": "string" }
                 },
                 "required": ["givenName", "familyName"],
                 "additionalProperties": false
@@ -56583,7 +56584,7 @@
                     },
                     "givenName": { "type": ["string", "null"] },
                     "familyName": { "type": ["string", "null"] },
-                    "email": { "type": "string" },
+                    "email": { "type": ["string", "null"] },
                     "phone": { "type": ["string", "null"] },
                     "relationships": {
                       "type": "array",
@@ -333333,7 +333334,7 @@
                                   },
                                   "givenName": { "type": ["string", "null"] },
                                   "familyName": { "type": ["string", "null"] },
-                                  "email": { "type": "string" },
+                                  "email": { "type": ["string", "null"] },
                                   "relationshipId": {
                                     "type": "string",
                                     "format": "uuid",
@@ -334522,7 +334523,7 @@
                             },
                             "givenName": { "type": ["string", "null"] },
                             "familyName": { "type": ["string", "null"] },
-                            "email": { "type": "string" },
+                            "email": { "type": ["string", "null"] },
                             "phone": { "type": ["string", "null"] },
                             "organisations": {
                               "type": "array",
@@ -335789,7 +335790,9 @@
                           "givenName": { "type": "string", "maxLength": 100 },
                           "familyName": { "type": "string", "maxLength": 100 },
                           "phone": { "type": "string", "maxLength": 25 },
-                          "email": { "format": "email", "type": "string" }
+                          "email": {
+                            "anyOf": [{ "format": "email", "type": "string" }, { "type": "null" }]
+                          }
                         },
                         "required": ["givenName", "familyName", "email"],
                         "additionalProperties": false
@@ -336121,7 +336124,9 @@
                           "givenName": { "type": "string", "maxLength": 100 },
                           "familyName": { "type": "string", "maxLength": 100 },
                           "phone": { "type": "string", "maxLength": 25 },
-                          "email": { "format": "email", "type": "string" }
+                          "email": {
+                            "anyOf": [{ "format": "email", "type": "string" }, { "type": "null" }]
+                          }
                         },
                         "required": ["givenName", "familyName", "email"],
                         "additionalProperties": false
@@ -646789,7 +646794,7 @@
                               { "type": "null" }
                             ]
                           },
-                          "by": { "type": "string", "enum": ["email", "name", "none"] },
+                          "by": { "type": "string", "enum": ["email", "name", "several", "none"] },
                           "held": {
                             "anyOf": [
                               {
@@ -647102,8 +647107,20 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[47][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            },
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true
+          }
+        ],
         "responses": {
-          "200": {
+          "201": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -647264,6 +647281,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -838053,7 +838118,7 @@
                           },
                           "by": {
                             "type": "string",
-                            "enum": ["reference", "email", "name", "none"]
+                            "enum": ["reference", "email", "name", "several", "none"]
                           },
                           "duplicate": { "type": "boolean" },
                           "promiseId": {

@@ -73,6 +73,10 @@ async function known(
   }));
 }
 
+/** What tells one new donor of a file from another. */
+const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
+  (email === '' ? `${firstName} ${lastName}` : email).toLowerCase();
+
 export function importHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
 
@@ -120,7 +124,7 @@ export function importHandlers(deps: FundraisingDependencies) {
       // Two people with one name is a choice for a person to make.
       return named.length === 1 && named[0] !== undefined
         ? { donorId: named[0], by: 'name' as const }
-        : { donorId: null, by: 'none' as const };
+        : { donorId: null, by: named.length > 1 ? ('several' as const) : ('none' as const) };
     });
     const donors = await deps.supporters(tx, present(matched.map(({ donorId }) => donorId)));
     const { lateDays } = await readSettings(tx);
@@ -156,7 +160,7 @@ export function importHandlers(deps: FundraisingDependencies) {
         );
         return {
           donor: donor ?? null,
-          by: donor === undefined ? 'none' : by,
+          by: donor === undefined && by !== 'several' ? 'none' : by,
           duplicate,
           promiseId: donorId === null || duplicate ? null : promiseFor(donorId, row.amountMinor),
         };
@@ -164,18 +168,26 @@ export function importHandlers(deps: FundraisingDependencies) {
     };
   }
 
-  /** The people to add, each once: by email address, so two rows from one person are one person. */
+  /**
+   * The people to add, each once, so two rows from one person are one person:
+   * by email address, or by name for those without one.
+   */
   async function addDonors(
     tx: Tx,
     context: FundraisingContext,
     wanted: readonly NewDonor[],
   ): Promise<ReadonlyMap<string, string>> {
-    const people = new Map(wanted.map((person) => [person.email.toLowerCase(), person]));
+    const people = new Map(wanted.map((person) => [donorKey(person), person]));
     if (people.size === 0) return new Map();
     if (!deps.mayAddPeople(context)) throw deps.refuse(409, fundraisingRefusals.newPeople);
-    const ids = new Map(await deps.byEmail(tx, [...people.keys()]));
-    for (const [email, person] of people) {
-      if (!ids.has(email)) ids.set(email, await deps.addPerson(tx, context, person));
+    const ids = new Map(
+      await deps.byEmail(
+        tx,
+        [...people.values()].flatMap(({ email }) => (email === '' ? [] : [email.toLowerCase()])),
+      ),
+    );
+    for (const [key, person] of people) {
+      if (!ids.has(key)) ids.set(key, await deps.addPerson(tx, context, person));
     }
     return ids;
   }
@@ -247,9 +259,7 @@ export function importHandlers(deps: FundraisingDependencies) {
         rows.map((row) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           donor_party_id:
-            row.newDonor === null
-              ? row.donorId
-              : (added.get(row.newDonor.email.toLowerCase()) ?? null),
+            row.newDonor === null ? row.donorId : (added.get(donorKey(row.newDonor)) ?? null),
           received_on: row.receivedOn,
           amount_minor: row.amountMinor,
           currency: body.currency,

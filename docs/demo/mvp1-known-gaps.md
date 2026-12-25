@@ -40,8 +40,9 @@ than it is. Each module's own readme has the same list for that tool, and the
   by points; transferable votes are not offered.
 - **CRM.** It sends nothing back to another system. A merge cannot be undone
   where a tool held records of both and joined them into one; the review before
-  a merge says so. An import never changes a
-  person's email address or a registered number already on a record, and cannot
+  a merge says so. Someone added without an email address who later signs up on
+  the portal starts a second record, for staff to merge. An import never changes an
+  email address or a registered number already on a record, and cannot
   empty a field.
 - **Due Diligence.** No politically exposed person or adverse-media checks.
   Screening reads
@@ -83,8 +84,7 @@ than it is. Each module's own readme has the same list for that tool, and the
 - **Fundraising** (first version). It takes no card or Direct Debit payments and
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
-  Scheme is not covered. The shared record needs an email address for a person,
-  so a donor without one cannot be named on a gift or have Gift Aid claimed.
+  Scheme is not covered.
   Its front page takes two or three seconds with 45,000 gifts.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.

@@ -581,7 +581,7 @@ describe('bringing in the members there are already', () => {
     expect(rows).toEqual([
       { party: { id: byEmail, name: `Ivy ${mark}` }, by: 'email', held: null, numberTaken: false },
       { party: { id: byName, name: `Noor ${mark}` }, by: 'name', held: null, numberTaken: true },
-      { party: null, by: 'none', held: null, numberTaken: false },
+      { party: null, by: 'several', held: null, numberTaken: false },
       expect.objectContaining({ by: 'name', held: 'member' }),
     ]);
   });
@@ -594,9 +594,9 @@ describe('bringing in the members there are already', () => {
       row({ partyId: last, number, gradeId: grade('Honorary member'), endsOn: null }),
       row({ partyId: first }),
     ];
-    expect(await answer<Done>(bring('person', rows))).toEqual({ done: 2, skipped: 1 });
+    expect(await answer<Done>(bring('person', rows), 201)).toEqual({ done: 2, skipped: 1 });
     // The same file again, as after an answer that was lost.
-    expect(await answer<Done>(bring('person', rows))).toEqual({ done: 0, skipped: 3 });
+    expect(await answer<Done>(bring('person', rows), 201)).toEqual({ done: 0, skipped: 3 });
 
     const page = await answer<MemberPage>(send('POST', '/members/search', { words: number }));
     const member = await get<Belongs>(`/members/${page.items[0]?.id ?? ''}`);
@@ -604,6 +604,17 @@ describe('bringing in the members there are already', () => {
     expect(member.terms).toMatchObject([{ startsOn: term.startsOn, endsOn: null }]);
     expect(await chargesOf(member.id)).toEqual([]);
     expect(member.emails).toEqual([]);
+  });
+
+  it('adds two people of one name with no email address as two, and a file sent twice once', async () => {
+    const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
+    const newPerson = { firstName: 'Edna', lastName: `Moss${randomUUID().slice(0, 8)}`, email: '' };
+    const rows = [row({ newPerson }), row({ newPerson })];
+    expect(await answer<Done>(bring('person', rows, adder), 201)).toEqual({ done: 2, skipped: 0 });
+    const { rows: found } = await check('person', [
+      { name: `Edna ${newPerson.lastName}`, email: '', number: null },
+    ]);
+    expect(found).toMatchObject([{ party: null, by: 'several' }]);
   });
 
   it('adds people to the shared record once each, for someone who may', async () => {
@@ -618,7 +629,7 @@ describe('bringing in the members there are already', () => {
     ];
     await refused(bring('person', rows), 'newPeople');
     const adder = await signedMember(t.tenantA, ['membership_manager', 'programme_manager']);
-    expect(await answer<Done>(bring('person', rows, adder))).toEqual({ done: 1, skipped: 1 });
+    expect(await answer<Done>(bring('person', rows, adder), 201)).toEqual({ done: 1, skipped: 1 });
     const people = await rowsOf(
       t.tenantA,
       'SELECT given_name FROM party.person WHERE lower(email) = $1',
@@ -633,7 +644,7 @@ describe('bringing in the members there are already', () => {
     const { rows } = await check('organisation', [{ name, email: '', number: null }]);
     expect(rows).toEqual([{ party: { id, name }, by: 'name', held: null, numberTaken: false }]);
     const kept = [row({ partyId: id, gradeId: grade('Organisation') })];
-    expect(await answer<Done>(bring('organisation', kept))).toEqual({ done: 1, skipped: 0 });
+    expect(await answer<Done>(bring('organisation', kept), 201)).toEqual({ done: 1, skipped: 0 });
     const waiting = await answer<MemberPage>(
       send('POST', '/members/search', { words: name, waiting: 'contact' }),
     );
@@ -663,7 +674,7 @@ describe('bringing in the members there are already', () => {
     expect(await at([row({ partyId: elsewhere })])).toEqual(['body.rows.0.partyId']);
     const { rows } = await check('person', [{ name: 'Nobody', email: '', number }]);
     expect(rows[0]?.numberTaken).toBe(false);
-    expect(await answer<Done>(bring('person', [good]))).toEqual({ done: 1, skipped: 0 });
+    expect(await answer<Done>(bring('person', [good]), 201)).toEqual({ done: 1, skipped: 0 });
   });
 });
 

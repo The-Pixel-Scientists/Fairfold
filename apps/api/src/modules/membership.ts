@@ -213,7 +213,11 @@ export const membershipCompositionAt =
             }),
         }),
         route(routes.checkMemberImport, handlers.checkMemberImport, IMPORT_BODY),
-        route(routes.importMembers, handlers.importMembers, IMPORT_BODY),
+        route(routes.importMembers, handlers.importMembers, {
+          // Either every row was added or none was, but for anyone here before, whom the check says.
+          replay: ({ input }) => Promise.resolve({ done: input.body.rows.length, skipped: 0 }),
+          ...IMPORT_BODY,
+        }),
         route(routes.getMembershipMember, handlers.getMembershipMember),
         route(
           routes.updateMembershipMember,

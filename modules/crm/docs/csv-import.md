@@ -108,7 +108,7 @@ can choose one for every row instead.
 | ------------- | -------- | -------------------------------------------------------------------------------------------- |
 | `given_name`  | Yes      | Up to 100 characters.                                                                        |
 | `family_name` | Yes      | Up to 100 characters.                                                                        |
-| `email`       | Yes      | A valid email address.                                                                       |
+| `email`       | No       | A valid email address. Empty for someone who has none, who is then not emailed.              |
 | `phone`       | No       | Digits, spaces, brackets and hyphens, with an optional leading `+`, holding 10 to 15 digits. |
 
 ### Your own fields
@@ -151,7 +151,8 @@ kind. **Rows to show** narrows the table to one of them.
   Correct this value in the file so it is in the expected format." These rows
   are always left out.
 
-A row may also carry a note. An import never changes a person's email address,
+A row may also carry a note. An import adds an email address to a
+record that has none, and never changes one that is there,
 which they may sign in with, or a registered number the record already has, so
 the row says when the file holds a different one. Change it on the record if
 the file is right.
@@ -164,15 +165,15 @@ Opening the rows is a sensitive read. It writes the audit event
 
 ### Row errors
 
-| Message                                                               | What it means and how to fix it                                                                                                  |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Fill in this field in the file.                                       | A required column is empty. Fill it in.                                                                                          |
-| Shorten this value in the file.                                       | The value is longer than the field allows.                                                                                       |
-| Correct this value in the file so it is in the expected format.       | The value is not valid, such as a postcode, email address, website, phone number or identifier that fails its register's format. |
-| Change this value in the file to one from the list of allowed values. | A legal form, identifier register or country is not one the import knows.                                                        |
-| Remove line breaks and hidden characters from this value in the file. | The cell holds a line break or an invisible character.                                                                           |
-| Remove the =, +, -, @ or tab at the start of this value in the file.  | The cell starts like a spreadsheet formula. See below.                                                                           |
-| Remove the repeated row from the file.                                | An earlier row has the same email address (people) or the same name and postcode (organisations).                                |
+| Message                                                               | What it means and how to fix it                                                                                                                       |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fill in this field in the file.                                       | A required column is empty. Fill it in.                                                                                                               |
+| Shorten this value in the file.                                       | The value is longer than the field allows.                                                                                                            |
+| Correct this value in the file so it is in the expected format.       | The value is not valid, such as a postcode, email address, website, phone number or identifier that fails its register's format.                      |
+| Change this value in the file to one from the list of allowed values. | A legal form, identifier register or country is not one the import knows.                                                                             |
+| Remove line breaks and hidden characters from this value in the file. | The cell holds a line break or an invisible character.                                                                                                |
+| Remove the =, +, -, @ or tab at the start of this value in the file.  | The cell starts like a spreadsheet formula. See below.                                                                                                |
+| Remove the repeated row from the file.                                | An earlier row has the same email address, or the same name and phone number with no address (people), or the same name and postcode (organisations). |
 
 A row shows at most one error for each field.
 

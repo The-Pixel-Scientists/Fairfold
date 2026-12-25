@@ -91,7 +91,7 @@ export function importHandlers(deps: MembershipDependencies) {
       // Two people with one name is a choice for a person to make.
       return namesakes.length === 1 && namesakes[0] !== undefined
         ? { id: namesakes[0], by: 'name' as const }
-        : { id: null, by: 'none' as const };
+        : { id: null, by: namesakes.length > 1 ? ('several' as const) : ('none' as const) };
     });
     const ids = unique(matched.flatMap(({ id }) => id ?? []));
     const names = await namesOf(tx, kind, ids);
@@ -108,7 +108,7 @@ export function importHandlers(deps: MembershipDependencies) {
           id === null || found?.current !== true ? null : { id, name: found.name ?? '' };
         return {
           party,
-          by: party === null ? 'none' : by,
+          by: party === null && by !== 'several' ? 'none' : by,
           held: party === null ? null : (held.get(party.id) ?? null),
           numberTaken: number !== null && numbers.has(number),
         };
@@ -121,15 +121,19 @@ export function importHandlers(deps: MembershipDependencies) {
     tx: Tx,
     context: MembershipContext,
     wanted: readonly NewMemberPerson[],
-  ): Promise<ReadonlyMap<string, string>> {
-    const people = new Map(wanted.map((person) => [lower(person.email), person]));
-    if (people.size === 0) return new Map();
+  ): Promise<ReadonlyMap<NewMemberPerson, string>> {
+    const added = new Map<NewMemberPerson, string>();
+    if (wanted.length === 0) return added;
     if (!deps.mayAddPeople(context)) throw refuse('newPeople');
-    const ids = new Map(await deps.peopleByEmail(tx, [...people.keys()]));
-    for (const [email, person] of people) {
-      if (!ids.has(email)) ids.set(email, await deps.addPerson(tx, context, person));
+    const ids = new Map(await deps.peopleByEmail(tx, written(wanted.map(({ email }) => email))));
+    for (const person of wanted) {
+      const email = lower(person.email);
+      const id = ids.get(email) ?? (await deps.addPerson(tx, context, person));
+      // Two people can share a name, so nobody without an address is taken for another.
+      if (email !== '') ids.set(email, id);
+      added.set(person, id);
     }
-    return ids;
+    return added;
   }
 
   /**
@@ -168,7 +172,7 @@ export function importHandlers(deps: MembershipDependencies) {
       rows.flatMap(({ newPerson }) => newPerson ?? []),
     );
     const who = rows.map(({ partyId, newPerson }) =>
-      newPerson === null ? partyId : (added.get(lower(newPerson.email)) ?? null),
+      newPerson === null ? partyId : (added.get(newPerson) ?? null),
     );
     const here = new Set(
       (

@@ -11,7 +11,7 @@ import { readCustomValues } from '@pixel-scientists/domain/platform';
 import {
   newPartyTerms,
   organisationDetailsInputSchema,
-  profileInputSchema,
+  personChangeSchema,
   type ExistingParty,
   type PartyImportRecords,
   type PartyKind,
@@ -131,9 +131,10 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
             (await addIdentifier(tx, by.membershipId, change.id, change.identifier)) !== null;
         }
       } else if (change.details !== undefined) {
-        const details = profileInputSchema.safeParse(change.details);
+        const details = personChangeSchema.safeParse(change.details);
         if (!details.success) throw deps.invalid();
         const changes = await changePerson(tx, by.membershipId, change.id, details.data);
+        if (changes === null) throw deps.invalid();
         updated.push(...changes.map(({ field }) => field));
       }
       if (change.own !== undefined && Object.keys(change.own).length > 0) {
