@@ -67,6 +67,7 @@ export const MEMBER_ENTRY_PATH = '/my-membership/directory/:memberId';
 export const PROGRAMMES_PATH = '/programmes';
 export const PROGRAMME_PATH = '/programmes/:roundId';
 export const START_APPLICATION_PATH = '/programmes/:roundId/start';
+export const QUESTIONS_PATH = '/programmes/:roundId/questions';
 export const APPLICATIONS_PATH = '/applications';
 export const APPLICATION_PATH = '/applications/:applicationId';
 export const ELIGIBILITY_PATH = '/applications/:applicationId/eligibility';
@@ -163,6 +164,11 @@ export function programmePath(roundId: string): string {
 
 export function startApplicationPath(roundId: string): string {
   return `${programmePath(roundId)}/start`;
+}
+
+/** Every question a round asks, to read before starting. */
+export function questionsPath(roundId: string): string {
+  return `${programmePath(roundId)}/questions`;
 }
 
 /** The path of one application, from its id. The pages below it are written from this. */

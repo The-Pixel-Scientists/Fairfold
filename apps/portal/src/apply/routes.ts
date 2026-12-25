@@ -30,6 +30,7 @@ import {
   OUTCOME_PATH,
   PROGRAMMES_PATH,
   PROGRAMME_PATH,
+  QUESTIONS_PATH,
   SECTION_PATH,
   SENT_PATH,
   START_APPLICATION_PATH,
@@ -68,6 +69,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Programme',
     params: round,
     load: () => import('./RoundPage.tsx'),
+  },
+  {
+    path: QUESTIONS_PATH,
+    title: 'Questions you will answer',
+    params: round,
+    load: () => import('./QuestionsPage.tsx'),
   },
   {
     path: START_APPLICATION_PATH,

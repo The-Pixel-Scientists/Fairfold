@@ -11,7 +11,7 @@ import { applicationPath } from '../paths.ts';
 import { downloadHref } from './files.ts';
 import { shownScreens, withFiles } from './form.ts';
 import { helpers } from './helpers.ts';
-import { ApplyPage, ApplyScreen } from './parts.tsx';
+import { ApplyPage, ApplyScreen, PrintButton } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
@@ -52,7 +52,8 @@ function sentView({ application, files }: ApplicationWithFiles): View {
           hrefFor={(id) => downloadHref(application.id, id)}
           headingLevel="h2"
         />
-        <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap print:hidden">
+          <PrintButton />
           <Link
             to={applicationPath(application.id)}
             {...buttonLook('secondary', 'w-full sm:w-auto')}

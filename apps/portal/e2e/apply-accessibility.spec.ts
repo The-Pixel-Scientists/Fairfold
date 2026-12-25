@@ -77,6 +77,10 @@ const states: State[] = [
     open: show(`/northfield/programmes/${ROUND_ID}`, 'Community Spaces Fund'),
   },
   {
+    name: 'every question of a round',
+    open: show(`/northfield/programmes/${ROUND_ID}/questions`, 'Questions you will answer'),
+  },
+  {
     name: 'a round that is not open',
     options: { open: false },
     open: async (page) => {

@@ -305,3 +305,29 @@ describe('applying as yourself (#209)', () => {
     });
   });
 });
+
+describe('every question of a round', () => {
+  it('can be read before starting, with what each takes and who is asked', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...signedIn, [`GET /portal/rounds/${ROUND_ID}`]: roundDetail() });
+    openPortal(`/northfield/programmes/${ROUND_ID}`);
+    await user.click(await screen.findByRole('link', { name: 'Read every question first' }));
+
+    expect(await heading('Questions you will answer')).toBeTruthy();
+    const first = await screen.findByRole('region', { name: 'Check you can apply' });
+    expect(first.textContent).toContain('This programme is open to registered charities only.');
+    const about = screen.getByRole('region', { name: 'About your organisation' });
+    expect(
+      within(about).getByText('Only if you answer “Yes” to “Do you have a website?”.'),
+    ).toBeTruthy();
+    expect(within(about).queryByText(/registered charity/)).toBeNull();
+    const project = screen.getByRole('region', { name: 'Your project' });
+    expect(within(project).getByText('Up to 50 words.')).toBeTruthy();
+    expect(within(project).getByText('Say what you will do and who it is for.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Print or save as a PDF' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Start application' })).toHaveProperty(
+      'pathname',
+      `/northfield/programmes/${ROUND_ID}/start`,
+    );
+  });
+});
