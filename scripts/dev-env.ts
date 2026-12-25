@@ -140,6 +140,7 @@ export const PROFILES = {
   // proxies on this machine. Mail goes to Mailpit, files to SeaweedFS and
   // clamd. It alone has the modules' secrets: the worker uses none yet.
   // TPS_DEMO=1 turns on persona sign-in, after `pnpm db:seed demo` (ADR 0051).
+  // TPS_SCANNER=off runs as the hosted demo does, with no scanner (ADR 0094).
   api: [
     ...CONNECTION,
     'TPS_DB_NAME',
@@ -153,6 +154,7 @@ export const PROFILES = {
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,
+    'TPS_SCANNER',
     'TPS_DEMO',
   ],
   // The worker in `pnpm dev`: app_worker and pg-boss's role, Mailpit, and the
@@ -171,6 +173,7 @@ export const PROFILES = {
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,
+    'TPS_SCANNER',
     'TPS_STORAGE_REMOVAL_ACCESS_KEY_ID',
     'TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY',
   ],

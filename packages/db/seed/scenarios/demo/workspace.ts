@@ -14,12 +14,13 @@
 // application has no request yet, so a visitor can get a code there and
 // open it as Priya.
 //
-// No file is stored: the demo's seed has no storage to write to, so a
-// document's page shows its versions and dates, and its download finds
-// nothing.
+// No file is stored: the demo's seed has no storage to write to. Each has the
+// size and hash of an example page, which the file service makes again when
+// somebody opens the document (ADR 0094).
 
 import { createHash, randomBytes } from 'node:crypto';
 
+import { exampleDocument } from '@pixel-scientists/domain/files';
 import type pg from 'pg';
 
 import { dramaPhone, inventedIdentifier } from '../../synthetic.ts';
@@ -267,22 +268,23 @@ async function actIn(client: pg.ClientBase, tenantId: string): Promise<void> {
   await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenantId]);
 }
 
-/** A file already found clean, with nothing stored behind it. */
+/** A file already found clean: the example page of its name, which is stored nowhere (ADR 0094). */
 async function addFile(
   { client, insert, tenantId }: PartWriter,
   name: string,
   by: string,
 ): Promise<string> {
+  const page = exampleDocument(name);
   const id = await insert('app.file', {
     tenant_id: tenantId,
     name,
     content_type: 'application/pdf',
-    size_bytes: 180_000 + name.length * 3_000,
+    size_bytes: page.length,
     created_by: by,
   });
   await client.query(
     `UPDATE app.file SET scan_state = 'clean', sha256 = $2, storage_key = $3 WHERE id = $1`,
-    [id, createHash('sha256').update(id).digest(), `clean/${tenantId}/${id}`],
+    [id, createHash('sha256').update(page).digest(), `clean/${tenantId}/${id}`],
   );
   return id;
 }

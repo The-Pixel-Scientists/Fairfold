@@ -69,6 +69,19 @@ describe('loadFileSettings', () => {
     }
   });
 
+  it('does without the scanner only when told to', () => {
+    const { TPS_CLAMD_HOST, TPS_CLAMD_PORT, TPS_CLAMD_TIMEOUT_MS, ...rest } = env;
+    expect(loadFileSettings({ ...rest, TPS_SCANNER: 'off' }).clamd).toBeNull();
+    // An address left behind is not used.
+    expect(loadFileSettings({ ...env, TPS_SCANNER: 'off' }).clamd).toBeNull();
+    const on = { host: TPS_CLAMD_HOST, port: Number(TPS_CLAMD_PORT) };
+    for (const choice of ['', 'on']) {
+      expect(loadFileSettings({ ...env, TPS_SCANNER: choice }).clamd).toMatchObject(on);
+    }
+    expect(TPS_CLAMD_TIMEOUT_MS).toBe('25000');
+    expect(problemsFor({ TPS_SCANNER: 'false' })).toEqual(['TPS_SCANNER must be on or off.']);
+  });
+
   it('reports every problem at once, without a value', () => {
     const problems = problemsFor({
       TPS_STORAGE_ENDPOINT: 'http://user:hunter2@127.0.0.1:8333/path',

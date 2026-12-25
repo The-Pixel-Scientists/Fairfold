@@ -20,6 +20,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { needsRescan } from '@pixel-scientists/domain/files';
 
 import type { Verdict } from './clamd.ts';
+import { exampleBytes } from './example.ts';
 import { readAll, type Storage } from './storage.ts';
 import type { WorkerFileTables } from './sweep.ts';
 
@@ -43,12 +44,15 @@ export function jobFiles(deps: JobFileDependencies): JobFiles {
       const row = await tx
         .$extendTables<WorkerFileTables>()
         .selectFrom('app.file')
-        .select(['size_bytes', 'sha256', 'storage_key', 'scan_version'])
+        .select(['name', 'size_bytes', 'sha256', 'storage_key', 'scan_version'])
         .where('id', '=', fileId)
         .where('scan_state', '=', 'clean')
         .where('erased_at', 'is', null)
         .executeTakeFirst();
       if (row === undefined || row.storage_key === null || row.sha256 === null) return null;
+
+      const example = exampleBytes({ name: row.name, sha256: row.sha256 });
+      if (example !== null) return Readable.from(example);
 
       const object = await deps.storage.get(row.storage_key);
       if (object === null) return null;

@@ -14,6 +14,7 @@ import {
   fileNameSchema,
   MAX_FILE_BYTES,
   scannerAwayMessage,
+  scannerOffMessages,
   sniffStoredFileType,
   type FileRefusal,
 } from '@pixel-scientists/domain/files';
@@ -27,6 +28,8 @@ import type { FileRequest, FileTables, StoreInput, StoreResult } from './types.t
 export interface StoreDependencies {
   readonly storage: Storage;
   readonly scan: (bytes: Uint8Array) => Promise<Verdict>;
+  /** Whether the operator runs no scanner, so nothing is taken (ADR 0094). */
+  readonly scannerOff?: boolean;
   /** The process's scan slots, shared with rescans at download. */
   readonly slots: Slots;
   /** clamd's signature version now, or null if it cannot say. */
@@ -43,6 +46,10 @@ const refusalFor: Record<Exclude<Verdict, 'clean'>, FileRefusal> = {
 
 export function createStore(deps: StoreDependencies) {
   return async function store(request: FileRequest, input: StoreInput): Promise<StoreResult> {
+    if (deps.scannerOff === true) {
+      // Not a 503, which a phone or the mail job would keep trying.
+      throw new ApiError(400, scannerOffMessages.upload, { reason: 'scanner_off' });
+    }
     const { bytes } = input;
     const name = fileNameSchema.safeParse(input.name);
     if (!name.success) {

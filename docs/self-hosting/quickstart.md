@@ -347,6 +347,7 @@ holding the value.
 | `TPS_STORAGE_BUCKET`                                                     | The bucket that holds the files                                                                                           |
 | `TPS_STORAGE_WRITE_ACCESS_KEY_ID`, `TPS_STORAGE_WRITE_SECRET_ACCESS_KEY` | The key that writes files under `clean/`, and holds large files under `quarantine/` until they are scanned                |
 | `TPS_STORAGE_READ_ACCESS_KEY_ID`, `TPS_STORAGE_READ_SECRET_ACCESS_KEY`   | The key that may only read files under `clean/`                                                                           |
+| `TPS_SCANNER`                                                            | `off` runs with no virus scanner, so nobody can add a file. Leave it out: the stack has a scanner                         |
 | `TPS_CLAMD_HOST`, `TPS_CLAMD_PORT`                                       | Where the ClamAV daemon listens                                                                                           |
 | `TPS_CLAMD_TIMEOUT_MS`                                                   | How long the API waits for a scan, from 1000 to 25000. The stack uses 25000, 5 seconds after ClamAV's own 20-second limit |
 | `TPS_FILES_MAX_STORES`                                                   | How many uploads the API scans and stores at once, from 1 to 9. The stack uses 4                                          |

@@ -7,6 +7,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant, type Kysely } from '@pixel-scientists/db';
+import { exampleDocument } from '@pixel-scientists/domain/files';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { trustedTenantId } from '../../../../../packages/db/src/tenant-context.ts';
@@ -155,6 +156,27 @@ describe('jobFiles.open', { timeout: 30_000 }, () => {
     expect((await open(tenantA, current, reader(objects, 'infected', 100)))?.equals(csv)).toBe(
       true,
     );
+  });
+
+  it('makes a document of the demo again, with nothing stored and no scanner', async () => {
+    const name = 'Insurance certificate.pdf';
+    const page = Buffer.from(exampleDocument(name));
+    const id = await asMigratorIn(tenantA.id, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO app.file (tenant_id, name, content_type, size_bytes, created_by)
+         VALUES (app.current_tenant_id(), $1, 'application/pdf', $2, $3) RETURNING id`,
+        [name, page.length, memberA],
+      );
+      const created = rows[0]?.id ?? '';
+      await client.query(
+        "UPDATE app.file SET scan_state = 'clean', sha256 = $2, storage_key = $3 WHERE id = $1",
+        [created, createHash('sha256').update(page).digest(), `clean/${tenantA.id}/${created}`],
+      );
+      return created;
+    });
+    const files = reader(new Map(), 'error', null);
+    expect((await open(tenantA, id, files))?.equals(page)).toBe(true);
+    expect(await open(tenantB, id, files)).toBeNull();
   });
 
   it('returns nothing for another tenant’s clean file, even when asked for by id', async () => {

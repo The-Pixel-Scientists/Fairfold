@@ -31,7 +31,6 @@ import {
 import type { WorkerFileTables } from './sweep.ts';
 
 type WorkerUploadTables = WorkerFileTables & {
-  'app.file': WorkerFileTables['app.file'] & { name: string };
   'app.file_upload': {
     tenant_id: string;
     id: string;

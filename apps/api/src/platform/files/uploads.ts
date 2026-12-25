@@ -17,6 +17,7 @@ import {
   largestOfType,
   partCount,
   partLength,
+  scannerOffMessages,
   uploadRefusals,
   UPLOAD_PART_BYTES,
   type FileRefusal,
@@ -47,6 +48,8 @@ export interface UploadDependencies {
   readonly storage: UploadStorage;
   /** Without one, as in a worker, uploads in parts are not offered. */
   readonly jobs?: JobSender;
+  /** Whether the operator runs no scanner, so nothing is taken (ADR 0094). */
+  readonly scannerOff?: boolean;
 }
 
 export type UploadTables = FileTables & {
@@ -169,6 +172,10 @@ export function createUploads(deps: UploadDependencies) {
       request: FileRequest,
       input: BeginInput,
     ): Promise<{ readonly plan: UploadPlan } | { readonly refusal: FileRefusal }> {
+      if (deps.scannerOff === true) {
+        // Not a 503, which a phone or the mail job would keep trying.
+        throw new ApiError(400, scannerOffMessages.upload, { reason: 'scanner_off' });
+      }
       const name = fileNameSchema.safeParse(input.name);
       if (!name.success) {
         throw new ApiError(400, name.error.issues[0]?.message, { reason: 'bad_file_name' });

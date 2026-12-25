@@ -23,6 +23,8 @@ export interface JobOutputDependencies {
   /** The write key: `clean/` objects. */
   readonly storage: Pick<Storage, 'put'>;
   readonly scan: (bytes: Uint8Array) => Promise<Verdict>;
+  /** Whether the operator runs no scanner, so the output is kept as the job wrote it (ADR 0094). */
+  readonly scannerOff?: boolean;
   /** clamd's signature version, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
 }
@@ -85,7 +87,7 @@ export function jobOutputs(deps: JobOutputDependencies): JobOutputs {
 
       // Read before the scan, so a newer database that arrives meanwhile is scanned again on read.
       const version = await deps.version();
-      if ((await deps.scan(output.bytes)) !== 'clean') {
+      if (deps.scannerOff !== true && (await deps.scan(output.bytes)) !== 'clean') {
         throw new SafeError('The output was not scanned clean.');
       }
       const key = cleanKey(tenant_id, id);

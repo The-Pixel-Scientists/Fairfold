@@ -11,7 +11,11 @@ import type { AuditEvent } from '../../audit/writer.ts';
 import type { RequestAudit } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
-import { scannerAwayMessage, type FileType } from '@pixel-scientists/domain/files';
+import {
+  scannerAwayMessage,
+  scannerOffMessages,
+  type FileType,
+} from '@pixel-scientists/domain/files';
 
 import type { Verdict } from './clamd.ts';
 import type { Storage } from './storage.ts';
@@ -30,6 +34,7 @@ function setup(
     verdict?: () => Promise<Verdict>;
     maxStores?: number;
     scannerAway?: boolean;
+    scannerOff?: boolean;
     version?: null;
   } = {},
 ) {
@@ -83,6 +88,7 @@ function setup(
   const store = createStore({
     storage,
     scan: options.verdict ?? (() => Promise.resolve('clean')),
+    ...(options.scannerOff === undefined ? {} : { scannerOff: options.scannerOff }),
     slots: createSlots(options.maxStores ?? 4),
     version: () => Promise.resolve(options.version === undefined ? 27_850 : options.version),
     versionNow,
@@ -231,6 +237,16 @@ describe('store', () => {
     const t = setup({ verdict: () => Promise.resolve('error'), version: null });
     await expect(t.run()).rejects.toMatchObject({ status: 503, detail: scannerAwayMessage });
     expect(t.versionNow).not.toHaveBeenCalled();
+  });
+
+  it('takes nothing where the operator runs no scanner, and does not say to try again', async () => {
+    const t = setup({ scannerOff: true });
+    const error = await t.run().catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 400, detail: scannerOffMessages.upload });
+    expect(scannerOffMessages.upload).not.toContain('again');
+    expect(t.rows).toEqual([]);
+    expect(t.puts).toEqual([]);
+    expect(t.events).toEqual([]);
   });
 
   it('answers 503 when storage fails, and leaves the file not clean', async () => {

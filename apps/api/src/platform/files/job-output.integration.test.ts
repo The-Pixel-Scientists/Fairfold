@@ -55,7 +55,7 @@ const output = (change: Partial<JobOutput> = {}): JobOutput => ({
   ...change,
 });
 
-function outputs(verdict: Verdict = 'clean') {
+function outputs(verdict: Verdict = 'clean', scannerOff = false) {
   const objects = new Map<string, Uint8Array>();
   const store = jobOutputs({
     storage: {
@@ -65,7 +65,8 @@ function outputs(verdict: Verdict = 'clean') {
       },
     },
     scan: () => Promise.resolve(verdict),
-    version: () => Promise.resolve(100),
+    version: () => Promise.resolve(scannerOff ? null : 100),
+    scannerOff,
   });
   return { store, objects };
 }
@@ -118,6 +119,15 @@ describe('jobOutputs.store', { timeout: 30_000 }, () => {
     expect(await rowsIn(tenantA, "SELECT id FROM app.file WHERE scan_state <> 'clean'")).toEqual(
       [],
     );
+  });
+
+  it('keeps what the job wrote where the operator runs no scanner, as never scanned', async () => {
+    const { store, objects } = outputs('error', true);
+    const id = await keep(tenantA, store);
+    expect(objects.get(`clean/${tenantA.id}/${id}`)).toEqual(bytes);
+    expect(
+      await rowsIn(tenantA, 'SELECT scan_state, scan_version FROM app.file WHERE id = $1', [id]),
+    ).toEqual([{ scan_state: 'clean', scan_version: null }]);
   });
 
   it('refuses a name, a size or a member that is not valid before any row exists', async () => {

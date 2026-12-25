@@ -31,6 +31,7 @@ export type WorkerFileTables = {
   'app.file': {
     tenant_id: string;
     id: string;
+    name: string;
     content_type: string;
     size_bytes: Column<string>;
     sha256: Buffer | null;
