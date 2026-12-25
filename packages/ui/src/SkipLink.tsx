@@ -41,7 +41,8 @@ export function SkipLink({
         'fixed top-2 left-2 z-50 -translate-y-[200%] focus:translate-y-0',
         'inline-flex min-h-control min-w-target items-center rounded-md px-control-x',
         'bg-accent text-body font-medium text-on-accent no-underline focus:shadow-(--shadow-overlay)',
-        'hover:text-on-accent',
+        // A fixed element prints on every page, over whatever is there.
+        'hover:text-on-accent print:hidden',
         className,
       )}
     >

@@ -137,7 +137,7 @@ export function Block({
 export function PrintButton() {
   return (
     <Button
-      className="w-full sm:w-auto print:hidden"
+      className="w-full sm:w-auto sm:self-start print:hidden"
       onClick={() => {
         window.print();
       }}

@@ -7,17 +7,19 @@
 import { visibleFields } from '@pixel-scientists/domain/forms';
 import { AnswerView, Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
+import { useFunderName } from '../funder.tsx';
 import { applicationPath } from '../paths.ts';
 import { downloadHref } from './files.ts';
 import { shownScreens, withFiles } from './form.ts';
+import { dateOf } from './format.ts';
 import { helpers } from './helpers.ts';
 import { ApplyPage, ApplyScreen, PrintButton } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { loadingApplication, noApplication, placeOf } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
-function sentView({ application, files }: ApplicationWithFiles): View {
+function sentView({ application, files }: ApplicationWithFiles, funder: string | null): View {
   const { definition } = application.form;
   const heading = {
     title: 'What was sent',
@@ -39,7 +41,14 @@ function sentView({ application, files }: ApplicationWithFiles): View {
   return {
     heading: {
       ...heading,
-      intro: <p>These are the answers and files that were sent. You cannot change them.</p>,
+      // The page is printed and kept, so it says which application it is, whose, and when it went.
+      intro: (
+        <p>
+          {nameOf(application)}. Sent {funder === null ? '' : `to ${funder} `}on{' '}
+          {dateOf(application.submittedAt)} for {application.organisation.name}. You cannot change
+          these answers and files.
+        </p>
+      ),
     },
     body: (
       <>
@@ -68,6 +77,7 @@ function sentView({ application, files }: ApplicationWithFiles): View {
 
 function Sent() {
   const { applicationId = '' } = useParams();
+  const funder = useFunderName();
   const { read, retry } = useApplicationFilesRead(applicationId);
   return (
     <ApplyPage
@@ -75,7 +85,7 @@ function Sent() {
       retry={retry}
       loading={loadingApplication}
       missing={noApplication}
-      view={sentView}
+      view={(loaded) => sentView(loaded, funder)}
     />
   );
 }
