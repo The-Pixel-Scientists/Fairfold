@@ -6,6 +6,7 @@
 // nobody: a member records the day it was paid (ADR 0041).
 
 import { idSchema } from '@pixel-scientists/domain';
+import { fileViewSchema, type FileType } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import { says, volunteersMessages } from './messages.ts';
@@ -34,6 +35,19 @@ export const claimStatuses = [
 export type ClaimStatus = (typeof claimStatuses)[number];
 
 export const MAX_CLAIM_ITEMS = 50;
+
+/** What a receipt may be: a photograph, a scan or a PDF somebody was emailed. */
+export const receiptTypes = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+] as const satisfies readonly FileType[];
+
+/** The most receipts one claim holds. */
+export const MAX_RECEIPTS = 20;
+
+/** A photograph or PDF of a receipt, kept with the claim and not with one line of it. */
+export const receiptSchema = fileViewSchema;
 
 export const claimItemInputSchema = z.strictObject({
   kindId: idSchema,
@@ -116,6 +130,7 @@ export const claimSchema = z.object({
   note: z.string(),
   returnNote: z.string(),
   lines: z.array(claimItemSchema),
+  receipts: z.array(receiptSchema),
   paidReference: z.string(),
   approval: z
     .object({

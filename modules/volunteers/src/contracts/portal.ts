@@ -10,9 +10,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
-import { claimFields, claimItemSchema, claimStatuses } from './expenses.ts';
+import { claimFields, claimItemSchema, claimStatuses, receiptSchema } from './expenses.ts';
 import { hoursFields, hoursStatuses } from './hours.ts';
 import {
   amountMinorSchema,
@@ -158,6 +159,7 @@ export const myClaimSchema = z.object({
   note: z.string(),
   returnNote: z.string(),
   lines: z.array(claimItemSchema.omit({ receiptSeen: true })),
+  receipts: z.array(receiptSchema),
 });
 
 export type MyClaim = z.infer<typeof myClaimSchema>;
@@ -189,6 +191,7 @@ const role = { params: z.strictObject({ roleId: idSchema }) } as const;
 const shift = { params: z.strictObject({ shiftId: idSchema }) } as const;
 const hours = { params: z.strictObject({ hoursId: idSchema }) } as const;
 const claim = { params: z.strictObject({ claimId: idSchema }) } as const;
+const receipt = { params: z.strictObject({ claimId: idSchema, fileId: idSchema }) } as const;
 
 export const getMyVolunteering = defineRoute({
   ...own,
@@ -325,6 +328,35 @@ export const withdrawMyClaim = defineRoute({
   responses: { 200: myClaimsSchema },
 });
 
+export const addMyReceipt = defineRoute({
+  ...own,
+  ...claim,
+  method: 'POST',
+  idempotent: true,
+  path: '/portal/volunteering/claims/:claimId/receipts',
+  summary: 'Add a receipt to a claim of the caller’s own, scanned before it is stored',
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: receiptSchema },
+});
+
+export const getMyReceipt = defineRoute({
+  ...own,
+  ...receipt,
+  method: 'GET',
+  path: '/portal/volunteering/claims/:claimId/receipts/:fileId',
+  summary: 'Download a receipt from a claim of the caller’s own',
+  responses: { 200: { raw: fileTypes } },
+});
+
+export const removeMyReceipt = defineRoute({
+  ...own,
+  ...receipt,
+  method: 'DELETE',
+  path: '/portal/volunteering/claims/:claimId/receipts/:fileId',
+  summary: 'Remove a receipt from a claim that has not been checked',
+  responses: { 204: null },
+});
+
 export const portalVolunteerRoutes = {
   getMyVolunteering,
   getApplyState,
@@ -341,4 +373,7 @@ export const portalVolunteerRoutes = {
   makeMyClaim,
   changeMyClaim,
   withdrawMyClaim,
+  addMyReceipt,
+  getMyReceipt,
+  removeMyReceipt,
 } as const;

@@ -376,6 +376,12 @@ export const volunteersCompositionAt =
         }),
         route(routes.getExpenseClaim, handlers.getExpenseClaim),
         route(routes.changeExpenseClaim, handlers.changeExpenseClaim),
+        route(routes.addClaimReceipt, handlers.addClaimReceipt, {
+          replay: ({ tx, input, id }) =>
+            handlers.readReceiptAgain(tx, { ...input.params, fileId: created(id) }),
+        }),
+        route(routes.downloadClaimReceipt, handlers.downloadClaimReceipt),
+        route(routes.removeClaimReceipt, handlers.removeClaimReceipt),
         route(routes.returnExpenseClaim, handlers.returnExpenseClaim),
         route(routes.checkExpenseClaim, handlers.checkExpenseClaim),
         route(routes.decideExpenseClaim, handlers.decideExpenseClaim),
@@ -398,6 +404,12 @@ export const volunteersCompositionAt =
         route(portal.makeMyClaim, handlers.makeMyClaim),
         route(portal.changeMyClaim, handlers.changeMyClaim),
         route(portal.withdrawMyClaim, handlers.withdrawMyClaim),
+        route(portal.addMyReceipt, handlers.addMyReceipt, {
+          replay: ({ tx, context, input, id }) =>
+            handlers.readMyReceiptAgain(tx, context, { ...input.params, fileId: created(id) }),
+        }),
+        route(portal.getMyReceipt, handlers.getMyReceipt),
+        route(portal.removeMyReceipt, handlers.removeMyReceipt),
       ],
       jobs: [reminderScanJob, reminderSendJob, noticeJob],
       erasure: [volunteersErasure],

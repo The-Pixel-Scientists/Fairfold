@@ -146,6 +146,15 @@ export interface VolunteersNotice {
   volunteer_id: string;
 }
 
+export interface VolunteersReceipt {
+  claim_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  file_id: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
 export interface VolunteersReminder {
   created_at: Generated<Timestamp>;
   day: Timestamp;
@@ -302,6 +311,7 @@ export interface DB {
   'volunteers.involvement': VolunteersInvolvement;
   'volunteers.list_item': VolunteersListItem;
   'volunteers.notice': VolunteersNotice;
+  'volunteers.receipt': VolunteersReceipt;
   'volunteers.reminder': VolunteersReminder;
   'volunteers.requirement': VolunteersRequirement;
   'volunteers.role': VolunteersRole;

@@ -115,6 +115,7 @@ export const volunteersRefusals = {
   hoursOwn: 'Someone else must confirm hours you gave yourself.',
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
   claimNotReady: 'This claim is not at that step any more. Read it again to see where it stands.',
+  receiptsFull: 'A claim holds up to 20 receipts. Remove one first.',
   claimOwn: 'Someone else must check and approve a claim of your own.',
   noExpenses: 'This organisation does not take expense claims here.',
   rateNeeds: 'Say how many for each thing claimed at a rate.',

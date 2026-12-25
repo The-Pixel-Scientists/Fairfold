@@ -40,8 +40,8 @@ built as it is.
 - **Hours.** Logged by the volunteer or by staff, and confirmed one at a time
   or together, or sent back with a note.
 - **Expenses.** Claimed on the portal, with miles priced at the
-  organisation's rate; checked by one member and approved by another; then
-  recorded as paid.
+  organisation's rate, and receipts kept with the claim; checked by one member
+  and approved by another; then recorded as paid.
 - **Thank-yous**, shown on the volunteer's own page if staff choose, and a
   record of when and why someone left.
 - **Figures over time.** Hours, people joining and leaving, how many stay a
@@ -61,7 +61,6 @@ built as it is.
   is erased.
 - Sign-off by a volunteer's own lead: anyone who may work with volunteers can
   confirm hours.
-- Receipts attached to an expense claim.
 - A calendar feed of a volunteer's shifts for their phone.
 - Criminal record checks themselves. Fairfold records that a check was seen
   and never carries one out

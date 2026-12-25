@@ -126,10 +126,15 @@ figures and cannot be changed.
 ## Expenses
 
 1. A volunteer claims on the portal, or you claim for them.
-2. Someone checks the claim against the receipts and asks for approval, or
+2. Receipts go with the claim: photos or PDFs, up to 20 of them and 10 MB
+   each. The volunteer adds them on the portal once the claim is sent, or you
+   choose **Add a receipt** on the claim. They can be added and removed until
+   the claim is checked, and again if it is sent back. After that they are kept
+   as they were.
+3. Someone checks the claim against the receipts and asks for approval, or
    sends it back with a note.
-3. Someone else approves it.
-4. Pay it the way you normally do, then record the day and a reference.
+4. Someone else approves it.
+5. Pay it the way you normally do, then record the day and a reference.
    Fairfold pays nobody.
 
 ## When someone leaves
@@ -150,6 +155,6 @@ is also in the warehouse, so you can build your own reports in
 
 A volunteer's record is kept until the person is erased. An insurer or an
 inquiry may ask years later who volunteered and what was checked. Erasing
-someone clears what anyone wrote about them and keeps the days, hours and
-amounts. See [Retention and subject access](retention-and-subject-access.md).
+someone deletes their receipts, clears what anyone wrote about them and keeps
+the days, hours and amounts. See [Retention and subject access](retention-and-subject-access.md).
 A retention period for volunteers of its own is not yet available.

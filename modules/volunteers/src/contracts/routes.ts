@@ -16,6 +16,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
   auditEventPageSchema,
   recordHistoryQuerySchema,
@@ -31,6 +32,7 @@ import {
   claimSchema,
   decideClaimSchema,
   payClaimSchema,
+  receiptSchema,
   returnClaimSchema,
 } from './expenses.ts';
 import {
@@ -98,6 +100,7 @@ const thanks = { params: z.strictObject({ volunteerId: idSchema, thanksId: idSch
 const shift = { params: z.strictObject({ shiftId: idSchema }) } as const;
 const hours = { params: z.strictObject({ hoursId: idSchema }) } as const;
 const claim = { params: z.strictObject({ claimId: idSchema }) } as const;
+const receipt = { params: z.strictObject({ claimId: idSchema, fileId: idSchema }) } as const;
 
 export const getVolunteerOverview = defineRoute({
   ...read,
@@ -515,6 +518,35 @@ export const changeExpenseClaim = defineRoute({
   responses: { 200: claimSchema },
 });
 
+export const addClaimReceipt = defineRoute({
+  ...check,
+  ...claim,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/volunteering/claims/:claimId/receipts',
+  summary: 'Add a receipt a volunteer handed over to their claim, scanned before it is stored',
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: receiptSchema },
+});
+
+export const downloadClaimReceipt = defineRoute({
+  ...read,
+  ...receipt,
+  method: 'GET',
+  path: '/console/volunteering/claims/:claimId/receipts/:fileId',
+  summary: 'Download a receipt from a claim, recording the read',
+  responses: { 200: { raw: fileTypes } },
+});
+
+export const removeClaimReceipt = defineRoute({
+  ...check,
+  ...receipt,
+  method: 'DELETE',
+  path: '/console/volunteering/claims/:claimId/receipts/:fileId',
+  summary: 'Remove a receipt from a claim before approval is asked for',
+  responses: { 204: null },
+});
+
 export const returnExpenseClaim = defineRoute({
   ...check,
   ...claim,
@@ -650,6 +682,9 @@ export const volunteersRoutes = {
   makeExpenseClaim,
   getExpenseClaim,
   changeExpenseClaim,
+  addClaimReceipt,
+  downloadClaimReceipt,
+  removeClaimReceipt,
   returnExpenseClaim,
   checkExpenseClaim,
   decideExpenseClaim,

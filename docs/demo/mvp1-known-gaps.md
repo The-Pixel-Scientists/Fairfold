@@ -118,7 +118,7 @@ than it is. Each module's own readme has the same list for that tool, and the
   only. Money in other currencies is counted and not added up. In the demo no
   file is stored, so files on a bid show their names and cannot be downloaded,
   and bids have no history from before the last reset.
-- **Volunteers** (first version). An expense claim takes no receipts. Someone can add
+- **Volunteers** (first version). Someone can add
   their shifts to their own calendar, and adds a shift again if it moves. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.

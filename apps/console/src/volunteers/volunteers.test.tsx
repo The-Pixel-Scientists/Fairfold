@@ -302,6 +302,52 @@ describe('an expense claim', () => {
     expect(dialog.getByText(/^Mileage, .*88 miles/)).toBeTruthy();
   });
 
+  const receipt = {
+    id: uuid(901),
+    name: 'car-park.pdf',
+    type: 'application/pdf',
+    bytes: 240_000,
+    uploadedAt: '2026-12-21T10:00:00.000Z',
+  };
+  const REMOVE = `DELETE ${BASE}/claims/${CLAIM}/receipts/${receipt.id}`;
+
+  it('shows the receipts beside the claim and again while checking it, and takes one out', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [`${read}/claims/${CLAIM}`]: ok({
+        ...claim,
+        status: 'claimed',
+        approval: null,
+        receipts: [receipt],
+      }),
+      [REMOVE]: { status: 204, body: undefined },
+    });
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+    const link = await screen.findByRole('link', { name: 'car-park.pdf' });
+    expect(link.getAttribute('href')).toBe(`/api${BASE}/claims/${CLAIM}/receipts/${receipt.id}`);
+
+    await user.click(screen.getByRole('button', { name: 'Check claim' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Check this claim' }));
+    expect(dialog.getByRole('link', { name: 'car-park.pdf' })).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Remove car-park.pdf' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove receipt' }),
+    );
+    expect(await screen.findByText('car-park.pdf is removed.')).toBeTruthy();
+    expect(sent.some(({ key }) => key === REMOVE)).toBe(true);
+    expect(screen.queryByRole('link', { name: 'car-park.pdf' })).toBeNull();
+  });
+
+  it('keeps the receipts as they are once approval is asked for', async () => {
+    stub({ [`${read}/claims/${CLAIM}`]: ok({ ...claim, receipts: [receipt] }) });
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+    expect(await screen.findByRole('link', { name: 'car-park.pdf' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add a receipt' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  });
+
   it('offers no decision to the member who checked it', async () => {
     stub({
       [`${read}/claims/${CLAIM}`]: ok({

@@ -72,6 +72,7 @@ finder.fit_question | finder | tenant_administration | legitimate_interests | in
 finder.fund | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 finder.funder | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 finder.funder_contact | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | other | finder.funder_contact.person_id
+finder.reminder | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 finder.setting | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 finder.stage | finder | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.agenda_item | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
@@ -381,6 +382,7 @@ volunteers.hours | volunteers | volunteering | legitimate_interests | personal |
 volunteers.involvement | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.involvement.volunteer_id
 volunteers.list_item | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.notice | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | other | volunteers.notice.volunteer_id
+volunteers.receipt | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | financial,other | volunteers.receipt.claim_id
 volunteers.reminder | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.requirement | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.role | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -

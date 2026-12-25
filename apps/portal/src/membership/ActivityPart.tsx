@@ -4,7 +4,7 @@
 // with what they learned and the evidence they keep with it.
 
 import { apiBasePath, upload } from '@pixel-scientists/domain/api';
-import { MAX_FILE_BYTES, fileTypes } from '@pixel-scientists/domain/files';
+import { fileTypes } from '@pixel-scientists/domain/files';
 import { editableNumber, plainNumber } from '@pixel-scientists/domain/platform';
 import {
   MAX_EVIDENCE,
@@ -25,7 +25,6 @@ import type {
 import {
   Button,
   ErrorSummary,
-  FileQuestion,
   FormField,
   Input,
   Select,
@@ -36,9 +35,9 @@ import {
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
-import { helpers } from '../apply/helpers.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { useOwnFiles } from '../own/files.ts';
+import { OwnFiles } from '../own/OwnFiles.tsx';
 import { AskFirst, Card, naming, refuseFields } from '../own/parts.tsx';
 
 /** Makes one change to the record, and says what it did. */
@@ -224,43 +223,6 @@ function useEvidence({ id, files }: Activity) {
   return attached;
 }
 
-function Evidence({
-  id,
-  attached,
-  open,
-}: {
-  id: string;
-  attached: ReturnType<typeof useEvidence>;
-  open: boolean;
-}) {
-  const [refused, setRefused] = useState<readonly string[]>([]);
-  return (
-    <>
-      <FileQuestion
-        field={{
-          id,
-          type: 'file',
-          label: 'Evidence',
-          hint: 'Such as a certificate or your notes.',
-          required: false,
-          allowedTypes: [...fileTypes],
-          maxBytes: MAX_FILE_BYTES,
-          maxFiles: MAX_EVIDENCE,
-        }}
-        files={{ ...attached.form, readOnly: !open }}
-        errors={refused}
-        onRefused={setRefused}
-        helpers={helpers}
-      />
-      {attached.removeFailed && (
-        <p role="alert" className="text-body font-medium text-danger">
-          We could not take the file out. Check your connection and try again.
-        </p>
-      )}
-    </>
-  );
-}
-
 export function ActivityCard({
   activity,
   record,
@@ -299,7 +261,17 @@ export function ActivityCard({
           <Paragraphs text={learned} />
         </div>
       )}
-      {showsFiles && <Evidence id={activity.id} attached={attached} open={record.open} />}
+      {showsFiles && (
+        <OwnFiles
+          id={activity.id}
+          label="Evidence"
+          hint="Such as a certificate or your notes."
+          types={fileTypes}
+          max={MAX_EVIDENCE}
+          attached={attached}
+          open={record.open}
+        />
+      )}
       {record.open && (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {!showsFiles && (

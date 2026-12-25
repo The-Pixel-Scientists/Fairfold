@@ -165,6 +165,12 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
     ],
     personal: ['detail'],
   },
+  'volunteers.receipt': {
+    through: 'claim_id',
+    parent: 'volunteers.expense_claim',
+    internal: ['tenant_id', 'id', 'claim_id', 'file_id', 'created_at', 'created_by'],
+    personal: [],
+  },
   'volunteers.notice': {
     through: 'volunteer_id',
     parent: VOLUNTEER,

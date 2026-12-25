@@ -11,6 +11,7 @@ import type {
   Transaction,
 } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/volunteers';
+import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
 
@@ -36,6 +37,14 @@ type PlatformTables = {
     requested_by: string;
     requested_at: Date;
     required_approvals: number;
+  };
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_at: Date;
+    erased_at: Date | null;
   };
   'app.approval_decision': {
     tenant_id: string;
@@ -104,6 +113,25 @@ export interface VolunteersContext {
     ): Promise<ApprovalRequestDetail>;
     withdraw(requestId: string, reasonCode: 'changes_needed'): Promise<ApprovalRequestDetail>;
   };
+  /** The file service, bound to the request's transaction. */
+  readonly files: {
+    store(input: {
+      readonly name: string;
+      readonly bytes: Uint8Array;
+      readonly allowedTypes: readonly FileType[];
+      readonly maxBytes: number;
+    }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    send(
+      fileId: string,
+      options: { readonly audit: boolean },
+    ): Promise<{
+      readonly type: FileType;
+      readonly body: NodeJS.ReadableStream;
+      readonly headers: Readonly<Record<string, string>>;
+    }>;
+  };
+  /** Runs `work` once the request's transaction has committed; a failure there answers the request. */
+  afterCommit(work: () => Promise<void>): void;
 }
 
 /** A person as the shared record names them. */

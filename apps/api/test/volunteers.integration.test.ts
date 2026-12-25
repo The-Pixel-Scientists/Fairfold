@@ -58,6 +58,12 @@ import {
   type TestTenant,
 } from '../../../packages/db/test/tenants.ts';
 import type { Email } from '../src/email/sender.ts';
+import {
+  createFileService,
+  createScannerStorage,
+  createStorage,
+  loadFileSettings,
+} from '../src/platform/files/index.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -83,6 +89,7 @@ function without<T extends object, K extends keyof T>(item: T, field: K): Omit<T
 
 /** A date far from a clock change, in an organisation on London time. */
 const TODAY = '2026-11-18';
+const PDF = Buffer.from('%PDF-1.7\nA synthetic receipt.\n%%EOF\n');
 const NOW = new Date(`${TODAY}T10:00:00.000Z`);
 
 type Signed = Member & { readonly token: Buffer };
@@ -226,7 +233,19 @@ const aShift = async (role: Role, change: object = {}): Promise<Shift> => {
 beforeAll(async () => {
   // Only the date: the database and its timers keep the real clock.
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-  t = await startProgrammeApi('41490', undefined, undefined, (database) => ({ database }));
+  // The object store refuses a request signed for another day, so it is asked at the real time.
+  const files = loadFileSettings(process.env);
+  const storeClock = () => new Date(vi.getRealSystemTime());
+  t = await startProgrammeApi(
+    '41490',
+    undefined,
+    createFileService(
+      files,
+      createStorage(files.storage, undefined, storeClock),
+      createScannerStorage(files.storage, undefined, storeClock),
+    ),
+    (database) => ({ database }),
+  );
   await Promise.all([t.tenantA, t.tenantB].map((tenant) => switchModule(tenant, 'volunteers')));
   coordinator = await signedMember(t.tenantA, 'volunteer_coordinator');
   second = await signedMember(t.tenantA, 'volunteer_coordinator');
@@ -1193,6 +1212,105 @@ describe('expenses', () => {
   });
 });
 
+describe('receipts', () => {
+  const upload = (path: string, member: Member, name = 'car-park.pdf', key = randomUUID()) =>
+    t.upload(member, `${member.app === 'portal' ? MINE : BASE}${path}`, name, PDF, key);
+  type Receipt = Claim['receipts'][number];
+
+  /** Someone active in a role, with a claim they made on the portal. */
+  async function claimed() {
+    const role = await aRole();
+    const account = await anAccount();
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+    );
+    await answer(
+      send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+        stageId: stage('Active'),
+        note: '',
+        goAhead: false,
+      }),
+    );
+    const mine = await answer<MyClaims>(
+      send(
+        'POST',
+        '/claims',
+        {
+          note: '',
+          items: [
+            {
+              kindId: item('Parking'),
+              spentOn: TODAY,
+              detail: '',
+              quantity: null,
+              amountMinor: 200,
+            },
+          ],
+        },
+        account,
+      ),
+    );
+    return { account, path: `/claims/${mine.claims[0]?.id ?? ''}` };
+  }
+
+  it('are added by the volunteer, seen by staff, and fixed once approval is asked for', async () => {
+    const { account, path } = await claimed();
+    const key = randomUUID();
+    const first = await answer<Receipt>(
+      upload(`${path}/receipts`, account, 'car-park.pdf', key),
+      201,
+    );
+    expect(first).toMatchObject({ name: 'car-park.pdf', type: 'application/pdf' });
+    // Sent again when the connection dropped before the answer: one receipt, and the same answer.
+    expect(await answer(upload(`${path}/receipts`, account, 'car-park.pdf', key), 201)).toEqual(
+      first,
+    );
+    const second = await answer<Receipt>(upload(`${path}/receipts`, account, 'bus.pdf'), 201);
+    const gone = `${path}/receipts/${second.id}`;
+    expect((await send('DELETE', gone, undefined, account)).statusCode).toBe(204);
+    expect((await send('GET', gone, undefined, account)).statusCode).toBe(404);
+
+    const file = `${path}/receipts/${first.id}`;
+    expect((await get<Claim>(path)).receipts).toEqual([first]);
+    expect((await send('GET', file)).statusCode).toBe(200);
+    expect(
+      (await events(t.tenantA, 'platform.file.downloaded')).map((row) => row.entity_id),
+    ).toContain(first.id);
+
+    await answer(send('POST', `${path}/check`, { receiptsSeen: [] }));
+    await refused(upload(`${path}/receipts`, account), 'claimAsked');
+    await refused(send('DELETE', file, undefined, account), 'claimAsked');
+    await refused(send('DELETE', file), 'claimAsked');
+    // They still open it, and see it on their claim.
+    expect((await send('GET', file, undefined, account)).statusCode).toBe(200);
+    expect((await get<MyClaims>('/claims', account)).claims[0]?.receipts).toEqual([first]);
+  });
+
+  it('are added by a member for somebody who handed over paper', async () => {
+    const { path } = await claimed();
+    const file = await answer<Receipt>(upload(`${path}/receipts`, coordinator), 201);
+    expect((await get<Claim>(path)).receipts).toEqual([file]);
+    expect((await send('DELETE', `${path}/receipts/${file.id}`)).statusCode).toBe(204);
+    expect((await get<Claim>(path)).receipts).toEqual([]);
+  });
+
+  it('read as missing to another volunteer, and on another claim', async () => {
+    const { account, path } = await claimed();
+    const other = await claimed();
+    const file = await answer<Receipt>(upload(`${path}/receipts`, account), 201);
+    for (const [method, member, wrong] of [
+      ['GET', other.account, `${path}/receipts/${file.id}`],
+      ['DELETE', other.account, `${path}/receipts/${file.id}`],
+      ['GET', other.account, `${other.path}/receipts/${file.id}`],
+      ['GET', coordinator, `${other.path}/receipts/${file.id}`],
+      ['DELETE', coordinator, `${other.path}/receipts/${file.id}`],
+    ] as const) {
+      expect((await send(method, wrong, undefined, member)).statusCode, wrong).toBe(404);
+    }
+    expect((await upload(`${path}/receipts`, other.account)).statusCode).toBe(404);
+  });
+});
+
 describe('the landing page and the figures', () => {
   it('counts what is waiting and each month’s hours, places and people', async () => {
     const tenant = await createTestTenant();
@@ -1304,6 +1422,9 @@ describe('the person behind it', () => {
 
   it('is erased: their words go, their parts end, and the hours still count', async () => {
     const { volunteer, shift } = await full();
+    const claims = await get<ClaimPage>(`/claims?volunteer=${volunteer.id}`);
+    const claim = `/claims/${claims.items[0]?.id ?? ''}`;
+    await answer(t.upload(coordinator, `${BASE}${claim}/receipts`, 'Synthetic.pdf', PDF), 201);
     const party = volunteer.person.personId;
     const request = await asMigratorIn(t.tenantA.id, (client) =>
       addErasureRequest(client, t.tenantA, coordinator.membershipId, party),
@@ -1322,6 +1443,7 @@ describe('the person behind it', () => {
     expect(after.involvements[0]?.endedOn).not.toBeNull();
     expect(after.figures.minutes).toBe(30);
     expect((await get<Shift>(`/shifts/${shift.id}`)).taken).toBe(0);
+    expect((await get<Claim>(claim)).receipts).toEqual([]);
   });
 
   it('is merged: one volunteer is left with both histories', async () => {
@@ -1401,6 +1523,7 @@ describe('the person behind it', () => {
       'volunteers.hours': 1,
       'volunteers.expense_claim': 1,
       'volunteers.expense_item': 1,
+      'volunteers.receipt': 0,
       'volunteers.notice': 1,
     });
 

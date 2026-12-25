@@ -63,6 +63,20 @@ const booking = through('volunteers.booking');
 const hours = through('volunteers.hours');
 const claim = through('volunteers.expense_claim');
 
+/** A receipt names its claim, which names the volunteer. */
+const receipt: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await volunteersDb(tx)
+        .selectFrom('volunteers.receipt as r')
+        .innerJoin('volunteers.expense_claim as c', 'c.id', 'r.claim_id')
+        .innerJoin('volunteers.volunteer as v', 'v.id', 'c.volunteer_id')
+        .select('v.person_id')
+        .where('r.id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
 export const volunteersSubjectRules: Readonly<Record<VolunteersAuditAction, SubjectRule>> = {
   'volunteers.setting.set_up': structure,
   'volunteers.setting.changed': structure,
@@ -96,6 +110,8 @@ export const volunteersSubjectRules: Readonly<Record<VolunteersAuditAction, Subj
   'volunteers.hours.removed': hours,
   'volunteers.expense_claim.made': claim,
   'volunteers.expense_claim.changed': claim,
+  'volunteers.receipt.added': receipt,
+  'volunteers.receipt.removed': receipt,
   'volunteers.expense_claim.returned': claim,
   'volunteers.expense_claim.withdrawn': claim,
   'volunteers.expense_claim.checked': claim,
