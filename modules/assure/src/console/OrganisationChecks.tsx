@@ -253,6 +253,26 @@ export function OrganisationChecksPanel({ organisationId }: OrganisationChecksPr
     visits: useCan('assure.visits.manage'),
     risk: useCan('assure.checklists.complete'),
   };
+  return <CheckRows title="Due diligence" reads={reads} />;
+}
+
+/**
+ * The organisation's sanctions screening alone, for its own Due Diligence
+ * page: a member who may screen may not be able to open its CRM record.
+ */
+export function ScreeningPanel({ organisationId }: OrganisationChecksProps) {
+  const reads: Reads = {
+    organisationId,
+    lookups: false,
+    screening: useCan('assure.screening.read'),
+    visits: false,
+    risk: false,
+  };
+  return <CheckRows title="Sanctions screening" reads={reads} />;
+}
+
+function CheckRows({ title, reads }: { title: string; reads: Reads }) {
+  const { organisationId } = reads;
   const words = useWording();
   const names = { low: words('risk.low'), medium: words('risk.medium'), high: words('risk.high') };
   const canScreen = useCan('assure.screening.run') && reads.screening;
@@ -278,7 +298,7 @@ export function OrganisationChecksPanel({ organisationId }: OrganisationChecksPr
 
   return (
     <Panel
-      title="Due diligence"
+      title={title}
       actions={
         reads.lookups || canScreen ? (
           <span className="flex flex-wrap items-center gap-3">
@@ -305,7 +325,7 @@ export function OrganisationChecksPanel({ organisationId }: OrganisationChecksPr
         </p>
       )}
       <DataTable
-        caption="Due diligence checks on this organisation"
+        caption={`${title} checks on this organisation`}
         captionHidden
         columns={columns}
         rows={state.value}

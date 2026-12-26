@@ -214,19 +214,23 @@ function Form({ visit }: { visit: Visit | null }) {
     setFollowUps(followUps.map((entry, at) => (at === index ? next : entry)));
   };
 
+  const saved = done !== null && (
+    <Notice tone="success" title="Saved">
+      <h2 ref={confirmation} tabIndex={-1} className="font-semibold outline-offset-4">
+        {visit === null ? 'Visit recorded' : 'Changes saved'}
+      </h2>
+      <p>
+        <Link to={visitPath(done.id)}>Open the visit</Link>
+      </p>
+    </Notice>
+  );
+  // A visit just recorded leaves no form behind, so it cannot be recorded twice.
+  if (visit === null && done !== null) return saved;
+
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      {done !== null && (
-        <Notice tone="success" title="Saved">
-          <h2 ref={confirmation} tabIndex={-1} className="font-semibold outline-offset-4">
-            {visit === null ? 'Visit recorded' : 'Changes saved'}
-          </h2>
-          <p>
-            <Link to={visitPath(done.id)}>Open the visit</Link>
-          </p>
-        </Notice>
-      )}
+      {saved}
       <Panel title="Visit">
         {visit === null ? (
           <>

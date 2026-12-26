@@ -170,7 +170,7 @@ export const membershipCompositionAt =
         });
       },
     };
-    const sendNotice = sendMemberNotice(personEmails(mail, 'membership'));
+    const sendNotice = sendMemberNotice(personEmails(mail, 'my-membership'));
     const noticeJob: ModuleJob = {
       queue: memberNoticeQueue,
       handler: async (trx, job) => {
