@@ -23,6 +23,7 @@ import {
 } from '../../contracts/index.ts';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
 import { tenantFields } from '../award/fields.ts';
+import { newestApplicationForm } from '../forms/application-form.ts';
 import type { Tx } from '../programme/tables.ts';
 import { actionsFor, type Facts } from './evaluate.ts';
 
@@ -121,7 +122,7 @@ export async function factsFor(tx: Tx, applicationId: string): Promise<Facts> {
  * monitoring form is never one a flow can read.
  */
 export async function latestQuestions(tx: Tx, roundId: string) {
-  const row = await flowDb(tx)
+  const versions = await flowDb(tx)
     .selectFrom('grants.form_version')
     .select('definition')
     .where('round_id', '=', roundId)
@@ -138,9 +139,9 @@ export async function latestQuestions(tx: Tx, roundId: string) {
     )
     .orderBy('created_at', 'desc')
     .orderBy('version', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  const definition = row?.definition as FormDefinition | null | undefined;
+    .execute();
+  const definition = newestApplicationForm(versions)?.definition as
+    FormDefinition | null | undefined;
   if (definition === null || definition === undefined || !Array.isArray(definition.sections)) {
     return [];
   }

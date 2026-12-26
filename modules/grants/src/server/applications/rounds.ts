@@ -11,6 +11,11 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 import { isCurrentContact, personIdForUser } from '@pixel-scientists/party/server';
 
 import type { OpenRound, OpenRoundDetail } from '../../contracts/index.ts';
+import {
+  newestApplicationForm,
+  OTHER_QUESTION,
+  TOTALS_QUESTION,
+} from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { localAt } from '../programme/time.ts';
@@ -33,7 +38,18 @@ const takingRounds = (db: ApplicationsDb) =>
             .select('f.id')
             .whereRef('f.round_id', '=', 'r.id')
             .where('f.status', '=', 'published')
-            .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id'),
+            .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
+            .where((form) =>
+              form.or([
+                form.fn<boolean>('jsonb_path_exists', ['f.definition', form.val(OTHER_QUESTION)]),
+                form.not(
+                  form.fn<boolean>('jsonb_path_exists', [
+                    'f.definition',
+                    form.val(TOTALS_QUESTION),
+                  ]),
+                ),
+              ]),
+            ),
         ),
       ]),
     );
@@ -157,13 +173,13 @@ export async function readOpenRounds(tx: Tx): Promise<OpenRound[]> {
 
 /**
  * The round's latest published application form, which a new application
- * pins: the newest published version that is not the round's monitoring form.
+ * pins: the newest published version that is not a monitoring form's.
  */
 export async function latestPublishedForm(
   tx: Tx,
   roundId: string,
 ): Promise<{ id: string; definition: FormDefinition } | undefined> {
-  const row = await applicationsDb(tx)
+  const versions = await applicationsDb(tx)
     .selectFrom('grants.form_version as f')
     .innerJoin('grants.round as r', 'r.id', 'f.round_id')
     .select(['f.id', 'f.definition'])
@@ -171,8 +187,8 @@ export async function latestPublishedForm(
     .where('f.status', '=', 'published')
     .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
     .orderBy('f.version', 'desc')
-    .limit(1)
-    .executeTakeFirst();
+    .execute();
+  const row = newestApplicationForm(versions);
   const definition = definitionOf(row?.definition ?? null);
   return row === undefined || definition === null ? undefined : { id: row.id, definition };
 }
