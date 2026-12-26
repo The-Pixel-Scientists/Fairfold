@@ -38,6 +38,8 @@ export interface ReminderSendDependencies {
   readonly sender: MailSender;
   /** The applicant portal's origin, which a draft reminder links to. */
   readonly portalOrigin: string;
+  /** The console's address, which a reminder to staff links to; null where the worker is not told it. */
+  readonly consoleAddress?: string | null | undefined;
 }
 
 export interface ReminderSendJob {
@@ -144,11 +146,19 @@ async function draftValues(
   };
 }
 
+/** Where staff open what a reminder is about, or how to find it where the address is not known. */
+const consoleLink = (
+  address: string | null | undefined,
+  path: string,
+  otherwise: string,
+): string => (address === null || address === undefined ? otherwise : `${address}${path}`);
+
 async function reviewValues(
   tx: Tx,
   db: ReminderDb,
   row: Row,
   now: Date,
+  consoleAddress: string | null | undefined,
 ): Promise<{ skip: ReminderReason } | { values: Record<string, string> }> {
   const found = await db
     .selectFrom('grants.assignment as a')
@@ -198,7 +208,17 @@ async function reviewValues(
   ) {
     return { skip: 'no_recipient' };
   }
-  return { values: { programme_title: found.programme_title, round_title: found.round_title } };
+  return {
+    values: {
+      programme_title: found.programme_title,
+      round_title: found.round_title,
+      console_link: consoleLink(
+        consoleAddress,
+        `/reviews/${row.assignment_id ?? ''}`,
+        'Sign in to the console and choose My reviews.',
+      ),
+    },
+  };
 }
 
 const DAY_MS = 86_400_000;
@@ -209,7 +229,7 @@ async function reportValues(
   db: ReminderDb,
   row: Row,
   now: Date,
-  portalOrigin: string,
+  { portalOrigin, consoleAddress }: ReminderSendDependencies,
 ): Promise<{ skip: ReminderReason } | { values: Record<string, string> }> {
   // A report removed since keeps its reminders, naming none.
   if (row.progress_report_id === null) return { skip: 'not_needed' };
@@ -226,6 +246,7 @@ async function reportValues(
       'a.round_id',
       'a.organisation_id',
       'a.applicant_person_id',
+      'a.id as application_id',
       'r.title as round_title',
       'r.timezone',
       'r.report_due_soon_days',
@@ -292,7 +313,15 @@ async function reportValues(
   return {
     values: grantee
       ? { ...shared, portal_link: await applicationsLink(tx, portalOrigin) }
-      : { ...shared, days_late: late === 1 ? '1 day' : `${String(late)} days` },
+      : {
+          ...shared,
+          days_late: late === 1 ? '1 day' : `${String(late)} days`,
+          console_link: consoleLink(
+            consoleAddress,
+            `/submissions/${found.application_id}#reports`,
+            'Sign in to the console and choose Progress reports.',
+          ),
+        },
   };
 }
 
@@ -314,8 +343,8 @@ async function prepare(
     row.kind === 'draft_closing'
       ? await draftValues(tx, db, row, now, deps.portalOrigin)
       : row.kind === 'review_overdue'
-        ? await reviewValues(tx, db, row, now)
-        : await reportValues(tx, db, row, now, deps.portalOrigin);
+        ? await reviewValues(tx, db, row, now, deps.consoleAddress)
+        : await reportValues(tx, db, row, now, deps);
   if ('skip' in facts) return facts;
 
   const contact =
