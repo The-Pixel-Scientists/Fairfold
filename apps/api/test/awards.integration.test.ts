@@ -275,7 +275,7 @@ describe('an award after it is made', () => {
             dueOn: '2027-04-01',
             amountMinor: 1_500_000,
             basis: 'liability',
-            paidOn: '2027-04-02',
+            paidOn: '2026-04-02',
           },
           {
             id: second?.id,
@@ -468,7 +468,7 @@ describe('an award after it is made', () => {
           dueOn: payment.dueOn,
           amountMinor: payment.amountMinor,
           basis: 'liability',
-          paidOn: payment.id === first?.id ? '2031-04-02' : null,
+          paidOn: payment.id === first?.id ? '2019-04-02' : null,
         })),
       }),
     );
@@ -494,14 +494,14 @@ describe('an award after it is made', () => {
       2_500_000,
     );
     // Paid in the year it was paid, not the year it was awarded or due.
-    expect(year(after, 2031).paidMinor - year(before, 2031).paidMinor).toBe(1_500_000);
-    expect(after.years.find((row) => row.year === 2031)?.name).toBe('2031/32');
+    expect(year(after, 2019).paidMinor - year(before, 2019).paidMinor).toBe(1_500_000);
+    expect(after.years.find((row) => row.year === 2019)?.name).toBe('2019/20');
     expect(after.years.map((row) => row.year)).toEqual(
       [...after.years.map((row) => row.year)].sort((a, b) => a - b),
     );
     // Another funder's years never hold this grant.
     const other = await yearsOf(t.managerB);
-    expect(year(other, 2031).paidMinor).toBe(0);
+    expect(year(other, 2019).paidMinor).toBe(0);
   });
 
   it("sums up the funder's grants for Home in one read (#294)", async () => {

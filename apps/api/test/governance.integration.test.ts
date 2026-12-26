@@ -447,12 +447,16 @@ describe('delegated authority', () => {
       }),
     );
     const holders = await answer<{
-      roles: { id: string }[];
+      roles: { id: string; approves: string[] }[];
       teams: { id: string }[];
       boards: { id: string }[];
     }>(send('GET', '/console/delegation-holders'));
     expect(holders.roles.map((role) => role.id)).toContain('programme_manager');
     expect(holders.roles.map((role) => role.id)).not.toContain('applicant');
+    // What each role may approve, so a rule nobody could act on is seen as it is made.
+    const approves = (id: string) => holders.roles.find((role) => role.id === id)?.approves;
+    expect(approves('programme_manager')).toContain('award');
+    expect(approves('tenant_admin')).toEqual([]);
     expect(holders.teams.map((row) => row.id)).toContain(team);
     expect(holders.boards.map((row) => row.id)).toContain(board.id);
 
@@ -641,7 +645,17 @@ describe('the people in governance', () => {
       200,
     );
     expect(ended.endedOn).toBe('2026-11-30');
-    const reseated = await seat(board.id, person);
+    const during = await answer<Problem>(
+      send('POST', members, seatBody(person, { startedOn: '2026-06-01' })),
+      409,
+    );
+    expect(during.detail).toBe(governanceRefusals.sitsThen);
+    const reseated = await seat(board.id, person, { startedOn: '2026-11-30' });
+    const stretched = await answer<Problem>(
+      send('PUT', `${SEATS}/${made.id}`, { role, startedOn, endedOn: '2026-12-10' }),
+      409,
+    );
+    expect(stretched.detail).toBe(governanceRefusals.sitsThen);
 
     // The person's record lists every seat, open ones first, with the group's name.
     const seats = await answer<{ seats: (Seat & { boardName: string })[] }>(
@@ -1063,6 +1077,23 @@ describe('governance across every group', () => {
         [visitor, { present: 1, apologies: 0, absent: 0 }],
       ]),
     );
+  });
+
+  it('marks no meeting held before its day', async () => {
+    const board = await aBoard();
+    const meeting = await aMeeting(board.id, { heldOn: fromToday(3) });
+    const path = `${MEETINGS}/${meeting.id}`;
+    const early = await answer<Problem>(
+      send('PUT', path, held(meeting, { heldOn: fromToday(3) })),
+      409,
+    );
+    expect(early.detail).toBe(governanceRefusals.notYetHeld);
+    await answer(send('PUT', path, held(meeting, { heldOn: fromToday(0) })));
+    const moved = await answer<Problem>(
+      send('PUT', path, held(meeting, { heldOn: fromToday(3) })),
+      409,
+    );
+    expect(moved.detail).toBe(governanceRefusals.notYetHeld);
   });
 
   it('warns of open seats whose term of office ends within 90 days, or has ended', async () => {

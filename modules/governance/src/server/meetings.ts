@@ -20,6 +20,7 @@ import {
   fieldProblem,
   governanceDb,
   iso,
+  todayFor,
   type Args,
   type BoardParams,
   type GovernanceDb,
@@ -213,6 +214,15 @@ export function meetingHandlers(deps: GovernanceDependencies) {
 
     const before = await readMeeting(tx, meetingId);
     const { title, heldOn, location, status, minutes, agenda } = input.body;
+    if (
+      status === 'held' &&
+      (before.status !== 'held' || before.heldOn !== heldOn) &&
+      heldOn > (await todayFor(deps, tx))
+    ) {
+      throw deps.refuse(409, governanceRefusals.notYetHeld, [
+        { field: 'body.heldOn', message: governanceRefusals.notYetHeld },
+      ]);
+    }
     const changes = changesBetween(
       'governance.meeting',
       {

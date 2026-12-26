@@ -483,9 +483,10 @@ export function agreementHandlers(deps: DcaDependencies) {
     const { supplierContractId: contractId } = input.params;
     const { endedOn, note } = input.body;
     const before = await live(tx, contractId);
-    if (endedOn < before.starts_on || endedOn > (await deps.today(tx))) {
-      throw field('endedOn', dcaMessages.endedOn);
-    }
+    const today = await deps.today(tx);
+    // One that has not started yet can be called off today.
+    const earliest = before.starts_on < today ? before.starts_on : today;
+    if (endedOn < earliest || endedOn > today) throw field('endedOn', dcaMessages.endedOn);
     await dcaDb(tx)
       .updateTable('dca.contract')
       .set({ ended_on: endedOn, end_note: note, updated_by: context.membership.id })

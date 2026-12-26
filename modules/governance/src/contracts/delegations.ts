@@ -108,7 +108,8 @@ const named = z.object({ id: z.string(), name: z.string() });
 
 /** Who a rule can be held by: the console's roles, and the tenant's teams and boards that are not archived. */
 export const delegationHoldersSchema = z.object({
-  roles: z.array(named),
+  /** With what each role may approve as the organisation has it set, so a rule nobody can act on is seen. */
+  roles: z.array(named.extend({ approves: z.array(z.enum(delegatedActions)) })),
   teams: z.array(named),
   boards: z.array(named),
 });

@@ -240,7 +240,7 @@ const states: State[] = [
     },
     open: async (page) => {
       await openList(page);
-      await expect(page.getByText('1 decision email not sent')).toBeVisible();
+      await expect(page.getByText('1 decision email not sent yet')).toBeVisible();
     },
   },
   {

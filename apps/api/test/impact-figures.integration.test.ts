@@ -61,7 +61,7 @@ const expectLooksMissing = async (response: ReturnType<MessagesApi['send']>) => 
   expect(answered.statusCode, answered.body).toBe(404);
 };
 
-const period = { periodStart: '2027-04-01', periodEnd: '2027-09-30' };
+const period = { periodStart: '2025-04-01', periodEnd: '2025-09-30' };
 
 /** A funded grant whose programme has a framework with a target on one of its two indicators. */
 async function funded() {
@@ -97,8 +97,8 @@ async function funded() {
       frameworkId: framework.id,
       indicatorId: people,
       programmeId: made.round.open.programmeId,
-      periodStart: '2027-04-01',
-      periodEnd: '2028-03-31',
+      periodStart: '2025-04-01',
+      periodEnd: '2026-03-31',
       baseline: null,
       target: 400,
     }),
@@ -121,10 +121,30 @@ describe("a grantee's figures", () => {
     expect(offered.indicators.map(({ id, targets }) => ({ id, targets }))).toEqual([
       {
         id: grant.people,
-        targets: [{ periodStart: '2027-04-01', periodEnd: '2028-03-31', value: 400 }],
+        targets: [{ periodStart: '2025-04-01', periodEnd: '2026-03-31', value: 400 }],
       },
     ]);
     expect(offered).toMatchObject({ figures: [], closed: false });
+
+    // A period that is not over has no figure yet.
+    const early = await t.send(
+      t.ann,
+      'POST',
+      mine(grant.id),
+      {
+        frameworkId: grant.frameworkId,
+        indicatorId: grant.people,
+        periodStart: '2025-10-01',
+        periodEnd: '2099-03-31',
+        value: 10,
+        note: '',
+      },
+      'portal',
+    );
+    expect(early.statusCode).toBe(400);
+    expect(early.json<Problem>().errors).toEqual([
+      { field: 'body.periodEnd', message: impactMessages.periodOver },
+    ]);
 
     // Only an indicator with a target for the grant's programme takes a figure.
     const other = await t.send(
@@ -427,7 +447,7 @@ describe('a progress report that asks for an indicator', () => {
 
   it('brings each answer to Impact for a person to accept, as a result that names the report', async () => {
     const grant = await reporting();
-    const covers = { from: '2027-04-01', to: '2027-09-30' };
+    const covers = { from: '2025-04-01', to: '2025-09-30' };
     const report = await schedule(grant.id, 'Year 1 report', fromToday(5), covers);
     expect(report.covers).toEqual(covers);
 

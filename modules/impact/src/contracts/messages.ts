@@ -24,6 +24,7 @@ export const impactMessages = {
   direction: 'Choose whether a higher or a lower figure is better.',
   aggregation: 'Choose how to combine results: add them up, average them or take the latest.',
   periodOrder: 'Enter an end date the same as or after the start date.',
+  periodOver: 'This period is not over yet. Send the figure once it has ended.',
   wholeNumber: 'Enter a whole number.',
   percentage: 'Enter a percentage from 0 to 100, with up to 2 decimal places.',
   decimalPlaces: 'Enter a number with up to 2 decimal places.',

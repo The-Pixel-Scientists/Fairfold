@@ -9,6 +9,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
+import { assureMessages } from '@pixel-scientists/assure/contracts';
 import { readRegistryKeys } from '@pixel-scientists/assure/server';
 import {
   defineHandler,
@@ -1460,15 +1461,18 @@ describe('risk signals, ratings and the check queue', () => {
       asked: { minor: 6_000_000, currency: 'GBP' },
     });
 
-    await answer(
+    const income = (yearEnd: string) =>
       send(a.officer, 'POST', `/console/organisations/${applied.organisation}/incomes`, {
         incomeMinor: 10_000_000,
         currency: 'GBP',
-        yearEnd: '2099-03-31',
+        yearEnd,
         source: 'annual_accounts',
-      }),
-      201,
+      });
+    // Nobody has the accounts of a year that is not over.
+    expect((await answer<{ detail: string }>(income('2099-03-31'), 400)).detail).toBe(
+      assureMessages.yearNotOver,
     );
+    await answer(income('2026-03-31'), 201);
     const risk = await answer<{
       signals: { kind: string; raised: boolean; percent?: number }[];
       suggested: string;
