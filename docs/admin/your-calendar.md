@@ -40,8 +40,7 @@ The page says when a calendar last read your link. **Stop the link** ends it.
 think someone else has it.
 
 Whatever signs you out everywhere stops your links too: a new password, a new
-email address, or a change to your authenticator app or passkeys. Make another
-link afterwards.
+email address, or a new authenticator app. Make another link afterwards.
 
 The **Add to your calendar** buttons still work without a link. They save a
 file with the dates as they are now.

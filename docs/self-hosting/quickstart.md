@@ -401,8 +401,8 @@ installation:
   the code as a new install.
 - **No hardening guide yet.** Host security, updates and monitoring are yours.
   The hardening guide comes in a later sprint.
-- **No sign-in with a passkey or a single sign-on provider, and no backup
-  codes.** Lose your authenticator app and you lose access to that account.
+- **No sign-in with a passkey.** Make backup codes under **Account security**:
+  without them, losing your authenticator app loses you that account.
 
 Do not open these ports to a network, and do not point the stack at real
 people's data.

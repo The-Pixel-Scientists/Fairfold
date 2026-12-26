@@ -5,8 +5,11 @@ whole team. Every team member can open it. You do not need the
 **Administrator** role.
 
 To open it, choose **Account security** in the account controls in the main
-navigation. The page has five sections: **Passkeys**, **Authenticator app**,
-**Backup codes**, **Email address** and **Password**.
+navigation. The page has four sections: **Authenticator app**, **Backup
+codes**, **Email address** and **Password**.
+
+To give or change the name your colleagues see, use **Your preferences**, also
+in the account controls. Until you have given one, the home page asks for it.
 
 ## Confirm it is you first
 
@@ -53,17 +56,15 @@ If the code is wrong, your old app still works. When the new app is confirmed,
 you are signed out everywhere, including on this device. Choose **Sign in
 again**.
 
-To remove the app, choose **Remove authenticator app** and confirm. You can
-only remove it if you have another way to sign in. Removing it also signs you
-out everywhere.
+The console always asks for a code, so the app can be replaced but not removed.
 
 If you have lost your authenticator app, use a backup code at the code prompt.
 If you have none, ask the operator.
 
 ## Backup codes
 
-Backup codes let you sign in if you lose your authenticator app or passkey.
-Each works once. The page shows how many you have left.
+Backup codes let you sign in if you lose your authenticator app. Each works
+once. The page shows how many you have left.
 
 1. Choose **Generate backup codes**, or **Generate new backup codes** if you
    already have some.
@@ -71,20 +72,6 @@ Each works once. The page shows how many you have left.
 3. Say you have saved them. The codes are not shown again.
 
 New codes replace the old ones.
-
-## Passkeys
-
-A passkey signs you in with your fingerprint, face or screen lock instead of a
-code.
-
-1. In **Passkeys**, enter a **Name for the passkey**, for example `Work laptop`.
-2. Choose **Add a passkey** and approve the prompt on your device.
-
-If your browser cannot make passkeys, the page says so and does not show the
-form. Use another browser.
-
-To remove a passkey, choose its remove button and confirm. You can no longer
-sign in with it.
 
 ## What the operator does
 

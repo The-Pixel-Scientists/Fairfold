@@ -80,7 +80,7 @@ async function confirm(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('the account security page', () => {
-  it('has the five sections', async () => {
+  it('has a section for each part, passkeys only for somebody with one', async () => {
     await openSecurity();
     for (const name of [
       'Passkeys',
@@ -95,15 +95,10 @@ describe('the account security page', () => {
     expect(screen.getByText('You have 4 backup codes left.')).toBeTruthy();
   });
 
-  it('hides Add a passkey and says why in a browser with no WebAuthn', async () => {
-    await openSecurity();
-    expect(screen.queryByRole('button', { name: 'Add a passkey' })).toBeNull();
-    expect(screen.getByText(/This browser cannot make passkeys/)).toBeTruthy();
-  });
-
-  it('says what to do when there are no passkeys', async () => {
+  it('says nothing about passkeys to somebody who has none, and never offers to add one', async () => {
     await openSecurity({ [PASSKEYS]: ok({ passkeys: [] }) });
-    expect(screen.getByText(/You have no passkeys/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Passkeys' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a passkey' })).toBeNull();
   });
 
   it('removes a passkey, naming it, after step-up, and repeats the action once', async () => {

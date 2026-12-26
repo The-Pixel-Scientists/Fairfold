@@ -1,27 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ProblemError } from '@pixel-scientists/domain/api';
-import {
-  addPasskey,
-  listPasskeys,
-  passkeyNameSchema,
-  passkeyRegistrationOptions,
-  removePasskey,
-} from '@pixel-scientists/domain/auth';
-import {
-  Button,
-  Dialog,
-  ErrorSummary,
-  FormField,
-  Input,
-  PasskeyList,
-  WhenLoaded,
-  createPasskey,
-  formText,
-  passkeysSupported,
-  useLoad,
-  useSubmit,
-} from '@pixel-scientists/ui';
+import { listPasskeys, removePasskey } from '@pixel-scientists/domain/auth';
+import { Button, Dialog, PasskeyList, WhenLoaded, useLoad } from '@pixel-scientists/ui';
 import type { PasskeyItem } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
@@ -31,43 +11,19 @@ import { Result, Section, focusWhenSettled, useAction } from './parts.tsx';
 
 const loadPasskeys = () => callApi(listPasskeys, {}).then(({ passkeys }) => passkeys);
 
-const refusal = {
-  cancelled:
-    'The passkey was not added and nothing has changed. Choose Add a passkey and approve the prompt on your device.',
-  failed:
-    'Your device could not make a passkey, and nothing has changed. Try again, or use another device or an authenticator app.',
-  unsupported: 'This browser cannot make passkeys. Use another browser or an authenticator app.',
-} as const;
-
+/**
+ * The passkeys somebody already has, to remove. Nothing here adds one: the
+ * server does not register or accept passkeys yet, so without any the section
+ * does not show.
+ */
 export function PasskeysSection({ stepUp }: { stepUp: StepUp }) {
   const { state, retry } = useLoad(loadPasskeys);
   const [changed, setChanged] = useState<readonly PasskeyItem[] | null>(null);
   const [message, setMessage] = useState('');
   const [removing, setRemoving] = useState<PasskeyItem | null>(null);
-  const [version, setVersion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const removal = useAction(stepUp, 'passkeys');
-  const supported = passkeysSupported();
   const list = changed ?? (state.status === 'ready' ? state.value : []);
-
-  const form = useSubmit(['name'], async (data) => {
-    const name = passkeyNameSchema.safeParse(formText(data, 'name'));
-    if (!name.success) {
-      throw new ProblemError(400, 'Check the passkey name.', {
-        errors: [{ field: 'body.name', message: name.error.issues[0]?.message ?? 'Enter a name.' }],
-      });
-    }
-    const added = await stepUp.run(async () => {
-      const made = await createPasskey(await callApi(passkeyRegistrationOptions, {}));
-      if (made.status !== 'ok') throw new ProblemError(400, refusal[made.status]);
-      return callApi(addPasskey, { body: { name: name.data, credential: made.credential } });
-    });
-    if (added === null) return;
-    setChanged([...list, added]);
-    setMessage(`Passkey ${added.name} added.`);
-    setVersion((current) => current + 1);
-    focusWhenSettled(heading);
-  });
 
   async function remove(passkey: PasskeyItem) {
     setRemoving(null);
@@ -81,6 +37,7 @@ export function PasskeysSection({ stepUp }: { stepUp: StepUp }) {
     focusWhenSettled(heading);
   }
 
+  if (state.status !== 'failed' && list.length === 0 && message === '') return null;
   return (
     <Section id="passkeys" title="Passkeys" headingRef={heading}>
       <p className="text-body text-muted">
@@ -93,39 +50,11 @@ export function PasskeysSection({ stepUp }: { stepUp: StepUp }) {
           <PasskeyList
             passkeys={list}
             label="Your passkeys"
-            empty={<p>You have no passkeys. Add one to sign in without a code.</p>}
+            empty={<p>You have no passkeys.</p>}
             onRemove={setRemoving}
           />
         )}
       </WhenLoaded>
-      {supported ? (
-        <form
-          key={`add-${String(version)}`}
-          noValidate
-          onSubmit={form.onSubmit}
-          className="flex flex-col gap-3 sm:max-w-md"
-        >
-          <ErrorSummary key={form.attempt} errors={form.errors} />
-          <FormField
-            id="name"
-            label="Name for the passkey"
-            hint="For example, Work laptop."
-            error={form.errorFor('name')}
-          >
-            <Input name="name" autoComplete="off" />
-          </FormField>
-          <div>
-            <Button type="submit" aria-disabled={form.pending || undefined}>
-              Add a passkey
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <p className="text-body text-muted">
-          This browser cannot make passkeys, so Add a passkey is not shown. Use another browser to
-          add one.
-        </p>
-      )}
       <Dialog
         open={removing !== null}
         onOpenChange={(open) => {

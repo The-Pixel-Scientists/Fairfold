@@ -293,18 +293,7 @@ test.describe('@api the journey on the stack', () => {
     'Needs the stack and the administrator from the seed.',
   );
 
-  test('adds a passkey, then makes backup codes', async ({ page }) => {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('WebAuthn.enable');
-    await cdp.send('WebAuthn.addVirtualAuthenticator', {
-      options: {
-        protocol: 'ctap2',
-        transport: 'internal',
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-      },
-    });
+  test('makes backup codes', async ({ page }) => {
     await page.goto('/northfield/sign-in');
     await page.getByRole('textbox', { name: 'Email address', exact: true }).fill(EMAIL ?? '');
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(PASSWORD ?? '');
@@ -322,12 +311,8 @@ test.describe('@api the journey on the stack', () => {
       await dialog.getByRole('button', { name: 'Confirm it is you' }).click();
     };
 
-    await page.getByLabel('Name for the passkey').fill('Virtual key');
-    await page.getByRole('button', { name: 'Add a passkey' }).click();
-    await stepUp();
-    await expect(section(page, 'Passkeys')).toContainText('Passkey Virtual key added.');
-
     await page.getByRole('button', { name: /^Generate (new )?backup codes$/ }).click();
+    await stepUp();
     await expect(page.getByRole('group', { name: 'Your backup codes' })).toBeVisible();
   });
 });

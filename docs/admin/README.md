@@ -46,7 +46,7 @@ looks after your servers.
 9. [Releasing decisions](releasing-decisions.md): tell applicants, and send
    emails again.
 10. [Account security](account-security.md): your own password, authenticator
-    app, backup codes and passkeys.
+    app and backup codes.
 11. [Single sign-on](single-sign-on.md): let staff sign in through your
     organisation's OIDC provider.
 12. [Ledger export](ledger-export.md): finance system references and the

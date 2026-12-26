@@ -279,10 +279,8 @@ The data stays where it is; only the host names change.
    new names, get a certificate for them with
    `./fairfold certificate letsencrypt --email <address>`, and run
    `./fairfold up`.
-3. Tell every user beforehand: links in old emails stop working, and a
-   passkey belongs to the host name it was made on, so each person signs in
-   with their password and authenticator once and adds a new passkey.
-   Authenticator apps keep working.
+3. Tell every user beforehand: links in old emails stop working, and each
+   person signs in again. Their password and authenticator app keep working.
 4. Change the sender address if the client wants mail from its own domain,
    once its relay or ours may send for it.
 5. Remove our two DNS records a month later.
