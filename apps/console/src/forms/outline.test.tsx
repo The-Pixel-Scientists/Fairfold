@@ -160,7 +160,7 @@ describe('the sections of a draft', () => {
     expect(sectionOrder()).toEqual([
       '1. About your organisation3 questions',
       '2. Your project2 questions',
-      '3. Untitled section1 questions',
+      '3. Untitled section1 question',
     ]);
     expect(sectionButton('Untitled section').getAttribute('aria-current')).toBe('true');
     expectQuestions('Untitled question');

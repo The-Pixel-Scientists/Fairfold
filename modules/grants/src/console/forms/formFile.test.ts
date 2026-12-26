@@ -55,7 +55,7 @@ describe('reading a form file', () => {
     );
 
     expect(result).toEqual({
-      messages: ['Section 1, question 2: Enter at least 1 character.'],
+      messages: ['Section 1, question 2: Enter the question.'],
     });
   });
 

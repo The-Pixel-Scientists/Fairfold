@@ -99,13 +99,13 @@ test.describe('a budget table and a file question', () => {
     const summary = page.getByRole('alert', { name: 'There is a problem' });
     await expect(summary).toBeFocused();
     await expect(summary.getByRole('link')).toHaveText([
-      'Section 1, question 1, column 2: Enter at least 1 character.',
+      'Section 1, question 1, column 2: Enter a heading for the column.',
     ]);
     await summary.getByRole('link').click();
     await expect(
       column(question, 2).getByRole('textbox', { name: 'Heading of column 2' }),
     ).toBeFocused();
-    await expect(column(question, 2).getByText('Enter at least 1 character.')).toBeVisible();
+    await expect(column(question, 2).getByText('Enter a heading for the column.')).toBeVisible();
     expect(forms.sent.map(({ key }) => key)).not.toContain(save);
 
     await page.keyboard.type('Price');
@@ -129,12 +129,12 @@ test.describe('a budget table and a file question', () => {
 
     const summary = page.getByRole('alert', { name: 'There is a problem' });
     await expect(summary.getByRole('link')).toHaveText([
-      'Section 1, question 2: Add at least 1 item.',
+      'Section 1, question 2: Choose at least one type of file.',
     ]);
     await summary.getByRole('link').click();
     await expect(question.getByRole('checkbox', { name: 'PDF', exact: true })).toBeFocused();
     await expect(question.getByRole('group', { name: 'File types' })).toContainText(
-      'Add at least 1 item.',
+      'Choose at least one type of file.',
     );
   });
 

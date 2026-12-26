@@ -150,15 +150,13 @@ test.describe('building the form for a round', () => {
     const summary = page.getByRole('alert', { name: 'There is a problem' });
     await expect(summary).toBeFocused();
     await expect(summary.getByRole('link')).toHaveText([
-      'Section 4, question 1: Enter at least 1 character.',
+      'Section 4, question 1: Enter the question.',
     ]);
     await summary.getByRole('link').click();
     await expect(
       editor(page, 'Edit question').getByRole('textbox', { name: 'Question' }),
     ).toBeFocused();
-    await expect(
-      editor(page, 'Edit question').getByText('Enter at least 1 character.'),
-    ).toBeVisible();
+    await expect(editor(page, 'Edit question').getByText('Enter the question.')).toBeVisible();
     expect(forms.sent.map(({ key }) => key)).not.toContain(
       `PUT /console/form-versions/${ids.versions[1]}/definition`,
     );
