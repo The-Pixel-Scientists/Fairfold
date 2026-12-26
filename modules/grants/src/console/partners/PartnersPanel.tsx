@@ -92,7 +92,7 @@ function ContactField({
         <PartyPicker
           label={label}
           hint="Search CRM for a person by name. Choose from the results."
-          kind="crm.person"
+          kind="party.person"
           onPick={onChange}
         />
       ) : (
@@ -209,7 +209,7 @@ function AddForm({
           <PartyPicker
             label="Organisation"
             hint="Search CRM for an organisation by name. Choose from the results."
-            kind="crm.organisation"
+            kind="party.organisation"
             onPick={setOrganisation}
           />
         ) : (

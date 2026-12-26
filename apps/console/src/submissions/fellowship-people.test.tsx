@@ -55,8 +55,8 @@ const found = {
   audience: 'staff',
   groups: [
     {
-      module: 'crm',
-      results: [{ id: FELLOW, kind: 'crm.person', label: 'Mary Somerville' }],
+      module: 'party',
+      results: [{ id: FELLOW, kind: 'party.person', label: 'Mary Somerville' }],
       more: false,
     },
   ],

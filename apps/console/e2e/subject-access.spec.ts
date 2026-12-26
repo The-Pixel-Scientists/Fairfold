@@ -139,7 +139,7 @@ checkStates([
     name: 'find a person with no results',
     stub: (page) =>
       stubGovernance(page, {
-        'POST /console/crm/search': { status: 200, body: { results: [], nextCursor: null } },
+        'POST /console/search': { status: 200, body: { audience: 'staff', groups: [] } },
       }),
     open: async (page) => {
       await page.goto('/northfield/settings/subject-access');

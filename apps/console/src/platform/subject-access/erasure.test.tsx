@@ -115,7 +115,7 @@ describe('the erasure confirmation', () => {
     const user = userEvent.setup();
     open(`/settings/subject-access/people/${PARTY}/erasure`, {
       [STEP_UP]: ok(administrator()),
-      [`GET /console/crm/people/${PARTY}`]: problem(404, 'Not found.'),
+      [`GET /console/people/${PARTY}`]: problem(404, 'Not found.'),
     });
     await confirmItIsYou(user);
     expect(await heading('Not found')).toBeTruthy();
@@ -142,9 +142,8 @@ describe('the erasure status page', () => {
     const table = screen.getByRole('table', { name: 'Rows changed by tool and table' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      'CrmInteraction0',
       'GrantsApplication answer12',
-      'PartyPerson1',
+      'Organisations and peoplePerson1',
     ]);
     expect(screen.getByText(/shows no values/)).toBeTruthy();
     expect(document.querySelector('main [role="status"].sr-only')?.textContent).toBe('');

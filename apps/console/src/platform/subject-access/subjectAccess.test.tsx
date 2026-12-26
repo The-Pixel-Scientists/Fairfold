@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { problem } from '../../testing/api.ts';
 import { expectTitle, setUpConsoleTests } from '../../testing/render.tsx';
-import { administrator, heading, ok } from '../settings/testing.ts';
+import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
 import { STEP_UP_NEEDED } from '../team/change.ts';
 import {
   FILE,
@@ -14,7 +14,9 @@ import {
   READ_EXPORT,
   REQUEST,
   REQUEST_EXPORT,
+  PERSON,
   SEARCH,
+  people,
   STEP_UP,
   confirmItIsYou,
   expectNothingKept,
@@ -29,18 +31,7 @@ describe('finding a person', () => {
   it('searches with the term in the body only and links each result to its page', async () => {
     const user = userEvent.setup();
     const sent = open('/settings/subject-access', {
-      [SEARCH]: ok({
-        results: [
-          {
-            id: PARTY,
-            kind: 'person',
-            label: 'Amara Okafor',
-            status: 'active',
-            verification: 'none',
-          },
-        ],
-        nextCursor: null,
-      }),
+      [SEARCH]: people({ id: PARTY, label: 'Amara Okafor' }),
     });
     await heading('Subject access and erasure');
 
@@ -51,8 +42,8 @@ describe('finding a person', () => {
     expect(link.getAttribute('href')).toBe(`/northfield/settings/subject-access/people/${PARTY}`);
     expect(sent.find(({ key }) => key === SEARCH)?.body).toEqual({
       term: 'amara',
-      kinds: ['person'],
-      limit: 25,
+      modules: ['party'],
+      limit: 50,
     });
     expect(window.location.href).not.toMatch(/amara/);
     expect(window.location.search).toBe('');
@@ -61,7 +52,7 @@ describe('finding a person', () => {
 
   it('keeps one status line mounted from the start, so a result is announced', async () => {
     const user = userEvent.setup();
-    open('/settings/subject-access', { [SEARCH]: ok({ results: [], nextCursor: null }) });
+    open('/settings/subject-access', { [SEARCH]: people() });
     await heading('Subject access and erasure');
     const live = within(screen.getByRole('main')).getByRole('status');
     expect(live.textContent).toBe('');
@@ -77,7 +68,7 @@ describe('finding a person', () => {
 
   it('says what to do when nobody is found', async () => {
     const user = userEvent.setup();
-    open('/settings/subject-access', { [SEARCH]: ok({ results: [], nextCursor: null }) });
+    open('/settings/subject-access', { [SEARCH]: people() });
     await heading('Subject access and erasure');
 
     await user.type(screen.getByLabelText('Name or email address'), 'nobody');
@@ -100,6 +91,17 @@ describe('finding a person', () => {
   });
 });
 
+describe('an administrator whose roles cannot read the shared record', () => {
+  it('is told to add a role that can, and is not offered a search that would be refused', async () => {
+    open('/settings/subject-access', { [SESSION]: ok(administrator()) });
+    await heading('Subject access and erasure');
+
+    expect(screen.getByText(/you need a role that can view them/)).toBeTruthy();
+    expect(screen.getByText(/Add a role that does to yourself/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Find person' })).toBeNull();
+  });
+});
+
 describe('the person page', () => {
   it('names the person and says what an export holds', async () => {
     open(`/settings/subject-access/people/${PARTY}`);
@@ -119,16 +121,25 @@ describe('the person page', () => {
 
   it('shows the same not found screen when the person cannot be read', async () => {
     open(`/settings/subject-access/people/${PARTY}`, {
-      [`GET /console/crm/people/${PARTY}`]: problem(404, 'Not found.'),
+      [PERSON]: problem(404, 'Not found.'),
     });
     expect(await heading('Not found')).toBeTruthy();
   });
 
   it('says so when the record is already erased', async () => {
     open(`/settings/subject-access/people/${PARTY}`, {
-      [`GET /console/crm/people/${PARTY}`]: ok({ state: 'erased' }),
+      [PERSON]: ok({
+        id: PARTY,
+        givenName: null,
+        familyName: null,
+        email: null,
+        phone: null,
+        organisations: [],
+        consents: [],
+        updatedAt: '2026-05-01T09:00:00.000Z',
+      }),
     });
-    expect(await screen.findByText(/merged into another or already erased/)).toBeTruthy();
+    expect(await screen.findByText(/record is already erased/)).toBeTruthy();
   });
 
   it('creates an export after step-up, sending the party id only, and opens its status', async () => {

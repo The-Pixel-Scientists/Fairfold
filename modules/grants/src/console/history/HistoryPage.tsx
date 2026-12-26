@@ -370,6 +370,19 @@ function PaymentColumns({
   );
 }
 
+/**
+ * The mapping without a round it cannot use: one of another programme, as an
+ * earlier import may have left, or any round where a column names them.
+ */
+function roundInProgramme(
+  mapping: HistoryMapping | null,
+  rounds: readonly { readonly id: string }[],
+): HistoryMapping | null {
+  if (mapping?.kind !== 'applications' || mapping.roundId === null) return mapping;
+  const usable = mapping.columns.round === null && rounds.some(({ id }) => id === mapping.roundId);
+  return usable ? mapping : { ...mapping, roundId: null };
+}
+
 /** What is missing before the import can start, in words. */
 function missing(mapping: HistoryMapping, programmeId: string): string | null {
   if (mapping.kind === 'payments') {
@@ -434,7 +447,7 @@ function StartImport({
       ? saved
       : withOutcomes(guessMapping(kind, file.headings, last), file);
   }, [file, kind, last, matching]);
-  const mapping = edited ?? start;
+  const mapping = roundInProgramme(edited ?? start, rounds);
 
   function choose(next: ChosenFile | null) {
     setFile(next);

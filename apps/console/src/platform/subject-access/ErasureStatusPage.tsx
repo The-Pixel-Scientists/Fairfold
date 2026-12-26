@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   buttonClassName,
+  moduleLabel,
 } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -30,12 +31,17 @@ interface Count {
   rows: number;
 }
 
-/** `party.person` is the tool "Party" and the table "Person". */
+/** Each table that changed, under its tool's name: `cases.note` is "Case Management" and "Note". */
 const countsOf = (counts: Record<string, number>): Count[] =>
   Object.entries(counts)
+    .filter(([, rows]) => rows > 0)
     .map(([name, rows]) => {
       const [tool = '', table = ''] = name.split('.');
-      return { tool: sentence(tool), table: sentence(table), rows };
+      return {
+        tool: moduleLabel(tool === 'app' ? 'platform' : tool),
+        table: sentence(table),
+        rows,
+      };
     })
     .sort((a, b) => a.tool.localeCompare(b.tool) || a.table.localeCompare(b.table));
 

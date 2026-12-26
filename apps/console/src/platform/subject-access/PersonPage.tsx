@@ -105,7 +105,7 @@ function Person({ partyId }: { partyId: string }) {
             <NotFound />
           ) : person.status === 'gone' ? (
             <EmptyState title="This person has no record to export or erase">
-              <p>Their record is merged into another or already erased.</p>
+              <p>Their record is already erased.</p>
               <Link to={SUBJECT_ACCESS_PATH} className={buttonClassName('primary')}>
                 Find a person
               </Link>

@@ -25,7 +25,8 @@ const permissions = [
   'platform.retention.manage',
   'platform.subject_access.request',
   'platform.erasure.request',
-  'crm.records.read',
+  'party.records.read',
+  'platform.search.use',
 ];
 
 const requested = { id: REQUEST, requestedAt: '2026-11-10T09:00:00.000Z' };
@@ -95,34 +96,25 @@ export async function stubGovernance(
       },
       'GET /console/retention-policies': ok({ policies: [audit] }),
       'PUT /console/retention-policies': guarded(ok({ ...audit, days: 3650, changed: true })),
-      'POST /console/crm/search': ok({
-        results: [
+      'POST /console/search': ok({
+        audience: 'staff',
+        groups: [
           {
-            id: PARTY,
-            kind: 'person',
-            label: 'Amara Okafor',
-            status: 'active',
-            verification: 'none',
+            module: 'party',
+            results: [{ kind: 'party.person', id: PARTY, label: 'Amara Okafor' }],
+            more: false,
           },
         ],
-        nextCursor: null,
       }),
-      [`GET /console/crm/people/${PARTY}`]: ok({
-        state: 'current',
-        status: 'active',
-        person: {
-          id: PARTY,
-          givenName: 'Amara',
-          familyName: 'Okafor',
-          email: 'amara@example.org',
-          phone: null,
-          organisations: [],
-          updatedAt: '2026-10-01T09:00:00.000Z',
-          consents: [],
-        },
-        lists: [],
-        externalReferences: [],
-        timeline: { interactions: 0, latestAt: null },
+      [`GET /console/people/${PARTY}`]: ok({
+        id: PARTY,
+        givenName: 'Amara',
+        familyName: 'Okafor',
+        email: 'amara@example.org',
+        phone: null,
+        organisations: [],
+        updatedAt: '2026-10-01T09:00:00.000Z',
+        consents: [],
       }),
       'POST /console/subject-access-requests': guarded(accepted),
       'POST /console/erasure-requests': guarded(accepted),

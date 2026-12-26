@@ -338,7 +338,7 @@ function Invitations({
           <PartyPicker
             label="Invite an organisation"
             hint="Search CRM by name. Choose from the results to invite it."
-            kind="crm.organisation"
+            kind="party.organisation"
             onPick={(found) => {
               void run(
                 () =>

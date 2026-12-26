@@ -7,17 +7,17 @@ import { screen, within } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
-import { stubApi } from '../../testing/api.ts';
+import { consoleSession, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { openConsole } from '../../testing/render.tsx';
-import { SESSION, administrator, ok } from '../settings/testing.ts';
+import { SESSION, ok } from '../settings/testing.ts';
 
 export const PARTY = '3f1e5a7b-9c2d-4e6f-8a1b-0c9d8e7f6a5b';
 export const REQUEST = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 export const FILE = '5d1c2b9a-3e4f-4a6b-8c7d-9e0f1a2b3c4d';
 
-export const SEARCH = 'POST /console/crm/search';
-export const PERSON = `GET /console/crm/people/${PARTY}`;
+export const SEARCH = 'POST /console/search';
+export const PERSON = `GET /console/people/${PARTY}`;
 export const REQUEST_EXPORT = 'POST /console/subject-access-requests';
 export const READ_EXPORT = `GET /console/subject-access-requests/${REQUEST}`;
 export const REQUEST_ERASURE = 'POST /console/erasure-requests';
@@ -25,27 +25,39 @@ export const READ_ERASURE = `GET /console/erasure-requests/${REQUEST}`;
 export const STEP_UP = 'POST /auth/step-up';
 
 export const person = ok({
-  state: 'current',
-  status: 'active',
-  person: {
-    id: PARTY,
-    givenName: 'Amara',
-    familyName: 'Okafor',
-    email: 'amara@example.org',
-    phone: null,
-    organisations: [],
-    consents: [],
-    updatedAt: '2026-05-01T09:00:00.000Z',
-  },
-  lists: [],
-  externalReferences: [],
-  timeline: { interactions: 0, latestAt: null },
+  id: PARTY,
+  givenName: 'Amara',
+  familyName: 'Okafor',
+  email: 'amara@example.org',
+  phone: null,
+  organisations: [],
+  consents: [],
+  updatedAt: '2026-05-01T09:00:00.000Z',
 });
+
+/** What the search answers: these people, by id and name, from the shared record. */
+export const people = (...found: readonly { id: string; label: string }[]) =>
+  ok({
+    audience: 'staff',
+    groups:
+      found.length === 0
+        ? []
+        : [
+            {
+              module: 'party',
+              results: found.map((one) => ({ kind: 'party.person', ...one })),
+              more: false,
+            },
+          ],
+  });
+
+/** An administrator who also has a role that reads the shared record. */
+export const recordKeeper = () => consoleSession({ roles: ['tenant_admin', 'programme_manager'] });
 
 export type Handlers = Record<string, Reply | ((body: unknown) => Reply)>;
 
 export function open(path: string, more: Handlers = {}) {
-  const sent = stubApi({ [SESSION]: ok(administrator()), [PERSON]: person, ...more });
+  const sent = stubApi({ [SESSION]: ok(recordKeeper()), [PERSON]: person, ...more });
   openConsole(`/northfield${path}`);
   return sent;
 }

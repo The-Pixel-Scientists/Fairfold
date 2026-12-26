@@ -130,7 +130,7 @@ function Chosen({
 }: {
   label: string;
   hint: string;
-  kind: 'crm.organisation' | 'crm.person';
+  kind: 'party.organisation' | 'party.person';
   field: string;
   chosen: Found | null;
   error?: string | undefined;
@@ -256,7 +256,7 @@ export function DetailsForm({
       <Chosen
         label={words('fellowship.host')}
         hint="Search CRM for an organisation by name. Leave it empty if they work independently."
-        kind="crm.organisation"
+        kind="party.organisation"
         field="hostOrganisationId"
         chosen={hostOrganisation}
         error={form.errorFor(boxId('hostOrganisationId'))}
@@ -362,7 +362,7 @@ export function PersonForm({
         <Chosen
           label="Person"
           hint="Search CRM for a person by name."
-          kind="crm.person"
+          kind="party.person"
           field="personId"
           chosen={chosen}
           error={form.errorFor(boxId('personId'))}
