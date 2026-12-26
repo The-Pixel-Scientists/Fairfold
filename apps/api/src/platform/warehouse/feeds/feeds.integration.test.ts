@@ -353,12 +353,44 @@ describe('warehouse feeds', () => {
     expect(await runNow(feed)).toMatchObject({ status: 'failed', problem: 'signed_out' });
   });
 
+  /** The database stamps a run with its own clock, so a test that moves the scan's moves this too. */
+  const requestedAt = (run: string | undefined, at: Date) =>
+    rowsOf(t.tenantA, 'UPDATE app.warehouse_run SET requested_at = $2 WHERE id = $1', [run, at]);
+
   it('gives a due feed a run on schedule, once', async () => {
     const tomorrow = new Date(Date.now() + 25 * 60 * 60_000);
     const due = await scan(tomorrow);
     expect(due).toHaveLength(1);
+    await requestedAt(due[0], tomorrow);
     expect(await scan(tomorrow)).toEqual([]);
+    await requestedAt(due[0], new Date());
     await work(due[0] ?? '');
+  });
+
+  it('gives up on a run that nothing has worked for an hour, and runs the feed again', async () => {
+    const own = `feed_${randomUUID().slice(0, 8)}`;
+    schemas.push(own);
+    const other = await answer<WarehouseFeed>(
+      send('/console/warehouse/feeds', { ...postgresFeed(own), name: 'Lost' }),
+      201,
+    );
+    const [lost] = await scan(new Date());
+    await requestedAt(lost, new Date(Date.now() - 59 * 60_000));
+    expect(await scan(new Date())).toEqual([]);
+
+    await requestedAt(lost, new Date(Date.now() - 25 * 60 * 60_000));
+    const again = await scan(new Date());
+
+    expect(again).toHaveLength(1);
+    expect(again).not.toContain(lost);
+    const [row] = await rowsOf<{ status: string; problem: string }>(
+      t.tenantA,
+      'SELECT status, problem FROM app.warehouse_run WHERE id = $1',
+      [lost],
+    );
+    expect(row).toEqual({ status: 'failed', problem: 'internal' });
+    await work(again[0] ?? '');
+    await answer(send(`/console/warehouse/feeds/${other.id}/archive`));
   });
 
   it('sends soon after a change, reading only the tools that changed', async () => {
@@ -647,6 +679,6 @@ describe('warehouse feeds', () => {
     expect(sealed).toEqual([{ sealed: null }]);
     expect((await send(`/console/warehouse/feeds/${feed.id}/runs`)).statusCode).toBe(409);
     // This one and the personal data feed above.
-    expect(await events(t.tenantA, 'platform.warehouse_feed.archived')).toHaveLength(2);
+    expect(await events(t.tenantA, 'platform.warehouse_feed.archived')).toHaveLength(3);
   });
 });

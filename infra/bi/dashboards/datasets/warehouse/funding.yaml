@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Every released award with the type of organisation it went to, in the
-# words the apps use for each legal form (modules/party/src/contracts/lists.ts).
+# words the apps use for each legal form (modules/party/src/contracts/lists.ts),
+# or that it went to a person, as a fellowship does.
 table_name: funding
 schema: warehouse
 description: Released awards by the type of organisation funded.
 sql: |-
-  SELECT CASE o.legal_form
+  SELECT CASE WHEN c.organisation_id IS NULL THEN 'Person' ELSE CASE o.legal_form
            WHEN 'registered_charity' THEN 'Registered charity'
            WHEN 'charitable_incorporated_organisation' THEN 'Charitable incorporated organisation (CIO)'
            WHEN 'company_limited_by_guarantee' THEN 'Company limited by guarantee'
@@ -15,12 +16,12 @@ sql: |-
            WHEN 'unincorporated_group' THEN 'Unincorporated group or club'
            WHEN 'public_body' THEN 'Public body'
            ELSE 'Other'
-         END AS organisation_type,
+         END END AS organisation_type,
          c.organisation_id AS organisation_id,
          c.currency AS currency,
          c.amount_minor / 100.0 AS amount
     FROM warehouse.fct_commitment_current AS c
-    JOIN warehouse.dim_organisation_current AS o ON o.organisation_id = c.organisation_id
+    LEFT JOIN warehouse.dim_organisation_current AS o ON o.organisation_id = c.organisation_id
 main_dttm_col: null
 filter_select_enabled: true
 uuid: d8da98fd-f9b7-472f-a2e4-880157f8a8d0

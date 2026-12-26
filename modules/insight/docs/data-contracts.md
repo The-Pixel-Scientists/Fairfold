@@ -58,7 +58,7 @@ such as `GB-CHC-0000001`, or empty if it has none. `org_id_verified` says
 whether a member of staff verified it, and is empty if there is no
 identifier. All of these columns are internal.
 
-### `grants`, version 1
+### `grants`, version 2
 
 | Table                    | One row for                                                                  | Columns                                                                                                                                                          |
 | ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,6 +83,9 @@ What the less obvious columns mean:
   later.
 - `committed_on` is the day the award was released, in your funder's time
   zone.
+- `organisation_id` on `commitment` is empty where the award is to a person,
+  such as a fellowship, since version 2. Joining on it alone leaves those
+  awards out.
 - `outcome` and `commitment_id` on `grants_application` are empty until the
   decision is released.
 - `submitted_late` is true when the application came in after the deadline.

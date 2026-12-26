@@ -15,6 +15,82 @@ import {
 import { contributionProblems, dataContracts, type DataContractVersion } from './registry.ts';
 import type { ClassificationLookup, WarehouseContribution } from './tables.ts';
 
+/** Grants at its first version, where every award was to an organisation. */
+const grantsAtFirst = {
+  programme: {
+    key: 'id',
+    columns: {
+      id: 'uuid internal grants.programme.id',
+      source_module: 'text internal module',
+      title: 'text public grants.programme.title',
+      summary: 'text public grants.programme.summary',
+      status: 'text internal grants.programme.status',
+      created_at: 'timestamptz internal grants.programme.created_at',
+    },
+  },
+  commitment: {
+    key: 'id',
+    columns: {
+      id: 'uuid internal grants.decision.id',
+      source_module: 'text internal module',
+      programme_id: 'uuid internal grants.round.programme_id',
+      organisation_id: 'uuid internal grants.application.organisation_id',
+      amount_minor: 'bigint internal grants.decision.amount_minor',
+      currency: 'text internal grants.decision.currency',
+      committed_on: 'date internal grants.decision.released_at,app.tenant.timezone',
+    },
+  },
+  grants_round: {
+    key: 'id',
+    columns: {
+      id: 'uuid internal grants.round.id',
+      programme_id: 'uuid internal grants.round.programme_id',
+      title: 'text public grants.round.title',
+      opens_at: 'timestamptz public grants.round.opens_at',
+      closes_at: 'timestamptz public grants.round.closes_at',
+      budget_minor: 'bigint internal grants.round.budget_minor',
+      award_min_minor: 'bigint public grants.round.award_min_minor',
+      award_max_minor: 'bigint public grants.round.award_max_minor',
+      currency: 'text public grants.round.currency',
+      created_at: 'timestamptz internal grants.round.created_at',
+    },
+  },
+  grants_application: {
+    key: 'id',
+    columns: {
+      id: 'uuid internal grants.application.id',
+      round_id: 'uuid internal grants.application.round_id',
+      organisation_id: 'uuid? internal grants.application.organisation_id',
+      applicant_person_id: 'uuid internal grants.application.applicant_person_id',
+      applicant_kind: 'text internal grants.application.applicant_kind',
+      host_organisation_id: 'uuid? internal grants.application.host_organisation_id',
+      status: 'text internal grants.application.status',
+      submitted_at: 'timestamptz internal grants.application.submitted_at',
+      submitted_late: 'boolean internal grants.application.submitted_late',
+      withdrawn_at: 'timestamptz? internal grants.application.withdrawn_at',
+      outcome: 'text? internal grants.decision.outcome,grants.decision.released_at',
+      commitment_id:
+        'uuid? internal grants.decision.id,grants.decision.outcome,grants.decision.released_at',
+      created_at: 'timestamptz internal grants.application.created_at',
+    },
+  },
+  grants_score: {
+    key: 'id',
+    columns: {
+      id: 'uuid internal grants.score.id',
+      application_id: 'uuid internal grants.assignment.application_id',
+      round_id: 'uuid internal grants.assignment.round_id',
+      stage_id: 'uuid internal grants.score.stage_id',
+      assignment_id: 'uuid internal grants.score.assignment_id',
+      criterion_id: 'uuid internal grants.score.criterion_id',
+      criterion: 'text internal grants.rubric_criterion.label',
+      weight: 'integer internal grants.rubric_criterion.weight',
+      score: 'integer internal grants.score.score',
+      submitted_at: 'timestamptz internal grants.assignment.submitted_at',
+    },
+  },
+};
+
 /** Volunteers at its first version, where every volunteer named a person. */
 const volunteersAtFirst = {
   volunteer_role: {
@@ -129,77 +205,15 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
     },
   },
   grants: {
-    1: {
-      programme: {
-        key: 'id',
-        columns: {
-          id: 'uuid internal grants.programme.id',
-          source_module: 'text internal module',
-          title: 'text public grants.programme.title',
-          summary: 'text public grants.programme.summary',
-          status: 'text internal grants.programme.status',
-          created_at: 'timestamptz internal grants.programme.created_at',
-        },
-      },
+    1: grantsAtFirst,
+    // An award to a person, such as a fellowship, names no organisation.
+    2: {
+      ...grantsAtFirst,
       commitment: {
-        key: 'id',
+        ...grantsAtFirst.commitment,
         columns: {
-          id: 'uuid internal grants.decision.id',
-          source_module: 'text internal module',
-          programme_id: 'uuid internal grants.round.programme_id',
-          organisation_id: 'uuid internal grants.application.organisation_id',
-          amount_minor: 'bigint internal grants.decision.amount_minor',
-          currency: 'text internal grants.decision.currency',
-          committed_on: 'date internal grants.decision.released_at,app.tenant.timezone',
-        },
-      },
-      grants_round: {
-        key: 'id',
-        columns: {
-          id: 'uuid internal grants.round.id',
-          programme_id: 'uuid internal grants.round.programme_id',
-          title: 'text public grants.round.title',
-          opens_at: 'timestamptz public grants.round.opens_at',
-          closes_at: 'timestamptz public grants.round.closes_at',
-          budget_minor: 'bigint internal grants.round.budget_minor',
-          award_min_minor: 'bigint public grants.round.award_min_minor',
-          award_max_minor: 'bigint public grants.round.award_max_minor',
-          currency: 'text public grants.round.currency',
-          created_at: 'timestamptz internal grants.round.created_at',
-        },
-      },
-      grants_application: {
-        key: 'id',
-        columns: {
-          id: 'uuid internal grants.application.id',
-          round_id: 'uuid internal grants.application.round_id',
+          ...grantsAtFirst.commitment.columns,
           organisation_id: 'uuid? internal grants.application.organisation_id',
-          applicant_person_id: 'uuid internal grants.application.applicant_person_id',
-          applicant_kind: 'text internal grants.application.applicant_kind',
-          host_organisation_id: 'uuid? internal grants.application.host_organisation_id',
-          status: 'text internal grants.application.status',
-          submitted_at: 'timestamptz internal grants.application.submitted_at',
-          submitted_late: 'boolean internal grants.application.submitted_late',
-          withdrawn_at: 'timestamptz? internal grants.application.withdrawn_at',
-          outcome: 'text? internal grants.decision.outcome,grants.decision.released_at',
-          commitment_id:
-            'uuid? internal grants.decision.id,grants.decision.outcome,grants.decision.released_at',
-          created_at: 'timestamptz internal grants.application.created_at',
-        },
-      },
-      grants_score: {
-        key: 'id',
-        columns: {
-          id: 'uuid internal grants.score.id',
-          application_id: 'uuid internal grants.assignment.application_id',
-          round_id: 'uuid internal grants.assignment.round_id',
-          stage_id: 'uuid internal grants.score.stage_id',
-          assignment_id: 'uuid internal grants.score.assignment_id',
-          criterion_id: 'uuid internal grants.score.criterion_id',
-          criterion: 'text internal grants.rubric_criterion.label',
-          weight: 'integer internal grants.rubric_criterion.weight',
-          score: 'integer internal grants.score.score',
-          submitted_at: 'timestamptz internal grants.assignment.submitted_at',
         },
       },
     },
@@ -1422,7 +1436,7 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
 const additions: Record<string, Record<number, string[]>> = {
   // An application's budget lines, and a released award's instalments.
   grants: {
-    1: [
+    2: [
       'grants_application_country',
       // The funder's own list and yes-or-no fields on each grant (#180).
       'grants_application_field',
@@ -1542,9 +1556,9 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds, the Field App, Case Management, Integrations, Activities and Fundraising at version 1, and the later slots empty', () => {
+  it('holds grants at version 2, party, forms, impact, finance, governance, funds, the Field App, Case Management, Integrations, Activities and Fundraising at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
-    expect(dataContracts.grants.version).toBe(1);
+    expect(dataContracts.grants.version).toBe(2);
     expect(dataContracts.forms.version).toBe(1);
     expect(Object.keys(dataContracts.forms.tables)).toEqual([
       'forms_form',
@@ -1738,8 +1752,8 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('types a contribution by its slot: version 1 for grants, none for insight', () => {
-    expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<1>();
+  it('types a contribution by its slot: version 2 for grants, none for insight', () => {
+    expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<2>();
     expectTypeOf<DataContractVersion<'insight'>>().toBeNever();
     expectTypeOf<WarehouseContribution<'party', unknown>['contractVersion']>().toEqualTypeOf<
       1 | undefined
@@ -1747,9 +1761,9 @@ describe('the data contract registry', () => {
   });
 
   it('checks a contribution against its slot', () => {
-    expect(contributionProblems({ module: 'grants', contractVersion: 1 })).toEqual([]);
+    expect(contributionProblems({ module: 'grants', contractVersion: 2 })).toEqual([]);
     expect(contributionProblems({ module: 'grants' })).toEqual([
-      'The grants contribution must emit data contract version 1.',
+      'The grants contribution must emit data contract version 2.',
     ]);
     expect(contributionProblems({ module: 'party', contractVersion: 2 })).toHaveLength(1);
     expect(contributionProblems({ module: 'insight', contractVersion: 1 })).toEqual([
