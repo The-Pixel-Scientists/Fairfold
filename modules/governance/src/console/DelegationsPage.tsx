@@ -93,6 +93,8 @@ function RuleDialog({
   const [note, setNote] = useState(rule?.note ?? '');
   const [endsOn, setEndsOn] = useState(rule?.endsOn ?? '');
   const options = holders[holderLists[holderKind]];
+  const role = holderKind === 'role' ? holders.roles.find(({ id }) => id === holder) : undefined;
+  const cannot = role !== undefined && action !== NO_ACTION && !role.approves.includes(action);
 
   const form = useSubmit(
     FIELDS,
@@ -240,6 +242,15 @@ function RuleDialog({
           </Select>
         </FormField>
       </div>
+      {cannot && (
+        <Notice tone="warning" title={`${role.name} cannot approve this on its own`}>
+          <p>
+            Only people who hold another role that can approve it would be able to. If nobody does,
+            it waits and nobody is asked. Choose another role, or see what each one may do on the
+            Team page.
+          </p>
+        </Notice>
+      )}
       <FormField
         id="endsOn"
         label="Holds until"

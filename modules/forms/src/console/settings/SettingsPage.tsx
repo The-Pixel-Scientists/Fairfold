@@ -421,7 +421,8 @@ function Loaded({ form: loaded }: { form: Form }) {
           <Restore form={form} onChanged={changed} />
         </Notice>
       )}
-      <Actions form={form} onChanged={changed} />
+      {/* Bringing a form back starts these again too, so what archiving it said has gone. */}
+      <Actions key={`actions-${String(form.archivedAt)}`} form={form} onChanged={changed} />
       <Kept form={form} />
       <FormHistory key={form.updatedAt} formId={form.id} />
     </>

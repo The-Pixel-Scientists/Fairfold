@@ -32,6 +32,8 @@ interface Pending {
   file: File;
   /** Null while it waits; 100 once every byte is sent and the server is checking it. */
   percent: number | null;
+  /** Aborts when the person presses Stop. */
+  stop: AbortController;
 }
 
 /** A form with no way to attach files, whose file questions can only be read. */
@@ -136,7 +138,7 @@ export function FileQuestion({
     }
   }
 
-  async function send({ key, file }: Pending): Promise<void> {
+  async function send({ key, file, stop }: Pending): Promise<void> {
     const show = (percent: number) => {
       setPending((current) =>
         current.map((item) => (item.key === key ? { ...item, percent } : item)),
@@ -145,14 +147,19 @@ export function FileQuestion({
     let checking = false;
     show(0);
     announce(region.current, `Uploading ${file.name}`);
-    await form.onUpload(field.id, file, (sent, total) => {
-      const percent = total > 0 ? Math.floor((sent / total) * 100) : 100;
-      show(percent);
-      if (percent === 100 && !checking) {
-        checking = true;
-        announce(region.current, `Checking ${file.name} for viruses`);
-      }
-    });
+    await form.onUpload(
+      field.id,
+      file,
+      (sent, total) => {
+        const percent = total > 0 ? Math.floor((sent / total) * 100) : 100;
+        show(percent);
+        if (percent === 100 && !checking) {
+          checking = true;
+          announce(region.current, `Checking ${file.name} for viruses`);
+        }
+      },
+      stop.signal,
+    );
     announce(region.current, `${file.name} added`);
   }
 
@@ -167,8 +174,9 @@ export function FileQuestion({
     const queue: Pending[] = [];
     for (const file of chosen.slice(0, room)) {
       const problem = await refusal(file);
-      if (problem === undefined) queue.push({ key: nextKey.current++, file, percent: null });
-      else refused.push(`${file.name}: ${problem}`);
+      if (problem === undefined) {
+        queue.push({ key: nextKey.current++, file, percent: null, stop: new AbortController() });
+      } else refused.push(`${file.name}: ${problem}`);
     }
     onRefused?.([...refused]);
     setPending((current) => [...current, ...queue]);
@@ -176,14 +184,25 @@ export function FileQuestion({
     // One at a time, so a question never asks the server to scan more than it can.
     for (const item of queue) {
       try {
-        await send(item);
+        // Stopped while it waited its turn.
+        if (!item.stop.signal.aborted) await send(item);
       } catch (error) {
+        // A file the person stopped is not one that was refused.
+        if (item.stop.signal.aborted) continue;
         refused.push(`${item.file.name}: ${asProblem(error)?.detail ?? TRY_AGAIN}`);
         onRefused?.([...refused]);
       } finally {
         setPending((current) => current.filter(({ key }) => key !== item.key));
       }
     }
+  }
+
+  function stopSending({ key, file, stop }: Pending): void {
+    stop.abort();
+    setPending((current) => current.filter((item) => item.key !== key));
+    announce(region.current, `Stopped uploading ${file.name}`);
+    // The button goes with its file, so focus goes to the file input.
+    document.getElementById(field.id)?.focus();
   }
 
   const label = `${field.label} (${field.required ? 'required' : 'optional'})`;
@@ -224,9 +243,21 @@ export function FileQuestion({
         const id = `${field.id}-upload-${String(item.key)}`;
         return (
           <li key={item.key} className="flex flex-col gap-1 py-2.5">
-            <p id={id} className="text-body break-words text-ink">
-              {pendingWords(item)}
-            </p>
+            <div className="flex items-center gap-3">
+              <p id={id} className="min-w-0 flex-1 text-body break-words text-ink">
+                {pendingWords(item)}
+              </p>
+              {item.percent !== 100 && (
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    stopSending(item);
+                  }}
+                >
+                  Stop <span className="sr-only">uploading {item.file.name}</span>
+                </Button>
+              )}
+            </div>
             {item.percent !== null && item.percent < 100 && (
               <progress
                 aria-labelledby={id}

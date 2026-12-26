@@ -279,8 +279,8 @@ export async function stubGovernance(
     'GET /console/delegation-rules': () => ok({ rules }),
     'GET /console/delegation-holders': ok({
       roles: [
-        { id: 'tenant_admin', name: 'Administrator' },
-        { id: 'programme_manager', name: 'Programme manager' },
+        { id: 'tenant_admin', name: 'Administrator', approves: [] },
+        { id: 'programme_manager', name: 'Programme manager', approves: ['award', 'variation'] },
       ],
       teams: [{ id: teamId, name: 'Finance team' }],
       boards: [],

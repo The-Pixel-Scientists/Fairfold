@@ -419,7 +419,12 @@ function NewFigure({
       setNote('');
       setProblems([]);
     } catch (error) {
-      setProblems([{ fieldId: `${prefix}-value`, message: failed(error, notSent) }]);
+      const box =
+        error instanceof ProblemError &&
+        error.errors.some(({ field }) => field === 'body.periodEnd')
+          ? 'end'
+          : 'value';
+      setProblems([{ fieldId: `${prefix}-${box}`, message: failed(error, notSent) }]);
       setAttempt((count) => count + 1);
     } finally {
       setPending(false);

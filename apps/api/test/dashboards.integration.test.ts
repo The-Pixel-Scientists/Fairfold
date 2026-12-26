@@ -53,7 +53,7 @@ describe('the dashboards', () => {
     await answer(
       t.send(t.managerA, 'PUT', `/console/submissions/${first}/payments`, {
         payments: [
-          { dueOn: '2027-04-01', amountMinor: 1_500_000, basis: 'liability', paidOn: '2027-04-02' },
+          { dueOn: '2027-04-01', amountMinor: 1_500_000, basis: 'liability', paidOn: '2026-04-02' },
           { dueOn: '2027-10-01', amountMinor: 1_000_000, basis: 'liability', paidOn: null },
         ],
       }),
@@ -81,9 +81,9 @@ describe('the dashboards', () => {
     expect(programme.rounds).toEqual([
       expect.objectContaining({ id: roundId, submitted: 2, awarded: 1, awardedMinor: 2_500_000 }),
     ]);
-    // Paid on 2 April 2027: the financial year from April 2027 (#349).
-    expect(programme.years.find((year) => year.year === 2027)).toMatchObject({
-      name: '2027/28',
+    // Paid on 2 April 2026: the financial year from April 2026 (#349).
+    expect(programme.years.find((year) => year.year === 2026)).toMatchObject({
+      name: '2026/27',
       paidMinor: 1_500_000,
     });
     expect(programme.years.reduce((sum, year) => sum + year.awarded, 0)).toBe(1);

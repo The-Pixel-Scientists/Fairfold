@@ -78,7 +78,9 @@ export function SectionList({
               </span>
               <span className="tabular-nums">
                 {section.fields.length}
-                <span className="sr-only"> questions</span>
+                <span className="sr-only">
+                  {section.fields.length === 1 ? ' question' : ' questions'}
+                </span>
               </span>
             </button>
           </li>

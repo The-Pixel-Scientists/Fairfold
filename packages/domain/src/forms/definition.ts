@@ -15,7 +15,7 @@ import {
   MAX_LARGE_FILE_BYTES,
 } from '../files/types.ts';
 import { customFieldKeySchema } from '../platform/fields.ts';
-import { catalogueParams } from '../platform/messages.ts';
+import { catalogueParams, inOurWords } from '../platform/messages.ts';
 import { currencies } from '../platform/money.ts';
 import { formMessages } from './messages.ts';
 
@@ -95,7 +95,7 @@ export type Measures = Readonly<z.output<typeof measuresSchema>>;
 
 const question = {
   id: fieldIdSchema,
-  label: z.string().min(1).max(500),
+  label: z.string().min(1, inOurWords('Enter the question.')).max(500),
   hint: z.string().min(1).max(1000).optional(),
   required: z.boolean().default(false),
   /** Names or identifies the applicant, so blind reviewers never see it. */
@@ -118,7 +118,10 @@ const question = {
   savesTo: savesToSchema.optional(),
 };
 
-const option = z.strictObject({ value: optionValueSchema, label: z.string().min(1).max(200) });
+const option = z.strictObject({
+  value: optionValueSchema,
+  label: z.string().min(1, inOurWords('Enter the words for this answer.')).max(200),
+});
 const options = z.array(option).min(2).max(100);
 
 const explanation = z.string().min(1).max(1000);
@@ -139,7 +142,7 @@ const currencyLimits = {
 
 const column = {
   id: columnIdSchema,
-  label: z.string().min(1).max(100),
+  label: z.string().min(1, inOurWords('Enter a heading for the column.')).max(100),
   required: z.boolean().default(true),
   /** Sums the column; definitionProblems() allows it on number and currency columns only. */
   total: z.boolean().default(false),
@@ -216,7 +219,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
     ...question,
     type: z.literal('table'),
     /** One row, in the singular, as messages name it: "cost" gives "Enter an amount for cost 2". */
-    rowNoun: z.string().min(1).max(40),
+    rowNoun: z.string().min(1, inOurWords('Enter a name for one row.')).max(40),
     minRows: z.int().min(0).max(TABLE_MAX_ROWS).default(0),
     maxRows: z.int().min(1).max(TABLE_MAX_ROWS).default(20),
     columns: z.array(tableColumnSchema).min(1).max(6),
@@ -231,7 +234,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
     type: z.literal('file'),
     allowedTypes: z
       .array(z.enum(fileTypes))
-      .min(1)
+      .min(1, inOurWords('Choose at least one type of file.'))
       .max(fileTypes.length)
       .default([...fileTypes]),
     maxBytes: z.int().min(1024).max(MAX_LARGE_FILE_BYTES).default(MAX_FILE_BYTES),
@@ -241,22 +244,25 @@ export const fieldSchema = z.discriminatedUnion('type', [
   z.strictObject({
     id: fieldIdSchema,
     type: z.literal('content'),
-    body: z.string().min(1).max(5000),
+    body: z.string().min(1, inOurWords('Enter the text to show.')).max(5000),
     conditions,
   }),
 ]);
 
 export const sectionSchema = z.strictObject({
   id: sectionIdSchema,
-  title: z.string().min(1).max(200),
+  title: z.string().min(1, inOurWords('Enter a title for the section.')).max(200),
   introduction: z.string().min(1).max(2000).optional(),
   conditions,
-  fields: z.array(fieldSchema).min(1).max(100),
+  fields: z.array(fieldSchema).min(1, inOurWords('Add a question to the section.')).max(100),
 });
 
 /** The shape alone; formDefinitionSchema in rules.ts adds the rules between fields. */
 export const definitionShapeSchema = z.strictObject({
-  sections: z.array(sectionSchema).min(1).max(50),
+  sections: z
+    .array(sectionSchema)
+    .min(1, inOurWords('Add a section with a question in it.'))
+    .max(50),
 });
 
 export type DefinitionShape = z.output<typeof definitionShapeSchema>;

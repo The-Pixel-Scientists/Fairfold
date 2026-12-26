@@ -127,7 +127,10 @@ const found = {
 };
 
 const holders = {
-  roles: [{ id: 'programme_manager', name: 'Programme manager' }],
+  roles: [
+    { id: 'programme_manager', name: 'Programme manager', approves: ['award', 'variation'] },
+    { id: 'tenant_admin', name: 'Administrator', approves: [] },
+  ],
   teams: [{ id: uuid(7), name: 'Finance team' }],
   boards: [{ id: BOARD, name: 'Trustees' }],
 };
@@ -604,6 +607,24 @@ describe('delegated authority', () => {
       note: '',
       endsOn: null,
     });
+  });
+
+  it('says when the role chosen cannot approve what the rule is for', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session(), [api.rules]: ok({ rules: [] }), [api.holders]: ok(holders) });
+    openConsole('/northfield/governance/delegations');
+
+    await user.click(await screen.findByRole('button', { name: 'Add a rule' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a rule' });
+    const warning = () =>
+      within(dialog).queryByText('Administrator cannot approve this on its own');
+    await user.selectOptions(within(dialog).getByLabelText('Which one'), 'tenant_admin');
+    expect(warning()).toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('Applies to'), 'award');
+    expect(warning()).not.toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('Which one'), 'programme_manager');
+    expect(warning()).toBeNull();
+    expect(within(dialog).queryByText(/cannot approve this on its own/)).toBeNull();
   });
 
   it('shows when each rule holds until, and sends the day it ends', async () => {

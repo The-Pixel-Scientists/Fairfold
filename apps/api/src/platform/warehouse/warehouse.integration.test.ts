@@ -133,7 +133,7 @@ async function seed() {
             basis: 'contingent',
             condition: 'Progress report accepted',
           },
-        ].map((payment, index) => ({ ...payment, paidOn: index === 0 ? '2027-04-14' : null })),
+        ].map((payment, index) => ({ ...payment, paidOn: index === 0 ? '2026-04-14' : null })),
       }),
     );
   }
@@ -352,7 +352,7 @@ describe('the download', () => {
       amount_minor: '900000',
       basis: 'liability',
       condition: '\\N',
-      paid_on: '2027-04-14',
+      paid_on: '2026-04-14',
       sent_at: '\\N',
     });
     expect(payments[1]).toMatchObject({

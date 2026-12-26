@@ -269,6 +269,25 @@ describe('an award under delegated authority', () => {
     expect(kept.statusCode).toBe(200);
   });
 
+  it('is offered to nobody once a board’s decision is named on it', async () => {
+    const { roundId, a } = await aRound();
+    await answer(t.record(a, accepted(8_000), recorder));
+    const requestId = ((await authorityOf(roundId, a)) as Authority).requestId ?? '';
+    const named = await aBoardDecision(committee, 'Awards moved to the committee');
+    // As if the authority for this amount had passed to the board while the request waited.
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE grants.decision SET board_decision_id = $1 WHERE application_id = $2', [
+        named,
+        a,
+      ]),
+    );
+    const { requests } = await answer<{ requests: { subjectId: string }[] }>(
+      t.send(panel, 'GET', '/console/approvals?view=to_decide'),
+    );
+    expect(requests.map(({ subjectId }) => subjectId)).not.toContain(a);
+    expect((await approve(panel, requestId)).statusCode).toBe(404);
+  });
+
   it('names the deciding board’s decision before release', async () => {
     const { roundId, a } = await aRound();
     await answer(t.record(a, accepted(12_000), recorder));

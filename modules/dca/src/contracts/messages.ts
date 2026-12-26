@@ -62,7 +62,7 @@ export const dcaMessages = {
   contractStart: 'Enter the first day of the contract.',
   contractEnd: 'Enter a last day that is on or after the first day.',
   noticeDays: 'Enter a whole number of days from 0 to 730, or leave it empty.',
-  endedOn: 'Enter the day the contract ended.',
+  endedOn: 'Enter the day the contract ended, from its first day to today.',
   paymentDue: 'Enter the day the payment is due.',
   paidOn: 'Enter the day it was paid, which cannot be after today.',
   documentTitle: 'Enter a title for the document.',

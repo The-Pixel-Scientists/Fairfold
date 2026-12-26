@@ -460,6 +460,8 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
   );
   const closed = owed.state === 'written_off' || owed.state === 'cancelled';
   const live = !closed && owed.leftMinor > 0;
+  /** Nothing can be recorded until writing off what is left is approved, rejected or withdrawn. */
+  const asked = owed.writeOffs.some(({ status }) => status === 'requested');
 
   return (
     <>
@@ -480,9 +482,11 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
             <>
               {live && (
                 <>
-                  <Button variant="primary" onClick={open('receipt')}>
-                    Record money in
-                  </Button>
+                  {!asked && (
+                    <Button variant="primary" onClick={open('receipt')}>
+                      Record money in
+                    </Button>
+                  )}
                   <Button onClick={open('reminder')}>Send a reminder</Button>
                   <Button onClick={open('note')}>Note a call or letter</Button>
                 </>

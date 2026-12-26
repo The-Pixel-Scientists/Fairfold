@@ -46,7 +46,7 @@ export function UnsentEmails({ roundId, count, onSent }: UnsentEmailsProps) {
     <>
       <Notice
         tone="warning"
-        title={`${countOf(count, 'decision email')} not sent`}
+        title={`${countOf(count, 'decision email')} not sent yet`}
         action={
           canRelease && (
             <Button
@@ -60,8 +60,9 @@ export function UnsentEmails({ roundId, count, onSent }: UnsentEmailsProps) {
           )
         }
       >
-        Applicants can read a released decision when they sign in, but they have not had the email
-        yet. Sending tries each one again, up to 500 at a time.
+        Emails go by themselves within a few minutes of a release. If this is still here after that,
+        send them again, up to 500 at a time. Applicants can read their decision when they sign in
+        either way.
       </Notice>
       <Failure lines={failure} />
       {stepUp.dialog}

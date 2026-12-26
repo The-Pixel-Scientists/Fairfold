@@ -158,7 +158,9 @@ export function PaymentsOverview({
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
-  const inRun = runs.filter(({ status }) => ['submitted', 'approved', 'released'].includes(status));
+  const inRun = runs.filter(({ status }) =>
+    ['draft', 'submitted', 'approved', 'released'].includes(status),
+  );
   const runTotals = (list: readonly PaymentRunSummary[]) =>
     amountsIn(
       list.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })),

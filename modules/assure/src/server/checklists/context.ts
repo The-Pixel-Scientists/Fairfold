@@ -6,6 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/assure';
+import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { AssureAuditAction } from '../../contracts/index.ts';
 
@@ -85,7 +86,7 @@ export interface ChecklistDependencies {
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
   /** A failure the caller can fix, in plain words that show nothing they sent. */
-  readonly refuse: (status: 400 | 409, detail: string) => Error;
+  readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /**
    * The application's organisation and applicant, through grants' server
    * (ADR 0016): null when the tenant has no such application, it is a draft,

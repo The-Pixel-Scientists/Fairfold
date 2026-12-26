@@ -596,7 +596,8 @@ function StartImport({
         <Panel title={`Columns of ${file.name}`} headingLevel="h3">
           <div className="flex flex-col gap-5">
             <p className="text-body text-muted">
-              {count(file.rows.length)} rows and {count(file.headings.length)} columns.
+              {count(file.rows.length)} {file.rows.length === 1 ? 'row' : 'rows'} and{' '}
+              {count(file.headings.length)} {file.headings.length === 1 ? 'column' : 'columns'}.
               {matching === null &&
                 sameKind[0] !== undefined &&
                 ` Columns are matched as in ${sameKind[0].title} where the headings are the same.`}

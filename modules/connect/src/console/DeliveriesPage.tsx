@@ -92,7 +92,7 @@ function Log({ webhook, first, state }: LogProps) {
         </span>
       ),
     },
-    { key: 'created', header: 'Happened', cell: (row) => formatTime(row.createdAt) },
+    { key: 'created', header: 'Made', cell: (row) => formatTime(row.createdAt) },
     {
       key: 'state',
       header: 'Status',

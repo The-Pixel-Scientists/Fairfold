@@ -341,7 +341,8 @@ function Membership(props: PartProps) {
       term: endsOn !== null && endsOn < props.all.today ? 'Ran to' : 'Runs to',
       words: forLife ? 'For life' : endsOn === null ? '' : formatDay(endsOn),
     },
-    { term: 'Letters after your name', words: postNominals },
+    // Somebody who has only applied may not use them yet.
+    { term: 'Letters after your name', words: joinedOn === null ? '' : postNominals },
   ].filter((fact) => fact.words !== '');
   return (
     <Block

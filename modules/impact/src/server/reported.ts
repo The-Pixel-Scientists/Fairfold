@@ -330,6 +330,10 @@ export function reportedHandlers(deps: ImpactDependencies) {
       throw checks.field('indicatorId', impactMessages.reportedIndicator);
     }
     await checks.openFramework(tx, frameworkId);
+    // A result is what happened, so the period it is for has to be over.
+    if (periodEnd > (await deps.today(tx))) {
+      throw checks.field('periodEnd', impactMessages.periodOver);
+    }
     checks.checkFigures(await checks.indicatorUnit(tx, frameworkId, indicatorId), [value]);
     const actor = context.membership.id;
     const { id } = await impactDb(tx)

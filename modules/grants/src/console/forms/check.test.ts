@@ -27,8 +27,8 @@ describe('checking a definition', () => {
 
     expect(definition).toBeNull();
     expect(problems).toEqual([
-      { path: ['sections', 0, 'fields', 1, 'label'], message: 'Enter at least 1 character.' },
-      { path: ['sections', 1, 'title'], message: 'Enter at least 1 character.' },
+      { path: ['sections', 0, 'fields', 1, 'label'], message: 'Enter the question.' },
+      { path: ['sections', 1, 'title'], message: 'Enter a title for the section.' },
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('checking a definition', () => {
 
   it('asks for a section when there is none', () => {
     expect(checkDefinition({ sections: [] }).problems).toEqual([
-      { path: ['sections'], message: 'Add at least 1 item.' },
+      { path: ['sections'], message: 'Add a section with a question in it.' },
     ]);
   });
 

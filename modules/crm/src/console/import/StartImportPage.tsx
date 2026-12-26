@@ -175,10 +175,17 @@ function StartImport() {
           : [[field, column]];
       });
       const updates = columns.some(([field]) => field === REFERENCE_FIELD);
-      for (const field of requiredImportFields[target] as readonly ImportField[]) {
-        if (!updates && mapping[field] === undefined && !given.some((each) => each === field)) {
-          fail(`Choose the column that holds the ${importFieldWords[field]}.`, mappingId(field));
-        }
+      const missing = (requiredImportFields[target] as readonly ImportField[]).filter(
+        (field) =>
+          !updates && mapping[field] === undefined && !given.some((each) => each === field),
+      );
+      if (missing.length > 0) {
+        throw new ProblemError(400, 'Check the columns.', {
+          errors: missing.map((field) => ({
+            field: mappingId(field),
+            message: `Choose the column that holds the ${importFieldWords[field]}.`,
+          })),
+        });
       }
       const used = new Map<number, ImportColumnField>();
       for (const [field, column] of columns) {

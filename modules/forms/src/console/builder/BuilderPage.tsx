@@ -288,13 +288,15 @@ function Builder({
                 >
                   Save draft
                 </Button>
-                <Button
-                  variant="primary"
-                  aria-disabled={busy || undefined}
-                  onClick={() => void startPublish()}
-                >
-                  Publish form
-                </Button>
+                {(dirty || unpublished) && (
+                  <Button
+                    variant="primary"
+                    aria-disabled={busy || undefined}
+                    onClick={() => void startPublish()}
+                  >
+                    Publish form
+                  </Button>
+                )}
               </>
             )}
           </>
