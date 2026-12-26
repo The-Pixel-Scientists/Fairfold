@@ -145,7 +145,10 @@ describe("a job's output in app.file", { timeout: 60_000 }, () => {
     expect(await attempt('app_worker', { name: 'note.txt', content_type: 'text/plain' })).toBe(
       'ok',
     );
-    expect(await attempt('app_worker', { content_type: 'application/pdf' })).toBe('23514');
+    // A board pack.
+    expect(await attempt('app_worker', { name: 'pack.pdf', content_type: 'application/pdf' })).toBe(
+      'ok',
+    );
     expect(await attempt('app_worker', { content_type: 'text/html' })).toBe('23514');
     expect(await attempt('app_api', {})).toBe('23514');
     expect(await attempt('app_api', { content_type: 'text/plain' })).toBe('23514');

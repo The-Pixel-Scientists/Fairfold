@@ -3,8 +3,8 @@
 // Board packs against the test database (ADR 0009, "Jobs that act for a
 // user"): the request and status handlers as app_api, and the job as
 // app_worker in the tenant's transaction, for two tenants. The renderer and
-// the output writer are stand-ins that keep what they are given: the real
-// ones wait on S12-19 and S11-85. Applicant text here is invented and
+// the output writer are stand-ins that keep what they are given, and one
+// test runs the worker's own job, with only storage and the scanner stood in. Applicant text here is invented and
 // recognisable, so a test can show that none reaches an audit event.
 
 import { randomUUID } from 'node:crypto';
@@ -39,8 +39,10 @@ import {
   outcome,
   type TestTenant,
 } from '../../../packages/db/test/tenants.ts';
-import { boardPackQueue, boardPackTemplates, queueBoardPack } from './board-packs.ts';
+import { boardPackJob, boardPackQueue, boardPackTemplates, queueBoardPack } from './board-packs.ts';
 import { recordAudit } from './audit/writer.ts';
+import { tenantTimeZone } from './modules.ts';
+import { jobOutputs } from './platform/files/index.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -587,6 +589,47 @@ describe('the job', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the worker's own job", () => {
+  it('makes a PDF and keeps it for the member who asked', async () => {
+    let bytes = new Uint8Array();
+    const { handler } = boardPackJob({
+      tenantTimeZone,
+      outputs: jobOutputs({
+        storage: {
+          put: (_key, given) => {
+            bytes = new Uint8Array(given);
+            return Promise.resolve();
+          },
+        },
+        scan: () => Promise.resolve('clean'),
+        version: () => Promise.resolve(1),
+      }),
+    });
+    const { requestId } = await request(a, a.applications);
+    const failed = vi.fn();
+
+    await withTenant(worker, trustedTenantId(a.tenant.id), (trx) =>
+      handler(trx, {
+        id: randomUUID(),
+        data: { jobRequest: requestId },
+        context: { sender, requestId: randomUUID(), causingUserId: a.member },
+        recordsFailure: failed,
+      }),
+    );
+
+    expect(failed).not.toHaveBeenCalled();
+    const answer = await status(a, requestId);
+    expect(answer).toMatchObject({ status: 'ready' });
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    const [file] = await rows<{ content_type: string; created_by: string }>(
+      a,
+      'SELECT content_type, created_by FROM app.file WHERE id = $1',
+      [answer.status === 'ready' ? answer.fileId : ''],
+    );
+    expect(file).toEqual({ content_type: 'application/pdf', created_by: a.member });
   });
 });
 

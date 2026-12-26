@@ -71,7 +71,7 @@ describe('a CSV file in app.file', { timeout: 30_000 }, () => {
     });
   });
 
-  it("is accepted as a job's output since migration 0126, and a PDF output still is not", async () => {
+  it("is accepted as a job's output since migration 0126, a PDF since 0486, and a web page never", async () => {
     const { tenant, member } = await tenantWithMember();
     await asRoleIn('app_worker', tenant.id, async (client) => {
       expect(await insertOutcome(client, csvRow(tenant, member))).toBe('ok');
@@ -79,6 +79,12 @@ describe('a CSV file in app.file', { timeout: 30_000 }, () => {
         await insertOutcome(
           client,
           csvRow(tenant, member, { name: 'pack.pdf', content_type: 'application/pdf' }),
+        ),
+      ).toBe('ok');
+      expect(
+        await insertOutcome(
+          client,
+          csvRow(tenant, member, { name: 'pack.html', content_type: 'text/html' }),
         ),
       ).toBe('23514');
       expect(

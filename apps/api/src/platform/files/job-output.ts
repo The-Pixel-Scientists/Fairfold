@@ -3,7 +3,7 @@
 // A job's output file (ADR 0047, ADR 0030, migration 0118), in the job's
 // tenant transaction as app_worker: insight's publication preparation job
 // stores the file it built. The row is a pending output (the database marks
-// it a job's output from the role, as JSON or plain text only), the bytes are
+// it a job's output from the role, as one of jobOutputTypes only), the bytes are
 // scanned as an upload's are, and only a clean file is written to storage
 // and recorded clean. Anything else throws, which the caller's savepoint
 // undoes with the row, and no object is written. The caller links the file

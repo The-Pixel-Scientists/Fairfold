@@ -67,7 +67,9 @@ describe('migration 0126 down', { timeout: 30_000 }, () => {
       const before = await outputCheck(client);
       await client.query(await readDown());
       expect(before).toContain("'text/csv'::text");
-      expect(await outputCheck(client)).toBe(before.replace(", 'text/csv'::text", ''));
+      // The PDF came later, in migration 0486.
+      const later = ", 'text/csv'::text, 'application/pdf'::text";
+      expect(await outputCheck(client)).toBe(before.replace(later, ''));
       const { rows } = await client.query<{ stage: boolean; version: boolean }>(
         `SELECT has_column_privilege('app_worker', 'grants.stage', 'name', 'SELECT') AS stage,
                 has_column_privilege('app_worker', 'grants.form_version', 'status', 'SELECT') AS version`,
