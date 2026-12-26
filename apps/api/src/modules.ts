@@ -353,15 +353,13 @@ export const delegatedAuthority: DelegatedAuthority = {
   boardNames,
 };
 
-/** A tenant's time zone, for the jobs and handlers that write times in it. */
-export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
-  (
-    await settingsTables(tx)
-      .selectFrom('app.tenant')
-      .select('timezone')
-      .where('id', '=', tenant)
-      .executeTakeFirstOrThrow()
-  ).timezone;
+/**
+ * The tenant's time zone, for the jobs and handlers that write times in it. The worker may read
+ * the zone but not the id, and row-level security already leaves the caller one tenant's row.
+ */
+export const tenantTimeZone = async (tx: TenantTransaction): Promise<string> =>
+  (await settingsTables(tx).selectFrom('app.tenant').select('timezone').executeTakeFirstOrThrow())
+    .timezone;
 
 const tenantDefaultStages = async (tx: TenantTransaction, tenant: string): Promise<string[]> =>
   (await tenantWording(tx, tenant)).defaultStages;
