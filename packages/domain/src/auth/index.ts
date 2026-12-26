@@ -30,6 +30,13 @@ export {
   type DemoPersonaId,
 } from './demo-routes.ts';
 export { authEventCodes, type AuthEventCode } from './events.ts';
+export {
+  changeOwnName,
+  getOwnName,
+  ownNameInputSchema,
+  ownNameSchema,
+  type OwnName,
+} from './name-routes.ts';
 export { acceptInvitation } from './invitation-routes.ts';
 export { confirmTotp, enrolTotp, stepUp, stepUpWithPassword, verifyTotp } from './mfa-routes.ts';
 export {
