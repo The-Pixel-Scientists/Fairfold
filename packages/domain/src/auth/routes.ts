@@ -28,6 +28,7 @@ import { getCalendarLink, makeCalendarLink, stopCalendarLink } from './calendar-
 import { listDemoPersonas, signInAsDemoPersona } from './demo-routes.ts';
 import { acceptInvitation } from './invitation-routes.ts';
 import { confirmTotp, enrolTotp, stepUp, stepUpWithPassword, verifyTotp } from './mfa-routes.ts';
+import { changeOwnName, getOwnName } from './name-routes.ts';
 import {
   addPasskey,
   completeSignUpWithPasskey,
@@ -165,6 +166,8 @@ export const authRoutes = {
   getCalendarLink,
   makeCalendarLink,
   stopCalendarLink,
+  getOwnName,
+  changeOwnName,
   passkeyRegistrationOptions,
   addPasskey,
   listPasskeys,

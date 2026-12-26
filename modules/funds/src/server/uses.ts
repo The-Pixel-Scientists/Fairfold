@@ -41,6 +41,7 @@ export interface ListQuery {
   readonly q: string;
   readonly show: UseShow;
   readonly fund?: string | undefined;
+  readonly use?: string | undefined;
   readonly page: number;
 }
 
@@ -149,11 +150,12 @@ export function useHandlers(deps: FundsDependencies) {
   const getAwardFunds = ({ tx, input }: Args<AwardParams>) => readDetail(tx, input.params.awardId);
 
   async function listAwardFunds({ tx, input }: Args<{ query: ListQuery }>): Promise<UseList> {
-    const { q, show, fund, page } = input.query;
+    const { q, show, fund, use: only, page } = input.query;
     const words = q.toLowerCase();
     const rows = (await readBook(deps, tx)).uses
       .map(toUse)
       .filter((use) => matches(use, show))
+      .filter((use) => only === undefined || use.id === only)
       .filter((use) => fund === undefined || use.funds.some((share) => share.fundId === fund))
       .filter(
         (use) =>

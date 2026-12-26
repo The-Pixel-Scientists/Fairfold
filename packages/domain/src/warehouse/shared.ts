@@ -150,7 +150,8 @@ export const sharedTables = {
       id: column('uuid', 'grants.decision.id'),
       source_module: sourceModule,
       programme_id: column('uuid', 'grants.round.programme_id'),
-      organisation_id: column('uuid', 'grants.application.organisation_id'),
+      // Null where the award is to a person, as a fellowship is.
+      organisation_id: nullable('uuid', 'grants.application.organisation_id'),
       amount_minor: column('bigint', 'grants.decision.amount_minor'),
       currency: column('text', 'grants.decision.currency'),
       // The day it was released, in the tenant's time zone.

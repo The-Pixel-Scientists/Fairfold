@@ -14,7 +14,7 @@ import { pipeline } from 'node:stream/promises';
 
 import { SIGNATURE_VERSION_TTL_SECONDS } from '@pixel-scientists/domain/files';
 
-import type { FileSettings } from './settings.ts';
+import type { ClamdSettings } from './settings.ts';
 
 export type Verdict = 'clean' | 'infected' | 'error';
 
@@ -51,13 +51,13 @@ async function* frames(content: Content): AsyncGenerator<Buffer> {
   yield Buffer.alloc(4);
 }
 
-export function scan(settings: FileSettings['clamd'], bytes: Uint8Array): Promise<Verdict> {
+export function scan(settings: ClamdSettings, bytes: Uint8Array): Promise<Verdict> {
   return scanStream(settings, [bytes], settings.timeoutMs);
 }
 
 /** scan() for bytes that arrive a piece at a time. A stream that fails is an `error`, as a file cut short is. */
 export function scanStream(
-  settings: FileSettings['clamd'],
+  settings: ClamdSettings,
   content: Content,
   timeoutMs: number,
 ): Promise<Verdict> {
@@ -113,7 +113,7 @@ export function parseVersion(reply: string): number | null {
 }
 
 /** The signature database version clamd runs, or null if it cannot say. */
-export function signatureVersion(settings: FileSettings['clamd']): Promise<number | null> {
+export function signatureVersion(settings: ClamdSettings): Promise<number | null> {
   return new Promise((resolve) => {
     const socket: Socket = connect({ host: settings.host, port: settings.port });
     let reply = Buffer.alloc(0);

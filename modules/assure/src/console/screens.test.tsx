@@ -137,6 +137,37 @@ describe('registry panel', () => {
     expect(screen.queryByRole('button', { name: /officers/ })).toBeNull();
   });
 
+  it('has the screening too, for somebody who may not open the CRM record', async () => {
+    const user = userEvent.setup();
+    const SCREENING = `/console/parties/${ORGANISATION}/screening-runs`;
+    const run = {
+      id: id(31),
+      partyId: ORGANISATION,
+      trigger: 'on_demand',
+      status: 'queued',
+      list: null,
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+      namesScreened: 0,
+      matchesRaised: 0,
+    };
+    const sent = stubFetch({
+      [LOOKUPS]: { status: 200, body: { snapshots: [], neverLookedUp: [], notSetUp: [] } },
+      [`GET ${SCREENING}`]: { status: 200, body: { runs: [] } },
+      [LIST]: { status: 200, body: { matches: [], nextCursor: null } },
+      [`POST ${SCREENING}`]: { status: 201, body: run },
+    });
+    open(
+      `/assure/organisations/${ORGANISATION}`,
+      session([...allowed, 'assure.screening.run'], ['assure']),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Sanctions screening' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Screen now' }));
+    expect(await screen.findByText(/Screening has started/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === `POST ${SCREENING}`)).toBe(true);
+  });
+
   it('says which download a register was read from, and looks up a number nobody has', async () => {
     const user = userEvent.setup();
     const asked: unknown[] = [];

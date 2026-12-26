@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { confirmTotpChange, removeTotp, startTotpChange } from '@pixel-scientists/domain/auth';
+import { confirmTotpChange, startTotpChange } from '@pixel-scientists/domain/auth';
 import {
   AuthenticatorKey,
   Button,
-  Dialog,
   ErrorSummary,
   FormField,
   Input,
@@ -21,16 +20,16 @@ import { Section, focusWhenSettled, useAction } from './parts.tsx';
 export const wrongCode =
   'That code is not right. Your old authenticator app still works. Check the 6 digits in the new app, then try again.';
 
+/** Staff always need the app, so it can be replaced here and never removed. */
 export function AuthenticatorSection({
   stepUp,
   onSignedOut,
 }: {
   stepUp: StepUp;
-  /** Replacing or removing the app signs the person out everywhere. */
+  /** Replacing the app signs the person out everywhere. */
   onSignedOut: () => void;
 }) {
   const [setup, setSetup] = useState<{ key: string; uri: string } | null>(null);
-  const [removing, setRemoving] = useState(false);
   const action = useAction(stepUp, 'replace-authenticator');
   const intro = useRef<HTMLHeadingElement>(null);
   const replace = useRef<HTMLButtonElement>(null);
@@ -59,20 +58,11 @@ export function AuthenticatorSection({
     if (started !== null) setSetup(started);
   }
 
-  async function remove() {
-    setRemoving(false);
-    const done = await action.run(async () => {
-      await callApi(removeTotp, {});
-      return true;
-    });
-    if (done !== null) onSignedOut();
-  }
-
   return (
     <Section id="authenticator" title="Authenticator app">
       <p className="text-body text-muted">
-        Your authenticator app makes the 6-digit code you enter when you sign in. Replacing or
-        removing it signs you out everywhere.
+        Your authenticator app makes the 6-digit code you enter when you sign in. Replacing it signs
+        you out everywhere.
       </p>
       {action.summary}
       {setup === null ? (
@@ -85,14 +75,6 @@ export function AuthenticatorSection({
             }}
           >
             Replace authenticator app
-          </Button>
-          <Button
-            variant="quiet"
-            onClick={() => {
-              setRemoving(true);
-            }}
-          >
-            Remove authenticator app
           </Button>
         </div>
       ) : (
@@ -129,32 +111,6 @@ export function AuthenticatorSection({
           </form>
         </>
       )}
-      <Dialog
-        open={removing}
-        onOpenChange={setRemoving}
-        title="Remove your authenticator app?"
-        description="You will be signed out everywhere. You can only remove it if you have another way to sign in."
-        actions={
-          <>
-            <Button
-              data-autofocus
-              onClick={() => {
-                setRemoving(false);
-              }}
-            >
-              Keep authenticator app
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                void remove();
-              }}
-            >
-              Remove authenticator app
-            </Button>
-          </>
-        }
-      />
     </Section>
   );
 }

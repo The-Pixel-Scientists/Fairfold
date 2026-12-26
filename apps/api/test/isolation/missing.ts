@@ -907,8 +907,15 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   const made: Record<string, Buffer<ArrayBuffer> | undefined> = {
     subject_access: nothingHeld,
     view_csv_export: STORED,
+    board_pack: STORED,
   };
-  for (const kind of ['subject_access', 'erasure', 'audit_log_export', 'view_csv_export']) {
+  for (const kind of [
+    'subject_access',
+    'erasure',
+    'audit_log_export',
+    'view_csv_export',
+    'board_pack',
+  ]) {
     const bytes = made[kind];
     const ready =
       bytes !== undefined

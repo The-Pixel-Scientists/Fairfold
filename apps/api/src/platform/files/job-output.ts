@@ -3,7 +3,7 @@
 // A job's output file (ADR 0047, ADR 0030, migration 0118), in the job's
 // tenant transaction as app_worker: insight's publication preparation job
 // stores the file it built. The row is a pending output (the database marks
-// it a job's output from the role, as JSON or plain text only), the bytes are
+// it a job's output from the role, as one of jobOutputTypes only), the bytes are
 // scanned as an upload's are, and only a clean file is written to storage
 // and recorded clean. Anything else throws, which the caller's savepoint
 // undoes with the row, and no object is written. The caller links the file
@@ -23,6 +23,8 @@ export interface JobOutputDependencies {
   /** The write key: `clean/` objects. */
   readonly storage: Pick<Storage, 'put'>;
   readonly scan: (bytes: Uint8Array) => Promise<Verdict>;
+  /** Whether the operator runs no scanner, so the output is kept as the job wrote it (ADR 0094). */
+  readonly scannerOff?: boolean;
   /** clamd's signature version, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
 }
@@ -85,7 +87,7 @@ export function jobOutputs(deps: JobOutputDependencies): JobOutputs {
 
       // Read before the scan, so a newer database that arrives meanwhile is scanned again on read.
       const version = await deps.version();
-      if ((await deps.scan(output.bytes)) !== 'clean') {
+      if (deps.scannerOff !== true && (await deps.scan(output.bytes)) !== 'clean') {
         throw new SafeError('The output was not scanned clean.');
       }
       const key = cleanKey(tenant_id, id);

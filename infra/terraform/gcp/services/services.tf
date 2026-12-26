@@ -10,7 +10,8 @@
 # A demo (var.demo) has no load balancer and no api service: console and
 # portal each answer on their run.app address, with the API beside the web
 # server in the same instance and the worker beside the console's. Each runs
-# at most one instance and none when idle. Nothing is reachable until
+# at most one instance, and none when idle unless var.always_on names it.
+# Nothing is reachable until
 # var.public turns off Cloud Run's invoker check, rather than granting
 # allUsers, which an organisation's domain restricted sharing refuses.
 
@@ -28,6 +29,7 @@ resource "google_cloud_run_v2_service" "service" {
     timeout         = each.value.timeout
 
     scaling {
+      min_instance_count = contains(var.always_on, each.key) ? 1 : 0
       max_instance_count = var.demo ? 1 : 4
     }
 
@@ -54,6 +56,8 @@ resource "google_cloud_run_v2_service" "service" {
         limits = { cpu = "1", memory = each.value.memory }
         # The console's worker needs its CPU between requests.
         cpu_idle = !contains(keys(local.sidecars[each.key]), "worker")
+        # A demo starts an instance for its first visitor, who waits for it.
+        startup_cpu_boost = var.demo
       }
 
       dynamic "env" {
@@ -83,8 +87,9 @@ resource "google_cloud_run_v2_service" "service" {
         args  = containers.value.args
 
         resources {
-          limits   = { cpu = "1", memory = containers.value.memory }
-          cpu_idle = !contains(keys(local.sidecars[each.key]), "worker")
+          limits            = { cpu = "1", memory = containers.value.memory }
+          cpu_idle          = !contains(keys(local.sidecars[each.key]), "worker")
+          startup_cpu_boost = var.demo
         }
 
         dynamic "startup_probe" {
@@ -140,6 +145,29 @@ resource "google_cloud_run_v2_service" "service" {
   }
 
   depends_on = [google_secret_manager_secret_iam_member.reader]
+}
+
+# Asks for a service's first page now and then (var.keep_awake), as any
+# visitor would, so its instance is still running when a real one comes.
+resource "google_cloud_scheduler_job" "keep_awake" {
+  for_each = var.keep_awake
+
+  name             = "${local.name}-keep-awake-${each.key}"
+  region           = local.region
+  schedule         = each.value
+  time_zone        = "Europe/London"
+  attempt_deadline = "60s"
+
+  retry_config {
+    retry_count = 0
+  }
+
+  http_target {
+    http_method = "GET"
+    uri         = "${local.origin[each.key]}/"
+  }
+
+  depends_on = [google_project_service.api, google_cloud_run_v2_service.service]
 }
 
 # The demo's own host names (var.domains), each mapped to its service with a

@@ -5,7 +5,7 @@
 
 import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
-import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { call } from '@pixel-scientists/domain/api';
 import { idSchema } from '@pixel-scientists/domain';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 
@@ -88,12 +88,8 @@ export const loadSupporter = (supporterId: string) =>
   call(routes.getSupporter, { params: { supporterId } });
 /** A supporter, or null for someone with no fundraising history yet. */
 export async function findSupporter(supporterId: string): Promise<Supporter | null> {
-  try {
-    return await loadSupporter(supporterId);
-  } catch (error) {
-    if (error instanceof ProblemError && error.status === 404) return null;
-    throw error;
-  }
+  const { total } = await call(routes.listSupporters, { query: { supporter: supporterId } });
+  return total === 0 ? null : loadSupporter(supporterId);
 }
 /** Who a form starts with, if they are a supporter already. */
 const loadDonor = async (supporterId: string) =>

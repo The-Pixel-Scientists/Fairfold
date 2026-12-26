@@ -125,6 +125,8 @@ export const useQuerySchema = z.strictObject({
   q: searchSchema,
   show: z.enum(useShows).default('attention'),
   fund: idSchema.optional(),
+  /** Only this award or project: none, when Fund Accounting does not know of it yet. */
+  use: idSchema.optional(),
   page: pageSchema,
 });
 

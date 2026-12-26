@@ -74,6 +74,7 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import {
   applicationTasksAbout,
+  boardPackRequestHandlers,
   csvExportHandlers,
   grantsErasure,
   attachmentTarget,
@@ -86,6 +87,7 @@ import {
   programmeExists,
   programmeTitles,
   grantLabels,
+  replayBoardPack,
   reportTitles,
   sentReports,
   ownGrant,
@@ -242,6 +244,7 @@ import type {
   Outbound,
   PlatformHelpers,
 } from './modules/types.ts';
+import { boardPackTemplates, queueBoardPack } from './board-packs.ts';
 import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
@@ -353,15 +356,13 @@ export const delegatedAuthority: DelegatedAuthority = {
   boardNames,
 };
 
-/** A tenant's time zone, for the jobs and handlers that write times in it. */
-export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
-  (
-    await settingsTables(tx)
-      .selectFrom('app.tenant')
-      .select('timezone')
-      .where('id', '=', tenant)
-      .executeTakeFirstOrThrow()
-  ).timezone;
+/**
+ * The tenant's time zone, for the jobs and handlers that write times in it. The worker may read
+ * the zone but not the id, and row-level security already leaves the caller one tenant's row.
+ */
+export const tenantTimeZone = async (tx: TenantTransaction): Promise<string> =>
+  (await settingsTables(tx).selectFrom('app.tenant').select('timezone').executeTakeFirstOrThrow())
+    .timezone;
 
 const tenantDefaultStages = async (tx: TenantTransaction, tenant: string): Promise<string[]> =>
   (await tenantWording(tx, tenant)).defaultStages;
@@ -738,6 +739,14 @@ export function composeModules(
     forbidden,
     queueCsvExport: queueCsvExport(deps.jobs),
   });
+  const boardPack = {
+    notFound,
+    forbidden,
+    tenantTimeZone,
+    boardPackTemplates,
+    queueBoardPack: queueBoardPack(deps.jobs),
+  };
+  const boardPacks = boardPackRequestHandlers(boardPack);
   const modules: ComposedModules = {
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
@@ -1262,6 +1271,10 @@ export function composeModules(
         replay: csvExports.replayCsvExport,
       }),
       route(exportJobRoutes.readCsvExport, csvExports.readCsvExport),
+      route(exportJobRoutes.requestBoardPack, boardPacks.requestBoardPack, {
+        replay: (args) => replayBoardPack(args, boardPack),
+      }),
+      route(exportJobRoutes.readBoardPack, boardPacks.readBoardPack),
       // A replay sends nothing: the first request already sent the test, and its answer has no body.
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),

@@ -215,17 +215,18 @@ export function accessAlertJobs({ records, mail }: AccessAlertDependencies): rea
       const { alertId } = payload.data;
       const db = accessTables(tx);
       const alert = await db
-        .selectFrom('app.access_alert')
-        .leftJoin('app.break_glass', 'app.break_glass.id', 'app.access_alert.break_glass_id')
+        .selectFrom('app.access_alert as a')
+        .leftJoin('app.break_glass as b', 'b.id', 'a.break_glass_id')
         .select([
-          'app.access_alert.kind',
-          'app.access_alert.status',
-          'app.access_alert.recipient_membership_id as recipient',
-          'app.access_alert.record_type',
-          'app.break_glass.record_type as opened_type',
+          'a.kind',
+          'a.status',
+          'a.recipient_membership_id as recipient',
+          'a.record_type',
+          'b.record_type as opened_type',
         ])
-        .where('app.access_alert.id', '=', alertId)
-        .forUpdate('app.access_alert')
+        .where('a.id', '=', alertId)
+        // Postgres takes the lock by the table's name in this query, which cannot hold its schema.
+        .forUpdate('a')
         .executeTakeFirst();
       if (alert === undefined) throw new JobError('not_found');
       if (alert.status !== 'pending') return;

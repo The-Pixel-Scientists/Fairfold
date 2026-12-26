@@ -138,7 +138,7 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
     if (!(await moduleIsOn(db))) return;
     const event = await db
       .selectFrom('app.event_outbox')
-      .select(['id', 'type', 'sequence'])
+      .select(['id', 'type', 'sequence', 'occurred_at'])
       .where('id', '=', data.eventId)
       .executeTakeFirst();
     if (event === undefined) return;
@@ -151,6 +151,8 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
       .where('w.paused', '=', false)
       .where('w.disabled_at', 'is', null)
       .where('w.secret', 'is not', null)
+      // A webhook hears of what happens after it was made, not of the months before.
+      .where('w.created_at', '<=', event.occurred_at)
       .where('c.revoked_at', 'is', null)
       .orderBy('w.id')
       .execute();

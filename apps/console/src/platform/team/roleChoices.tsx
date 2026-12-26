@@ -29,6 +29,24 @@ const can: Partial<Record<Role, string>> = {
   safeguarding_lead:
     'Is told about serious concerns, restricts cases, and uses and reviews emergency access.',
   payments_releaser: "Downloads an approved run's payment file for the bank and records it paid.",
+  funds_manager:
+    'Keeps the funds and their budgets, says what each payment is charged to, and asks to move money between budgets.',
+  funds_approver: 'Approves moves of money between budgets that someone else asked for.',
+  volunteer_coordinator:
+    'Runs volunteer roles, shifts and hours, keeps volunteers’ records, and checks and approves their expenses.',
+  recruiter:
+    'Opens vacancies, runs shortlisting and interviews, and keeps candidates’ records. Cannot approve recruiting for a post.',
+  membership_manager:
+    'Decides membership applications, keeps members’ records, renewals and subscriptions, and runs events for members.',
+  bid_manager:
+    'Finds funders, writes the bids you make to them and asks for each to be signed off.',
+  bid_signatory: 'Reads the bids you make to funders and signs them off. Does not write them.',
+  activities_manager:
+    'Runs projects, their contracts, suppliers and orders, and asks for purchases to be approved.',
+  purchasing_approver: 'Approves purchases that someone else asked for.',
+  fundraiser:
+    'Keeps supporters, gifts, campaigns and appeals, thanks donors, and keeps contacts in the CRM.',
+  gift_aid_claimer: 'Records gifts and declarations, and makes the Gift Aid claims.',
 };
 
 /** The shipped roles a team member can hold, in the order the domain package lists them. */

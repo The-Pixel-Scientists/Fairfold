@@ -34,6 +34,14 @@ export const fileRefusalMessages: Readonly<Record<FileRefusal, string>> = {
 export const scannerAwayMessage =
   'We cannot check files for viruses at the moment, so your file was not uploaded. There is nothing wrong with the file. Try again later.';
 
+/** The same where the operator runs no scanner at all (ADR 0094), so trying again would not help. */
+export const scannerOffMessages = {
+  upload:
+    'Files cannot be added on this site, because it has no virus scanner to check them. There is nothing wrong with your file.',
+  download:
+    'This file cannot be opened on this site, because it has no virus scanner to check it again first.',
+} as const;
+
 /**
  * What people see about a withheld file (ADR 0030). A download of one gets
  * the same 404 as a missing file, so these are for the record's screens only.

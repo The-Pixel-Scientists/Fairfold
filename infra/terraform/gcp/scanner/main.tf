@@ -23,13 +23,19 @@ terraform {
 
 locals {
   name   = "tps-${var.environment}-${var.cell}"
-  region = { uk = "europe-west2" }[var.cell]
-  zone   = "${local.region}-a"
+  region = coalesce(var.region, { uk = "europe-west2" }[var.cell])
+  # Belgium has no zone a.
+  zone = "${local.region}-${lookup({ "europe-west1" = "b" }, local.region, "a")}"
 
   # The stack's image and settings (infra/compose/compose.stack.yaml), with
   # freshclam left on: here the machine can reach the signature mirrors.
   clamav_image = "clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e"
-  clamd_settings = merge(var.low_memory ? { CLAMD_CONF_ConcurrentDatabaseReload = "no" } : {}, {
+  # In 2 GB, neither clamd nor freshclam may load a second copy of the
+  # signatures, which take nearly 1 GB, beside the one in use.
+  clamd_settings = merge(var.low_memory ? {
+    CLAMD_CONF_ConcurrentDatabaseReload = "no"
+    FRESHCLAM_CONF_TestDatabases        = "no"
+    } : {}, {
     CLAMD_CONF_AlertExceedsMax = "yes"
     CLAMD_CONF_AlertEncrypted  = "yes"
     CLAMD_CONF_AlertOLE2Macros = "yes"
@@ -85,6 +91,9 @@ resource "google_compute_instance" "scanner" {
   zone         = local.zone
   machine_type = var.machine_type
   tags         = ["${local.name}-scanner"]
+  # So an apply starts a machine that Google or a person stopped.
+  desired_status            = "RUNNING"
+  allow_stopping_for_update = true
 
   boot_disk {
     initialize_params {

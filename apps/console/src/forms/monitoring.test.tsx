@@ -78,6 +78,18 @@ describe('the equality monitoring form', () => {
     expect(sections[0]?.fields.every((field) => field.audiences === 'aggregate_only')).toBe(true);
   });
 
+  it('saves the template before it publishes a draft nobody has changed', async () => {
+    const user = userEvent.setup();
+    const sent = await openMonitoringDraft(saves);
+
+    await user.click(screen.getByRole('button', { name: 'Publish version 2' }));
+
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key === SAVE)).toBe(true);
+    });
+    expect(bodyOf(sent, SAVE)).toMatchObject({ definition: monitoringTemplate() });
+  });
+
   it('moves a question up', async () => {
     const user = userEvent.setup();
     await openMonitoringDraft();

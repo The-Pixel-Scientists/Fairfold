@@ -20,6 +20,7 @@ import { platformHandlers } from './jobs/index.ts';
 import type { OpenGrantsDependencies } from './jobs/open-grants.ts';
 import type { RegisterDownloads } from './jobs/registers.ts';
 import type { SanctionsListDependencies } from './jobs/sanctions-list.ts';
+import { outboxHandlers } from './outbox/index.ts';
 
 /** A module's tenant handler, which checks its module is on inside the transaction. */
 export interface ModuleJob<S extends z.ZodObject = z.ZodObject> {
@@ -38,6 +39,7 @@ export function handlerRegistry(
 ): readonly JobHandler<unknown>[] {
   return [
     ...platformHandlers(logger, files, esign, sanctions, registers, openGrants),
+    ...outboxHandlers(logger),
     ...modules.map(({ queue, handler }) =>
       defineHandler<unknown, z.ZodObject, 'tenant'>(queue, handler),
     ),

@@ -424,6 +424,7 @@ describe('the funds an award draws on', () => {
       return submission;
     });
     expect((await call(manager, 'GET', `/award-funds/${made.application}`)).statusCode).toBe(404);
+    expect((await get<UseList>(`/award-funds?show=all&use=${made.application}`)).total).toBe(0);
   });
 });
 

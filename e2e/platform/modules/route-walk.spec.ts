@@ -17,13 +17,6 @@ import {
   fixture,
 } from './routes.ts';
 
-/**
- * Contract routes the API does not register yet: board packs. Owner:
- * api-builder. A route leaves this list when it is registered, and a route
- * missing from the document that is not on it fails the test.
- */
-const NOT_YET_REGISTERED = ['GET /console/board-packs/:requestId', 'POST /console/board-packs'];
-
 test.describe('the module route walk', () => {
   test('fails on an operation whose tag is no module’s label, naming the route', () => {
     const document = {
@@ -76,6 +69,6 @@ test.describe('the module route walk', () => {
       .map(keyOf)
       .filter((key) => !listed.has(key))
       .sort();
-    expect(missing).toEqual(NOT_YET_REGISTERED);
+    expect(missing).toEqual([]);
   });
 });

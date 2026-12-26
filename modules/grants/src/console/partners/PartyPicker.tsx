@@ -34,7 +34,7 @@ export function PartyPicker({
 }: {
   label: string;
   hint: string;
-  kind: 'crm.organisation' | 'crm.person';
+  kind: 'party.organisation' | 'party.person';
   onPick: (record: Found) => void;
 }) {
   const [value, setValue] = useState('');

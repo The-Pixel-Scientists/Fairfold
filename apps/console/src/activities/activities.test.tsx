@@ -4,7 +4,7 @@
 // Accounting add to it.
 
 import { shippedDcaSettings } from '@pixel-scientists/dca/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -21,6 +21,8 @@ const FRAMEWORK = uuid(2);
 const OUTCOME = uuid(3);
 const LEARNERS = uuid(4);
 const stamp = '2026-11-01T09:00:00.000Z';
+/** Whether Fund Accounting knows of the project, asked before its page is. */
+const knownFunds = `GET /console/award-funds?q=&show=all&use=${PROJECT}&page=1`;
 
 const project = {
   id: PROJECT,
@@ -205,6 +207,7 @@ describe("a project's page", () => {
   it('says what funds pay for it, and asks neither tool where it is off', async () => {
     const funded = {
       ...reads({ roles: ['activities_manager', 'funds_manager'], modules: ['dca', 'funds'] }),
+      [knownFunds]: ok({ uses: [], total: 1, page: 1, pageSize: 50 }),
       [`GET /console/award-funds/${PROJECT}`]: ok({
         id: PROJECT,
         name: 'Harbour hub',
@@ -226,5 +229,19 @@ describe("a project's page", () => {
     const panel = within(await screen.findByRole('region', { name: 'Paid from' }));
     expect(panel.getByText('No fund has been chosen for this project yet.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Outcomes' })).toBeNull();
+  });
+
+  it('asks for no page of a project Fund Accounting does not know of yet', async () => {
+    const sent = stubApi({
+      ...reads({ roles: ['activities_manager', 'funds_manager'], modules: ['dca', 'funds'] }),
+      [knownFunds]: ok({ uses: [], total: 0, page: 1, pageSize: 50 }),
+    });
+    openConsole(`/northfield/activities/projects/${PROJECT}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Harbour hub' })).toBeTruthy();
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key === knownFunds)).toBe(true);
+    });
+    expect(sent.some(({ key }) => key === `GET /console/award-funds/${PROJECT}`)).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Paid from' })).toBeNull();
   });
 });

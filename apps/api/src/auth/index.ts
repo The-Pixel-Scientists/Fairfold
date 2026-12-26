@@ -93,6 +93,7 @@ import { isSamlAcs, registerSamlTransport } from './sso/saml/transport.ts';
 import { ssoSecretKeys } from './sso/secrets.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { formatRoutes } from './formats.ts';
+import { ownNameRoutes } from './own-name.ts';
 import { switchTenantRoutes } from './switch-tenant.ts';
 import type { AuthTables } from './tables.ts';
 
@@ -439,6 +440,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     ...stepUpRoutes(routeDeps, totpKey),
     ...switchTenantRoutes(routeDeps),
     ...formatRoutes(routeDeps),
+    ...ownNameRoutes(routeDeps),
     ...calendarRoutes({ ...routeDeps, accessLostSince }),
     ...invitationRoutes(routeDeps),
     ...authenticatorRoutes(routeDeps, totpKey),

@@ -120,9 +120,9 @@ describe('who can apply to a round', () => {
         audience: 'staff',
         groups: [
           {
-            module: 'crm',
+            module: 'party',
             results: [
-              { kind: 'crm.organisation', id: ORGANISATION, label: 'Riverside Lunch Club' },
+              { kind: 'party.organisation', id: ORGANISATION, label: 'Riverside Lunch Club' },
             ],
             more: false,
           },

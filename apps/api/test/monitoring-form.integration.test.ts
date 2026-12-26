@@ -178,6 +178,30 @@ describe('the application form beside it', () => {
     const next = await f.start(round.open.round);
     expect(next.definition).toEqual((await f.read(applicationForm)).definition);
   });
+
+  it('is still all of those when a monitoring form is published and not chosen, or was once', async () => {
+    const { round, roundId } = await prepared();
+    const applicationForm = round.open.versionId;
+    const pinned = async () => ({
+      shown: (
+        await answer<{ form: { id: string } }>(t.send(t.ben, 'GET', `/portal/rounds/${roundId}`))
+      ).form.id,
+      applied: (await t.aDraft(t.ben, roundId)).form.id,
+    });
+    expect(await pinned()).toEqual({ shown: applicationForm, applied: applicationForm });
+
+    // A second monitoring version, chosen, leaves the first published beside it.
+    const again = await f.start(round.open.round);
+    expect(again.definition).toEqual((await f.read(applicationForm)).definition);
+    await answer(f.save(t.managerA, again.id, monitoringTemplate()));
+    const second = await f.publish(t.managerA, again.id);
+    await answer(choose(roundId, second.id));
+
+    const detail = await answer<{ form: { id: string } }>(
+      t.send(t.ben, 'GET', `/portal/rounds/${roundId}`),
+    );
+    expect(detail.form.id).toBe(applicationForm);
+  });
 });
 
 describe('the applicant’s form', () => {

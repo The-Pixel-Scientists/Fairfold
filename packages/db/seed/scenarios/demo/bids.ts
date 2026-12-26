@@ -948,7 +948,7 @@ const tables = [
 ];
 const stampedOnce = ['fit_check', 'answer_version', 'budget_line', 'bid_note'];
 
-/** Writes the Den's bids. The Den is the tenant set, and `addFile` files one with nothing behind it. */
+/** Writes the Den's bids. The Den is the tenant set, and `addFile` files an example page. */
 export async function writeBids(
   den: PartWriter,
   addFile: (writer: PartWriter, name: string, by: string) => Promise<string>,

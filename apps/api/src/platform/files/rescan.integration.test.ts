@@ -8,6 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant, type Kysely } from '@pixel-scientists/db';
+import { exampleDocument, scannerOffMessages } from '@pixel-scientists/domain/files';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { connectionSettings, withClient } from '../../../../../packages/db/test/connect.ts';
@@ -86,12 +87,13 @@ async function cleanFile(
   objects: Map<string, Buffer>,
   scanVersion: number | null = 100,
   bytes = pdf,
+  name = 'Accounts.pdf',
 ): Promise<string> {
   const id = await asMigratorIn(member.tenant.id, async (client) => {
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO app.file (tenant_id, name, content_type, size_bytes, created_by)
-       VALUES (app.current_tenant_id(), 'Accounts.pdf', 'application/pdf', $1, $2) RETURNING id`,
-      [bytes.length, member.membershipId],
+       VALUES (app.current_tenant_id(), $3, 'application/pdf', $1, $2) RETURNING id`,
+      [bytes.length, member.membershipId, name],
     );
     const file = rows[0]?.id ?? '';
     await client.query(
@@ -145,7 +147,12 @@ async function request<T>(member: Member, work: (request: FileRequest) => Promis
   return result;
 }
 
-function sender(objects: Map<string, Buffer>, verdict: Verdict, version: number | null = 200) {
+function sender(
+  objects: Map<string, Buffer>,
+  verdict: Verdict,
+  version: number | null = 200,
+  scannerOff = false,
+) {
   const live: Storage = {
     put: (key, bytes) => {
       objects.set(key, Buffer.from(bytes));
@@ -168,6 +175,7 @@ function sender(objects: Map<string, Buffer>, verdict: Verdict, version: number 
       return verdict;
     },
     version: () => Promise.resolve(version),
+    scannerOff,
     slots: createSlots(4),
   };
   return (member: Member, id: string, pause?: () => Promise<void>) =>
@@ -248,6 +256,59 @@ describe('the hash check', () => {
     await expect(sender(objects, 'clean')(adminA, id)).rejects.toMatchObject({ status: 404 });
     const downloads = await events(tenantA, 'platform.file.downloaded');
     expect(downloads.filter((event) => event.entity_id === id)).toEqual([]);
+  });
+});
+
+describe('where the operator runs no scanner', () => {
+  it('sends nothing somebody uploaded, and says why without asking them to try again', async () => {
+    const { objects } = memory();
+    const id = await cleanFile(adminA, objects, 100);
+    const refused = await sender(
+      objects,
+      'error',
+      null,
+      true,
+    )(adminA, id).catch((error: unknown) => error);
+    expect(refused).toMatchObject({ status: 503, detail: scannerOffMessages.download });
+    const downloads = await events(tenantA, 'platform.file.downloaded');
+    expect(downloads.filter((event) => event.entity_id === id)).toEqual([]);
+  });
+});
+
+describe('a document of the demo', () => {
+  const name = 'Safeguarding policy, reviewed.pdf';
+  const page = Buffer.from(exampleDocument(name));
+
+  it('opens with nothing in storage, whatever the scanner is doing, and is audited', async () => {
+    const { objects } = memory();
+    const id = await cleanFile(adminA, objects, null, page, name);
+    objects.clear();
+    for (const send of [
+      sender(objects, 'error', null, true),
+      sender(objects, 'error', null),
+      sender(objects, 'infected'),
+    ]) {
+      const reply = await send(adminA, id);
+      expect((await bytesOf(reply)).equals(page)).toBe(true);
+      expect(reply.headers['content-length']).toBe(String(page.length));
+    }
+    expect(await row(tenantA, id)).toMatchObject({ scan_state: 'clean', scan_version: null });
+    const downloads = await events(tenantA, 'platform.file.downloaded');
+    expect(downloads.filter((event) => event.entity_id === id)).toHaveLength(3);
+  });
+
+  it('is never made for a file with that name and other bytes', async () => {
+    const { objects } = memory();
+    const id = await cleanFile(adminA, objects, 200, pdf, name);
+    expect((await bytesOf(await sender(objects, 'clean')(adminA, id))).equals(pdf)).toBe(true);
+    objects.clear();
+    await expect(sender(objects, 'clean')(adminA, id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('is a 404 for another tenant', async () => {
+    const { objects } = memory();
+    const id = await cleanFile(adminA, objects, null, page, name);
+    await expect(sender(objects, 'clean')(adminB, id)).rejects.toMatchObject({ status: 404 });
   });
 });
 

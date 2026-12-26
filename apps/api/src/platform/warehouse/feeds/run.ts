@@ -369,6 +369,13 @@ export async function runFeed(
  */
 const SPACING_MILLIS = { hourly: 57 * 60_000, daily: 23 * 60 * 60_000 + 57 * 60_000 } as const;
 
+/**
+ * How long a run may wait. Its job is tried within minutes and again if it
+ * breaks; after this no job is coming, so the run is told as failed and the
+ * feed can run again.
+ */
+const GIVEN_UP_MILLIS = 60 * 60_000;
+
 /** The least time between two runs of a feed that sends soon after a change. */
 const CHANGES_SPACING_MILLIS = 4 * 60_000;
 
@@ -425,9 +432,10 @@ async function reasonToClear(
 
 /**
  * The tenant's feeds that are due, each given a waiting run, whose ids are
- * returned for the caller to queue. A feed with a run waiting already and an
- * archived one are left alone, and so is a paused one, unless it still has
- * to take out personal data the funder has said no to.
+ * returned for the caller to queue. A feed with a run waiting already, for
+ * less than GIVEN_UP_MILLIS, is left alone, and so is an archived one, and a
+ * paused one unless it still has to take out personal data the funder has
+ * said no to.
  */
 export async function scheduleRuns(
   tx: TenantTransaction,
@@ -444,12 +452,20 @@ export async function scheduleRuns(
   for (const feed of feeds) {
     const latest = await tables
       .selectFrom('app.warehouse_run')
-      .select(['status', 'requested_at'])
+      .select(['id', 'status', 'requested_at'])
       .where('feed_id', '=', feed.id)
       .orderBy('requested_at', 'desc')
       .limit(1)
       .executeTakeFirst();
-    if (latest?.status === 'waiting') continue;
+    if (latest?.status === 'waiting') {
+      if (now.getTime() - latest.requested_at.getTime() < GIVEN_UP_MILLIS) continue;
+      await tables
+        .updateTable('app.warehouse_run')
+        .set({ status: 'failed', finished_at: now, problem: 'internal' })
+        .where('id', '=', latest.id)
+        .where('status', '=', 'waiting')
+        .execute();
+    }
     const reason =
       (feed.schedule === 'paused'
         ? undefined

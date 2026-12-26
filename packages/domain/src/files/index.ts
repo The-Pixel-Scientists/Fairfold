@@ -13,6 +13,7 @@ export {
   type UploadBucket,
   type UploadLimit,
 } from './limits.ts';
+export { exampleDocument } from './example.ts';
 export {
   fileNameMessages,
   fileRefusalMessages,
@@ -20,6 +21,7 @@ export {
   fileWithheldMessages,
   type FileRefusal,
   scannerAwayMessage,
+  scannerOffMessages,
 } from './messages.ts';
 export {
   decodeFileNameHeader,

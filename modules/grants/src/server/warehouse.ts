@@ -22,7 +22,7 @@ type Sources = {
     created_at: Date;
   };
   'grants.round': { id: string; programme_id: string };
-  'grants.application': { id: string; round_id: string; organisation_id: string };
+  'grants.application': { id: string; round_id: string; organisation_id: string | null };
   'grants.decision': {
     id: string;
     application_id: string;
@@ -35,6 +35,7 @@ type Sources = {
 
 export const grantsWarehouse: WarehouseContribution<'grants', Tx> = {
   module: 'grants',
+  contractVersion: 2,
   tables: {
     ...grantsModuleTables,
 

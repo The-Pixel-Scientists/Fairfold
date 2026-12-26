@@ -566,7 +566,9 @@ async function storeAttachments(
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        rows.push({ ...listed, file_id: null, refusal: 'bad_file_name' });
+        // With no scanner (ADR 0094) the email is still filed, and lists what came with it.
+        const refusal = error.reason === 'scanner_off' ? 'not_checked' : 'bad_file_name';
+        rows.push({ ...listed, file_id: null, refusal });
         continue;
       }
       throw error;

@@ -6,7 +6,7 @@
 
 import type { JobSender } from '@pixel-scientists/db/jobs';
 
-import { cachedVersion, scan, scanStream, signatureVersion } from './clamd.ts';
+import { cachedVersion, scan, scanStream, signatureVersion, type Verdict } from './clamd.ts';
 import { jobCopies, type JobCopies } from './job-copy.ts';
 import { jobOutputs, type JobOutputs } from './job-output.ts';
 import { jobFiles, type JobFiles } from './job-read.ts';
@@ -59,11 +59,34 @@ export type {
  */
 const STILL_THERE_MS = 3000;
 
-/** clamd for a file too large to hold, with longer to send and scan it. */
-const largeScan =
-  (settings: FileSettings): ScanStream =>
-  (content) =>
-    scanStream(settings.clamd, content, LARGE_SCAN_TIMEOUT_MS);
+/** What this deployment checks files with. */
+interface Scanner {
+  /** Whether the operator runs none (ADR 0094). It then passes nothing, and says it is not there. */
+  readonly off: boolean;
+  readonly scan: (bytes: Uint8Array) => Promise<Verdict>;
+  /** For a file too large to hold, with longer to send and scan it. */
+  readonly scanStream: ScanStream;
+  /** clamd's signature version, kept for a minute, or null if it cannot say. */
+  readonly version: () => Promise<number | null>;
+  /** The same, always asked of clamd itself, within `timeoutMs`. */
+  readonly versionNow: (timeoutMs?: number) => Promise<number | null>;
+}
+
+function createScanner({ clamd }: FileSettings): Scanner {
+  if (clamd === null) {
+    const none = () => Promise.resolve(null);
+    const refuse = () => Promise.resolve<Verdict>('error');
+    return { off: true, scan: refuse, scanStream: refuse, version: none, versionNow: none };
+  }
+  return {
+    off: false,
+    scan: (bytes) => scan(clamd, bytes),
+    scanStream: (content) => scanStream(clamd, content, LARGE_SCAN_TIMEOUT_MS),
+    version: cachedVersion(() => signatureVersion(clamd)),
+    versionNow: (timeoutMs = clamd.timeoutMs) =>
+      signatureVersion({ ...clamd, timeoutMs: Math.min(clamd.timeoutMs, timeoutMs) }),
+  };
+}
 
 export function createFileService(
   settings: FileSettings,
@@ -73,24 +96,27 @@ export function createFileService(
   parts: { readonly storage?: UploadStorage; readonly jobs?: JobSender } = {},
 ): FileService {
   const slots = createSlots(settings.maxStores);
-  const version = cachedVersion(() => signatureVersion(settings.clamd));
-  const versionNow = () =>
-    signatureVersion({
-      ...settings.clamd,
-      timeoutMs: Math.min(settings.clamd.timeoutMs, STILL_THERE_MS),
-    });
-  const scanBytes = (bytes: Uint8Array) => scan(settings.clamd, bytes);
-  const store = createStore({ storage, scan: scanBytes, slots, version, versionNow });
+  const check = createScanner(settings);
+  const store = createStore({
+    storage,
+    scan: check.scan,
+    scannerOff: check.off,
+    slots,
+    version: check.version,
+    versionNow: () => check.versionNow(STILL_THERE_MS),
+  });
   const sending = {
     storage,
     scanner,
-    scan: scanBytes,
-    scanStream: largeScan(settings),
-    version,
+    scan: check.scan,
+    scanStream: check.scanStream,
+    scannerOff: check.off,
+    version: check.version,
     slots,
   };
   const uploads = createUploads({
     storage: parts.storage ?? createUploadStorage(settings.storage),
+    scannerOff: check.off,
     ...(parts.jobs === undefined ? {} : { jobs: parts.jobs }),
   });
   return (request) => ({
@@ -136,11 +162,8 @@ export function createPublicFiles(
 
 /** What a job reads a clean file with: the read key and clamd, for crm's import parse job. */
 export function createJobFiles(settings: FileSettings, fetchImpl: typeof fetch = fetch): JobFiles {
-  return jobFiles({
-    storage: createStorage(settings.storage, fetchImpl),
-    scan: (bytes) => scan(settings.clamd, bytes),
-    version: cachedVersion(() => signatureVersion(settings.clamd)),
-  });
+  const { scan, version } = createScanner(settings);
+  return jobFiles({ storage: createStorage(settings.storage, fetchImpl), scan, version });
 }
 
 /** What a job keeps its output file with: the write key and clamd, for insight's publication job. */
@@ -148,10 +171,12 @@ export function createJobOutputs(
   settings: FileSettings,
   fetchImpl: typeof fetch = fetch,
 ): JobOutputs {
+  const { scan, version, off } = createScanner(settings);
   return jobOutputs({
     storage: createStorage(settings.storage, fetchImpl),
-    scan: (bytes) => scan(settings.clamd, bytes),
-    version: cachedVersion(() => signatureVersion(settings.clamd)),
+    scan,
+    version,
+    scannerOff: off,
   });
 }
 
@@ -168,15 +193,16 @@ export function createFilesJob(
   settings: FileSettings,
   fetchImpl: typeof fetch = fetch,
 ): FilesJobDependencies {
+  const { scan, scanStream, version, versionNow } = createScanner(settings);
   return {
     removal: createRemovalStorage(settings.storage, fetchImpl),
     scanner: createScannerStorage(settings.storage, fetchImpl),
     restore: createStorage(settings.storage, fetchImpl),
     uploads: createUploadStorage(settings.storage, fetchImpl),
-    scanStream: largeScan(settings),
-    scan: (bytes) => scan(settings.clamd, bytes),
-    version: cachedVersion(() => signatureVersion(settings.clamd)),
-    versionNow: () => signatureVersion(settings.clamd),
+    scanStream,
+    scan,
+    version,
+    versionNow: () => versionNow(),
   };
 }
 export type { Verdict } from './clamd.ts';

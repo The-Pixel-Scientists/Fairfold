@@ -165,6 +165,8 @@ describe('visit form', () => {
     await user.click(screen.getByRole('button', { name: 'Record visit' }));
 
     expect(await screen.findByText('Visit recorded')).toBeTruthy();
+    // The form has gone, so the same visit cannot be recorded twice.
+    expect(screen.queryByRole('button', { name: 'Record visit' })).toBeNull();
     const body = sent.find(({ key }) => key === 'POST /console/visits')?.body;
     expect(body).toEqual({
       organisationId: ORGANISATION,

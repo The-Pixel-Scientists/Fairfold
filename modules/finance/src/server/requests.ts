@@ -443,13 +443,27 @@ export const financePayments = {
     sourceIds: readonly string[],
   ): Promise<ReadonlyMap<string, PaymentState>> {
     if (sourceIds.length === 0) return new Map();
-    const rows = await select(tx)
+    // Only what a state needs, from tables the worker may read as well: a
+    // warehouse feed asks this, and it may not ask who can be paid.
+    const rows = await financeDb(tx)
+      .selectFrom('finance.payment_request as r')
+      .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
+      .leftJoin('finance.payment_request as back', (join) =>
+        join.onRef('back.id', '=', 'r.again_of').on('back.status', '=', 'returned'),
+      )
+      .select((eb) => [
+        'r.id',
+        'r.source_id',
+        'r.status',
+        eb.cast<string | null>('r.paid_on', 'text').as('paid_on'),
+        'i.run_id',
+        eb.cast<string | null>('back.returned_on', 'text').as('came_back_on'),
+      ])
       .where('r.source_module', '=', source.module)
       .where('r.source_kind', '=', source.kind)
       .where('r.source_id', 'in', [...new Set(sourceIds)])
       .where('r.status', 'not in', ['cancelled', 'returned'])
       .execute();
-    const { paysAgain } = await returnFacts(tx, rows);
     return new Map(
       rows.map((row) => [
         row.source_id,
@@ -457,7 +471,7 @@ export const financePayments = {
           requestId: row.id,
           status: statusOf(row),
           paidOn: row.paid_on,
-          cameBackOn: paysAgain.get(row.id)?.cameBackOn ?? null,
+          cameBackOn: row.came_back_on,
         },
       ]),
     );

@@ -29,8 +29,8 @@ export const loadPartners = (submissionId: string) =>
 export const loadPartnerships = (query: PartnershipsQuery) => call(listPartnerships, { query });
 
 /** Organisations or people by name, from the platform search. The term stays in the body. */
-export async function findParties(term: string, kind: 'crm.organisation' | 'crm.person') {
-  const found = await call(searchTerm, { body: { term, modules: ['crm'] } });
+export async function findParties(term: string, kind: 'party.organisation' | 'party.person') {
+  const found = await call(searchTerm, { body: { term, modules: ['party'] } });
   if (found.audience !== 'staff') return [];
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }

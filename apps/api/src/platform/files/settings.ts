@@ -2,8 +2,9 @@
 //
 // The file service's settings (ADR 0047, ADR 0005): the storage endpoint and
 // its two key pairs, the scanner, and the limit on stores at once. All are
-// required and checked at start-up; there are no fallback values. Every
-// problem is reported at once, like the API's other settings.
+// required and checked at start-up; there are no fallback values. Only
+// TPS_SCANNER=off does without the scanner, and then no file is taken (ADR
+// 0094). Every problem is reported at once, like the API's other settings.
 
 import { readSecret, readSetting, type Env } from '@pixel-scientists/db';
 
@@ -12,6 +13,12 @@ import { ConfigError, Secret } from '../../config.ts';
 export interface StorageKey {
   readonly accessKeyId: string;
   readonly secretAccessKey: Secret;
+}
+
+export interface ClamdSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly timeoutMs: number;
 }
 
 export interface FileSettings {
@@ -29,7 +36,8 @@ export interface FileSettings {
     /** The worker's only: lists and deletes under clean/ and withheld/. The API never has it. */
     readonly removal?: StorageKey;
   };
-  readonly clamd: { readonly host: string; readonly port: number; readonly timeoutMs: number };
+  /** The virus scanner, or null where the operator runs none and no file is taken (ADR 0094). */
+  readonly clamd: ClamdSettings | null;
   /** Stores at once in this process: fewer than the database pool's 10 connections. */
   readonly maxStores: number;
 }
@@ -109,9 +117,18 @@ export function loadFileSettings(
   const removal = options.removal
     ? key('TPS_STORAGE_REMOVAL_ACCESS_KEY_ID', 'TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY')
     : undefined;
-  const host = setting('TPS_CLAMD_HOST', (v) => HOST.test(v), 'is not a host name or address');
-  const port = integer('TPS_CLAMD_PORT', 1, 65_535);
-  const timeoutMs = integer('TPS_CLAMD_TIMEOUT_MS', 1000, MAX_CLAMD_TIMEOUT_MS);
+  const clamd = () => {
+    const host = setting('TPS_CLAMD_HOST', (v) => HOST.test(v), 'is not a host name or address');
+    const port = integer('TPS_CLAMD_PORT', 1, 65_535);
+    const timeoutMs = integer('TPS_CLAMD_TIMEOUT_MS', 1000, MAX_CLAMD_TIMEOUT_MS);
+    return host === undefined || port === undefined || timeoutMs === undefined
+      ? undefined
+      : { host, port, timeoutMs };
+  };
+  // Said outright, never read from a scanner left out: a forgotten address must stop the start-up.
+  const choice = env['TPS_SCANNER'] ?? '';
+  if (!['', 'on', 'off'].includes(choice)) problems.push('TPS_SCANNER must be on or off.');
+  const scan = choice === 'off' ? null : clamd();
   const maxStores = integer('TPS_FILES_MAX_STORES', 1, MAX_STORES_LIMIT);
 
   if (
@@ -123,9 +140,7 @@ export function loadFileSettings(
     readKey === undefined ||
     scanner === undefined ||
     (options.removal === true && removal === undefined) ||
-    host === undefined ||
-    port === undefined ||
-    timeoutMs === undefined ||
+    scan === undefined ||
     maxStores === undefined
   ) {
     throw new ConfigError(problems);
@@ -140,7 +155,7 @@ export function loadFileSettings(
       scanner,
       ...(removal === undefined ? {} : { removal }),
     },
-    clamd: { host, port, timeoutMs },
+    clamd: scan,
     maxStores,
   };
 }

@@ -26,6 +26,7 @@ import {
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
+import { AskForName } from '../account/preferences/OwnName.tsx';
 import type { NavigationSession } from '../shell/navigation.ts';
 import { HOME_DASHBOARDS, HOME_REPORTS, loadHome } from './home.ts';
 import type { Figures, Home } from './home.ts';
@@ -310,6 +311,7 @@ function HomeFor({ session }: { session: SessionData }) {
             : `What is waiting for you at ${funder}.`
         }
       />
+      <AskForName />
       <WhenLoaded state={state} label="Loading what is waiting for you" retry={retry}>
         {(home) => (
           <>

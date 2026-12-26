@@ -1003,6 +1003,7 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'requested_by',
   },
   '/console/audit-events/exports/:requestId': job('audit_log_export'),
+  '/console/board-packs/:requestId': job('board_pack'),
   '/console/csv-exports/:requestId': job('view_csv_export'),
   '/console/files/:fileId': {
     from: 'app.job_request',
@@ -1136,6 +1137,8 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   payer: 'partyId',
   party: 'partyId',
   donor: 'partyId',
+  supporter: 'supporterId',
+  use: 'awardId',
   contactId: 'partyId',
   campaign: 'campaignId',
   promise: 'promiseId',

@@ -8,6 +8,7 @@
 
 import { defineQueue, JobError, sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
   makeBoardPack,
   type BoardPackDependencies,
@@ -17,10 +18,12 @@ import { z } from 'zod';
 
 import { createJobRequest } from './audit/job-request.ts';
 import { recordAudit } from './audit/writer.ts';
+import { renderPdf } from './platform/documents/generate/pdf.ts';
 import {
   latestOrDefaultTemplateVersion,
   templateVersionById,
 } from './platform/documents/templates.ts';
+import type { JobOutputs } from './platform/files/index.ts';
 import { jobActor } from './worker/job-actor.ts';
 import type { ModuleJob } from './worker/registry.ts';
 
@@ -66,11 +69,35 @@ export function queueBoardPack(sender: JobSender): BoardPackDependencies['queueB
   };
 }
 
+/** Keeps the pack through the job output store, refusing a file over the platform's limit. */
+export function storeBoardPack(outputs: JobOutputs): BoardPackJobDependencies['store'] {
+  return async (tx, { chunks, fileName, requesterId }) => {
+    const pieces: Uint8Array[] = [];
+    let size = 0;
+    for await (const piece of chunks) {
+      size += piece.length;
+      if (size > MAX_FILE_BYTES) throw new JobError('precondition_failed');
+      pieces.push(piece);
+    }
+    return outputs.store(tx, {
+      name: fileName,
+      contentType: 'application/pdf',
+      bytes: Buffer.concat(pieces),
+      createdBy: requesterId,
+    });
+  };
+}
+
 /** The worker's handler. A request that cannot be made ends `failed` with a code, so only a missing one fails the job. */
 export function boardPackJob(
-  deps: Pick<BoardPackJobDependencies, 'render' | 'store' | 'tenantTimeZone'>,
+  deps: Pick<BoardPackJobDependencies, 'tenantTimeZone'> & { readonly outputs: JobOutputs },
 ): ModuleJob {
-  const make = makeBoardPack({ boardPackTemplates, ...deps });
+  const make = makeBoardPack({
+    boardPackTemplates,
+    tenantTimeZone: deps.tenantTimeZone,
+    render: renderPdf,
+    store: storeBoardPack(deps.outputs),
+  });
   return {
     queue: boardPackQueue,
     handler: async (trx, job) => {

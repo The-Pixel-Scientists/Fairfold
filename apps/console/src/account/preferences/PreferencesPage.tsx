@@ -11,6 +11,7 @@ import { CalendarLink, useCalendarParts } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../../api.ts';
 import { Section } from '../security/parts.tsx';
+import { OwnNameForm } from './OwnName.tsx';
 
 /** What a member chooses for their own screens. Emails and documents keep the funder's settings. */
 export default function PreferencesPage() {
@@ -19,9 +20,15 @@ export default function PreferencesPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Your preferences"
-        description="What you choose for yourself. Nobody else's screens change."
+        description="Your name, and what you choose for your own screens."
       />
       <div className="flex max-w-3xl flex-col gap-stack">
+        <Section id="name-section" title="Your name">
+          <p className="text-body text-muted">
+            Colleagues see it beside what you do, such as notes, reviews and approvals.
+          </p>
+          <OwnNameForm />
+        </Section>
         <Section id="formats-section" title="Numbers, dates and times">
           <p className="text-body text-muted">
             Choose the country whose way of writing them you want to see, and to type amounts in.

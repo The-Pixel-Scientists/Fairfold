@@ -445,13 +445,13 @@ export const grantsModuleTables: Pick<
     return fellowshipDb(tx)
       .selectFrom('grants.fellowship as f')
       .innerJoin('grants.decision as d', 'd.application_id', 'f.application_id')
-      .select([
+      .select((eb) => [
         'f.id',
         'f.application_id',
         'f.host_organisation_id',
-        'f.starts_on',
-        'f.first_ends_on',
-        'f.ends_on',
+        eb.cast<string>('f.starts_on', 'text').as('starts_on'),
+        eb.cast<string>('f.first_ends_on', 'text').as('first_ends_on'),
+        eb.cast<string>('f.ends_on', 'text').as('ends_on'),
         'f.time_percent',
         'f.cohort',
       ])

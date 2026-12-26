@@ -18,8 +18,8 @@ need to wait, need to reset their password, or have lost their second factor.
   membership. If an administrator asks, you are the route.
 - Have somewhere outside the database to keep a record.
 - There is no lockout in the software. A person who gets a password wrong is
-  slowed down, not locked out. Passkeys, single sign-on and password reset
-  keep working during a delay.
+  slowed down, not locked out. Single sign-on and password reset keep working
+  during a delay.
 
 ## Steps
 
@@ -53,8 +53,8 @@ need to wait, need to reset their password, or have lost their second factor.
 4. **A lost second factor: try backup codes first.** Ask whether they saved
    backup codes when they set up the authenticator app. Each code works once
    in place of the app's code. Afterwards they should make new codes in their
-   profile. Staff who added a passkey can sign in with it instead.
-5. **With no backup code and no passkey, only an operator can help.** Do the
+   profile.
+5. **With no backup code, only an operator can help.** Do the
    identity check in step 6 first.
 
 ### Check who is asking

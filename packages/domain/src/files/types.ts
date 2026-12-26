@@ -53,8 +53,13 @@ export const importFileTypes = ['text/csv'] as const;
 
 export type ImportFileType = (typeof importFileTypes)[number];
 
-/** What a job's output file may be (migrations 0118 and 0126): JSON, plain text or a CSV export. */
-export const jobOutputTypes = ['application/json', 'text/plain', 'text/csv'] as const;
+/** What a job's output file may be (migrations 0118, 0126 and 0486): JSON, plain text, a CSV export or a board pack's PDF. */
+export const jobOutputTypes = [
+  'application/json',
+  'text/plain',
+  'text/csv',
+  'application/pdf',
+] as const;
 
 export type JobOutputType = (typeof jobOutputTypes)[number];
 

@@ -302,7 +302,7 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseRow<'commitment'>>().toEqualTypeOf<{
       readonly id: string;
       readonly programme_id: string;
-      readonly organisation_id: string;
+      readonly organisation_id: string | null;
       readonly amount_minor: number;
       readonly currency: string;
       readonly committed_on: string;

@@ -5,46 +5,20 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type * as Ui from '@pixel-scientists/ui';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { consoleSession, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, heading, ok } from '../../platform/settings/testing.ts';
 
-// The browser prompt is stubbed; the rest of the page is real.
-vi.mock('@pixel-scientists/ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof Ui>()),
-  passkeysSupported: () => true,
-  createPasskey: () =>
-    Promise.resolve({
-      status: 'ok',
-      credential: {
-        id: 'abc',
-        rawId: 'abc',
-        type: 'public-key',
-        response: { clientDataJSON: 'abc', attestationObject: 'abc' },
-        clientExtensionResults: {},
-      },
-    }),
-}));
-
 setUpConsoleTests();
 
-const added = {
+const passkey = {
   id: '4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
   name: 'Work laptop',
   createdAt: '2026-10-01T09:00:00.000Z',
   lastUsedAt: null,
-};
-const options = {
-  rp: { id: 'localhost', name: 'Test' },
-  user: { id: 'dXNlcg', name: 'ada@example.org', displayName: 'Ada' },
-  challenge: 'Y2hhbGxlbmdl',
-  pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-  authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
-  attestation: 'none',
 };
 const totpStart = ok({
   key: 'JBSWY3DPEHPK3PXP',
@@ -75,17 +49,19 @@ const focused = (element: () => HTMLElement) =>
 const h2 = (name: string) => screen.getByRole('heading', { level: 2, name });
 
 describe('focus after a change on the account security page', () => {
-  it('moves to the Passkeys heading after a passkey is added', async () => {
+  it('moves to the Passkeys heading after a passkey is removed', async () => {
     const user = userEvent.setup();
     await openSecurity({
-      'POST /auth/passkeys/registration-options': ok(options),
-      'POST /auth/passkeys': { status: 201, body: added },
+      'GET /auth/passkeys': ok({ passkeys: [passkey] }),
+      [`DELETE /auth/passkeys/${passkey.id}`]: { status: 204 },
     });
 
-    await user.type(screen.getByLabelText('Name for the passkey'), 'Work laptop');
-    await user.click(screen.getByRole('button', { name: 'Add a passkey' }));
+    await user.click(screen.getByRole('button', { name: 'Remove passkey Work laptop' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove passkey' }),
+    );
 
-    expect(await screen.findByText('Passkey Work laptop added.')).toBeTruthy();
+    expect(await screen.findByText('Passkey Work laptop removed.')).toBeTruthy();
     await focused(() => h2('Passkeys'));
   });
 

@@ -13,6 +13,7 @@ import * as demo from './demo-routes.ts';
 import { authEventCodes } from './events.ts';
 import * as invitation from './invitation-routes.ts';
 import * as mfa from './mfa-routes.ts';
+import * as ownName from './name-routes.ts';
 import * as passkey from './passkey-routes.ts';
 import * as auth from './routes.ts';
 import * as ssoAdmin from './sso-admin-routes.ts';
@@ -53,6 +54,7 @@ describe('auth routes', () => {
       auth,
       invitation,
       mfa,
+      ownName,
       passkey,
       sso,
       ssoAdmin,

@@ -429,6 +429,9 @@ importers:
       '@pixel-scientists/passport':
         specifier: workspace:*
         version: link:../../modules/passport
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../../modules/party
       '@pixel-scientists/people':
         specifier: workspace:*
         version: link:../../modules/people

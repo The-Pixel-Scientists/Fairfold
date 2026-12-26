@@ -1289,6 +1289,13 @@ describe('a supporter', () => {
     const nobody = await aPerson();
     // Someone on the shared record who has given nothing is not a supporter.
     expect((await call(fundraiser, 'GET', `/supporters/${nobody.id}`)).statusCode).toBe(404);
+    // What a page on the shared record asks first, so it never asks for a page that is not there.
+    expect((await get<SupporterList>(`/supporters?supporter=${nobody.id}`)).total).toBe(0);
+    expect(
+      (await get<SupporterList>(`/supporters?supporter=${donor.id}`)).supporters.map(
+        ({ supporter }) => supporter.id,
+      ),
+    ).toEqual([donor.id]);
   });
 
   it('is asked for money only as they agreed, by the organisation’s own purposes', async () => {

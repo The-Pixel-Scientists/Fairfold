@@ -67,6 +67,7 @@ import {
 import { baseCurrency, tenantFields } from '../award/fields.ts';
 import { readPool } from '../assessment/pool.ts';
 import { flowTargets, latestQuestions } from '../flow/store.ts';
+import { asksOnlyForTotals } from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
 import { formsDb } from '../forms/tables.ts';
 import { parseView } from '../views/resolve.ts';
@@ -186,7 +187,10 @@ async function roundForms(tx: Tx, roundId: string) {
     .orderBy('version', 'desc')
     .execute();
   const monitoringId = round?.monitoring_form_version_id ?? null;
-  const others = versions.filter((version) => version.id !== monitoringId);
+  const others = versions.filter(({ id, definition }) => {
+    const form = definitionOf(definition);
+    return id !== monitoringId && (form === null || !asksOnlyForTotals(form));
+  });
   const application =
     others.find((version) => version.status === 'published' && version.definition !== null) ??
     others.find((version) => version.status === 'draft' && version.definition !== null);

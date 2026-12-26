@@ -243,6 +243,13 @@ async function pending(
 ) {
   const made = await parts(tenant, change);
   const event = await addEvent(tenant, change.expired);
+  // A webhook hears only of what came after it, so an old event needs an old webhook.
+  if (change.expired === true)
+    await rowsOf(
+      tenant,
+      `UPDATE connect.webhook SET created_at = now() - interval '1 year' WHERE id = $1`,
+      [made.webhook],
+    );
   await work('outbox.webhooks', tenant, { eventId: event.eventId, sequence: event.sequence });
   const [delivery] = await deliveries(tenant, made.webhook);
   if (delivery === undefined) throw new Error('The consumer made no delivery.');
@@ -268,6 +275,15 @@ describe('the outbox consumer', () => {
     expect(made[0]).toMatchObject({ state: 'pending', code: null });
     expect(await queuedSends(made[0]?.id ?? '')).toHaveLength(1);
     expect(await deliveries(a, other.webhook)).toEqual([]);
+  });
+
+  it('sends a new webhook nothing that happened before it was made', async () => {
+    const event = await addEvent(a);
+    const { webhook } = await parts(a);
+
+    await work('outbox.webhooks', a, { eventId: event.eventId, sequence: event.sequence });
+
+    expect(await deliveries(a, webhook)).toEqual([]);
   });
 
   it('makes nothing for a paused webhook, a webhook with no secret, a revoked client or a tenant with connect off', async () => {

@@ -53,7 +53,7 @@ const partyContract = defineDataContract('party', 1, {
   person: { id: 'internal', status: 'internal', created_at: 'internal' },
 });
 
-const grantsContract = defineDataContract('grants', 1, {
+const grantsContract = defineDataContract('grants', 2, {
   programme: {
     id: 'internal',
     source_module: 'internal',

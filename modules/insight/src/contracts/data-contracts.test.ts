@@ -9,7 +9,7 @@ describe('the data contracts', () => {
     const list = dataContractListSchema.parse(dataContractList());
     expect(list.contracts.map(({ module, version }) => [module, version])).toEqual([
       ['party', 1],
-      ['grants', 1],
+      ['grants', 2],
       ['crm', 1],
       ['assure', 1],
       ['forms', 1],

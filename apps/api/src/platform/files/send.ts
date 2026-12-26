@@ -10,6 +10,7 @@
 // file, and a scanner that cannot answer is a 503 that sends nothing. A job's
 // output (migration 0118) is sent only when the caller asks for one, and an
 // upload only when it does not, so neither route can send the other's file.
+// The demo's documents are made here, not read from storage (example.ts).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
@@ -20,12 +21,14 @@ import {
   jobOutputTypes,
   MAX_FILE_BYTES,
   needsRescan,
+  scannerOffMessages,
   type FileType,
   type JobOutputType,
 } from '@pixel-scientists/domain/files';
 
 import { ApiError } from '../../problems.ts';
 import type { Verdict } from './clamd.ts';
+import { exampleBytes } from './example.ts';
 import {
   allowScanTime,
   copyObject,
@@ -65,6 +68,8 @@ export interface SendDependencies {
   /** clamd's signature version, kept for a minute, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
   readonly slots: Slots;
+  /** Whether the operator runs no scanner (ADR 0094). */
+  readonly scannerOff?: boolean;
   /** clamd for a file too large to hold (ADR 0065). */
   readonly scanStream: ScanStream;
 }
@@ -143,6 +148,58 @@ function largeObject(deps: SendDependencies, key: string, expected: Expected): S
   };
 }
 
+interface CleanRow {
+  readonly key: string;
+  readonly hash: Buffer;
+  readonly bytes: number;
+  readonly version: number | null;
+}
+
+/**
+ * A stored file's bytes, scanned again first if that is due, or null when the
+ * scan withheld it. With no scanner (ADR 0094), a job's output goes as the job
+ * wrote it, and a file somebody uploaded is not sent at all.
+ */
+async function checkedBody(
+  deps: SendDependencies,
+  request: FileRequest,
+  fileId: string,
+  { key, hash, bytes, version: lastVersion }: CleanRow,
+  output: boolean,
+): Promise<Readable | null> {
+  if (deps.scannerOff === true && !output) {
+    throw new ApiError(503, scannerOffMessages.download, { reason: 'scanner_off' });
+  }
+  const large = bytes > MAX_FILE_BYTES;
+  const stored = large
+    ? largeObject(deps, key, { bytes, sha256: hash })
+    : await wholeObject(deps, key, { bytes, sha256: hash });
+  if (deps.scannerOff === true) return stored.body();
+
+  const version = await deps.version();
+  if (version === null) throw unavailable('scanner_unavailable');
+  if (needsRescan(lastVersion, version)) {
+    if (large) await allowScanTime(request.tx);
+    const verdict = await deps.slots.run(() => stored.scan());
+    if (verdict === 'error') throw unavailable('scanner_unavailable');
+    if (verdict === 'infected') {
+      await withhold(request, { id: fileId, key, hash, copy: stored.copy, version });
+      // Answered after the commit, so the withheld state and its event are kept.
+      request.afterCommit(() => Promise.reject(notFound('file_withheld')));
+      return null;
+    }
+    await request.tx
+      .$extendTables<FileTables>()
+      .updateTable('app.file')
+      .set({ scan_version: version, updated_by: request.membershipId })
+      .where('id', '=', fileId)
+      .where('scan_state', '=', 'clean')
+      .where((eb) => eb.or([eb('scan_version', 'is', null), eb('scan_version', '<', version)]))
+      .execute();
+  }
+  return stored.body();
+}
+
 async function sendFile<T extends FileType | JobOutputType>(
   deps: SendDependencies,
   request: FileRequest,
@@ -151,8 +208,8 @@ async function sendFile<T extends FileType | JobOutputType>(
 ): Promise<FileReply<T>> {
   if (!idSchema.safeParse(fileId).success) throw notFound('file_not_found');
   const { output, types } = options;
-  const db = request.tx.$extendTables<FileTables>();
-  const row = await db
+  const row = await request.tx
+    .$extendTables<FileTables>()
     .selectFrom('app.file')
     .select(['name', 'content_type', 'size_bytes', 'storage_key', 'sha256', 'scan_version'])
     .where('id', '=', fileId)
@@ -165,35 +222,20 @@ async function sendFile<T extends FileType | JobOutputType>(
     throw notFound('file_not_found');
   }
 
-  const { storage_key: key, sha256: hash } = row;
-  const stored =
-    Number(row.size_bytes) > MAX_FILE_BYTES
-      ? largeObject(deps, key, { bytes: Number(row.size_bytes), sha256: hash })
-      : await wholeObject(deps, key, { bytes: Number(row.size_bytes), sha256: hash });
-
-  const version = await deps.version();
-  if (version === null) throw unavailable('scanner_unavailable');
-  if (needsRescan(row.scan_version, version)) {
-    if (Number(row.size_bytes) > MAX_FILE_BYTES) await allowScanTime(request.tx);
-    const verdict = await deps.slots.run(() => stored.scan());
-    if (verdict === 'error') throw unavailable('scanner_unavailable');
-    if (verdict === 'infected') {
-      await withhold(request, { id: fileId, key, hash, copy: stored.copy, version });
-      // Answered after the commit, so the withheld state and its event are kept.
-      request.afterCommit(() => Promise.reject(notFound('file_withheld')));
-      return undefined as never;
-    }
-    await db
-      .updateTable('app.file')
-      .set({ scan_version: version, updated_by: request.membershipId })
-      .where('id', '=', fileId)
-      .where('scan_state', '=', 'clean')
-      .where((eb) => eb.or([eb('scan_version', 'is', null), eb('scan_version', '<', version)]))
-      .execute();
-  }
-
+  const { storage_key: key, sha256: hash, scan_version: version } = row;
+  const example = exampleBytes({ name: row.name, sha256: hash });
   // Opened before the audit event, so a missing object is a 404 and not a read.
-  const body = await stored.body();
+  const body =
+    example === null
+      ? await checkedBody(
+          deps,
+          request,
+          fileId,
+          { key, hash, bytes: Number(row.size_bytes), version },
+          output,
+        )
+      : Readable.from(example);
+  if (body === null) return undefined as never;
   if (options.audit) {
     await request.audit.read({ action: 'platform.file.downloaded', entityId: fileId });
   }

@@ -341,6 +341,84 @@ run "a_public_demo_with_personas_and_a_nightly_reset" {
   }
 }
 
+run "a_demo_costs_nothing_while_nobody_uses_it_unless_told_to" {
+  variables {
+    demo            = true
+    public          = true
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+    clamd           = null
+  }
+
+  assert {
+    condition = (
+      alltrue([for service in google_cloud_run_v2_service.service : service.template[0].scaling[0].min_instance_count == 0]) &&
+      length(google_cloud_scheduler_job.keep_awake) == 0
+    )
+    error_message = "A demo's services must stop when nobody uses them, unless always_on or keep_awake names them."
+  }
+
+  assert {
+    condition     = local.env["api"]["TPS_SCANNER"] == "off" && local.env["worker"]["TPS_SCANNER"] == "off"
+    error_message = "With no scanner, the API and the worker must be told so."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for service in google_cloud_run_v2_service.service : [
+        for container in service.template[0].containers : container.resources[0].startup_cpu_boost
+      ]
+    ]))
+    error_message = "Every container of a demo must start with the extra processor."
+  }
+}
+
+run "a_demo_with_everything_switched_on" {
+  variables {
+    demo            = true
+    public          = true
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+    always_on       = ["console"]
+    keep_awake      = { portal = "*/5 * * * *" }
+  }
+
+  assert {
+    condition = (
+      google_cloud_run_v2_service.service["console"].template[0].scaling[0].min_instance_count == 1 &&
+      google_cloud_run_v2_service.service["portal"].template[0].scaling[0].min_instance_count == 0
+    )
+    error_message = "always_on must keep one instance of the services it names, and of no other."
+  }
+
+  assert {
+    condition = (
+      join(",", keys(google_cloud_scheduler_job.keep_awake)) == "portal" &&
+      google_cloud_scheduler_job.keep_awake["portal"].http_target[0].uri == "https://tps-staging-uk-portal-123456789012.europe-west2.run.app/"
+    )
+    error_message = "keep_awake must ask for the first page of the services it names, and of no other."
+  }
+
+  assert {
+    condition     = local.env["api"]["TPS_CLAMD_HOST"] == "clamd.internal" && !contains(keys(local.env["api"]), "TPS_SCANNER")
+    error_message = "With a scanner, the API must be given its address and nothing that turns it off."
+  }
+}
+
+run "only_a_demo_runs_without_a_scanner_or_stays_awake" {
+  command = plan
+
+  variables {
+    clamd      = null
+    always_on  = ["console"]
+    keep_awake = { portal = "*/5 * * * *" }
+  }
+
+  expect_failures = [var.clamd, var.always_on, var.keep_awake]
+}
+
 run "a_demo_is_refused_in_production" {
   command = plan
 

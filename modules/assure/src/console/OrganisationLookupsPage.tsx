@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// An organisation's due diligence (issue 336): whose it is, its risk, the
-// checks kept on its applications, its monitoring visits and what the
-// registers say. Each part shows only to a member who may read it; a member
+// An organisation's due diligence (issue 336): whose it is, its risk, its
+// sanctions screening, the checks kept on its applications, its monitoring
+// visits and what the registers say. Each part shows only to a member who may read it; a member
 // who may read the registers and nothing else sees those under the page's
 // own title, as the registers do not name the organisation.
 
@@ -27,6 +27,7 @@ import { useMemo } from 'react';
 import type { CheckQueue } from '../contracts/index.ts';
 import { Gate, useParam } from './Gate.tsx';
 import { loadOrganisationRecord } from './loaders.ts';
+import { ScreeningPanel } from './OrganisationChecks.tsx';
 import { applicationPath, NEW_VISIT_PATH, visitPath, ASSURE_PATH } from './paths.ts';
 import { RegistryPanel } from './RegistryPanel.tsx';
 import { OrganisationRiskPanel } from './risk/RiskPanel.tsx';
@@ -178,12 +179,13 @@ function Record({ organisationId, record }: { organisationId: string; record: Lo
         description={
           name === null
             ? 'What the charity and company registers say about this organisation.'
-            : 'Due diligence on this organisation: its risk, checks, visits and what the registers say.'
+            : 'Due diligence on this organisation: its risk, screening, checks, visits and what the registers say.'
         }
       />
       {record.risk !== null && (
         <OrganisationRiskPanel organisationId={organisationId} read={record.risk} />
       )}
+      <ScreeningPanel organisationId={organisationId} />
       {record.checks !== null && <ChecksPanel queue={record.checks} />}
       {record.visits !== null && <VisitsPanel page={record.visits} />}
       {lookups && <RegistryPanel organisationId={organisationId} />}

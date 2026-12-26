@@ -153,6 +153,35 @@ describe('grants history', () => {
     ).toBeTruthy();
   });
 
+  it("leaves out the last import's round when it is another programme's", async () => {
+    const another = 'c6d5e4f3-a2b1-4c0d-9e8f-7a6b5c4d3e2f';
+    stubApi({
+      ...admin(),
+      'GET /console/history-imports': ok({
+        imports: [{ ...summary(), mapping: { ...mapping, roundId: another } }],
+        programmes: [
+          {
+            id: ids.programme,
+            title: programme.title,
+            rounds: [{ id: ids.round, title: round.title }],
+          },
+        ],
+      }),
+      'POST /console/history-imports': problem(503, 'The service is busy.'),
+    });
+    openConsole('/northfield/history');
+    await heading('Grants history');
+    await userEvent.click(await screen.findByRole('button', { name: 'Load a file' }));
+    await userEvent.type(screen.getByLabelText('Name of the import'), 'More applications');
+    await userEvent.selectOptions(screen.getByLabelText('Programme'), ids.programme);
+    await userEvent.upload(screen.getByLabelText('CSV file', { exact: false }), file());
+
+    const into = await screen.findByLabelText<HTMLSelectElement>('Load every row into');
+    expect(into.value).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Start and check the file' }));
+    expect(screen.queryByText('The service is busy.')).toBeNull();
+  });
+
   it('matches the columns from the saved matching that fits, and saves it again', async () => {
     const saved = {
       id: ids.round,

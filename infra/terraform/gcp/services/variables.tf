@@ -98,6 +98,28 @@ variable "public" {
   }
 }
 
+variable "always_on" {
+  description = "With demo, the services that keep one instance running at all times, so nobody waits for a start: console, portal or both. It costs money all month (infra/terraform/demo)."
+  type        = set(string)
+  default     = []
+
+  validation {
+    condition     = length(setsubtract(var.always_on, ["console", "portal"])) == 0 && (var.demo || length(var.always_on) == 0)
+    error_message = "always_on may name console and portal, and needs the demo layout."
+  }
+}
+
+variable "keep_awake" {
+  description = "With a public demo, when Cloud Scheduler asks a service for its first page so that its instance does not stop, by service, as cron in Europe/London, such as { portal = \"*/5 * * * *\" }. Cloud Run may still stop one: always_on is the promise."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = length(setsubtract(keys(var.keep_awake), ["console", "portal"])) == 0 && (var.public || length(var.keep_awake) == 0)
+    error_message = "keep_awake may name console and portal, and needs a public demo."
+  }
+}
+
 variable "personas" {
   description = "With demo, TPS_DEMO=1 on the API: one-click sign-in as the demo seed's personas. The API refuses it unless the demo seed made its database."
   type        = bool
@@ -133,11 +155,16 @@ variable "db_name" {
 }
 
 variable "clamd" {
-  description = "The virus scanner the API and worker reach (ADR 0047): host and port."
+  description = "The virus scanner the API and worker reach (ADR 0047): host and port, the scanner root's clamd output. null, for a demo only, runs with no scanner, so nobody can add a file (ADR 0094)."
   type = object({
     host = string
     port = number
   })
+
+  validation {
+    condition     = var.clamd != null || var.demo
+    error_message = "clamd is needed unless demo is set: only a demo may run with no virus scanner."
+  }
 }
 
 variable "smtp" {

@@ -33,6 +33,7 @@ import {
 } from '../../../packages/db/test/tenants.ts';
 import { recordAudit } from './audit/writer.ts';
 import { csvExportQueue, queueCsvExport, storeCsv } from './csv-exports.ts';
+import { tenantTimeZone } from './modules.ts';
 import { jobOutputs, type JobOutputs } from './platform/files/index.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -112,8 +113,9 @@ const handlers = csvExportHandlers({
   queueCsvExport: (...args) => queueCsvExport(sender)(...args),
 });
 
+// The time zone is read as the worker reads it, whose role may not read every column.
 const job = makeCsvExport({
-  tenantTimeZone: () => Promise.resolve('Europe/London'),
+  tenantTimeZone,
   store: storeCsv(outputs),
 });
 

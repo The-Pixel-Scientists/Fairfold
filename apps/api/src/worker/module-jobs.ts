@@ -10,6 +10,7 @@ import {
   partyPersonalData,
 } from '@pixel-scientists/party/server';
 
+import { boardPackJob } from '../board-packs.ts';
 import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
@@ -57,6 +58,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         mailLogJob({ files, domain: inputs.settings?.mailLog?.domain }),
         ...accessAlertJobs({ records: composed.restricted, mail }),
         csvExportJob({ outputs, tenantTimeZone }),
+        boardPackJob({ outputs, tenantTimeZone }),
         ...warehouseFeedJobs({
           contributions: composed.warehouse,
           personal: partyPersonalData,

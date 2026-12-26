@@ -82,6 +82,9 @@ const templateSchema = {
   }),
 };
 
+/** A draft nobody has saved yet. */
+const NO_SECTIONS: FormDefinition = { sections: [] };
+
 function DraftEditor({
   version,
   round,
@@ -96,9 +99,11 @@ function DraftEditor({
   const library = useFieldLibrary(loadFieldLibrary, grantFormRecords);
   const start: FormDefinition = monitoring
     ? monitoringStart(version.definition)
-    : (version.definition ?? { sections: [] });
+    : (version.definition ?? NO_SECTIONS);
   const [definition, setDefinition] = useState(start);
-  const [saved, setSaved] = useState(() => JSON.stringify(start));
+  // What the server holds, which is not the template an equality monitoring
+  // draft starts from: until that is saved, the draft has changes.
+  const [saved, setSaved] = useState(() => JSON.stringify(version.definition ?? NO_SECTIONS));
   const [savedAt, setSavedAt] = useState(version.updatedAt);
   const opened = useOpened(version);
   const [selection, setSelection] = useState<Selection>(() => firstSelection(start));

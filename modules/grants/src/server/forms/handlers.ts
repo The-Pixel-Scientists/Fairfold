@@ -20,6 +20,7 @@ import {
 } from '../../contracts/index.ts';
 import type { Args, GrantsContext, RoundParams } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { newestApplicationForm } from './application-form.ts';
 import { formRefusals, recheck, typeProblems } from './checks.ts';
 import type { FormDependencies, VersionParams } from './context.ts';
 import {
@@ -74,9 +75,9 @@ export function formHandlers(deps: FormDependencies) {
       .executeTakeFirst();
     if (latest?.status === 'draft') throw deps.refuse(409, formRefusals.draftExists);
     // The new draft starts from the newest published application form, never
-    // from the round's monitoring form (migration 0121), even when that is the
-    // newest version, nor from a draft another request has just started.
-    const source = await formsDb(tx)
+    // from a monitoring form's version (migration 0121), even when that is the
+    // newest, nor from a draft another request has just started.
+    const published = await formsDb(tx)
       .selectFrom('grants.form_version as f')
       .innerJoin('grants.round as r', 'r.id', 'f.round_id')
       .select('f.definition')
@@ -84,8 +85,8 @@ export function formHandlers(deps: FormDependencies) {
       .where('f.status', '=', 'published')
       .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
       .orderBy('f.version', 'desc')
-      .limit(1)
-      .executeTakeFirst();
+      .execute();
+    const source = newestApplicationForm(published);
 
     const version = (latest?.version ?? 0) + 1;
     const actor = context.membership.id;

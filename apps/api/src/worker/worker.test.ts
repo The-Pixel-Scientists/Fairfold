@@ -18,6 +18,7 @@ import { createLogger } from '../logger.ts';
 import { SafeError } from '../serialize-error.ts';
 import { jobActor } from './job-actor.ts';
 import { jobLogger } from './job-logger.ts';
+import { workerModuleJobs } from './module-jobs.ts';
 import { handlerRegistry } from './registry.ts';
 import { schedules } from './schedules.ts';
 import { shutDown } from './shutdown.ts';
@@ -67,6 +68,38 @@ describe('the handler registry and schedules', () => {
     const fake = { ...queue, name: 'test_registry_fake' };
     const handlers = [defineHandler<unknown, z.ZodObject, 'tenant'>(fake, () => Promise.resolve())];
     await expect(startWorker(options(handlers))).rejects.toThrow('was not made by defineQueue()');
+  });
+
+  it('has a handler for every queue the API defines, and a schedule for each platform one', () => {
+    const source = fileURLToPath(new URL('..', import.meta.url));
+    const defined = readdirSync(source, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+      .flatMap((file) => [
+        ...readFileSync(`${source}/${file}`, 'utf8').matchAll(
+          /defineQueue\(\s*'([^']+)',\s*'(tenant|platform)'/g,
+        ),
+      ])
+      .map(([, name = '', kind = '']) => ({ name, kind }));
+    expect(defined.length).toBeGreaterThan(60);
+
+    // Every part of the worker that a server's settings can leave out, made here.
+    const never = {} as never;
+    const mail = {
+      sender: { send: () => Promise.resolve({ sent: true as const }) },
+      portalOrigin: 'https://portal.example.org',
+    };
+    const handled = new Set(
+      handlerRegistry(logger, workerModuleJobs(mail), never, never, never, never, never).map(
+        ({ queue }) => queue.name,
+      ),
+    );
+    const names = (list: readonly { name: string }[]) => list.map(({ name }) => name).sort();
+    expect(names(defined.filter(({ name }) => !handled.has(name)))).toEqual([]);
+
+    const scheduled = new Set(schedules.map(({ queue }) => queue.name));
+    expect(
+      names(defined.filter(({ name, kind }) => kind === 'platform' && !scheduled.has(name))),
+    ).toEqual([]);
   });
 
   it('schedules platform queues only, and carries no tenant', () => {

@@ -243,12 +243,24 @@ const supporter = (change: Partial<Supporter> = {}): Supporter => ({
 });
 
 const readSupporter = `GET /supporters/${ada.id}`;
+/** What a form about Ada reads: whether fundraising has a record of her, then the record. */
+const findsAda = {
+  [`GET /supporters?show=all&sort=given&supporter=${ada.id}`]: ok({
+    supporters: [],
+    total: 1,
+    page: 1,
+    pageSize: 50,
+    currency: 'GBP',
+    givenMinor: 0,
+  }),
+  [readSupporter]: ok(supporter()),
+};
 
 describe('a declaration', () => {
   it('starts from the donor, keeps the words they agreed to and needs a home address', async () => {
     const sent = stubFetch({
       ...formReads,
-      [readSupporter]: ok(supporter()),
+      ...findsAda,
       'POST /gift-aid-declarations': ok(declaration, 201),
     });
     open(`/fundraising/gift-aid/declarations/new?donor=${ada.id}`, fundraiser);
@@ -284,7 +296,7 @@ describe('a declaration before the charity’s name is known', () => {
   it('goes to the settings and comes back with the same donor and gift', async () => {
     stubFetch({
       ...reads,
-      [readSupporter]: ok(supporter()),
+      ...findsAda,
       'PUT /fundraising-settings': (body) => ok({ ...(body as object), updatedAt: null }),
     });
     open(from, fundraiser);
@@ -300,7 +312,7 @@ describe('a declaration before the charity’s name is known', () => {
   });
 
   it('sends someone who may not change the settings to a person who can', async () => {
-    stubFetch({ ...reads, [readSupporter]: ok(supporter()) });
+    stubFetch({ ...reads, ...findsAda });
     open(from, claimer);
     expect(await screen.findByText(/Ask someone who can change/)).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Enter it in settings' })).toBeNull();

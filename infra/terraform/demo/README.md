@@ -16,10 +16,12 @@ of the parts that exist for resilience or for traffic at scale:
   server, which forwards `/api/` to it (`scripts/web-server.ts`,
   `--front-end`); the console's runs the worker too. Each runs at most one
   instance, and none when nobody is using it.
-- No Cloud NAT. Only database traffic goes through the VPC; mail and
-  Google's APIs leave through Cloud Run's own egress.
-- No virus scanner. File uploads are refused as "not checked". The scanner
-  root can be added later, with NAT, for about £10 a month more.
+- No Cloud NAT, unless the scanner is on. Only database traffic goes through
+  the VPC; mail and Google's APIs leave through Cloud Run's own egress.
+- No virus scanner until [you turn it on](#what-you-can-turn-on). Until then
+  the demo says that files cannot be added because it has no scanner
+  (`TPS_SCANNER=off`, [ADR 0094](../../../docs/adr/0094-running-with-no-virus-scanner.md)).
+  The seed's own documents still open: each is a page naming the document.
 - The smallest database, `db-f1-micro`, in one zone, with no backups.
 - One person is its operator: a project outside an organisation has no
   Cloud Identity groups. The backup and monitoring roots are not applied.
@@ -47,8 +49,39 @@ the API, so an hour of use costs about 15p beyond the free tier; it stops
 between demos and keeps its data; `cell.sh resume` starts it again in a few
 minutes. A paused demo answers with an error page.
 
-The first request after a quiet spell starts an instance, which takes a few
-seconds.
+The first request after a quiet spell starts an instance, and whoever sent it
+waits about 20 seconds. Once the demo is open, Cloud Scheduler asks the portal
+for its first page every five minutes, so applicants do not wait. That is
+free: the portal is billed only while it answers, which stays in Cloud Run's
+free tier, and a billing account's first three scheduled jobs cost nothing.
+The console costs money for as long as it runs, so keeping it on is one of the
+switches below. Cloud Run may still stop an instance that only these requests
+keep, so a wait now and then is normal.
+
+## What you can turn on
+
+Three things cost money each month and are off until you run their step.
+`cell.sh costs` says which are on. Each step first takes back the images the
+last release put there, as `follow` does, shows what it will change and asks
+before it does, and lasts through later releases until you turn it off.
+
+| Step                           | What you get                                                  | About, a month |
+| ------------------------------ | ------------------------------------------------------------- | -------------- |
+| `cell.sh scanner on`           | People can add files, each checked for viruses                | £16            |
+| `cell.sh console office-hours` | No wait for the console, Monday to Friday, 8am to 6pm UK time | £30            |
+| `cell.sh console always`       | No wait for the console at any time                           | £110           |
+
+`cell.sh scanner off` and `cell.sh console off` undo them. For one meeting,
+there is no need for either console switch: open the console a minute before.
+
+The scanner is a small machine (`e2-small`, about £11), its disk, and the NAT
+it downloads virus signatures through (about £4). It takes about five minutes
+to be ready, and until then a file is refused as not checked. With
+`export TPS_DEMO_SCANNER_SPOT=true` before the step, it is a Spot machine for
+about £10 in all, which Google may stop at any time; run `scanner on` again
+to start it. Turning the scanner off deletes the machine, its disk, its
+address and the NAT, and keeps the files people added, which cannot be opened
+until a scanner is back.
 
 ## Who does what
 

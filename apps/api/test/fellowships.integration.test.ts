@@ -16,9 +16,14 @@ import {
   type OwnFellowship,
   type PaymentSchedule,
 } from '@pixel-scientists/grants/contracts';
+import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
+import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { readTables } from '../src/platform/warehouse/history.ts';
 import { complete } from './applications-api.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -336,6 +341,40 @@ describe('the list', () => {
       ),
     );
     expect(toSetUp.fellowships).toMatchObject([{ submissionId: waiting.id, standing: null }]);
+  });
+
+  it('goes to the warehouse with no organisation, read as the worker reads it for a feed', async () => {
+    const { id, startsOn, endsOn } = await underWay();
+    const { host, port, database, password } = databaseSettings('app_worker', 1);
+    const worker = createDatabase<unknown>({
+      host,
+      port,
+      database,
+      password,
+      role: 'app_worker',
+      maxConnections: 1,
+      applicationName: 'tps-db-tests',
+    });
+    try {
+      const fed = await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+        asWarehouseReader(tx, (reader) =>
+          readTables(
+            reader,
+            [grantsWarehouse],
+            { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
+            new Set(['grants']),
+          ),
+        ),
+      );
+      const fellowship = fed.get('grants_fellowship')?.find((row) => row.application_id === id);
+      expect(fellowship).toMatchObject({ starts_on: startsOn, ends_on: endsOn });
+      const application = fed.get('grants_application')?.find((row) => row.id === id);
+      expect(
+        fed.get('commitment')?.find((row) => row.id === application?.commitment_id),
+      ).toMatchObject({ organisation_id: null, amount_minor: 2_400_000 });
+    } finally {
+      await worker.destroy();
+    }
   });
 
   it('shows another tenant nothing', async () => {
