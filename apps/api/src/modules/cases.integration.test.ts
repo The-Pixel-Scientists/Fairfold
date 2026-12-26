@@ -55,6 +55,7 @@ import { openDatabase, type ApiDatabase } from '../database.ts';
 import { createLogger } from '../logger.ts';
 import { composeModules } from '../modules.ts';
 import { createFileService, loadFileSettings } from '../platform/files/index.ts';
+import { workerModuleJobs } from '../worker/module-jobs.ts';
 import { caseEraseDueQueue, eraseDueJob } from './cases.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -1020,14 +1021,40 @@ describe('emergency access', () => {
       409,
     );
     const alerts = await asMigratorIn(tenant.id, async (client) => {
-      const { rows } = await client.query<{ recipient_membership_id: string }>(
-        'SELECT recipient_membership_id FROM app.access_alert WHERE break_glass_id = $1',
+      const { rows } = await client.query<{ id: string; recipient_membership_id: string }>(
+        'SELECT id, recipient_membership_id FROM app.access_alert WHERE break_glass_id = $1',
         [grant.id],
       );
-      return rows.map((row) => row.recipient_membership_id);
+      return rows;
     });
-    expect(alerts).toContain(secondLead.membershipId);
-    expect(alerts).not.toContain(lead.membershipId);
+    const told = alerts.map((row) => row.recipient_membership_id);
+    expect(told).toContain(secondLead.membershipId);
+    expect(told).not.toContain(lead.membershipId);
+
+    // The worker's own job settles each: these members have no address, so none is sent.
+    const sendAlert = workerModuleJobs({
+      sender: { send: () => Promise.reject(new Error('Nobody here has an address.')) },
+      portalOrigin: 'https://apply.example.org',
+      consoleAddress: 'https://console.example.org',
+    }).find(({ queue: { name } }) => name === 'platform.access_alert_send');
+    if (sendAlert === undefined) throw new Error('The worker has no such job.');
+    for (const { id } of alerts) {
+      await withTenant(worker, trustedTenantId(tenant.id), (trx) =>
+        sendAlert.handler(trx, {
+          id: randomUUID(),
+          data: { alertId: id },
+          context: { sender: jobs, requestId: randomUUID(), causingUserId: null },
+        }),
+      );
+    }
+    const settled = await asMigratorIn(tenant.id, async (client) => {
+      const { rows } = await client.query<{ status: string }>(
+        'SELECT DISTINCT status FROM app.access_alert WHERE break_glass_id = $1',
+        [grant.id],
+      );
+      return rows;
+    });
+    expect(settled).toEqual([{ status: 'skipped' }]);
   });
 
   it('hands a case nobody can open to a colleague the reviewer chooses', async () => {

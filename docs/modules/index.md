@@ -114,7 +114,7 @@ short:
 | Idempotent creates      | In use on every create route                                                                                                   |
 | Files                   | In use by grants applications                                                                                                  |
 | Search providers        | In use by party and grants                                                                                                     |
-| Events and the outbox   | Grants publishes and assure subscribes. The outbox relay has one consumer, a probe that does nothing                           |
+| Events and the outbox   | Grants publishes and assure subscribes. The outbox relay runs every minute and hands each event to the Integrations webhooks   |
 | Approvals               | The service and inbox routes are wired. No module ships a workflow yet                                                         |
 | Consent-checked sending | The sender is written and tested. No running path calls it yet                                                                 |
 | Record-level scopes     | The filter, resolvers and tables exist. No record type is restrictable yet, and the teams and break-glass routes are not wired |

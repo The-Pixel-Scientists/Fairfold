@@ -21,7 +21,8 @@
 // it stands at 05:10, before anyone is at work in either. Members are
 // asked to renew and reminded at 08:15, so an email comes at a sensible hour.
 // Members of staff who watch a form are told of its new responses every
-// quarter of an hour, off the quarters the other jobs keep.
+// quarter of an hour, off the quarters the other jobs keep. The outbox relay
+// looks for new events every minute; without it no webhook is ever sent.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -45,8 +46,10 @@ import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { openGrantsQueue } from './jobs/open-grants.ts';
 import { registerQueue } from './jobs/registers.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
+import { outboxSchedule } from './outbox/index.ts';
 
 export const schedules: readonly JobSchedule[] = [
+  outboxSchedule,
   defineSchedule(fanOutQueue, '0 * * * *', {
     target: 'platform.idempotency_purge',
     also: 'platform.job_request_expiry',
