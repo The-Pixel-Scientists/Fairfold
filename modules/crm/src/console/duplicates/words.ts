@@ -57,6 +57,7 @@ const things: Record<string, readonly [string, string]> = {
   'crm.interaction': ['timeline entry', 'timeline entries'],
   'crm.external_reference': ['link to another system', 'links to other systems'],
   'grants.application': ['application', 'applications'],
+  'field.packet': ['set of answers from a visit', 'sets of answers from visits'],
 };
 
 /** "3 applications" for a table, with a plain reading of any table not named above. */

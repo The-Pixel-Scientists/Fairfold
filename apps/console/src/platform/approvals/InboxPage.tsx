@@ -48,7 +48,7 @@ function Inbox() {
     <>
       <PageHeader
         title="Approvals"
-        description="Requests waiting for your decision. Open one to approve or reject it."
+        description="Requests waiting for your decision. Open one to see it and decide."
       />
       <WhenLoaded state={state} label="Loading approvals" retry={retry}>
         {(page) => {
