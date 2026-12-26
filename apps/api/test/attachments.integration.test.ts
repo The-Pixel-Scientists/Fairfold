@@ -206,7 +206,7 @@ describe('attaching a file', () => {
     view(await attach(t.ann, draft.id, 'f_accounts', 'Accounts.pdf', pdf()));
     const more = refused(await attach(t.ann, draft.id, 'f_accounts', 'More.pdf', pdf()));
     expect(more.errors?.[0]).toMatchObject({ field: 'f_accounts' });
-    expect(more.detail).toContain('takes no more files');
+    expect(more.detail).toContain('No more files can be added');
 
     expect(refused(await attach(t.ann, draft.id, 'f_photos', 'Photo.png', pdf())).detail).toContain(
       'cannot be uploaded',
