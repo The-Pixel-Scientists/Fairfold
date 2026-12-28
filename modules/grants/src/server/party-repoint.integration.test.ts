@@ -130,9 +130,12 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
     expect(result.rows.every(({ change }) => change === 'repointed')).toBe(true);
     expect(result.rows.map(({ table }) => table).sort()).toEqual([
       'grants.application',
+      'grants.application_message',
       'grants.application_partner',
       'grants.decision_email',
       'grants.fellowship_person',
+      'grants.message_address',
+      'grants.message_email',
       'grants.message_notification',
       'grants.reminder_email',
     ]);
@@ -141,6 +144,9 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
     for (const moved of [
       applicant,
       email,
+      key(fixture, 'grants.application_message', 'audience_person_id'),
+      key(fixture, 'grants.message_address', 'person_id'),
+      key(fixture, 'grants.message_email', 'person_id'),
       key(fixture, 'grants.message_notification', 'recipient_person_id'),
       key(fixture, 'grants.reminder_email', 'recipient_person_id'),
       key(fixture, 'grants.application_partner', 'person_id'),
