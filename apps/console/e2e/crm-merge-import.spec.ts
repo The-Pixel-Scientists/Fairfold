@@ -271,7 +271,8 @@ test.describe('duplicates', () => {
     await confirmItsYou(page);
 
     await expect(page.getByText('The records are merged')).toBeVisible();
-    await expect(page.getByText(new RegExp(merge.id))).toBeVisible();
+    await expect(page.getByText(/Its history shows who merged them/)).toBeVisible();
+    await expect(page.getByText(new RegExp(merge.id))).toHaveCount(0);
     const posts = sent.filter(({ key }) => key === 'POST /console/crm/merges');
     expect(posts).toHaveLength(2);
     expect(posts[0]?.body).toEqual({
