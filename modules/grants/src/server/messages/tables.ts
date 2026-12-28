@@ -4,15 +4,34 @@
 // 0487). Inserts take `tenant_id` from `app.current_tenant_id()`, the
 // transaction's own tenant, never from a value.
 
-import type { DB as AppTables } from '@pixel-scientists/db/generated/app';
 import type { DB as GrantsTables } from '@pixel-scientists/db/generated/grants';
 
 import type { Tx } from '../programme/tables.ts';
 
-type Tables = Pick<
-  AppTables,
-  'app.file' | 'app.message' | 'app.message_thread' | 'app.tenant' | 'app.tenant_module'
-> &
+/** The platform's columns these reads name. */
+type PlatformTables = {
+  'app.file': { id: string; content_type: string; size_bytes: string; erased_at: Date | null };
+  'app.message': {
+    id: string;
+    thread_id: string;
+    side: string;
+    body: string;
+    author_membership_id: string | null;
+    author_person_id: string | null;
+    created_at: Date;
+  };
+  'app.message_thread': {
+    id: string;
+    subject: string;
+    applicant_read_at: Date | null;
+    staff_read_at: Date | null;
+    created_at: Date;
+  };
+  'app.tenant': { id: string; name: string; slug: string };
+  'app.tenant_module': { module: string; enabled: boolean };
+};
+
+type Tables = PlatformTables &
   Pick<
     GrantsTables,
     | 'grants.application'

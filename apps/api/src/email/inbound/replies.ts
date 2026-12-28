@@ -112,7 +112,8 @@ async function readWaiting(
     .skipLocked()
     .execute();
   for (const row of waiting) {
-    let outcome: Outcome = { status: 'refused', problem: 'unreadable' };
+    // As Outcome, for the callback below assigns it.
+    let outcome = { status: 'refused', problem: 'unreadable' } as Outcome;
     let failure: unknown;
     const done = await attempt(trx, async () => {
       try {
