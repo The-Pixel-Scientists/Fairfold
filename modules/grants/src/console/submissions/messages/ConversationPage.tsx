@@ -128,12 +128,7 @@ function Open({
       </div>
       <ol aria-label="Messages, oldest first" className="flex flex-col">
         {detail.messages.map((message) => (
-          <Message
-            key={message.id}
-            place={place}
-            message={message}
-            focused={message.id === sent}
-          />
+          <Message key={message.id} place={place} message={message} focused={message.id === sent} />
         ))}
       </ol>
       {detail.held.length > 0 && (

@@ -1,107 +1,79 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The messages between the applicant and the funder about one application,
-// oldest first, with a reply form. A message shows only its side: "You" or
-// "The funder", never the staff member who wrote it. Bodies are plain text.
-// The thread is marked read only once it is on the screen.
+// The conversations between the applicant and the funder about one
+// application, the one with the newest message first, and the way to start
+// another. Each opens on a page of its own.
 
-import type { ApplicantMessage, ApplicantThread } from '@pixel-scientists/domain/notes';
-import {
-  getApplication,
-  getApplicantThread,
-  markApplicantThreadRead,
+import { getApplication, listApplicantConversations } from '@pixel-scientists/grants/contracts';
+import type {
+  ApplicantConversation,
+  ApplicantConversationList,
+  Application,
 } from '@pixel-scientists/grants/contracts';
-import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, Tag, buttonLook, useParams } from '@pixel-scientists/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
-import type { Read } from '../party/useRead.ts';
-import { applicationPath } from '../paths.ts';
+import { applicationPath, conversationPath, newConversationPath } from '../paths.ts';
 import { ukTimeOf } from './format.ts';
-import { ReplyForm } from './ReplyForm.tsx';
-import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
+import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
-  thread: ApplicantThread;
+  list: ApplicantConversationList;
 }
 
-const RETRY_MARK_READ_MS = 3000;
-
-/**
- * Marks the messages read once they are shown, once per application even when
- * the page mounts twice. A failure is tried once more, quietly, and never
- * stops anyone reading.
- */
-function useMarkRead(applicationId: string, unread: number): void {
-  const marked = useRef<string | undefined>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (unread === 0 || marked.current === applicationId) return;
-    marked.current = applicationId;
-    const mark = () => callApi(markApplicantThreadRead, { params: { applicationId } });
-    mark().catch(() => {
-      timer.current = setTimeout(() => {
-        void mark().catch(() => undefined);
-      }, RETRY_MARK_READ_MS);
-    });
-  }, [applicationId, unread]);
-}
-
-function Message({ message, timeZone }: { message: ApplicantMessage; timeZone: string }) {
-  const sender = message.side === 'applicant' ? 'You' : 'The funder';
+function Card({
+  application,
+  conversation,
+}: {
+  application: Application;
+  conversation: ApplicantConversation;
+}) {
+  const { id, subject, unreadCount, justYou, lastMessageAt } = conversation;
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-divider bg-surface p-4 sm:p-5">
+    <li className="flex flex-col gap-1 rounded-lg border border-divider bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-body font-semibold text-ink">{sender}</h3>
-        <time dateTime={message.sentAt} className="text-sm text-muted">
-          {ukTimeOf(message.sentAt, timeZone)}
-        </time>
-        {message.unread && <Tag tone="info">New</Tag>}
+        <Link
+          to={conversationPath(application.id, id)}
+          className="min-w-0 text-body font-semibold wrap-break-word"
+        >
+          {subject}
+        </Link>
+        {unreadCount > 0 && <Tag tone="info">{unreadCount} new</Tag>}
       </div>
-      <p className="max-w-prose whitespace-pre-line text-body text-ink [overflow-wrap:anywhere]">
-        {message.body}
+      <p className="text-sm text-muted">
+        {justYou && 'Only between you and the funder. '}
+        Last message{' '}
+        <time dateTime={lastMessageAt}>{ukTimeOf(lastMessageAt, application.round.timeZone)}</time>
       </p>
     </li>
   );
 }
 
-function Thread({ application, thread }: Loaded) {
-  const [added, setAdded] = useState<readonly ApplicantMessage[]>([]);
-  useMarkRead(application.id, thread.unreadCount);
-  const messages = [...thread.messages, ...added];
-
+function Conversations({ application, list }: Loaded) {
   return (
     <>
-      <Block title="Messages">
-        {messages.length === 0 ? (
-          <p className="max-w-prose text-body text-ink">
-            There are no messages yet. You can write to the funder below.
-          </p>
-        ) : (
-          <ol role="list" className="flex flex-col gap-4">
-            {messages.map((message) => (
-              <Message key={message.id} message={message} timeZone={application.round.timeZone} />
-            ))}
-          </ol>
-        )}
-      </Block>
-      <ReplyForm
-        applicationId={application.id}
-        onSent={(message) => {
-          setAdded((current) => [...current, message]);
-        }}
-      />
+      <div>
+        <Link
+          to={newConversationPath(application.id)}
+          {...buttonLook('primary', 'w-full sm:w-auto')}
+        >
+          Write to the funder
+        </Link>
+      </div>
+      {list.conversations.length === 0 ? (
+        <p className="max-w-prose text-body text-ink">There are no messages yet.</p>
+      ) : (
+        <ul role="list" aria-label="Conversations, newest first" className="flex flex-col gap-4">
+          {list.conversations.map((conversation) => (
+            <Card key={conversation.id} application={application} conversation={conversation} />
+          ))}
+        </ul>
+      )}
       <div>
         <Link to={applicationPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
@@ -115,7 +87,7 @@ const countWords = (count: number) =>
   `${String(count)} new ${count === 1 ? 'message' : 'messages'}`;
 
 function view(loaded: Loaded): View {
-  const { application, thread } = loaded;
+  const { application, list } = loaded;
   return {
     heading: {
       title: 'Messages',
@@ -123,37 +95,28 @@ function view(loaded: Loaded): View {
       intro: (
         <p>
           About {nameOf(application)}.
-          {thread.unreadCount > 0 && ` You have ${countWords(thread.unreadCount)}.`}
+          {list.unreadCount > 0 && ` You have ${countWords(list.unreadCount)}.`}
         </p>
       ),
     },
-    body: <Thread {...loaded} />,
+    body: <Conversations {...loaded} />,
   };
 }
 
 function Messages() {
   const { applicationId = '' } = useParams();
-  const read = useCallback(async (): Promise<Loaded> => {
+  const load = useCallback(async (): Promise<Loaded> => {
     const params = { applicationId };
-    const [application, thread] = await Promise.all([
+    const [application, list] = await Promise.all([
       callApi(getApplication, { params }),
-      callApi(getApplicantThread, { params }),
+      callApi(listApplicantConversations, { params }),
     ]);
-    return { application, thread };
+    return { application, list };
   }, [applicationId]);
-  const { read: latest, retry } = useRead(read);
-  // Keep the first answer: a second read after "mark read" would show nothing new.
-  const [first, setFirst] = useState<Loaded>();
-  if (latest.status === 'ready' && first?.application.id !== applicationId) {
-    setFirst(latest.data);
-  }
-  const loaded: Read<Loaded> =
-    latest.status === 'ready' && first?.application.id === applicationId
-      ? { status: 'ready', data: first }
-      : latest;
+  const { read, retry } = useRead(load);
   return (
     <ApplyPage
-      read={loaded}
+      read={read}
       retry={retry}
       loading={{ ...loadingApplication, title: 'Messages' }}
       missing={noApplication}
@@ -162,7 +125,7 @@ function Messages() {
   );
 }
 
-/** The messages about one application: `/applications/:applicationId/messages`. */
+/** The conversations about one application: `/applications/:applicationId/messages`. */
 export default function MessagesPage() {
   return (
     <ApplyScreen>

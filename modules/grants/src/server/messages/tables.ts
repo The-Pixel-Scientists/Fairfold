@@ -9,7 +9,10 @@ import type { DB as GrantsTables } from '@pixel-scientists/db/generated/grants';
 
 import type { Tx } from '../programme/tables.ts';
 
-type Tables = Pick<AppTables, 'app.file' | 'app.message' | 'app.message_thread' | 'app.tenant' | 'app.tenant_module'> &
+type Tables = Pick<
+  AppTables,
+  'app.file' | 'app.message' | 'app.message_thread' | 'app.tenant' | 'app.tenant_module'
+> &
   Pick<
     GrantsTables,
     | 'grants.application'

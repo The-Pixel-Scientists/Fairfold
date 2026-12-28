@@ -33,7 +33,11 @@ const isHeaderBlock = (lines: readonly string[]) =>
 
 /** The index of the line the marker starts on, or -1. A quoting program may wrap it over two. */
 function markerLine(lines: readonly string[]): number {
-  const words = (text: string) => text.toLowerCase().split(/[\s>*-]+/).filter(Boolean);
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .split(/[\s>*-]+/)
+      .filter(Boolean);
   return lines.findIndex((line, index) => {
     const found = words(`${line}\n${lines[index + 1] ?? ''}`);
     const from = found.indexOf(MARKER_WORDS[0] ?? '');

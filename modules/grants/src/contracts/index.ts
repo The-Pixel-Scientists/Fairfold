@@ -335,6 +335,7 @@ export {
 export {
   applicantConversationDetailSchema,
   applicantConversationListSchema,
+  applicantConversationMessageSchema,
   conversationTopics,
   decideHeldEmailInputSchema,
   emailedFileRefusals,

@@ -89,7 +89,10 @@ export function Message({
       <Body text={message.body} label="the message" />
       <Files place={place} files={message.files} />
       {deliveryLines(message.emailedTo).map(({ status, text }) => (
-        <p key={status} className={status === 'failed' ? 'text-sm text-danger' : 'text-sm text-muted'}>
+        <p
+          key={status}
+          className={status === 'failed' ? 'text-sm text-danger' : 'text-sm text-muted'}
+        >
           {text}
         </p>
       ))}

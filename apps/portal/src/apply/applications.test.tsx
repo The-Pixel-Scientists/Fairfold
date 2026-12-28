@@ -72,7 +72,7 @@ describe('your applications', () => {
   });
 
   it('names the messages link by the words on it first, then the application (WCAG 2.5.3)', async () => {
-    const thread = messageServer(OTHER_APPLICATION_ID, message({ unread: true }));
+    const thread = messageServer(OTHER_APPLICATION_ID, [message({ unread: true })]);
     stubApi({ ...signedIn, ...thread.handlers, [LIST]: applicationList(sent) });
     openPortal('/northfield/applications');
 

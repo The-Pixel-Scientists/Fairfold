@@ -52,7 +52,10 @@ function open(path: string, extra = {}) {
   const sent = stubApi({
     ...signedIn,
     ...applicationServer(submitted).handlers,
-    [`GET /portal/applications/${APPLICATION_ID}/messages`]: ok({ messages: [], unreadCount: 0 }),
+    [`GET /portal/applications/${APPLICATION_ID}/conversations`]: ok({
+      conversations: [],
+      unreadCount: 0,
+    }),
     ...extra,
   });
   openPortal(path);

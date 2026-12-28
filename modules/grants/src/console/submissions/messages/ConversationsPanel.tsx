@@ -16,9 +16,7 @@ export function ConversationsPanel({ submissionId }: { submissionId: string }) {
   return (
     <Panel
       title="Conversations"
-      actions={
-        <LinkButton to={newConversationPath(submissionId)}>Start a conversation</LinkButton>
-      }
+      actions={<LinkButton to={newConversationPath(submissionId)}>Start a conversation</LinkButton>}
     >
       {state.status === 'loading' && <LoadingState label="Loading conversations" />}
       {state.status === 'failed' && (

@@ -181,9 +181,7 @@ export const startApplicantConversationInputSchema = z.strictObject({
   body: messageBodySchema,
 });
 
-export type StartApplicantConversationInput = z.input<
-  typeof startApplicantConversationInputSchema
->;
+export type StartApplicantConversationInput = z.input<typeof startApplicantConversationInputSchema>;
 
 /** Whether the email carries the message's words, or only says that one is waiting. */
 const wordsInEmail = z.boolean();

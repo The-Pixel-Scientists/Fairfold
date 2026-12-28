@@ -145,7 +145,7 @@ function open(path: string, extra: object = {}) {
   stubApi({
     ...signedIn,
     ...applicationServer(awarded).handlers,
-    [`GET ${base}/messages`]: ok({ messages: [], unreadCount: 0 }),
+    [`GET ${base}/conversations`]: ok({ conversations: [], unreadCount: 0 }),
     [`GET ${base}/progress-reports`]: ok({
       reports: [
         report(1, { state: 'accepted', step: 'accepted', submittedAt: '2027-03-20T09:00:00.000Z' }),

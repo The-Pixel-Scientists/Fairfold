@@ -39,9 +39,7 @@ import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
 type EmailTable =
-  | 'grants.application_message'
-  | 'grants.message_email'
-  | 'grants.message_email_file';
+  'grants.application_message' | 'grants.message_email' | 'grants.message_email_file';
 
 /** Whether an answer of this class goes at erasure: all but public and internal ones. */
 const erasable = (classification: string) =>
