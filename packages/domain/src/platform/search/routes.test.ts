@@ -30,15 +30,12 @@ describe('searchTerm', () => {
     expect('query' in searchTerm).toBe(false);
   });
 
-  // The data protection lead only answers a person's own request (ADR 0032), and is held beside another role.
-  it('is open to every other console role, reviewers included', () => {
+  it('is open to every console role, reviewers included', () => {
     const consoleRoles = Object.entries(roles).filter(([, role]) => role.app === 'console');
     const searching = consoleRoles.filter(([, role]) =>
       (role.permissions as readonly string[]).includes('platform.search.use'),
     );
-    expect(searching.map(([name]) => name)).toEqual(
-      consoleRoles.map(([name]) => name).filter((name) => name !== 'data_protection_lead'),
-    );
+    expect(searching.map(([name]) => name)).toEqual(consoleRoles.map(([name]) => name));
     expect(searching.map(([name]) => name)).toContain('reviewer');
   });
 

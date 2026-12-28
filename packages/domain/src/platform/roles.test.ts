@@ -50,7 +50,7 @@ describe('role map', () => {
     expect(permissionIds.filter((p) => !granted.has(p))).toEqual([]);
   });
 
-  it('give equality monitoring answers only to the data protection lead, who holds nothing else but the overview (ADR 0032)', () => {
+  it('give equality monitoring answers only to the data protection lead, who opens no application (ADR 0032)', () => {
     const holders = roleIds.filter((id) =>
       (roles[id].permissions as readonly Permission[]).includes('grants.monitoring.disclose'),
     );
@@ -58,6 +58,14 @@ describe('role map', () => {
     expect(roles.data_protection_lead.permissions).toEqual([
       'grants.monitoring.disclose',
       'privacy.overview.read',
+      'privacy.requests.manage',
+      'privacy.requests.export',
+      'privacy.requests.erase',
+      'privacy.breaches.manage',
+      // Finding the person a request is about, and downloading their export.
+      'party.records.read',
+      'platform.search.use',
+      'platform.files.download',
     ]);
   });
 
@@ -89,11 +97,11 @@ describe('role map', () => {
     expect(holders('platform.break_glass.review')).toEqual(['tenant_admin', 'safeguarding_lead']);
   });
 
-  it('let every console role search, except the data protection lead', () => {
+  it('let every console role search', () => {
     for (const id of roleIds) {
       const role = roles[id];
       const searches = (role.permissions as readonly Permission[]).includes('platform.search.use');
-      expect(searches, id).toBe(role.app === 'console' && id !== 'data_protection_lead');
+      expect(searches, id).toBe(role.app === 'console');
     }
   });
 });

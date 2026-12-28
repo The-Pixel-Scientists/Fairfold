@@ -404,6 +404,13 @@ due_diligence_officer (console, "Due diligence officer"):
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
   privacy.overview.read
+  privacy.requests.manage
+  privacy.requests.export
+  privacy.requests.erase
+  privacy.breaches.manage
+  party.records.read
+  platform.search.use
+  platform.files.download
 
 analyst (console, "Analyst"):
   platform.files.download

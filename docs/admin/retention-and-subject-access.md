@@ -95,8 +95,9 @@ and special category data, so handle it securely.
 
 Who can do what:
 
-- Only the **Administrator** role holds the permission to create an export, and
-  creating one needs step-up.
+- On this page, only the **Administrator** role can create an export. The
+  **Data protection lead** role can too, from a request in Data Protection.
+  Creating one needs step-up.
 - Only the person who created the export can download it.
 - The file is deleted after 7 days. The page then says the export has been
   deleted. Find the person and create a new one.
@@ -146,7 +147,8 @@ What happens:
 - The erasure is recorded. If the operator restores a backup, the restore
   re-applies the erasure, so the data does not come back.
 
-Only the **Administrator** role holds the permission to erase, and starting an
+On this page, only the **Administrator** role can erase. The **Data protection
+lead** role can too, from an erasure request in Data Protection. Starting an
 erasure needs step-up.
 
 ## What the operator must do

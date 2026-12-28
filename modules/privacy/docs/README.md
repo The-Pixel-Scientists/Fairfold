@@ -12,18 +12,26 @@ protection adviser.
 
 ## Who can do what
 
-Each task needs a permission. Today only the **Administrator** role holds all
-seven. See [Team and roles](../../../docs/admin/team-and-roles.md).
+Each task needs a permission. The **Administrator** role holds all seven, and
+the **Data protection lead** role holds four. See
+[Team and roles](../../../docs/admin/team-and-roles.md).
 
-| Task | Permission |
-| --- | --- |
-| Log, track and close requests; read consent history | `privacy.requests.manage` |
-| Export a person's data | `privacy.requests.export` (asks you to confirm it is you) |
-| Erase a person's data | `privacy.requests.erase` (asks you to confirm it is you) |
-| Place and lift legal holds | `privacy.holds.manage` |
-| Record breaches | `privacy.breaches.manage` |
-| Write impact assessments | `privacy.dpias.manage` |
-| Keep records of processing | `privacy.processing.manage` |
+| Task | Permission | Data protection lead |
+| --- | --- | --- |
+| Log, track and close requests; read consent history | `privacy.requests.manage` | Yes |
+| Export a person's data | `privacy.requests.export` (asks you to confirm it is you) | Yes |
+| Erase a person's data | `privacy.requests.erase` (asks you to confirm it is you) | Yes |
+| Record breaches | `privacy.breaches.manage` | Yes |
+| Place and lift legal holds | `privacy.holds.manage` | No |
+| Write impact assessments | `privacy.dpias.manage` | No |
+| Keep records of processing | `privacy.processing.manage` | No |
+
+A data protection lead can find a person or an organisation by name, to say
+whom a request is about. They cannot open applications, reviews or decisions.
+
+Emails about breaches go to everybody who can record them, and emails about
+requests to everybody who can manage them, so your data protection leads get
+both.
 
 ## What the tool does not do yet
 

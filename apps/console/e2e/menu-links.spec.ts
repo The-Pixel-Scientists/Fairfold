@@ -60,8 +60,8 @@ for (const role of consoleRoles) {
   });
 }
 
-// The data protection lead discloses monitoring answers and reads the Data
-// Protection overview, nothing more (ADR 0032), so its menu is that one tool.
+// The data protection lead answers requests about personal data and handles
+// breaches, and opens no other tool (ADR 0032), so its menu is that one tool.
 test('the data protection lead on its own has Data Protection alone in the menu', async ({
   page,
 }) => {
