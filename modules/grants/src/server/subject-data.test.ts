@@ -49,7 +49,7 @@ describe('grants subject tables', () => {
   it('reaches each platform record through a table it reads, by a column that table lists', () => {
     for (const [table, { through, from }] of Object.entries(linkedTables)) {
       expect(
-        subjectTables[through]?.columns.map(([name]) => name),
+        (subjectTables[through] ?? linkedTables[through])?.columns.map(([name]) => name),
         table,
       ).toContain(from);
     }
@@ -67,7 +67,11 @@ describe('grants subject tables', () => {
 
   it('reads or excludes, with a reason, every grants table that has a subject path', () => {
     const left = Object.keys(subjectPaths).filter(
-      (table) => table.startsWith('grants.') && !(table in subjectTables) && !(table in excluded),
+      (table) =>
+        table.startsWith('grants.') &&
+        !(table in subjectTables) &&
+        !(table in linkedTables) &&
+        !(table in excluded),
     );
     expect(left).toEqual([]);
     expect(Object.keys(excluded).every((table) => excluded[table] !== '')).toBe(true);
@@ -83,8 +87,10 @@ describe('grants subject tables', () => {
       expect(classification[table]).toHaveProperty([column]);
       expect(subjectTables[table]?.columns.map(([name]) => name)).not.toContain(column);
     }
-    for (const table of Object.keys(withheld.rows))
-      expect(subjectTables[table]?.only).toBeDefined();
+    for (const table of Object.keys(withheld.rows)) {
+      const read = subjectTables[table];
+      expect(read?.only ?? read?.alone, table).toBeDefined();
+    }
     for (const group of Object.values<Record<string, string>>(withheld)) {
       expect(Object.values(group).every((reason) => reason !== '')).toBe(true);
     }

@@ -41,6 +41,8 @@ export const excludedTables: Readonly<Record<string, string>> = {
   'app.idempotency_key': 'A one-way digest of a request, which names no one.',
   'app.message':
     'A message belongs to an application, so the grants module reads it through the application.',
+  'app.message_thread':
+    'A conversation belongs to an application, so the grants module reads it through the application.',
   'app.note':
     'A note is about an applicant, not its author, so a staff member does not receive it. The grants module reads it through the application.',
   'app.request_limit': 'A hashed client key with no account or tenant.',

@@ -2968,7 +2968,10 @@ exports[`the shipped map > matches the committed register 1`] = `
       "email",
     ],
     "purpose": "grant_applications",
-    "subjectPath": null,
+    "subjectPath": {
+      "kind": "none",
+      "reason": "It names nobody. Its subject is reached through the application it is on, and given and erased there.",
+    },
     "table": "app.message_thread",
   },
   {
