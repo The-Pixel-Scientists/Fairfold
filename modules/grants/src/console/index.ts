@@ -273,6 +273,24 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./submissions/SubmissionPage.tsx'),
   },
   {
+    path: '/submissions/:submissionId/conversations',
+    title: 'Conversations',
+    params: ids,
+    load: () => import('./submissions/messages/ConversationsPage.tsx'),
+  },
+  {
+    path: '/submissions/:submissionId/conversations/new',
+    title: 'Start a conversation',
+    params: ids,
+    load: () => import('./submissions/messages/NewConversationPage.tsx'),
+  },
+  {
+    path: '/submissions/:submissionId/conversations/:conversationId',
+    title: 'Conversation',
+    params: ids,
+    load: () => import('./submissions/messages/ConversationPage.tsx'),
+  },
+  {
     path: '/rounds/:roundId/reviewers',
     title: 'Reviewers',
     named: true,

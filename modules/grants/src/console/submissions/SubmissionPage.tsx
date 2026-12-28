@@ -35,7 +35,7 @@ import { HistoryTab } from './detail/HistoryTab.tsx';
 import { Neighbours } from './detail/Neighbours.tsx';
 import { StagePath } from './detail/StagePath.tsx';
 import { loadSubmission, loadSubmissionFields, saveSubmissionFields } from './loaders.ts';
-import { MessagesPanel } from './messages/MessagesPanel.tsx';
+import { ConversationsPanel } from './messages/ConversationsPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { EntryLinksPanel } from './EntryLinksPanel.tsx';
@@ -231,8 +231,8 @@ function Detail({ submissionId }: { submissionId: string }) {
                 },
                 {
                   id: 'messages',
-                  label: 'Messages',
-                  content: <MessagesPanel submissionId={submission.id} />,
+                  label: 'Conversations',
+                  content: <ConversationsPanel submissionId={submission.id} />,
                 },
                 {
                   id: 'history',

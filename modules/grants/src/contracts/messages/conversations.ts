@@ -109,6 +109,9 @@ export const conversationPersonSchema = z.strictObject({
 export type ConversationPerson = z.infer<typeof conversationPersonSchema>;
 
 export const staffConversationListSchema = z.strictObject({
+  /** Whose application it is, for the page's name and way back, and whether it is a grant yet. */
+  applicant: z.string(),
+  awarded: z.boolean(),
   conversations: z.array(staffConversationSchema),
   unreadCount: z.int().min(0),
   heldCount: z.int().min(0),

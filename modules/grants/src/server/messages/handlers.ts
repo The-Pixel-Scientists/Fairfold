@@ -28,7 +28,9 @@ import {
   type StartApplicantConversationInput,
   type StartStaffConversationInput,
 } from '../../contracts/index.ts';
+import { applicantNames, applicantParty } from '../applicants.ts';
 import type { AttachmentContext } from '../attachments/context.ts';
+import { currentAward } from '../award/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -178,6 +180,15 @@ export function messageHandlers(deps: ConversationDependencies) {
     return args.context.files.send(fileId, { audit: false });
   }
 
+  async function applicantPartyOf(tx: Tx, applicationId: string): Promise<string> {
+    const row = await messageDb(tx)
+      .selectFrom('grants.application')
+      .select(['organisation_id', 'applicant_person_id'])
+      .where('id', '=', applicationId)
+      .executeTakeFirstOrThrow();
+    return applicantParty(row);
+  }
+
   async function listStaffConversations({
     tx,
     input,
@@ -192,7 +203,10 @@ export function messageHandlers(deps: ConversationDependencies) {
     const ids = people.map(({ personId }) => personId);
     const names = await peopleByIds(tx, ids);
     const accounts = await personAccounts(tx, ids);
+    const party = await applicantPartyOf(tx, applicationId);
     return {
+      applicant: (await applicantNames(tx, [party])).get(party) ?? '',
+      awarded: (await currentAward(tx, applicationId)).awardMinor !== null,
       conversations,
       unreadCount: total(conversations, 'unreadCount'),
       heldCount: total(conversations, 'heldCount'),
