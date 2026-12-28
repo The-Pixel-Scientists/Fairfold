@@ -2,9 +2,8 @@
 //
 // Sending a submitted application back to its applicant for changes (issue
 // 181, migration 0300), matched with its contracts in apps/api/src/modules.ts.
-// Staff send it back with a reason, which goes to the applicant as a message
-// on the application's thread and queues the email that tells them one is
-// waiting (ADR 0033). The application stays submitted and in its stage; while
+// Staff send it back with a reason, which starts a conversation with everyone
+// on the application and is emailed to them (ADR 0033, ADR 0096). The application stays submitted and in its stage; while
 // the request is open its answers and files change as a draft's do (draft.ts
 // collects the ids of the questions that changed). The applicant sends their
 // changes, checked as a submission is, or staff take the request back. Every
@@ -24,8 +23,8 @@ import type {
 import { revisionMessages, revisionRequestSchema } from '../../contracts/index.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { MessageDependencies } from '../messages/context.ts';
-import { queueNotification } from '../messages/send.ts';
-import { ensureThread, threadOf } from '../messages/thread.ts';
+import { conversationOf, startConversation } from '../messages/conversations.ts';
+import { sendMessage } from '../messages/send.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
@@ -50,7 +49,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     const db = applicationsDb(tx);
     const query = db
       .selectFrom('grants.application')
-      .select(['id', 'status', 'applicant_person_id', 'answers_version', 'form_version_id'])
+      .select(['id', 'status', 'answers_version', 'form_version_id'])
       .where('id', '=', id)
       .where('status', '<>', 'draft');
     const row = await (lock ? query.forNoKeyUpdate() : query).executeTakeFirst();
@@ -77,14 +76,15 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       .orderBy('id')
       .execute();
     if (rows.length === 0) return { open: null, revisions: [] };
-    // The reason is a message on the thread, so reading it is a read of the messages.
+    // The reason is a message, so reading it is a read of the messages.
     await context.audit.read({
       action: 'grants.application.messages_viewed',
       entityId: applicationId,
     });
-    const threadId = await threadOf(tx, applicationId);
-    const thread = threadId === undefined ? undefined : await deps.notes.readThread(tx, threadId);
-    const bodies = new Map((thread?.messages ?? []).map((message) => [message.id, message.body]));
+    const bodies = await deps.notes.readBodies(
+      tx,
+      rows.map((row) => row.message_id),
+    );
     const people = await peopleByMembership(tx, [
       ...rows.map((row) => row.requested_by),
       ...rows.flatMap((row) => (row.closed_by === null ? [] : [row.closed_by])),
@@ -107,33 +107,6 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       answersVersionAfter: row.answers_version_after,
     }));
     return { open: revisions.find((revision) => revision.closing === null) ?? null, revisions };
-  }
-
-  /** Writes a staff message on the application's thread and queues its email. */
-  async function tellApplicant(
-    args: NoteArgs<unknown>,
-    application: { id: string; applicant_person_id: string },
-    body: string,
-  ): Promise<string> {
-    const { tx, context } = args;
-    const threadId = await ensureThread(tx, deps.notes, application.id);
-    const messageId = await deps.notes.addMessage(tx, {
-      threadId,
-      side: 'staff',
-      body,
-      authorId: context.membership.id,
-    });
-    await context.audit.record({
-      action: 'grants.application.message_sent',
-      entityId: application.id,
-      changes: { 'app.message.id': { after: messageId }, 'app.message.side': { after: 'staff' } },
-    });
-    await queueNotification(tx, deps, context, {
-      messageId,
-      applicationId: application.id,
-      recipientPersonId: application.applicant_person_id,
-    });
-    return messageId;
   }
 
   async function listRevisions(args: NoteArgs<Submission>): Promise<RevisionList> {
@@ -167,7 +140,17 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     if (open !== undefined) throw deps.refuse(409, revisionMessages.alreadyOpen);
 
     const { reason } = revisionRequestSchema.parse(input.body);
-    const messageId = await tellApplicant(args, application, `${SENT_BACK}\n\n${reason}`);
+    const conversationId = await startConversation(tx, deps.notes, {
+      applicationId: application.id,
+      subject: 'Changes to your application',
+    });
+    const messageId = await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId,
+      side: 'staff',
+      body: `${SENT_BACK}\n\n${reason}`,
+      authorId: context.membership.id,
+    });
     const revision = await db
       .insertInto('grants.application_revision')
       .values((eb) => ({
@@ -193,7 +176,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     const db = applicationsDb(tx);
     const open = await db
       .selectFrom('grants.application_revision')
-      .select('id')
+      .select(['id', 'message_id'])
       .where('id', '=', input.params.revisionId)
       .where('application_id', '=', application.id)
       .where('closing', 'is', null)
@@ -216,7 +199,13 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
         'grants.application_revision.closing': { before: null, after: 'cancelled' },
       },
     });
-    await tellApplicant(args, application, TAKEN_BACK);
+    await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId: await conversationOf(tx, open.message_id),
+      side: 'staff',
+      body: TAKEN_BACK,
+      authorId: context.membership.id,
+    });
     return readList(tx, context, application.id, application.definition);
   }
 

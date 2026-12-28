@@ -7,10 +7,13 @@ import {
   checkMentions,
   MAX_MENTIONS,
   MAX_MESSAGE_LENGTH,
+  MAX_STORED_MESSAGE_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_TAG_LABEL_LENGTH,
   mentionsSchema,
   messageBodySchema,
+  messageSubjectSchema,
+  storedBody,
   noteBodySchema,
   tagLabelSchema,
 } from './body.ts';
@@ -46,7 +49,7 @@ describe('note and message bodies', () => {
   });
 
   it('refuse text over the limit once trimmed', () => {
-    expect([MAX_NOTE_LENGTH, MAX_MESSAGE_LENGTH]).toEqual([5000, 2000]);
+    expect([MAX_NOTE_LENGTH, MAX_MESSAGE_LENGTH]).toEqual([5000, 10_000]);
     expect(noteBodySchema.safeParse(`${'a'.repeat(MAX_NOTE_LENGTH)}  `).success).toBe(true);
     expect(noteBodySchema.safeParse('a'.repeat(MAX_NOTE_LENGTH + 1)).success).toBe(false);
     expect(messageBodySchema.safeParse('a'.repeat(MAX_MESSAGE_LENGTH + 1)).success).toBe(false);
@@ -122,5 +125,37 @@ describe('messages', () => {
       expect(text).toMatch(/^[A-Z][^.]*\.( [A-Z][^.]*\.)*$/);
       expect(text).not.toMatch(/sorry/i);
     }
+  });
+});
+
+describe('messageSubjectSchema', () => {
+  it('takes one trimmed line', () => {
+    expect(messageSubjectSchema.parse('  Your first report ')).toBe('Your first report');
+  });
+
+  it.each(['', '   ', '\u200b', 'Two\nlines', 'A\ttab', '<b>Bold</b>', 'x'.repeat(201)])(
+    'refuses %j',
+    (subject) => {
+      expect(messageSubjectSchema.safeParse(subject).success).toBe(false);
+    },
+  );
+});
+
+describe('storedBody', () => {
+  it('keeps the words of an email, tags and all, and drops what would not show', () => {
+    expect(storedBody('  Dear team,\r\n\r\n<b>Two</b>\u202e weeks?\u0000 ')).toEqual({
+      body: 'Dear team,\n\n<b>Two</b> weeks?',
+      cut: false,
+    });
+  });
+
+  it('answers null when there is nothing to read', () => {
+    expect(storedBody(' \n\u200b\t')).toBeNull();
+  });
+
+  it('cuts by character, never through one', () => {
+    const stored = storedBody('😀'.repeat(MAX_STORED_MESSAGE_LENGTH + 1));
+    expect(stored?.cut).toBe(true);
+    expect(Array.from(stored?.body ?? '')).toHaveLength(MAX_STORED_MESSAGE_LENGTH);
   });
 });

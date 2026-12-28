@@ -19,6 +19,15 @@ export interface MailSender {
     readonly subject: string;
     readonly text: string;
     readonly requestId?: string;
+    /**
+     * The conversation the email belongs to (ADR 0096): a mail program shows its emails together,
+     * and a reply goes to `replyTo`. An `automatic` one says so, so that no auto-reply answers it.
+     */
+    readonly conversation?: {
+      readonly id: string;
+      readonly replyTo?: string;
+      readonly automatic: boolean;
+    };
   }): Promise<
     { readonly sent: true } | { readonly sent: false; readonly code: DecisionEmailErrorCode }
   >;

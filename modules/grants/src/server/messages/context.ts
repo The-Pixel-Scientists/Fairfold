@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What the message handlers read from the platform (ADR 0016, ADR 0033). A
-// staff message queues the job that tells the applicant, in the request's
-// transaction, so the job commits or rolls back with the message.
+// staff message queues the jobs that email it, in the request's transaction,
+// so they commit or roll back with the message.
 
 import type { Tx } from '../programme/tables.ts';
 import type { NoteDependencies } from '../notes/context.ts';
@@ -17,4 +17,9 @@ export interface MessageDependencies extends NoteDependencies {
     notificationId: string,
     by: { readonly requestId: string; readonly membershipId: string },
   ): Promise<boolean>;
+}
+
+/** What the conversation routes read besides: whether this server takes replies by email. */
+export interface ConversationDependencies extends MessageDependencies {
+  readonly repliesByEmail: boolean;
 }

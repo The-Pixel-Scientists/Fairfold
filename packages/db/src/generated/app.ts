@@ -378,6 +378,7 @@ export interface AppMessageThread {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   staff_read_at: Timestamp | null;
+  subject: string;
   tenant_id: string;
 }
 

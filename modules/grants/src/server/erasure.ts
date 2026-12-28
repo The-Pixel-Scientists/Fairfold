@@ -13,9 +13,11 @@
 // whatever its question's class or its scan state: the database clears its
 // name, hash and key and keeps the link, and the file sweep then deletes the
 // object, which no row points at. The bodies of the notes and messages on
-// those applications are cleared through app.erase_subject_notes(), which keeps
-// their ids, sides and times, and the notifications to the person are failed
-// and lose their recipient. Reminders to the person, whether as applicant or
+// those applications, of any conversation with the person alone and of what
+// they wrote as a colleague on somebody else's (ADR 0096), are cleared
+// through app.erase_subject_notes(), which keeps their ids, sides and times,
+// and the notifications to the person are failed and lose their recipient.
+// The files emailed to those conversations are erased as the others are. Reminders to the person, whether as applicant or
 // as reviewer, lose their recipient through grants.erase_reminders(). The
 // personal, special category and unknown answers of their progress reports go
 // too, classed by the form each report asks (migration 0231): the database
@@ -26,6 +28,7 @@
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
+import type { DB } from '@pixel-scientists/db/generated/grants';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
 import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
@@ -35,6 +38,10 @@ import { eraseMonitoringAnswers } from './monitoring/erase.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
+type EmailTable =
+  | 'grants.application_message'
+  | 'grants.message_email'
+  | 'grants.message_email_file';
 
 /** Whether an answer of this class goes at erasure: all but public and internal ones. */
 const erasable = (classification: string) =>
@@ -113,6 +120,48 @@ async function eraseFellowshipNotes(tx: Tx, applicationIds: readonly string[]): 
   return cleared.length;
 }
 
+/** Erases these files, under the running request or the ledger, and counts those there were to erase. */
+async function eraseFiles(
+  tx: Tx,
+  fileIds: readonly string[],
+  requestId: string | null,
+): Promise<number> {
+  let files = 0;
+  for (const fileId of fileIds) {
+    const { erased } = await tx
+      .selectNoFrom((eb) =>
+        eb.fn<boolean>('app.erase_file', [eb.val(fileId), eb.val(requestId)]).as('erased'),
+      )
+      .executeTakeFirstOrThrow();
+    if (erased) files++;
+  }
+  return files;
+}
+
+/** The files emailed to a conversation about the person: on their applications, with them alone, or from them. */
+async function emailedFiles(
+  tx: Tx,
+  partyId: string,
+  applicationIds: readonly string[],
+): Promise<string[]> {
+  const rows = await tx
+    .$extendTables<Pick<DB, EmailTable>>()
+    .selectFrom('grants.message_email_file as f')
+    .innerJoin('grants.message_email as e', 'e.id', 'f.email_id')
+    .innerJoin('grants.application_message as l', 'l.thread_id', 'e.thread_id')
+    .select('f.file_id')
+    .where((eb) =>
+      eb.or([
+        eb('e.person_id', '=', partyId),
+        eb('l.audience_person_id', '=', partyId),
+        ...(applicationIds.length === 0 ? [] : [eb('l.application_id', 'in', applicationIds)]),
+      ]),
+    )
+    .orderBy('f.id')
+    .execute();
+  return rows.flatMap(({ file_id: id }) => (id === null ? [] : [id]));
+}
+
 export const grantsErasure: ErasureContribution<'grants', Tx> = {
   module: 'grants',
   async erase(tx, subjects) {
@@ -131,13 +180,38 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       )
       .orderBy('id')
       .execute();
+    const requestId = await fileErasureRequest(
+      tx,
+      subjects.map(({ partyId }) => partyId),
+    );
+    // Somebody with no application of their own may still be written to, or write, as a colleague.
+    const notes: Record<string, number> = {};
+    let files = 0;
+    for (const partyId of new Set(subjects.map((subject) => subject.partyId))) {
+      // A party of another tenant is not here, and the function refuses it.
+      if ((await partyErasureTarget(tx, partyId)) === null) continue;
+      const theirs = applications.filter((row) => row['applicant_person_id'] === partyId);
+      const emailed = await emailedFiles(
+        tx,
+        partyId,
+        theirs.map((row) => String(row['id'])),
+      );
+      files += await eraseFiles(tx, emailed, requestId);
+      const { counts } = await tx
+        .selectNoFrom((eb) =>
+          eb.fn<Record<string, number>>('app.erase_subject_notes', [eb.val(partyId)]).as('counts'),
+        )
+        .executeTakeFirstOrThrow();
+      for (const [table, n] of Object.entries(counts)) notes[table] = (notes[table] ?? 0) + n;
+    }
     if (applications.length === 0) {
       return {
         'grants.application': 0,
-        'app.file': 0,
+        'app.file': files,
         'grants.monitoring_response': 0,
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
+        ...notes,
         ...reminders,
       };
     }
@@ -160,10 +234,6 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       changed += cleared;
     }
 
-    const requestId = await fileErasureRequest(
-      tx,
-      subjects.map(({ partyId }) => partyId),
-    );
     const links = await tx
       .$extendTables<Tables>()
       .selectFrom('grants.application_file')
@@ -171,28 +241,11 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       .where('application_id', 'in', ids)
       .orderBy('id')
       .execute();
-    let files = 0;
-    for (const link of links) {
-      const { erased } = await tx
-        .selectNoFrom((eb) =>
-          eb
-            .fn<boolean>('app.erase_file', [eb.val(String(link['file_id'])), eb.val(requestId)])
-            .as('erased'),
-        )
-        .executeTakeFirstOrThrow();
-      if (erased) files++;
-    }
-
-    // Every erased applicant here has applications, and the function refuses a party erased elsewhere.
-    const notes: Record<string, number> = {};
-    for (const partyId of new Set(applications.map((row) => String(row['applicant_person_id'])))) {
-      const { counts } = await tx
-        .selectNoFrom((eb) =>
-          eb.fn<Record<string, number>>('app.erase_subject_notes', [eb.val(partyId)]).as('counts'),
-        )
-        .executeTakeFirstOrThrow();
-      for (const [table, n] of Object.entries(counts)) notes[table] = (notes[table] ?? 0) + n;
-    }
+    files += await eraseFiles(
+      tx,
+      links.map((link) => String(link['file_id'])),
+      requestId,
+    );
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);

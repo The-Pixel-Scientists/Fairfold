@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import { projectionAudiences, type ProjectionAudience } from '../forms/audience.ts';
 import {
-  applicantThreadSchema,
+  applicantMessageSchema,
   noteViewSchema,
   projectMessage,
   projectNote,
-  projectThread,
-  staffThreadSchema,
+  staffMessageSchema,
+  unreadCount,
 } from './project.ts';
 import type { MessageRecord, NoteRecord, ThreadRecord } from './records.ts';
 
@@ -34,13 +34,14 @@ function message(n: number, side: 'applicant' | 'staff', minute: number): Messag
     side,
     body: `Message ${n}`,
     authorId: side === 'staff' ? MEMBER : PERSON,
-    authorName: side === 'staff' ? 'Sam Patel' : 'Should never show',
+    authorName: side === 'staff' ? 'Sam Patel' : 'Jo Bell',
     createdAt: at(minute),
   };
 }
 
 // The applicant last read at 10:05 and staff at 10:15.
 const thread: ThreadRecord = {
+  subject: 'Your grant',
   messages: [
     message(1, 'applicant', 1),
     message(2, 'staff', 4),
@@ -87,83 +88,79 @@ describe('projectNote', () => {
   });
 });
 
-describe('projectThread', () => {
+const applicantReader = { audience: 'applicant', readAt: at(5), personId: PERSON } as const;
+const staffReader = { audience: 'staff', readAt: at(15) } as const;
+
+describe('projectMessage', () => {
   it('shows the applicant funder messages with no staff name or id, unread on their side only', () => {
-    const view = projectThread(thread, 'applicant');
-    expect(applicantThreadSchema.parse(view)).toEqual(view);
-    expect(view.messages.map(({ side, unread }) => [side, unread])).toEqual([
+    const view = thread.messages.map((m) => projectMessage(m, applicantReader));
+    for (const each of view) expect(applicantMessageSchema.parse(each)).toEqual(each);
+    expect(view.map(({ side, unread }) => [side, unread])).toEqual([
       ['applicant', false],
       ['staff', false],
       ['staff', true],
       ['applicant', false],
       ['applicant', false],
     ]);
-    expect(view.unreadCount).toBe(1);
-    expect(values(view)).not.toMatch(/Sam Patel|Should never show|authorName/);
-    expect(values(view)).not.toContain(MEMBER);
-    expect(values(view)).not.toContain(PERSON);
-    expect(values(view)).not.toContain(THREAD);
+    expect(values(view)).not.toContain('Sam Patel');
+    for (const id of [MEMBER, PERSON, THREAD]) expect(values(view)).not.toContain(id);
   });
 
-  it("shows staff each funder message's author, and never a name on the applicant's", () => {
-    const view = projectThread(thread, 'staff');
-    expect(staffThreadSchema.parse(view)).toEqual(view);
-    expect(view.messages.map(({ authorName, unread }) => [authorName, unread])).toEqual([
-      [null, false],
+  it('tells the applicant which messages are their own, and names a colleague', () => {
+    const colleague = { ...message(6, 'applicant', 30), authorId: id(8), authorName: 'Ana Ruiz' };
+    expect(projectMessage(message(1, 'applicant', 1), applicantReader).mine).toBe(true);
+    expect(projectMessage(colleague, applicantReader)).toMatchObject({
+      mine: false,
+      authorName: 'Ana Ruiz',
+    });
+    expect(projectMessage(message(2, 'staff', 4), applicantReader).mine).toBe(false);
+  });
+
+  it('shows staff who wrote each message, with no ids', () => {
+    const view = thread.messages.map((m) => projectMessage(m, staffReader));
+    for (const each of view) expect(staffMessageSchema.parse(each)).toEqual(each);
+    expect(view.map(({ authorName, unread }) => [authorName, unread])).toEqual([
+      ['Jo Bell', false],
       ['Sam Patel', false],
       ['Sam Patel', false],
-      [null, false],
-      [null, true],
+      ['Jo Bell', false],
+      ['Jo Bell', true],
     ]);
-    expect(view.unreadCount).toBe(1);
-    expect(values(view)).not.toContain(PERSON);
-    expect(values(view)).not.toContain(MEMBER);
+    for (const id of [MEMBER, PERSON]) expect(values(view)).not.toContain(id);
   });
 
-  it('counts everything from the other side as unread when a side has never read', () => {
-    const unread = { ...thread, applicantReadAt: null, staffReadAt: null };
-    expect(projectThread(unread, 'applicant').unreadCount).toBe(2);
-    expect(projectThread(unread, 'staff').unreadCount).toBe(3);
-  });
-
-  it("reads each side against its own time, so one side's read leaves the other's count", () => {
-    const staffRead = { ...thread, staffReadAt: at(30) };
-    expect(projectThread(staffRead, 'staff').unreadCount).toBe(0);
-    expect(projectThread(staffRead, 'applicant').unreadCount).toBe(1);
+  it('marks a message no person wrote as automatic, on both sides', () => {
+    const sent = { ...message(6, 'staff', 40), authorId: null, authorName: null };
+    expect(projectMessage(sent, staffReader)).toMatchObject({ automatic: true, authorName: null });
+    expect(projectMessage(sent, applicantReader)).toMatchObject({ automatic: true, unread: true });
+    expect(projectMessage(message(2, 'staff', 4), staffReader).automatic).toBe(false);
   });
 
   it('builds each message afresh, so an unknown property never survives', () => {
     const smuggled = { ...message(6, 'staff', 40), tenantId: id(7), decision: 'awarded' };
-    for (const audience of ['applicant', 'staff'] as const) {
-      const view = projectMessage(smuggled, audience, null);
-      expect(Object.keys(view ?? {}).sort()).toEqual(
-        audience === 'staff'
-          ? ['authorName', 'body', 'id', 'sentAt', 'side', 'unread']
-          : ['body', 'id', 'sentAt', 'side', 'unread'],
-      );
-    }
+    const shared = ['authorName', 'automatic', 'body', 'id', 'sentAt', 'side', 'unread'];
+    expect(Object.keys(projectMessage(smuggled, staffReader)).sort()).toEqual(shared);
+    expect(Object.keys(projectMessage(smuggled, applicantReader)).sort()).toEqual(
+      [...shared, 'mine'].sort(),
+    );
+  });
+});
+
+describe('unreadCount', () => {
+  it("counts the other side's messages since each side last read", () => {
+    expect(unreadCount(thread, 'applicant')).toBe(1);
+    expect(unreadCount(thread, 'staff')).toBe(1);
   });
 
-  it.each(['reviewer', 'blind_reviewer', 'respondent', 'admin'] as ProjectionAudience[])(
-    'shows the %s nothing',
-    (audience) => {
-      expect(projectThread(thread, audience)).toBeNull();
-      expect(projectMessage(message(2, 'staff', 4), audience, null)).toBeNull();
-    },
-  );
+  it('counts everything from the other side when a side has never read', () => {
+    const unread = { ...thread, applicantReadAt: null, staffReadAt: null };
+    expect(unreadCount(unread, 'applicant')).toBe(2);
+    expect(unreadCount(unread, 'staff')).toBe(3);
+  });
 
-  it('covers every projection audience', () => {
-    const seen = projectionAudiences.map((audience) => [
-      audience,
-      projectThread(thread, audience) !== null,
-      projectNote(note, audience) !== null,
-    ]);
-    expect(seen).toEqual([
-      ['applicant', true, false],
-      ['staff', true, true],
-      ['reviewer', false, false],
-      ['blind_reviewer', false, false],
-      ['respondent', false, false],
-    ]);
+  it("leaves the other side's count alone when one side reads", () => {
+    const staffRead = { ...thread, staffReadAt: at(30) };
+    expect(unreadCount(staffRead, 'staff')).toBe(0);
+    expect(unreadCount(staffRead, 'applicant')).toBe(1);
   });
 });

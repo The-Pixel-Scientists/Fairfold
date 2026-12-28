@@ -329,6 +329,63 @@ export const grants = {
     application_id: internal,
     thread_id: internal,
     created_at: internal,
+    // The one person it is with, what Fairfold started it about, and that report (0487).
+    audience_person_id: internal,
+    about: internal,
+    progress_report_id: internal,
+  },
+  // Whose reply address in which conversation (0487). Whoever holds the token
+  // can write to the conversation, and learn nothing from it.
+  'grants.message_address': {
+    tenant_id: internal,
+    id: internal,
+    thread_id: internal,
+    person_id: internal,
+    token: internal,
+    created_at: internal,
+  },
+  'grants.reply_inbox': {
+    tenant_id: internal,
+    id: internal,
+    address_id: internal,
+    received_at: internal,
+    request_id: internal,
+    // Held only until the job reads it, a moment later, then wiped.
+    message: {
+      sensitivity: 'personal',
+      retention: { kind: 'fixed', days: 1, from: 'received_at' },
+    },
+    status: internal,
+    problem: internal,
+    finished_at: internal,
+  },
+  // An email that came back. Its words are the message's (app.message) once
+  // it is added; here only while staff have yet to add it or set it aside.
+  'grants.message_email': {
+    tenant_id: internal,
+    id: internal,
+    thread_id: internal,
+    person_id: internal,
+    message_id: internal,
+    header_message_id: personal,
+    from_name: personal,
+    from_address: personal,
+    state: internal,
+    held_for: internal,
+    body: personal,
+    received_at: internal,
+    decided_by: internal,
+    decided_at: internal,
+    created_at: internal,
+  },
+  'grants.message_email_file': {
+    tenant_id: internal,
+    id: internal,
+    email_id: internal,
+    position: internal,
+    name: personal,
+    file_id: internal,
+    refusal: internal,
   },
   // An outbox row for telling an applicant about a message, kept as long as a
   // decision email. The recipient is cleared on erasure (ADR 0027).
@@ -342,6 +399,7 @@ export const grants = {
     error_code: internal,
     sent_at: internal,
     created_at: internal,
+    carries_text: internal,
   },
   // Triage (0059): ids, membership ids, colour tokens, flags and times. An
   // owner and an applied label are kept as long as their application. The
@@ -1118,6 +1176,18 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
   'grants.application_note': throughApplication,
   'grants.application_message': throughApplication,
+  'grants.message_address': { kind: 'party', column: 'person_id' },
+  'grants.reply_inbox': {
+    kind: 'none',
+    reason:
+      'A raw reply, held only until the job reads it a moment later and then wiped; what it said is reached through grants.message_email.',
+  },
+  'grants.message_email': { kind: 'party', column: 'person_id' },
+  'grants.message_email_file': {
+    kind: 'join',
+    column: 'email_id',
+    table: 'grants.message_email',
+  },
   'grants.message_notification': { kind: 'party', column: 'recipient_person_id' },
   'grants.application_owner': throughApplication,
   'grants.application_label': throughApplication,
@@ -1199,6 +1269,12 @@ const application = (
   dataCategories: ['other'],
 });
 const reviewerSetUp: ProcessingEntry = { ...setUp, purpose: 'assessment' };
+/** What people email back to a conversation: from whom, and what they said (ADR 0096). */
+const repliedByEmail: ProcessingEntry = {
+  ...application('grant_applications', 'contract', ['applicant', 'applicant_contact']),
+  processors: [...stored, 'email'],
+  dataCategories: ['identity', 'contact', 'other'],
+};
 /** The release email carries the outcome and any award to the mail provider. */
 const emailedDecision: ProcessingEntry = {
   ...application('decisions', 'contract'),
@@ -1263,6 +1339,13 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.publisher_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),
   'grants.application_message': application('grant_applications', 'contract'),
+  'grants.message_address': {
+    ...application('grant_applications', 'contract'),
+    processors: [...stored, 'email'],
+  },
+  'grants.reply_inbox': repliedByEmail,
+  'grants.message_email': repliedByEmail,
+  'grants.message_email_file': repliedByEmail,
   // The notification names the message's thread to the mail provider.
   'grants.message_notification': {
     ...application('grant_applications', 'contract'),

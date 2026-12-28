@@ -1,47 +1,55 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Messages between an applicant and the funder about one application
-// (ADR 0004, ADR 0030): a platform thread that grants links through
-// `grants.application_message` (S12-13), one per application, created with
-// its first message.
+// Conversations between the people on an application and the funder
+// (ADR 0004, ADR 0030, ADR 0096): platform threads that grants links through
+// `grants.application_message`, any number on an application, each with a
+// subject and each with everyone who works on it or with one of them.
 //
 // The rules:
-// - the applicant reads, writes to and marks read the thread on their own
-//   applications, under `grants.applications.apply` and `own_application`;
-//   members with `grants.applications.read` do the same as the funder,
-//   anywhere in the tenant. The thread opens once the application is
-//   submitted: on a draft both sides answer 404, since staff never see a
-//   draft, and so does anyone else's application;
+// - everyone who works on an application reads, writes to and marks read the
+//   conversations it has with them all, and the ones with them alone, under
+//   `grants.applications.apply` and `own_application`. One with somebody
+//   else answers 404, whoever asks, the applicant included. Members with
+//   `grants.applications.read` do the same as the funder, anywhere in the
+//   tenant. Conversations open once the application is submitted: on a
+//   draft both sides answer 404, since staff never see a draft;
 // - the side comes from the route's audience and the author from the
 //   session (rule 6); no body names either;
 // - unread state is per side: each side has its own last-read time, set by
-//   the database when that side marks the thread read, and each response
-//   counts unread messages for the caller's side only;
-// - the applicant sees funder messages as from the funder, never the
-//   member's name or id; projectThread() and projectMessage() build each
-//   audience's view;
+//   the database when that side marks the conversation read, and each
+//   response counts unread messages for the caller's side only;
+// - the applicant's side sees funder messages as from the funder, never the
+//   member's name or id (conversations.ts);
 // - no reviewer route exists: a message can name the applicant;
 // - a funder message is free text a person writes. It carries nothing from a
 //   decision, and releasing one stays its own named action (rule 8);
 // - sending records `grants.application.message_sent`, and each staff read
-//   of a thread `grants.application.messages_viewed`, a sensitive read
+//   of a conversation `grants.application.messages_viewed`, a sensitive read
 //   (rule 4). Both are recorded against the application id, so their subject
-//   is the applicant (ADR 0027); the message id and side, or the number of
-//   messages read, go in the changes. Never a body or a name;
-// - a funder message tells the applicant by a transactional email
-//   (ADR 0033) that a message is waiting, with no message text. The job's
-//   payload is an outbox row id, so no event or payload ever holds text.
+//   is the applicant (ADR 0027); the message id and side go in the changes.
+//   Never a subject, a body or a name;
+// - a funder message is emailed to each person it is with (ADR 0033,
+//   ADR 0096), with its words unless the member keeps them out. The job's
+//   payload is an outbox row id, so no event or payload ever holds text;
+// - an email that comes back and cannot be taken as the person's own waits
+//   in the conversation until staff add it or set it aside, once.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import {
-  applicantMessageSchema,
-  applicantThreadSchema,
-  messageBodySchema,
-  staffMessageSchema,
-  staffThreadSchema,
-} from '@pixel-scientists/domain/notes';
+import { fileTypes } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
+
+import {
+  applicantConversationDetailSchema,
+  applicantConversationListSchema,
+  decideHeldEmailInputSchema,
+  sendMessageInputSchema,
+  sendStaffMessageInputSchema,
+  staffConversationDetailSchema,
+  staffConversationListSchema,
+  startApplicantConversationInputSchema,
+  startStaffConversationInputSchema,
+} from './conversations.ts';
 
 const mine = {
   audience: 'portal',
@@ -61,73 +69,151 @@ const application = z.strictObject({ applicationId: idSchema });
 
 const submission = z.strictObject({ submissionId: idSchema });
 
-export const sendMessageInputSchema = z.strictObject({ body: messageBodySchema });
+const myConversation = z.strictObject({ applicationId: idSchema, conversationId: idSchema });
 
-export type SendMessageInput = z.input<typeof sendMessageInputSchema>;
+const conversation = z.strictObject({ submissionId: idSchema, conversationId: idSchema });
 
-export const getApplicantThread = defineRoute({
+/** The file's bytes, in the type found when it was scanned. */
+const fileBytes = { 200: { raw: fileTypes } } as const;
+
+export const listApplicantConversations = defineRoute({
   ...mine,
   method: 'GET',
-  path: '/portal/applications/:applicationId/messages',
-  summary: "Read the messages on one of the caller's applications",
+  path: '/portal/applications/:applicationId/conversations',
+  summary: "List the conversations on one of the caller's applications that they are in",
   params: application,
-  responses: { 200: applicantThreadSchema },
+  responses: { 200: applicantConversationListSchema },
+});
+
+export const startApplicantConversation = defineRoute({
+  ...mine,
+  method: 'POST',
+  idempotent: true,
+  path: '/portal/applications/:applicationId/conversations',
+  summary: "Start a conversation with the funder about one of the caller's applications",
+  params: application,
+  body: startApplicantConversationInputSchema,
+  responses: { 201: applicantConversationDetailSchema },
+});
+
+export const getApplicantConversation = defineRoute({
+  ...mine,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/conversations/:conversationId',
+  summary: 'Read one of the conversations the caller is in',
+  params: myConversation,
+  responses: { 200: applicantConversationDetailSchema },
 });
 
 export const sendApplicantMessage = defineRoute({
   ...mine,
   method: 'POST',
   idempotent: true,
-  path: '/portal/applications/:applicationId/messages',
-  summary: "Send the funder a message about one of the caller's applications",
-  params: application,
+  path: '/portal/applications/:applicationId/conversations/:conversationId/messages',
+  summary: 'Send the funder a message in a conversation the caller is in',
+  params: myConversation,
   body: sendMessageInputSchema,
-  responses: { 201: applicantMessageSchema },
+  responses: { 201: applicantConversationDetailSchema },
 });
 
-export const markApplicantThreadRead = defineRoute({
+export const markApplicantConversationRead = defineRoute({
   ...mine,
   method: 'POST',
-  path: '/portal/applications/:applicationId/messages/read',
-  summary: "Mark the messages on one of the caller's applications as read on the applicant's side",
-  params: application,
+  path: '/portal/applications/:applicationId/conversations/:conversationId/read',
+  summary: "Mark a conversation as read on the applicant's side",
+  params: myConversation,
   responses: { 204: null },
 });
 
-export const getStaffThread = defineRoute({
+export const downloadApplicantConversationFile = defineRoute({
+  ...mine,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/conversations/:conversationId/files/:fileId',
+  summary: 'Download a file somebody emailed to a conversation the caller is in',
+  params: myConversation.extend({ fileId: idSchema }),
+  responses: fileBytes,
+});
+
+export const listStaffConversations = defineRoute({
   ...staff,
   method: 'GET',
-  path: '/console/submissions/:submissionId/messages',
-  summary: 'Read the messages on a submission, recording the read',
+  path: '/console/submissions/:submissionId/conversations',
+  summary: 'List the conversations on a submission, and whom a new one can be with',
   params: submission,
-  responses: { 200: staffThreadSchema },
+  responses: { 200: staffConversationListSchema },
+});
+
+export const startStaffConversation = defineRoute({
+  ...staff,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/submissions/:submissionId/conversations',
+  summary: 'Start a conversation, as the funder, with everyone on a submission or one of them',
+  params: submission,
+  body: startStaffConversationInputSchema,
+  responses: { 201: staffConversationDetailSchema },
+});
+
+export const getStaffConversation = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/conversations/:conversationId',
+  summary: 'Read a conversation on a submission, recording the read',
+  params: conversation,
+  responses: { 200: staffConversationDetailSchema },
 });
 
 export const sendStaffMessage = defineRoute({
   ...staff,
   method: 'POST',
   idempotent: true,
-  path: '/console/submissions/:submissionId/messages',
-  summary: 'Send the applicant a message about a submission, as the funder',
-  params: submission,
-  body: sendMessageInputSchema,
-  responses: { 201: staffMessageSchema },
+  path: '/console/submissions/:submissionId/conversations/:conversationId/messages',
+  summary: 'Send a message in a conversation, as the funder',
+  params: conversation,
+  body: sendStaffMessageInputSchema,
+  responses: { 201: staffConversationDetailSchema },
 });
 
-export const markStaffThreadRead = defineRoute({
+export const markStaffConversationRead = defineRoute({
   ...staff,
   method: 'POST',
-  path: '/console/submissions/:submissionId/messages/read',
-  summary: "Mark the messages on a submission as read on the funder's side",
-  params: submission,
+  path: '/console/submissions/:submissionId/conversations/:conversationId/read',
+  summary: "Mark a conversation as read on the funder's side",
+  params: conversation,
   responses: { 204: null },
 });
 
+export const downloadStaffConversationFile = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/conversations/:conversationId/files/:fileId',
+  summary: 'Download a file somebody emailed to a conversation, recording the read',
+  params: conversation.extend({ fileId: idSchema }),
+  responses: fileBytes,
+});
+
+export const decideHeldEmail = defineRoute({
+  ...staff,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/conversations/:conversationId/emails/:emailId',
+  summary: 'Add a held email to its conversation, or set it aside',
+  params: conversation.extend({ emailId: idSchema }),
+  body: decideHeldEmailInputSchema,
+  responses: { 200: staffConversationDetailSchema },
+});
+
 export const messageRoutes = {
-  getApplicantThread,
+  listApplicantConversations,
+  startApplicantConversation,
+  getApplicantConversation,
   sendApplicantMessage,
-  markApplicantThreadRead,
-  getStaffThread,
+  markApplicantConversationRead,
+  downloadApplicantConversationFile,
+  listStaffConversations,
+  startStaffConversation,
+  getStaffConversation,
   sendStaffMessage,
-  markStaffThreadRead,
+  markStaffConversationRead,
+  downloadStaffConversationFile,
+  decideHeldEmail,
 } as const;

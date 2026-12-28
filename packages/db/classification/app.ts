@@ -89,6 +89,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.subject_key.wrapped_key',
   'app.note.body',
   'app.message.body',
+  'app.message_thread.subject',
   'app.tag.label',
   'app.workflow_definition_version.document',
   'app.approval_request.authority',
@@ -485,6 +486,7 @@ export const app = {
   'app.message_thread': {
     tenant_id: internal,
     id: internal,
+    subject: personal,
     applicant_read_at: internal,
     staff_read_at: internal,
     created_at: internal,
@@ -884,6 +886,13 @@ const noteRecord: ProcessingEntry = {
   dataSubjects: [],
   dataCategories: [],
 };
+/** A conversation's words, which its emails carry to the mail provider (ADR 0096). */
+const emailedMessage: ProcessingEntry = {
+  ...noteRecord,
+  processors: [...stored, 'email'],
+  dataSubjects: ['applicant', 'staff_member'],
+  dataCategories: ['other'],
+};
 /** A job's platform record, holding no person's data. */
 const jobRecord: ProcessingEntry = {
   purpose: 'background_jobs',
@@ -1029,12 +1038,8 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     dataCategories: ['other'],
   },
   'app.note_mention': noteRecord,
-  'app.message_thread': noteRecord,
-  'app.message': {
-    ...noteRecord,
-    dataSubjects: ['applicant', 'staff_member'],
-    dataCategories: ['other'],
-  },
+  'app.message_thread': emailedMessage,
+  'app.message': emailedMessage,
   'app.tag': setUp,
   'app.embed_origin': setUp,
   'app.import_source': setUp,

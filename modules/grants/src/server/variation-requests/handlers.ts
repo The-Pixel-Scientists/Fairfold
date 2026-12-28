@@ -2,13 +2,13 @@
 //
 // A grantee asking to change their grant from the portal (#242, migration
 // 0381), matched with its contracts in apps/api/src/modules.ts. The ask and
-// the funder's reply are messages on the application's thread, so they sit
-// with the rest of the conversation, and erasing the applicant clears them
-// as it clears the thread. The row keeps the kind, the proposal and where
+// the funder's reply are messages in a conversation of their own (ADR 0096),
+// so whatever else is said about it sits with them, and erasing the applicant
+// clears them as it clears any conversation. The row keeps the kind, the proposal and where
 // the ask stands. Staff accept an ask by making a variation of the award,
 // which goes through the organisation's approval (ADR 0038), and link it
 // here; or they decline it. Either way the grantee gets the reply as a
-// message, and the email that says one is waiting. Every change locks the
+// message, emailed as any other. Every change locks the
 // application's row first. Audit events hold ids, kinds and states, never
 // the words of an ask or a reply.
 
@@ -38,8 +38,8 @@ import { currentAward, isClosed } from '../award/tables.ts';
 import { standingOf } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
 import type { MessageDependencies } from '../messages/context.ts';
-import { queueNotification } from '../messages/send.ts';
-import { ensureThread, threadOf } from '../messages/thread.ts';
+import { conversationOf, startConversation } from '../messages/conversations.ts';
+import { sendMessage } from '../messages/send.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
@@ -162,15 +162,19 @@ export function variationRequestHandlers(deps: MessageDependencies) {
       .execute();
     const state = await grantState(tx, applicationId, status);
     if (rows.length > 0 && viewer.side === 'staff') {
-      // The words are messages on the thread, so reading them is a read of the messages.
+      // The words are messages, so reading them is a read of the messages.
       await context.audit.read({
         action: 'grants.application.messages_viewed',
         entityId: applicationId,
       });
     }
-    const threadId = rows.length === 0 ? undefined : await threadOf(tx, applicationId);
-    const thread = threadId === undefined ? undefined : await deps.notes.readThread(tx, threadId);
-    const bodies = new Map((thread?.messages ?? []).map((message) => [message.id, message.body]));
+    const bodies = await deps.notes.readBodies(
+      tx,
+      rows.flatMap((row) => [
+        row.message_id,
+        ...(row.reply_message_id === null ? [] : [row.reply_message_id]),
+      ]),
+    );
     const people = await peopleByMembership(
       tx,
       rows.map((row) => row.requested_by),
@@ -252,20 +256,16 @@ export function variationRequestHandlers(deps: MessageDependencies) {
       .executeTakeFirst();
     if (waiting !== undefined) throw deps.refuse(409, variationRequestMessages.waiting);
 
-    const threadId = await ensureThread(tx, deps.notes, application.id);
-    const messageId = await deps.notes.addMessage(tx, {
-      threadId,
+    const conversationId = await startConversation(tx, deps.notes, {
+      applicationId: application.id,
+      subject: `Change to the grant: ${variationRequestKinds[ask.kind].label.toLowerCase()}`,
+    });
+    const messageId = await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId,
       side: 'applicant',
       body: askMessage(ask, state.currency, await funderFormats(tx)),
       authorId: personId,
-    });
-    await context.audit.record({
-      action: 'grants.application.message_sent',
-      entityId: application.id,
-      changes: {
-        'app.message.id': { after: messageId },
-        'app.message.side': { after: 'applicant' },
-      },
     });
     let id: string;
     try {
@@ -356,7 +356,7 @@ export function variationRequestHandlers(deps: MessageDependencies) {
     const db = requestDb(tx);
     const request = await db
       .selectFrom('grants.variation_request')
-      .select(['id', 'kind', 'state'])
+      .select(['id', 'kind', 'state', 'message_id'])
       .where('id', '=', input.params.requestId)
       .where('application_id', '=', application.id)
       .executeTakeFirst();
@@ -372,22 +372,12 @@ export function variationRequestHandlers(deps: MessageDependencies) {
       if (variation === undefined) throw deps.refuse(409, variationRequestMessages.variationGone);
     }
 
-    const threadId = await ensureThread(tx, deps.notes, application.id);
-    const replyId = await deps.notes.addMessage(tx, {
-      threadId,
+    const replyId = await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId: await conversationOf(tx, request.message_id),
       side: 'staff',
       body: replyMessage(request.kind as VariationRequestKind, answer.outcome, answer.reply),
       authorId: context.membership.id,
-    });
-    await context.audit.record({
-      action: 'grants.application.message_sent',
-      entityId: application.id,
-      changes: { 'app.message.id': { after: replyId }, 'app.message.side': { after: 'staff' } },
-    });
-    await queueNotification(tx, deps, context, {
-      messageId: replyId,
-      applicationId: application.id,
-      recipientPersonId: application.applicant_person_id,
     });
     await db
       .updateTable('grants.variation_request')

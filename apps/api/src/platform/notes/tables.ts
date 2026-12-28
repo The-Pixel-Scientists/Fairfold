@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the note and message service queries (migration 0052), as the
+// The tables the note and message service queries (migrations 0052 and 0487), as the
 // API's role may reach them. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 
@@ -27,8 +27,9 @@ type NoteTables = {
   'app.message_thread': {
     tenant_id: string;
     id: Generated<string>;
-    applicant_read_at: Date | null;
-    staff_read_at: Date | null;
+    subject: string;
+    applicant_read_at: Generated<Date | null>;
+    staff_read_at: Generated<Date | null>;
   };
   'app.message': {
     tenant_id: string;
@@ -36,8 +37,8 @@ type NoteTables = {
     thread_id: string;
     side: MessageSide;
     body: string;
-    author_membership_id: string | null;
-    author_person_id: string | null;
+    author_membership_id: Generated<string | null>;
+    author_person_id: Generated<string | null>;
     created_at: Generated<Date>;
   };
   'app.membership': { id: string; user_id: string };

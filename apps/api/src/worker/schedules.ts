@@ -65,7 +65,10 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(registerQueue, '30 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
-  defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
+  defineSchedule(mailLogFanOutQueue, '*/15 * * * *', {
+    target: 'crm.mail_log',
+    also: 'grants.reply_mail',
+  }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', {
     target: 'privacy.request_reminder_scan',

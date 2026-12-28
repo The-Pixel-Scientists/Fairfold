@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The mail relay's route (#212, ADR 0062). The relay posts each message sent
-// to a logging address, with the envelope recipient, and its own secret as a
+// to a logging address, or to somebody's reply address in a conversation, with the envelope recipient, and its own secret as a
 // bearer token. A wrong secret is refused; after that, every outcome answers
 // 202 alike, so the route tells a caller nothing about which addresses are
-// live. The message is kept only when the relay's own Authentication-Results
+// live. A message for a logging address is kept only when the relay's own Authentication-Results
 // header vouches for the domain in its From address (DMARC, or a DKIM
 // signature of that domain or a parent): anyone can write any From address,
 // and the job trusts it to name a member of the team. The approved function
 // crm.receive_logged_email() keeps it, with no tenant set; the job that logs
-// it is then sent in the tenant it found.
+// it is then sent in the tenant it found. A reply is kept either way
+// (ADR 0096): its job judges the sender, and holds one it cannot vouch for
+// until staff look, so that nothing said to a funder is lost unseen.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 
@@ -32,6 +34,19 @@ export const mailLogQueue = defineQueue(
   'tenant',
   z.strictObject({ slot: idSchema }),
 );
+
+/** The job that reads a tenant's waiting replies (migration 0487). Its slot is as above. */
+export const replyMailQueue = defineQueue(
+  'grants.reply_mail',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+/** The address for a token, a logging one or a reply one, at this server's domain. */
+export const tokenAddress = (
+  settings: Pick<InboundMailSettings, 'domain' | 'localPart'>,
+  token: string,
+) => `${settings.localPart}+${token}@${settings.domain}`;
 
 export interface InboundMailSettings {
   readonly secret: { reveal(): string };
@@ -56,7 +71,10 @@ export function bearerMatches(header: string | undefined, secret: string): boole
   return match?.[1] !== undefined && timingSafeEqual(digest(match[1]), digest(secret));
 }
 
-/** The token of a logging address on this server's domain, or null for any other address. */
+/**
+ * The token of a logging address (16 letters) or a reply address (32) on this server's domain, or
+ * null for any other address.
+ */
 export function addressToken(
   recipient: string,
   settings: Pick<InboundMailSettings, 'domain' | 'localPart'>,
@@ -71,8 +89,10 @@ export function addressToken(
   const prefix = `${settings.localPart}+`;
   if (!local.startsWith(prefix)) return null;
   const token = local.slice(prefix.length);
-  return /^[a-z2-7]{16}$/.test(token) ? token : null;
+  return /^(?:[a-z2-7]{16}|[a-z2-7]{32})$/.test(token) ? token : null;
 }
+
+const isReplyToken = (token: string) => token.length === 32;
 
 /** Whether the relay vouches for the message's From address. */
 export function vouchedFor(bytes: Uint8Array, authservId: string): boolean {
@@ -100,7 +120,9 @@ export function inboundMailRoutes(deps: ReceiveDependencies): readonly Route[] {
         const token = addressToken(input.body.recipient, settings);
         if (token === null) return undefined;
         const bytes = Buffer.from(input.body.message, 'base64');
-        if (bytes.length === 0 || !vouchedFor(bytes, settings.authservId)) return undefined;
+        if (bytes.length === 0) return undefined;
+        const queue = isReplyToken(token) ? replyMailQueue : mailLogQueue;
+        if (queue === mailLogQueue && !vouchedFor(bytes, settings.authservId)) return undefined;
         const row = await deps.pool
           .selectNoFrom((eb) =>
             eb
@@ -117,7 +139,7 @@ export function inboundMailRoutes(deps: ReceiveDependencies): readonly Route[] {
         await deps.inTenant(trustedTenantId(row.tenant), (tx) =>
           sendJob(
             tx,
-            mailLogQueue,
+            queue,
             { slot: context.requestId },
             { sender: deps.jobs, requestId: context.requestId, causingUserId: null },
             { singletonOn: ['slot'] },

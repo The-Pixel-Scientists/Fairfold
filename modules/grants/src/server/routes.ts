@@ -18,7 +18,7 @@ import type { FormDependencies } from './forms/context.ts';
 import { formHandlers } from './forms/handlers.ts';
 import type { GrantsDependencies } from './programme/context.ts';
 import { messageHandlers } from './messages/handlers.ts';
-import type { MessageDependencies } from './messages/context.ts';
+import type { ConversationDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
 import { awardHandlers } from './award/handlers.ts';
@@ -83,7 +83,7 @@ export function grantsHandlers(
     AssessmentDependencies &
     DecisionDependencies &
     ExportDependencies &
-    MessageDependencies &
+    ConversationDependencies &
     ViewDependencies &
     TemplateDependencies &
     ReminderDependencies &

@@ -49,8 +49,14 @@ export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
   'platform.warehouse_scan',
 ]);
 
-/** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
-export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
+/**
+ * Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062),
+ * and for replies to conversations (ADR 0096).
+ */
+export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', [
+  'crm.mail_log',
+  'grants.reply_mail',
+]);
 
 /**
  * Migration 0390's daily fan-out: each tenant's scan for rights requests to

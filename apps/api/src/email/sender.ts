@@ -7,6 +7,7 @@
 //
 // The SMTP client itself is behind MailTransport (transport.ts).
 
+import { idSchema } from '@pixel-scientists/domain';
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import { emailSchema } from '@pixel-scientists/domain/auth';
 import { confirmUnsubscribe, unsubscribeTokenSchema } from '@pixel-scientists/party/contracts';
@@ -39,6 +40,12 @@ export interface Email {
    * can be added.
    */
   unsubscribe?: { origin: string; token: string };
+  /**
+   * The conversation the email is part of (ADR 0096). Its id makes the References header, by which
+   * a mail program shows the conversation's emails together; `replyTo` is where a reply goes; and
+   * an automatic one says so, so that no out-of-office reply answers it.
+   */
+  conversation?: { id: string; replyTo?: string; automatic: boolean };
   /** Goes on the log line of a failure, so support can match it to the request. */
   requestId?: string;
 }
@@ -55,6 +62,12 @@ export interface MailMessage {
   text: string;
   /** The one https link of the List-Unsubscribe header; the transport adds both headers. */
   unsubscribeUrl?: string;
+  /** Where a reply goes, when it is not the From address. */
+  replyTo?: string;
+  /** The id, without angle brackets, of the conversation the message is part of. */
+  references?: string;
+  /** Adds `Auto-Submitted: auto-generated` (RFC 3834). */
+  automatic?: boolean;
 }
 
 /** Delivers one message, or throws the SMTP client's error. */
@@ -142,11 +155,25 @@ export function isTestDomain(address: string): boolean {
   return TEST_DOMAIN.test(domain);
 }
 
+/** One address, safe in a header. */
+const isAddress = (address: string): boolean =>
+  !hasControlCharacter(address) &&
+  address === address.trim() &&
+  emailSchema.safeParse(address).success;
+
+/** The conversation's id at the domain mail is sent from. No message holds it; every one refers to it. */
+function conversationReference(from: string, id: string): string {
+  const domain = /@([a-z0-9.-]+)>?\s*$/i.exec(from)?.[1] ?? 'localhost';
+  return `conversation.${id}@${domain.toLowerCase()}`;
+}
+
 function isSendable(email: Email): boolean {
+  const { conversation } = email;
   return (
-    !hasControlCharacter(email.to) &&
-    email.to === email.to.trim() &&
-    emailSchema.safeParse(email.to).success &&
+    isAddress(email.to) &&
+    (conversation === undefined ||
+      (idSchema.safeParse(conversation.id).success &&
+        (conversation.replyTo === undefined || isAddress(conversation.replyTo)))) &&
     email.subject !== '' &&
     email.subject.length <= MAX_SUBJECT_LENGTH &&
     !hasControlCharacter(email.subject) &&
@@ -180,6 +207,7 @@ export function createSender(
         logger.info({ requestId }, 'An email to a test domain was not handed to the mail server');
         return { sent: true };
       }
+      const { conversation } = email;
       try {
         await transport.deliver({
           from: settings.from,
@@ -187,6 +215,13 @@ export function createSender(
           subject: email.subject,
           text: email.text,
           ...(link === undefined ? {} : { unsubscribeUrl: link }),
+          ...(conversation === undefined
+            ? {}
+            : {
+                references: conversationReference(settings.from, conversation.id),
+                ...(conversation.replyTo === undefined ? {} : { replyTo: conversation.replyTo }),
+                ...(conversation.automatic ? { automatic: true } : {}),
+              }),
         });
         return { sent: true };
       } catch (error) {

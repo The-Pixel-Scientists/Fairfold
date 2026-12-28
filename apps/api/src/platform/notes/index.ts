@@ -15,7 +15,7 @@ import type {
   ThreadRecord,
 } from '@pixel-scientists/domain/notes';
 import type { Permission } from '@pixel-scientists/domain/platform';
-import { peopleByUserIds } from '@pixel-scientists/party/server';
+import { peopleByIds, peopleByUserIds } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../../database.ts';
 import { membersWith } from '../members.ts';
@@ -115,19 +115,23 @@ async function readNotes(tx: Tx, noteIds: readonly string[]): Promise<NoteRecord
   }));
 }
 
-async function addThread(tx: Tx): Promise<string> {
+async function addThread(tx: Tx, subject: string): Promise<string> {
   const { id } = await notesDb(tx)
     .insertInto('app.message_thread')
-    .values((eb) => ({ tenant_id: eb.fn<string>('app.current_tenant_id', []) }))
+    .values((eb) => ({ tenant_id: eb.fn<string>('app.current_tenant_id', []), subject }))
     .returning('id')
     .executeTakeFirstOrThrow();
   return id;
 }
 
-/** Writes a message: a staff one by the caller's membership, an applicant's by their person. */
+/**
+ * Writes a message: a staff one by the caller's membership, an applicant's by their person. A
+ * staff one with no author is Fairfold's own, such as a reminder, which the worker writes with a
+ * grant on none of the author columns.
+ */
 async function addMessage(
   tx: Tx,
-  message: { threadId: string; side: MessageSide; body: string; authorId: string },
+  message: { threadId: string; side: MessageSide; body: string; authorId: string | null },
 ): Promise<string> {
   const { id } = await notesDb(tx)
     .insertInto('app.message')
@@ -136,47 +140,87 @@ async function addMessage(
       thread_id: message.threadId,
       side: message.side,
       body: message.body,
-      author_membership_id: message.side === 'staff' ? message.authorId : null,
-      author_person_id: message.side === 'applicant' ? message.authorId : null,
+      ...(message.authorId === null
+        ? {}
+        : message.side === 'staff'
+          ? { author_membership_id: message.authorId }
+          : { author_person_id: message.authorId }),
     }))
     .returning('id')
     .executeTakeFirstOrThrow();
   return id;
 }
 
-/** A thread's messages, oldest first, and each side's last-read time. */
-async function readThread(tx: Tx, threadId: string): Promise<ThreadRecord> {
+/** These threads by id, each with its subject, messages oldest first, and sides' last-read times. */
+async function readThreads(
+  tx: Tx,
+  threadIds: readonly string[],
+): Promise<ReadonlyMap<string, ThreadRecord>> {
+  if (threadIds.length === 0) return new Map();
   const db = notesDb(tx);
-  const thread = await db
+  const threads = await db
     .selectFrom('app.message_thread')
-    .select(['applicant_read_at', 'staff_read_at'])
-    .where('id', '=', threadId)
-    .executeTakeFirstOrThrow();
+    .select(['id', 'subject', 'applicant_read_at', 'staff_read_at'])
+    .where('id', 'in', threadIds)
+    .execute();
   const rows = await db
     .selectFrom('app.message')
     .select(['id', 'thread_id', 'side', 'body', 'author_membership_id', 'author_person_id'])
     .select('created_at')
-    .where('thread_id', '=', threadId)
+    .where('thread_id', 'in', threadIds)
     .orderBy('created_at')
     .orderBy('id')
     .execute();
-  const names = await namesOf(
+  const members = await namesOf(
     tx,
-    rows.flatMap((row) => (row.author_membership_id === null ? [] : [row.author_membership_id])),
+    rows.flatMap((row) => row.author_membership_id ?? []),
   );
-  const messages = rows.map((row): MessageRecord => ({
-    id: row.id,
-    threadId: row.thread_id,
-    side: row.side,
-    body: row.body,
-    authorId: row.author_membership_id ?? row.author_person_id ?? row.id,
-    authorName:
-      row.author_membership_id === null
-        ? null
-        : (names.get(row.author_membership_id)?.name ?? null),
-    createdAt: row.created_at,
-  }));
-  return { messages, applicantReadAt: thread.applicant_read_at, staffReadAt: thread.staff_read_at };
+  const people = await peopleByIds(
+    tx,
+    rows.flatMap((row) => row.author_person_id ?? []),
+  );
+  const messages = new Map<string, MessageRecord[]>();
+  for (const row of rows) {
+    const list = messages.get(row.thread_id) ?? [];
+    list.push({
+      id: row.id,
+      threadId: row.thread_id,
+      side: row.side,
+      body: row.body,
+      authorId: row.author_membership_id ?? row.author_person_id,
+      authorName:
+        members.get(row.author_membership_id ?? '')?.name ??
+        people.get(row.author_person_id ?? '')?.name ??
+        null,
+      createdAt: row.created_at,
+    });
+    messages.set(row.thread_id, list);
+  }
+  return new Map(
+    threads.map((thread) => [
+      thread.id,
+      {
+        subject: thread.subject,
+        messages: messages.get(thread.id) ?? [],
+        applicantReadAt: thread.applicant_read_at,
+        staffReadAt: thread.staff_read_at,
+      },
+    ]),
+  );
+}
+
+/** What each of these messages says, by id. */
+async function readBodies(
+  tx: Tx,
+  messageIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (messageIds.length === 0) return new Map();
+  const rows = await notesDb(tx)
+    .selectFrom('app.message')
+    .select(['id', 'body'])
+    .where('id', 'in', messageIds)
+    .execute();
+  return new Map(rows.map((row) => [row.id, row.body]));
 }
 
 /** Marks the thread read on one side; the database sets the time. */
@@ -198,6 +242,7 @@ export const notesPlatform = {
   readNotes,
   addThread,
   addMessage,
-  readThread,
+  readThreads,
+  readBodies,
   markRead,
 } as const;

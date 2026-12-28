@@ -37,9 +37,12 @@ export interface MessageRecord {
   /** From the route's audience, never the request. */
   readonly side: MessageSide;
   readonly body: string;
-  /** A membership id on the staff side, the applicant's party person id on theirs. */
-  readonly authorId: Id;
-  /** A staff author's display name; null for the applicant, whom staff know from the application. */
+  /**
+   * A membership id on the staff side, a party person id on the applicant's. Null for a message
+   * Fairfold wrote for the funder, such as a reminder (ADR 0096).
+   */
+  readonly authorId: Id | null;
+  /** The author's display name, or null when they have none or no person wrote it. */
   readonly authorName: string | null;
   readonly createdAt: Date;
 }
@@ -50,6 +53,7 @@ export interface MessageRecord {
  * changes nothing on the other.
  */
 export interface ThreadRecord {
+  readonly subject: string;
   readonly messages: readonly MessageRecord[];
   readonly applicantReadAt: Date | null;
   readonly staffReadAt: Date | null;
