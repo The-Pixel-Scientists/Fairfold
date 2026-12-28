@@ -10,6 +10,7 @@ import type {
   PaymentSchedule,
   Report,
   Submission,
+  Terms,
 } from '../../contracts/index.ts';
 import { budgetByCategory, paymentWords, reportWords, statusOf, stepsFor } from './grants.ts';
 import type { Grant } from './grants.ts';
@@ -125,12 +126,32 @@ const budget: Budget = {
   },
 };
 
+const never = { original: null, agreed: null, actual: null };
+
+const terms: Terms = {
+  currency: 'GBP',
+  fixed: null,
+  dates: {
+    heldBy: 'grant',
+    startsOn: never,
+    endsOn: never,
+    change: 'directly',
+    mayEnterOriginal: false,
+  },
+  award: { originalMinor: 1_000_000, agreedMinor: 1_000_000, actualMinor: 0 },
+  payments: { originalKnown: false, rows: [] },
+  reports: [],
+  budget: { originalKnown: false, rows: [] },
+  updatedAt: null,
+};
+
 const grant = (change: Partial<Grant> = {}): Grant => ({
   submission: { id: id(9) } as Submission,
   award: award(),
   schedule: schedule([payment(1, { paidOn: '2027-03-10' }), payment(2)]),
   budget,
   reports: [],
+  terms,
   ...change,
 });
 

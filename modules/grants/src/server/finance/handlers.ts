@@ -40,6 +40,7 @@ import {
   paymentsWithConditions,
 } from '../award/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
+import { keepOriginal, originalTerms } from '../terms/original.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { readCountries, replaceCountries } from './countries.ts';
@@ -224,6 +225,8 @@ export function financeHandlers(
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
     }
+    // A budget is replaced whole, so what was first agreed is written down before it goes.
+    await keepOriginal(tx, context, submissionId, null);
     const db = financeDb(tx);
     const before = await readBudget(tx, submissionId);
     await db.deleteFrom('grants.budget_line').where('application_id', '=', submissionId).execute();
@@ -285,7 +288,20 @@ export function financeHandlers(
     // The route has parsed the body already; this fills in the defaults for the type.
     const { payments } = paymentsInputSchema.parse(input.body);
     await refuseFuturePaid(deps, tx, payments);
-    return writeSchedule(tx, context, submissionId, payments, await award(tx, submissionId));
+    const original = await originalTerms(tx, submissionId);
+    if (original !== null) await keepOriginal(tx, context, submissionId, null);
+    const saved = await writeSchedule(
+      tx,
+      context,
+      submissionId,
+      payments,
+      await award(tx, submissionId),
+    );
+    // With no agreement, the schedule the first payment was made under is the one first agreed.
+    if (original === null && saved.payments.some((payment) => payment.paidOn !== null)) {
+      await keepOriginal(tx, context, submissionId, 'payment', { asTheyStand: true });
+    }
+    return saved;
   }
 
   /**
@@ -457,6 +473,7 @@ export function financeHandlers(
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
     }
     if (row.requested_at === null) {
+      await keepOriginal(tx, context, submissionId, 'payment');
       await financeDb(tx)
         .updateTable('grants.payment')
         .set({ requested_at: new Date(), requested_by: context.membership.id })

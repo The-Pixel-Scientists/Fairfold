@@ -462,6 +462,20 @@ export interface GrantsFormVersion {
   version: number;
 }
 
+export interface GrantsGrantDates {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_on: Timestamp | null;
+  ends_on: Timestamp | null;
+  id: Generated<string>;
+  started_on: Timestamp | null;
+  starts_on: Timestamp | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsGrantRole {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -600,6 +614,20 @@ export interface GrantsMonitoringResponse {
   tenant_id: string;
 }
 
+export interface GrantsOriginalTerms {
+  application_id: string;
+  because: string;
+  budget: Json | null;
+  created_at: Generated<Timestamp>;
+  dates_entered_by: string | null;
+  ends_on: Timestamp | null;
+  fixed_at: Timestamp;
+  id: Generated<string>;
+  payments: Json | null;
+  starts_on: Timestamp | null;
+  tenant_id: string;
+}
+
 export interface GrantsPayment {
   amount_minor: Int8;
   application_id: string;
@@ -697,6 +725,7 @@ export interface GrantsReminderEmail {
   id: Generated<string>;
   kind: string;
   last_attempt_at: Timestamp | null;
+  moved_to: Timestamp | null;
   occurrence: number;
   outcome_code: string | null;
   progress_report_id: string | null;
@@ -752,6 +781,17 @@ export interface GrantsRepayment {
   tenant_id: string;
   voided_at: Timestamp | null;
   voided_by: string | null;
+}
+
+export interface GrantsReportDateChange {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  due_after: Timestamp;
+  due_before: Timestamp;
+  id: Generated<string>;
+  reason: string;
+  report_id: string;
+  tenant_id: string;
 }
 
 export interface GrantsReviewAnswer {
@@ -1005,12 +1045,16 @@ export interface GrantsVariation {
   created_at: Generated<Timestamp>;
   created_by: string;
   definition_key: Generated<string>;
+  ends_after: Timestamp | null;
+  ends_before: Timestamp | null;
   id: Generated<string>;
   kind: Generated<string>;
   payments: Json;
   reason: string;
   settled_at: Timestamp | null;
   settled_by: string | null;
+  starts_after: Timestamp | null;
+  starts_before: Timestamp | null;
   status: Generated<string>;
   step_id: Generated<string>;
   tenant_id: string;
@@ -1165,6 +1209,7 @@ export interface DB {
   'grants.fellowship_review': GrantsFellowshipReview;
   'grants.finance_reference': GrantsFinanceReference;
   'grants.form_version': GrantsFormVersion;
+  'grants.grant_dates': GrantsGrantDates;
   'grants.grant_role': GrantsGrantRole;
   'grants.grant_status': GrantsGrantStatus;
   'grants.historic_file': GrantsHistoricFile;
@@ -1176,6 +1221,7 @@ export interface DB {
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
+  'grants.original_terms': GrantsOriginalTerms;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
   'grants.programme_case': GrantsProgrammeCase;
@@ -1184,6 +1230,7 @@ export interface DB {
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
   'grants.repayment': GrantsRepayment;
+  'grants.report_date_change': GrantsReportDateChange;
   'grants.review_answer': GrantsReviewAnswer;
   'grants.review_kind': GrantsReviewKind;
   'grants.review_question': GrantsReviewQuestion;

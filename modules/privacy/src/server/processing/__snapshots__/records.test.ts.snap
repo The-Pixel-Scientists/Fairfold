@@ -227,6 +227,7 @@ grants.award_condition | grants | decisions | contract | internal | tenant_lifet
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
+grants.original_terms | grants | decisions | contract | internal | tenant_lifetime - | other | grants.original_terms.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
 grants.variation | grants | decisions | contract | internal | tenant_lifetime - | other | grants.variation.application_id
 grants.vote_option | grants | decisions | contract | internal | tenant_lifetime - | other | grants.vote_option.application_id
@@ -292,10 +293,12 @@ grants.fellowship_change | grants | grant_monitoring | contract | internal | ten
 grants.fellowship_person | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.fellowship_person.person_id
 grants.fellowship_review | grants | grant_monitoring | contract | personal | tenant_lifetime - | other | grants.fellowship_review.fellowship_id
 grants.finance_reference | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.finance_reference.application_id
+grants.grant_dates | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_dates.application_id
 grants.grant_role | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_role.application_id
 grants.grant_status | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_status.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id
 grants.repayment | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.repayment.application_id
+grants.report_date_change | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.report_date_change.report_id
 grants.risk | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk.application_id
 grants.risk_review | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk_review.risk_id
 grants.spend_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.spend_report.application_id
