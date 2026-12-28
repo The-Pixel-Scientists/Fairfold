@@ -27,7 +27,7 @@ import { expectLooksMissing } from './support.ts';
 vi.setConfig({ testTimeout: 60_000 });
 
 const RELAY = 'mx.fairfold.test';
-const SECRET = 'synthetic-relay-secret-0123456789abcdef';
+const SECRET = 'synthetic-relay-secret-0123456789abcdef'; // gitleaks:allow
 const files = createFileService(loadFileSettings(process.env));
 const { handler } = replyMailJob({ files, authservId: RELAY });
 
@@ -429,7 +429,7 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
   it('is filed with its attachment, which nothing then sweeps away', async () => {
     const { email: ada } = await t.submitted();
     const staff = `synthetic-${randomUUID()}@funder.example.org`;
-    const token = 'abcdefghij234567';
+    const token = 'abcdefghij234567'; // gitleaks:allow
     await asMigratorIn(t.tenantA.id, async (client) => {
       const { membershipId } = t.managerA;
       const { rowCount } = await client.query(
