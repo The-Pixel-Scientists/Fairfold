@@ -2,7 +2,7 @@
 //
 // Blind review through the triage surfaces: a blind reviewer is refused every
 // notes, messages, owner, label, saved view and export route, sees no Notes or
-// Messages section, and receives no note text, message text, applicant name,
+// Conversations section, and receives no note text, message text, applicant name,
 // address or file name in any page or response the review page loads. The
 // note and the message are written here first, so there is something to leak.
 //
@@ -16,7 +16,7 @@ import { groups } from '../support/applications.ts';
 import { need, readState } from '../support/state.ts';
 import { expect, inOrder, test } from '../support/test.ts';
 import { ABSENT_ID } from '../platform/modules/routes.ts';
-import { call, create, MESSAGE, needsJourney, NOTE } from './steps.ts';
+import { call, conversationWith, create, made, MESSAGE, needsJourney, NOTE } from './steps.ts';
 
 inOrder();
 needsJourney();
@@ -47,7 +47,7 @@ test.describe('blind review through notes, messages and triage', () => {
     reviewer = await signInStaff('northfield', 'reviewer1');
     const path = `/console/submissions/${applicationId()}`;
     await create(manager, `${path}/notes`, { body: NOTE });
-    await create(manager, `${path}/messages`, { body: MESSAGE });
+    await made(create(manager, `${path}/conversations`, conversationWith(MESSAGE)));
   });
 
   test.afterAll(async () => {
@@ -60,8 +60,8 @@ test.describe('blind review through notes, messages and triage', () => {
       ['GET', `/console/submissions/${id}/notes`],
       ['POST', `/console/submissions/${id}/notes`, { body: NOTE }],
       ['GET', `/console/submissions/${id}/mentionable-members`],
-      ['GET', `/console/submissions/${id}/messages`],
-      ['POST', `/console/submissions/${id}/messages`, { body: MESSAGE }],
+      ['GET', `/console/submissions/${id}/conversations`],
+      ['POST', `/console/submissions/${id}/conversations`, conversationWith(MESSAGE)],
       ['PUT', `/console/submissions/${id}/owner`, { ownerId: null }],
       ['POST', '/console/submission-owners', { submissionIds: [id], ownerId: null }],
       ['PATCH', `/console/submissions/${id}/labels`, { add: [ABSENT_ID] }],
@@ -97,9 +97,9 @@ test.describe('blind review through notes, messages and triage', () => {
     await expect(page.getByRole('region', { name: 'Your review' })).toBeVisible();
 
     await expect(page.getByRole('tab', { name: 'Notes' })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'Messages' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Conversations' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Notes' })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Messages' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Conversations' })).toHaveCount(0);
 
     const html = await page.content();
     for (const giveaway of giveaways()) {

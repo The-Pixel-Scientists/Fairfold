@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Notes and messages on a submitted application, the way people meet them: a
-// programme manager adds a note that mentions a colleague, and a mention of
-// someone who cannot see the application is refused and changes nothing. The
-// manager writes to the applicant, who reads and replies in the portal; the
-// email that tells them a message is waiting carries no message text. The
-// applicant never reads a staff note, and every note, message and read is in
-// the audit log without its text (rule 4).
+// Notes and conversations on a submitted application, the way people meet
+// them: a programme manager adds a note that mentions a colleague, and a
+// mention of someone who cannot see the application is refused and changes
+// nothing. The manager starts a conversation with the applicant, whose email
+// carries the message; one whose words are kept out of the email says only
+// that it is waiting. The applicant reads and replies in the portal. They
+// never read a staff note, and every note, message and read is in the audit
+// log without its text (rule 4).
 //
 // It reads what the journey left, so it runs after the journey.
 
@@ -18,6 +19,7 @@ import { expect, inOrder, test } from '../support/test.ts';
 import {
   auditReader,
   call,
+  conversationWith,
   create,
   eventsAbout,
   MESSAGE,
@@ -33,8 +35,9 @@ needsJourney();
 
 const applicationId = () => need('application1Id');
 const notesPath = () => `/console/submissions/${applicationId()}/notes`;
-const messagesPath = () => `/console/submissions/${applicationId()}/messages`;
-const portalMessages = () => `/portal/applications/${applicationId()}/messages`;
+const conversationsPath = () => `/console/submissions/${applicationId()}/conversations`;
+const portalConversations = () => `/portal/applications/${applicationId()}/conversations`;
+const PRIVATE = 'qzx-private: please call us about the survey';
 
 interface Note {
   id: string;
@@ -45,6 +48,8 @@ interface Note {
 let manager: Api;
 let applicant: Api;
 let reader: Api;
+/** The conversation the manager starts, which the later tests read. */
+let conversation = '';
 
 test.describe('notes and messages on a submission', () => {
   test.beforeAll(async () => {
@@ -100,49 +105,69 @@ test.describe('notes and messages on a submission', () => {
     await axePages(page, [`/northfield/submissions/${applicationId()}`]);
   });
 
-  test('the manager writes to the applicant, who is emailed without the message text', async () => {
-    const waiting = (await subjectsTo(person('applicant1').email)).length;
-    await made(create(manager, messagesPath(), { body: MESSAGE }));
-
+  test('the manager starts a conversation, and the applicant is emailed the message', async () => {
+    const started = await made<{ id: string }>(
+      create(manager, conversationsPath(), conversationWith(MESSAGE)),
+    );
+    conversation = started.id;
+    const emailed = async () =>
+      (await waitForMessages(person('applicant1').email)).filter(
+        ({ subject, text }) =>
+          subject === conversationWith(MESSAGE).subject && text.includes(MESSAGE),
+      ).length;
     await expect
-      .poll(async () => (await subjectsTo(person('applicant1').email)).length, {
+      .poll(emailed, { message: 'The applicant was not emailed the message.', timeout: 30_000 })
+      .toBe(1);
+  });
+
+  test('words kept out of an email are in none, and it says only that a message is waiting', async () => {
+    const waiting = async () =>
+      (await subjectsTo(person('applicant1').email)).filter((subject) =>
+        subject.startsWith('You have a new message'),
+      ).length;
+    const before = await waiting();
+    await made(
+      create(manager, `${conversationsPath()}/${conversation}/messages`, {
+        body: PRIVATE,
+        wordsInEmail: false,
+      }),
+    );
+    await expect
+      .poll(waiting, {
         message: 'The applicant was not told a message is waiting.',
         timeout: 30_000,
       })
-      .toBeGreaterThan(waiting);
-    const mails = await waitForMessages(person('applicant1').email);
-    for (const { text, subject } of mails) {
-      expect(text).not.toContain('qzx-message');
-      expect(subject).not.toContain('qzx-message');
+      .toBeGreaterThan(before);
+    for (const { text, subject } of await waitForMessages(person('applicant1').email)) {
+      expect(`${subject} ${text}`).not.toContain('qzx-private');
     }
   });
 
-  test('the applicant reads the message and replies, and the staff read is audited', async () => {
-    const thread = await applicant.ok<{ messages: { body: string; side: string }[] }>(
-      'GET',
-      portalMessages(),
-    );
-    expect(thread.messages.map(({ body }) => body)).toContain(MESSAGE);
-    await made(create(applicant, portalMessages(), { body: REPLY }));
+  test('the applicant reads the conversation and replies, and the staff read is audited', async () => {
+    const mine = `${portalConversations()}/${conversation}`;
+    const thread = await applicant.ok<{ messages: { body: string }[] }>('GET', mine);
+    expect(thread.messages.map(({ body }) => body)).toEqual([MESSAGE, PRIVATE]);
+    await made(create(applicant, `${mine}/messages`, { body: REPLY }));
 
     const before = await eventsAbout(reader, 'grants.application.messages_viewed', applicationId());
-    const staff = await manager.ok<{ messages: { body: string }[] }>('GET', messagesPath());
-    expect(staff.messages.map(({ body }) => body)).toEqual(
-      expect.arrayContaining([MESSAGE, REPLY]),
+    const staff = await manager.ok<{ messages: { body: string }[] }>(
+      'GET',
+      `${conversationsPath()}/${conversation}`,
     );
+    expect(staff.messages.map(({ body }) => body)).toEqual([MESSAGE, PRIVATE, REPLY]);
     const after = await eventsAbout(reader, 'grants.application.messages_viewed', applicationId());
     expect(after).toHaveLength(before.length + 1);
 
     const sent = await eventsAbout(reader, 'grants.application.message_sent', applicationId());
-    expect(sent.length).toBeGreaterThanOrEqual(2);
-    expect(JSON.stringify([...after, ...sent])).not.toMatch(/qzx-(message|reply)/);
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify([...after, ...sent])).not.toMatch(/qzx-(message|private|reply)/);
   });
 
   test('the applicant never reads a staff note', async () => {
     expect([401, 403, 404]).toContain((await call(applicant, 'GET', notesPath())).status);
     const answers = [
       await applicant.send('GET', `/portal/applications/${applicationId()}`),
-      await applicant.send('GET', portalMessages()),
+      await applicant.send('GET', `${portalConversations()}/${conversation}`),
       await applicant.send('GET', '/portal/applications'),
     ];
     for (const { text } of answers) expect(text).not.toContain('qzx-note');

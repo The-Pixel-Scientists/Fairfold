@@ -23,6 +23,7 @@ import { parseCsv, startsAsFormula } from './csv.ts';
 import {
   auditReader,
   call,
+  conversationWith,
   create,
   fileRoute,
   MESSAGE,
@@ -87,7 +88,9 @@ test.describe('CSV export and board pack', () => {
     }
     const first = applicationIds[0] ?? '';
     await create(manager, `/console/submissions/${first}/notes`, { body: NOTE });
-    await create(manager, `/console/submissions/${first}/messages`, { body: MESSAGE });
+    await made(
+      create(manager, `/console/submissions/${first}/conversations`, conversationWith(MESSAGE)),
+    );
 
     const view = await made<{ id: string }>(
       create(manager, '/console/saved-views', {

@@ -19,7 +19,15 @@ import { auditEvents } from '../support/audit.ts';
 import { need } from '../support/state.ts';
 import { expect, inOrder, test } from '../support/test.ts';
 import { ABSENT_ID } from '../platform/modules/routes.ts';
-import { auditReader, call, create, made, membershipIdOf, needsJourney } from './steps.ts';
+import {
+  auditReader,
+  call,
+  conversationWith,
+  create,
+  made,
+  membershipIdOf,
+  needsJourney,
+} from './steps.ts';
 
 inOrder();
 needsJourney();
@@ -146,8 +154,8 @@ test.describe('owners, labels and saved views', () => {
     const routes: [string, string, unknown?][] = [
       ['GET', `/console/submissions/${id}/notes`],
       ['POST', `/console/submissions/${id}/notes`, { body: 'qzx probe' }],
-      ['GET', `/console/submissions/${id}/messages`],
-      ['POST', `/console/submissions/${id}/messages`, { body: 'qzx probe' }],
+      ['GET', `/console/submissions/${id}/conversations`],
+      ['POST', `/console/submissions/${id}/conversations`, conversationWith('qzx probe')],
       ['PUT', `/console/submissions/${id}/owner`, { ownerId: null }],
       ['PATCH', `/console/submissions/${id}/labels`, { add: [labelId] }],
       ['POST', '/console/submission-owners', { submissionIds: [id], ownerId: null }],
