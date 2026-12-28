@@ -62,6 +62,8 @@ CREATE UNIQUE INDEX reminder_email_report_once
 ALTER TABLE grants.reminder_email DROP COLUMN moved_to;
 
 REVOKE UPDATE (due_on, covers_from, covers_to) ON grants.progress_report FROM app_api;
+DROP TRIGGER check_report_moved ON grants.progress_report;
+DROP FUNCTION grants.check_report_moved();
 
 DROP TABLE grants.report_date_change;
 DROP TABLE grants.original_terms;

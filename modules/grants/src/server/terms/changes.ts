@@ -148,17 +148,6 @@ export function dateChanges(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'
       throw deps.refuse(409, termsMessages.reportSent);
     }
     if (row.due_on === dueOn) throw deps.refuse(409, termsMessages.sameDueDate);
-    // A period worked out from the old due date is written down first, so more
-    // time to write a report does not change the months its figures are for.
-    const covers = row.covers_to === null ? coversOf(row) : null;
-    await reportDb(tx)
-      .updateTable('grants.progress_report')
-      .set({
-        due_on: dueOn,
-        ...(covers === null ? {} : { covers_from: covers.from, covers_to: covers.to }),
-      })
-      .where('id', '=', row.id)
-      .execute();
     const { id } = await termsDb(tx)
       .insertInto('grants.report_date_change')
       .values((eb) => ({
@@ -171,6 +160,17 @@ export function dateChanges(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
+    // A period worked out from the old due date is written down first, so more
+    // time to write a report does not change the months its figures are for.
+    const covers = row.covers_to === null ? coversOf(row) : null;
+    await reportDb(tx)
+      .updateTable('grants.progress_report')
+      .set({
+        due_on: dueOn,
+        ...(covers === null ? {} : { covers_from: covers.from, covers_to: covers.to }),
+      })
+      .where('id', '=', row.id)
+      .execute();
     await context.audit.record({
       action: 'grants.application.progress_report_moved',
       entityId: applicationId,

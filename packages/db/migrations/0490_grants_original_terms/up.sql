@@ -166,6 +166,30 @@ GRANT SELECT,
 -- A report's due date moves. A period worked out from it is written down
 -- first, so a report that is late still covers the time it was for.
 GRANT UPDATE (due_on, covers_from, covers_to) ON grants.progress_report TO app_api;
+-- The move is kept first, so no due date changes without a reason.
+CREATE FUNCTION grants.check_report_moved()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  IF NOT EXISTS (
+    SELECT FROM grants.report_date_change AS c
+     WHERE c.tenant_id = NEW.tenant_id AND c.report_id = NEW.id
+       AND c.due_before = OLD.due_on AND c.due_after = NEW.due_on
+       AND c.created_at = pg_catalog.now()
+  ) THEN
+    RAISE EXCEPTION 'A report moves with a reason.'
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'progress_report_move_kept';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER check_report_moved BEFORE UPDATE ON grants.progress_report
+  FOR EACH ROW
+  WHEN (OLD.due_on IS DISTINCT FROM NEW.due_on)
+  EXECUTE FUNCTION grants.check_report_moved();
 
 ALTER TABLE grants.reminder_email ADD COLUMN moved_to date;
 DROP INDEX grants.reminder_email_report_once;

@@ -40,8 +40,9 @@ Option 3 (migration 0490).
   leaves the award and the payments alone, and can wait at the same time as a
   variation of the money.
 - **How a report's due date moves.** At once, with a reason, until the report is
-  sent. Every move is kept with who made it. The period the report covers stays
-  as it was. If it is late again after a move, its reminders start again.
+  sent. Every move is kept with who made it, and the database refuses a new due
+  date without one. The period the report covers stays as it was. If it is late
+  again after a move, its reminders start again.
 - **What happened** is the day the work started and ended, the payments made,
   the money spent and the day each report was sent. Staff record the first two.
   The others are known already.
