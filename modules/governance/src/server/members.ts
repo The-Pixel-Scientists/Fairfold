@@ -74,6 +74,31 @@ const written = ({ role, startedOn, endedOn, termEndsOn }: MemberUpdate) => ({
   term_ends_on: termEndsOn ?? null,
 });
 
+/** Refuses a seat over the same days as another the person has on the group. One may start the day the last ended. */
+async function refuseOverlap(
+  deps: GovernanceDependencies,
+  tx: Tx,
+  seat: { boardId: string; personId: string; except?: string },
+  { startedOn, endedOn }: Pick<MemberUpdate, 'startedOn' | 'endedOn'>,
+): Promise<void> {
+  const others = (
+    await selectMembers(tx)
+      .where('board_id', '=', seat.boardId)
+      .where('person_id', '=', seat.personId)
+      .execute()
+  ).filter((other) => other.id !== seat.except);
+  const before = (from: string | null, to: string | null) =>
+    from === null || to === null || from < to;
+  if (endedOn === null && others.some((other) => other.ended_on === null)) {
+    throw deps.refuse(409, governanceRefusals.alreadySits);
+  }
+  if (
+    others.some((other) => before(startedOn, other.ended_on) && before(other.started_on, endedOn))
+  ) {
+    throw deps.refuse(409, governanceRefusals.sitsThen);
+  }
+}
+
 /** The ids of everyone who sits, or sat, on the group. */
 export async function everSatOn(tx: Tx, boardId: string): Promise<ReadonlySet<string>> {
   const rows = await governanceDb(tx)
@@ -158,6 +183,7 @@ export function memberHandlers(deps: GovernanceDependencies) {
     const person = (await deps.people(tx, [personId])).get(personId);
     if (person === undefined) throw field('personId', governanceMessages.person);
     if (!person.current) throw deps.refuse(409, governanceRefusals.personGone);
+    await refuseOverlap(deps, tx, { boardId, personId }, input.body);
     const values = written(input.body);
     let id: string;
     try {
@@ -196,6 +222,18 @@ export function memberHandlers(deps: GovernanceDependencies) {
     const values = written(input.body);
     const changes = changesBetween('governance.board_member', { ...found }, values);
     if (Object.keys(changes).length === 0) return named(tx, found);
+    // Seats kept from before this rule can still have anything else about them changed.
+    if (
+      'governance.board_member.started_on' in changes ||
+      'governance.board_member.ended_on' in changes
+    ) {
+      await refuseOverlap(
+        deps,
+        tx,
+        { boardId: found.board_id, personId: found.person_id, except: memberId },
+        input.body,
+      );
+    }
     try {
       await governanceDb(tx)
         .updateTable('governance.board_member')

@@ -124,12 +124,12 @@ describe('the problems of a draft', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
-      'Section 3: Enter at least 1 character.',
-      'Section 3, question 1: Enter at least 1 character.',
+      'Section 3: Enter a title for the section.',
+      'Section 3, question 1: Enter the question.',
     ]);
     const title = within(editor('Edit section')).getByRole('textbox', { name: 'Title' });
     expect(title.getAttribute('aria-invalid')).toBe('true');
-    expect(within(editor('Edit section')).getByText('Enter at least 1 character.')).toBeTruthy();
+    expect(within(editor('Edit section')).getByText('Enter a title for the section.')).toBeTruthy();
     expect(sectionButton('Untitled section').textContent).toContain('Has a problem');
     expect(keys(sent)).not.toContain(SAVE);
   });
@@ -424,7 +424,7 @@ describe('a draft that is empty', () => {
 
     await user.click(screen.getByRole('button', { name: 'Publish version 1' }));
 
-    expect((await summary()).textContent).toContain('Add at least 1 item.');
+    expect((await summary()).textContent).toContain('Add a section with a question in it.');
     expect(keys(sent)).not.toContain(SAVE);
   });
 });
@@ -494,7 +494,7 @@ describe('a form file', () => {
     );
 
     const errors = await screen.findByRole('alert', { name: 'We could not import this file' });
-    expect(errors.textContent).toContain('Section 1, question 2: Enter at least 1 character.');
+    expect(errors.textContent).toContain('Section 1, question 2: Enter the question.');
     await waitFor(() => {
       expect(document.activeElement).toBe(errors);
     });

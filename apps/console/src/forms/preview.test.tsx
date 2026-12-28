@@ -132,8 +132,8 @@ describe('the preview of a draft', () => {
     expect(
       panel.getByRole('heading', { level: 2, name: 'Fix the problems to preview the form' }),
     ).toBeTruthy();
-    expect(panel.getByText('Section 3: Enter at least 1 character.')).toBeTruthy();
-    expect(panel.getByText('Section 3, question 1: Enter at least 1 character.')).toBeTruthy();
+    expect(panel.getByText('Section 3: Enter a title for the section.')).toBeTruthy();
+    expect(panel.getByText('Section 3, question 1: Enter the question.')).toBeTruthy();
     expect(panel.queryByText('Section 1 of 3')).toBeNull();
   });
 });

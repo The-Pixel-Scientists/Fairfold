@@ -280,13 +280,17 @@ function ReportItem({
   report,
   canChange,
   onChange,
+  problem,
+  setProblem,
 }: {
   submissionId: string;
   report: Report;
   canChange: boolean;
   onChange: Change;
+  /** What was wrong with the last thing pressed on this report, or nothing. */
+  problem: string;
+  setProblem: (problem: string) => void;
 }) {
-  const [problem, setProblem] = useState('');
   async function run(action: () => Promise<void>) {
     try {
       setProblem('');
@@ -397,9 +401,12 @@ function Reports({
 }) {
   const [reports, setReports] = useState(loaded);
   const [notice, setNotice] = useState('');
+  // One for the tab, so a refusal goes as soon as anything else is pressed or works.
+  const [failed, setFailed] = useState({ id: '', problem: '' });
   const canChange = useCan('grants.decisions.record');
 
   const change: Change = (report, removed, action) => {
+    setFailed({ id: '', problem: '' });
     if (removed !== undefined) {
       setReports((current) => current.filter((other) => other.id !== removed));
       setNotice('Report removed.');
@@ -436,6 +443,11 @@ function Reports({
                 report={report}
                 canChange={canChange}
                 onChange={change}
+                problem={failed.id === report.id ? failed.problem : ''}
+                setProblem={(problem) => {
+                  setFailed({ id: report.id, problem });
+                  if (problem !== '') setNotice('');
+                }}
               />
             ))}
           </ol>

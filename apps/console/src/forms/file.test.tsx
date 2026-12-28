@@ -174,12 +174,12 @@ describe('the problems of a file question', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
-      'Section 1, question 2: Add at least 1 item.',
+      'Section 1, question 2: Choose at least one type of file.',
       'Section 1, question 2: Enter 1 or more.',
     ]);
     const types = panel().getByRole('group', { name: 'File types' });
     expect(types.getAttribute('aria-describedby')).toContain('field-allowedTypes-error');
-    expect(within(types).getByText('Add at least 1 item.')).toBeTruthy();
+    expect(within(types).getByText('Choose at least one type of file.')).toBeTruthy();
     expect(panel().getByRole('textbox', { name: 'Most files' }).getAttribute('aria-invalid')).toBe(
       'true',
     );
@@ -187,7 +187,9 @@ describe('the problems of a file question', () => {
     expect(sectionButton('Your budget').textContent).toContain('Has a problem');
     expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
 
-    await user.click(within(errors).getByRole('link', { name: /Add at least 1 item/ }));
+    await user.click(
+      within(errors).getByRole('link', { name: /Choose at least one type of file/ }),
+    );
     expect(document.activeElement).toBe(within(types).getByRole('checkbox', { name: 'PDF' }));
   });
 });

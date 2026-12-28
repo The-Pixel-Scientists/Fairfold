@@ -33,7 +33,7 @@ import { problemLines } from '../../assessment/problems.ts';
 import { formatMoment } from '../../programme/format.ts';
 import { useNotice } from '../adjustments/useNotice.tsx';
 
-type Placed = Pick<Submission, 'id' | 'status' | 'organisation'>;
+type Placed = Pick<Submission, 'id' | 'status' | 'organisation' | 'decision'>;
 
 export const loadRevisions = (submissionId: string) =>
   call(listRevisions, { params: { submissionId } });
@@ -170,6 +170,8 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
   const { notice, say, focus } = useNotice();
   const canTriage = useCan('grants.applications.triage');
   const { open } = list;
+  /** Once the applicant has the decision, their answers stay as they are. */
+  const decided = submission.decision?.released === true;
 
   async function takeBack(revisionId: string) {
     setFailure([]);
@@ -192,9 +194,11 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
       )}
       {open === null ? (
         <p className="text-body text-muted">
-          {list.revisions.length === 0
-            ? 'Never sent back. Send it back if the applicant needs to change their answers.'
-            : 'With you. Earlier requests are below.'}
+          {decided
+            ? 'The applicant has the decision, so it can no longer be sent back.'
+            : list.revisions.length === 0
+              ? 'Never sent back. Send it back if the applicant needs to change their answers.'
+              : 'With you. Earlier requests are below.'}
         </p>
       ) : (
         <p className="text-body text-ink">
@@ -209,7 +213,7 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
           ))}
         </ul>
       )}
-      {canTriage && submission.status === 'submitted' && (
+      {canTriage && submission.status === 'submitted' && !(decided && open === null) && (
         <div className="flex flex-wrap gap-2">
           {open === null ? (
             <Button

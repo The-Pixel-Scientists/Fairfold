@@ -19,12 +19,11 @@ export type FileRefusal = (typeof fileRefusals)[number];
 
 export const fileRefusalMessages: Readonly<Record<FileRefusal, string>> = {
   type_not_allowed:
-    'This type of file cannot be uploaded. Save it as one of the types this question takes and try again.',
+    'This type of file cannot be uploaded here. Save it as another type, such as a PDF, and try again.',
   wrong_extension:
     'The file name does not match what is in the file. Rename it with the right ending for its type and try again.',
-  too_large:
-    'This file is too large. Make it smaller than the limit this question gives and try again.',
-  too_many: 'This question takes no more files. Remove one before you add another.',
+  too_large: 'This file is too large. Make it smaller, or split it into parts, and try again.',
+  too_many: 'No more files can be added here. Remove one before you add another.',
   infected: 'This file has a virus in it, so it was not uploaded. Check the file and try again.',
   not_checked: 'The file could not be checked. If it has a password, remove it and try again.',
   scanner_busy: 'We are checking other files. Wait a minute, then try again.',

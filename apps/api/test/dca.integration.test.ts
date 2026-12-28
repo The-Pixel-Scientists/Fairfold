@@ -372,6 +372,21 @@ describe('a project', () => {
     await refused(call(manager, 'POST', '/projects', body), dcaRefusals.referenceTaken);
   });
 
+  it('calls off a contract before its first day, and no other day will do', async () => {
+    const contract = await aContract(await aProject(), {
+      startsOn: inDays(20),
+      endsOn: inDays(60),
+    });
+    const end = `/supplier-contracts/${contract.id}/end`;
+    for (const endedOn of [inDays(-1), inDays(1)]) {
+      const response = await call(manager, 'POST', end, { endedOn, note: '' });
+      expect(response.statusCode, response.body).toBe(400);
+      expect(response.json<Problem>().errors?.[0]?.message).toBe(dcaMessages.endedOn);
+    }
+    const ended = await post<Contract>(end, { endedOn: inDays(0), note: 'Called off.' });
+    expect(ended).toMatchObject({ endedOn: inDays(0), state: 'ended' });
+  });
+
   it('closes with nothing running, and does not change until it is opened again', async () => {
     const project = await aProject();
     const contract = await aContract(project);

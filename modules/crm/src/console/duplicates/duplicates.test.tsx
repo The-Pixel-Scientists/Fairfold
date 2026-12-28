@@ -303,7 +303,9 @@ describe('compare and merge', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('group', { name: 'The records are merged' }),
     );
-    expect(screen.getByText(/The merge record is/).textContent).toContain(merge.id);
+    expect(screen.getByText(/Its history shows who merged them/).textContent).not.toContain(
+      merge.id,
+    );
     const posts = sent.filter(({ key }) => key === 'POST /console/crm/merges');
     expect(posts).toHaveLength(2);
     expect(posts[0]?.body).toEqual({

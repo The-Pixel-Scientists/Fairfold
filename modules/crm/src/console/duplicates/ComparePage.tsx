@@ -148,7 +148,7 @@ function Compare({ kind, first, second }: { kind: PartyKind; first: string; seco
     return (
       <Outcome title="The records are merged">
         <p>
-          The merge record is {merged.id}. Open{' '}
+          Its history shows who merged them. Open{' '}
           <Link
             to={
               kind === 'organisation'

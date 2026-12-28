@@ -199,7 +199,7 @@ describe('the decisions of a round', () => {
     });
     openConsole(PATH);
 
-    expect(await screen.findByText('2 decision emails not sent')).toBeTruthy();
+    expect(await screen.findByText('2 decision emails not sent yet')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send unsent emails' }));
 
     expect(await screen.findByText('2 emails sent. 0 waiting to send.')).toBeTruthy();

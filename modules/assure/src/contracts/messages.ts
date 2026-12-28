@@ -31,6 +31,8 @@ export const assureMessages = {
   riskRating: 'Choose a rating: low, medium or high.',
   incomeSource: 'Choose where the income figure comes from.',
   checkStatus: 'Choose a status from the list.',
+  yearNotOver:
+    'That financial year has not ended, so there are no annual accounts for it yet. Enter a year end that has passed.',
 } as const;
 
 export type AssureMessage = (typeof assureMessages)[keyof typeof assureMessages];

@@ -10,7 +10,11 @@ import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/f
 import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
-import type { GovernanceAuditAction, GovernanceMessage } from '../contracts/index.ts';
+import type {
+  DelegatedAction,
+  GovernanceAuditAction,
+  GovernanceMessage,
+} from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -211,6 +215,11 @@ export interface GovernanceDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The tenant's teams, archived ones included, through the platform (ADR 0016). */
   readonly teams: (tx: Tx) => Promise<readonly TeamName[]>;
+  /** What each of these roles may approve, with the organisation's own changes to its roles. */
+  readonly approvesByRole: (
+    tx: Tx,
+    roles: readonly string[],
+  ) => Promise<ReadonlyMap<string, readonly DelegatedAction[]>>;
   /**
    * Names by person id from the shared record, through the party module
    * (ADR 0016). An id the tenant has no person for is left out.

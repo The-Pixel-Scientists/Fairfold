@@ -480,7 +480,16 @@ describe('an award after it is made', () => {
             reason: 'The project grew.',
             awardBeforeMinor: 1_000_000,
             awardAfterMinor: 1_200_000,
-            payments: [],
+            payments: [
+              {
+                id: uuid(911),
+                dueOn: '2027-05-04',
+                amountMinor: 1_200_000,
+                basis: 'liability',
+                condition: '',
+                paidOn: null,
+              },
+            ],
             status: 'waiting',
             createdAt: '2027-01-07T10:00:00.000Z',
             mine: true,
@@ -515,6 +524,8 @@ describe('an award after it is made', () => {
     await user.click(region.getByRole('button', { name: 'Ask for approval' }));
 
     expect(await region.findByText('Someone else approves it: you asked for it.')).toBeTruthy();
+    // Whoever approves it reads each payment as it would be, not only how many.
+    expect(region.getByText('£12,000 due 4 May 2027')).toBeTruthy();
     const body = sent.find(({ key }) => key === `POST ${AWARD}/variations`)?.body as {
       reason: string;
       awardMinor: number;

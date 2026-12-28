@@ -250,7 +250,7 @@ describe('a payment schedule', () => {
     const saved = await answer<Schedule>(
       t.send(t.managerA, 'PUT', paymentsPath(id), {
         payments: [
-          payment('2027-04-15', 1_000_000, { paidOn: '2027-04-14' }),
+          payment('2027-04-15', 1_000_000, { paidOn: '2026-04-14' }),
           payment('2027-10-15', 600_000, {
             basis: 'contingent',
             condition: 'Progress report accepted',
@@ -265,7 +265,7 @@ describe('a payment schedule', () => {
       unscheduledMinor: 900_000,
     });
     expect(saved.payments.map(({ basis, paidOn }) => [basis, paidOn])).toEqual([
-      ['liability', '2027-04-14'],
+      ['liability', '2026-04-14'],
       ['contingent', null],
     ]);
     const [event] = await t.eventsOf<{ changes: object }>(
@@ -273,6 +273,18 @@ describe('a payment schedule', () => {
       id,
     );
     expect(event?.changes).toEqual({ 'grants.payment.id': { before: 0, after: 2 } });
+  });
+
+  it('refuses a payment said to be paid on a day that has not come', async () => {
+    const { id } = await t.submitted();
+    await t.recorded(id, accepted(25_000));
+    const early = await t.send(t.managerA, 'PUT', paymentsPath(id), {
+      payments: [payment('2027-04-15', 1_000_000, { paidOn: '2099-04-14' })],
+    });
+    expect(early.statusCode).toBe(400);
+    expect(early.json<Problem>().errors).toEqual([
+      { field: 'body.payments.0.paidOn', message: financeMessages.paidInFuture },
+    ]);
   });
 
   it('refuses a contingent payment with no condition, and a liability with one', async () => {
@@ -306,7 +318,7 @@ describe('the commitment schedule', () => {
           payment('2030-12-01', 100_000),
           payment('2031-01-31', 200_000),
           payment('2031-02-01', 300_000, { basis: 'contingent', condition: 'Report in' }),
-          payment('2031-02-02', 400_000, { paidOn: '2031-02-02' }),
+          payment('2031-02-02', 400_000, { paidOn: '2026-02-02' }),
           payment('2031-06-01', 400_000),
         ],
       }),
@@ -335,16 +347,16 @@ describe('the commitment schedule', () => {
     await answer(
       t.send(t.managerA, 'PUT', paymentsPath(id), {
         payments: [
-          payment('2032-01-10', 100_000, { paidOn: '2032-02-03' }),
-          payment('2031-12-20', 200_000),
-          payment('2032-02-15', 300_000, { basis: 'contingent', condition: 'Report in' }),
+          payment('2019-01-10', 100_000, { paidOn: '2019-02-03' }),
+          payment('2018-12-20', 200_000),
+          payment('2019-02-15', 300_000, { basis: 'contingent', condition: 'Report in' }),
         ],
       }),
     );
     const schedule = await answer<Commitments>(
-      t.send(t.managerA, 'GET', '/console/commitments?from=2032-01&months=2'),
+      t.send(t.managerA, 'GET', '/console/commitments?from=2019-01&months=2'),
     );
-    expect(schedule.months.find((month) => month.month === '2032-02')?.paidMinor).toBe(100_000);
+    expect(schedule.months.find((month) => month.month === '2019-02')?.paidMinor).toBe(100_000);
     expect(schedule.carriedForward.yearEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     const opened = (query: string) =>
@@ -354,19 +366,19 @@ describe('the commitment schedule', () => {
         .filter((row) => row.submissionId === id)
         .map(({ dueOn, amountMinor, state }) => ({ dueOn, amountMinor, state }));
     // February holds the instalment paid in it and the one due in it.
-    expect(mine(await opened('month=2032-02'))).toEqual([
-      { dueOn: '2032-01-10', amountMinor: 100_000, state: 'paid' },
-      { dueOn: '2032-02-15', amountMinor: 300_000, state: 'scheduled' },
+    expect(mine(await opened('month=2019-02'))).toEqual([
+      { dueOn: '2019-01-10', amountMinor: 100_000, state: 'paid' },
+      { dueOn: '2019-02-15', amountMinor: 300_000, state: 'scheduled' },
     ]);
     // January, as the first month shown, also holds the one past due.
-    expect(mine(await opened('month=2032-01&from=2032-01'))).toEqual([
-      { dueOn: '2031-12-20', amountMinor: 200_000, state: 'scheduled' },
+    expect(mine(await opened('month=2019-01&from=2019-01'))).toEqual([
+      { dueOn: '2018-12-20', amountMinor: 200_000, state: 'scheduled' },
     ]);
-    expect(mine(await opened('month=2032-01'))).toEqual([]);
+    expect(mine(await opened('month=2019-01'))).toEqual([]);
 
     // Another programme's grants are left out.
     const other = await t.aProgramme();
-    expect(mine(await opened(`month=2032-02&programme=${other.id}`))).toEqual([]);
+    expect(mine(await opened(`month=2019-02&programme=${other.id}`))).toEqual([]);
     await t.recorded(id, declined);
   });
 

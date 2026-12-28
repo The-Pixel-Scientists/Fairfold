@@ -25,6 +25,7 @@ export const reminderMergeFields = {
   closing_time: "When the application closes, in the round's time zone",
   report_title: 'Progress report title',
   due_date: 'When the progress report is or was due',
+  console_link: 'Link to it in the console',
   days_late: 'How late the progress report is, like 28 days',
 } as const;
 
@@ -40,7 +41,7 @@ export const reminderMergeFieldsFor = {
     'portal_link',
     'closing_time',
   ],
-  review_overdue: ['given_name', 'programme_title', 'round_title'],
+  review_overdue: ['given_name', 'programme_title', 'round_title', 'console_link'],
   report_open: [
     'given_name',
     'organisation_name',
@@ -67,6 +68,7 @@ export const reminderMergeFieldsFor = {
     'report_title',
     'due_date',
     'days_late',
+    'console_link',
   ],
 } as const satisfies Record<ReminderKind, readonly ReminderMergeField[]>;
 
@@ -88,7 +90,10 @@ export const defaultReminderEmails = {
     body: [
       'Dear {{given_name}},',
       '',
-      'A review you were given for {{programme_title}} ({{round_title}}) is now overdue. Please sign in and finish it, or tell the programme team if you cannot.',
+      'A review you were given for {{programme_title}} ({{round_title}}) is now overdue. Please finish it, or tell the programme team if you cannot.',
+      '',
+      'Open the review:',
+      '{{console_link}}',
     ].join('\n'),
   },
   report_open: {
@@ -120,7 +125,8 @@ export const defaultReminderEmails = {
       '',
       'The progress report {{report_title}} from {{organisation_name}}, for {{programme_title}} ({{round_title}}), was due on {{due_date}}. It is now {{days_late}} late, and it has reached the point where your organisation asks staff to step in.',
       '',
-      'Open Progress reports in the console to decide what happens next.',
+      'Open the report to decide what happens next:',
+      '{{console_link}}',
     ].join('\n'),
   },
 } as const satisfies Record<ReminderKind, { subject: string; body: string }>;

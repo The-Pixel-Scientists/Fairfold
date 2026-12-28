@@ -108,9 +108,12 @@ export const governanceRefusals = {
   holdsAuthority:
     'A delegation rule names this group. Change or remove that rule first, then archive the group.',
   approved: "This meeting's minutes are approved, so the meeting and its decisions can't change.",
+  notYetHeld: 'This meeting is still to come. Change its date before you mark it as held.',
   notHeld: 'Mark the meeting as held and enter its minutes before you approve them.',
   alreadySits:
     'This person already has an open seat on this group. End that seat first, or change it.',
+  sitsThen:
+    'This person already sits on this group on some of those days. End that seat first, or change it.',
   personGone:
     "This person's record was merged or erased. Search for them again and choose the current record.",
   interestWeighed:

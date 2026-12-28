@@ -7,7 +7,7 @@
 // waits; and that no raw email is kept once it is read. An email staff copy to
 // the mail log goes through the same route, and is filed with its attachment.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { withTenant } from '@pixel-scientists/db';
 import { REPLY_MARKER } from '@pixel-scientists/grants/contracts';
@@ -429,7 +429,9 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
   it('is filed with its attachment, which nothing then sweeps away', async () => {
     const { email: ada } = await t.submitted();
     const staff = `synthetic-${randomUUID()}@funder.example.org`;
-    const token = 'abcdefghij234567'; // gitleaks:allow
+    const token = randomBytes(8)
+      .toString('hex')
+      .replace(/[0189]/g, 'z');
     await asMigratorIn(t.tenantA.id, async (client) => {
       const { membershipId } = t.managerA;
       const { rowCount } = await client.query(

@@ -111,7 +111,7 @@ function Payments({ charge, onTakeBack }: { charge: Charge; onTakeBack: (p: Paym
                 >
                   Take back
                   <span className="sr-only">
-                    {` ${paymentWords[row.kind].toLowerCase()} of ${money(row.amountMinor, charge.currency)}`}
+                    {` ${paymentWords[row.kind].toLowerCase()} of ${money(Math.abs(row.amountMinor), charge.currency)}`}
                   </span>
                 </Button>
               ),
@@ -289,7 +289,7 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
       )}
       {asking?.kind === 'take-back' && (
         <ConfirmDialog
-          title={`Take back this ${paymentWords[asking.payment.kind].toLowerCase()} of ${money(asking.payment.amountMinor, charge.currency)}?`}
+          title={`Take back this ${paymentWords[asking.payment.kind].toLowerCase()} of ${money(Math.abs(asking.payment.amountMinor), charge.currency)}?`}
           description={
             charge.madeTerm && asking.payment.kind === 'payment'
               ? 'For one recorded by mistake. The amount is owed again, and the member keeps the term it paid for until you end it.'

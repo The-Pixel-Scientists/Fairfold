@@ -648,6 +648,18 @@ function VariationRow({
           variation.status === 'waiting' &&
           ` ${String(variation.approval.approvals)} of ${String(variation.approval.requiredApprovals)} approvals.`}
       </p>
+      {variation.status === 'waiting' && variation.payments.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-ink">Payments as they would be</h4>
+          <ul className="text-sm text-ink">
+            {variation.payments.map((payment, index) => (
+              <li key={index}>
+                {pounds(payment.amountMinor, currency)} due {formatDate(payment.dueOn)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {decidable && (
         <div className="flex flex-col gap-3">
           <div>
