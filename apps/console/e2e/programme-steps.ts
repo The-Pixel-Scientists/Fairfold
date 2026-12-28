@@ -98,6 +98,10 @@ export async function addRubric(page: Page): Promise<void> {
 /** Changes the accepted email by adding a merge field, and saves the emails. */
 export async function changeEmail(page: Page, programmeName: string): Promise<void> {
   await page.getByRole('link', { name: programmeName }).click();
+  await expect(h1(page, programmeName)).toBeFocused();
+  // The sections above the emails grow as they load, and Firefox can lose a
+  // press on a link that moves under it.
+  await expect(page.getByText(/^Loading/)).toHaveCount(0);
   await page.getByRole('link', { name: 'Edit emails' }).click();
   await expect(h1(page, 'Outcome emails')).toBeFocused();
 
