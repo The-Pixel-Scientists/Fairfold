@@ -164,7 +164,7 @@ function AnswerForm({
       <FormField
         id="askReply"
         label="Your reply"
-        hint="The grantee reads this as a message from you, and gets an email saying it is there."
+        hint="The grantee gets this as a message from you, by email."
         error={errors.reply}
       >
         <Textarea

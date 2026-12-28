@@ -1,9 +1,15 @@
-# Log emails against records
+# Log emails against records, and take replies by email
 
 This page is for whoever runs the server. It sets up the address staff copy
 emails to, so Fairfold files them against the people, organisations and
 grants they are about ([ADR 0062](../adr/0062-logged-email.md)). Once it is
 on, an administrator finds the address under **CRM**, **Email logging**.
+
+The same settings let people answer the emails Fairfold sends about their
+application or grant. Each answer joins its conversation
+([ADR 0096](../adr/0096-recorded-conversations-by-email.md)). There is nothing
+more to set up for it. Without them those emails ask people to reply in the
+portal.
 
 Fairfold does not receive mail itself. You need:
 
@@ -24,8 +30,14 @@ Fairfold does not receive mail itself. You need:
    passed, and only if the sender is a member of the funder's team. It then
    matches everyone else in the message against the CRM and files it.
 
-Anything that is not vouched for is dropped silently. Administrators see
+Anything sent to the logging address that is not vouched for is dropped
+silently. Administrators see
 counts of what was logged and refused, with reasons, never the messages.
+
+A reply to a conversation comes the same way, to an address with a longer
+token. It becomes that person's message if the relay vouches for the sender
+and they are in the conversation. Otherwise it waits in the conversation for
+staff to add it or set it aside.
 
 ## 1. Choose the settings
 
@@ -37,7 +49,8 @@ counts of what was logged and refused, with reasons, never the messages.
 | `TPS_MAIL_LOG_LOCAL_PART`  | Optional. The part before the `+`. Defaults to `log`.                                        |
 
 Set the first three together or none of them: the API refuses to start with
-only some. With none set, the console says email logging is not available
+only some. The worker needs all but the secret, and both kinds of install
+below give them to it. With none set, the console says email logging is not available
 on this server.
 
 - **Docker Compose:** put them in `fairfold.env` (see the commented section
@@ -150,10 +163,16 @@ nothing shows at all, the relay did not post it or the header did not vouch
 for the sender: check the relay's log, then that the first word of its
 `Authentication-Results` header matches `TPS_MAIL_LOG_AUTHSERV_ID`.
 
+To test a reply, write to somebody from a grant's **Conversations** and
+answer the email that reaches them. It shows in the conversation within a
+minute or two. If it waits under **Emails to check** as not vouched for, the
+header did not vouch for the sender, as above.
+
 ## Changing the address or the secret
 
 - **Address:** an administrator chooses **Make a new address** on the
-  Email logging page. The old address stops working at once.
+  Email logging page. The old address stops working at once. Reply addresses
+  do not change with it.
 - **Secret:** change it in the relay and the settings together, then restart
   the API. Messages posted in between are refused with `401`; a relay that
   retries on errors other than `5xx` will need them resent.

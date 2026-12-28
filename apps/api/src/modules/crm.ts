@@ -356,10 +356,10 @@ export const crmComposition: ModuleFactory = ({
   ];
 
   // The mail relay's route, on a server set up to take logged email (ADR 0062).
-  if (mailLog !== undefined) {
+  if (mailLog?.secret !== undefined) {
     routes.push(
       ...inboundMailRoutes({
-        settings: mailLog,
+        settings: { ...mailLog, secret: mailLog.secret },
         pool: database.pool,
         inTenant: database.inTenant,
         jobs,

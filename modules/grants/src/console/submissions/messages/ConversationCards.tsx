@@ -15,6 +15,7 @@ export function ConversationCards({
   submissionId: string;
   list: StaffConversationList;
 }) {
+  if (list.conversations.length === 0) return null;
   return (
     <ul aria-label="Conversations, newest first" className="flex flex-col gap-2">
       {list.conversations.map((conversation) => (

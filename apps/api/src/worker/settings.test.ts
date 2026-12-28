@@ -57,6 +57,24 @@ describe('the worker settings', () => {
     expect(JSON.stringify(settings)).not.toContain('password-0123456789');
   });
 
+  it('takes the relay’s domain and name for replies, and never its secret', () => {
+    const relay = {
+      TPS_MAIL_LOG_DOMAIN: 'log.example.org',
+      TPS_MAIL_LOG_AUTHSERV_ID: 'mx.example.org',
+    };
+    const secret = { TPS_MAIL_LOG_SECRET: 'x'.repeat(40) };
+    expect(loadWorkerSettings({ ...env, ...relay, ...secret }).modules.mailLog).toEqual({
+      secret: undefined,
+      domain: 'log.example.org',
+      localPart: 'log',
+      authservId: 'mx.example.org',
+    });
+    expect(loadWorkerSettings(env).modules.mailLog).toBeUndefined();
+    expect(problems({ ...env, TPS_MAIL_LOG_DOMAIN: 'log.example.org' })).toEqual([
+      'Set TPS_MAIL_LOG_DOMAIN and TPS_MAIL_LOG_AUTHSERV_ID together, or neither of them.',
+    ]);
+  });
+
   it('reads the mail server and the portal origin the release emails need', () => {
     const settings = loadWorkerSettings(env);
     expect(settings.smtp).toMatchObject({

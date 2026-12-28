@@ -77,7 +77,13 @@ export function ConversationsFrame({
               )}
               <ConversationCards submissionId={submissionId} list={value} />
             </div>
-            <div className={cx('min-w-0', open === 'nothing' && 'max-lg:hidden')}>
+            <div
+              className={cx(
+                'min-w-0',
+                // With none to list, what stands beside the list says so.
+                open === 'nothing' && value.conversations.length > 0 && 'max-lg:hidden',
+              )}
+            >
               {children(value)}
             </div>
           </div>

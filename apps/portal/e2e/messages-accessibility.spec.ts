@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Axe checks for the messages screen with no messages, with new messages and
-// with a refused reply, at desktop width, at 320 px wide and at 200% zoom
+// Axe checks for the conversations and one of them: none yet, with new
+// messages, one that came by email with its files, a new one, and with a
+// refused reply, at desktop width, at 320 px wide and at 200% zoom
 // (ADR 0006), and at desktop width in the dark scheme, with the API stubbed. In
 // portal-production they run under the production Content Security Policy,
 // which the test fixture holds every page to.
@@ -11,10 +12,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { APPLICATION_ID, sent, stubApply } from './apply-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './axe.ts';
-import { message, stubMessages } from './messages-api.ts';
+import { CONVERSATION_ID, message, stubMessages } from './messages-api.ts';
 import type { MessagesStub } from './messages-api.ts';
 
 const path = `/northfield/applications/${APPLICATION_ID}/messages`;
+const conversation = `${path}/${CONVERSATION_ID}`;
 
 interface State {
   name: string;
@@ -23,8 +25,8 @@ interface State {
 }
 
 /**
- * The same thread, with its new messages staying new however often the page
- * reads it. Opening the page marks the thread read, and Firefox can be sent the
+ * The same conversation, with its new messages staying new however often the page
+ * reads it. Opening the page marks it read, and Firefox can be sent the
  * first navigation twice (see the fixtures), so the second read would find
  * nothing new and the state under test would be gone.
  */
@@ -33,41 +35,78 @@ function keepingNew(stub: MessagesStub): MessagesStub {
     ...stub,
     handlers: {
       ...stub.handlers,
-      [`POST /portal/applications/${APPLICATION_ID}/messages/read`]: () => ({ status: 204 }),
+      [`POST /portal/applications/${APPLICATION_ID}/conversations/${CONVERSATION_ID}/read`]:
+        () => ({ status: 204 }),
     },
   };
 }
 
+const twoNew = () =>
+  keepingNew(
+    stubMessages(
+      APPLICATION_ID,
+      message({ side: 'applicant', body: 'Can we change the start date?' }),
+      message({ body: 'Yes, that is fine.', unread: true }),
+      message({ body: 'Please send a bank letter.', unread: true }),
+    ),
+  );
+
 const states: State[] = [
   {
-    name: 'messages, none yet',
+    name: 'conversations, none yet',
     thread: () => stubMessages(APPLICATION_ID),
     open: async (page) => {
       await page.goto(path);
-      await expect(page.getByText(/There are no messages yet/)).toBeVisible();
+      await expect(page.getByText('There are no messages yet.')).toBeVisible();
     },
   },
   {
-    name: 'messages, with new ones',
-    thread: () =>
-      keepingNew(
-        stubMessages(
-          APPLICATION_ID,
-          message({ side: 'applicant', body: 'Can we change the start date?' }),
-          message({ body: 'Yes, that is fine.', unread: true }),
-          message({ body: 'Please send a bank letter.', unread: true }),
-        ),
-      ),
+    name: 'conversations, with new messages',
+    thread: twoNew,
     open: async (page) => {
       await page.goto(path);
       await expect(page.getByText('You have 2 new messages.')).toBeVisible();
     },
   },
   {
-    name: 'messages, a refused reply',
+    name: 'a conversation with new messages',
+    thread: twoNew,
+    open: async (page) => {
+      await page.goto(conversation);
+      await expect(page.getByText('New', { exact: true })).toHaveCount(2);
+    },
+  },
+  {
+    name: 'a conversation with an email and a file that was not kept',
+    thread: () =>
+      stubMessages(
+        APPLICATION_ID,
+        message({
+          side: 'applicant',
+          body: 'Attached.',
+          byEmail: true,
+          files: [{ name: 'a-long-name-that-has-to-wrap.exe', file: null, refusal: 'infected' }],
+        }),
+      ),
+    open: async (page) => {
+      await page.goto(conversation);
+      await expect(page.getByText('could not be kept')).toBeVisible();
+    },
+  },
+  {
+    name: 'a new conversation, refused',
     thread: () => stubMessages(APPLICATION_ID),
     open: async (page) => {
-      await page.goto(path);
+      await page.goto(`${path}/new`);
+      await page.getByRole('button', { name: 'Send message' }).click();
+      await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeFocused();
+    },
+  },
+  {
+    name: 'a refused reply',
+    thread: () => stubMessages(APPLICATION_ID, message()),
+    open: async (page) => {
+      await page.goto(conversation);
       await page.getByRole('button', { name: 'Send message' }).click();
       await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeFocused();
     },

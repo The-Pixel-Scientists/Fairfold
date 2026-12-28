@@ -139,7 +139,7 @@ export function loadWorkerSettings(env: Env): WorkerSettings {
   const files = attempt(() => loadFileSettings(env, undefined, { removal: true }));
   const origin = attempt(() => portalOrigin(env));
   const consoleAt = attempt(() => consoleAddress(env));
-  const modules = attempt(() => loadModuleSettings(env));
+  const modules = attempt(() => loadModuleSettings(env, undefined, { relaySecret: false }));
   if (
     config === undefined ||
     workerPassword === undefined ||

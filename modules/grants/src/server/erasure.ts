@@ -17,9 +17,9 @@
 // they wrote as a colleague on somebody else's (ADR 0096), are cleared
 // through app.erase_subject_notes(), which keeps their ids, sides and times,
 // and the notifications to the person are failed and lose their recipient.
-// The files emailed to those conversations are erased as the others are. Reminders to the person, whether as applicant or
-// as reviewer, lose their recipient through grants.erase_reminders(). The
-// personal, special category and unknown answers of their progress reports go
+// The files emailed to those conversations are erased as the others are.
+// Reminders to the person, whether as applicant or as reviewer, lose their
+// recipient through grants.erase_reminders(). The personal, special category and unknown answers of their progress reports go
 // too, classed by the form each report asks (migration 0231): the database
 // lets app_worker only take answers away, and only an erased grantee's. Their
 // equality monitoring answers are deleted last, after the steps that refuse

@@ -26,8 +26,9 @@ Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
   not sent, with no address.
 - The period a progress report covers, and indicators from Impact as
   questions in a round's report form.
-- Notes for staff, and messages between an applicant and the funder about an
-  application.
+- Notes for staff, and conversations with an applicant about an application or a
+  grant: any number, with everyone who works on it or one of them, sent as email
+  and answered by email or in the portal (ADR 0096).
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

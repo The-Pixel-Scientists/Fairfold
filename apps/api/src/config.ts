@@ -656,11 +656,13 @@ export interface ModuleSettings {
    * `log+<token>@<domain>` (TPS_MAIL_LOG_LOCAL_PART changes `log`).
    * TPS_MAIL_LOG_AUTHSERV_ID names the relay in the Authentication-Results
    * header it adds, which says whether the sender's domain signed the
-   * message. Optional in the type, as for connect.
+   * message. The worker reads all but the secret, which is the relay's to
+   * the API: it gives each emailed conversation a reply address of the same
+   * kind (ADR 0096). Optional in the type, as for connect.
    */
   readonly mailLog?:
     | {
-        readonly secret: Secret;
+        readonly secret?: Secret | undefined;
         readonly domain: string;
         readonly localPart: string;
         readonly authservId: string;
@@ -719,6 +721,8 @@ function versionedSecrets(
 export function loadModuleSettings(
   env: Env,
   readFile: (path: string) => string = readTextFile,
+  /** The worker answers no relay, so it runs without the relay's secret. */
+  { relaySecret = true }: { readonly relaySecret?: boolean } = {},
 ): ModuleSettings {
   const problems: string[] = [];
   const development = env['TPS_DEV'] === '1';
@@ -826,14 +830,20 @@ export function loadModuleSettings(
   const hostingIdentity = flag('TPS_WAREHOUSE_HOSTING_IDENTITY');
   const privateNetwork = flag('TPS_WAREHOUSE_PRIVATE_NETWORK');
 
-  const mailLogSecret = secret('TPS_MAIL_LOG_SECRET');
+  const mailLogSecret = relaySecret ? secret('TPS_MAIL_LOG_SECRET') : undefined;
   const mailLogDomain = (env['TPS_MAIL_LOG_DOMAIN'] ?? '').trim().toLowerCase();
   const mailLogLocalPart = (env['TPS_MAIL_LOG_LOCAL_PART'] || 'log').trim().toLowerCase();
   const authservId = (env['TPS_MAIL_LOG_AUTHSERV_ID'] ?? '').trim().toLowerCase();
-  const mailLogParts = [mailLogSecret !== undefined, mailLogDomain !== '', authservId !== ''];
+  const mailLogParts = [
+    ...(relaySecret ? [mailLogSecret !== undefined] : []),
+    mailLogDomain !== '',
+    authservId !== '',
+  ];
   if (mailLogParts.some(Boolean) && !mailLogParts.every(Boolean)) {
     problems.push(
-      'Set TPS_MAIL_LOG_SECRET, TPS_MAIL_LOG_DOMAIN and TPS_MAIL_LOG_AUTHSERV_ID together, or none of them.',
+      relaySecret
+        ? 'Set TPS_MAIL_LOG_SECRET, TPS_MAIL_LOG_DOMAIN and TPS_MAIL_LOG_AUTHSERV_ID together, or none of them.'
+        : 'Set TPS_MAIL_LOG_DOMAIN and TPS_MAIL_LOG_AUTHSERV_ID together, or neither of them.',
     );
   }
   if (
@@ -867,14 +877,13 @@ export function loadModuleSettings(
     atlas: { sources: openGrants },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
     warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },
-    mailLog:
-      mailLogSecret === undefined || mailLogDomain === '' || authservId === ''
-        ? undefined
-        : {
-            secret: mailLogSecret,
-            domain: mailLogDomain,
-            localPart: mailLogLocalPart,
-            authservId,
-          },
+    mailLog: !mailLogParts.every(Boolean)
+      ? undefined
+      : {
+          secret: mailLogSecret,
+          domain: mailLogDomain,
+          localPart: mailLogLocalPart,
+          authservId,
+        },
   };
 }

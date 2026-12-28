@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Staff notes and the applicant's message thread on a submission, in a real
+// Staff notes and the conversations with the applicant on a submission, in a real
 // browser. The journeys and axe checks stub the API's answers
 // (submission-notes-messages-api.ts) and run under the production content
 // security policy in console-production; the axe checks run at desktop width,
@@ -13,7 +13,12 @@ import type { Page } from '@playwright/test';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
 import { submission } from './grants-adjustments-api.ts';
 import { nextCode } from './auth-totp.ts';
-import { message, stubNotesAndMessages } from './submission-notes-messages-api.ts';
+import {
+  conversationId,
+  heldEmail,
+  message,
+  stubNotesAndMessages,
+} from './submission-notes-messages-api.ts';
 import type { NotesStubOptions } from './submission-notes-messages-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
@@ -22,7 +27,11 @@ const expect = strictExpect.configure({ timeout: 15_000 });
 const SUBMISSION = `/northfield/submissions/${submission.id}`;
 
 const notes = (page: Page) => page.getByRole('region', { name: 'Notes' });
-const messages = (page: Page) => page.getByRole('region', { name: 'Messages' });
+const CONVERSATIONS = `${SUBMISSION}/conversations`;
+const conversation = (page: Page, subject = 'Your accounts') =>
+  page.getByRole('region', { name: subject });
+const reply = (page: Page) =>
+  conversation(page).getByRole('textbox', { name: /Reply to everyone/ });
 
 async function openNotes(page: Page) {
   await page.goto(SUBMISSION);
@@ -30,10 +39,9 @@ async function openNotes(page: Page) {
   await expect(notes(page)).toBeVisible();
 }
 
-async function openMessages(page: Page) {
-  await page.goto(SUBMISSION);
-  await page.getByRole('tab', { name: 'Messages' }).click();
-  await expect(messages(page)).toBeVisible();
+async function openConversation(page: Page) {
+  await page.goto(`${CONVERSATIONS}/${conversationId}`);
+  await expect(reply(page)).toBeVisible();
 }
 
 async function pick(page: Page, typed: string, name: string) {
@@ -97,40 +105,65 @@ test.describe('staff notes', () => {
   });
 });
 
-test.describe('messages', () => {
-  test('reads nothing until the section is opened, then clears the unread count', async ({
-    page,
-  }) => {
+test.describe('conversations', () => {
+  test('lists them on the submission, and reads one only when it is opened', async ({ page }) => {
     const stub = await stubNotesAndMessages(page, {
       messages: [message(1), message(2, { unread: true })],
     });
     await page.goto(SUBMISSION);
-    await expect(page.getByRole('tab', { name: 'Messages' })).toBeVisible();
-    expect(stub.threadReads).toBe(0);
+    await page.getByRole('tab', { name: 'Conversations' }).click();
+    const card = page
+      .getByRole('region', { name: 'Conversations' })
+      .getByRole('link', { name: /Your accounts/ });
+    await expect(card).toContainText('1 new');
+    expect(stub.opened).toBe(0);
 
-    await page.getByRole('tab', { name: 'Messages' }).click();
-    await expect(messages(page).getByText('New', { exact: true })).toBeVisible();
-    await expect(messages(page).getByText('No unread messages')).toBeVisible();
+    await card.click();
+    await expect(conversation(page).getByText('New', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 new')).toHaveCount(0);
     // The development server's StrictMode runs each load effect twice, so a count would be 2 there.
-    expect(stub.threadReads).toBeGreaterThan(0);
+    expect(stub.opened).toBeGreaterThan(0);
     expect(stub.markedRead).toBeGreaterThan(0);
   });
 
-  test('replies to the applicant and moves focus to the reply', async ({ page }) => {
-    await stubNotesAndMessages(page, { messages: [message(1)] });
-    await openMessages(page);
-    await expect(messages(page).getByText(/emailed that a message is waiting/)).toBeVisible();
+  test('replies to everyone by email and moves focus to the reply', async ({ page }) => {
+    const stub = await stubNotesAndMessages(page, { messages: [message(1)] });
+    await openConversation(page);
 
-    await messages(page)
-      .getByRole('textbox', { name: 'Send message to applicant' })
-      .fill('Thanks, we have your accounts.');
-    await messages(page).getByRole('button', { name: 'Send message to applicant' }).click();
+    await reply(page).fill('Thanks, we have your accounts.');
+    await conversation(page).getByRole('button', { name: 'Send by email' }).click();
 
-    const last = messages(page).getByRole('listitem').last();
-    await expect(last).toContainText('From the funder: Ada Reed');
+    const last = conversation(page)
+      .getByRole('list', { name: 'Messages, oldest first' })
+      .getByRole('listitem')
+      .last();
+    await expect(last).toContainText('Ada Reed');
     await expect(last).toContainText('Thanks, we have your accounts.');
     await expect(last).toBeFocused();
+    expect(stub.posted).toEqual([{ body: 'Thanks, we have your accounts.', wordsInEmail: true }]);
     expect(page.url()).not.toContain('accounts');
+  });
+
+  test('starts one with a single person', async ({ page }) => {
+    const stub = await stubNotesAndMessages(page);
+    await page.goto(`${CONVERSATIONS}/new`);
+    await page.getByRole('radio', { name: /Kit Marlow/ }).check();
+    await page.getByRole('textbox', { name: /Subject/ }).fill('Who runs the lessons?');
+    await page.getByRole('textbox', { name: /Message/ }).fill('Which days are they on?');
+    await page.getByRole('button', { name: 'Send by email' }).click();
+
+    await expect(conversation(page, 'Who runs the lessons?')).toContainText(
+      'Which days are they on?',
+    );
+    await expect(page).toHaveURL(`${CONVERSATIONS}/${conversationId}`);
+    expect(stub.posted).toEqual([
+      {
+        subject: 'Who runs the lessons?',
+        personId: '00000000-0000-4000-8000-000000008402',
+        body: 'Which days are they on?',
+        wordsInEmail: true,
+      },
+    ]);
   });
 });
 
@@ -191,25 +224,51 @@ const states: {
       await expect(notes(page).getByText(/Enter a note\./)).toBeVisible();
     },
   },
-  { name: 'messages, empty', open: openMessages },
   {
-    name: 'messages, unread',
-    stub: { messages: [message(1), message(2, { unread: true }), message(3, { unread: true })] },
+    name: 'conversations, none yet',
     open: async (page) => {
-      await openMessages(page);
-      await expect(messages(page).getByText('New', { exact: true })).toBeVisible();
+      await page.goto(CONVERSATIONS);
+      await expect(page.getByText(/Nobody has written yet/)).toBeVisible();
     },
   },
   {
-    name: 'messages, after a reply',
+    name: 'conversations, none open',
+    stub: { messages: [message(1)], held: [heldEmail] },
+    open: async (page) => {
+      await page.goto(CONVERSATIONS);
+      await expect(page.getByRole('link', { name: /Your accounts/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'a conversation, unread and with an email to check',
+    stub: {
+      messages: [
+        message(1, { side: 'staff', automatic: true, authorName: null }),
+        message(2, { unread: true, fromAddress: 'amara@example.org' }),
+      ],
+      held: [heldEmail],
+    },
+    open: async (page) => {
+      await openConversation(page);
+      await expect(page.getByRole('heading', { name: 'Emails to check' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a conversation, after a reply',
     stub: { messages: [message(1)] },
     open: async (page) => {
-      await openMessages(page);
-      await messages(page)
-        .getByRole('textbox', { name: 'Send message to applicant' })
-        .fill('Synthetic reply.');
-      await messages(page).getByRole('button', { name: 'Send message to applicant' }).click();
-      await expect(messages(page).getByText('Synthetic reply.')).toBeVisible();
+      await openConversation(page);
+      await reply(page).fill('Synthetic reply.');
+      await conversation(page).getByRole('button', { name: 'Send by email' }).click();
+      await expect(conversation(page).getByText('Synthetic reply.')).toBeVisible();
+    },
+  },
+  {
+    name: 'a new conversation, refused',
+    open: async (page) => {
+      await page.goto(`${CONVERSATIONS}/new`);
+      await page.getByRole('button', { name: 'Send by email' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
     },
   },
 ];
@@ -251,7 +310,7 @@ test.describe('notes and messages against the real API', () => {
   );
   test.setTimeout(120_000);
 
-  test('@api a manager adds a note that mentions a colleague and replies to the applicant', async ({
+  test('@api a manager adds a note that mentions a colleague and writes to the applicant', async ({
     page,
   }) => {
     await page.goto('/northfield/sign-in');
@@ -280,13 +339,15 @@ test.describe('notes and messages against the real API', () => {
       'Synthetic note from the end-to-end run.',
     );
 
-    await page.getByRole('tab', { name: 'Messages' }).click();
-    await messages(page)
-      .getByRole('textbox', { name: 'Send message to applicant' })
-      .fill('Synthetic reply from the end-to-end run.');
-    await messages(page).getByRole('button', { name: 'Send message to applicant' }).click();
-    await expect(
-      messages(page).getByRole('list', { name: 'Messages, oldest first' }),
-    ).toContainText('Synthetic reply from the end-to-end run.');
+    await page.getByRole('tab', { name: 'Conversations' }).click();
+    await page.getByRole('link', { name: 'Start a conversation' }).click();
+    await page.getByRole('textbox', { name: /Subject/ }).fill('Synthetic subject');
+    await page
+      .getByRole('textbox', { name: /Message/ })
+      .fill('Synthetic message from the end-to-end run.');
+    await page.getByRole('button', { name: 'Send by email' }).click();
+    await expect(page.getByRole('list', { name: 'Messages, oldest first' })).toContainText(
+      'Synthetic message from the end-to-end run.',
+    );
   });
 });

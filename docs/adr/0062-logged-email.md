@@ -110,6 +110,13 @@ and addresses of every email they are linked to, marks it erased and
 erases its attachments, keeping the row so counts and the timeline still
 add up.
 
+### Replies to a conversation
+
+[ADR 0096](0096-recorded-conversations-by-email.md) sends replies through the
+same route, relay and settings. A reply address has a token of 32 characters.
+Unlike a logged email, a reply nobody vouches for is held for staff, not
+dropped.
+
 ## Consequences
 
 - Works with any mail provider: the funder needs an MX record for the
