@@ -36,6 +36,7 @@ import {
   closeBlockers,
   conditionStates,
   MAX_CONDITIONS,
+  moneyVariationKinds,
   variationKinds,
   variationStatuses,
 } from '../../contracts/index.ts';
@@ -44,7 +45,7 @@ import type {
   Condition,
   PaymentSchedule,
   Variation,
-  VariationKind,
+  MoneyVariationKind,
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { useStepUp } from '../decisions/useStepUp.tsx';
@@ -67,6 +68,7 @@ import {
 import { FinanceReferencePanel } from './FinanceReferencePanel.tsx';
 import { RepaymentsPanel } from './RepaymentsPanel.tsx';
 import { ScheduleEditor } from './PaymentsSection.tsx';
+import { newDatesWords } from './terms.ts';
 
 type RejectionReason = (typeof rejectionReasons)[number];
 
@@ -612,6 +614,8 @@ function VariationRow({
   const [reason, setReason] = useState<RejectionReason | ''>('');
   const decidable =
     canApprove && variation.status === 'waiting' && variation.approval?.canDecide === true;
+  const unchanged =
+    variation.dates === null ? 'The award is unchanged.' : 'The dates are unchanged.';
   const act = (action: 'approve' | 'withdraw' | 'apply', done: string) =>
     void outcome
       .run(() => stepUp.run(() => actOnVariation(submissionId, variation.id, action)), done)
@@ -621,11 +625,13 @@ function VariationRow({
     <li className="flex flex-col gap-3 py-4">
       <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
         {words(variationKinds[variation.kind].word)}:{' '}
-        {variation.kind === 'move'
-          ? `the award stays ${pounds(variation.awardAfterMinor, currency)}`
-          : variation.kind === 'writeback'
-            ? `${pounds(variation.awardBeforeMinor - variation.awardAfterMinor, currency)} written back, leaving ${pounds(variation.awardAfterMinor, currency)}`
-            : `${pounds(variation.awardBeforeMinor, currency)} to ${pounds(variation.awardAfterMinor, currency)}`}
+        {variation.dates !== null
+          ? newDatesWords(variation.dates)
+          : variation.kind === 'move'
+            ? `the award stays ${pounds(variation.awardAfterMinor, currency)}`
+            : variation.kind === 'writeback'
+              ? `${pounds(variation.awardBeforeMinor - variation.awardAfterMinor, currency)} written back, leaving ${pounds(variation.awardAfterMinor, currency)}`
+              : `${pounds(variation.awardBeforeMinor, currency)} to ${pounds(variation.awardAfterMinor, currency)}`}
         <Tag
           tone={
             variation.status === 'applied'
@@ -642,8 +648,10 @@ function VariationRow({
         {variation.reason}
       </LongText>
       <p className="text-sm text-muted">
-        Asked for on {dayOf(variation.createdAt)}, leaving {variation.payments.length}{' '}
-        {variation.payments.length === 1 ? 'payment' : 'payments'}.
+        Asked for on {dayOf(variation.createdAt)}
+        {variation.dates === null
+          ? `, leaving ${String(variation.payments.length)} ${variation.payments.length === 1 ? 'payment' : 'payments'}.`
+          : '. The award and its payments stay as they are.'}
         {variation.approval !== null &&
           variation.status === 'waiting' &&
           ` ${String(variation.approval.approvals)} of ${String(variation.approval.requiredApprovals)} approvals.`}
@@ -684,7 +692,7 @@ function VariationRow({
                 void outcome
                   .run(
                     () => stepUp.run(() => rejectTheVariation(submissionId, variation.id, reason)),
-                    'Variation rejected. The award is unchanged.',
+                    `Variation rejected. ${unchanged}`,
                   )
                   .then(showing(setAward));
               }}
@@ -707,7 +715,7 @@ function VariationRow({
             <Button
               variant="quiet"
               onClick={() => {
-                act('withdraw', 'Variation withdrawn. The award is unchanged.');
+                act('withdraw', `Variation withdrawn. ${unchanged}`);
               }}
             >
               Withdraw it
@@ -717,7 +725,12 @@ function VariationRow({
             <Button
               variant="primary"
               onClick={() => {
-                act('apply', 'Variation applied. The award and payments have changed.');
+                act(
+                  'apply',
+                  variation.dates === null
+                    ? 'Variation applied. The award and payments have changed.'
+                    : 'Variation applied. The grant has its new dates.',
+                );
               }}
             >
               Apply it
@@ -740,13 +753,16 @@ function VariationsPanel({
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const [asking, setAsking] = useState(false);
-  const [kind, setKind] = useState<VariationKind>('change');
+  const [kind, setKind] = useState<MoneyVariationKind>('change');
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState<unknown>(moneyOf(award.awardMinor, award.currency));
   const outcome = useOutcome();
   const agreed = award.agreement?.state === 'accepted';
+  // New dates wait on their own, so they hold up no change of the money.
   const waiting = award.variations.some(
-    (variation) => variation.status === 'waiting' || variation.status === 'approved',
+    (variation) =>
+      variation.dates === null &&
+      (variation.status === 'waiting' || variation.status === 'approved'),
   );
   if (!agreed && award.variations.length === 0) return null;
 
@@ -770,12 +786,12 @@ function VariationsPanel({
                 name="variation-kind"
                 value={kind}
                 onValueChange={(value) => {
-                  const next = Object.keys(variationKinds).find((key) => key === value);
+                  const next = moneyVariationKinds.find((key) => key === value);
                   if (next === undefined) return;
-                  setKind(next as VariationKind);
+                  setKind(next);
                   if (next === 'move') setAmount(moneyOf(award.awardMinor, award.currency));
                 }}
-                options={(Object.keys(variationKinds) as VariationKind[]).map((key) => ({
+                options={moneyVariationKinds.map((key) => ({
                   value: key,
                   label: words(variationKinds[key].word),
                   hint: variationKinds[key].about,
@@ -848,7 +864,8 @@ function VariationsPanel({
         <p className="-mt-2 text-sm text-muted">
           Once the grantee has accepted the agreement, the award and its payments change only
           through a variation, which someone else approves: a change of the award, money moved
-          between payments, or a writeback of money the grantee will not need.
+          between payments, or a writeback of money the grantee will not need. New start and end
+          dates are asked for on the grant’s own page, and are approved here.
         </p>
         {outcome.messages}
         {award.variations.length === 0 ? (

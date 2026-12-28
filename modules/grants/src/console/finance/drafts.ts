@@ -22,7 +22,7 @@ import type {
   PaymentBasis,
   PaymentsInput,
   VariationInput,
-  VariationKind,
+  MoneyVariationKind,
 } from '../../contracts/index.ts';
 import { refuseUnless } from '../programme/problems.ts';
 
@@ -205,7 +205,7 @@ export function variationBody(
   reason: string,
   award: unknown,
   drafts: readonly PaymentDraft[],
-  kind: VariationKind = 'change',
+  kind: MoneyVariationKind = 'change',
 ): VariationInput {
   const problems: FieldProblem[] = [];
   let payments: PaymentsInput['payments'] = [];
