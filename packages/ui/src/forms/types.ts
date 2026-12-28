@@ -167,11 +167,13 @@ export interface FormFiles {
    * Sends one file to a question. `onProgress` takes the bytes sent and the
    * total, as the domain package's `upload()` reports them. Resolve once the
    * file is in `files`; reject with the API's problem when it is refused.
+   * `signal` aborts when the person presses Stop: give up on the file then.
    */
   onUpload(
     fieldId: string,
     file: File,
     onProgress: (sent: number, total: number) => void,
+    signal: AbortSignal,
   ): Promise<unknown>;
   /** Called with the question and the id of the file whose "Remove" button was pressed. */
   onRemove(fieldId: string, id: string): void;

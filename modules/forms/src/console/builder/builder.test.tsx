@@ -82,11 +82,19 @@ describe('a draft a colleague has changed', () => {
 });
 
 describe('a form with no draft', () => {
-  it('has nothing to publish, and starts none by asking', async () => {
+  it('has nothing to publish, so does not offer to', async () => {
+    await openBuilder({
+      [`GET ${base}/draft`]: ok({ ...draft, updatedAt: versionSummary(1).publishedAt }),
+    });
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publish form' })).toBeNull();
+  });
+
+  it('that somebody else has just published says so', async () => {
     const user = userEvent.setup();
     const words = 'There is no draft to publish.';
     const keys = await openBuilder({
-      [`GET ${base}/draft`]: ok({ ...draft, updatedAt: versionSummary(1).publishedAt }),
+      [`GET ${base}/draft`]: ok(draft),
       [PUBLISH]: problem(409, words),
     });
 
@@ -95,6 +103,6 @@ describe('a form with no draft', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Publish form' }));
 
     expect((await within(dialog).findByRole('alert')).textContent).toContain(words);
-    expect(keys()).toEqual([PUBLISH]);
+    expect(keys()).toEqual([SAVE, PUBLISH]);
   });
 });

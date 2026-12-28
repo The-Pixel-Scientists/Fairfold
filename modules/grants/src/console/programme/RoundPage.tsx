@@ -313,12 +313,18 @@ function namesOf(stages: readonly Stage[]): ReadonlyMap<string, string> {
 const wallClockIn = (timeZone: string): string => wallClock(new Date(), timeZone).slice(0, 16);
 
 /** When the round takes applications, in the tense of today: a closed round says it closed. */
-function windowWords(round: { opensAt: string; closesAt: string; timeZone: string }): string {
+function windowWords(
+  round: { opensAt: string; closesAt: string; timeZone: string },
+  programmeStatus: string,
+): string {
   const now = wallClockIn(round.timeZone);
   const opens = formatLocal(round.opensAt);
   const closes = formatLocal(round.closesAt);
   if (now >= round.closesAt) {
     return `Applications opened on ${opens} and closed on ${closes} (${round.timeZone}).`;
+  }
+  if (now >= round.opensAt && programmeStatus === 'draft') {
+    return `Its dates are open until ${closes} (${round.timeZone}), but nobody can apply until the programme is published.`;
   }
   if (now >= round.opensAt) {
     return `Open for applications now, until ${closes} (${round.timeZone}).`;
@@ -344,7 +350,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
             : undefined
         }
         title={loaded?.round.title ?? 'Round'}
-        description={loaded && windowWords(loaded.round)}
+        description={loaded && windowWords(loaded.round, loaded.programme.status)}
         actions={
           <>
             <LinkButton to={dashboardPath(roundId)}>Dashboard</LinkButton>

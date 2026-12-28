@@ -169,7 +169,8 @@ function FileStep({
           </>
         ) : (
           <p className="text-body">
-            <strong>{file.name}</strong>: {count(file.rows.length)} rows.
+            <strong>{file.name}</strong>: {count(file.rows.length)}{' '}
+            {file.rows.length === 1 ? 'row' : 'rows'}.
           </p>
         )}
         {problem !== '' && (

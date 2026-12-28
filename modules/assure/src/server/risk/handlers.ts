@@ -13,6 +13,7 @@ import { organisationSummaries } from '@pixel-scientists/party/server';
 import {
   checkQuerySchema,
   incomeInputSchema,
+  assureMessages,
   MAX_QUEUE,
   ratingInputSchema,
   riskSettingsInputSchema,
@@ -255,6 +256,11 @@ export function riskHandlers(deps: RiskDependencies) {
     const [organisation] = await organisationSummaries(tx, [organisationId]);
     if (organisation === undefined) throw deps.notFound();
     const body = parsed.data;
+    if (body.source === 'annual_accounts' && body.yearEnd > today()) {
+      throw deps.refuse(400, assureMessages.yearNotOver, [
+        { field: 'body.yearEnd', message: assureMessages.yearNotOver },
+      ]);
+    }
     const { id } = await guarded(() =>
       assureDb(tx)
         .insertInto('assure.organisation_income')

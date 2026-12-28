@@ -23,6 +23,8 @@ export const financeMessages = {
   noCondition: 'Leave the condition empty for a payment the funder is bound to make.',
   dueOn: 'Enter the date the payment is due.',
   paidOn: 'Enter the date the payment was made, or leave it empty.',
+  paidInFuture:
+    'A payment cannot be paid on a day still to come. Enter the day it was made, or leave it empty.',
   notAwarded:
     'This application has no award, so it has no payments. Record an award in its decision first.',
   overAward: 'These payments add up to more than the award. Lower them, or change the award.',

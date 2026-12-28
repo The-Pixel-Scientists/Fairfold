@@ -56,12 +56,14 @@ export function useOwnFiles(calls: FileCalls, initial: readonly AttachedFile[]):
     fieldId: string,
     file: File,
     onProgress: (sent: number, total: number) => void,
+    stop: AbortSignal,
   ): Promise<void> {
     setUploads((count) => count + 1);
     try {
       const attached = await calls.send(fieldId, file, {
         onProgress,
-        ...(cancel.current ? { signal: cancel.current.signal } : {}),
+        // Pressing Stop ends this file; leaving the page ends them all.
+        signal: cancel.current ? AbortSignal.any([cancel.current.signal, stop]) : stop,
       });
       setFiles((current) => [...current, attached]);
     } catch (error) {

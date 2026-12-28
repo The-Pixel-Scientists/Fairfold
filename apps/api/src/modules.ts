@@ -9,7 +9,8 @@ import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import { projectFrameworks } from '@pixel-scientists/dca/server';
 import { readCalendar } from '@pixel-scientists/domain/calendar';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import { permissionsFor } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -95,8 +96,10 @@ import {
   triageProposals,
 } from '@pixel-scientists/grants/server';
 import {
+  delegatedActions,
   governanceRoutes,
   meetingEntry,
+  type DelegatedAction,
   type TrusteeMeetingRow,
 } from '@pixel-scientists/governance/contracts';
 import {
@@ -186,6 +189,7 @@ import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
 import { ssoAdminRoutes, type SsoAuth } from './platform/sso/index.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
+import { funderRoles } from './platform/team/roles.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
 import { questionBankRoutes } from './platform/questions/index.ts';
@@ -327,6 +331,25 @@ const tenantToday = async (tx: TenantTransaction): Promise<string> => {
     day: '2-digit',
   }).format(new Date());
 };
+
+/** The permission each delegated approval asks of whoever decides it, as its own workflow says. */
+const delegatedPermissions = {
+  award: 'grants.decisions.release',
+  payment: 'finance.payment_runs.approve',
+  payment_details: 'finance.bank_details.approve',
+  variation: 'grants.variations.approve',
+} as const satisfies Record<DelegatedAction, Permission>;
+
+/** What each role may approve, for Governance to say so beside a rule. */
+async function approvesByRole(tx: TenantTransaction, roles: readonly string[]) {
+  const funder = await funderRoles(tx);
+  return new Map(
+    roles.map((role) => {
+      const held = new Set(permissionsFor([role], 'console', funder));
+      return [role, delegatedActions.filter((name) => held.has(delegatedPermissions[name]))];
+    }),
+  );
+}
 
 /**
  * Governance's delegated authority, as the platform's approvals ask it
@@ -728,6 +751,7 @@ export function composeModules(
     notFound,
     refuse,
     teams: listTeamNames,
+    approvesByRole,
     people: peopleByIds,
     organisations: organisationNames,
     today: tenantToday,

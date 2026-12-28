@@ -86,7 +86,13 @@ async function reminderRound(manager: Member = t.managerA) {
     reviewTemplate: await template(
       'review_overdue',
       'Your review for {{round_title}}',
-      ['Dear {{given_name}},', '', 'Your review for {{programme_title}} is waiting.'].join('\n'),
+      [
+        'Dear {{given_name}},',
+        '',
+        'Your review for {{programme_title}} is waiting.',
+        '',
+        '{{console_link}}',
+      ].join('\n'),
     ),
   };
 }
@@ -146,7 +152,11 @@ const send = (
   now = new Date(),
 ): Promise<ReminderSendOutcome> =>
   withTenant(t.worker, trustedTenantId(tenant.id), (trx) =>
-    sendReminder({ sender: t.mail.sender, portalOrigin: PORTAL })(trx, {
+    sendReminder({
+      sender: t.mail.sender,
+      portalOrigin: PORTAL,
+      consoleAddress: 'https://console.example.org',
+    })(trx, {
       reminderEmailId,
       requestId: randomUUID(),
       now,
@@ -536,6 +546,7 @@ describe('the review reminder', () => {
     const mine = t.sent.filter((message) => message.to === email);
     expect(mine).toHaveLength(1);
     expect(mine[0]?.text).toContain('Dear Grace,');
+    expect(mine[0]?.text).toContain(`https://console.example.org/reviews/${assignmentId}`);
     expect(mine[0]?.text).not.toMatch(/score|Need|Impact/i);
   });
 
@@ -594,7 +605,7 @@ describe('the progress report reminder', () => {
     },
     escalation: {
       subject: 'Escalated: {{report_title}}',
-      body: 'Dear {{given_name}},\n\n{{organisation_name}} is {{days_late}} late with {{report_title}}.',
+      body: 'Dear {{given_name}},\n\n{{organisation_name}} is {{days_late}} late with {{report_title}}.\n\n{{console_link}}',
     },
   };
 
@@ -724,6 +735,9 @@ describe('the progress report reminder', () => {
     expect(notice?.subject).toBe('Escalated: Year 1 report');
     expect(notice?.text).toContain('Dear Mia,');
     expect(notice?.text).toContain('28 days late');
+    expect(notice?.text).toMatch(
+      /https:\/\/console\.example\.org\/submissions\/[0-9a-f-]+#reports/,
+    );
 
     await scan(t.tenantA, after(40));
     expect(

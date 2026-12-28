@@ -43,6 +43,7 @@ const pdf = (name = 'accounts.pdf') => new File(['%PDF-1.7 accounts'], name, { t
 interface Upload {
   file: File;
   progress: (sent: number, total: number) => void;
+  stopped: AbortSignal;
   settle: () => Promise<void>;
   fail: (error: Error) => Promise<void>;
 }
@@ -73,10 +74,14 @@ function Host({ field = accounts(), initial = [], readOnly, uploads, onRemove }:
     files: attached,
     ...(readOnly === undefined ? {} : { readOnly }),
     hrefFor: (id) => `/files/${id}`,
-    onUpload: (_fieldId, file, progress) =>
+    onUpload: (_fieldId, file, progress, signal) =>
       new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          reject(new Error('The upload was cancelled.'));
+        });
         uploads.push({
           file,
+          stopped: signal,
           progress: (sent, total) => {
             act(() => {
               progress(sent, total);
@@ -296,6 +301,39 @@ describe('FileQuestion', () => {
       });
       expect(screen.queryByText('Waiting to upload two.pdf')).toBeNull();
       expect(screen.getByRole('progressbar', { name: 'Uploading two.pdf, 0%' })).toBeTruthy();
+    });
+  });
+
+  describe('a file stopped on its way', () => {
+    it('is given up without calling it refused, and the next one goes', async () => {
+      const user = userEvent.setup({ applyAccept: false });
+      const uploads: Upload[] = [];
+      render(<Host uploads={uploads} />);
+
+      await user.upload(input(), [pdf('one.pdf'), pdf('two.pdf'), pdf('three.pdf')]);
+      const first = await firstUpload(uploads);
+      first.progress(10, 100);
+      // One that has not started yet is never sent.
+      await user.click(screen.getByRole('button', { name: 'Stop uploading two.pdf' }));
+      await user.click(screen.getByRole('button', { name: 'Stop uploading one.pdf' }));
+
+      expect(first.stopped.aborted).toBe(true);
+      expect(document.activeElement).toBe(input());
+      await waitFor(() => {
+        expect(uploads.map(({ file }) => file.name)).toEqual(['one.pdf', 'three.pdf']);
+      });
+      expect(screen.queryByText(/one\.pdf|two\.pdf/, { selector: 'p' })).toBeNull();
+      expect(screen.queryByText(/We could not upload this file/)).toBeNull();
+    });
+
+    it('cannot be stopped once it is all sent and being checked', async () => {
+      const user = userEvent.setup({ applyAccept: false });
+      const uploads: Upload[] = [];
+      render(<Host uploads={uploads} />);
+
+      await user.upload(input(), [pdf('one.pdf')]);
+      (await firstUpload(uploads)).progress(100, 100);
+      expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
     });
   });
 

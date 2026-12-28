@@ -55,6 +55,7 @@ import {
   VARIATION_WORKFLOW,
   variationInputSchema,
 } from '../../contracts/index.ts';
+import { refuseFuturePaid } from '../finance/handlers.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { queueNotification } from '../messages/send.ts';
 import { ensureThread } from '../messages/thread.ts';
@@ -720,6 +721,7 @@ export function awardHandlers(
     if (sum(payments.map((payment) => payment.amountMinor)) > awardMinor) {
       throw deps.refuse(409, awardMessages.overAward);
     }
+    await refuseFuturePaid(deps, tx, payments);
     const schedule = await deps.schedule.readPayments(tx, application.id);
     const current = new Map(schedule.payments.map((payment) => [payment.id, payment]));
     const seen = new Set<string>();

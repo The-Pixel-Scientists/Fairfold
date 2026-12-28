@@ -123,6 +123,7 @@ function Decide({ grantId, onDone }: { grantId: string; onDone: () => void }) {
 }
 
 function Details({ review, onDone }: { review: Review; onDone: () => void }) {
+  const [now] = useState(() => Date.now());
   const zone = useTenantTimeZone();
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
@@ -142,7 +143,10 @@ function Details({ review, onDone }: { review: Review; onDone: () => void }) {
             { term: 'Who', value: review.requester.name ?? NOBODY },
             { term: 'Kind of record', value: recordKind(review.recordType) },
             { term: 'Opened', value: formatUkTime(review.grantedAt, zone) },
-            { term: 'Ended', value: formatUkTime(review.expiresAt, zone) },
+            {
+              term: Date.parse(review.expiresAt) > now ? 'Ends' : 'Ended',
+              value: formatUkTime(review.expiresAt, zone),
+            },
             { term: 'Reason', value: breakGlassReasonLabels[review.reasonCode] },
             {
               term: 'In their words',
