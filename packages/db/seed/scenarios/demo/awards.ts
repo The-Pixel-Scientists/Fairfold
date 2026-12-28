@@ -13,6 +13,7 @@
 // that waits for a report has a condition met when that report is accepted.
 // Every date is counted from the day the seed runs.
 
+import { longDay } from './colleagues.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
 import { costTypes } from './form.ts';
@@ -297,7 +298,6 @@ interface Row {
   budget: { c_item: string; c_type: string; c_cost: { amountMinor: number } }[] | null;
   outcome: string | null;
   amount_minor: string | null;
-  thread_id: string | null;
   round_id: string;
 }
 
@@ -307,11 +307,10 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
 
   const { rows } = await client.query<Row>(
     `SELECT a.id, o.name, a.applicant_person_id, a.submitted_at, a.answers -> 'f_budget' AS budget,
-            d.outcome, d.amount_minor, m.thread_id, a.round_id
+            d.outcome, d.amount_minor, a.round_id
        FROM grants.application a
        JOIN party.organisation o ON o.id = a.organisation_id
        LEFT JOIN grants.decision d ON d.application_id = a.id
-       LEFT JOIN grants.application_message m ON m.application_id = a.id
       WHERE a.status = 'submitted'
       ORDER BY a.submitted_at`,
   );
@@ -488,8 +487,6 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
       ['grants.application_message', 'set_created_at'],
     ],
     async () => {
-      // The threads made here, which no one had read before.
-      const newThreads = new Set<string>();
       for (const [name, plan] of Object.entries(awards)) {
         const row = application(name);
         const paymentIds: string[] = [];
@@ -512,32 +509,51 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
           paymentIds.push(paymentId);
         }
 
-        // A sent report is the applicant's message in the application's thread.
-        let threadId = row.thread_id;
-        const thread = async (first: Date): Promise<string> => {
-          if (threadId !== null) return threadId;
-          threadId = await insert('app.message_thread', { tenant_id: tenantId, created_at: first });
-          newThreads.add(threadId);
+        // Each report has a conversation of its own, where its reminders, the report and any reply go.
+        const conversation = async (
+          report: { readonly id: string; readonly title: string },
+          messages: readonly {
+            readonly side: 'applicant' | 'staff';
+            readonly at: Date;
+            readonly body: string;
+            /** Written by Fairfold, not by a member of staff. */
+            readonly automatic?: true;
+          }[],
+          staffRead: Date | null,
+        ): Promise<string[]> => {
+          const [first] = messages;
+          if (first === undefined) return [];
+          const threadId = await insert('app.message_thread', {
+            tenant_id: tenantId,
+            subject: `Progress report: ${report.title}`,
+            staff_read_at: staffRead,
+            created_at: first.at,
+          });
           await insert('grants.application_message', {
             tenant_id: tenantId,
             application_id: row.id,
             thread_id: threadId,
-            created_at: first,
+            about: 'report',
+            progress_report_id: report.id,
+            created_at: first.at,
           });
-          return threadId;
+          const ids = [];
+          for (const { side, at, body, automatic } of messages) {
+            ids.push(
+              await insert('app.message', {
+                tenant_id: tenantId,
+                thread_id: threadId,
+                side,
+                body,
+                author_membership_id: side === 'staff' && automatic !== true ? manager : null,
+                author_person_id: side === 'applicant' ? row.applicant_person_id : null,
+                created_at: at,
+              }),
+            );
+          }
+          return ids;
         };
-        const message = async (side: 'applicant' | 'staff', at: Date, body: string) =>
-          insert('app.message', {
-            tenant_id: tenantId,
-            thread_id: await thread(at),
-            side,
-            body,
-            author_membership_id: side === 'staff' ? manager : null,
-            author_person_id: side === 'applicant' ? row.applicant_person_id : null,
-            created_at: at,
-          });
 
-        let staffRead: Date | null = null;
         const reportIds = new Map<
           string,
           { id: string; accepted: Date | null; report: ReportState }
@@ -545,26 +561,11 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
         const scheduled = daysFromNow(Math.min(plan.payments[0]?.[1] ?? -2, -2));
         for (const [title, dueIn, report] of plan.reports) {
           const reminded = report.state === 'due' ? (report.reminded ?? []) : [];
-          let sent: { at: Date; id: string } | null = null;
-          if (report.state !== 'due') {
-            const at = daysFromNow(report.sent);
-            sent = {
-              at,
-              id: await message(
-                'applicant',
-                at,
-                `Progress report sent: ${title}. The funder reads it under Progress reports.`,
-              ),
-            };
-          }
+          const sentAt = report.state === 'due' ? null : daysFromNow(report.sent);
           const reviewedAt =
             report.state === 'accepted' || report.state === 'returned'
               ? daysFromNow(report.reviewed)
               : null;
-          if (report.state === 'returned' && reviewedAt !== null) {
-            await message('staff', reviewedAt, report.why);
-          }
-          if (reviewedAt !== null) staffRead = reviewedAt;
           const people = peopleIn(name, title);
           // Brantmoor Digital Den's late first report is half written, saved three days ago.
           const draft =
@@ -592,19 +593,61 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             application_id: row.id,
             definition: formRounds.has(row.round_id) ? JSON.stringify(reportForm) : null,
             answers: JSON.stringify(answers),
-            answers_saved_at: draft?.savedAt ?? sent?.at ?? null,
+            answers_saved_at: draft?.savedAt ?? sentAt,
             title,
             due_on: dateFromNow(dueIn),
-            state: report.state,
-            submitted_at: sent?.at ?? null,
-            submitted_message_id: sent?.id ?? null,
-            reviewed_at: reviewedAt,
-            reviewed_by: reviewedAt === null ? null : manager,
             reminders: reminded.length,
             reminded_at: reminded.length === 0 ? null : daysFromNow(Math.max(...reminded)),
             created_at: scheduled,
             created_by: manager,
           });
+          const due = longDay(dateFromNow(dueIn));
+          const written = await conversation(
+            { id: reportId, title },
+            [
+              ...(sentAt === null
+                ? []
+                : [
+                    {
+                      side: 'applicant' as const,
+                      at: sentAt,
+                      body: `Progress report sent: ${title}. The funder reads it under Progress reports.`,
+                    },
+                  ]),
+              ...(report.state === 'returned' && reviewedAt !== null
+                ? [{ side: 'staff' as const, at: reviewedAt, body: report.why }]
+                : []),
+              ...reminded
+                .toSorted((a, b) => a - b)
+                .map((days) => ({
+                  side: 'staff' as const,
+                  at: daysFromNow(days),
+                  automatic: true as const,
+                  body:
+                    days < dueIn
+                      ? `Your progress report, ${title}, is due on ${due}.`
+                      : `Your progress report, ${title}, was due on ${due} and has not reached us yet.`,
+                })),
+            ],
+            // Staff have read a report they reviewed; one waiting for review is unread.
+            reviewedAt,
+          );
+          if (sentAt !== null) {
+            await client.query(
+              `UPDATE grants.progress_report
+                  SET state = $2, submitted_at = $3, submitted_message_id = $4, reviewed_at = $5,
+                      reviewed_by = $6
+                WHERE id = $1`,
+              [
+                reportId,
+                report.state,
+                sentAt,
+                written[0],
+                reviewedAt,
+                reviewedAt === null ? null : manager,
+              ],
+            );
+          }
           reportIds.set(title.toLowerCase(), { id: reportId, accepted: reviewedAt, report });
         }
 
@@ -631,14 +674,6 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             position,
             created_by: manager,
           });
-        }
-
-        // Staff have read everything up to the last report they reviewed; one waiting for review is unread.
-        if (threadId !== null && newThreads.has(threadId) && staffRead !== null) {
-          await client.query('UPDATE app.message_thread SET staff_read_at = $2 WHERE id = $1', [
-            threadId,
-            staffRead,
-          ]);
         }
       }
     },

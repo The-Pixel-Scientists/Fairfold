@@ -26,8 +26,13 @@ const of = (from: string, ids: Record<string, string>, where?: string): Place =>
 });
 
 /** A record on a submission, which staff reach through it. */
-const onSubmission = (table: string, param: string) =>
-  of(table, { [param]: 'id', submissionId: 'application_id' });
+const onSubmission = (table: string, param: string, column = 'id') =>
+  of(table, { [param]: column, submissionId: 'application_id' });
+
+/** An email that came to a conversation on an application, with any file it brought. */
+const EMAILED = `grants.message_email e
+  JOIN grants.application_message l ON l.thread_id = e.thread_id
+  LEFT JOIN grants.message_email_file f ON f.email_id = e.id`;
 
 /** A record of one of the charity's own projects. */
 const onProject = (table: string, param: string) =>
@@ -165,6 +170,21 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/submissions/:submissionId/conditions/:conditionId': onSubmission(
     'grants.award_condition',
     'conditionId',
+  ),
+  '/console/submissions/:submissionId/conversations/:conversationId': onSubmission(
+    'grants.application_message',
+    'conversationId',
+    'thread_id',
+  ),
+  '/console/submissions/:submissionId/conversations/:conversationId/emails/:emailId': of(
+    EMAILED,
+    { submissionId: 'l.application_id', conversationId: 'e.thread_id', emailId: 'e.id' },
+    "e.state = 'waiting'",
+  ),
+  '/console/submissions/:submissionId/conversations/:conversationId/files/:fileId': of(
+    EMAILED,
+    { submissionId: 'l.application_id', conversationId: 'e.thread_id', fileId: 'f.file_id' },
+    'f.file_id IS NOT NULL',
   ),
   '/console/submissions/:submissionId/decision/email': of(
     'grants.decision_email e JOIN grants.decision d ON d.id = e.decision_id',
@@ -1061,6 +1081,18 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.application_colleague',
     'colleagueId',
   ),
+  '/portal/applications/:applicationId/conversations/:conversationId': {
+    from: 'grants.application_message',
+    ids: { applicationId: 'application_id', conversationId: 'thread_id' },
+    where: 'audience_person_id IS NULL',
+    person: applicantOf('application_id'),
+  },
+  '/portal/applications/:applicationId/conversations/:conversationId/files/:fileId': {
+    from: EMAILED,
+    ids: { applicationId: 'l.application_id', conversationId: 'e.thread_id', fileId: 'f.file_id' },
+    where: 'l.audience_person_id IS NULL AND f.file_id IS NOT NULL',
+    person: applicantOf('l.application_id'),
+  },
   '/portal/applications/:applicationId/fields/:fieldId': {
     from: "grants.application, (VALUES ('f_accounts')) AS field (name)",
     ids: { applicationId: 'id', fieldId: 'field.name' },

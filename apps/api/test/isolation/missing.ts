@@ -678,6 +678,29 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     name: 'Accounts 2025.pdf',
     file_id: await file(),
   });
+  // A file an applicant sent by email to a conversation on their application.
+  const emailed = await one(
+    `SELECT m.id, m.thread_id, m.author_person_id FROM app.message m
+       JOIN grants.application_message l ON l.thread_id = m.thread_id
+       JOIN grants.application a ON a.id = l.application_id
+       JOIN party.person p ON p.id = a.applicant_person_id
+      WHERE m.author_person_id = a.applicant_person_id AND l.audience_person_id IS NULL
+        AND p.user_id IS NOT NULL`,
+    'app.message m',
+  );
+  await make('grants.message_email_file', {
+    email_id: await make('grants.message_email', {
+      thread_id: emailed['thread_id'],
+      person_id: emailed['author_person_id'],
+      message_id: emailed['id'],
+      from_address: 'applicant@group.test',
+      state: 'added',
+      received_at: '2026-12-15T09:00:00Z',
+    }),
+    position: 1,
+    name: 'Accounts 2025.pdf',
+    file_id: await file(),
+  });
   await insertRow(
     client,
     'crm.import_job',

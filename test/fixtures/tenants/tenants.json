@@ -120,6 +120,7 @@
     "repaymentId": "@absent",
     "kindId": "@absent",
     "colleagueId": "@absent",
+    "conversationId": "@absent",
     "handoverId": "@absent",
     "fundId": "@absent",
     "periodId": "@absent",

@@ -96,8 +96,14 @@ beforeAll(async () => {
       });
     }
 
-    thread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
-    const keptThread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+    thread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
+    const keptThread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
     for (const [appId, threadId] of [
       [application, thread],
       [keptApplication, keptThread],
@@ -236,7 +242,7 @@ describe('app.erase_subject_notes', { timeout: 60_000 }, () => {
   it('attaches nothing new to an erased applicant, in any order or from either side', async () => {
     const [looseNote, looseThread] = await asMigratorIn(tenant.id, async (client) => [
       await insertRow(client, 'app.note', noteRow(tenant, staff)),
-      await insertRow(client, 'app.message_thread', { tenant_id: tenant.id }),
+      await insertRow(client, 'app.message_thread', { tenant_id: tenant.id, subject: 'Synthetic' }),
     ]);
     expect(
       await insertOutcome('app_api', tenant, 'grants.application_note', {

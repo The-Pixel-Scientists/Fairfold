@@ -53,7 +53,10 @@ beforeAll(async () => {
     anApplication(client, tenant),
   ));
   message = await asMigratorIn(tenant.id, async (client) => {
-    const thread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+    const thread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
     return insertRow(client, 'app.message', staffMessage(tenant, thread, member));
   });
 });

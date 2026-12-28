@@ -488,6 +488,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   const decisions: Row[] = [];
   const payments: Row[] = [];
   const reports: Row[] = [];
+  /** What became of each report that was sent, whose message names its conversation, which names it. */
+  const sentReports: Row[] = [];
   const closeouts: Row[] = [];
   const budgetLines: Row[] = [];
   const decided: Decided[] = [];
@@ -691,13 +693,26 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         state === 'accepted' && sentAt !== null
           ? new Date(sentAt.getTime() + between(random, 3, 20) * DAY)
           : null;
-      // A sent report is the applicant's message in the application's thread, which staff have read once reviewed.
-      let sentMessage: string | null = null;
+      const reportId = randomUUID();
+      const title = 'End of grant report';
+      reports.push({
+        id: reportId,
+        tenant_id: tenantId,
+        application_id: id,
+        title,
+        due_on: dateOf(reportDue),
+        state: 'due',
+        answers: JSON.stringify({}),
+        created_at: releasedAt,
+        created_by: manager,
+      });
+      // A sent report is the applicant's message in the report's own conversation, which staff have read once reviewed.
       if (sentAt !== null) {
         const thread = randomUUID();
         threads.push({
           id: thread,
           tenant_id: tenantId,
+          subject: `Progress report: ${title}`,
           created_at: sentAt,
           staff_read_at: reviewedAt,
         });
@@ -706,35 +721,30 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
           tenant_id: tenantId,
           application_id: id,
           thread_id: thread,
+          about: 'report',
+          progress_report_id: reportId,
           created_at: sentAt,
         });
-        sentMessage = randomUUID();
+        const sentMessage = randomUUID();
         messages.push({
           id: sentMessage,
           tenant_id: tenantId,
           thread_id: thread,
           side: 'applicant',
-          body: 'Progress report sent: End of grant report. The funder reads it under Progress reports.',
+          body: `Progress report sent: ${title}. The funder reads it under Progress reports.`,
           author_membership_id: null,
           author_person_id: applicant,
           created_at: sentAt,
         });
+        sentReports.push({
+          id: reportId,
+          state,
+          submitted_at: sentAt,
+          submitted_message_id: sentMessage,
+          reviewed_at: reviewedAt,
+          reviewed_by: reviewedAt === null ? null : manager,
+        });
       }
-      reports.push({
-        id: randomUUID(),
-        tenant_id: tenantId,
-        application_id: id,
-        title: 'End of grant report',
-        due_on: dateOf(reportDue),
-        state,
-        answers: JSON.stringify({}),
-        submitted_at: sentAt,
-        submitted_message_id: sentMessage,
-        reviewed_at: reviewedAt,
-        reviewed_by: reviewedAt === null ? null : manager,
-        created_at: releasedAt,
-        created_by: manager,
-      });
 
       // Paid in full and reported on more than three months ago: closed.
       if (paid === award && reviewedAt !== null && now - reviewedAt.getTime() > 90 * DAY) {
@@ -759,6 +769,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   await bulk('grants.decision', decisions);
   await bulk('grants.budget_line', budgetLines);
   await bulk('grants.payment', payments);
+  await bulk('grants.progress_report', reports);
   await backdated(
     client,
     [
@@ -772,7 +783,17 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       await bulk('app.message', messages);
     },
   );
-  await bulk('grants.progress_report', reports);
+  await client.query(
+    `UPDATE grants.progress_report r
+        SET state = s.state, submitted_at = s.submitted_at,
+            submitted_message_id = s.submitted_message_id,
+            reviewed_at = s.reviewed_at, reviewed_by = s.reviewed_by
+       FROM jsonb_to_recordset($1::jsonb) AS s (
+              id uuid, state text, submitted_at timestamptz, submitted_message_id uuid,
+              reviewed_at timestamptz, reviewed_by uuid)
+      WHERE r.id = s.id`,
+    [JSON.stringify(sentReports)],
+  );
   await bulk('grants.closeout', closeouts);
 
   await writeBoards(writer, decided, bulk);

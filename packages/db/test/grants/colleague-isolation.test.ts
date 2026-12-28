@@ -45,7 +45,10 @@ describe('the colleague and variation request tables', { timeout: 60_000 }, () =
     await expectCrossTenantDenial('grants.variation_request', async (client, owner) => {
       const { id, parts } = await addApplication(client, owner);
       await submit(client, id, parts.stages[0]);
-      const thread = await insertRow(client, 'app.message_thread', { tenant_id: owner.id });
+      const thread = await insertRow(client, 'app.message_thread', {
+        tenant_id: owner.id,
+        subject: 'Synthetic',
+      });
       const message = await insertRow(
         client,
         'app.message',
