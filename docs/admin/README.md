@@ -100,6 +100,8 @@ looks after your servers.
     keeps shifts, interviews, visits and meetings right when they move.
 37. [A grant's dates and values](grant-dates.md): what was first agreed, what is
     agreed now and what happened, and how to change a date.
+38. [Conversations and changes to a grant](conversations.md): write to
+    grantees, and turn what they ask for into changes to the grant.
 
 17. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.

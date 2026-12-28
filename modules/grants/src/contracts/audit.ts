@@ -66,6 +66,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // funder's publisher details.
   'grants.export.downloaded',
   'grants.publisher_setting.changed',
+  'grants.change_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
   'grants.adjustment.granted',
@@ -218,6 +219,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_asked',
   'grants.application.variation_ask_withdrawn',
   'grants.application.variation_ask_answered',
+  // What a message asked to change, written down by a member, or taken back
+  // as a mistake (migration 0492). Ids and kinds alone.
+  'grants.application.change_logged',
+  'grants.application.change_log_withdrawn',
   // A fellowship (#119). Ids, keys and dates only, never a review's note.
   'grants.application.fellowship_set',
   'grants.application.fellowship_person_added',

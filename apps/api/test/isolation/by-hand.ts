@@ -11,6 +11,7 @@ import { shippedOwedSettings, startingLayout } from '@pixel-scientists/finance/c
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
+import { shippedChangeKinds } from '@pixel-scientists/grants/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
@@ -143,8 +144,14 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   }),
   'POST /portal/applications/:applicationId/variation-requests': body({
     kind: 'other',
+    reportId: undefined,
+    proposedDueOn: undefined,
     proposedEndOn: undefined,
   }),
+  'POST /console/submissions/:submissionId/messages/:messageId/changes': body({
+    changes: [{ kind: 'other', summary: 'Synthetic' }],
+  }),
+  'PUT /console/change-kinds': body({ kinds: shippedChangeKinds }),
   'POST /console/submission-labels': labels,
   'PATCH /console/submissions/:submissionId/labels': labels,
   'POST /console/outcome-frameworks': framework,

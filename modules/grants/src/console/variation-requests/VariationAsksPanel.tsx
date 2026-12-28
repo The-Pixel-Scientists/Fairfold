@@ -1,211 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A grantee's asks to change their grant (#242), on the grant's page: what
-// they asked for, why, and where each ask stands. A member who records
-// decisions answers one with a reply the grantee reads as a message:
-// accepted, linking the variation they made of the award if they made one
-// (it goes through approval as any variation does), or declined. The panel
+// What a grantee has asked to change (#242), on the grant's page: asked on
+// the portal's form or written down by a member from a message (ADR 0097),
+// with why, where each stands, and the message it came in. A member who
+// records decisions decides each one here or under that message. The panel
 // shows only once the grantee has asked for something.
 
-import { call } from '@pixel-scientists/domain/api';
-import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
-import {
-  Button,
-  Dialog,
-  FormField,
-  Panel,
-  RadioGroup,
-  Select,
-  Tag,
-  Textarea,
-  useCan,
-  useLoad,
-} from '@pixel-scientists/ui';
-import type { TagTone } from '@pixel-scientists/ui';
+import { Button, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import {
-  answerVariationRequest,
-  answerVariationRequestSchema,
-  listVariationRequests,
-  variationRequestKinds,
-  variationRequestStates,
-} from '../../contracts/index.ts';
-import type { Variation, VariationRequest, VariationRequestList } from '../../contracts/index.ts';
-import { problemLines } from '../assessment/problems.ts';
+import type { VariationRequest, VariationRequestList } from '../../contracts/index.ts';
 import { formatMoment } from '../programme/format.ts';
 import { useNotice } from '../submissions/adjustments/useNotice.tsx';
+import { messagePath } from '../submissions/paths.ts';
+import { DecideDialog } from './DecideDialog.tsx';
+import { loadVariationAsks } from './loaders.ts';
+import { proposalWords, standing } from './words.ts';
 
-export const loadVariationAsks = (submissionId: string) =>
-  call(listVariationRequests, { params: { submissionId } });
-
-const tones: Record<VariationRequest['state'], TagTone> = {
-  waiting: 'warning',
-  accepted: 'success',
-  declined: 'neutral',
-  withdrawn: 'neutral',
-};
-
-const dayWords = (day: string) =>
-  dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00Z`));
-
-function proposalOf(request: VariationRequest, currency: string): string | null {
-  if (request.proposedEndOn !== null) return `To finish by ${dayWords(request.proposedEndOn)}`;
-  if (request.proposedAwardMinor === null) return null;
-  return `For an award of ${formatMoney({
-    amountMinor: request.proposedAwardMinor,
-    currency: isCurrency(currency) ? currency : 'GBP',
-  })}`;
-}
-
-function AnswerForm({
-  submissionId,
-  request,
-  variations,
-  onClose,
-  onAnswered,
-}: {
-  submissionId: string;
-  request: VariationRequest;
-  variations: readonly Variation[];
-  onClose: () => void;
-  onAnswered: (list: VariationRequestList) => void;
-}) {
-  const [outcome, setOutcome] = useState<'accepted' | 'declined' | ''>('');
-  const [reply, setReply] = useState('');
-  const [variationId, setVariationId] = useState('');
-  const [errors, setErrors] = useState<{ outcome?: string; reply?: string }>({});
-  const [failure, setFailure] = useState<string[]>([]);
-  const [pending, setPending] = useState(false);
-
-  async function send() {
-    if (pending) return;
-    const checked = answerVariationRequestSchema.safeParse({
-      outcome: outcome === '' ? undefined : outcome,
-      reply,
-      variationId: outcome === 'accepted' && variationId !== '' ? variationId : null,
-    });
-    if (!checked.success) {
-      const found: { outcome?: string; reply?: string } = {};
-      for (const issue of checked.error.issues) {
-        if (issue.path[0] === 'outcome') found.outcome = 'Choose whether you agree.';
-        if (issue.path[0] === 'reply') found.reply = issue.message;
-      }
-      setErrors(found);
-      return;
-    }
-    setErrors({});
-    setPending(true);
-    setFailure([]);
-    try {
-      onAnswered(
-        await call(answerVariationRequest, {
-          params: { submissionId, requestId: request.id },
-          body: checked.data,
-        }),
-      );
-    } catch (problem) {
-      setFailure(problemLines(problem));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-    >
-      {failure.length > 0 && (
-        <p role="alert" className="font-medium text-danger">
-          {failure.join(' ')}
-        </p>
-      )}
-      <RadioGroup
-        id="askOutcome"
-        name="askOutcome"
-        legend="Your answer"
-        value={outcome}
-        onValueChange={(value) => {
-          setOutcome(value as 'accepted' | 'declined');
-        }}
-        options={[
-          { value: 'accepted', label: 'Agree to it', hint: 'Make the change as a variation too.' },
-          { value: 'declined', label: 'Decline it' },
-        ]}
-        error={errors.outcome}
-      />
-      {outcome === 'accepted' && variations.length > 0 && (
-        <FormField
-          id="askVariation"
-          label="The variation you made for it"
-          hint="Optional. It goes through approval as any variation does."
-          optional
-        >
-          <Select
-            value={variationId}
-            onChange={(event) => {
-              setVariationId(event.currentTarget.value);
-            }}
-          >
-            <option value="">None</option>
-            {variations.map((variation) => (
-              <option key={variation.id} value={variation.id}>
-                {formatMoment(variation.createdAt)}: {variation.reason.slice(0, 60)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-      )}
-      <FormField
-        id="askReply"
-        label="Your reply"
-        hint="The grantee gets this as a message from you, by email."
-        error={errors.reply}
-      >
-        <Textarea
-          rows={5}
-          value={reply}
-          onChange={(event) => {
-            setReply(event.currentTarget.value);
-          }}
-        />
-      </FormField>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onClick={onClose}>Cancel</Button>
-        <Button type="submit" variant="primary" aria-disabled={pending || undefined}>
-          Send the answer
-        </Button>
-      </div>
-    </form>
-  );
-}
+/** Who asked and when. A member who wrote it down from a message did not ask for it. */
+const askedWords = (request: VariationRequest): string =>
+  request.logged
+    ? `Asked for in a message. ${request.by ?? 'A colleague'} wrote it down, ${formatMoment(request.requestedAt)}`
+    : `Asked by ${request.by ?? 'the grantee'}, ${formatMoment(request.requestedAt)}`;
 
 function Body({
   submissionId,
   initial,
-  variations,
   currency,
+  onDecided,
 }: {
   submissionId: string;
   initial: VariationRequestList;
-  variations: readonly Variation[];
   currency: string;
+  onDecided: () => void;
 }) {
   const [list, setList] = useState(initial);
-  const [answering, setAnswering] = useState<VariationRequest | null>(null);
+  const [deciding, setDeciding] = useState<VariationRequest | null>(null);
   const { notice, say, focus } = useNotice();
-  const canAnswer = useCan('grants.decisions.record');
+  const canDecide = useCan('grants.decisions.record');
   return (
     <>
       {notice}
       <ul className="flex flex-col gap-3">
         {list.requests.map((request) => {
-          const proposal = proposalOf(request, currency);
+          const proposal = proposalWords(request, currency);
+          const { text, tone } = standing(request);
           return (
             <li
               key={request.id}
@@ -213,18 +52,12 @@ function Body({
             >
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-ink">
-                  {variationRequestKinds[request.kind].label}
+                  {request.label}
+                  {proposal !== null && `: ${proposal}`}
                 </span>
-                <Tag tone={tones[request.state]}>
-                  {request.state === 'waiting'
-                    ? 'Waiting for an answer'
-                    : variationRequestStates[request.state]}
-                </Tag>
+                <Tag tone={tone}>{text}</Tag>
               </span>
-              <span className="text-sm text-muted">
-                Asked by {request.by ?? 'the grantee'}, {formatMoment(request.requestedAt)}
-                {proposal === null ? '' : `. ${proposal}`}
-              </span>
+              <span className="text-sm text-muted">{askedWords(request)}</span>
               {request.details !== '' && (
                 <p className="whitespace-pre-line text-body text-ink">{request.details}</p>
               )}
@@ -235,48 +68,41 @@ function Body({
                   {request.reply}
                 </p>
               )}
-              {request.state === 'waiting' && canAnswer && (
-                <Button
-                  onClick={() => {
-                    setAnswering(request);
-                  }}
-                >
-                  Answer
-                  <span className="sr-only">
-                    {' '}
-                    the ask for {variationRequestKinds[request.kind].label.toLowerCase()}
-                  </span>
-                </Button>
-              )}
+              <span className="flex flex-wrap items-center gap-4 pt-1">
+                {request.state === 'waiting' && canDecide && (
+                  <Button
+                    onClick={() => {
+                      setDeciding(request);
+                    }}
+                  >
+                    Decide<span className="sr-only"> on {request.label}</span>
+                  </Button>
+                )}
+                {request.askedIn !== null && (
+                  <Link to={messagePath(submissionId, request.askedIn)}>
+                    See the message<span className="sr-only"> that asked for {request.label}</span>
+                  </Link>
+                )}
+              </span>
             </li>
           );
         })}
       </ul>
-      <Dialog
-        open={answering !== null}
-        onOpenChange={(open) => {
-          if (!open) setAnswering(null);
+      <DecideDialog
+        submissionId={submissionId}
+        request={deciding}
+        currency={currency}
+        onClose={() => {
+          setDeciding(null);
         }}
-        title="Answer the grantee’s ask"
-        description={answering === null ? undefined : variationRequestKinds[answering.kind].label}
-      >
-        {answering !== null && (
-          <AnswerForm
-            submissionId={submissionId}
-            request={answering}
-            variations={variations}
-            onClose={() => {
-              setAnswering(null);
-            }}
-            onAnswered={(next) => {
-              setAnswering(null);
-              setList(next);
-              say('Answer sent. The grantee has been told.');
-              focus();
-            }}
-          />
-        )}
-      </Dialog>
+        onDecided={({ list: next, said }) => {
+          setDeciding(null);
+          setList(next);
+          say(said);
+          focus();
+          onDecided();
+        }}
+      />
     </>
   );
 }
@@ -284,12 +110,13 @@ function Body({
 /** A grantee's asks to change their grant, once there is one. */
 export function VariationAsksPanel({
   submissionId,
-  variations,
   currency,
+  onDecided,
 }: {
   submissionId: string;
-  variations: readonly Variation[];
   currency: string;
+  /** Called once one is decided, which may have changed the grant. */
+  onDecided: () => void;
 }) {
   const { state } = useLoad(loadVariationAsks, submissionId);
   if (state.status !== 'ready' || state.value.requests.length === 0) return null;
@@ -299,8 +126,8 @@ export function VariationAsksPanel({
         key={submissionId}
         submissionId={submissionId}
         initial={state.value}
-        variations={variations}
         currency={currency}
+        onDecided={onDecided}
       />
     </Panel>
   );

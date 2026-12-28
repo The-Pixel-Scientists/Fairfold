@@ -14,6 +14,8 @@ import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-a
 import { submission } from './grants-adjustments-api.ts';
 import { nextCode } from './auth-totp.ts';
 import {
+  change,
+  changeKinds,
   conversationId,
   heldEmail,
   message,
@@ -167,6 +169,38 @@ test.describe('conversations', () => {
   });
 });
 
+test.describe('changes made from a message', () => {
+  test('saves several together and lists them under the message', async ({ page }) => {
+    const stub = await stubNotesAndMessages(page, { awarded: true, messages: [message(1)] });
+    await openConversation(page);
+    await conversation(page).getByRole('button', { name: 'Make a change' }).click();
+    const form = page.getByRole('form', { name: 'What did they ask for?' });
+    await expect(form.getByRole('heading')).toBeFocused();
+
+    await form.getByRole('checkbox', { name: 'A later report date' }).check();
+    await form.getByLabel('New date').fill('2027-01-31');
+    await form.getByRole('checkbox', { name: 'More time' }).check();
+    await form.getByLabel('Finish by, now 30 June 2027').fill('2027-09-30');
+    await form.getByRole('button', { name: 'Save 2 changes' }).click();
+
+    const list = page.getByRole('list', { name: 'Changes asked for in this message' });
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await expect(list).toBeFocused();
+    expect(stub.posted).toEqual([
+      {
+        changes: [
+          {
+            kind: 'report',
+            reportId: '00000000-0000-4000-8000-000000008501',
+            dueOn: '2027-01-31',
+          },
+          { kind: 'time', endsOn: '2027-09-30' },
+        ],
+      },
+    ]);
+  });
+});
+
 const note = {
   id: '00000000-0000-4000-8000-000000008001',
   body: 'A long synthetic note with https://example.org/a-very-long-address-that-must-wrap-at-narrow-widths.',
@@ -261,6 +295,52 @@ const states: {
       await reply(page).fill('Synthetic reply.');
       await conversation(page).getByRole('button', { name: 'Send by email' }).click();
       await expect(conversation(page).getByText('Synthetic reply.')).toBeVisible();
+    },
+  },
+  {
+    name: 'a conversation, writing down changes, refused',
+    stub: { awarded: true, messages: [message(1)] },
+    open: async (page) => {
+      await openConversation(page);
+      await conversation(page).getByRole('button', { name: 'Make a change' }).click();
+      const form = page.getByRole('form', { name: 'What did they ask for?' });
+      for (const { label } of changeKinds) {
+        await form.getByRole('checkbox', { name: label }).check();
+      }
+      await form.getByRole('button', { name: 'Save 5 changes' }).click();
+      await expect(form.getByRole('alert')).toBeVisible();
+    },
+  },
+  {
+    name: 'a conversation, with changes to decide and decided',
+    stub: {
+      awarded: true,
+      messages: [
+        message(1, {
+          changes: [
+            change(1, message(1).id),
+            change(2, message(1).id, {
+              state: 'accepted',
+              change: { kind: 'variation', state: 'waiting' },
+            }),
+            change(3, message(1).id, { state: 'declined' }),
+          ],
+        }),
+      ],
+    },
+    open: async (page) => {
+      await openConversation(page);
+      await expect(page.getByText('Waiting for approval')).toBeVisible();
+    },
+  },
+  {
+    name: 'the kinds of change',
+    open: async (page) => {
+      await page.route('**/api/console/change-kinds', (route) =>
+        route.fulfill({ json: { kinds: changeKinds, updatedAt: null } }),
+      );
+      await page.goto('/northfield/change-kinds');
+      await expect(page.getByRole('region', { name: 'More time' })).toBeVisible();
     },
   },
   {

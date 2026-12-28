@@ -781,6 +781,23 @@ export const grants = {
     variation_id: internal,
     decided_by: internal,
     decided_at: internal,
+    // Migration 0492. What a member wrote down from a message is staff's
+    // account of the ask, written as a variation's reason is.
+    logged: internal,
+    progress_report_id: internal,
+    proposed_due_on: internal,
+    moves: internal,
+    summary: internal,
+    report_date_change_id: internal,
+    made: internal,
+  },
+  // What the organisation calls each kind of change to a grant (0492).
+  'grants.change_setting': {
+    tenant_id: internal,
+    id: internal,
+    kinds: internal,
+    updated_at: internal,
+    updated_by: internal,
   },
   'grants.spend_report': {
     tenant_id: internal,
@@ -1388,6 +1405,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
   'grants.publisher_setting': setUp,
+  'grants.change_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),
   'grants.application_message': application('grant_applications', 'contract'),
   'grants.message_address': {

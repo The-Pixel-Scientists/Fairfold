@@ -13,7 +13,10 @@ import {
   messageSubjectSchema,
   staffMessageSchema,
 } from '@pixel-scientists/domain/notes';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
+
+import { variationRequestSchema } from '../variation-requests/routes.ts';
 
 /** The line at the top of an email a reply is written above; what is below it is not kept. */
 export const REPLY_MARKER = '----- Write your reply above this line -----';
@@ -137,6 +140,8 @@ export const staffConversationMessageSchema = z.strictObject({
   fromAddress: z.string().nullable(),
   files: z.array(emailedFileSchema),
   emailedTo: z.array(messageDeliverySchema),
+  /** What it asked to change, each answered on its own. */
+  changes: z.array(variationRequestSchema),
 });
 
 export type StaffConversationMessage = z.infer<typeof staffConversationMessageSchema>;
@@ -165,6 +170,8 @@ export type HeldEmail = z.infer<typeof heldEmailSchema>;
 
 export const staffConversationDetailSchema = z.strictObject({
   ...staffConversationSchema.shape,
+  /** What the amounts in its messages' changes are in. */
+  currency: currencySchema,
   messages: z.array(staffConversationMessageSchema),
   held: z.array(heldEmailSchema),
 });

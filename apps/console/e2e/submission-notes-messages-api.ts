@@ -27,6 +27,7 @@ export const message = (n: number, change: Record<string, unknown> = {}) => ({
   fromAddress: null,
   files: [],
   emailedTo: [],
+  changes: [],
   ...change,
 });
 
@@ -42,6 +43,48 @@ export const heldEmail = {
   files: [{ name: 'bank-letter.pdf', file: null, refusal: 'not_checked' }],
 };
 
+const reportId = uuid(8501);
+
+/** What each kind of change is called, as Fairfold ships them. */
+export const changeKinds = [
+  ['report', 'A later report date', 'Send a progress report later than planned.'],
+  ['time', 'More time', 'Finish the work later than planned.'],
+  ['budget', 'Move money between budget lines', 'Spend the same award differently.'],
+  ['amount', 'A different award', 'More or less money than was agreed.'],
+  ['other', 'Something else', 'Any other change to what was agreed.'],
+].map(([kind, label, about]) => ({ kind, label, about, used: true }));
+
+/** A change written down from the message with this id. */
+export const change = (n: number, messageId: string, more: Record<string, unknown> = {}) => ({
+  id: uuid(8600 + n),
+  kind: 'time',
+  label: 'More time',
+  state: 'waiting',
+  details: '',
+  report: null,
+  proposedDueOn: null,
+  proposedEndOn: '2027-09-30',
+  proposedAwardMinor: null,
+  moves: [],
+  logged: true,
+  by: ada.name,
+  requestedAt: '2026-10-22T11:00:00.000Z',
+  reply: null,
+  decidedAt: null,
+  variationId: null,
+  change: null,
+  askedIn: { conversationId, messageId },
+  ...more,
+});
+
+const budgetLine = (category: string) => ({
+  category,
+  year: 2027,
+  quarter: null,
+  amountMinor: 500_000,
+  leftMinor: 200_000,
+});
+
 /** The one conversation there is, or the one that is started. */
 export const conversationId = uuid(8301);
 const amara = { personId: uuid(8401), name: 'Amara Okafor', part: 'applicant', hasEmail: true };
@@ -51,6 +94,8 @@ export interface NotesStubOptions {
   notes?: Record<string, unknown>[];
   messages?: Record<string, unknown>[];
   held?: Record<string, unknown>[];
+  /** Whether there is a grant, whose messages can ask for changes. */
+  awarded?: boolean;
 }
 
 export async function stubNotesAndMessages(page: Page, options: NotesStubOptions = {}) {
@@ -80,7 +125,12 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
     with: state.with,
     heldCount: state.held.length,
   });
-  const detail = () => ({ ...summary(), messages: state.messages, held: state.held });
+  const detail = () => ({
+    ...summary(),
+    messages: state.messages,
+    held: state.held,
+    currency: 'GBP',
+  });
   const send = (body: unknown) => {
     state.messages = [
       ...state.messages,
@@ -96,7 +146,9 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
   await page.route(
     (url) =>
       url.pathname.startsWith(`${base}/`) &&
-      /\/(notes|mentionable-members|conversations(\/.*)?)$/.test(url.pathname),
+      /\/(notes|mentionable-members|change-options|messages\/[^/]+\/changes|conversations(\/.*)?)$/.test(
+        url.pathname,
+      ),
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname.slice(base.length);
@@ -148,7 +200,7 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
         const conversations = state.messages.length === 0 ? [] : [summary()];
         return json(200, {
           applicant: 'Low Fellgate Young Carers',
-          awarded: false,
+          awarded: options.awarded ?? false,
           conversations,
           unreadCount: conversations.reduce((sum, { unreadCount }) => sum + unreadCount, 0),
           heldCount: state.held.length,
@@ -177,6 +229,39 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
         state.posted.push(body);
         send(body?.['body']);
         return json(201, detail());
+      }
+      if (key === 'GET /change-options') {
+        return json(200, {
+          open: true,
+          kinds: changeKinds,
+          currency: 'GBP',
+          awardMinor: 2_500_000,
+          endsOn: '2027-06-30',
+          reports: [{ id: reportId, title: 'Second quarter report', dueOn: '2026-10-29' }],
+          budgetLines: [budgetLine('Equipment'), budgetLine('Sessional workers')],
+        });
+      }
+      const asked = /^POST \/messages\/([^/]+)\/changes$/.exec(key)?.[1];
+      if (asked !== undefined) {
+        state.posted.push(body);
+        const requests = [
+          change(1, asked, {
+            kind: 'report',
+            label: 'A later report date',
+            report: { id: reportId, title: 'Second quarter report' },
+            proposedDueOn: '2027-01-31',
+            proposedEndOn: null,
+          }),
+          change(2, asked),
+        ];
+        return json(200, {
+          open: true,
+          mayAsk: true,
+          award: { amountMinor: 2_500_000, currency: 'GBP' },
+          kinds: changeKinds,
+          reports: [],
+          requests,
+        });
       }
       return route.fallback();
     },

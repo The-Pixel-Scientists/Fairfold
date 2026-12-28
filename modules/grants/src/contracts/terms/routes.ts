@@ -23,6 +23,7 @@ import { z } from 'zod';
 
 import { awardSchema } from '../award/routes.ts';
 import { reportSchema } from '../reports/routes.ts';
+import { askedInSchema } from '../variation-requests/kinds.ts';
 import { says, termsMessages, type TermsMessage } from './messages.ts';
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -120,6 +121,8 @@ export const termsSchema = z.object({
           reason: z.string(),
           by: z.string().nullable(),
           at: z.iso.datetime(),
+          /** The message it was asked for in, where one led to it. */
+          askedIn: askedInSchema.nullable().default(null),
         }),
       ),
     }),

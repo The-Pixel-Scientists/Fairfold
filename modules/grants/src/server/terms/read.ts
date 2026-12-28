@@ -9,6 +9,7 @@ import type { ScheduleFunctions } from '../award/handlers.ts';
 import { agreementState, currentAward, isClosed } from '../award/tables.ts';
 import type { Tx } from '../programme/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
+import { askedInBy } from '../variation-requests/read.ts';
 import { grantDates } from './dates.ts';
 import { originalTerms, type OriginalTerms } from './original.ts';
 import { termsDb } from './tables.ts';
@@ -146,6 +147,11 @@ async function reportsOf(
     tx,
     changes.map((change) => change.created_by),
   );
+  const asked = await askedInBy(
+    tx,
+    'report_date_change_id',
+    changes.map((change) => change.id),
+  );
   const zone =
     (await db.selectFrom('app.tenant').select('timezone').executeTakeFirst())?.timezone ??
     'Europe/London';
@@ -168,6 +174,7 @@ async function reportsOf(
         reason: change.reason,
         by: fullName(people.get(change.created_by)),
         at: change.created_at.toISOString(),
+        askedIn: asked.get(change.id) ?? null,
       })),
     };
   });

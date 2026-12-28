@@ -159,6 +159,7 @@ atlas.source | atlas | programme_administration | legitimate_interests | public 
 atlas.source_load | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
 atlas.theme | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.change_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_host | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_link | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.document_link.organisation_id
 grants.email_template_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

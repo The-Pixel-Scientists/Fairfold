@@ -19,6 +19,7 @@ import { personIdForUser } from '@pixel-scientists/party/server';
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
 import type {
+  BudgetInput,
   AcceptAgreement,
   AgreementInput,
   ApplicantAgreement,
@@ -69,6 +70,7 @@ import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
 import { grantDates, writeGrantDates } from '../terms/dates.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
+import { askedInBy } from '../variation-requests/read.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
@@ -111,6 +113,12 @@ type AwardArgs<I> = NoteArgs<I> & { readonly context: AwardContext };
 export interface ScheduleFunctions {
   readPayments(tx: Tx, applicationId: string): Promise<PaymentSchedule>;
   readBudget(tx: Tx, applicationId: string): Promise<Budget>;
+  writeBudget(
+    tx: Tx,
+    context: Pick<AwardContext, 'audit' | 'membership'>,
+    applicationId: string,
+    lines: BudgetInput['lines'],
+  ): Promise<Budget>;
   writeSchedule(
     tx: Tx,
     context: AwardContext,
@@ -240,6 +248,11 @@ export function awardHandlers(
       member,
       rows.map((row) => row.approval_request_id),
     );
+    const asked = await askedInBy(
+      tx,
+      'variation_id',
+      rows.map((row) => row.id),
+    );
     return rows.map((row) => {
       const approval = summaries.get(row.approval_request_id);
       return {
@@ -262,6 +275,7 @@ export function awardHandlers(
         createdAt: row.created_at.toISOString(),
         mine: row.created_by === member.id,
         approval: approval ?? null,
+        askedIn: asked.get(row.id) ?? null,
       };
     });
   }
@@ -697,23 +711,38 @@ export function awardHandlers(
     input,
   }: AwardArgs<Submission & { body: VariationInput }>): Promise<Award> {
     const { application, award } = await openAward(tx, input.params.submissionId);
-    const { kind, reason, awardMinor, payments } = variationInputSchema.parse(input.body);
-    if (kind === 'move' && awardMinor !== award.awardMinor) {
+    await askForVariation(tx, context, application.id, award.awardMinor, input.body);
+    return view(tx, context, application.id);
+  }
+
+  /**
+   * Asks for a change of the award or its payments, as a variation somebody else approves, and
+   * answers its id. The caller has locked the application and checked that its award is open.
+   */
+  async function askForVariation(
+    tx: Tx,
+    context: AwardContext,
+    applicationId: string,
+    awardNow: number,
+    input: VariationInput,
+  ): Promise<string> {
+    const { kind, reason, awardMinor, payments } = variationInputSchema.parse(input);
+    if (kind === 'move' && awardMinor !== awardNow) {
       throw deps.refuse(409, awardMessages.moveKeepsAward);
     }
-    if (kind === 'writeback' && awardMinor >= award.awardMinor) {
+    if (kind === 'writeback' && awardMinor >= awardNow) {
       throw deps.refuse(409, awardMessages.writebackLowers);
     }
-    await settleStale(tx, context, application.id);
+    await settleStale(tx, context, applicationId);
     const db = awardDb(tx);
-    if (await variationWaits(tx, application.id, 'money')) {
+    if (await variationWaits(tx, applicationId, 'money')) {
       throw deps.refuse(409, awardMessages.variationWaiting);
     }
     if (sum(payments.map((payment) => payment.amountMinor)) > awardMinor) {
       throw deps.refuse(409, awardMessages.overAward);
     }
     await refuseFuturePaid(deps, tx, payments);
-    const schedule = await deps.schedule.readPayments(tx, application.id);
+    const schedule = await deps.schedule.readPayments(tx, applicationId);
     const current = new Map(schedule.payments.map((payment) => [payment.id, payment]));
     const seen = new Set<string>();
     for (const payment of payments) {
@@ -730,7 +759,7 @@ export function awardHandlers(
     if (schedule.payments.some((payment) => payment.sent !== null && !seen.has(payment.id))) {
       throw deps.refuse(409, financeMessages.sentFixed);
     }
-    if (awardMinor === award.awardMinor && shapeOf(payments) === shapeOf(schedule.payments)) {
+    if (awardMinor === awardNow && shapeOf(payments) === shapeOf(schedule.payments)) {
       throw deps.refuse(409, awardMessages.variationSame);
     }
     const requestId = await context.workflow.request({
@@ -740,7 +769,7 @@ export function awardHandlers(
       governed: {
         action: 'variation',
         amountMinor: awardMinor,
-        currency: await applicationCurrency(tx, application.id),
+        currency: await applicationCurrency(tx, applicationId),
       },
     });
     const stored: StoredPayment[] = payments.map((payment) => ({
@@ -755,10 +784,10 @@ export function awardHandlers(
       .insertInto('grants.variation')
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        application_id: application.id,
+        application_id: applicationId,
         kind,
         reason,
-        award_before_minor: award.awardMinor,
+        award_before_minor: awardNow,
         award_after_minor: awardMinor,
         payments: JSON.stringify(stored),
         approval_request_id: requestId,
@@ -768,10 +797,10 @@ export function awardHandlers(
       .executeTakeFirstOrThrow();
     await context.audit.record({
       action: 'grants.application.variation_requested',
-      entityId: application.id,
+      entityId: applicationId,
       changes: { 'grants.variation.id': { after: id }, 'grants.variation.kind': { after: kind } },
     });
-    return view(tx, context, application.id);
+    return id;
   }
 
   /** Asks for new start and end dates, as a variation somebody else approves. */
@@ -1364,6 +1393,7 @@ export function awardHandlers(
     decideCondition,
     reopenCondition,
     requestVariation,
+    askForVariation,
     requestNewDates,
     approveVariation,
     rejectVariation,

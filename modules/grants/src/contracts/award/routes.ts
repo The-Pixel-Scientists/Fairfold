@@ -42,6 +42,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
+import { askedInSchema } from '../variation-requests/kinds.ts';
 import { currencySchema } from '@pixel-scientists/domain/platform';
 import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
@@ -309,6 +310,8 @@ export const variationSchema = z.object({
   /** Whether the caller asked for it, and so may withdraw or apply it. */
   mine: z.boolean(),
   approval: approvalSummarySchema.nullable(),
+  /** The message it was asked for in, where one led to it. */
+  askedIn: askedInSchema.nullable().default(null),
 });
 
 export type Variation = z.infer<typeof variationSchema>;

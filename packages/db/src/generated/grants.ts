@@ -275,6 +275,14 @@ export interface GrantsBudgetLine {
   year: number;
 }
 
+export interface GrantsChangeSetting {
+  id: Generated<string>;
+  kinds: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsCloseout {
   application_id: string;
   award_minor: Int8;
@@ -1119,13 +1127,20 @@ export interface GrantsVariationRequest {
   decided_by: string | null;
   id: Generated<string>;
   kind: string;
+  logged: Generated<boolean>;
+  made: Generated<boolean>;
   message_id: string;
+  moves: Json | null;
+  progress_report_id: string | null;
   proposed_award_minor: Int8 | null;
+  proposed_due_on: Timestamp | null;
   proposed_end_on: Timestamp | null;
   reply_message_id: string | null;
+  report_date_change_id: string | null;
   requested_at: Generated<Timestamp>;
   requested_by: string;
   state: Generated<string>;
+  summary: string | null;
   tenant_id: string;
   variation_id: string | null;
 }
@@ -1248,6 +1263,7 @@ export interface DB {
   'grants.audit_sample_grant': GrantsAuditSampleGrant;
   'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;
+  'grants.change_setting': GrantsChangeSetting;
   'grants.closeout': GrantsCloseout;
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
