@@ -17,8 +17,6 @@ import type { ParsedMessage } from './mime.ts';
 /** Attachments stored from one email; the rest are listed as too many. */
 const MAX_STORED = 20;
 
-type Tables = { 'app.file': { id: string; linked_at: Date | null } };
-
 /** An attachment as its email's list of files names it: stored, or refused. */
 export interface ListedAttachment {
   readonly position: number;
@@ -37,7 +35,10 @@ export function plainLine(value: string, max: number): string {
   return Array.from(line).slice(0, max).join('').trim();
 }
 
-/** Stores each attachment as an upload is stored, scanned first, and lists every one. */
+/**
+ * Stores each attachment as an upload is stored, scanned first, and lists every one. The email's
+ * own list of files links each, by its trigger.
+ */
 export async function storeAttachments(
   trx: Transaction<unknown>,
   job: RunningJob<unknown>,
@@ -47,7 +48,6 @@ export async function storeAttachments(
   member: string | null,
   parsed: Pick<ParsedMessage, 'attachments'>,
 ): Promise<ListedAttachment[]> {
-  const db = trx.$extendTables<Tables>();
   const files =
     member === null
       ? null
@@ -96,11 +96,6 @@ export async function storeAttachments(
       rows.push({ ...listed, file_id: null, refusal });
       continue;
     }
-    await db
-      .updateTable('app.file')
-      .set({ linked_at: new Date() })
-      .where('id', '=', stored.file.id)
-      .execute();
     rows.push({ ...listed, file_id: stored.file.id, refusal: null });
   }
   return rows;

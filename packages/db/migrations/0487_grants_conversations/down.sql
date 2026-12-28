@@ -233,13 +233,19 @@ BEGIN
 END
 $function$;
 
+DROP TRIGGER link_logged_email_file ON crm.logged_email_file;
+DROP FUNCTION crm.link_logged_email_file();
+REVOKE EXECUTE ON FUNCTION app.link_file(uuid) FROM app_mail_log;
+
 DROP TABLE grants.message_email_file;
+DROP FUNCTION grants.keep_message_email_file();
 DROP TABLE grants.message_email;
 DROP TABLE grants.reply_inbox;
 DROP TABLE grants.message_address;
 DROP FUNCTION grants.keep_message_email();
 REVOKE USAGE ON SCHEMA grants FROM owner_crm_receive_logged_email;
 
+REVOKE SELECT (created_by) ON grants.application FROM app_mail_log;
 REVOKE EXECUTE ON FUNCTION grants.works_on_application(uuid, uuid, uuid) FROM app_mail_log;
 REVOKE SELECT (tenant_id, application_id, person_id, ending) ON grants.application_colleague
    FROM app_mail_log;

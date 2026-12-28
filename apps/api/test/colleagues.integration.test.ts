@@ -307,7 +307,7 @@ describe('asking to change a grant', () => {
     expect(answered.requests).toMatchObject([
       { state: 'declined', reply: 'We need the work done by June.' },
     ]);
-    expect((await t.applicantThread(made.id)).messages.at(-1)?.body).toContain('We cannot agree');
+    expect((await t.applicantMessages(made.id)).at(-1)?.body).toContain('We cannot agree');
 
     const events = await t.rows<{ action: string; changes: object }>(
       `SELECT action, changes FROM app.audit_event

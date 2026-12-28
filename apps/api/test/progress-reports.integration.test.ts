@@ -121,7 +121,7 @@ describe('a progress report', () => {
     expect(listed).toMatchObject({ state: 'submitted', step: 'to_review', body: null });
     expect(listed?.answers).toEqual({ f_report: 'Synthetic report: the hall roof is mended' });
     expect(listed?.definition?.sections[0]?.fields[0]?.id).toBe('f_report');
-    const messages = (await t.applicantThread(id)).messages;
+    const messages = await t.applicantMessages(id);
     expect(messages.map(({ body }) => body)).toEqual([
       'Progress report sent: Year 1 report. The funder reads it under Progress reports.',
     ]);
@@ -159,9 +159,9 @@ describe('a progress report', () => {
         },
       ],
     });
-    const thread = await t.applicantThread(id);
-    expect(thread.messages.at(-1)?.body).toContain('Say how many people used the hall.');
-    expect(thread.messages.at(-1)?.body).toContain('There is a note on one section of the report');
+    const thread = await t.applicantMessages(id);
+    expect(thread.at(-1)?.body).toContain('Say how many people used the hall.');
+    expect(thread.at(-1)?.body).toContain('There is a note on one section of the report');
     expect(await t.waiting([id])).toHaveLength(1);
 
     await answer(submit(id, report.id, 'Synthetic report: 40 people used the hall'));
@@ -404,8 +404,8 @@ describe('a reminder', () => {
     const once = await answer<Report & { reminders: number; remindedAt: string | null }>(remind());
     expect(once.reminders).toBe(1);
     expect(once.remindedAt).not.toBeNull();
-    const thread = await t.applicantThread(id);
-    expect(thread.messages.at(-1)?.body).toMatch(
+    const thread = await t.applicantMessages(id);
+    expect(thread.at(-1)?.body).toMatch(
       /^A reminder about your progress report, Year 1 report: it was due on /,
     );
     expect(await t.waiting([id])).toHaveLength(1);

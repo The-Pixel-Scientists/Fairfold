@@ -59,7 +59,9 @@ export function replyText(text: string): string | null {
     while (above.length > 0 && isRule(above.at(-1) ?? '')) above.pop();
   };
   drop();
-  const start = above.findLastIndex((line) => line.trim() === '') + 1;
+  // The last paragraph, less a line some programs draw above what they quote.
+  let start = above.findLastIndex((line) => line.trim() === '') + 1;
+  while (start < above.length && isRule(above[start] ?? '')) start += 1;
   const last = above.slice(start);
   if (isAttribution(last.join('\n')) || isHeaderBlock(last)) {
     above.length = start;

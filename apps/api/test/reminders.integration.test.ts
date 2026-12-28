@@ -28,6 +28,7 @@ import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { templateRow } from '../../../packages/db/test/grants/fixtures.ts';
 import { asMigratorIn, insertRow, type TestTenant } from '../../../packages/db/test/tenants.ts';
+import { notesPlatform } from '../src/platform/notes/index.ts';
 import { reminderScanJob, reminderSendQueue } from '../src/reminders.ts';
 import { accepted, startDecisionsApi, PORTAL, type DecisionsApi } from './decisions-api.ts';
 import { switchModule } from './modules-on.ts';
@@ -146,7 +147,7 @@ const send = (
   now = new Date(),
 ): Promise<ReminderSendOutcome> =>
   withTenant(t.worker, trustedTenantId(tenant.id), (trx) =>
-    sendReminder({ sender: t.mail.sender, portalOrigin: PORTAL })(trx, {
+    sendReminder({ sender: t.mail.sender, portalOrigin: PORTAL, notes: notesPlatform })(trx, {
       reminderEmailId,
       requestId: randomUUID(),
       now,

@@ -10,7 +10,7 @@
 // - a Message-ID the conversation already has: `repeated`;
 // - otherwise it is read, and kept in the conversation.
 // It becomes a message from whoever it is from when the relay vouches for
-// the sender, the address is that of somebody the conversation is with, a
+// the sender, the address is that of somebody the conversation is with now, a
 // person wrote it, and it says something or has a file. Any other is held in
 // the conversation with the reason, for staff to add or set aside: nothing
 // sent to a conversation is dropped without somebody seeing it. The raw email
@@ -285,8 +285,9 @@ async function readOne(
 }
 
 /**
- * Whoever has this address among the people the conversation is with, whoever the reply address
- * was given to first: two people may share an address, and one may answer an email sent on.
+ * Whoever has this address among the people the conversation is with now, whoever the reply
+ * address was given to first: two people may share an address, and one may answer an email sent
+ * on. Somebody who has left the application is nobody here, so staff see their email first.
  */
 async function senderIn(
   db: Db,
@@ -298,23 +299,24 @@ async function senderIn(
   },
   address: string,
 ): Promise<{ personId: string; membershipId: string | null } | null> {
-  const people = new Set([conversation.person_id]);
-  if (conversation.audience_person_id === null) {
-    people.add(conversation.applicant_person_id);
-    const colleagues = await db
-      .selectFrom('grants.application_colleague')
-      .select('person_id')
-      .where('application_id', '=', conversation.application_id)
-      .where('person_id', 'is not', null)
-      .where('ending', 'is', null)
-      .execute();
-    for (const { person_id: id } of colleagues) if (id !== null) people.add(id);
-  }
+  const colleagues = await db
+    .selectFrom('grants.application_colleague')
+    .select('person_id')
+    .where('application_id', '=', conversation.application_id)
+    .where('person_id', 'is not', null)
+    .where('ending', 'is', null)
+    .execute();
+  const only = conversation.audience_person_id;
+  const people = [
+    conversation.applicant_person_id,
+    ...colleagues.flatMap(({ person_id: id }) => (id === null ? [] : [id])),
+  ].filter((id) => only === null || id === only);
+  if (people.length === 0) return null;
   const found = await db
     .selectFrom('party.person as p')
     .leftJoin('app.membership as m', 'm.user_id', 'p.user_id')
     .select(['p.id', 'm.id as membership_id'])
-    .where('p.id', 'in', [...people])
+    .where('p.id', 'in', people)
     .where((eb) => eb(eb.fn('lower', ['p.email']), '=', address))
     .execute();
   const first = found.find(({ id }) => id === conversation.person_id) ?? found[0];

@@ -352,6 +352,45 @@ CREATE TABLE grants.message_email_file (
 SELECT app.enable_tenant_rls('grants.message_email_file');
 SELECT app.deny_command('grants.message_email_file', 'UPDATE');
 
+-- One link, one file: removing the link releases the file for the sweep to
+-- delete (ADR 0030, ADR 0047).
+CREATE FUNCTION grants.keep_message_email_file()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.file_id IS NOT NULL THEN PERFORM app.link_file(NEW.file_id); END IF;
+  ELSIF OLD.file_id IS NOT NULL THEN
+    PERFORM app.release_file(OLD.file_id);
+  END IF;
+  RETURN NULL;
+END
+$function$;
+CREATE TRIGGER keep_message_email_file AFTER INSERT OR DELETE ON grants.message_email_file
+  FOR EACH ROW EXECUTE FUNCTION grants.keep_message_email_file();
+
+-- An email the mail log files had no such trigger, and app.record_file_scan()
+-- lets a file be linked by nothing else, so one with an attachment was never
+-- filed. Its links are never removed.
+CREATE FUNCTION crm.link_logged_email_file()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  PERFORM app.link_file(NEW.file_id);
+  RETURN NULL;
+END
+$function$;
+CREATE TRIGGER link_logged_email_file AFTER INSERT ON crm.logged_email_file
+  FOR EACH ROW WHEN (NEW.file_id IS NOT NULL)
+  EXECUTE FUNCTION crm.link_logged_email_file();
+GRANT EXECUTE ON FUNCTION app.link_file(uuid) TO app_mail_log;
+
 -- The API: conversations and their messages, what became of each email, and a
 -- held one's decision. It reads who has a reply address, never the address.
 GRANT INSERT (subject) ON app.message_thread TO app_api;
