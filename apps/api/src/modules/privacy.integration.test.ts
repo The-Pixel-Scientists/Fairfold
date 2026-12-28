@@ -199,6 +199,33 @@ describe('who may reach the privacy routes', () => {
     await answer(send(leadA, 'PUT', `/console/breaches/${recorded.id}`, update));
   });
 
+  it('names the colleagues a task can go to, with no address, applicant or suspended member', async () => {
+    const applicant = await addMember(tenantA, 'portal', 'applicant');
+    const suspended = await addMember(tenantA, 'console', 'analyst');
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query("UPDATE app.membership SET status = 'suspended' WHERE id = $1", [
+        suspended.membershipId,
+      ]);
+      await addPerson(client, tenantA, {
+        user_id: managerA.userId,
+        given_name: 'Synthetic',
+        family_name: 'Colleague',
+      });
+    });
+    const { colleagues } = await answer<{ colleagues: { id: string; name: string | null }[] }>(
+      send(leadA, 'GET', '/console/rights-request-colleagues'),
+    );
+    expect(colleagues[0]).toEqual({ id: managerA.membershipId, name: 'Synthetic Colleague' });
+    const ids = colleagues.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining([adminA.membershipId, leadA.membershipId]));
+    expect(ids).not.toContain(applicant.membershipId);
+    expect(ids).not.toContain(suspended.membershipId);
+    expect(ids).not.toContain(adminB.membershipId);
+    expect((await send(managerA, 'GET', '/console/rights-request-colleagues')).statusCode).toBe(
+      403,
+    );
+  });
+
   it('keeps the data protection lead out of holds, impact assessments, processing records and settings', async () => {
     for (const url of [
       '/console/legal-holds',

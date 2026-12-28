@@ -54,6 +54,7 @@ export const deps: PrivacyDependencies = {
   nonWorkingDates: () => Promise.resolve(new Set()),
   ownPerson: () => Promise.reject(new Error('A test of the portal gives its own.')),
   requestManagers: () => Promise.resolve([]),
+  colleagues: () => Promise.resolve([]),
   queueReminder: () => Promise.resolve(),
   breachManagers: () => Promise.resolve([]),
   queueDeadlineReminder: () => Promise.resolve(),

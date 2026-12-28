@@ -208,6 +208,10 @@ export function taskHandlers(deps: PrivacyDependencies) {
     return toTask(await readTaskOrThrow(tx, requestId, taskId));
   }
 
+  const listRequestColleagues = async ({ tx }: Args<unknown>) => ({
+    colleagues: [...(await deps.colleagues(tx))],
+  });
+
   /** Answers a replayed create with the task as it reads now. */
   const replayRequestTask = ({ tx, input, id }: ReplayArgs<RequestParams>) =>
     id === null
@@ -219,6 +223,7 @@ export function taskHandlers(deps: PrivacyDependencies) {
     createRequestTask,
     updateRequestTask,
     completeRequestTask,
+    listRequestColleagues,
     replayRequestTask,
   };
 }

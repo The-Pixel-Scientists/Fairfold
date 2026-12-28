@@ -10,7 +10,7 @@ import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/f
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff } from '@pixel-scientists/domain/platform/settings';
 
-import type { PrivacyAuditAction } from '../contracts/index.ts';
+import type { PrivacyAuditAction, RequestColleague } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -122,6 +122,8 @@ export interface PrivacyDependencies {
   readonly ownPerson: (tx: Tx, context: PortalContext) => Promise<string>;
   /** The active members who may manage requests today. */
   readonly requestManagers: (tx: Tx) => Promise<readonly string[]>;
+  /** The team's active members by name, whom a request's task may go to. */
+  readonly colleagues: (tx: Tx) => Promise<readonly RequestColleague[]>;
   /** Queues the email for one `privacy.request_reminder` row, in the same transaction. */
   readonly queueReminder: (tx: Tx, context: PrivacyContext, reminderId: string) => Promise<void>;
   /** The active members who may manage breaches today. */
