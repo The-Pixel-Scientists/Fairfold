@@ -91,22 +91,29 @@ function Grants({
   const may = useCan('crm.records.manage');
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The grant just taken off, so a slip can be put right. */
+  const [taken, setTaken] = useState<Grant | null>(null);
 
-  async function takeOff(applicationId: string) {
+  async function save(grantIds: readonly string[], next: Grant | null) {
     if (pending) return;
     setPending(true);
     setProblem(null);
     try {
-      const kept = email.grants
-        .map((grant) => grant.applicationId)
-        .filter((id) => id !== applicationId);
-      onChanged(await saveEmailGrants(email.id, kept));
+      onChanged(await saveEmailGrants(email.id, [...grantIds]));
+      setTaken(next);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
     } finally {
       setPending(false);
     }
   }
+
+  const attached = email.grants.map((grant) => grant.applicationId);
+  const takeOff = (grant: Grant) =>
+    save(
+      attached.filter((id) => id !== grant.applicationId),
+      grant,
+    );
 
   const columns: Column<Grant>[] = [
     {
@@ -124,10 +131,7 @@ function Grants({
       key: 'action',
       header: 'Action',
       cell: (grant) => (
-        <Button
-          onClick={() => void takeOff(grant.applicationId)}
-          aria-disabled={pending || undefined}
-        >
+        <Button onClick={() => void takeOff(grant)} aria-disabled={pending || undefined}>
           Take off<span className="sr-only"> {grant.label ?? 'this grant'}</span>
         </Button>
       ),
@@ -148,6 +152,19 @@ function Grants({
           </p>
         }
       />
+      <div role="status">
+        {taken !== null && (
+          <p className="flex flex-wrap items-center gap-3 text-body">
+            {taken.label ?? 'The grant'} is no longer on this email.
+            <Button
+              onClick={() => void save([...attached, taken.applicationId], null)}
+              aria-disabled={pending || undefined}
+            >
+              Put it back
+            </Button>
+          </p>
+        )}
+      </div>
       {problem !== null && (
         <p role="alert" className="text-body font-medium text-danger">
           {problem}

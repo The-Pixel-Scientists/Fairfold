@@ -362,11 +362,11 @@ describe('the problems of a table', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
-      'Section 1, question 1: Enter at least 1 character.',
+      'Section 1, question 1: Enter a name for one row.',
       'Section 1, question 1: Enter 1 or more.',
-      'Section 1, question 1, column 1: Enter at least 1 character.',
-      'Section 1, question 1, column 1: Enter at least 1 character.',
-      'Section 1, question 1, column 4: Enter at least 1 character.',
+      'Section 1, question 1, column 1: Enter the words for this answer.',
+      'Section 1, question 1, column 1: Enter the words for this answer.',
+      'Section 1, question 1, column 4: Enter a heading for the column.',
       'Section 1, question 1: Make the lowest value no higher than the highest.',
     ]);
     const noun = panel().getByRole('textbox', { name: 'Name for one row' });
@@ -419,7 +419,9 @@ describe('the problems of a table', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     const errors = await screen.findByRole('alert', { name: 'There is a problem' });
 
-    const [first] = within(errors).getAllByRole('link', { name: /column 2: Enter at least 1/ });
+    const [first] = within(errors).getAllByRole('link', {
+      name: /column 2: Enter the words for this answer/,
+    });
     if (first === undefined) throw new Error('Expected a link to the choices.');
     await user.click(first);
 

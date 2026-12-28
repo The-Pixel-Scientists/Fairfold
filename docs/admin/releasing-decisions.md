@@ -82,9 +82,9 @@ On the **Decisions** page, each released row shows the email's state:
 "Waiting to send", "Sent" or "Not sent".
 
 If any email has not gone, a notice at the top of the **Release decisions**
-page says, for example, "2 decision emails not sent". It explains that
-applicants can already read their decision when they sign in, but have not had
-the email yet.
+page says, for example, "2 decision emails not sent yet". Emails go by
+themselves within a few minutes of a release, so give it that long first.
+Applicants can read their decision when they sign in either way.
 
 1. Choose **Send unsent emails**.
 2. If you signed in more than five minutes ago, enter your password and code in

@@ -223,7 +223,7 @@ describe('releasing the decisions of a round', () => {
         '3 decisions released. 0 emails sent. 2 waiting to send. 1 could not be sent.',
       ),
     ).toBeTruthy();
-    expect(screen.getByText('3 decision emails not sent')).toBeTruthy();
+    expect(screen.getByText('3 decision emails not sent yet')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send unsent emails' }));
 
     expect(await screen.findByText('3 emails sent. 0 waiting to send.')).toBeTruthy();
@@ -309,7 +309,7 @@ describe('releasing the decisions of a round', () => {
     stubApi(pageReads(list([released], { unsentEmails: 1 })));
     openConsole(PATH);
 
-    expect(await screen.findByText('1 decision email not sent')).toBeTruthy();
+    expect(await screen.findByText('1 decision email not sent yet')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send unsent emails' })).toBeTruthy();
   });
 

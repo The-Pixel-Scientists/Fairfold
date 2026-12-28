@@ -263,8 +263,15 @@ export function delegationHandlers(deps: GovernanceDependencies) {
       .orderBy('id')
       .execute();
     const teams = (await deps.teams(tx)).filter((team) => !team.archived);
+    const approves = await deps.approvesByRole(
+      tx,
+      consoleRoles.map((role) => role.id),
+    );
     return {
-      roles: consoleRoles,
+      roles: consoleRoles.map((role) => ({
+        ...role,
+        approves: [...(approves.get(role.id) ?? [])],
+      })),
       teams: teams.map(({ id, name }) => ({ id, name })),
       boards,
     };

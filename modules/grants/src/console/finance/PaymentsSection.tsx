@@ -343,7 +343,9 @@ function PaymentsView({
         setConfirming(null);
       });
     if (payment.sent === null) {
-      if (payment.paidOn !== null || payment.held !== null) return null;
+      if (payment.paidOn !== null || payment.held !== null || schedule.changes === 'never') {
+        return null;
+      }
       if (confirming === payment.id) {
         return (
           <span className="flex flex-col items-start gap-2">

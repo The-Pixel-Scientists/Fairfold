@@ -235,7 +235,7 @@ function Review({
           options={[
             {
               value: 'confirmed',
-              label: `I have checked the summary and the email. I understand that all ${countOf(waiting.length, 'applicant')} are told as soon as I confirm.`,
+              label: `I have checked the summary and the email. I understand that ${waiting.length === 1 ? 'the applicant is' : `all ${countOf(waiting.length, 'applicant')} are`} told as soon as I confirm.`,
             },
           ]}
         />

@@ -58,6 +58,21 @@ function countriesOnlyIn(these: SubmissionCountries, those: SubmissionCountries)
     these[role].filter((code) => !those[role].includes(code)).map((code) => `${role} ${code}`),
   );
 }
+/** Refuses an instalment said to be paid on a day still to come, naming each one's box. */
+export async function refuseFuturePaid(
+  deps: Pick<GrantsDependencies, 'refuse'>,
+  tx: Tx,
+  payments: readonly { readonly paidOn: string | null }[],
+): Promise<void> {
+  const today = await funderToday(tx);
+  const early = payments.flatMap(({ paidOn }, index) =>
+    paidOn !== null && paidOn > today
+      ? [{ field: `body.payments.${String(index)}.paidOn`, message: financeMessages.paidInFuture }]
+      : [],
+  );
+  if (early.length > 0) throw deps.refuse(400, financeMessages.paidInFuture, early);
+}
+
 export function financeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
 ) {
@@ -272,6 +287,7 @@ export function financeHandlers(
     }
     // The route has parsed the body already; this fills in the defaults for the type.
     const { payments } = paymentsInputSchema.parse(input.body);
+    await refuseFuturePaid(deps, tx, payments);
     const original = await originalTerms(tx, submissionId);
     if (original !== null) await keepOriginal(tx, context, submissionId, null);
     const saved = await writeSchedule(
