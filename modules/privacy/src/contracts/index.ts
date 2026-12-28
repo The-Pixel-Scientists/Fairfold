@@ -256,13 +256,16 @@ export {
 export {
   completeRequestTask,
   createRequestTask,
+  listRequestColleagues,
   listRequestTasks,
   MAX_REQUEST_TASKS,
+  requestColleagueListSchema,
   requestTaskInputSchema,
   requestTaskListSchema,
   requestTaskRoutes,
   requestTaskSchema,
   updateRequestTask,
+  type RequestColleague,
   type RequestTask,
   type RequestTaskInput,
 } from './tasks.ts';

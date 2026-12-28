@@ -2,7 +2,7 @@
 //
 // Asking for a saved view's CSV export, and reading how it went (ADR 0009,
 // "Jobs that act for a user"; S12-49). The route has checked the session
-// and `grants.data.export`; this also needs the permission to read
+// and `grants.applications.export`; this also needs the permission to read
 // applications, and resolves the view as the requester may use it. The
 // request holds the view's id alone: the columns, filters and sort are read
 // from the saved view, and the field list is computed from the data. The

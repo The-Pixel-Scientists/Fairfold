@@ -5,7 +5,9 @@
 // records it concerns. Completing a task is its own POST.
 //
 // `privacy.requests.manage` lists, adds (`privacy.request_task.created`),
-// changes (`.updated`) and completes (`.completed`) tasks.
+// changes (`.updated`) and completes (`.completed`) tasks, and lists the
+// colleagues a task may go to: by name only, as reading their addresses and
+// roles is the Team page's.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -42,6 +44,13 @@ export type RequestTask = z.infer<typeof requestTaskSchema>;
 
 /** At most MAX_REQUEST_TASKS, oldest first. */
 export const requestTaskListSchema = z.strictObject({ tasks: z.array(requestTaskSchema) });
+
+/** A colleague a task may go to; the name is null until they give one. */
+export const requestColleagueListSchema = z.strictObject({
+  colleagues: z.array(z.strictObject({ id: idSchema, name: z.string().nullable() })),
+});
+
+export type RequestColleague = z.infer<typeof requestColleagueListSchema>['colleagues'][number];
 
 const manage = {
   audience: 'console',
@@ -92,9 +101,18 @@ export const completeRequestTask = defineRoute({
   responses: { 200: requestTaskSchema },
 });
 
+export const listRequestColleagues = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/rights-request-colleagues',
+  summary: "List the colleagues a rights request's tasks can go to",
+  responses: { 200: requestColleagueListSchema },
+});
+
 export const requestTaskRoutes = {
   listRequestTasks,
   createRequestTask,
   updateRequestTask,
   completeRequestTask,
+  listRequestColleagues,
 } as const;

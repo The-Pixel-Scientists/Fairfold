@@ -118,7 +118,10 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
         ? permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx)))
         : [],
     );
-    if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
+    if (
+      !permissions.has('grants.applications.export') ||
+      !permissions.has(EXPORT_READ_PERMISSION)
+    ) {
       return refuse(REQUESTER_CANNOT_READ);
     }
     const view = await viewForExport(tx, permissions, filters.data.viewId);

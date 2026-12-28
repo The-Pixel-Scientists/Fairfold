@@ -55,6 +55,7 @@ let tenantB: Tenant;
 let tenantOff: Tenant;
 let adminA: Member;
 let managerA: Member;
+let leadA: Member;
 let adminB: Member;
 let adminOff: Member;
 
@@ -66,6 +67,7 @@ beforeAll(async () => {
   ]);
   adminA = await addMember(tenantA, 'console', 'tenant_admin');
   managerA = await addMember(tenantA, 'console', 'programme_manager');
+  leadA = await addMember(tenantA, 'console', 'data_protection_lead');
   adminB = await addMember(tenantB, 'console', 'tenant_admin');
   adminOff = await addMember(tenantOff, 'console', 'tenant_admin');
   await switchModule(tenantA, 'privacy');
@@ -130,6 +132,18 @@ const requestBody = (personId: string, change: Record<string, unknown> = {}) => 
   ...change,
 });
 
+/** A breach's details, as a change sends them, and as it is first recorded. */
+const update = {
+  discoveredAt: '2026-11-17T09:00:00.000Z',
+  description: 'Synthetic email sent to the wrong list',
+  dataCategories: ['contact'],
+  approximateSubjects: 12,
+  approximateRecords: null,
+  likelyConsequences: 'Synthetic consequence',
+  measuresTaken: 'Synthetic measure',
+};
+const breach = { becameAwareAt: '2026-11-17T12:00:00.000Z', ...update };
+
 interface Created {
   id: string;
 }
@@ -150,6 +164,76 @@ describe('who may reach the privacy routes', () => {
     ] as const) {
       const refused = await send(managerA, method, url, body, { recent: true });
       expect(refused.statusCode, `${method} ${url}`).toBe(403);
+    }
+  });
+
+  it('lets the data protection lead answer a request and record a breach, from start to finish', async () => {
+    const familyName = `Ferndale${randomUUID().slice(0, 8)}`;
+    const subject = await asMigratorIn(tenantA.id, (client) =>
+      addPerson(client, tenantA, { family_name: familyName }),
+    );
+    const found = await answer<{ groups: { results: { id: string }[] }[] }>(
+      send(leadA, 'POST', '/console/search', { term: familyName }),
+    );
+    expect(found.groups.flatMap(({ results }) => results.map(({ id }) => id))).toEqual([subject]);
+
+    const access = await answer<Created>(
+      send(leadA, 'POST', '/console/rights-requests', requestBody(subject)),
+      201,
+    );
+    const rights = `/console/rights-requests/${access.id}`;
+    await answer(send(leadA, 'POST', `${rights}/export`, undefined, { recent: true }), 202);
+    await answer(send(leadA, 'GET', `${rights}/export`));
+    await answer(send(leadA, 'GET', `/console/people/${subject}/consent-history`));
+
+    const erasure = await answer<Created>(
+      send(leadA, 'POST', '/console/rights-requests', requestBody(subject, { kind: 'erasure' })),
+      201,
+    );
+    const erase = `/console/rights-requests/${erasure.id}/erasure`;
+    // Confirming it is them is still asked for.
+    expect((await send(leadA, 'POST', erase, { confirm: true })).statusCode).toBe(403);
+    await answer(send(leadA, 'POST', erase, { confirm: true }, { recent: true }), 202);
+
+    const recorded = await answer<Created>(send(leadA, 'POST', '/console/breaches', breach), 201);
+    await answer(send(leadA, 'PUT', `/console/breaches/${recorded.id}`, update));
+  });
+
+  it('names the colleagues a task can go to, with no address, applicant or suspended member', async () => {
+    const applicant = await addMember(tenantA, 'portal', 'applicant');
+    const suspended = await addMember(tenantA, 'console', 'analyst');
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query("UPDATE app.membership SET status = 'suspended' WHERE id = $1", [
+        suspended.membershipId,
+      ]);
+      await addPerson(client, tenantA, {
+        user_id: managerA.userId,
+        given_name: 'Synthetic',
+        family_name: 'Colleague',
+      });
+    });
+    const { colleagues } = await answer<{ colleagues: { id: string; name: string | null }[] }>(
+      send(leadA, 'GET', '/console/rights-request-colleagues'),
+    );
+    expect(colleagues[0]).toEqual({ id: managerA.membershipId, name: 'Synthetic Colleague' });
+    const ids = colleagues.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining([adminA.membershipId, leadA.membershipId]));
+    expect(ids).not.toContain(applicant.membershipId);
+    expect(ids).not.toContain(suspended.membershipId);
+    expect(ids).not.toContain(adminB.membershipId);
+    expect((await send(managerA, 'GET', '/console/rights-request-colleagues')).statusCode).toBe(
+      403,
+    );
+  });
+
+  it('keeps the data protection lead out of holds, impact assessments, processing records and settings', async () => {
+    for (const url of [
+      '/console/legal-holds',
+      '/console/dpias',
+      '/console/records-of-processing',
+      '/console/audit-events',
+    ]) {
+      expect((await send(leadA, 'GET', url)).statusCode, url).toBe(403);
     }
   });
 
@@ -549,17 +633,6 @@ describe('a person’s consent history', () => {
 });
 
 describe('breaches', () => {
-  const update = {
-    discoveredAt: '2026-11-17T09:00:00.000Z',
-    description: 'Synthetic email sent to the wrong list',
-    dataCategories: ['contact'],
-    approximateSubjects: 12,
-    approximateRecords: null,
-    likelyConsequences: 'Synthetic consequence',
-    measuresTaken: 'Synthetic measure',
-  };
-  const breach = { becameAwareAt: '2026-11-17T12:00:00.000Z', ...update };
-
   it('records a breach once for a repeated key, with its 72-hour clock from the fixed clock', async () => {
     const key = randomUUID();
 

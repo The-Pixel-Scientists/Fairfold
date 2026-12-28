@@ -105,9 +105,6 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await asMigratorIn(tenantA.id, (client) =>
-    client.query('DELETE FROM app.membership WHERE user_id = $1', [leadA.userId]),
-  );
   await api.close();
   await database.close();
 });
@@ -143,10 +140,10 @@ const rows = <T extends object>(tenant: TestTenant, text: string) =>
   asMigratorIn(tenant.id, async (client) => (await client.query<T>(text)).rows);
 
 describe('who may search', () => {
-  it('lets a holder of platform.search.use in, and refuses the rest', async () => {
+  it('lets every console role in, as each holds platform.search.use, and refuses the rest', async () => {
     expect((await search(managerA, { term: TERM })).statusCode).toBe(200);
     expect((await search(reviewerA, { term: TERM })).statusCode).toBe(200);
-    expect((await search(leadA, { term: TERM })).statusCode).toBe(403);
+    expect((await search(leadA, { term: TERM })).statusCode).toBe(200);
     expect((await search(applicantA, { term: TERM })).statusCode).toBe(403);
     expect((await search(undefined, { term: TERM })).statusCode).toBe(401);
   });
@@ -364,7 +361,7 @@ describe('the term', () => {
       (await search(managerA, { term: TERM })).body,
       (await search(managerA, tooShort)).body,
       (await search(managerA, hidden)).body,
-      (await search(leadA, { term: TERM })).body,
+      (await search(applicantA, { term: TERM })).body,
       (await search(undefined, { term: TERM })).body,
     ];
     // The success body names the party, by design; every refusal must not.

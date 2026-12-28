@@ -291,6 +291,12 @@ export const permissions = {
     scopes: ['tenant'],
     client: true,
   },
+  /** Only what the member can already read: the server also asks for `grants.applications.read`. */
+  'grants.applications.export': {
+    app: 'console',
+    label: 'Export applications as CSV and make board packs',
+    scopes: ['tenant'],
+  },
   'grants.adjustments.manage': {
     app: 'console',
     label: 'Grant and revoke reasonable adjustments',

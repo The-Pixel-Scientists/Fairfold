@@ -53,7 +53,7 @@ const exporter = [
   'grants.programmes.manage',
   'grants.applications.read',
   'grants.applications.triage',
-  'grants.data.export',
+  'grants.applications.export',
 ];
 
 interface Sent {

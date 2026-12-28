@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Asking for a board pack, and reading how it went (ADR 0009, "Jobs that act
-// for a user"). The route has checked the session and `grants.data.export`;
+// for a user"). The route has checked the session and `grants.applications.export`;
 // this also needs the permission to read applications, as the CSV export
 // does, and re-parses the ids. Every application must be a submitted one of
 // the tenant, or the whole request answers the same 404, which never says

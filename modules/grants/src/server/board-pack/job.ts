@@ -110,7 +110,10 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
         ? permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx)))
         : [],
     );
-    if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
+    if (
+      !permissions.has('grants.applications.export') ||
+      !permissions.has(EXPORT_READ_PERMISSION)
+    ) {
       return refuse('precondition_failed');
     }
     const template = await deps.boardPackTemplates.byId(tx, filters.data.templateVersionId);

@@ -177,7 +177,15 @@ option 2 too weak; option 8 can be added later on top of option 7.
   2026, Aaron's choice: a lead who signs in should land somewhere useful).
   That permission reads the data protection overview, which is counts,
   dates and ids only, names no person and opens no application, so it adds
-  nothing a disclosure could be matched against. Roles are bundles held in `packages/domain`
+  nothing a disclosure could be matched against. Amended again 28 December
+  2026, Aaron's choice: the lead also manages rights requests, with their
+  exports and erasures, and breaches. A lead therefore finds people by name,
+  and an access export holds what a person wrote in an application. That is
+  one named person at a time, behind step-up and audited, as the disclosure
+  itself is. The rule that stays is that the lead opens no application,
+  review or decision, so the role adds nothing to assessing or deciding.
+  Legal holds, impact assessments and records of processing stay with the
+  administrator. Roles are bundles held in `packages/domain`
   ([ADR 0016](0016-modular-suite-and-shared-warehouse.md)) and a membership
   holds several, so a member gets the permission as an extra role through
   the existing audited role change, and no per-member grant table is

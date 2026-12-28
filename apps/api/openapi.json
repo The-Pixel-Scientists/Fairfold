@@ -7964,6 +7964,7 @@
                         "grants.programmes.manage",
                         "grants.applications.read",
                         "grants.applications.triage",
+                        "grants.applications.export",
                         "grants.reviews.assign",
                         "grants.decisions.record",
                         "grants.decisions.release",
@@ -8475,6 +8476,7 @@
                         "grants.programmes.manage",
                         "grants.applications.read",
                         "grants.applications.triage",
+                        "grants.applications.export",
                         "grants.reviews.assign",
                         "grants.decisions.record",
                         "grants.decisions.release",
@@ -8905,6 +8907,7 @@
                         "grants.programmes.manage",
                         "grants.applications.read",
                         "grants.applications.triage",
+                        "grants.applications.export",
                         "grants.reviews.assign",
                         "grants.decisions.record",
                         "grants.decisions.release",
@@ -428817,6 +428820,236 @@
         }
       }
     },
+    "/console/rights-request-colleagues": {
+      "get": {
+        "summary": "List the colleagues a rights request's tasks can go to",
+        "tags": ["Data Protection"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "colleagues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["colleagues"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/rights-requests/{requestId}/tasks": {
       "get": {
         "summary": "List a rights request's tasks",
@@ -520988,6 +521221,7 @@
                                 "grants.programmes.approve",
                                 "grants.stage_moves.approve",
                                 "grants.data.export",
+                                "grants.applications.export",
                                 "grants.adjustments.manage",
                                 "grants.applications.assist",
                                 "grants.monitoring.disclose",
@@ -521568,6 +521802,7 @@
                           "grants.programmes.approve",
                           "grants.stage_moves.approve",
                           "grants.data.export",
+                          "grants.applications.export",
                           "grants.adjustments.manage",
                           "grants.applications.assist",
                           "grants.monitoring.disclose",
@@ -522150,6 +522385,7 @@
                           "grants.programmes.approve",
                           "grants.stage_moves.approve",
                           "grants.data.export",
+                          "grants.applications.export",
                           "grants.adjustments.manage",
                           "grants.applications.assist",
                           "grants.monitoring.disclose",
@@ -522725,6 +522961,7 @@
                           "grants.programmes.approve",
                           "grants.stage_moves.approve",
                           "grants.data.export",
+                          "grants.applications.export",
                           "grants.adjustments.manage",
                           "grants.applications.assist",
                           "grants.monitoring.disclose",
@@ -523259,6 +523496,7 @@
                           "grants.programmes.approve",
                           "grants.stage_moves.approve",
                           "grants.data.export",
+                          "grants.applications.export",
                           "grants.adjustments.manage",
                           "grants.applications.assist",
                           "grants.monitoring.disclose",
@@ -523793,6 +524031,7 @@
                           "grants.programmes.approve",
                           "grants.stage_moves.approve",
                           "grants.data.export",
+                          "grants.applications.export",
                           "grants.adjustments.manage",
                           "grants.applications.assist",
                           "grants.monitoring.disclose",
@@ -524788,6 +525027,7 @@
                               "grants.programmes.approve",
                               "grants.stage_moves.approve",
                               "grants.data.export",
+                              "grants.applications.export",
                               "grants.adjustments.manage",
                               "grants.applications.assist",
                               "grants.monitoring.disclose",
