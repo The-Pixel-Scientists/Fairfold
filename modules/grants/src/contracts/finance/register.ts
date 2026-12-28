@@ -107,6 +107,16 @@ export const grantRowSchema = z.object({
   reportsLate: z.int(),
   officer: z.object({ membershipId: idSchema, name: z.string().nullable() }).nullable(),
   decidedAt: z.iso.datetime(),
+  /** When it starts and ends as agreed now, and the end and award first agreed; null where nobody recorded one. */
+  terms: z
+    .object({
+      startsOn: z.iso.date().nullable(),
+      endsOn: z.iso.date().nullable(),
+      firstEndsOn: z.iso.date().nullable(),
+      firstAwardMinor: z.int(),
+    })
+    .nullable()
+    .default(null),
   /** Its values for the funder's own fields, by key. */
   custom: customValuesSchema,
 });

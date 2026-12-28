@@ -89,6 +89,18 @@ type RegisterTables = {
   };
   'grants.agreement': { application_id: string; state: string };
   'grants.closeout': { application_id: string };
+  'grants.grant_dates': {
+    application_id: string;
+    starts_on: string | null;
+    ends_on: string | null;
+  };
+  'grants.original_terms': { application_id: string; ends_on: string | null };
+  'grants.fellowship': {
+    application_id: string;
+    starts_on: string;
+    first_ends_on: string;
+    ends_on: string;
+  };
   'app.tenant': { id: string; fiscal_year_start_month: number };
   'app.tenant_module': { module: string; enabled: boolean };
   'grants.application_owner': { application_id: string; membership_id: string };
@@ -220,6 +232,58 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     return funderToday(tx);
   }
 
+  /** When each grant starts and ends, and first ended, from its own dates or its fellowship's (ADR 0098). */
+  async function datesOf(tx: Tx, ids: readonly string[]) {
+    const db = registerDb(tx);
+    const [dates, originals, fellowships] = await Promise.all([
+      db
+        .selectFrom('grants.grant_dates')
+        .select((eb) => [
+          'application_id',
+          eb.cast<string | null>('starts_on', 'text').as('starts_on'),
+          eb.cast<string | null>('ends_on', 'text').as('ends_on'),
+        ])
+        .where('application_id', 'in', ids)
+        .execute(),
+      db
+        .selectFrom('grants.original_terms')
+        .select((eb) => ['application_id', eb.cast<string | null>('ends_on', 'text').as('ends_on')])
+        .where('application_id', 'in', ids)
+        .execute(),
+      db
+        .selectFrom('grants.fellowship')
+        .select((eb) => [
+          'application_id',
+          eb.cast<string>('starts_on', 'text').as('starts_on'),
+          eb.cast<string>('first_ends_on', 'text').as('first_ends_on'),
+          eb.cast<string>('ends_on', 'text').as('ends_on'),
+        ])
+        .where('application_id', 'in', ids)
+        .execute(),
+    ]);
+    const firstEnds = new Map(originals.map((row) => [row.application_id, row.ends_on]));
+    return new Map([
+      ...dates.map(
+        (row) =>
+          [
+            row.application_id,
+            {
+              startsOn: row.starts_on,
+              endsOn: row.ends_on,
+              firstEndsOn: firstEnds.get(row.application_id) ?? null,
+            },
+          ] as const,
+      ),
+      ...fellowships.map(
+        (row) =>
+          [
+            row.application_id,
+            { startsOn: row.starts_on, endsOn: row.ends_on, firstEndsOn: row.first_ends_on },
+          ] as const,
+      ),
+    ]);
+  }
+
   /** Every grant the funder has made, built into rows. */
   async function allGrants(tx: Tx, fields: readonly CustomField[]): Promise<Built[]> {
     const db = registerDb(tx);
@@ -327,6 +391,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           )
           .execute(),
       ]);
+
+    const termsOf = await datesOf(tx, ids);
 
     // The last variation applied wins, as currentAward() reads it.
     const varied = new Map(
@@ -438,6 +504,10 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             officerId === null
               ? null
               : { membershipId: officerId, name: officerNames.get(officerId) ?? null },
+          terms: {
+            ...(termsOf.get(decision.id) ?? { startsOn: null, endsOn: null, firstEndsOn: null }),
+            firstAwardMinor: Number(decision.amount_minor),
+          },
           decidedAt: decision.recorded_at.toISOString(),
           custom: shownCustomValues(fields, 'grant', decision.custom),
         },

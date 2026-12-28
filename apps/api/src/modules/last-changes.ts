@@ -90,6 +90,25 @@ export const formDraftChange: { lastChange: LastChange } = {
   },
 };
 
+/** A grant's dates, whose row is written the first time they are saved. The application is held as the save holds it. */
+export const grantDatesChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { submissionId = '' }) => {
+    const db = tx as unknown as Transaction<GrantsTables>;
+    await db
+      .selectFrom('grants.application')
+      .select('id')
+      .where('id', '=', submissionId)
+      .forNoKeyUpdate()
+      .execute();
+    const row = await db
+      .selectFrom('grants.grant_dates')
+      .select('updated_at')
+      .where('application_id', '=', submissionId)
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
+
 /** A programme's case. The programme is held as its save holds it, so applications still arrive. */
 export const programmeCaseChange: { lastChange: LastChange } = {
   lastChange: async (tx, { programmeId = '' }) => {
