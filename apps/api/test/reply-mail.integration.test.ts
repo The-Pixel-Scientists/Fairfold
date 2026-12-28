@@ -4,7 +4,8 @@
 // to the conversation, against the test database and storage: which become a
 // message, whose, and which wait for staff with the reason; that nothing sent
 // to a conversation is dropped or repeated; what staff do with one that
-// waits; and that no raw email is kept once it is read.
+// waits; and that no raw email is kept once it is read. An email staff copy to
+// the mail log goes through the same route, and is filed with its attachment.
 
 import { randomUUID } from 'node:crypto';
 
@@ -16,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { Secret } from '../src/config.ts';
+import { mailLogJob } from '../src/email/inbound/job.ts';
 import { replyMailJob } from '../src/email/inbound/replies.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { MESSAGE, startMessagesApi, type MessagesApi } from './messages-api.ts';
@@ -33,7 +35,7 @@ let t: MessagesApi;
 
 const clearJobs = () =>
   t.rows(
-    "DELETE FROM pgboss.job WHERE name IN ('grants.message_notification', 'grants.reply_mail')",
+    "DELETE FROM pgboss.job WHERE name IN ('grants.message_notification', 'grants.reply_mail', 'crm.mail_log')",
   );
 
 beforeAll(async () => {
@@ -420,5 +422,74 @@ describe('the relay’s route', () => {
       { status: 'refused', problem: 'erased', wiped: true },
     ]);
     expect((await read(id, conversation)).messages).toHaveLength(1);
+  });
+});
+
+describe('an email staff copy to the mail log (ADR 0062)', () => {
+  it('is filed with its attachment, which nothing then sweeps away', async () => {
+    const { email: ada } = await t.submitted();
+    const staff = `synthetic-${randomUUID()}@funder.example.org`;
+    const token = 'abcdefghij234567';
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      const { membershipId } = t.managerA;
+      const { rowCount } = await client.query(
+        `UPDATE party.person SET email = $1
+          WHERE user_id = (SELECT user_id FROM app.membership WHERE id = $2)`,
+        [staff, membershipId],
+      );
+      if (rowCount === 0) {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO party.party (tenant_id, kind) VALUES ($1, 'person') RETURNING id`,
+          [t.tenantA.id],
+        );
+        await client.query(
+          `INSERT INTO party.person (tenant_id, id, given_name, email, user_id)
+           SELECT $1, $2, 'Synthetic', $3, user_id FROM app.membership WHERE id = $4`,
+          [t.tenantA.id, rows[0]?.id, staff, membershipId],
+        );
+      }
+      await client.query(
+        `INSERT INTO app.tenant_module (tenant_id, module, enabled, updated_by)
+         VALUES ($1, 'crm', true, $2)
+         ON CONFLICT (tenant_id, module) DO UPDATE SET enabled = true`,
+        [t.tenantA.id, membershipId],
+      );
+      await client.query(
+        `INSERT INTO crm.mail_log_address (tenant_id, token, created_by, updated_by)
+         VALUES ($1, $2, $3, $3)`,
+        [t.tenantA.id, token, membershipId],
+      );
+    });
+    const response = await post(
+      `records+${token}@log.example.org`,
+      emailOf({
+        from: staff,
+        to: ada,
+        attachments: [{ name: 'letter.pdf', bytes: pdf('Synthetic letter') }],
+      }),
+    );
+    expect(response.statusCode).toBe(202);
+
+    const job = mailLogJob({ files, domain: 'log.example.org' });
+    await withTenant(t.worker, trustedTenantId(t.tenantA.id), (trx) =>
+      job.handler(trx, {
+        id: randomUUID(),
+        data: { slot: randomUUID() },
+        context: { sender: t.jobs, requestId: randomUUID(), causingUserId: null },
+        recordsFailure: (_, error) => failures.push(error),
+      }),
+    );
+
+    expect(failures).toEqual([]);
+    expect(
+      await t.rows(
+        `SELECT i.status, i.problem, l.name, l.refusal, f.linked_at IS NOT NULL AS linked
+           FROM crm.mail_inbox i
+           LEFT JOIN crm.logged_email_file l ON l.email_id = i.logged_email_id
+           LEFT JOIN app.file f ON f.id = l.file_id`,
+      ),
+    ).toEqual([
+      { status: 'logged', problem: null, name: 'letter.pdf', refusal: null, linked: true },
+    ]);
   });
 });

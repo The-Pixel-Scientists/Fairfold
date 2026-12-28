@@ -839,6 +839,11 @@ export const appSubjects: SubjectPathRegistry = {
   // it concerns is reached through grants.application_note. An applicant's
   // message names them directly.
   'app.note': { kind: 'join', column: 'author_id', table: 'app.membership' },
+  'app.message_thread': {
+    kind: 'none',
+    reason:
+      'It names nobody. Its subject is reached through the application it is on, and given and erased there.',
+  },
   'app.message': { kind: 'party', column: 'author_person_id' },
   // An approval is about the member who asked or decided; its subject is
   // reached through the module's link table.

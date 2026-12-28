@@ -178,16 +178,16 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       )
       .orderBy('id')
       .execute();
-    const requestId = await fileErasureRequest(
-      tx,
-      subjects.map(({ partyId }) => partyId),
-    );
+    // A party of another tenant is not here: it has no request, and the functions refuse it.
+    const here: string[] = [];
+    for (const partyId of new Set(subjects.map((subject) => subject.partyId))) {
+      if ((await partyErasureTarget(tx, partyId)) !== null) here.push(partyId);
+    }
+    const requestId = here.length === 0 ? null : await fileErasureRequest(tx, here);
     // Somebody with no application of their own may still be written to, or write, as a colleague.
     const notes: Record<string, number> = {};
     let files = 0;
-    for (const partyId of new Set(subjects.map((subject) => subject.partyId))) {
-      // A party of another tenant is not here, and the function refuses it.
-      if ((await partyErasureTarget(tx, partyId)) === null) continue;
+    for (const partyId of here) {
       const theirs = applications.filter((row) => row['applicant_person_id'] === partyId);
       const emailed = await emailedFiles(
         tx,

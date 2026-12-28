@@ -220,6 +220,28 @@ const RELEASE_EMAIL_RIGHTS = [
   ...['status', 'error_code', 'sent_at'].map(
     (column) => `UPDATE on column grants.message_notification.${column}`,
   ),
+  // An automatic email recorded as a conversation of its own, whom it went
+  // to, each person's reply address, and the emails that came back, for the
+  // export and erasure (migration 0487). Never the raw reply.
+  ...['tenant_id', 'application_id', 'thread_id', 'about', 'progress_report_id'].map(
+    (column) => `INSERT on column grants.application_message.${column}`,
+  ),
+  ...[
+    'tenant_id',
+    'message_id',
+    'recipient_person_id',
+    'template_version_id',
+    'carries_text',
+    'status',
+    'error_code',
+    'sent_at',
+  ].map((column) => `INSERT on column grants.message_notification.${column}`),
+  'SELECT on grants.message_address',
+  ...['tenant_id', 'thread_id', 'person_id', 'token'].map(
+    (column) => `INSERT on column grants.message_address.${column}`,
+  ),
+  'SELECT on grants.message_email',
+  'SELECT on grants.message_email_file',
   // The saved view CSV export (migration 0059). SELECT only.
   'SELECT on grants.saved_view',
   'SELECT on grants.application_owner',

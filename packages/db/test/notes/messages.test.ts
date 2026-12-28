@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// app.message_thread, app.message and grants.application_message (migration
-// 0052): denied across tenants, the body, side and applicant checks, read
-// state moving forward only, one thread per application and the reverse.
+// app.message_thread, app.message and grants.application_message (migrations
+// 0052 and 0487): denied across tenants, the subject, body, side and
+// applicant checks, read state moving forward only, one application per
+// thread, who a conversation is with and what it is about.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -57,7 +58,24 @@ const insert = (row: Record<string, unknown>) =>
 
 describe('app.message_thread', { timeout: 30_000 }, () => {
   it('is denied across tenants', () =>
-    expectCrossTenantDenial('app.message_thread', (_client, row) => ({ tenant_id: row.id })));
+    expectCrossTenantDenial('app.message_thread', (_client, row) => ({
+      tenant_id: row.id,
+      subject: 'Synthetic',
+    })));
+
+  it.each([
+    ['blank', ''],
+    ['untrimmed', ' Synthetic'],
+    ['over the limit', 'x'.repeat(201)],
+    ['on two lines', 'Synthetic\nBcc: somebody'],
+  ])('refuses a subject that is %s', async (_name, subject) => {
+    expect(
+      await insertOutcome('app_api', tenant, 'app.message_thread', {
+        tenant_id: tenant.id,
+        subject,
+      }),
+    ).toBe('23514');
+  });
 
   it('sets a changed read time itself and leaves the other side alone', async () => {
     const id = await asMigratorIn(tenant.id, (client) => addThread(client, tenant));
@@ -86,6 +104,11 @@ describe('app.message_thread', { timeout: 30_000 }, () => {
           thread,
         ]),
       ).toBe('23514');
+      expect(
+        await outcome(client, "UPDATE app.message_thread SET subject = 'Another' WHERE id = $1", [
+          thread,
+        ]),
+      ).toBe('23514');
     });
   });
 
@@ -103,21 +126,25 @@ describe('app.message', { timeout: 30_000 }, () => {
   it.each([
     ['blank', '   '],
     ['untrimmed', 'Synthetic '],
-    ['over the limit', 'x'.repeat(2001)],
+    ['over the limit', 'x'.repeat(50_001)],
   ])('refuses a body that is %s', async (_name, body) => {
     expect(await insert(staffMessage(tenant, thread, member, { body }))).toBe('23514');
   });
 
   it('allows a body at the limit', async () => {
-    expect(await insert(staffMessage(tenant, thread, member, { body: 'x'.repeat(2000) }))).toBe(
+    expect(await insert(staffMessage(tenant, thread, member, { body: 'x'.repeat(50_000) }))).toBe(
       'ok',
     );
   });
 
   it('keeps the author in step with the side', async () => {
+    // The funder's message with no author is one Fairfold sent.
     expect(await insert(staffMessage(tenant, thread, member, { author_membership_id: null }))).toBe(
-      '23514',
+      'ok',
     );
+    expect(
+      await insert(applicantMessage(tenant, thread, applicant, { author_person_id: null })),
+    ).toBe('23514');
     expect(
       await insert(staffMessage(tenant, thread, member, { author_person_id: applicant })),
     ).toBe('23514');
@@ -161,7 +188,7 @@ describe('grants.application_message', { timeout: 30_000 }, () => {
       };
     }));
 
-  it("refuses another tenant's thread or application, and a second thread or application", async () => {
+  it("refuses another tenant's thread or application, and a second application for a thread", async () => {
     const join = (change: Record<string, unknown>) =>
       insertOutcome('app_api', tenant, 'grants.application_message', {
         tenant_id: tenant.id,
@@ -177,13 +204,82 @@ describe('grants.application_message', { timeout: 30_000 }, () => {
     expect(await join({ application_id: strangers.application, thread_id: free.thread })).toBe(
       '23503',
     );
-    expect(await join({ application_id: application, thread_id: free.thread })).toBe('23505');
+    expect(await join({ application_id: application, thread_id: free.thread })).toBe('ok');
     expect(await join({ application_id: free.application, thread_id: thread })).toBe('23505');
   });
 
-  it('is append-only for every app role', async () => {
+  it('keeps one conversation about the decision and one about the agreement', async () => {
+    const join = async (about: string) =>
+      insertOutcome('app_worker', tenant, 'grants.application_message', {
+        tenant_id: tenant.id,
+        application_id: application,
+        thread_id: await asMigratorIn(tenant.id, (client) => addThread(client, tenant)),
+        about,
+      });
+    expect(await join('decision')).toBe('ok');
+    expect(await join('agreement')).toBe('ok');
+    expect(await join('something else')).toBe('23514');
+    await asMigratorIn(tenant.id, async (client) =>
+      insertRow(client, 'grants.application_message', {
+        tenant_id: tenant.id,
+        application_id: application,
+        about: 'decision',
+        thread_id: await addThread(client, tenant),
+      }),
+    );
+    expect(await join('decision')).toBe('23505');
+    expect(await join('agreement')).toBe('ok');
+  });
+
+  it('is with one person only if they work on the application, and nobody else may write in it', async () => {
+    const [free, other] = await asMigratorIn(tenant.id, async (client) => [
+      await addThread(client, tenant),
+      await addPerson(client, tenant),
+    ]);
+    const join = (change: Record<string, unknown>) =>
+      insertOutcome('app_api', tenant, 'grants.application_message', {
+        tenant_id: tenant.id,
+        application_id: application,
+        thread_id: free,
+        ...change,
+      });
+    expect(await join({ audience_person_id: other })).toBe('23514');
+    // What Fairfold writes about is everyone's.
+    expect(await join({ audience_person_id: applicant, about: 'decision' })).toBe('23514');
+    expect(await join({ audience_person_id: applicant })).toBe('ok');
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'grants.application_message', {
+        tenant_id: tenant.id,
+        application_id: application,
+        thread_id: free,
+        audience_person_id: applicant,
+      }),
+    );
+    expect(await insert(applicantMessage(tenant, free, applicant))).toBe('ok');
+    expect(await insert(applicantMessage(tenant, free, other))).toBe('23514');
+  });
+
+  it('never changes who it is with to everyone, or what it is about', async () => {
+    const id = await asMigratorIn(tenant.id, async (client) =>
+      insertRow(client, 'grants.application_message', {
+        tenant_id: tenant.id,
+        application_id: application,
+        thread_id: await addThread(client, tenant),
+        audience_person_id: applicant,
+      }),
+    );
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(
+        await outcome(
+          client,
+          'UPDATE grants.application_message SET audience_person_id = NULL WHERE id = $1',
+          [id],
+        ),
+      ).toBe('55000');
+    });
     for (const statement of [
       'UPDATE grants.application_message SET thread_id = thread_id WHERE application_id = $1',
+      'UPDATE grants.application_message SET about = about WHERE application_id = $1',
       'DELETE FROM grants.application_message WHERE application_id = $1',
     ]) {
       await expectEveryRoleRefused(tenant, statement, [application]);

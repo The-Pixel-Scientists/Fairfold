@@ -1243,6 +1243,12 @@ export const named: Readonly<Record<string, Place>> = {
     { membershipId: 'id' },
     "roles @> ARRAY['programme_manager'] AND status = 'active'",
   ),
+  // One just uploaded: a file is kept with one record only, so not one in use.
+  fileId: of(
+    'app.file',
+    { fileId: 'id' },
+    "scan_state = 'clean' AND linked_at IS NULL AND NOT job_output",
+  ),
   optionId: of('grants.vote_option', { optionId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),

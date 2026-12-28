@@ -6,6 +6,8 @@
 // of each kind. Rows are added as migrator, with the tenant set, and
 // committed.
 
+import { randomBytes } from 'node:crypto';
+
 import type pg from 'pg';
 
 import { visitRow } from '../assure/fixtures.ts';
@@ -42,6 +44,9 @@ export const REPOINT_COLUMNS = [
   'grants.decision_email.recipient_person_id',
   'grants.adjustment.organisation_id',
   'grants.message_notification.recipient_person_id',
+  'grants.application_message.audience_person_id',
+  'grants.message_address.person_id',
+  'grants.message_email.person_id',
   'grants.reminder_email.recipient_person_id',
   'forms.response.respondent_person_id',
   'privacy.rights_request.subject_person_id',
@@ -106,6 +111,14 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       created_by: released.manager,
       updated_by: released.manager,
     });
+    // A conversation with the person alone, by email (migration 0487).
+    const alone = await addThread(client, tenant);
+    const conversation = await insert('grants.application_message', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      thread_id: alone,
+      audience_person_id: person,
+    });
     return {
       keys: [
         key('grants.application', 'applicant_person_id', released.application),
@@ -160,6 +173,33 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             message_id: message,
             recipient_person_id: person,
             template_version_id: released.template,
+          }),
+        ),
+        key('grants.application_message', 'audience_person_id', conversation),
+        key(
+          'grants.message_address',
+          'person_id',
+          await insert('grants.message_address', {
+            tenant_id: tenant.id,
+            thread_id: alone,
+            person_id: person,
+            token: randomBytes(16)
+              .toString('hex')
+              .replace(/[0189]/g, 'z'),
+          }),
+        ),
+        key(
+          'grants.message_email',
+          'person_id',
+          await insert('grants.message_email', {
+            tenant_id: tenant.id,
+            thread_id: alone,
+            person_id: person,
+            from_address: 'sender@example.org',
+            state: 'waiting',
+            held_for: 'other_sender',
+            body: 'Synthetic reply',
+            received_at: new Date(),
           }),
         ),
         key(

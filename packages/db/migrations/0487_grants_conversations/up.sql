@@ -240,6 +240,7 @@ CREATE TABLE grants.reply_inbox (
     REFERENCES grants.message_address (tenant_id, id) ON DELETE RESTRICT
 );
 SELECT app.enable_tenant_rls('grants.reply_inbox');
+SELECT app.deny_command('grants.reply_inbox', 'SELECT');
 SELECT app.deny_command('grants.reply_inbox', 'INSERT');
 SELECT app.deny_command('grants.reply_inbox', 'UPDATE');
 SELECT app.deny_command('grants.reply_inbox', 'DELETE');
@@ -291,6 +292,7 @@ CREATE INDEX message_email_waiting ON grants.message_email (tenant_id, thread_id
 CREATE INDEX message_email_decided_by ON grants.message_email (tenant_id, decided_by)
   WHERE decided_by IS NOT NULL;
 SELECT app.enable_tenant_rls('grants.message_email');
+SELECT app.deny_command('grants.message_email', 'INSERT');
 SELECT app.deny_command('grants.message_email', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON grants.message_email
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
@@ -350,6 +352,7 @@ CREATE TABLE grants.message_email_file (
   FOREIGN KEY (tenant_id, file_id) REFERENCES app.file (tenant_id, id) ON DELETE RESTRICT
 );
 SELECT app.enable_tenant_rls('grants.message_email_file');
+SELECT app.deny_command('grants.message_email_file', 'INSERT');
 SELECT app.deny_command('grants.message_email_file', 'UPDATE');
 
 -- One link, one file: removing the link releases the file for the sweep to
@@ -371,6 +374,56 @@ END
 $function$;
 CREATE TRIGGER keep_message_email_file AFTER INSERT OR DELETE ON grants.message_email_file
   FOR EACH ROW EXECUTE FUNCTION grants.keep_message_email_file();
+
+-- Erased is final (ADR 0027): once the person, or whoever the conversation is
+-- about or with, is erased, nothing of an email is written but its erasure.
+CREATE FUNCTION grants.refuse_erased_email()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  erased boolean;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF TG_TABLE_NAME = 'message_email_file' THEN
+      IF NEW.name = 'erased' THEN RETURN NEW; END IF;
+    ELSIF NEW.from_address = 'erased' AND NEW.from_name IS NULL
+          AND NEW.header_message_id IS NULL
+          AND (NEW.body IS NULL OR NEW.body = 'erased') THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+  IF TG_TABLE_NAME = 'message_email_file' THEN
+    SELECT party.is_erased(e.tenant_id, e.person_id)
+           OR party.is_erased(e.tenant_id, l.audience_person_id)
+           OR party.is_erased(e.tenant_id, a.applicant_person_id) INTO erased
+      FROM grants.message_email e
+      JOIN grants.application_message l ON l.tenant_id = e.tenant_id AND l.thread_id = e.thread_id
+      JOIN grants.application a ON a.tenant_id = l.tenant_id AND a.id = l.application_id
+     WHERE e.tenant_id = NEW.tenant_id AND e.id = NEW.email_id;
+  ELSE
+    SELECT party.is_erased(l.tenant_id, NEW.person_id)
+           OR party.is_erased(l.tenant_id, l.audience_person_id)
+           OR party.is_erased(l.tenant_id, a.applicant_person_id) INTO erased
+      FROM grants.application_message l
+      JOIN grants.application a ON a.tenant_id = l.tenant_id AND a.id = l.application_id
+     WHERE l.tenant_id = NEW.tenant_id AND l.thread_id = NEW.thread_id;
+  END IF;
+  IF erased THEN
+    RAISE EXCEPTION 'An erased person''s emails never change.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER refuse_erased_words
+  BEFORE INSERT OR UPDATE OF from_name, from_address, header_message_id, body
+  ON grants.message_email
+  FOR EACH ROW EXECUTE FUNCTION grants.refuse_erased_email();
+CREATE TRIGGER refuse_erased_words BEFORE INSERT OR UPDATE OF name ON grants.message_email_file
+  FOR EACH ROW EXECUTE FUNCTION grants.refuse_erased_email();
 
 -- An email the mail log files had no such trigger, and app.record_file_scan()
 -- lets a file be linked by nothing else, so one with an attachment was never
@@ -429,7 +482,7 @@ GRANT SELECT (created_by) ON grants.application TO app_mail_log;
 GRANT EXECUTE ON FUNCTION grants.works_on_application(uuid, uuid, uuid) TO app_mail_log;
 GRANT SELECT (tenant_id, id), INSERT (tenant_id, thread_id, side, body, author_person_id)
    ON app.message TO app_mail_log;
-GRANT SELECT (tenant_id, id, thread_id, header_message_id),
+GRANT SELECT (tenant_id, id, thread_id, person_id, header_message_id),
       INSERT (tenant_id, thread_id, person_id, message_id, header_message_id, from_name,
               from_address, state, held_for, body, received_at)
    ON grants.message_email TO app_mail_log;

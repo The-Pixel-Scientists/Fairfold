@@ -243,6 +243,7 @@ DROP TABLE grants.message_email;
 DROP TABLE grants.reply_inbox;
 DROP TABLE grants.message_address;
 DROP FUNCTION grants.keep_message_email();
+DROP FUNCTION grants.refuse_erased_email();
 REVOKE USAGE ON SCHEMA grants FROM owner_crm_receive_logged_email;
 
 REVOKE SELECT (created_by) ON grants.application FROM app_mail_log;
