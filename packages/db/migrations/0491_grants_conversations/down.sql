@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0487, down: one thread of messages on an application again, in
+-- Migration 0491, down: one thread of messages on an application again, in
 -- the portal alone. It refuses, before it changes anything, while an
 -- application holds a second conversation, or one with one person, an
 -- automatic message or an email: each would be lost or shown to everyone.
@@ -19,7 +19,7 @@ BEGIN
       ADD CONSTRAINT rollback_length CHECK (char_length(body) <= 2000),
       ADD CONSTRAINT rollback_author CHECK (side = 'applicant' OR author_membership_id IS NOT NULL);
   EXCEPTION WHEN check_violation OR unique_violation THEN
-    RAISE EXCEPTION 'Migration 0487 cannot be rolled back while an application holds more than one conversation, or an email or automatic message: it would be lost.'
+    RAISE EXCEPTION 'Migration 0491 cannot be rolled back while an application holds more than one conversation, or an email or automatic message: it would be lost.'
       USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
   END;
   SELECT EXISTS (SELECT FROM pgboss.job

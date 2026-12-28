@@ -160,7 +160,7 @@ export function TasksPanel({ requestId }: { requestId: string }) {
                   <option value="">No one yet</option>
                   {members.map((member) => (
                     <option key={member.id} value={member.id}>
-                      {member.name ?? member.email}
+                      {member.name ?? 'Not named yet'}
                     </option>
                   ))}
                 </Select>

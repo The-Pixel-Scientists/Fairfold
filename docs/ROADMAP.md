@@ -175,6 +175,9 @@ These are built and on the main branch, and come out with v1.1. No date is set.
 - **Conversations.** A grant holds any number, each with everyone at the
   recipient or with one person. They go out as email, replies come back into
   them, and reminders and decisions are recorded there too.
+- **Original, agreed and actual.** Each grant shows its dates, award, payments,
+  reports and budget as first agreed, as agreed now and as they happened
+  ([guide](admin/grant-dates.md)).
 - **Applicants** can copy their answers from an earlier application, and read
   every question before they start.
 - **Trustees** can decide something between meetings and ask about a meeting's

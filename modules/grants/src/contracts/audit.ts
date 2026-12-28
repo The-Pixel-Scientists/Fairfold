@@ -104,6 +104,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.progress_report_accepted',
   'grants.application.progress_report_returned',
   'grants.application.progress_report_reminded',
+  // A report's due date moved (migration 0490): the dates, never the reason.
+  'grants.application.progress_report_moved',
   // An award's agreement, conditions, variations and closeout (v0.5.0). Ids
   // and states go in the changes, never the terms, a reason or a note.
   'grants.application.agreement_saved',
@@ -117,6 +119,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_applied',
   'grants.application.variation_withdrawn',
   'grants.application.variation_rejected',
+  // A grant's start and end, agreed or actual, recorded or changed, and what
+  // was first agreed kept for good, with what fixed it (migration 0490).
+  'grants.application.dates_changed',
+  'grants.application.original_terms_kept',
   'grants.application.stage_move_requested',
   'grants.application.stage_move_withdrawn',
   'grants.application.stage_move_rejected',

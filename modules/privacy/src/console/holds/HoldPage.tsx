@@ -28,7 +28,7 @@ function Hold({ hold, onChange }: { hold: LegalHold; onChange: (hold: LegalHold)
   const zone = useZone();
   const team = useRead(loadMembers);
   const members = team.state.status === 'ready' ? team.state.value : null;
-  const nameOf = (id: string) => members?.find((member) => member.id === id)?.name;
+  const nameOf = (id: string) => members?.find((member) => member.id === id)?.name ?? undefined;
   const by = (instant: string, id: string) => {
     const name = nameOf(id);
     return `${formatMoment(instant, zone)}${name === undefined ? '' : `, by ${name}`}`;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import type { Terms } from '@pixel-scientists/grants/contracts';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -149,11 +150,70 @@ describe('the grants register', () => {
   });
 });
 
+/** The grant on `one`: £2,000 more and its report three weeks later than first agreed. */
+const terms: Terms = {
+  currency: 'GBP',
+  fixed: { at: '2026-12-03T10:00:00.000Z', because: 'agreement' },
+  dates: {
+    heldBy: 'grant',
+    startsOn: { original: '2026-12-10', agreed: '2026-12-10', actual: '2026-12-14' },
+    endsOn: { original: '2099-06-30', agreed: '2099-10-31', actual: null },
+    change: 'by_variation',
+    mayEnterOriginal: false,
+  },
+  award: { originalMinor: 1_000_000, agreedMinor: 1_200_000, actualMinor: 600_000 },
+  payments: {
+    originalKnown: true,
+    rows: [
+      {
+        id: uuid(811),
+        original: { dueOn: '2026-12-15', amountMinor: 400_000 },
+        agreed: { dueOn: '2026-12-15', amountMinor: 600_000 },
+        actual: { paidOn: '2026-12-14', amountMinor: 600_000 },
+      },
+      {
+        id: uuid(812),
+        original: null,
+        agreed: { dueOn: '2099-06-15', amountMinor: 600_000 },
+        actual: null,
+      },
+      {
+        id: uuid(813),
+        original: { dueOn: '2099-03-15', amountMinor: 600_000 },
+        agreed: null,
+        actual: null,
+      },
+    ],
+  },
+  reports: [
+    {
+      id: uuid(821),
+      title: 'First year report',
+      original: '2027-01-10',
+      agreed: '2027-01-31',
+      actual: '2027-01-30',
+      moves: [
+        {
+          id: uuid(841),
+          from: '2027-01-10',
+          to: '2027-01-31',
+          reason: 'The evaluation ran late.',
+          by: 'Ada Reed',
+          at: '2027-01-05T10:00:00.000Z',
+        },
+      ],
+    },
+  ],
+  budget: { originalKnown: true, rows: [] },
+  updatedAt: '2026-12-14T10:00:00.000Z',
+};
+
 /** What a grant's page reads, for the grant made on `one`. */
-function grantStubs() {
+function grantStubs(change: Partial<Terms> = {}) {
   const base = `/console/submissions/${one.id}`;
   return {
     [`GET ${base}`]: ok(one),
+    [`GET ${base}/terms`]: ok({ ...terms, ...change }),
     [`GET ${base}/award`]: ok({
       currency: 'GBP',
       awardMinor: 1_200_000,
@@ -242,6 +302,118 @@ function grantStubs() {
   };
 }
 
+/** The words in each cell of a table, row by row, without its headings. */
+const cellsOf = (name: RegExp) =>
+  within(screen.getByRole('table', { name }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((line) => [...line.children].map((cell) => cell.textContent));
+
+const DATES_TABLE = /^The grant’s dates and award/;
+
+const enterDate = (legend: string, date: string) => {
+  fireEvent.change(screen.getByLabelText(legend), { target: { value: date } });
+};
+
+describe('a grant’s dates and award', () => {
+  it('stand side by side as first agreed, as agreed now and as they happened', async () => {
+    stubApi({ ...manager(), ...grantStubs() });
+    openConsole(`/northfield/grants/${one.id}`);
+    await screen.findByRole('table', { name: DATES_TABLE });
+    expect(cellsOf(DATES_TABLE)).toEqual([
+      ['Starts', '10 Dec 2026', '10 Dec 2026', '14 Dec 2026'],
+      ['Ends', '30 Jun 2099', '31 Oct 2099', 'Not yet'],
+      ['Award', '£10,000', '£12,000', '£6,000 paid'],
+    ]);
+    expect(
+      screen.getByText(
+        'The original was kept on 3 December 2026, when the grantee accepted the agreement.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('say what nobody recorded, and take the first dates by hand', async () => {
+    const user = userEvent.setup();
+    const none = { original: null, agreed: null, actual: null };
+    const unknown = {
+      fixed: { at: '2026-12-03T10:00:00.000Z', because: 'earlier' as const },
+      dates: { ...terms.dates, startsOn: none, endsOn: none, mayEnterOriginal: true },
+    };
+    const saved = { ...terms, ...unknown, dates: terms.dates };
+    const url = `PUT /console/submissions/${one.id}/dates`;
+    const sent = stubApi({ ...manager(), ...grantStubs(unknown), [url]: ok(saved) });
+    openConsole(`/northfield/grants/${one.id}`);
+    await screen.findByRole('table', { name: DATES_TABLE });
+    expect(cellsOf(DATES_TABLE).slice(0, 2)).toEqual([
+      ['Starts', 'Not recorded', 'Not recorded', 'Not yet'],
+      ['Ends', 'Not recorded', 'Not recorded', 'Not yet'],
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Add the dates' }));
+    enterDate('First agreed end', '2099-06-30');
+    enterDate('Agreed start', '2026-12-10');
+    enterDate('Agreed end', '2099-10-31');
+    await user.click(screen.getByRole('button', { name: 'Save the dates' }));
+    expect(await screen.findByText('Dates saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === url)?.body).toEqual({
+      startsOn: '2026-12-10',
+      endsOn: '2099-10-31',
+      startedOn: null,
+      endedOn: null,
+      original: { startsOn: null, endsOn: '2099-06-30' },
+    });
+    expect(cellsOf(DATES_TABLE)[1]).toEqual(['Ends', '30 Jun 2099', '31 Oct 2099', 'Not yet']);
+  });
+
+  it('change by asking for new ones once the grantee has accepted', async () => {
+    const user = userEvent.setup();
+    const stubs = grantStubs();
+    const base = `/console/submissions/${one.id}`;
+    const award = stubs[`GET ${base}/award`]?.body as Record<string, unknown>;
+    const asked = {
+      id: uuid(851),
+      kind: 'dates',
+      reason: 'The hall opens late.',
+      awardBeforeMinor: 1_200_000,
+      awardAfterMinor: 1_200_000,
+      dates: {
+        startsBefore: '2026-12-10',
+        startsAfter: '2026-12-10',
+        endsBefore: '2099-10-31',
+        endsAfter: '2099-12-31',
+      },
+      payments: [],
+      status: 'waiting',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      mine: true,
+      approval: null,
+    };
+    const sent = stubApi({
+      ...manager(),
+      ...stubs,
+      [`POST ${base}/new-dates`]: ok({ ...award, variations: [asked] }),
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Ask for new dates' }));
+
+    await user.click(screen.getByRole('button', { name: 'Ask for approval' }));
+    expect(await screen.findAllByText('Say why the date needs to change.')).not.toHaveLength(0);
+
+    enterDate('New end', '2099-12-31');
+    await user.type(screen.getByLabelText('Why the dates are changing'), 'The hall opens late.');
+    await user.click(screen.getByRole('button', { name: 'Ask for approval' }));
+    // In what needs doing, in the panel at the top and among the variations.
+    expect(await screen.findAllByText(/ends 31 Dec 2099, was 31 Oct 2099/)).toHaveLength(3);
+    expect(sent.find(({ key }) => key === `POST ${base}/new-dates`)?.body).toEqual({
+      startsOn: '2026-12-10',
+      endsOn: '2099-12-31',
+      reason: 'The hall opens late.',
+    });
+    // One change of dates waits at a time.
+    expect(screen.queryByRole('button', { name: 'Ask for new dates' })).toBeNull();
+  });
+});
+
 describe('a grant’s page', () => {
   it('leads with its figures and what needs doing, then its payments and reports', async () => {
     stubApi({ ...manager(), ...grantStubs() });
@@ -258,10 +430,15 @@ describe('a grant’s page', () => {
     expect(
       within(steps).getByRole('link', { name: 'Review the report' }).getAttribute('href'),
     ).toBe(`/northfield/submissions/${one.id}#reports`);
-    const payments = screen.getByRole('table', { name: 'Payment schedule' });
-    expect(within(payments).getByText('Paid')).toBeTruthy();
-    expect(within(payments).getByText('14 December 2026')).toBeTruthy();
-    expect(within(payments).getByText('Scheduled')).toBeTruthy();
+    const payments = cellsOf(/^Payment schedule/);
+    expect(payments).toEqual([
+      ['15 Dec 2026£4,000', '15 Dec 2026£6,000Liability', '14 Dec 2026£6,000Paid'],
+      ['Added later', '15 Jun 2099£6,000Liability', expect.stringContaining('Scheduled')],
+      ['15 Mar 2099£6,000', expect.stringContaining('Taken out'), ''],
+    ]);
+    expect(cellsOf(/^Progress reports/)).toEqual([
+      ['First year report', '10 Jan 2027', '31 Jan 2027', expect.stringContaining('30 Jan 2027')],
+    ]);
     // One in the menu, one in the breadcrumbs.
     expect(screen.getAllByRole('link', { name: 'Grants' })).toHaveLength(2);
   });

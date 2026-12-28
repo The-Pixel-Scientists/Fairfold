@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The tables behind an application's conversations (migrations 0052, 0053 and
-// 0487). Inserts take `tenant_id` from `app.current_tenant_id()`, the
+// 0491). Inserts take `tenant_id` from `app.current_tenant_id()`, the
 // transaction's own tenant, never from a value.
 
 import type { DB as GrantsTables } from '@pixel-scientists/db/generated/grants';

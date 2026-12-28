@@ -23,6 +23,9 @@
 //   move of money between the instalments not yet sent, keeping the award,
 //   or a writeback, which lowers the award by money the grantee will not
 //   need, so the funder's commitment falls with it.
+// - New dates for the grant are a variation of a fourth kind (ADR 0098),
+//   asked for through the terms routes and settled through these. One of
+//   those may wait beside one of the money.
 // - A repayment is money the grantee paid back, recorded on the day it
 //   arrived, before or after the award closes. One recorded in error is
 //   voided, never deleted. No more can come back than was paid.
@@ -119,6 +122,10 @@ export const variationKinds = {
     about:
       'Lower the award by money the grantee will not need, taken off payments not yet sent. Your commitments fall with it.',
   },
+  dates: {
+    word: 'award.dates',
+    about: 'Change when the grant starts and ends. The award and its payments stay as they are.',
+  },
 } as const;
 
 export type VariationKind = keyof typeof variationKinds;
@@ -126,6 +133,14 @@ export type VariationKind = keyof typeof variationKinds;
 export const variationKindSchema = z.enum(
   Object.keys(variationKinds) as [VariationKind, ...VariationKind[]],
 );
+
+/** The kinds that change the award or its payments; new dates are asked for on their own. */
+export const moneyVariationKinds = ['change', 'move', 'writeback'] as const satisfies readonly [
+  VariationKind,
+  ...VariationKind[],
+];
+
+export type MoneyVariationKind = (typeof moneyVariationKinds)[number];
 
 /** Where a repayment stands, with the words the console shows. */
 export const repaymentStatuses = { recorded: 'Received', voided: 'Voided' } as const;
@@ -176,7 +191,7 @@ const awardAmount = z
 /** A variation: why, the award it leaves, and the whole schedule it leaves, as the payments route takes one. */
 export const variationInputSchema = z.strictObject({
   /** Left out, a change of the award, as before there were kinds. */
-  kind: variationKindSchema.default('change'),
+  kind: z.enum(moneyVariationKinds).default('change'),
   reason: writing(2000, awardMessages.reason, awardMessages.reasonTooLong),
   awardMinor: awardAmount,
   payments: paymentsInputSchema.shape.payments,
@@ -279,6 +294,16 @@ export const variationSchema = z.object({
   awardBeforeMinor: z.int(),
   awardAfterMinor: z.int(),
   payments: z.array(variationPaymentSchema),
+  /** The grant's dates before and after it; null for a variation of the money. */
+  dates: z
+    .object({
+      startsBefore: z.iso.date().nullable(),
+      startsAfter: z.iso.date().nullable(),
+      endsBefore: z.iso.date().nullable(),
+      endsAfter: z.iso.date(),
+    })
+    .nullable()
+    .default(null),
   status: variationStatusSchema,
   createdAt: z.iso.datetime(),
   /** Whether the caller asked for it, and so may withdraw or apply it. */
@@ -374,6 +399,16 @@ export const applicantAgreementSchema = z.object({
       cameBackOn: z.iso.date().nullable().default(null),
     }),
   ),
+  /** When the grant starts and ends as agreed now, and as first agreed where that is known. */
+  dates: z
+    .object({
+      startsOn: z.iso.date().nullable(),
+      endsOn: z.iso.date().nullable(),
+      firstStartsOn: z.iso.date().nullable(),
+      firstEndsOn: z.iso.date().nullable(),
+    })
+    .nullable()
+    .default(null),
   closed: z.boolean(),
 });
 

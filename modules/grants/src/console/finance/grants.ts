@@ -18,11 +18,13 @@ import type {
   PaymentSchedule,
   Report,
   Submission,
+  Terms,
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { loadReports } from '../reports/loaders.ts';
 import { pounds } from './drafts.ts';
 import { loadAward, loadBudget, loadPayments } from './loaders.ts';
+import { loadTerms, newDatesWords } from './terms.ts';
 
 export const loadGrants = (query: GrantQuery) => call(listGrants, { query });
 
@@ -32,14 +34,15 @@ export const loadGrantYears = () => call(getGrantYears, {});
 /** Everything one grant's page shows, read side by side. */
 export async function loadGrant(submissionId: string) {
   const params = { submissionId };
-  const [submission, award, schedule, budget, { reports }] = await Promise.all([
+  const [submission, award, schedule, budget, { reports }, terms] = await Promise.all([
     call(getSubmission, { params }),
     loadAward(submissionId),
     loadPayments(submissionId),
     loadBudget(submissionId),
     loadReports(submissionId),
+    loadTerms(submissionId),
   ]);
-  return { submission, award, schedule, budget, reports };
+  return { submission, award, schedule, budget, reports, terms };
 }
 
 export interface Grant {
@@ -48,6 +51,8 @@ export interface Grant {
   readonly schedule: PaymentSchedule;
   readonly budget: Budget;
   readonly reports: readonly Report[];
+  /** Its dates and values as first agreed, as agreed now and as they happened. */
+  readonly terms: Terms;
 }
 
 export const statusTones: Record<GrantStatus, TagTone> = {
@@ -173,7 +178,19 @@ export function stepsFor(grant: Grant, today: string): Step[] {
   }
 
   for (const variation of award.variations) {
-    if (variation.status === 'waiting') {
+    if (variation.dates !== null) {
+      if (variation.status !== 'waiting' && variation.status !== 'approved') continue;
+      const waiting = variation.status === 'waiting';
+      steps.push({
+        tone: 'warning',
+        title: waiting ? 'New dates are waiting for approval' : 'Apply the approved dates',
+        detail: waiting
+          ? `The grant ${newDatesWords(variation.dates)}: ${variation.reason}`
+          : `The grant ${newDatesWords(variation.dates)}, once they are applied.`,
+        place: 'finance',
+        action: waiting ? 'Decide on the new dates' : 'Apply the new dates',
+      });
+    } else if (variation.status === 'waiting') {
       steps.push({
         tone: 'warning',
         title: 'A variation is waiting for approval',

@@ -24,12 +24,13 @@ import {
 } from '@pixel-scientists/party/server';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { readWording, wordFor } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, readWording, wordFor } from '@pixel-scientists/domain/platform';
 import type { Permission, Wording } from '@pixel-scientists/domain/platform';
 import {
   calendarDateIn,
   privacyRoutes as routes,
   subjectActionRoutes,
+  type RequestColleague,
 } from '@pixel-scientists/privacy/contracts';
 import {
   overviewHandlers,
@@ -55,7 +56,9 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { daysOffOf } from '../platform/days-off.ts';
 import { membersWith } from '../platform/members.ts';
 import { consoleLink, memberContact } from '../platform/members/contact.ts';
+import { memberNames } from '../platform/members/names.ts';
 import { readErasureRequestHandler, requestErasureHandler } from '../platform/erasure/request.ts';
+import { teamMemberships } from '../platform/team/read.ts';
 import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
@@ -123,6 +126,24 @@ const ownWords = async (tx: TenantTransaction): Promise<Wording> =>
     ).wording,
   );
 
+/** The team's active members by name, those with no name last. An applicant is never on it. */
+async function colleagues(tx: TenantTransaction): Promise<RequestColleague[]> {
+  const active = (await teamMemberships(tx, { lock: false })).filter(
+    ({ status }) => status === 'active',
+  );
+  const names = await memberNames(
+    tx,
+    active.map(({ id }) => id),
+  );
+  return active
+    .map(({ id }) => ({ id, name: names.get(id) ?? null }))
+    .sort((one, other) =>
+      one.name === null || other.name === null
+        ? Number(one.name === null) - Number(other.name === null)
+        : one.name.localeCompare(other.name, LANGUAGE),
+    );
+}
+
 /** Whether Data Protection is on for the tenant. */
 async function isOn(tx: TenantTransaction): Promise<boolean> {
   const db = tx.$extendTables<WorkerTables>();
@@ -151,6 +172,7 @@ export const privacyCompositionAt =
         new Set(await daysOffOf(tx, tenant)),
       ownPerson,
       requestManagers: (tx: TenantTransaction) => membersWith(tx, MANAGE),
+      colleagues,
       queueReminder: async (
         tx: TenantTransaction,
         context: { readonly requestId: string; readonly membership: { readonly id: string } },
@@ -354,6 +376,7 @@ export const privacyCompositionAt =
         route(routes.closeRightsRequest, handlers.closeRightsRequest, {
           replay: handlers.replayRequest,
         }),
+        route(routes.listRequestColleagues, handlers.listRequestColleagues),
         route(routes.listRequestTasks, handlers.listRequestTasks),
         route(routes.createRequestTask, handlers.createRequestTask, {
           replay: handlers.replayRequestTask,

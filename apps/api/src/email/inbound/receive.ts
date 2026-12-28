@@ -35,7 +35,7 @@ export const mailLogQueue = defineQueue(
   z.strictObject({ slot: idSchema }),
 );
 
-/** The job that reads a tenant's waiting replies (migration 0487). Its slot is as above. */
+/** The job that reads a tenant's waiting replies (migration 0491). Its slot is as above. */
 export const replyMailQueue = defineQueue(
   'grants.reply_mail',
   'tenant',

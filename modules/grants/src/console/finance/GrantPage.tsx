@@ -5,8 +5,10 @@ import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit
 import {
   CustomFieldsPanel,
   DataTable,
+  Disclosure,
   EmptyState,
   Link,
+  LongText,
   Meter,
   Notice,
   PageHeader,
@@ -23,7 +25,7 @@ import {
 } from '@pixel-scientists/ui';
 import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import {
   agreementStates,
@@ -34,7 +36,7 @@ import {
   variationStatuses,
 } from '../../contracts/index.ts';
 import { applicationTaskRoutes } from '../../contracts/index.ts';
-import type { Payment, Report, Variation } from '../../contracts/index.ts';
+import type { Award, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
@@ -60,6 +62,9 @@ import {
   stepsFor,
 } from './grants.ts';
 import type { Grant, Step, StepPlace } from './grants.ts';
+import { ShortDate } from './ShortDate.tsx';
+import { firstOf, newDatesWords, NOT_RECORDED } from './terms.ts';
+import { TermsPanel } from './TermsPanel.tsx';
 import { LifecyclePanel } from './LifecyclePanel.tsx';
 import { VariationAsksPanel } from '../variation-requests/VariationAsksPanel.tsx';
 import { useGrantExtensions } from '../extensions.tsx';
@@ -196,38 +201,76 @@ const manage = (submissionId: string, place: StepPlace, what: string) => (
   </Link>
 );
 
+/** A date and an amount, one under the other, so three of them fit side by side on a phone. */
+const dueAndAmount = (dueOn: string, amountMinor: number, currency: string) => (
+  <span className="block whitespace-normal">
+    <span className="block">
+      <ShortDate date={dueOn} />
+    </span>
+    <span className="block tabular-nums">{pounds(amountMinor, currency)}</span>
+  </span>
+);
+
+const muted = (words: string) => (
+  <span className="block whitespace-normal text-muted">{words}</span>
+);
+
 function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
-  const columns: readonly Column<Payment>[] = [
+  const { terms } = grant;
+  const { currency } = grant.award;
+  const scheduled = new Map(grant.schedule.payments.map((payment) => [payment.id, payment]));
+  const columns: readonly Column<TermsPayment>[] = [
     {
-      key: 'due',
-      header: 'Due',
+      key: 'original',
+      header: 'Original',
+      cell: (row) => {
+        const original = firstOf(terms, row.original, row.agreed);
+        if (original !== null) return dueAndAmount(original.dueOn, original.amountMinor, currency);
+        return muted(terms.payments.originalKnown ? 'Added later' : NOT_RECORDED);
+      },
+    },
+    {
+      key: 'agreed',
+      header: 'Agreed now',
       rowHeader: true,
       // The basis sits under the date, so the table fits the panel's width.
-      cell: (payment) => (
-        <span className="block min-w-28 whitespace-normal">
-          {formatDate(payment.dueOn)}
-          <span className="block text-sm text-muted">
-            {paymentBases[payment.basis]}
-            {payment.condition !== '' && `: ${payment.condition}`}
+      cell: ({ id, original, agreed }) => {
+        const payment = scheduled.get(id);
+        if (agreed === null || payment === undefined) {
+          return (
+            <>
+              {muted('Taken out')}
+              {original !== null && (
+                <span className="sr-only"> payment first due on {formatDate(original.dueOn)}</span>
+              )}
+            </>
+          );
+        }
+        return (
+          <span className="block whitespace-normal">
+            {dueAndAmount(agreed.dueOn, agreed.amountMinor, currency)}
+            <span className="block text-sm font-normal text-muted">
+              {paymentBases[payment.basis]}
+              {payment.condition !== '' && `: ${payment.condition}`}
+            </span>
           </span>
-        </span>
-      ),
+        );
+      },
     },
     {
-      key: 'amount',
-      header: 'Amount',
-      align: 'end',
-      cell: (payment) => pounds(payment.amountMinor, grant.award.currency),
-    },
-    {
-      key: 'state',
-      header: 'State',
-      cell: (payment) => {
+      key: 'actual',
+      header: 'Actual',
+      cell: ({ id, actual }) => {
+        const payment = scheduled.get(id);
+        if (payment === undefined) return null;
         const { text, tone, on } = paymentWords(payment, today);
         return (
-          <span className="block">
+          <span className="block whitespace-normal">
+            {actual !== null && dueAndAmount(actual.paidOn, actual.amountMinor, currency)}
             <Tag tone={tone}>{text}</Tag>
-            {on !== undefined && <span className="block text-sm text-muted">{on}</span>}
+            {actual === null && on !== undefined && (
+              <span className="block text-sm text-muted">{on}</span>
+            )}
           </span>
         );
       },
@@ -235,14 +278,14 @@ function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
   ];
   return (
     <Panel title="Payments" actions={manage(grant.submission.id, 'finance', 'the payments')}>
-      {grant.schedule.payments.length === 0 ? (
+      {terms.payments.rows.length === 0 ? (
         <p className="text-body text-muted">No payments are scheduled yet.</p>
       ) : (
         <DataTable
-          caption="Payment schedule"
+          caption="Payment schedule: each payment as first agreed, as agreed now and as it was paid"
           captionHidden
           columns={columns}
-          rows={grant.schedule.payments}
+          rows={terms.payments.rows}
           rowKey={(payment) => payment.id}
         />
       )}
@@ -251,38 +294,85 @@ function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
 }
 
 function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
-  const columns: readonly Column<Report>[] = [
+  const { terms } = grant;
+  const reports = new Map(grant.reports.map((report) => [report.id, report]));
+  const day = (date: string) => (
+    <span className="whitespace-normal">
+      <ShortDate date={date} />
+    </span>
+  );
+  const columns: readonly Column<TermsReport>[] = [
     {
       key: 'title',
       header: 'Report',
       rowHeader: true,
-      cell: (report) => <span className="block min-w-32 whitespace-normal">{report.title}</span>,
+      cell: (report) => <span className="block whitespace-normal">{report.title}</span>,
     },
-    { key: 'due', header: 'Due', cell: (report) => formatDate(report.dueOn) },
     {
-      key: 'state',
-      header: 'State',
+      key: 'original',
+      header: 'Original',
       cell: (report) => {
+        const first = firstOf(terms, report.original, report.agreed);
+        return first === null ? muted(NOT_RECORDED) : day(first);
+      },
+    },
+    {
+      key: 'agreed',
+      header: 'Due now',
+      cell: ({ agreed }) => (agreed === null ? null : day(agreed)),
+    },
+    {
+      key: 'actual',
+      header: 'Sent',
+      cell: ({ id, actual }) => {
+        const report = reports.get(id);
+        if (report === undefined) return null;
         const { text, tone } = reportWords(report, today);
-        return <Tag tone={tone}>{text}</Tag>;
+        return (
+          <span className="block whitespace-normal">
+            {actual !== null && <span className="block">{day(actual)}</span>}
+            <Tag tone={tone}>{text}</Tag>
+          </span>
+        );
       },
     },
   ];
+  const moved = terms.reports.filter((report) => report.moves.length > 0);
   return (
     <Panel
       title="Progress reports"
       actions={manage(grant.submission.id, 'reports', 'the progress reports')}
     >
-      {grant.reports.length === 0 ? (
+      {terms.reports.length === 0 ? (
         <p className="text-body text-muted">No progress reports are scheduled yet.</p>
       ) : (
         <DataTable
-          caption="Progress reports, one row for each report due"
+          caption="Progress reports: when each was first due, is due now and was sent"
           captionHidden
           columns={columns}
-          rows={grant.reports}
+          rows={terms.reports}
           rowKey={(report) => report.id}
         />
+      )}
+      {moved.length > 0 && (
+        <Disclosure label="Why due dates moved" className="mt-4">
+          <ul className="flex flex-col gap-3 pt-3">
+            {moved.flatMap((report) =>
+              report.moves.map((move) => (
+                <li key={move.id} className="text-body text-ink">
+                  {report.title}: {formatDate(move.from)} to {formatDate(move.to)}
+                  <LongText lines={3} label="the reason" className="text-body text-muted">
+                    {move.reason}
+                  </LongText>
+                  <span className="block text-sm text-muted">
+                    Moved on {formatDate(move.at.slice(0, 10))}
+                    {move.by !== null && ` by ${move.by}`}
+                  </span>
+                </li>
+              )),
+            )}
+          </ul>
+        </Disclosure>
       )}
     </Panel>
   );
@@ -327,6 +417,15 @@ function AgreementPanel({ grant }: { grant: Grant }) {
 
 function BudgetPanel({ grant }: { grant: Grant }) {
   const categories = budgetByCategory(grant.budget);
+  const { budget, fixed } = grant.terms;
+  const originally = (category: string) => {
+    const first = budget.rows.find((row) => row.category === category)?.originalMinor ?? null;
+    return first === null
+      ? 'Added after the budget was first agreed'
+      : `Originally ${pounds(first, currency)}`;
+  };
+  const gone = budget.rows.filter((row) => row.agreedMinor === null);
+  const { currency } = grant.award;
   return (
     <Panel
       title="Budget against spend"
@@ -337,19 +436,31 @@ function BudgetPanel({ grant }: { grant: Grant }) {
       ) : (
         <div className="flex flex-col gap-4">
           {categories.map((entry) => (
-            <Meter
-              key={entry.category}
-              label={entry.category}
-              value={entry.spentMinor}
-              max={Math.max(entry.committedMinor, 1)}
-              valueText={
-                entry.reported
-                  ? `${pounds(entry.spentMinor, grant.award.currency)} of ${pounds(entry.committedMinor, grant.award.currency)}`
-                  : `Nothing reported of ${pounds(entry.committedMinor, grant.award.currency)}`
-              }
-              tone={entry.spentMinor > entry.committedMinor ? 'danger' : 'accent'}
-            />
+            <div key={entry.category} className="flex flex-col gap-1">
+              <Meter
+                label={entry.category}
+                value={entry.spentMinor}
+                max={Math.max(entry.committedMinor, 1)}
+                valueText={
+                  entry.reported
+                    ? `${pounds(entry.spentMinor, grant.award.currency)} of ${pounds(entry.committedMinor, grant.award.currency)}`
+                    : `Nothing reported of ${pounds(entry.committedMinor, grant.award.currency)}`
+                }
+                tone={entry.spentMinor > entry.committedMinor ? 'danger' : 'accent'}
+              />
+              {budget.originalKnown && (
+                <p className="text-sm text-muted">{originally(entry.category)}</p>
+              )}
+            </div>
           ))}
+          {gone.map((row) => (
+            <p key={row.category} className="text-sm text-muted">
+              {row.category}: originally {pounds(row.originalMinor ?? 0, currency)}, taken out since
+            </p>
+          ))}
+          {fixed !== null && !budget.originalKnown && (
+            <p className="text-sm text-muted">The budget first agreed was not recorded.</p>
+          )}
           {grant.budget.totals.underspendMinor > 0 && (
             <p className="text-body text-muted">
               Underspend in periods that have ended:{' '}
@@ -372,9 +483,15 @@ function VariationsPanel({ grant }: { grant: Grant }) {
     },
     {
       key: 'change',
-      header: 'Award',
+      header: 'Change',
       cell: (variation) =>
-        `${pounds(variation.awardBeforeMinor, grant.award.currency)} to ${pounds(variation.awardAfterMinor, grant.award.currency)}`,
+        variation.dates !== null ? (
+          <span className="block min-w-32 whitespace-normal first-letter:uppercase">
+            {newDatesWords(variation.dates)}
+          </span>
+        ) : (
+          `${pounds(variation.awardBeforeMinor, grant.award.currency)} to ${pounds(variation.awardAfterMinor, grant.award.currency)}`
+        ),
     },
     {
       key: 'reason',
@@ -443,7 +560,10 @@ function GrantFields({ submissionId }: { submissionId: string }) {
   );
 }
 
-function GrantView({ grant }: { grant: Grant }) {
+function GrantView({ grant: loaded }: { grant: Grant }) {
+  const [terms, setTerms] = useState(loaded.terms);
+  const [award, setAward] = useState<Award>(loaded.award);
+  const grant: Grant = { ...loaded, terms, award };
   const today = todayOnCalendar();
   const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
@@ -460,6 +580,14 @@ function GrantView({ grant }: { grant: Grant }) {
     <div className="flex flex-col gap-8">
       <Figures grant={grant} today={today} />
       <Steps grant={grant} steps={stepsFor(grant, today)} />
+      <TermsPanel
+        submissionId={grant.submission.id}
+        terms={terms}
+        award={award}
+        today={today}
+        onTerms={setTerms}
+        onAward={setAward}
+      />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
           {/* The wide column holds what needs width: the tables, the budget bars and the risk grid. */}

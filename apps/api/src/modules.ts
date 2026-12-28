@@ -48,6 +48,7 @@ import {
   flowRoutes,
   reportRoutes,
   awardRoutes,
+  termsRoutes,
   noteRoutes,
   riskRoutes,
   auditSampleRoutes,
@@ -230,6 +231,7 @@ import { passportComposition } from './modules/passport.ts';
 import {
   partOf,
   policyDraftChange,
+  grantDatesChange,
   programmeCaseChange,
   settingsChange,
 } from './modules/last-changes.ts';
@@ -1293,6 +1295,12 @@ export function composeModules(
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
       route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
+      route(termsRoutes.getTerms, grants.getTerms),
+      route(termsRoutes.setGrantDates, grants.setGrantDates, grantDatesChange),
+      route(termsRoutes.requestNewDates, grants.requestNewDates, {
+        replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
+      }),
+      route(termsRoutes.moveReportDueDate, grants.moveReportDueDate),
       route(triageRoutes.setOwner, grants.setOwner, { proposal: triageChanges.owner }),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels, { proposal: triageChanges.labels }),

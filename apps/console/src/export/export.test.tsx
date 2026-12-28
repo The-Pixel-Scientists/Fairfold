@@ -26,7 +26,7 @@ const membership = { id: uuid(1), tenant: { slug: 'northfield', name: 'Northfiel
 let people = 0;
 
 /** A different person each time, so a job held in memory by one test is not found by the next. */
-const session = (permissions: readonly string[] = ['grants.data.export']): SessionData => ({
+const session = (permissions: readonly string[] = ['grants.applications.export']): SessionData => ({
   mfa: 'complete',
   expiresAt: new Date(Date.now() + 8 * 3_600_000).toISOString(),
   user: { email: `person-${String((people += 1))}@example.org` },

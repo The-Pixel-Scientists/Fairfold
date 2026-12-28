@@ -18,7 +18,7 @@ export function useBoardPack(selectedIds: readonly string[]): {
   action: ReactNode;
   progress: ReactNode;
 } {
-  const allowed = useCan('grants.data.export');
+  const allowed = useCan('grants.applications.export');
   const { start, starting, panel } = useExport('pack');
   const [asked, setAsked] = useState(false);
   if (!allowed) return { action: null, progress: null };

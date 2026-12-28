@@ -432,6 +432,17 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/submissions/:submissionId/variations': (idFor) => ({
     body: { payments: [payment(idFor)] },
   }),
+  'PUT /console/submissions/:submissionId/dates': body({
+    startsOn: '2027-01-01',
+    endsOn: '2027-12-31',
+    startedOn: null,
+    endedOn: null,
+    original: undefined,
+  }),
+  'POST /console/submissions/:submissionId/new-dates': body({
+    startsOn: '2027-01-01',
+    endsOn: '2028-12-31',
+  }),
   'PUT /console/submissions/:submissionId/fellowship': body({
     startsOn: '2030-01-15',
     endsOn: '2031-01-14',

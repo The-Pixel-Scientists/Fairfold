@@ -133,6 +133,16 @@ offers for download. You need the **Download lists as CSV** permission.
 Every download is recorded in the [audit log](audit-log.md), with the list
 and how many rows it held.
 
+**Export as CSV**, on a saved view in **Submissions**, is a fuller export: it
+holds the view's columns, which can include applicants' answers. It is made in
+the background and needs the same permission as a [board pack](#board-packs).
+Fairfold asks you to confirm it is you first. It never holds equality
+monitoring answers.
+
+If you have [changed what your programme managers can do](team-and-roles.md),
+your version of the role stays as you set it. Tick the permission there to add
+it.
+
 ## Board packs
 
 There are two kinds.
@@ -140,8 +150,9 @@ There are two kinds.
 **From submissions.** On **Submissions**, tick the applications the board will
 discuss and choose **Create board pack**. One pack holds up to 50
 applications. The pack is made in the background: the page shows its progress
-and a download when it is ready. You need the **Export grants data for
-360Giving** permission.
+and a download when it is ready. You need the **Export applications as CSV and
+make board packs** permission, which the **Programme manager** role has, and to
+be able to read applications.
 
 **From a meeting.** On a board meeting's page, choose **Download board pack
 (PDF)**. It is built from what Fairfold holds at that moment: the meeting

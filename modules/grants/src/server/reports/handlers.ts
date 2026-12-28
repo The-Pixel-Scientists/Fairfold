@@ -41,11 +41,10 @@ import type {
   ReportList,
   ReportAnswers,
   ReportDraftSaved,
+  ReportDueDateInput,
   ReportForm,
   ReportFormInput,
-  ReportPeriod,
   ReportReturn,
-  ReportState,
   ReturnNote,
 } from '../../contracts/index.ts';
 import {
@@ -70,6 +69,8 @@ import { recordConfig } from '../programme/change.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import { addDays, coversOf, definitionOf, selectReports, type ReportRow as Row } from './rows.ts';
+import { dateChanges } from '../terms/changes.ts';
 import { reportDb } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -78,57 +79,9 @@ type Mine = { params: { applicationId: string } };
 type MineReport = { params: { applicationId: string; reportId: string } };
 type RoundParams = { params: { roundId: string } };
 
-type Row = {
-  id: string;
-  application_id: string;
-  title: string;
-  due_on: string;
-  covers_from: string | null;
-  covers_to: string | null;
-  /** The last day before it that another report of the award covers or is due, if any. */
-  previous_end: string | null;
-  awarded_on: string | null;
-  programme_id: string;
-  state: ReportState;
-  submitted_at: Date | null;
-  submitted_message_id: string | null;
-  reviewed_at: Date | null;
-  reminders: number;
-  reminded_at: Date | null;
-  definition: FormDefinition | null;
-  answers: Answers;
-  answers_saved_at: Date | null;
-  return_notes: unknown;
-  due_soon_days: number;
-  escalate_after_days: number;
-};
-
-/** The form a report asks: the one it was scheduled with, or the default for a report from before 0231. */
-const definitionOf = (row: Pick<Row, 'definition'>): FormDefinition =>
-  storedReportForm(row.definition) ?? defaultReportForm;
-
-/** `date` moved by `days`, both `YYYY-MM-DD`. */
-const addDays = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
 /** The day a report opens for writing: its round's due-soon days before it is due. */
 const opensOn = (row: Pick<Row, 'due_on' | 'due_soon_days'>) =>
   addDays(row.due_on, -row.due_soon_days);
-
-/**
- * The period a report covers: the one staff set, or, where its form asks for
- * figures, from the day after the report before it (or the day the award was
- * released) to the day it is due.
- */
-function coversOf(row: Row): ReportPeriod | null {
-  if (row.covers_from !== null && row.covers_to !== null) {
-    return { from: row.covers_from, to: row.covers_to };
-  }
-  if (!asksForFigures(definitionOf(row))) return null;
-  const to = row.due_on;
-  const from = row.previous_end === null ? (row.awarded_on ?? to) : addDays(row.previous_end, 1);
-  return { from: from < to ? from : to, to };
-}
 
 /** Whether the grantee can write and send a report on `day`: open and not sent, or sent back. */
 const writable = (row: Pick<Row, 'state' | 'due_on' | 'due_soon_days'>, day: string) =>
@@ -168,56 +121,6 @@ async function today(tx: Tx): Promise<string> {
     )
     .executeTakeFirstOrThrow();
   return day;
-}
-
-function selectRows(tx: Tx) {
-  return reportDb(tx)
-    .selectFrom('grants.progress_report as p')
-    .innerJoin('grants.application as a', 'a.id', 'p.application_id')
-    .innerJoin('grants.round as o', 'o.id', 'a.round_id')
-    .select((eb) => [
-      'p.id',
-      'p.application_id',
-      'p.title',
-      eb.cast<string>('p.due_on', 'text').as('due_on'),
-      eb.cast<string | null>('p.covers_from', 'text').as('covers_from'),
-      eb.cast<string | null>('p.covers_to', 'text').as('covers_to'),
-      eb
-        .selectFrom('grants.progress_report as q')
-        .select((q) =>
-          q
-            .cast<string>(q.fn.max(q.fn.coalesce('q.covers_to', 'q.due_on')), 'text')
-            .as('previous_end'),
-        )
-        .whereRef('q.application_id', '=', 'p.application_id')
-        .whereRef('q.due_on', '<', 'p.due_on')
-        .as('previous_end'),
-      eb
-        .selectFrom('grants.decision as d')
-        .select((d) =>
-          d
-            .fn<string>('to_char', [
-              d.fn('timezone', [d.val('UTC'), 'd.released_at']),
-              d.val('YYYY-MM-DD'),
-            ])
-            .as('awarded_on'),
-        )
-        .whereRef('d.application_id', '=', 'p.application_id')
-        .as('awarded_on'),
-      'o.programme_id',
-      'p.state',
-      'p.submitted_at',
-      'p.submitted_message_id',
-      'p.reviewed_at',
-      'p.reminders',
-      'p.reminded_at',
-      'p.definition',
-      'p.answers',
-      'p.answers_saved_at',
-      'p.return_notes',
-      'o.report_due_soon_days as due_soon_days',
-      'o.report_escalate_after_days as escalate_after_days',
-    ]);
 }
 
 /** "one section" or "3 sections". */
@@ -287,7 +190,7 @@ export function reportHandlers(
   }
 
   async function rowsOf(tx: Tx, applicationId: string): Promise<Row[]> {
-    return selectRows(tx)
+    return selectReports(tx)
       .where('p.application_id', '=', applicationId)
       .orderBy('p.due_on')
       .orderBy('p.created_at')
@@ -295,7 +198,7 @@ export function reportHandlers(
   }
 
   async function rowOf(tx: Tx, applicationId: string, reportId: string): Promise<Row> {
-    const row = await selectRows(tx)
+    const row = await selectReports(tx)
       .where('p.application_id', '=', applicationId)
       .where('p.id', '=', reportId)
       .executeTakeFirst();
@@ -550,6 +453,19 @@ export function reportHandlers(
     return oneReport(tx, application.id, row.id);
   }
 
+  async function moveReportDueDate(
+    args: NoteArgs<SubmissionReport & { body: ReportDueDateInput }>,
+  ): Promise<Report> {
+    const { tx, context, input } = args;
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    await dateChanges(deps).moveReport(tx, context, {
+      ...input.body,
+      applicationId: application.id,
+      reportId: input.params.reportId,
+    });
+    return oneReport(tx, application.id, input.params.reportId);
+  }
+
   async function remindReport(args: NoteArgs<SubmissionReport>): Promise<Report> {
     const { tx, context, input } = args;
     const application = await staffApplication(tx, input.params.submissionId, true);
@@ -802,6 +718,7 @@ export function reportHandlers(
     acceptReport,
     returnReport,
     remindReport,
+    moveReportDueDate,
     getLadder,
     listApplicantReports,
     getApplicantReport,

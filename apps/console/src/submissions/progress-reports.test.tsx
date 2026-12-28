@@ -116,6 +116,27 @@ describe('a submission’s progress reports', () => {
     expect(panel.getByText('40')).toBeTruthy();
   });
 
+  it('moves the due date of a report not yet sent, with a reason', async () => {
+    const late = report(2, { daysLate: 5, step: 'overdue' });
+    const url = `PUT ${REPORTS}/${late.id}/due-date`;
+    const calls = reads({ [url]: ok({ ...late, dueOn: '2027-07-31', step: 'upcoming' }) });
+    const { user, panel } = await openTab();
+    await panel.findByRole('heading', { name: 'Year 2 report' });
+    // One already sent does not move.
+    await user.click(panel.getByRole('button', { name: /^Change the due date/ }));
+    fireEvent.change(panel.getByLabelText(/^New due date/), { target: { value: '2027-07-31' } });
+    await user.click(panel.getByRole('button', { name: /^Move the due date/ }));
+    expect(calls.some(({ key }) => key === url)).toBe(false);
+
+    await user.type(panel.getByLabelText(/^Why it moves/), 'The evaluation runs late.');
+    await user.click(panel.getByRole('button', { name: /^Move the due date/ }));
+    expect(await panel.findByText('Year 2 report is now due on 31 July 2027.')).toBeTruthy();
+    expect(calls.find(({ key }) => key === url)?.body).toEqual({
+      dueOn: '2027-07-31',
+      reason: 'The evaluation runs late.',
+    });
+  });
+
   it('offers no report to add before there is an award', async () => {
     reads({ [`GET ${REPORTS}`]: ok({ awarded: false, reports: [] }) });
     const { panel } = await openTab();

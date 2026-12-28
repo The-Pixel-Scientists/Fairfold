@@ -11,7 +11,7 @@
 // (migration 0381), unless both people work on one application. A
 // fellowship's host and the people who support its fellow move (migration
 // 0403), and so do a person's conversations with the funder, their reply
-// addresses and what they emailed (migration 0487). Only the party key moves: nothing here changes a status, outcome, amount or send
+// addresses and what they emailed (migration 0491). Only the party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
 // of the contract are checked before anything is written, so a refusal leaves

@@ -50,6 +50,8 @@ const HANDLERS = [
   'modules/grants/src/server/award/handlers.ts',
   'modules/grants/src/server/award/approvals.ts',
   'modules/grants/src/server/award/tables.ts',
+  // And new dates for an agreed grant (ADR 0098), which a member asks for.
+  'modules/grants/src/server/terms/changes.ts',
   // And a programme's case (#208): put forward, approved, rejected or withdrawn.
   'modules/grants/src/server/programme/case.ts',
   // Grants: a member asks for, signs off, turns down or withdraws a move

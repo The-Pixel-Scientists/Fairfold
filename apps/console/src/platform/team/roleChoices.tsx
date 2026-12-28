@@ -10,13 +10,13 @@ import { createContext, useCallback, useContext, useMemo } from 'react';
 const can: Partial<Record<Role, string>> = {
   tenant_admin: 'Manages the team and settings, exports data and reads the audit log.',
   programme_manager:
-    'Sets up programmes and rounds, assigns reviewers, records decisions and releases them.',
+    'Sets up programmes and rounds, assigns reviewers, exports applications, records decisions and releases them.',
   reviewer:
     'Scores the applications assigned to them. Reviews are blind, so they never see applicant names.',
   due_diligence_officer:
     'Looks organisations up on the registers, runs sanctions screening and completes due diligence checklists and visits.',
   data_protection_lead:
-    'Discloses equality monitoring answers when a person asks for their own data, and reads the Data Protection overview. Takes no part in assessing or deciding.',
+    'Answers requests about personal data, including exports, erasures and equality monitoring answers, and handles breaches. Takes no part in assessing or deciding.',
   analyst: 'Builds and reads reports and prepares figures for publication.',
   payments_preparer:
     "Enters changes to payees' bank details and makes payment runs. Cannot approve their own.",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0487: each person's reply address in a conversation, the emails
+// Migration 0491: each person's reply address in a conversation, the emails
 // that came back and their files. Each tenant sees only its own, the raw
 // reply is read by the mail job alone, and a held email is decided once.
 
@@ -76,7 +76,7 @@ describe('the tables of conversations by email', { timeout: 60_000 }, () => {
           'grants.message_address',
           addressRow(owner, thread, parts.person),
         ),
-        request_id: '00000000-0000-4000-8000-000000000487',
+        request_id: '00000000-0000-4000-8000-000000000491',
         message: Buffer.from('Synthetic'),
       };
     }));

@@ -195,15 +195,15 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   const output = (bytes?: Buffer<ArrayBuffer>) =>
     file({ name: 'export.json', content_type: 'application/json', job_output: true }, bytes);
   const by = { created_by: member };
-  /** A request for a sign-off, as the two kinds of change to a grant wait for. */
-  const approval = async (
+  /** Stores a workflow with one step, or the one shipped. */
+  const store = async (
     key: string,
     step: string,
     permission: string,
     shipped?: object,
   ): Promise<string> => {
     const definition = await make('app.workflow_definition', { key, ...by });
-    const version = await make('app.workflow_definition_version', {
+    return make('app.workflow_definition_version', {
       definition_id: definition,
       version: 1,
       document: shipped ?? {
@@ -232,6 +232,22 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       },
       ...by,
     });
+  };
+  /** A request for a sign-off, as the two kinds of change to a grant wait for. */
+  const approval = async (
+    key: string,
+    step: string,
+    permission: string,
+    shipped?: object,
+  ): Promise<string> => {
+    // The demo keeps the workflows its own approvals went through.
+    const { rows: kept } = await client.query<{ id: string }>(
+      `SELECT v.id FROM app.workflow_definition_version v
+         JOIN app.workflow_definition d ON d.tenant_id = v.tenant_id AND d.id = v.definition_id
+        WHERE d.key = $1 ORDER BY v.version DESC LIMIT 1`,
+      [key],
+    );
+    const version = kept[0]?.id ?? (await store(key, step, permission, shipped));
     return make('app.approval_request', {
       definition_version_id: version,
       definition_key: key,

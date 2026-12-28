@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the note and message service queries (migrations 0052 and 0487), as the
+// The tables the note and message service queries (migrations 0052 and 0491), as the
 // API's role may reach them. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 

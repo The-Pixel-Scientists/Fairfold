@@ -103,7 +103,7 @@ function Results({
   const navigate = useNavigate();
   const canMove = useCan('grants.applications.triage');
   const canAssign = useCan('grants.reviews.assign');
-  const canExport = useCan('grants.data.export');
+  const canExport = useCan('grants.applications.export');
   const canChoose = canMove || canAssign || canExport;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [moving, setMoving] = useState(false);

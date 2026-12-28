@@ -50,6 +50,7 @@ type ReminderTables = {
     recipient_person_id: string | null;
     template_version_id: string;
     occurrence: number;
+    moved_to: string | null;
     status: Generated<'pending' | 'sent' | 'skipped' | 'failed'>;
     outcome_code: ReminderReason | null;
     last_attempt_at: Date | null;
@@ -74,6 +75,7 @@ type ReminderTables = {
     state: string;
     created_by: string;
   };
+  'grants.report_date_change': { report_id: string };
   'grants.round': {
     id: string;
     programme_id: string;

@@ -329,12 +329,12 @@ export const grants = {
     application_id: internal,
     thread_id: internal,
     created_at: internal,
-    // The one person it is with, what Fairfold started it about, and that report (0487).
+    // The one person it is with, what Fairfold started it about, and that report (0491).
     audience_person_id: internal,
     about: internal,
     progress_report_id: internal,
   },
-  // Whose reply address in which conversation (0487). Whoever holds the token
+  // Whose reply address in which conversation (0491). Whoever holds the token
   // can write to the conversation, and learn nothing from it.
   'grants.message_address': {
     tenant_id: internal,
@@ -486,6 +486,7 @@ export const grants = {
     last_attempt_at: internal,
     sent_at: internal,
     created_at: internal,
+    moved_to: internal,
   },
   'grants.budget_line': {
     tenant_id: internal,
@@ -600,6 +601,49 @@ export const grants = {
     created_at: internal,
     created_by: internal,
     kind: internal,
+    starts_before: internal,
+    starts_after: internal,
+    ends_before: internal,
+    ends_after: internal,
+  },
+  // A grant's days, what was first agreed and a report's moved due date
+  // (migration 0490). Why a report moved is staff's account of the change,
+  // written as a variation's reason is.
+  'grants.grant_dates': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    starts_on: internal,
+    ends_on: internal,
+    started_on: internal,
+    ended_on: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.original_terms': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    because: internal,
+    fixed_at: internal,
+    starts_on: internal,
+    ends_on: internal,
+    dates_entered_by: internal,
+    payments: internal,
+    budget: internal,
+    created_at: internal,
+  },
+  'grants.report_date_change': {
+    tenant_id: internal,
+    id: internal,
+    report_id: internal,
+    due_before: internal,
+    due_after: internal,
+    reason: internal,
+    created_at: internal,
+    created_by: internal,
   },
   // A move along a flow path that needs sign-off (migration 0321): ids, stages and states.
   'grants.stage_move': {
@@ -1199,6 +1243,13 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.agreement': throughApplication,
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
+  'grants.grant_dates': throughApplication,
+  'grants.original_terms': throughApplication,
+  'grants.report_date_change': {
+    kind: 'join',
+    column: 'report_id',
+    table: 'grants.progress_report',
+  },
   'grants.stage_move': throughApplication,
   'grants.closeout': throughApplication,
   'grants.spend_report': throughApplication,
@@ -1368,6 +1419,9 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.agreement': application('decisions', 'contract'),
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),
+  'grants.grant_dates': application('grant_monitoring', 'contract'),
+  'grants.original_terms': application('decisions', 'contract'),
+  'grants.report_date_change': application('grant_monitoring', 'contract'),
   'grants.stage_move': application('assessment', 'contract'),
   'grants.closeout': application('grant_monitoring', 'contract'),
   'grants.spend_report': application('grant_monitoring', 'contract'),

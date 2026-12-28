@@ -18,7 +18,7 @@ import { notesMessages, says, type NotesMessage } from './messages.ts';
 export const MAX_NOTE_LENGTH = 5000;
 export const MAX_MESSAGE_LENGTH = 10_000;
 export const MAX_MESSAGE_SUBJECT_LENGTH = 200;
-/** The most of an email a conversation keeps (migration 0487): a cut one says so. */
+/** The most of an email a conversation keeps (migration 0491): a cut one says so. */
 export const MAX_STORED_MESSAGE_LENGTH = 50_000;
 export const MAX_TAG_LABEL_LENGTH = 40;
 export const MAX_MENTIONS = 10;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // app.message_thread, app.message and grants.application_message (migrations
-// 0052 and 0487): denied across tenants, the subject, body, side and
+// 0052 and 0491): denied across tenants, the subject, body, side and
 // applicant checks, read state moving forward only, one application per
 // thread, who a conversation is with and what it is about.
 

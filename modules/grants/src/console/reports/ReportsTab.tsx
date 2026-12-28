@@ -25,14 +25,22 @@ import {
 import type { AnswerHelpers } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { ladderSteps, reportMessages, reportStates } from '../../contracts/index.ts';
+import {
+  ladderSteps,
+  reportDueDateInputSchema,
+  reportMessages,
+  reportStates,
+} from '../../contracts/index.ts';
 import type { Report } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
-import { naming } from '../programme/problems.ts';
+import { naming, refuseUnless, topField } from '../programme/problems.ts';
 import { accept, addReport, deleteReport, loadReports, remind, sendBack } from './loaders.ts';
+import { moveDueDate } from '../finance/terms.ts';
 import { lateness, remindersWords, stepTones } from './words.ts';
 
-type Change = (report: Report | null, removed?: string, action?: 'reminded') => void;
+type Action = 'reminded' | 'moved';
+
+type Change = (report: Report | null, removed?: string, action?: Action) => void;
 
 const helpers: AnswerHelpers = { formatMoney, tableTotals, fileTypeLabels };
 
@@ -275,6 +283,81 @@ function ReturnForm({
   );
 }
 
+/** Moves a report's due date, with the reason, which stays on the grant beside where it moved from. */
+function MoveForm({
+  submissionId,
+  report,
+  onDone,
+  onCancel,
+}: {
+  submissionId: string;
+  report: Report;
+  onDone: Change;
+  onCancel: () => void;
+}) {
+  const [dueOn, setDueOn] = useState(report.dueOn);
+  const [reason, setReason] = useState('');
+  const dueId = `moved-due-${report.id}`;
+  const reasonId = `moved-why-${report.id}`;
+  const form = useSubmit(
+    [dueId, reasonId],
+    naming(
+      (field) => (topField(field) === 'reason' ? reasonId : dueId),
+      async () => {
+        const body = { dueOn, reason };
+        refuseUnless(reportDueDateInputSchema, body, [], (field) =>
+          topField(field) === 'reason' ? 1 : 0,
+        );
+        onDone(await moveDueDate(submissionId, report.id, body), undefined, 'moved');
+      },
+    ),
+  );
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-3">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <DateInput
+        id={dueId}
+        legend={
+          <>
+            New due date<span className="sr-only"> for {report.title}</span>
+          </>
+        }
+        value={dueOn}
+        error={form.errorFor(dueId)}
+        onChange={(answer) => {
+          setDueOn(answer ?? '');
+        }}
+      />
+      <FormField
+        id={reasonId}
+        label={
+          <>
+            Why it moves<span className="sr-only"> for {report.title}</span>
+          </>
+        }
+        hint="Kept on the grant with the date it moves from. The applicant is not told: send them a message if they need to know."
+        error={form.errorFor(reasonId)}
+      >
+        <Textarea
+          rows={2}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" aria-disabled={form.pending || undefined}>
+          Move the due date<span className="sr-only"> of {report.title}</span>
+        </Button>
+        <Button variant="quiet" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function ReportItem({
   submissionId,
   report,
@@ -291,6 +374,7 @@ function ReportItem({
   problem: string;
   setProblem: (problem: string) => void;
 }) {
+  const [moving, setMoving] = useState(false);
   async function run(action: () => Promise<void>) {
     try {
       setProblem('');
@@ -346,6 +430,30 @@ function ReportItem({
           </Button>
         </div>
       )}
+      {canChange && (report.state === 'due' || report.state === 'returned') && moving && (
+        <MoveForm
+          submissionId={submissionId}
+          report={report}
+          onDone={(...change) => {
+            setMoving(false);
+            onChange(...change);
+          }}
+          onCancel={() => {
+            setMoving(false);
+          }}
+        />
+      )}
+      {canChange && (report.state === 'due' || report.state === 'returned') && !moving && (
+        <div>
+          <Button
+            onClick={() => {
+              setMoving(true);
+            }}
+          >
+            Change the due date<span className="sr-only"> of {report.title}</span>
+          </Button>
+        </div>
+      )}
       {canChange && report.state === 'due' && (
         <div>
           <Button
@@ -383,7 +491,8 @@ function ReportItem({
 }
 
 /** What the page says after a change to a report. */
-function noticeFor(report: Report, action?: 'reminded'): string {
+function noticeFor(report: Report, action?: Action): string {
+  if (action === 'moved') return `${report.title} is now due on ${formatDate(report.dueOn)}.`;
   if (action === 'reminded') return `Reminder about ${report.title} sent to the applicant.`;
   if (report.state === 'accepted') return `${report.title} accepted.`;
   if (report.state === 'returned') return `${report.title} sent back to the applicant.`;

@@ -35,6 +35,7 @@ import type {
   ConditionDecision,
   ConditionsInput,
   GrantFinanceReference,
+  NewDatesInput,
   PaymentSchedule,
   Repayment,
   RepaymentInput,
@@ -51,6 +52,7 @@ import {
   financeMessages,
   grantFinanceReferenceSchema,
   repaymentInputSchema,
+  termsMessages,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
   variationInputSchema,
@@ -64,6 +66,9 @@ import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
+import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
+import { grantDates, writeGrantDates } from '../terms/dates.ts';
+import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
@@ -134,6 +139,8 @@ export function awardHandlers(
       readonly schedule: ScheduleFunctions;
     },
 ) {
+  const { askForNewDates } = dateChanges(deps);
+
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
     if (application === undefined) throw deps.notFound();
@@ -208,13 +215,17 @@ export function awardHandlers(
   ): Promise<Variation[]> {
     const rows = await awardDb(tx)
       .selectFrom('grants.variation')
-      .select([
+      .select((eb) => [
         'id',
         'kind',
         'reason',
         'award_before_minor',
         'award_after_minor',
         'payments',
+        eb.cast<string | null>('starts_before', 'text').as('starts_before'),
+        eb.cast<string | null>('starts_after', 'text').as('starts_after'),
+        eb.cast<string | null>('ends_before', 'text').as('ends_before'),
+        eb.cast<string | null>('ends_after', 'text').as('ends_after'),
         'status',
         'approval_request_id',
         'created_at',
@@ -238,6 +249,15 @@ export function awardHandlers(
         awardBeforeMinor: Number(row.award_before_minor),
         awardAfterMinor: Number(row.award_after_minor),
         payments: row.payments.map((payment) => ({ ...payment, paidOn: payment.paidOn ?? null })),
+        dates:
+          row.ends_after === null
+            ? null
+            : {
+                startsBefore: row.starts_before,
+                startsAfter: row.starts_after,
+                endsBefore: row.ends_before,
+                endsAfter: row.ends_after,
+              },
         status: statusOf(row.status, approval),
         createdAt: row.created_at.toISOString(),
         mine: row.created_by === member.id,
@@ -671,25 +691,6 @@ export function awardHandlers(
     return view(tx, context, application.id);
   }
 
-  /** Marks variations whose request was rejected or withdrawn elsewhere as settled. */
-  async function settleStale(tx: Tx, context: AwardContext, applicationId: string) {
-    const waiting = await awardDb(tx)
-      .selectFrom('grants.variation as v')
-      .innerJoin('app.approval_request as r', 'r.id', 'v.approval_request_id')
-      .select(['v.id'])
-      .where('v.application_id', '=', applicationId)
-      .where('v.status', '=', 'requested')
-      .where('r.status', 'in', ['rejected', 'withdrawn'])
-      .execute();
-    for (const row of waiting) {
-      await awardDb(tx)
-        .updateTable('grants.variation')
-        .set({ status: 'cancelled', settled_by: context.membership.id })
-        .where('id', '=', row.id)
-        .execute();
-    }
-  }
-
   async function requestVariation({
     tx,
     context,
@@ -705,13 +706,9 @@ export function awardHandlers(
     }
     await settleStale(tx, context, application.id);
     const db = awardDb(tx);
-    const waiting = await db
-      .selectFrom('grants.variation')
-      .select('id')
-      .where('application_id', '=', application.id)
-      .where('status', '=', 'requested')
-      .executeTakeFirst();
-    if (waiting !== undefined) throw deps.refuse(409, awardMessages.variationWaiting);
+    if (await variationWaits(tx, application.id, 'money')) {
+      throw deps.refuse(409, awardMessages.variationWaiting);
+    }
     if (sum(payments.map((payment) => payment.amountMinor)) > awardMinor) {
       throw deps.refuse(409, awardMessages.overAward);
     }
@@ -777,15 +774,29 @@ export function awardHandlers(
     return view(tx, context, application.id);
   }
 
+  /** Asks for new start and end dates, as a variation somebody else approves. */
+  async function requestNewDates({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: NewDatesInput }>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    await askForNewDates(tx, context, { ...input.body, applicationId: application.id });
+    return view(tx, context, application.id);
+  }
+
   async function waitingVariation(tx: Tx, applicationId: string, variationId: string) {
     const row = await awardDb(tx)
       .selectFrom('grants.variation')
-      .select([
+      .select((eb) => [
         'id',
+        'kind',
         'status',
         'approval_request_id',
         'award_after_minor',
         'payments',
+        eb.cast<string | null>('starts_after', 'text').as('starts_after'),
+        eb.cast<string | null>('ends_after', 'text').as('ends_after'),
         'created_by',
       ])
       .where('application_id', '=', applicationId)
@@ -798,18 +809,55 @@ export function awardHandlers(
 
   type Waiting = Awaited<ReturnType<typeof waitingVariation>>;
 
-  /** Applies an approved variation: the award it leaves, and its schedule. */
-  async function apply(tx: Tx, context: AwardContext, applicationId: string, row: Waiting) {
-    await deps.schedule.writeSchedule(
-      tx,
-      context,
-      applicationId,
-      row.payments,
-      Number(row.award_after_minor),
-    );
+  /** Gives a grant the new dates an approved variation asked for. */
+  async function applyDates(tx: Tx, context: AwardContext, applicationId: string, row: Waiting) {
+    const now = await grantDates(tx, applicationId);
+    if (now.heldBy === 'fellowship') throw deps.refuse(409, termsMessages.heldByFellowship);
+    const startsOn = row.starts_after ?? now.startsOn;
+    // A start recorded since it was asked for may fall after the end it asks for.
+    if (startsOn !== null && row.ends_after !== null && startsOn > row.ends_after) {
+      throw deps.refuse(409, termsMessages.endBeforeStart);
+    }
+    await writeGrantDates(tx, applicationId, context.membership.id, {
+      ...now,
+      startsOn,
+      endsOn: row.ends_after,
+    });
+  }
+
+  /**
+   * Applies an approved variation: the award it leaves and its schedule, or
+   * the grant's new dates. The award as it stands is written on a variation
+   * of the dates, since one of the money may have been applied while it
+   * waited, and the last one applied is what the award is read from.
+   */
+  async function apply(
+    tx: Tx,
+    context: AwardContext,
+    applicationId: string,
+    row: Waiting,
+    awardMinor: number,
+  ) {
+    await keepOriginal(tx, context, applicationId, 'variation');
+    const dates = row.kind === 'dates';
+    if (dates) {
+      await applyDates(tx, context, applicationId, row);
+    } else {
+      await deps.schedule.writeSchedule(
+        tx,
+        context,
+        applicationId,
+        row.payments,
+        Number(row.award_after_minor),
+      );
+    }
     await awardDb(tx)
       .updateTable('grants.variation')
-      .set({ status: 'applied', settled_by: context.membership.id })
+      .set({
+        status: 'applied',
+        settled_by: context.membership.id,
+        ...(dates ? { award_before_minor: awardMinor, award_after_minor: awardMinor } : {}),
+      })
       .where('id', '=', row.id)
       .execute();
     await context.audit.record({
@@ -827,10 +875,12 @@ export function awardHandlers(
     context,
     input,
   }: AwardArgs<VariationParams>): Promise<Award> {
-    const { application } = await openAward(tx, input.params.submissionId);
+    const { application, award } = await openAward(tx, input.params.submissionId);
     const row = await waitingVariation(tx, application.id, input.params.variationId);
     const decided = await context.workflow.decide(row.approval_request_id, { outcome: 'approve' });
-    if (decided.status === 'approved') await apply(tx, context, application.id, row);
+    if (decided.status === 'approved') {
+      await apply(tx, context, application.id, row, award.awardMinor);
+    }
     return view(tx, context, application.id);
   }
 
@@ -898,7 +948,7 @@ export function awardHandlers(
     context,
     input,
   }: AwardArgs<VariationParams>): Promise<Award> {
-    const { application } = await openAward(tx, input.params.submissionId);
+    const { application, award } = await openAward(tx, input.params.submissionId);
     const row = await waitingVariation(tx, application.id, input.params.variationId);
     const [approval] = [
       ...(await approvals(tx, context.membership, [row.approval_request_id])).values(),
@@ -906,7 +956,7 @@ export function awardHandlers(
     if (approval?.status !== 'approved') {
       throw deps.refuse(409, awardMessages.variationNotApproved);
     }
-    await apply(tx, context, application.id, row);
+    await apply(tx, context, application.id, row, award.awardMinor);
     return view(tx, context, application.id);
   }
 
@@ -930,6 +980,7 @@ export function awardHandlers(
         { field: 'underspendMinor', message: awardMessages.underspendTooLarge },
       ]);
     }
+    await keepOriginal(tx, context, application.id, 'closeout');
     const { id } = await awardDb(tx)
       .insertInto('grants.closeout')
       .values((eb) => ({
@@ -1120,9 +1171,17 @@ export function awardHandlers(
       .orderBy('position')
       .execute();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
+    const dates = await grantDates(tx, applicationId);
+    const original = await originalTerms(tx, applicationId);
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor,
+      dates: {
+        startsOn: dates.startsOn,
+        endsOn: dates.endsOn,
+        firstStartsOn: dates.first?.startsOn ?? original?.startsOn ?? null,
+        firstEndsOn: dates.first?.endsOn ?? original?.endsOn ?? null,
+      },
       agreement:
         agreement === undefined
           ? null
@@ -1280,6 +1339,8 @@ export function awardHandlers(
     await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const row = await agreementRow(tx, application.id);
     if (row?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
+    // The terms as they stand are what the grantee agrees to, and are kept as such for good.
+    await keepOriginal(tx, context, application.id, 'agreement', { asTheyStand: true });
     await awardDb(tx)
       .updateTable('grants.agreement')
       .set((eb) => ({ state: 'accepted', accepted_at: eb.fn<Date>('now', []) }))
@@ -1303,6 +1364,7 @@ export function awardHandlers(
     decideCondition,
     reopenCondition,
     requestVariation,
+    requestNewDates,
     approveVariation,
     rejectVariation,
     withdrawVariation,

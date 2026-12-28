@@ -65,6 +65,7 @@ import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeFundingMap } from './scenarios/demo/openGrants.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
+import { writeTerms } from './scenarios/demo/terms.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
 import { writeMembership } from './scenarios/demo/membership.ts';
 import { writeRecruitment } from './scenarios/demo/recruitment.ts';
@@ -139,6 +140,8 @@ export async function writeDemo(
     await writeFundraising(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
+    // After writeAccountsLink(), which reads each award as it was first made.
+    await writeTerms(writer);
     await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));

@@ -2,9 +2,10 @@
 //
 // Migration 0133: the progress reports an award owes. Each tenant sees only
 // its own; app_api schedules, updates the state of and removes them, but
-// never changes a title or due date; and the checks keep a report's state
-// in step with when it was sent and reviewed. Migration 0231: app_api saves
-// a grantee's answers; app_worker only takes them from an erased grantee's.
+// never changes a title; and the checks keep a report's state in step with
+// when it was sent and reviewed. Migration 0231: app_api saves a grantee's
+// answers; app_worker only takes them from an erased grantee's. Migration
+// 0490: app_api moves a due date, once the reason is kept.
 
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -69,7 +70,7 @@ describe('grants.progress_report', { timeout: 30_000 }, () => {
     });
   });
 
-  it('lets app_api send, review and remove a report, never change its title or date', async () => {
+  it('lets app_api send, review and remove a report, never change its title, or its date without a reason', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const id = await insertRow(
         client,
@@ -87,7 +88,20 @@ describe('grants.progress_report', { timeout: 30_000 }, () => {
           "UPDATE grants.progress_report SET due_on = '2027-07-01' WHERE id = $1",
           [id],
         ),
-      ).toBe('42501');
+      ).toBe('23514');
+      await insertRow(client, 'grants.report_date_change', {
+        tenant_id: tenant.id,
+        report_id: id,
+        due_before: '2027-06-30',
+        due_after: '2027-07-01',
+        reason: 'The figures come a day later.',
+        created_by: member,
+      });
+      const moved = await client.query(
+        "UPDATE grants.progress_report SET due_on = '2027-07-01' WHERE id = $1",
+        [id],
+      );
+      expect(moved.rowCount).toBe(1);
       const sent = await client.query(
         "UPDATE grants.progress_report SET state = 'submitted', submitted_at = now(), submitted_message_id = $2 WHERE id = $1",
         [id, message],

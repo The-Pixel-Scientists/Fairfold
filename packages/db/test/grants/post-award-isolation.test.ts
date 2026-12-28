@@ -6,95 +6,12 @@
 // award, a writeback lowers it, and neither changes once asked for; a
 // repayment keeps what was recorded and is voided once, by a member.
 
-import type pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
-import { addSessionMember, committedAs } from '../app/workflow-fixtures.ts';
 import { expectCrossTenantDenial } from '../cross-tenant.ts';
-import {
-  asMigratorIn,
-  createTestTenant,
-  insertRow,
-  insertStatement,
-  outcome,
-  type TestTenant,
-} from '../tenants.ts';
+import { asMigratorIn, createTestTenant, insertRow, insertStatement, outcome } from '../tenants.ts';
 import { addApplication } from './application-fixtures.ts';
-
-const VARIATION = { key: 'grants.variation', step: 'approve_variation' } as const;
-
-/**
- * A request for a variation's approval in `tenant`, with its stored workflow,
- * made and committed by a member with a live session, as the server makes it.
- */
-async function aVariationRequest(tenant: TestTenant): Promise<string> {
-  const staff = await asMigratorIn(tenant.id, (client) => addSessionMember(client, tenant));
-  return committedAs(tenant.id, staff, (client) => askForApproval(client, tenant, staff.id));
-}
-
-async function askForApproval(
-  client: pg.ClientBase,
-  tenant: TestTenant,
-  member: string,
-): Promise<string> {
-  const stored = await client.query<{ id: string }>(
-    `SELECT v.id FROM app.workflow_definition d
-       JOIN app.workflow_definition_version v ON v.definition_id = d.id
-      WHERE d.key = $1`,
-    [VARIATION.key],
-  );
-  const version = stored.rows[0]?.id ?? (await storeWorkflow(client, tenant, member));
-  return insertRow(client, 'app.approval_request', {
-    tenant_id: tenant.id,
-    definition_version_id: version,
-    step_id: VARIATION.step,
-    requested_by: member,
-  });
-}
-
-/** The variation workflow with one approval step, as the server stores the shipped one. */
-async function storeWorkflow(
-  client: pg.ClientBase,
-  tenant: TestTenant,
-  member: string,
-): Promise<string> {
-  const permission = 'grants.variations.approve';
-  const definition = await insertRow(client, 'app.workflow_definition', {
-    tenant_id: tenant.id,
-    key: VARIATION.key,
-    created_by: member,
-  });
-  return insertRow(client, 'app.workflow_definition_version', {
-    tenant_id: tenant.id,
-    definition_id: definition,
-    version: 1,
-    document: {
-      key: VARIATION.key,
-      version: 1,
-      sensitiveRead: false,
-      states: [
-        { id: 'waiting', label: 'Waiting' },
-        { id: 'approved', label: 'Approved', terminal: true },
-      ],
-      initial: 'waiting',
-      transitions: [
-        { from: 'waiting', to: 'approved', label: 'Approve', permission, approval: VARIATION.step },
-      ],
-      approvalSteps: [
-        {
-          id: VARIATION.step,
-          label: 'Approve',
-          approveLabel: 'Approve',
-          rejectLabel: 'Reject',
-          permission,
-          approvers: 1,
-          movesMoney: true,
-        },
-      ],
-    },
-    created_by: member,
-  });
-}
+import { aVariationRequest } from './variation-fixtures.ts';
 
 describe('the post-award grants tables', { timeout: 60_000 }, () => {
   it("keeps each tenant's agreements from every other tenant", async () => {

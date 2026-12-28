@@ -111,7 +111,7 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       created_by: released.manager,
       updated_by: released.manager,
     });
-    // A conversation with the person alone, by email (migration 0487).
+    // A conversation with the person alone, by email (migration 0491).
     const alone = await addThread(client, tenant);
     const conversation = await insert('grants.application_message', {
       tenant_id: tenant.id,

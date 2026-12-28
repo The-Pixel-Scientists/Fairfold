@@ -205,6 +205,11 @@ export const wordingCatalogue = {
     label: 'Lowering an award by money the grantee will not need',
     default: 'Writeback',
   },
+  'award.dates': {
+    group: 'awards',
+    label: 'Changing when a grant starts and ends, keeping the award',
+    default: 'New dates',
+  },
   'award.repayment': {
     group: 'awards',
     label: 'Money a grantee pays back',

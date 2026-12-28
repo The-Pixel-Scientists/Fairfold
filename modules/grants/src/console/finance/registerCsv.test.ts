@@ -34,6 +34,12 @@ const register: GrantRegister = {
       reportsLate: 0,
       officer: null,
       decidedAt: '2026-11-20T10:00:00.000Z',
+      terms: {
+        startsOn: '2027-01-01',
+        endsOn: '2028-06-30',
+        firstEndsOn: '2027-12-31',
+        firstAwardMinor: 900_000,
+      },
       custom: { region: 'north', themes: ['arts', 'health'], match: true },
     },
   ],
@@ -84,10 +90,10 @@ describe('the grants register as CSV', () => {
       .replace(/^\uFEFF/, '')
       .split('\r\n');
     expect(headings).toBe(
-      'Grant id,Organisation,Programme,Round,Status,Currency,Awarded,Paid,Still to pay,Next payment due,Next payment,Next report due,Reports late,Grant officer,Decided on,Region,Themes,Match funded',
+      'Grant id,Organisation,Programme,Round,Status,Currency,First awarded,Awarded,Paid,Still to pay,Starts,Ends,First agreed end,Next payment due,Next payment,Next report due,Reports late,Grant officer,Decided on,Region,Themes,Match funded',
     );
     expect(row).toBe(
-      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,10000.50,0.00,10000.50,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
+      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,9000.00,10000.50,0.00,10000.50,2027-01-01,2028-06-30,2027-12-31,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
     );
   });
 });

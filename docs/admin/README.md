@@ -98,6 +98,8 @@ looks after your servers.
     professional development and the directory.
 36. [Your dates in your own calendar](your-calendar.md): a private link that
     keeps shifts, interviews, visits and meetings right when they move.
+37. [A grant's dates and values](grant-dates.md): what was first agreed, what is
+    agreed now and what happened, and how to change a date.
 
 17. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.

@@ -243,6 +243,20 @@ function headline(loaded: Loaded): StatItem[] {
     (application.outcome?.result === 'accepted' ? application.outcome.amount.amountMinor : null);
   const items: StatItem[] = [];
   if (awarded !== null) items.push({ label: 'Awarded', value: pounds(awarded, currency) });
+  const dates = agreement?.dates ?? null;
+  // A fellowship says its own dates, further down.
+  if (dates !== null && dates.endsOn !== null && loaded.fellowship === null) {
+    const moved = dates.firstEndsOn !== null && dates.firstEndsOn !== dates.endsOn;
+    items.push({
+      label: 'Ends',
+      value: dateWords(dates.endsOn),
+      ...(moved
+        ? { detail: `First agreed as ${dateWords(dates.firstEndsOn ?? '')}` }
+        : dates.startsOn !== null
+          ? { detail: `Starts ${dateWords(dates.startsOn)}` }
+          : {}),
+    });
+  }
   if (agreement !== null && agreement.payments.length > 0) {
     const paid = agreement.payments.filter((payment) => payment.paid);
     items.push({

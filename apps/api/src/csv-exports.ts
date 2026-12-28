@@ -44,7 +44,7 @@ export function queueCsvExport(sender: JobSender): CsvExportDependencies['queueC
       { kind: 'user', ...by },
       {
         kind: 'view_csv_export',
-        permission: 'grants.data.export',
+        permission: 'grants.applications.export',
         filters,
         fieldIds,
         answerClasses,

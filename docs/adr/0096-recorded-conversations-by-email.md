@@ -36,7 +36,7 @@ Constraints:
 
 ## Decision
 
-Option 3 (migration 0487).
+Option 3 (migration 0491).
 
 ### Conversations
 

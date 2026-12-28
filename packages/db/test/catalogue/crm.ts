@@ -88,7 +88,7 @@ export const crm: SchemaCatalogue = {
           ...columns('SELECT', 'crm.mail_log_address', ['tenant_id', 'token', 'enabled']),
           ...columns('SELECT', 'crm.mail_inbox', ['tenant_id', 'status']),
           ...columns('INSERT', 'crm.mail_inbox', ['tenant_id', 'message', 'request_id']),
-          // A reply to a conversation on an application (migration 0487).
+          // A reply to a conversation on an application (migration 0491).
           'USAGE on schema grants',
           ...columns('SELECT', 'grants.message_address', ['tenant_id', 'id', 'token']),
           ...columns('SELECT', 'grants.reply_inbox', ['tenant_id', 'status']),

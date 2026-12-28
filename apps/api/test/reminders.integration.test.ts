@@ -749,6 +749,30 @@ describe('the progress report reminder', () => {
     ).toHaveLength(1);
   });
 
+  it('chases a report given longer again once it is late again', async () => {
+    const { submissionId, reportId, after } = await late();
+    await scan(t.tenantA, after(1));
+    const dueOn = after(30).toISOString().slice(0, 10);
+    await answer(
+      t.send(
+        t.managerA,
+        'PUT',
+        `/console/submissions/${submissionId}/progress-reports/${reportId}/due-date`,
+        { dueOn, reason: 'Synthetic: more time.' },
+      ),
+    );
+    const overdue = async () =>
+      (await outbox(t.tenantA, 'progress_report_id', reportId)).filter(
+        ({ kind }) => kind === 'report_overdue',
+      );
+    await scan(t.tenantA, after(8));
+    await scan(t.tenantA, after(30));
+    expect(await overdue()).toHaveLength(1);
+    await scan(t.tenantA, after(31));
+    await scan(t.tenantA, after(31));
+    expect((await overdue()).map(({ occurrence }) => occurrence)).toEqual([1, 1]);
+  });
+
   it('tells the grantee once when a report opens, and not about one already late', async () => {
     const { r, submissionId, reportId, email } = await late();
     await answer<ReminderSetting>(

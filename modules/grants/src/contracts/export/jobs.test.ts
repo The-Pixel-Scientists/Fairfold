@@ -33,7 +33,7 @@ describe('export job routes', () => {
       expect(route, route.path).toMatchObject({
         audience: 'console',
         module: 'grants',
-        permission: 'grants.data.export',
+        permission: 'grants.applications.export',
         scope: 'tenant',
       });
     }

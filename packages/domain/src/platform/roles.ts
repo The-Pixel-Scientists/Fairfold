@@ -43,6 +43,7 @@ export const roles = {
       'platform.teams.manage',
       'platform.break_glass.review',
       'grants.data.export',
+      'grants.applications.export',
       'crm.records.export',
       'crm.mail_log.manage',
       'forms.responses.export',
@@ -133,6 +134,7 @@ export const roles = {
       'grants.programmes.manage',
       'grants.applications.read',
       'grants.applications.triage',
+      'grants.applications.export',
       'grants.reviews.assign',
       'grants.decisions.record',
       'grants.decisions.release',
@@ -246,14 +248,26 @@ export const roles = {
     ],
   },
   /**
-   * Only for answering a person's own request, never for anyone who assesses
-   * or decides (ADR 0032), and the data protection overview to read, so the
-   * lead sees what is open and due without changing it.
+   * Answers people's requests about their own data from start to finish, and
+   * handles breaches (ADR 0032, amended 28 December 2026). The three platform
+   * and party permissions are what a request needs: finding the person and
+   * downloading their export. Never for anyone who assesses or decides, so it
+   * opens no application, review or decision.
    */
   data_protection_lead: {
     label: 'Data protection lead',
     app: 'console',
-    permissions: ['grants.monitoring.disclose', 'privacy.overview.read'],
+    permissions: [
+      'grants.monitoring.disclose',
+      'privacy.overview.read',
+      'privacy.requests.manage',
+      'privacy.requests.export',
+      'privacy.requests.erase',
+      'privacy.breaches.manage',
+      'party.records.read',
+      'platform.search.use',
+      'platform.files.download',
+    ],
   },
   analyst: {
     label: 'Analyst',
@@ -648,7 +662,8 @@ export const offeredConsoleRoles = (Object.keys(roles) as Role[]).filter(
 /**
  * Shipped roles a funder never changes (issue 90): the administrator, so it
  * cannot lock itself out of its own settings; the data protection lead,
- * who holds the equality monitoring answers and nothing else (ADR 0032);
+ * who holds the equality monitoring answers and so nothing that opens an
+ * application (ADR 0032);
  * the safeguarding lead, whose emergency access the database checks by
  * name (ADR 0081); and the applicant and the trustee, who are never staff.
  */

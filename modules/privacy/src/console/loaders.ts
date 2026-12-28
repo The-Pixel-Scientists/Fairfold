@@ -3,13 +3,14 @@
 // What the privacy screens read from the API besides their own routes.
 
 import { call } from '@pixel-scientists/domain/api';
-import { getTeam } from '@pixel-scientists/domain/platform/team';
 import { getPerson } from '@pixel-scientists/party/contracts';
 
-/** The team, to assign tasks. Members who may not read it get null and assign no one. */
+import { listRequestColleagues } from '../contracts/index.ts';
+
+/** The team by name, to assign tasks. A member who may not manage requests gets null and assigns no one. */
 export const loadMembers = () =>
-  call(getTeam, {}).then(
-    ({ members }) => members.filter(({ status }) => status === 'active'),
+  call(listRequestColleagues, {}).then(
+    ({ colleagues }) => colleagues,
     () => null,
   );
 

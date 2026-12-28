@@ -75,6 +75,7 @@ describe('privacy routes', () => {
           "POST /console/rights-requests/:requestId/tasks privacy.requests.manage",
           "PUT /console/rights-requests/:requestId/tasks/:taskId privacy.requests.manage",
           "POST /console/rights-requests/:requestId/tasks/:taskId/completion privacy.requests.manage",
+          "GET /console/rights-request-colleagues privacy.requests.manage",
           "GET /console/rights-requests/:requestId/erasure-preview privacy.requests.erase",
           "POST /console/rights-requests/:requestId/export privacy.requests.export",
           "GET /console/rights-requests/:requestId/export privacy.requests.export",

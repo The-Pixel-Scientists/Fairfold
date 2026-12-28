@@ -5,7 +5,8 @@
 // reports whose reminders have fallen due under each round's setting and
 // writes one outbox row for each, then queues the send job for it in the
 // same transaction. The unique index on subject, kind and occurrence makes a
-// repeated scan, or a job delivered twice, add nothing. Reminders only
+// repeated scan, or a job delivered twice, add nothing. For a report whose due
+// date moved it counts the date too, so one late again is chased again. Reminders only
 // remind (rule 9): this reads applications, assignments, adjustments and
 // reports and writes the outbox alone. A report moves up the ladder by
 // itself, since its step is worked out from its due date whenever it is read.
@@ -46,6 +47,8 @@ interface Subject {
   readonly id: string;
   readonly recipientPersonId: string | null;
   readonly templateVersionId: string;
+  /** For a report whose due date moved, the date it moved to: it may be chased about each. */
+  readonly movedTo?: string | null;
 }
 
 /** Writes the row for each occurrence not yet written: the one to send, and the earlier ones superseded. */
@@ -75,6 +78,7 @@ async function record(
         recipient_person_id: subject.recipientPersonId,
         template_version_id: subject.templateVersionId,
         occurrence,
+        moved_to: subject.movedTo ?? null,
       }))
       .onConflict((conflict) => conflict.doNothing())
       .returning('id')
@@ -310,6 +314,14 @@ async function scanReports(
     .select((eb) => [
       'p.id',
       eb.cast<string>('p.due_on', 'text').as('due_on'),
+      eb
+        .exists(
+          eb
+            .selectFrom('grants.report_date_change as c')
+            .select('c.report_id')
+            .whereRef('c.report_id', '=', 'p.id'),
+        )
+        .as('moved'),
       'a.round_id',
       'a.applicant_person_id',
       'r.report_escalate_after_days',
@@ -357,6 +369,7 @@ async function scanReports(
           id: report.id,
           recipientPersonId: report.applicant_person_id,
           templateVersionId: setting.report_template_version_id,
+          movedTo: report.moved ? report.due_on : null,
         },
         plan(reportDue(report.due_on, setting.report_repeat_every_days, report.timezone), now),
       );
@@ -374,6 +387,7 @@ async function scanReports(
               ? (people.get(report.user_id)?.personId ?? null)
               : null,
           templateVersionId: setting.escalation_template_version_id,
+          movedTo: report.moved ? report.due_on : null,
         },
         plan(escalationDue(report.due_on, report.report_escalate_after_days, report.timezone), now),
       );
@@ -411,6 +425,14 @@ async function scanOpenings(
     .select((eb) => [
       'p.id',
       eb.cast<string>('p.due_on', 'text').as('due_on'),
+      eb
+        .exists(
+          eb
+            .selectFrom('grants.report_date_change as c')
+            .select('c.report_id')
+            .whereRef('c.report_id', '=', 'p.id'),
+        )
+        .as('moved'),
       'a.round_id',
       'a.applicant_person_id',
       'r.report_due_soon_days',
@@ -448,6 +470,7 @@ async function scanOpenings(
         id: report.id,
         recipientPersonId: report.applicant_person_id,
         templateVersionId: setting.open_template_version_id,
+        movedTo: report.moved ? report.due_on : null,
       },
       plan(openDue(report.due_on, report.report_due_soon_days, report.timezone), now),
     );

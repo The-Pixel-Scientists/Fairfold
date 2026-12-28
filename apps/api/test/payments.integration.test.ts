@@ -15,6 +15,8 @@ import { financeRefusals } from '@pixel-scientists/finance/contracts';
 import {
   awardMessages,
   financeMessages as grantsMessages,
+  termsMessages,
+  type Terms,
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -1382,6 +1384,95 @@ describe('an instalment of an award', () => {
       (event) => event.entity_id === id,
     );
     expect(JSON.stringify(requested)).toContain('writeback');
+  });
+
+  it('is agreed until a new date once somebody else approves it, beside a change of money', async () => {
+    interface Variation {
+      id: string;
+      kind: string;
+      status: string;
+      awardAfterMinor: number;
+      dates: { startsOn: object; endsOn: object } | null;
+    }
+    interface Award {
+      awardMinor: number;
+      variations: Variation[];
+    }
+    const id = await awarded(tenantA, trust);
+    const at = <T>(method: 'GET' | 'POST' | 'PUT', path: string, payload?: object, actor = lead) =>
+      call<T & { detail?: string }>(
+        actor,
+        method,
+        `/submissions/${id}${path}`,
+        payload,
+        false,
+        '/api/console',
+      );
+    const terms = () => ok(at<Terms>('GET', '/terms'));
+    const waiting = ({ variations }: Award, dates: boolean) => {
+      const found = variations.find(
+        ({ kind, status }) => status === 'waiting' && (kind === 'dates') === dates,
+      );
+      if (found === undefined) throw new Error('No variation waits.');
+      return found;
+    };
+    const made = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 750_000)] }, id),
+    );
+    const [payment] = made.payments;
+    if (payment === undefined) throw new Error('The schedule was not saved.');
+    const agreed = { startsOn: '2026-01-01', endsOn: '2026-12-31' };
+    await ok(at<Terms>('PUT', '/dates', { ...agreed, startedOn: null, endedOn: null }));
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
+                                       state, offered_at, offered_by, accepted_at)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3, 'accepted', now(), $3, now())`,
+        [tenantA.id, id, lead.id],
+      ),
+    );
+
+    const later = { startsOn: null, endsOn: '2027-06-30', reason: 'Synthetic: more time.' };
+    const asked = await ok(at<Award>('POST', '/new-dates', later));
+    const again = await at<Award>('POST', '/new-dates', { ...later, endsOn: '2027-07-31' });
+    expect([again.status, again.body.detail]).toEqual([409, termsMessages.datesWaiting]);
+    // More money is asked for while the dates wait, and is approved first.
+    const both = await ok(
+      at<Award>('POST', '/variations', {
+        reason: 'Synthetic: more money.',
+        awardMinor: asked.awardMinor + 100_000,
+        payments: [{ ...row(payment), amountMinor: 850_000 }],
+      }),
+    );
+    const second = await addActor(tenantA, ['programme_manager']);
+    const approve = (variation: Variation, actor = second) =>
+      at<Award>('POST', `/variations/${variation.id}/approve`, undefined, actor);
+    expect((await approve(waiting(both, true), lead)).status).not.toBe(200);
+    await ok(approve(waiting(both, false)));
+    expect((await terms()).dates.endsOn).toMatchObject({ agreed: '2026-12-31' });
+
+    const applied = await ok(approve(waiting(both, true)));
+    // The dates leave the award as it is by then, not as it was when they were asked for.
+    expect(applied.awardMinor).toBe(asked.awardMinor + 100_000);
+    expect(applied.variations.find(({ kind }) => kind === 'dates')).toMatchObject({
+      status: 'applied',
+      awardAfterMinor: applied.awardMinor,
+    });
+    const now = await terms();
+    expect(now.fixed?.because).toBe('agreement');
+    expect(now.dates.startsOn).toMatchObject({ agreed: agreed.startsOn });
+    expect(now.dates.endsOn).toMatchObject({ agreed: '2027-06-30' });
+    expect(now.award).toMatchObject({
+      originalMinor: asked.awardMinor,
+      agreedMinor: applied.awardMinor,
+    });
+    expect(now.payments.rows).toEqual([
+      expect.objectContaining({
+        original: { dueOn: '2027-05-01', amountMinor: 750_000 },
+        agreed: { dueOn: '2027-05-01', amountMinor: 850_000 },
+        actual: null,
+      }),
+    ]);
   });
 });
 

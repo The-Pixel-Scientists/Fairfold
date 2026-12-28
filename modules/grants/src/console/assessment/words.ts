@@ -4,7 +4,12 @@
 // thing. Colour only ever backs the words up.
 
 import type { TagTone } from '@pixel-scientists/ui';
-import { dateFormatOf, formatNumber, numberFormatOf } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatDay as formatCalendarDay,
+  formatNumber,
+  numberFormatOf,
+} from '@pixel-scientists/domain/platform';
 
 import { assignmentStatuses } from '../../contracts/index.ts';
 import type { AssignmentStatus, ReviewSummary } from '../../contracts/index.ts';
@@ -82,6 +87,10 @@ const dateFormat = dateFormatOf({
 
 /** A date with no time, `2027-02-26`, as "26 February 2027" wherever the browser is. */
 export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
+
+/** The same date where there is little room, such as a table on a phone: "26 Feb 2027". */
+export const shortDate = (date: string): string =>
+  formatCalendarDay(date, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Today on the browser's calendar, `2027-02-26`. */
 export function today(now = new Date()): string {

@@ -294,7 +294,7 @@ describe('asking for a board pack', () => {
     expect(row).toMatchObject({
       kind: 'board_pack',
       requested_by: a.member,
-      permission: 'grants.data.export',
+      permission: 'grants.applications.export',
       output_sensitivity: 'internal',
     });
     expect(Object.keys(row?.filters ?? {}).sort()).toEqual(['applicationIds', 'templateVersionId']);

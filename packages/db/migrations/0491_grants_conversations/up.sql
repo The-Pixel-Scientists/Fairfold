@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0487, up: several conversations on an application, by email as
+-- Migration 0491, up: several conversations on an application, by email as
 -- well as in the portal (ADR 0096). An application held one thread of
 -- messages. Now it holds any number, each with a subject, and each with
 -- everyone who works on the application or with one of them.

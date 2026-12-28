@@ -12,6 +12,7 @@ import type {
   PaymentBasis,
   ReportState,
   SpendReportLine,
+  VariationKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -20,6 +21,13 @@ type Generated<T> = {
   readonly __select__: T;
   readonly __insert__: T | undefined;
   readonly __update__: T;
+};
+
+/** A column that may be null, which an insert may leave out. */
+type Nullable<T> = {
+  readonly __select__: T | null;
+  readonly __insert__: T | null | undefined;
+  readonly __update__: T | null;
 };
 
 /** A bigint column: pg reads it as text. */
@@ -80,7 +88,11 @@ type AwardTables = {
     award_before_minor: Int8;
     award_after_minor: Int8;
     payments: Json<StoredPayment[]>;
-    kind: Generated<'change' | 'move' | 'writeback'>;
+    kind: Generated<VariationKind>;
+    starts_before: Nullable<string>;
+    starts_after: Nullable<string>;
+    ends_before: Nullable<string>;
+    ends_after: Nullable<string>;
     status: Generated<'requested' | 'applied' | 'cancelled'>;
     approval_request_id: string;
     settled_at: Date | null;

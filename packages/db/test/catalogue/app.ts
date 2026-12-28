@@ -52,7 +52,7 @@ export const app: SchemaCatalogue = {
     ['app.reapply_erasure_ledger()', ['app_worker']],
     // A join table's triggers link and release a file (ADR 0030); the
     // worker links a signed file and its evidence (ADR 0040).
-    // The mail log's role links what came with an email it reads (migration 0487).
+    // The mail log's role links what came with an email it reads (migration 0491).
     ['app.link_file(uuid)', ['app_api', 'app_mail_log', 'app_worker']],
     ['app.release_file(uuid)', ['app_api']],
     // The file sweep and file erasure (ADR 0030).
@@ -699,7 +699,7 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'subject_person_id'].map(
             (column) => `SELECT on column privacy.rights_request.${column}`,
           ),
-          // A file that came with a reply to a conversation (migration 0487).
+          // A file that came with a reply to a conversation (migration 0491).
           ...['tenant_id', 'email_id', 'file_id'].map(
             (column) => `SELECT on column grants.message_email_file.${column}`,
           ),
@@ -748,7 +748,7 @@ export const app: SchemaCatalogue = {
           ...['recipient_person_id', 'status', 'error_code'].map(
             (column) => `UPDATE on column grants.message_notification.${column}`,
           ),
-          // Conversations, and the emails that came to them (migration 0487).
+          // Conversations, and the emails that came to them (migration 0491).
           ...['tenant_id', 'id', 'subject'].map(
             (column) => `SELECT on column app.message_thread.${column}`,
           ),

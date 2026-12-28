@@ -148,6 +148,7 @@ export const subjectTables: Readonly<
       'recipient_person_id',
       'template_version_id',
       'occurrence',
+      'moved_to',
       'progress_report_id',
       'status',
       'outcome_code',
@@ -512,6 +513,12 @@ export const withheld = {
       "The conditions of a grant are the funder's terms for the organisation, not about the person.",
     'grants.variation':
       "A variation is the funder's own change to the organisation's grant, not about the person.",
+    'grants.grant_dates':
+      "The days a grant starts and ends are the funder's record of the organisation's grant, not about the person.",
+    'grants.original_terms':
+      "What was first agreed is the funder's record of the organisation's grant, not about the person.",
+    'grants.report_date_change':
+      "Moving a report's due date is the funder's own change to the organisation's grant, not about the person.",
     'grants.stage_move':
       'A move waiting for sign-off shows how far the application has gone, which applicants are not told, and names staff.',
     'grants.closeout':

@@ -255,17 +255,8 @@ export async function stubPrivacy(
         timeZone: 'Europe/London',
         fiscalYearStartMonth: 4,
       }),
-      'GET /console/team': ok({
-        members: [
-          {
-            id: northfield.id,
-            name: 'Ada Morgan',
-            email: 'ada@example.org',
-            roles: ['tenant_admin'],
-            status: 'active',
-          },
-        ],
-        invitations: [],
+      'GET /console/rights-request-colleagues': ok({
+        colleagues: [{ id: northfield.id, name: 'Ada Morgan' }],
       }),
       [`GET /console/people/${person.id}`]: ok({
         ...person,

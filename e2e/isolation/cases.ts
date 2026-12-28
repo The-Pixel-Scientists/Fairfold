@@ -763,6 +763,22 @@ export const cases: Record<string, Case> = {
   'POST /console/submissions/:submissionId/variations/:variationId/apply': record((f) => ({
     params: { submissionId: f.applicationId, variationId: f.applicationId },
   })),
+  // What was first agreed, what is agreed now and what happened.
+  'GET /console/submissions/:submissionId/terms': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/dates': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { startsOn: '2027-01-01', endsOn: '2027-12-31', startedOn: null, endedOn: null },
+  })),
+  'POST /console/submissions/:submissionId/new-dates': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { startsOn: '2027-01-01', endsOn: '2028-06-30', reason: 'Probe.' },
+  })),
+  'PUT /console/submissions/:submissionId/progress-reports/:reportId/due-date': record((f) => ({
+    params: { submissionId: f.applicationId, reportId: f.applicationId },
+    json: { dueOn: '2028-01-31', reason: 'Probe.' },
+  })),
   'POST /console/submissions/:submissionId/close': record((f) => ({
     params: { submissionId: f.applicationId },
     json: { underspendMinor: 0 },

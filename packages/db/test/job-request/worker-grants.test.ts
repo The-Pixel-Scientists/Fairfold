@@ -222,7 +222,7 @@ const RELEASE_EMAIL_RIGHTS = [
   ),
   // An automatic email recorded as a conversation of its own, whom it went
   // to, each person's reply address, and the emails that came back, for the
-  // export and erasure (migration 0487). Never the raw reply.
+  // export and erasure (migration 0491). Never the raw reply.
   ...['tenant_id', 'application_id', 'thread_id', 'about', 'progress_report_id'].map(
     (column) => `INSERT on column grants.application_message.${column}`,
   ),
@@ -262,6 +262,8 @@ const RELEASE_EMAIL_RIGHTS = [
     'occurrence',
     // A progress report's reminders (migration 0198).
     'progress_report_id',
+    // The date a report was moved to, so its reminders start again (0490).
+    'moved_to',
   ].map((column) => `INSERT on column grants.reminder_email.${column}`),
   ...['status', 'outcome_code'].map((column) => `UPDATE on column grants.reminder_email.${column}`),
   'SELECT on column grants.round.closes_at',
@@ -283,6 +285,10 @@ const RELEASE_EMAIL_RIGHTS = [
     (column) => `SELECT on column grants.progress_report.${column}`,
   ),
   'SELECT on column grants.round.report_escalate_after_days',
+  // Whether a report's due date was ever moved, never why or by whom (0490).
+  ...['tenant_id', 'report_id'].map(
+    (column) => `SELECT on column grants.report_date_change.${column}`,
+  ),
   // When a report opens, and what the export and erasure read and take
   // away of a report (0231).
   'SELECT on column grants.round.report_due_soon_days',
