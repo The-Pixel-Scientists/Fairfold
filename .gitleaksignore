@@ -24,3 +24,8 @@ ac28f036d77490e39c7cbe1b44597cebd3d97218:packages/db/test/idempotency/idempotenc
 # The made-up private key in the single sign-on screens' test, before it was
 # written once. It is base64 of "secret" between a key's first and last lines.
 e54c95e9c782687274ee62df3cf9e35b41c3f6f3:apps/console/src/platform/sso/sso.test.tsx:private-key:359
+#
+# The made-up relay secret and logging address in the test of replies by email,
+# before their lines were marked. Neither was ever used outside the test.
+457eac8f6c877a201770d29e90c94210a7003ee0:apps/api/test/reply-mail.integration.test.ts:generic-api-key:28
+00dfba7ca93797b97195401c0da2008933714e22:apps/api/test/reply-mail.integration.test.ts:generic-api-key:432
