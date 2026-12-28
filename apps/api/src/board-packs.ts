@@ -51,7 +51,7 @@ export function queueBoardPack(sender: JobSender): BoardPackDependencies['queueB
       { kind: 'user', ...by },
       {
         kind: 'board_pack',
-        permission: 'grants.data.export',
+        permission: 'grants.applications.export',
         filters,
         fieldIds,
         answerClasses,

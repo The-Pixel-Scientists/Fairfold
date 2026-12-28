@@ -279,7 +279,7 @@ describe('asking for a CSV export', () => {
     expect(row).toMatchObject({
       kind: 'view_csv_export',
       requested_by: a.member,
-      permission: 'grants.data.export',
+      permission: 'grants.applications.export',
       filters: { viewId: a.view },
     });
     // The special category question is never in the field list.
@@ -300,6 +300,11 @@ describe('asking for a CSV export', () => {
       [csvExportQueue.name, requestId],
     );
     expect(queued).toHaveLength(1);
+  });
+
+  it('lets a programme manager ask with no other role', async () => {
+    const { requestId } = await request(a, a.view, a.member, ['programme_manager']);
+    expect(requestId).toEqual(expect.any(String));
   });
 
   it("refuses a member who cannot read applications, and another funder's view", async () => {

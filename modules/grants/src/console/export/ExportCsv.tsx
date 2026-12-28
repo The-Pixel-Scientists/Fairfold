@@ -14,7 +14,7 @@ export interface ExportCsvProps {
 
 /** Exports the open saved view as CSV. The request holds the view's id only; the server reads the saved view. */
 export function ExportCsv({ viewId, unsaved }: ExportCsvProps) {
-  const allowed = useCan('grants.data.export');
+  const allowed = useCan('grants.applications.export');
   const { start, starting, panel } = useExport('csv');
   if (!allowed) return null;
 

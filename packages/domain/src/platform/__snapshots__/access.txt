@@ -39,6 +39,7 @@ grants.history.load (console; tenant)
 grants.programmes.approve (console; tenant)
 grants.stage_moves.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
+grants.applications.export (console; tenant)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
 grants.monitoring.disclose (console; tenant, step-up for changes)
@@ -212,6 +213,7 @@ tenant_admin (console, "Administrator"):
   platform.teams.manage
   platform.break_glass.review
   grants.data.export
+  grants.applications.export
   crm.records.export
   crm.mail_log.manage
   forms.responses.export
@@ -298,6 +300,7 @@ programme_manager (console, "Programme manager"):
   grants.programmes.manage
   grants.applications.read
   grants.applications.triage
+  grants.applications.export
   grants.reviews.assign
   grants.decisions.record
   grants.decisions.release

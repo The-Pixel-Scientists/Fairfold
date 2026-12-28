@@ -2,7 +2,7 @@
 //
 // Exports made by a job (E10): a saved view as CSV (S12-49) and a board pack
 // PDF of chosen applications (S12-78). Both move personal data out of the
-// system, so they need `grants.data.export` over the whole tenant and a
+// system, so they need `grants.applications.export` over the whole tenant and a
 // recent sign-in (step-up, ADR 0010). Each request is idempotent, answers 202
 // with the job request's id, and records `grants.export.requested` or
 // `grants.board_pack.requested` with the request id, the view id or the
@@ -18,7 +18,7 @@
 // subpaths: only the member who asked reads it, any other member gets 404,
 // and the file is fetched through the file download route.
 //
-// Who may export (S12-49, S12-78): `grants.data.export` alone is not enough.
+// Who may export (S12-49, S12-78): `grants.applications.export` alone is not enough.
 // The server answers 403 unless the requester also holds
 // EXPORT_READ_PERMISSION in the session's tenant, both when the request is
 // made and again when the job runs; a job whose requester has lost it since
@@ -98,7 +98,7 @@ export type BoardPackRequest = z.infer<typeof boardPackRequestSchema>;
 const exporter = {
   audience: 'console',
   module: 'grants',
-  permission: 'grants.data.export',
+  permission: 'grants.applications.export',
   scope: 'tenant',
 } as const;
 
