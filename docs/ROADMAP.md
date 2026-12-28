@@ -172,6 +172,9 @@ These are built and on the main branch, and come out with v1.1. No date is set.
 
 - **Two people at once.** The second person to save a record is told that it has
   changed. A tool's settings keep both people's changes.
+- **Original, agreed and actual.** Each grant shows its dates, award, payments,
+  reports and budget as first agreed, as agreed now and as they happened
+  ([guide](admin/grant-dates.md)).
 - **Applicants** can copy their answers from an earlier application, and read
   every question before they start.
 - **Trustees** can decide something between meetings and ask about a meeting's
