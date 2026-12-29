@@ -401,6 +401,7 @@ export function recordHandlers(
         put_right_at: eb.fn<Date>('now', []),
         put_right_by: context.membership.id,
         put_right_for: difference,
+        put_right_to: difference === 'changed_here' ? state.sumsNow(record) : null,
       }))
       .where('id', '=', record.id)
       .execute();

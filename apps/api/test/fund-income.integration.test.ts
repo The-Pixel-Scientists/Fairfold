@@ -450,6 +450,41 @@ describe('income in the accounts', () => {
     await refused(call(clerk, 'POST', putRight), financeRefusals.accountsNotDifferent);
   });
 
+  it('is watched again after it was put right, for the next change', async () => {
+    const corrected = { fundId: general.id, amountMinor: 3_000 };
+    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(corrected)));
+    const [differs, ...others] = await sent('?show=differs');
+    expect(others).toEqual([]);
+    expect(differs).toMatchObject({ sourceId: gift.id, difference: 'changed_here' });
+    await answer(call(clerk, 'POST', `${LINK}/records/${differs?.id ?? ''}/put-right`));
+    expect(await sent('?show=differs')).toEqual([]);
+  });
+
+  it('is still here when the link’s start day moves past it', async () => {
+    const { link } = await answer<AccountsOverview>(call(manager, 'GET', LINK));
+    const startOn = (day: string) =>
+      answer(call(manager, 'PUT', `${LINK}/settings`, { ...link?.settings, startOn: day }, true));
+    await startOn(inDays(0));
+    expect(await sent('?show=differs')).toEqual([]);
+    // Its day can go back before anything that was sent, and it is still found.
+    const earlier = { fundId: general.id, amountMinor: 3_000, receivedOn: inDays(-20) };
+    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(earlier)));
+    expect(await sent('?show=differs')).toMatchObject([
+      { sourceId: gift.id, difference: 'changed_here' },
+    ]);
+    expect(await ready()).toEqual([]);
+    await answer(
+      call(
+        fundraiser,
+        'PUT',
+        `/gifts/${gift.id}`,
+        giftBody({ ...earlier, receivedOn: inDays(-3) }),
+      ),
+    );
+    expect(await sent('?show=differs')).toEqual([]);
+    await startOn(link?.settings.startOn ?? '');
+  });
+
   it('says so where a gift that was sent turns out to be a mistake', async () => {
     await answer(call(fundraiser, 'POST', `/gifts/${gift.id}/void`, { reason: 'mistake' }));
     const [gone] = await sent('?show=differs');
@@ -491,10 +526,15 @@ describe('income in Sage Intacct', () => {
     expect(new Set(records.map(({ kind }) => kind))).toEqual(new Set(['income', 'income_back']));
     expect(records.filter(({ difference }) => difference !== null)).toEqual([]);
 
-    const body = giftBody({ fundId: general.id, amountMinor: 3_300 });
-    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, body));
-    expect(await sent('?show=differs')).toMatchObject([
-      { sourceId: gift.id, difference: 'changed_here' },
-    ]);
+    const change = async (amountMinor: number) => {
+      const body = giftBody({ fundId: general.id, amountMinor });
+      await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, body));
+      return sent('?show=differs');
+    };
+    const differs = await change(3_300);
+    expect(differs).toMatchObject([{ sourceId: gift.id, difference: 'changed_here' }]);
+    await answer(call(clerk, 'POST', `${LINK}/records/${differs[0]?.id ?? ''}/put-right`));
+    expect(await sent('?show=differs')).toEqual([]);
+    expect(await change(3_400)).toMatchObject([{ difference: 'changed_here' }]);
   });
 });

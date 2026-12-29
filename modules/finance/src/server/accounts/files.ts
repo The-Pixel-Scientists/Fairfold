@@ -353,6 +353,7 @@ export function fileHandlers(
         put_right_at: null,
         put_right_by: null,
         put_right_for: null,
+        put_right_to: null,
       })
       .where('file_id', '=', fileId)
       .execute();
