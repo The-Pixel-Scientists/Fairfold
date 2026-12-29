@@ -6,6 +6,7 @@ import type { Column, RowSelection } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { DecisionRow } from '../../contracts/index.ts';
+import { withheldWords } from '../assessment/words.ts';
 import { submissionPath } from '../submissions/paths.ts';
 import { countOf, saidWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
@@ -69,7 +70,7 @@ export function DecisionsTable({
       sortable: true,
       cell: (row) =>
         row.withheld ? (
-          <Missing>Hidden until you submit your review</Missing>
+          <Missing>{withheldWords(row.withheld)}</Missing>
         ) : row.meanScore === null ? (
           <Missing>No reviews yet</Missing>
         ) : (

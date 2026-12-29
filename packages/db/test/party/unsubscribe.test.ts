@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// party.record_unsubscribe() (migration 0073): called as app_api with no
-// tenant, as the public unsubscribe route calls it, it records one
+// party.record_unsubscribe() (migrations 0073 and 0565): called as app_api
+// with no tenant, as the public unsubscribe route calls it, or as app_worker
+// with the same tenant set, as the mailing service link does, it records one
 // withdrawal and one suppression with their audit events in the named
 // tenant only, answers a repeat as already unsubscribed, and refuses,
 // writing nothing, anything else. Its owner reads only what it needs.
@@ -74,8 +75,12 @@ interface Call {
 }
 
 /** Call the function as app_api with no tenant, or with `setTenant` set, and commit. */
-function unsubscribe(call: Call, setTenant?: string): Promise<string> {
-  return withClient('app_api', async (client) => {
+function unsubscribe(
+  call: Call,
+  setTenant?: string,
+  role: 'app_api' | 'app_worker' = 'app_api',
+): Promise<string> {
+  return withClient(role, async (client) => {
     await client.query('BEGIN');
     if (setTenant) {
       await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [setTenant]);
@@ -214,12 +219,30 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
     ).toBe('unsubscribed');
   });
 
-  it('writes nothing in either tenant when a tenant is set', async () => {
+  it('writes nothing in either tenant when another tenant is set', async () => {
     const person = await addConsenting(tenant);
-    for (const set of [tenant.id, other.id]) {
-      await expect(unsubscribe({ tenant: tenant.id, person }, set)).resolves.toBe('refused');
-    }
+    expect(await unsubscribe({ tenant: tenant.id, person }, other.id)).toBe('refused');
     expect((await written(tenant, person)).suppression).toEqual([]);
+    expect((await written(other, person)).suppression).toEqual([]);
+  });
+
+  it('records it for the worker in the tenant it has set', async () => {
+    const person = await addConsenting(tenant);
+    expect(await unsubscribe({ tenant: tenant.id, person }, tenant.id, 'app_worker')).toBe(
+      'unsubscribed',
+    );
+    expect(await unsubscribe({ tenant: tenant.id, person }, other.id, 'app_worker')).toBe(
+      'refused',
+    );
+    // With no tenant set it is no job of anybody's.
+    const another = await addConsenting(tenant);
+    expect(await unsubscribe({ tenant: tenant.id, person: another }, undefined, 'app_worker')).toBe(
+      'refused',
+    );
+    // The API answers a link in an email with no tenant set, and never a signed-in member.
+    expect(await unsubscribe({ tenant: tenant.id, person: another }, tenant.id)).toBe('refused');
+    expect((await written(tenant, person)).suppression).toHaveLength(1);
+    expect((await written(tenant, another)).suppression).toHaveLength(0);
   });
 
   it('refuses a person who is not in the named tenant, and writes in neither', async () => {
@@ -265,7 +288,7 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
     expect(seen.audit).toEqual([]);
   });
 
-  it('may be executed by app_api alone', async () => {
+  it('may be executed by app_api and app_worker alone', async () => {
     const { rows } = await withClient('migrator', (client) =>
       client.query<{ role: string }>(
         `SELECT r.rolname AS role FROM pg_catalog.pg_roles r
@@ -274,7 +297,7 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
             AND r.rolname IN ('app_api', 'app_worker', 'app_auth', 'app_queue')`,
       ),
     );
-    expect(rows).toEqual([{ role: 'app_api' }]);
+    expect(rows.map(({ role }) => role).sort()).toEqual(['app_api', 'app_worker']);
   });
 });
 

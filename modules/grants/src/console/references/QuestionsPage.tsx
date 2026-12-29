@@ -8,7 +8,6 @@ import {
   ErrorSummary,
   PageHeader,
   Panel,
-  useAnnounce,
   useLeaveGuard,
   useLoad,
   useSubmit,
@@ -40,7 +39,7 @@ const boxOf = (index: number) => `question-${String(index)}`;
 
 function QuestionsForm({ initial }: { initial: ReferenceQuestions }) {
   const opened = useOpened(initial);
-  const announce = useAnnounce();
+  const [said, setSaid] = useState('');
   const [saved, setSaved] = useState<readonly string[]>(initial.questions);
   const [questions, setQuestions] = useState(() =>
     initial.questions.map((words) => keep({ words })),
@@ -52,11 +51,12 @@ function QuestionsForm({ initial }: { initial: ReferenceQuestions }) {
       (field) => boxOf(placeOf(field)),
       async () => {
         const body = { questions: questions.map(({ words }) => words) };
+        setSaid('');
         refuseUnless(referenceQuestionsInputSchema, body, [], placeOf);
         const next = await opened((options) => saveQuestions(body, options));
         setQuestions(next.questions.map((words) => keep({ words })));
         setSaved(next.questions);
-        announce('Questions saved');
+        setSaid('Questions saved.');
       },
     ),
   );
@@ -118,6 +118,9 @@ function QuestionsForm({ initial }: { initial: ReferenceQuestions }) {
             Save the questions
           </Button>
         </div>
+        <p role="status" className="text-body text-ink empty:hidden">
+          {said}
+        </p>
       </form>
     </Panel>
   );

@@ -14,6 +14,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -84,6 +85,7 @@ function InviteDialog({
 }
 
 function Access({ initial }: { initial: TrusteeAccessList }) {
+  const tenantDay = useTenantDay();
   const [list, setList] = useState(initial);
   const [open, setOpen] = useState<{ invite: Person } | { end: Person } | null>(null);
   const [status, setStatus] = useState('');
@@ -118,7 +120,9 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
         <span className="flex flex-col items-start gap-1">
           <Tag tone={statusWords[row.status].tone}>{statusWords[row.status].words}</Tag>
           {row.status === 'invited' && row.expiresAt !== null && (
-            <span className="text-sm text-muted">Runs out {formatDay(row.expiresAt)}</span>
+            <span className="text-sm text-muted">
+              Runs out {formatDay(tenantDay(row.expiresAt))}
+            </span>
           )}
           {row.status === 'active' && row.since !== null && (
             <span className="text-sm text-muted">Since {formatDay(row.since)}</span>

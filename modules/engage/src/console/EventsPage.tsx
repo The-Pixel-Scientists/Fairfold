@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Stats,
   Tag,
@@ -192,7 +193,7 @@ function Events() {
         <EngageSections />
       </PageHeader>
       <WhenLoaded state={state} label="Loading events" retry={retry}>
-        {({ figures, events }) => {
+        {({ figures, events, truncated }) => {
           if (events.length === 0) {
             return (
               <EmptyState
@@ -217,6 +218,13 @@ function Events() {
           return (
             <div className="flex flex-col gap-8">
               <Figures figures={figures} />
+              {truncated === true && (
+                <Notice tone="warning" title="Only the newest events are listed">
+                  There are more than {count(events.length)} events. The figures above count every
+                  one; the lists below and their downloads hold the {count(events.length)} with the
+                  latest dates.
+                </Notice>
+              )}
               <Section title="Coming up">
                 {coming.length === 0 ? (
                   <p className="text-body text-muted">Nothing planned yet.</p>

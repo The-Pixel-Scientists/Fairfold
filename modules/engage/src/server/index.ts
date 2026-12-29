@@ -9,6 +9,7 @@
 import type { EngageDependencies } from './context.ts';
 import { eventHandlers } from './events.ts';
 import { mailingHandlers } from './mailings.ts';
+import { mailingServiceHandlers } from './mailing-service/handlers.ts';
 import { overviewHandlers } from './overview.ts';
 import { publicPageHandlers } from './public-page.ts';
 import { sendingHandlers } from './sending.ts';
@@ -23,10 +24,21 @@ export type {
   FormInvitations,
   PersonLabel,
   ReleasedAwards,
+  ServiceParts,
 } from './context.ts';
 export { engageSubjectRules } from './audit.ts';
 export { engageErasure } from './erasure.ts';
 export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
+export { ServiceFailure, type OpenService, type ServiceClient } from './mailing-service/client.ts';
+export { openServices } from './mailing-service/services.ts';
+export {
+  serviceToSync,
+  workOnService,
+  type ServiceDeps,
+  type ServiceNext,
+  type ServicePlace,
+  type ServiceWork,
+} from './mailing-service/work.ts';
 export { engageRepoint } from './repoint.ts';
 export { readTemplate } from './templates.ts';
 export { sharedEvents, type SharedEvent, type SharedEventInput } from './shared-events.ts';
@@ -37,6 +49,7 @@ export function engageHandlers(deps: EngageDependencies) {
   return {
     ...mailingHandlers(deps),
     ...sendingHandlers(deps),
+    ...mailingServiceHandlers(deps),
     ...templateHandlers(deps),
     ...storyHandlers(deps),
     ...eventHandlers(deps),

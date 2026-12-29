@@ -109,8 +109,10 @@ describe('scheduled scans', () => {
     expect(scans.map(({ queue }) => queue.name)).toEqual(
       expect.arrayContaining([
         'cases.reminder_scan',
+        'engage.service_scan',
         'finance.accounts_scan',
         'finder.reminder_scan',
+        'fundraising.payment_scan',
         'membership.daily_scan',
         'passport.document_reminder_scan',
         'people.clear_scan',

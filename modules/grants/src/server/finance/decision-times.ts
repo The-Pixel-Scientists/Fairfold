@@ -53,6 +53,7 @@ export function decisionTimes(timings: readonly DecisionTiming[], now: Date): De
     medianDays: median(taken),
     mostDays: taken.length < ENOUGH || ninth === undefined ? null : Math.round(ninth),
     longestDays: longest(taken),
+    told: told.length,
     toldMedianDays: median(told),
     waiting: waits.length,
     longestWaitDays: longest(waits),

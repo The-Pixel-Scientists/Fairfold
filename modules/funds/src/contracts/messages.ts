@@ -35,7 +35,37 @@ export const fundsMessages = {
   figureAmount: 'Enter an amount from 0 to 1,000,000,000.',
   figureOverdrawn: 'Enter how much the fund is overspent by.',
   figureDay: 'Enter a day that is not in the future.',
+  figureLeftOut: 'Choose entries from the list, each once.',
+  entryKind: 'Choose what this entry is.',
+  entryNote: 'Say what this charge is for.',
+  entryToFund: 'Only a charge is paid to another fund.',
+  entryRelease:
+    'The fund did not have this much capital to release. Enter a smaller amount, or record what added to its capital first.',
+  entryKeep:
+    'The fund did not have this much to spend. Enter a smaller amount, or record what came in first.',
+  dayRange: 'Enter a day between 2000 and 2100.',
+  entryDay: 'Enter a day that is not in the future.',
+  capital: 'This fund keeps no capital. Change the fund first if it should.',
+  giftsToCapital: 'Gifts can go to the capital only in a fund that keeps some.',
+  chargeName: 'Enter a name for the charge, such as Administration.',
+  chargeBasis: 'Choose what the charge is worked out from.',
+  chargeRate: 'Enter a share from 0.01% to 100%, with up to two decimal places.',
+  chargeMeasured: 'Choose which day the share is taken of.',
+  chargeEvery: 'Choose how often it is charged.',
+  chargeAgain: 'This fund was charged this before. Start after the last day it was charged for.',
+  chargeStart: 'Enter a first day from the 1st to the 28th of a month.',
+  chargeRule: 'Choose a charge from the list, in the same currency as the fund.',
+  chargeEnds: 'Choose the last day of a charge from the list.',
+  chargeSome: 'Choose at least one charge, each once.',
+  chargeLimit: 'Take up to 200 charges at once.',
+  chargeOn: 'Enter a day that is not in the future, on or after the last day being charged for.',
+  chargeNote: 'Say why the amount is not what was worked out.',
+  donorAnswer: 'Choose what the donor said.',
+  donorFund: 'Choose an open fund that has a donor.',
+  statementTo: 'Enter a last day that is on or after the first day.',
+  statementPast: 'Enter a last day that is not in the future.',
   incomeFund: 'Choose a fund that is open, or none.',
+  incomeFundCapital: 'Choose a fund whose gifts do not go to its capital, or none.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
   fund: 'Choose a fund that is open and in the same currency.',
   fundOnce: 'Choose each fund once.',
@@ -76,6 +106,24 @@ export const fundsRefusals = {
   figureTaken:
     'This fund already has a figure for that day. Take it out first, or enter another day.',
   figureRemoved: 'This figure has already been taken out.',
+  entryRemoved: 'This has already been taken out.',
+  entryTaken: 'This has already been charged.',
+  chargeNameTaken: 'Another charge already has this name. Enter a different name.',
+  chargeOnFund: 'This fund is already charged this. End that one first.',
+  chargeSelf: 'This charge is paid to this fund, so it cannot be put on it.',
+  chargeToClosed:
+    'The fund a charge is paid to is closed. Open that fund again, or leave the charge out.',
+  chargeArchived: 'This charge is archived, so it cannot be put on a fund.',
+  chargeUsed: 'It has already been charged for days after that. Take those charges out first.',
+  chargeChanged:
+    'What is due has changed since you opened this page. Check the new amounts, then try again.',
+  chargeNoFigure:
+    'Add a balance from your accounts first, so there is something to work it out from.',
+  incomeCapital:
+    'Income with no fund of its own goes to this fund, so its gifts cannot go to capital. Choose another one for it under Types and periods first.',
+  viewRemoved: 'This has already been taken out.',
+  statementStart:
+    'This fund has no balance from your accounts before that day. Start later, or add a balance for the day before.',
   incomeFund:
     'Income with no fund of its own goes to this fund. Choose another one for it under Types and periods first.',
 } as const;

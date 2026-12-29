@@ -10,6 +10,7 @@ export {
   useBaseCurrency,
   useCan,
   useSession,
+  useTenantDay,
   useTenantTimeZone,
   useWording,
 } from './SessionProvider.tsx';

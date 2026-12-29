@@ -96,7 +96,13 @@ declare module 'pdfkit' {
     markContent(tag: string, options?: Record<string, unknown>): this;
     endMarkedContent(): this;
     /** The embedded face in use, as fontkit opened it. pdfkit has no other way to ask what it holds. */
-    readonly _font: { readonly font: { hasGlyphForCodePoint(code: number): boolean } };
+    readonly _font: {
+      readonly font: { hasGlyphForCodePoint(code: number): boolean };
+      /** The shapes the text is set with. */
+      layout(text: string): { readonly glyphs: readonly unknown[] };
+      /** Puts the text's shapes in the file, and records what each says the first time it is used. */
+      encode(text: string): unknown;
+    };
     list(items: readonly string[], options?: ListOptions): this;
     table(options: TableOptions): unknown;
     struct(type: string, children?: unknown): StructureElement;

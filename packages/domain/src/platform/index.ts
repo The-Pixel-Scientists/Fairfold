@@ -37,8 +37,17 @@ export {
   type PlatformAuditAction,
 } from './audit.ts';
 export { productName, suiteName } from './brand.ts';
-export { cellWords, columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
-export type { CsvRow } from './csv.ts';
+export {
+  cellWords,
+  columnsNamed,
+  commaFileProblem,
+  csvRecords,
+  distinctCells,
+  otherSeparator,
+  readCsvRows,
+  readDay,
+} from './csv.ts';
+export type { CsvRow, CsvSeparator } from './csv.ts';
 export {
   foundBy,
   readFullDay,
@@ -67,6 +76,7 @@ export {
   headingAt,
   meaningOf,
   meaningOfBlank,
+  otherCurrencyIn,
   readAmount,
   readDate,
   readNumber,
@@ -196,7 +206,8 @@ export {
   LATEST_DAY,
   restatedDay,
 } from './entered-day.ts';
-export { holdsWords, likeContaining, searchKey } from './search-words.ts';
+export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
   CALENDAR_TYPE,

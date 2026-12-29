@@ -23,7 +23,7 @@ starts with three stages (Intake, Review and Decision), which can be renamed,
 added to and reordered. The Review stage has a rubric of weighted criteria,
 each scored 1 to 5 by default, with a description of every score if the funder
 writes one. A rubric can start from any other stage's, and its scoring is fixed
-once a review is submitted. Each stage with a rubric holds one kind of review. The
+once a reviewer saves a score. Each stage with a rubric holds one kind of review. The
 defaults are an assessment, due diligence, a peer review, a check that the
 application is ready for committee, and a closeout review; a funder can use
 its own kinds as well, each a short key such as `site_visit`, and every kind

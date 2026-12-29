@@ -70,6 +70,9 @@ const written = (body: FundInput) => ({
   uses: [...body.uses],
   spend_from: body.spendFrom,
   spend_by: body.spendBy,
+  keeps_capital: body.keepsCapital,
+  gifts_to_capital: body.giftsToCapital,
+  ask_donor: body.askDonor,
 });
 
 /** In words or about a person, so an audit event names the field and never its value. */
@@ -94,6 +97,10 @@ export function fundHandlers(deps: FundsDependencies) {
         case 'allocation_tenant_id_fund_id_currency_fkey':
         case 'budget_move_tenant_id_from_fund_id_currency_fkey':
         case 'budget_move_tenant_id_to_fund_id_currency_fkey':
+        case 'charge_rule_tenant_id_to_fund_id_currency_fkey':
+        case 'fund_charge_tenant_id_fund_id_currency_fkey':
+        case 'entry_tenant_id_fund_id_currency_fkey':
+        case 'entry_tenant_id_to_fund_id_currency_fkey':
           throw deps.refuse(409, fundsRefusals.currencyFixed);
         default:
           throw error;
@@ -125,6 +132,9 @@ export function fundHandlers(deps: FundsDependencies) {
         return title === undefined ? [] : [{ id, title }];
       }),
       spendFrom: fund.spendFrom,
+      keepsCapital: fund.keepsCapital,
+      giftsToCapital: fund.giftsToCapital,
+      askDonor: fund.askDonor,
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
     };
@@ -252,6 +262,9 @@ export function fundHandlers(deps: FundsDependencies) {
         'uses',
         eb.cast<string | null>('spend_from', 'text').as('spend_from'),
         eb.cast<string | null>('spend_by', 'text').as('spend_by'),
+        'keeps_capital',
+        'gifts_to_capital',
+        'ask_donor',
         'closed_at',
       ])
       .where('id', '=', fundId)
@@ -260,6 +273,9 @@ export function fundHandlers(deps: FundsDependencies) {
     if (before === undefined) throw deps.notFound();
     if (before.closed_at !== null) throw deps.refuse(409, fundsRefusals.fundClosed);
     await check(tx, input.body, before.type_key);
+    if (input.body.giftsToCapital && (await readSettings(tx)).incomeFundId === fundId) {
+      throw deps.refuse(409, fundsRefusals.incomeCapital);
+    }
     const values = written(input.body);
     const changes = changesBetween('funds.fund', before, values, UNKEPT);
     const programmes = await db

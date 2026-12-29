@@ -275,10 +275,11 @@ export const paymentSchema = z.object({
     })
     .nullable(),
   /**
-   * What holds an unsent, unpaid instalment back from Payments: an agreement
-   * the grantee has not accepted, or a condition still open. Null otherwise.
+   * What holds an unsent, unpaid instalment back from Payments: a decision not
+   * released to the applicant, an agreement the grantee has not accepted, or a
+   * condition still open. Null otherwise.
    */
-  held: z.enum(['agreement', 'conditions']).nullable(),
+  held: z.enum(['release', 'agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;

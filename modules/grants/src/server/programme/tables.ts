@@ -106,7 +106,8 @@ type GrantsTables = {
     score_words: Generated<string[]>;
     position: number;
   };
-  'grants.assignment': { stage_id: string; status: AssignmentStatus };
+  'grants.assignment': { id: string; stage_id: string; status: AssignmentStatus };
+  'grants.score': { id: string; assignment_id: string };
   'grants.review_question': Actors & {
     id: Generated<string>;
     tenant_id: string;

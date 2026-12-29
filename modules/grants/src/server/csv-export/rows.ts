@@ -13,7 +13,10 @@
 // application's own pinned form version, and an answer whose question is
 // special category there, or hidden for these answers, is left empty.
 // Values are plain text; the platform's writer escapes any cell that could
-// start a formula.
+// start a formula. A money answer is the exception to words: it is a plain
+// amount in major units, as the grants register file writes one, so a
+// spreadsheet in any country adds the column up. Its currency is in the
+// heading, or in a cell of its own where the rows hold more than one.
 
 import {
   answerClassifications,
@@ -28,7 +31,14 @@ import {
   type FormDefinition,
   type Question,
 } from '@pixel-scientists/domain/forms';
-import { LANGUAGE, likeContaining, wallClock } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  likeContaining,
+  moneySchema,
+  plainMoney,
+  wallClock,
+  type Money,
+} from '@pixel-scientists/domain/platform';
 import { applicantsMatching } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
@@ -248,6 +258,58 @@ function exportable(definition: FormDefinition | null, fieldId: string): Questio
 
 const rank = (classification: Classification): number => classifications.indexOf(classification);
 
+/** The amount of a money question's answer, or undefined for any other answer. */
+function moneyOf(question: Question | undefined, value: unknown): Money | undefined {
+  if (question?.type !== 'currency') return undefined;
+  const money = moneySchema.safeParse(value);
+  return money.success ? money.data : undefined;
+}
+
+/**
+ * The currencies of the money answers each answer column holds in these rows,
+ * in the order met. None for a column with no money in it. Read from the
+ * rows alone, so the heading and the cells always agree.
+ */
+export function moneyColumns(
+  view: ExportView,
+  rows: readonly ExportRow[],
+): ReadonlyMap<string, readonly string[]> {
+  const columns = new Map<string, string[]>();
+  for (const column of view.columns) {
+    if (column.kind !== 'answer') continue;
+    const currencies = new Set<string>();
+    for (const row of rows) {
+      const money = moneyOf(
+        exportable(row.definition, column.fieldId),
+        row.answers[column.fieldId],
+      );
+      if (money !== undefined) currencies.add(money.currency);
+    }
+    if (currencies.size > 0) columns.set(column.fieldId, [...currencies]);
+  }
+  return columns;
+}
+
+/**
+ * One answer as the file's cells: one cell, or an amount and its currency
+ * where the column holds more than one currency.
+ */
+export function answerCells(
+  question: Question | undefined,
+  value: unknown,
+  currencies: readonly string[] = [],
+): string[] {
+  const apart = currencies.length > 1;
+  if (question === undefined || value === undefined || value === null)
+    return apart ? ['', ''] : [''];
+  const money = moneyOf(question, value);
+  if (money === undefined) {
+    const words = answerText(question, value);
+    return apart ? [words, ''] : [words];
+  }
+  return apart ? [plainMoney(money), money.currency] : [plainMoney(money)];
+}
+
 export interface ExportPlan {
   readonly heading: string[];
   /** Every column and form field the file can hold: the job request's field list. */
@@ -261,6 +323,7 @@ export function exportPlan(view: ExportView, rows: readonly ExportRow[]): Export
   const heading = [ID_HEADING];
   const fieldIds = new Set<string>([ID_FIELD]);
   const answerClasses: Record<string, Classification> = {};
+  const money = moneyColumns(view, rows);
   for (const column of view.columns) {
     if (column.kind === 'column') {
       heading.push(viewColumns[column.id]);
@@ -278,7 +341,10 @@ export function exportPlan(view: ExportView, rows: readonly ExportRow[]): Export
         answerClasses[column.fieldId] = next;
       }
     }
-    heading.push(plain(label ?? column.fieldId));
+    const words = plain(label ?? column.fieldId);
+    const currencies = money.get(column.fieldId) ?? [];
+    if (currencies.length > 1) heading.push(words, `${words}: currency`);
+    else heading.push(currencies[0] === undefined ? words : `${words} (${currencies[0]})`);
     if (answerClasses[column.fieldId] !== undefined) fieldIds.add(column.fieldId);
   }
   return { heading, fieldIds: [...fieldIds], answerClasses };
@@ -343,6 +409,7 @@ export async function exportCells(
     return owner === undefined ? '' : (ownerNames.get(owner) ?? 'A member with no name');
   };
 
+  const money = moneyColumns(view, rows);
   const sorted = [...rows].sort(order(view.sort, (row) => sortKey(view.sort, row)));
   function sortKey(sort: ViewSort, row: ExportRow): string {
     switch (sort.by) {
@@ -367,12 +434,12 @@ export async function exportCells(
     const cells = [row.id];
     for (const column of view.columns) {
       if (column.kind === 'answer') {
-        const question = exportable(row.definition, column.fieldId);
-        const value = projected[column.fieldId];
         cells.push(
-          question === undefined || value === undefined || value === null
-            ? ''
-            : answerText(question, value),
+          ...answerCells(
+            exportable(row.definition, column.fieldId),
+            projected[column.fieldId],
+            money.get(column.fieldId),
+          ),
         );
         continue;
       }

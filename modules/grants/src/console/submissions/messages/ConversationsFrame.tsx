@@ -50,7 +50,7 @@ export function ConversationsFrame({
   const list = state.status === 'ready' ? state.value : null;
   useRecordTitle(list?.applicant || undefined);
   return (
-    <ReadPage title="Conversations">
+    <ReadPage title="Conversations" what="submissions">
       <PageHeader
         breadcrumbs={[
           ...trail(submissionId, list),

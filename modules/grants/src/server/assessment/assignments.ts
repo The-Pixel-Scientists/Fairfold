@@ -29,6 +29,8 @@ export const assignmentRefusals = {
     'This assignment records a conflict the reviewer declared, so it cannot be removed.',
   scored:
     'This reviewer has started or submitted their scores, so the assignment cannot be removed.',
+  ownReview:
+    'Someone else has already reviewed this, so you cannot take yourself off it: you would see their scores. Submit your review, declare a conflict, or ask a colleague to remove you.',
 } as const;
 
 const column = (name: string) => `grants.assignment.${name}`;
@@ -218,6 +220,19 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
       .executeTakeFirst();
     if (row.status === 'submitted' || score !== undefined) {
       throw deps.refuse(409, assignmentRefusals.scored);
+    }
+    // Others' scores are kept from somebody with a review still to submit (ADR 0129), so they
+    // cannot lift that for themselves, look, and then be assigned again.
+    if (row.reviewer_membership_id === context.membership.id) {
+      const reviewed = await db
+        .selectFrom('grants.assignment')
+        .select('id')
+        .where('application_id', '=', row.application_id)
+        .where('stage_id', '=', row.stage_id)
+        .where('status', '=', 'submitted')
+        .limit(1)
+        .executeTakeFirst();
+      if (reviewed !== undefined) throw deps.refuse(409, assignmentRefusals.ownReview);
     }
 
     try {

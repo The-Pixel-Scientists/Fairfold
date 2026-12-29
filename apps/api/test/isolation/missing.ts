@@ -33,6 +33,12 @@ import {
   questionRow as bidQuestionRow,
   reportRow as bidReportRow,
 } from '../../../../packages/db/test/finder/fixtures.ts';
+import {
+  donorViewRow,
+  entryRow,
+  fundChargeRow,
+  ruleRow,
+} from '../../../../packages/db/test/funds/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
@@ -79,6 +85,9 @@ export const STORED = Buffer.from(
 /** The files the walk reads as well as sends, by storage key. */
 export const kept = new Map<string, Buffer<ArrayBuffer>>();
 
+/** A grant in the open grants data to an organisation, which only the loader's roles can read here. */
+export const openGrant = { id: '' };
+
 /**
  * Lets a portal account into its funder's trustees' pages, with a seat on a
  * group of its own. Without one, those pages refuse the account before they
@@ -116,6 +125,12 @@ export const nameOpenFunder = (tenant: TestTenant): Promise<unknown> =>
     const { rows } = await client.query<{ id: string }>(
       'SELECT id FROM atlas.open_funder ORDER BY name LIMIT 1',
     );
+    await client.query('SET LOCAL ROLE owner_atlas_finish_open_load');
+    const { rows: grants } = await client.query<{ id: string }>(
+      `SELECT g.id FROM atlas.open_grant g JOIN atlas.source s ON s.current_load_id = g.load_id
+        WHERE g.counted AND g.recipient_name IS NOT NULL ORDER BY g.grant_ref LIMIT 1`,
+    );
+    openGrant.id = grants[0]?.id ?? '';
     await client.query('RESET ROLE');
     await client.query(
       `INSERT INTO atlas.setting (tenant_id, own_funder_id, created_by, updated_by)
@@ -311,7 +326,6 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'app.approval_request',
     'forms.response',
     'governance.policy_version',
-    'finance.bank_line',
   ];
   for (const table of checked) await client.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`);
   // The files a profile and a copy of one name are ones the walk's storage can send.
@@ -1029,19 +1043,7 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'dca.project',
   );
   await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
-  // Payments. Nobody has matched the demo's payments to a bank's file.
-  const { id: paidRequest = '' } = await one(
-    "SELECT id FROM finance.payment_request WHERE status = 'paid'",
-    'finance.payment_request',
-  );
-  const bankLine = await make('finance.bank_line', {
-    left_on: '2026-05-01',
-    amount_minor: 10_000,
-    currency: 'GBP',
-    matched_by: member,
-  });
-  await make('finance.bank_line_payment', { line_id: bankLine, payment_request_id: paidRequest });
-  // The demo is linked to practice accounts, which take no file.
+  // Payments. The demo is linked to practice accounts, which take no file.
   const { id: accountsLink = '' } = await one(
     "SELECT id FROM finance.accounts_link WHERE status <> 'ended'",
     'finance.accounts_link',
@@ -1056,6 +1058,24 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     last_on: '2026-05-01',
     ...by,
   });
+  // Fund Accounting. The demo charges no fund, and records nothing a donor said.
+  const { fund = '', donor = '' } = await one(
+    `SELECT id AS fund, donor_party_id AS donor FROM funds.fund
+      WHERE donor_party_id IS NOT NULL AND closed_at IS NULL AND currency = 'GBP'`,
+    'funds.fund',
+  );
+  const rule = await insertRow(
+    client,
+    'funds.charge_rule',
+    ruleRow(tenant, member, { name: 'Administration' }),
+  );
+  await insertRow(client, 'funds.fund_charge', fundChargeRow(tenant, member, { fund, rule }));
+  await insertRow(client, 'funds.entry', entryRow(tenant, member, fund));
+  await insertRow(
+    client,
+    'funds.donor_view',
+    donorViewRow(tenant, member, { fund, donor }, { source_id: application.id }),
+  );
   // Governance. The demo's policies are all words on the page.
   const policy = await insertRow(
     client,
@@ -1078,6 +1098,14 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     draft_id: randomUUID(),
     drafted_at: '2030-01-01T09:00:00Z',
     drafted_by: member,
+  });
+  await make('atlas.recipient_match', {
+    organisation_id: organisation,
+    recipient_ref: 'made-up-1',
+    recipient_name: 'Synthetic community trust',
+    same: true,
+    ...by,
+    updated_by: member,
   });
   const provider = await make('auth.sso_provider', {
     kind: 'saml',

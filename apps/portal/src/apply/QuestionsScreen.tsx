@@ -14,6 +14,7 @@ import {
   Button,
   EligibilityStop,
   FormSection,
+  HeldAnswers,
   Meter,
   SaveStatus,
   SectionProgress,
@@ -28,6 +29,7 @@ import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
+  heldAnswers,
   isAnswered,
   problemsOf,
   questionOf,
@@ -239,11 +241,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
                 Try saving again
               </Button>
             )}
-            {autosave.held.length > 0 && (
-              <p className="text-body font-medium text-danger">
-                Some answers are not saved yet. Fix them to save them.
-              </p>
-            )}
+            <HeldAnswers answers={heldAnswers(definition, answers, autosave.held)} />
             <p className="text-sm text-muted">
               We save your answers as you type
               {documents.length > 0 && ', and each file as soon as it uploads'}. You can leave at

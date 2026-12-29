@@ -22,7 +22,12 @@ import {
   reportedAnswerSchema,
   riskBand,
 } from '../../contracts/index.ts';
-import type { GrantCheckCounts, GrantRow, ReportedAnswer } from '../../contracts/index.ts';
+import type {
+  GrantCheckCounts,
+  GrantProgressRow,
+  GrantRow,
+  ReportedAnswer,
+} from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { definitionOf } from '../reports/rows.ts';
 
@@ -42,7 +47,10 @@ type ProgressTables = {
     application_id: string;
     title: string;
     state: string;
+    due_on: string;
     submitted_at: Date | null;
+    reviewed_at: Date | null;
+    reminders: number;
     definition: FormDefinition | null;
     answers: Answers;
   };
@@ -189,6 +197,7 @@ export function answerTo(
 export interface LatestReport {
   readonly title: string;
   readonly sentAt: string;
+  readonly asked: boolean;
   readonly answer: ReportedAnswer | null;
 }
 
@@ -227,12 +236,61 @@ export async function latestReports(
   for (const row of rows) {
     if (row.submitted_at === null) continue;
     const definition = formOf(row);
-    for (const each of comparedQuestions(definition)) questions.add(nameOf(each));
+    const asks = comparedQuestions(definition).map(nameOf);
+    for (const each of asks) questions.add(each);
     reports.set(row.application_id, {
       title: row.title,
       sentAt: row.submitted_at.toISOString(),
+      asked: question !== undefined && asks.includes(question),
       answer: question === undefined ? null : answerTo(definition, row.answers, question),
     });
   }
   return { reports, questions: [...questions] };
+}
+
+export type OwedReports = Pick<GrantProgressRow, 'lateReport' | 'sentBack'>;
+
+/** What each grantee still has to send: the report late the longest on `day`, and the last one sent back. */
+export async function owedReports(
+  tx: Tx,
+  applicationIds: readonly string[],
+  day: string,
+): Promise<ReadonlyMap<string, OwedReports>> {
+  if (applicationIds.length === 0) return new Map();
+  const rows = await progressDb(tx)
+    .selectFrom('grants.progress_report')
+    .select((eb) => [
+      'application_id',
+      'title',
+      eb.cast<string>('due_on', 'text').as('due_on'),
+      'state',
+      'reviewed_at',
+      'reminders',
+    ])
+    .where('application_id', 'in', applicationIds)
+    .where('state', 'in', ['due', 'returned'])
+    .orderBy('due_on')
+    .orderBy('id')
+    .execute();
+  const owed = new Map<string, OwedReports>();
+  for (const row of rows) {
+    const at = row.state === 'returned' ? (row.reviewed_at?.toISOString() ?? null) : null;
+    const { lateReport, sentBack } = owed.get(row.application_id) ?? {
+      lateReport: null,
+      sentBack: null,
+    };
+    owed.set(row.application_id, {
+      // They come longest due first.
+      lateReport:
+        lateReport ??
+        (row.due_on < day
+          ? { title: row.title, dueOn: row.due_on, sentBackAt: at, reminders: row.reminders }
+          : null),
+      sentBack:
+        at !== null && (sentBack === null || at > sentBack.at)
+          ? { title: row.title, at }
+          : sentBack,
+    });
+  }
+  return owed;
 }

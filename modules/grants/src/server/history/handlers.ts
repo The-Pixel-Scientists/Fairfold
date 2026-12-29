@@ -955,6 +955,8 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
 
   /** Keeps each row's check, leaving a loaded row as it is. */
   async function keepChecks(tx: Tx, importId: string, checked: readonly Checked[]) {
+    // A page whose every row is loaded already has nothing to keep.
+    if (checked.length === 0) return;
     await db(tx)
       .insertInto('grants.history_row')
       .values((eb) =>

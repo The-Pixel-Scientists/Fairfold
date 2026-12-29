@@ -23,6 +23,7 @@ import {
   useLocation,
   useNavigate,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -30,6 +31,7 @@ import { useMemo } from 'react';
 import { grantCheckKeys, grantChecks, ratings, ratingWords } from '../../contracts/index.ts';
 import type { GrantProgress, GrantProgressRow } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
+import { submissionPath } from '../submissions/paths.ts';
 import { formatDay } from '../submissions/words.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { RatingTag } from '../ratings/RatingTag.tsx';
@@ -37,7 +39,15 @@ import { useCaseOfficerWord } from '../wording.ts';
 import { percent } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { grantPath, GRANT_PROGRESS_PATH, GRANTS_PATH } from './paths.ts';
-import { answerOrder, answerText, checkTones, loadProgress, needsOf, tallyOf } from './progress.ts';
+import {
+  answerOrder,
+  answerText,
+  checkTones,
+  lateReportWords,
+  loadProgress,
+  needsOf,
+  tallyOf,
+} from './progress.ts';
 
 const wrap = 'block min-w-32 max-w-44 whitespace-normal';
 const narrow = 'block min-w-32 max-w-44 whitespace-normal';
@@ -159,7 +169,7 @@ function Reported({ progress, question }: { progress: GrantProgress; question: s
   );
 }
 
-function useColumns(question: string): readonly Column<GrantProgressRow>[] {
+function useColumns(question: string, today: string): readonly Column<GrantProgressRow>[] {
   const officer = useCaseOfficerWord();
   return useMemo(
     () => [
@@ -209,6 +219,14 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
               {needs.map(({ key, text }) => (
                 <li key={key}>
                   <Tag tone={checkTones[key]}>{text}</Tag>
+                  {key === 'reports_late' && row.lateReport !== null && (
+                    <Link
+                      to={`${submissionPath(row.id)}#reports`}
+                      className="mt-0.5 block max-w-56 text-sm whitespace-normal"
+                    >
+                      {lateReportWords(row.lateReport, today)}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -223,7 +241,16 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
             sortable: true,
             cell: (row) =>
               row.latestReport === null ? (
-                <span className="text-muted">None sent yet</span>
+                <span className={`${narrow} text-muted`}>
+                  {row.sentBack === null ? (
+                    'None sent yet'
+                  ) : (
+                    <>
+                      Sent back on {formatDay(row.sentBack.at)}
+                      <span className="block text-sm">{row.sentBack.title}</span>
+                    </>
+                  )}
+                </span>
               ) : (
                 <span className={narrow}>
                   {formatDay(row.latestReport.sentAt)}
@@ -237,12 +264,22 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
             sortable: true,
             cell: (row) => {
               if (row.latestReport === null) {
-                return <span className="text-muted">No report yet</span>;
+                return (
+                  <span className="text-muted">
+                    {row.sentBack === null ? 'No report yet' : 'Sent back'}
+                  </span>
+                );
               }
               const text = answerText(row.latestReport.answer);
               return (
                 <span className={narrow}>
-                  {text === '' ? <span className="text-muted">Not answered</span> : text}
+                  {text === '' ? (
+                    <span className="text-muted">
+                      {row.latestReport.asked ? 'Not answered' : 'Not asked'}
+                    </span>
+                  ) : (
+                    text
+                  )}
                   <span className="block text-sm text-muted">
                     {formatDay(row.latestReport.sentAt)}
                   </span>
@@ -287,14 +324,15 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
           ),
       },
     ],
-    [officer, question],
+    [officer, question, today],
   );
 }
 
 function ProgressView({ progress, question }: { progress: GrantProgress; question: string }) {
+  const tenantDay = useTenantDay();
   const { grants } = progress;
   const officer = useCaseOfficerWord();
-  const columns = useColumns(question);
+  const columns = useColumns(question, progress.today);
   const needing = grants.filter((row) => needsOf(row.checks).length > 0).length;
   const view = useListView({
     list: 'grant_progress',
@@ -363,7 +401,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       grantee: nameOf,
       rating: ({ rating: { rating } }) =>
         rating === null ? ratings.length : ratings.indexOf(rating),
-      needs: (row) => needsOf(row.checks).length,
+      // The most first, which is what somebody sorting by it wants.
+      needs: (row) => -needsOf(row.checks).length,
       ...(question !== '' && {
         answer: (row: GrantProgressRow) => answerOrder(row.latestReport?.answer ?? null),
       }),
@@ -387,8 +426,14 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
         header: grantChecks[key],
         value: (row: GrantProgressRow) => row.checks[key],
       })),
+      { header: 'Longest late report', value: (row) => row.lateReport?.title ?? '' },
+      { header: 'Longest late report due', value: (row) => row.lateReport?.dueOn ?? '' },
+      { header: 'Reminders sent about it', value: (row) => row.lateReport?.reminders ?? '' },
       { header: 'Latest report', value: (row) => row.latestReport?.title ?? '' },
-      { header: 'Latest report sent', value: (row) => row.latestReport?.sentAt.slice(0, 10) ?? '' },
+      {
+        header: 'Latest report sent',
+        value: (row) => (row.latestReport === null ? '' : tenantDay(row.latestReport.sentAt)),
+      },
       ...(question === ''
         ? []
         : [
@@ -449,15 +494,22 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
           <p>Try other words, or clear the search and filters.</p>
         </EmptyState>
       ) : (
-        <DataTable
-          caption="Live grants"
-          captionHidden
-          columns={columns}
-          rows={view.rows}
-          rowKey={(row) => row.id}
-          sort={view.sort}
-          onSortChange={view.onSortChange}
-        />
+        <>
+          <p className="max-w-prose text-sm text-muted">
+            The rating follows the limits your organisation set. Under Needs attention, red means
+            something is late or a risk is high, and amber means there is something to check or
+            decide.
+          </p>
+          <DataTable
+            caption="Live grants"
+            captionHidden
+            columns={columns}
+            rows={view.rows}
+            rowKey={(row) => row.id}
+            sort={view.sort}
+            onSortChange={view.onSortChange}
+          />
+        </>
       )}
       {view.pager}
     </div>
@@ -489,7 +541,7 @@ function Progress() {
 /** How every live grant is doing, for anyone who can read submissions. */
 export default function GrantProgressPage() {
   return (
-    <ReadPage title="How grants are doing">
+    <ReadPage title="How grants are doing" what="grants">
       <Progress />
     </ReadPage>
   );

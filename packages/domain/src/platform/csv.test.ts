@@ -2,7 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { cellWords, columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+import {
+  cellWords,
+  columnsNamed,
+  commaFileProblem,
+  csvRecords,
+  distinctCells,
+  otherSeparator,
+  readCsvRows,
+  readDay,
+} from './csv.ts';
 
 const cellsOf = (file: string) => readCsvRows(file).map(({ cells }) => cells);
 
@@ -23,6 +32,57 @@ describe('csvRecords', () => {
 
   it('reads an empty file as no records', () => {
     expect(csvRecords('')).toEqual([]);
+  });
+
+  it('reads a quotation mark in the middle of a value as the mark itself', () => {
+    expect(csvRecords('Imp 5" Pipe Club,Brantmoor\nNext,Row\n"A ""b""" c,"d"e\n')).toEqual([
+      ['Imp 5" Pipe Club', 'Brantmoor'],
+      ['Next', 'Row'],
+      ['A "b" c', 'de'],
+    ]);
+  });
+
+  it('reads columns separated by the mark it is given', () => {
+    expect(csvRecords('Name;Amount\r\n"Mill; Lane";12,50\r\n', ';')).toEqual([
+      ['Name', 'Amount'],
+      ['Mill; Lane', '12,50'],
+    ]);
+    expect(csvRecords('Name\tAmount\nMill, Lane\t12\n', '\t')).toEqual([
+      ['Name', 'Amount'],
+      ['Mill, Lane', '12'],
+    ]);
+  });
+});
+
+describe('a file that is not separated by commas', () => {
+  it('is known by its first two lines', () => {
+    expect(otherSeparator('\uFEFFName;Legal form;Town\r\nMill;Charity;Brantmoor\r\n')).toBe(';');
+    expect(otherSeparator('Name\tTown\n\nMill\tBrantmoor\n')).toBe('\t');
+    expect(otherSeparator('Name;Town\n')).toBe(';');
+    expect(otherSeparator('Name,Town\nMill,Brantmoor\n')).toBeNull();
+    expect(otherSeparator('')).toBeNull();
+  });
+
+  it('is not seen in a heading or a value that only holds the mark', () => {
+    expect(otherSeparator('Name; in full\nAda Mill\n')).toBeNull();
+    expect(otherSeparator('"Name; in full";"x"\nAda,Mill\n')).toBeNull();
+    expect(otherSeparator('Name,Notes; more,Town\nMill,a;b;c,Brantmoor\n')).toBeNull();
+  });
+
+  it('is put in words for whoever chose it', () => {
+    expect(commaFileProblem('Name;Town\nMill;Brantmoor\n')).toBe(
+      'This file uses semicolons between columns, where commas are needed. Save it again with commas between columns, then choose it again.',
+    );
+    expect(commaFileProblem('Name\tTown\nMill\tBrantmoor\n')).toMatch(/^This file uses tabs /);
+    expect(commaFileProblem('Name,Town\n"Mill, The","Brant""moor"\n,\n')).toBeNull();
+  });
+
+  it('names the row of a quotation mark a CSV file cannot hold as it is', () => {
+    expect(commaFileProblem('Name,Town\n"Two\nlines",x\nImp 5" Pipe Club,Brantmoor\n')).toBe(
+      'Row 3 has a quotation mark in the middle of a value. Take the mark out, or open the file in a spreadsheet and save it as CSV again, then choose it again.',
+    );
+    expect(commaFileProblem('Name,Town\nMill,"Brant"moor\n')).toMatch(/^Row 2 /);
+    expect(commaFileProblem('Name,Town\nMill,x\nAda,"12 inch\nBo,y\n')).toMatch(/^Row 3 /);
   });
 });
 

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { assignment } from '../assessment/fixtures.ts';
 import { api as decisionApi, list, row } from '../decisions/fixtures.ts';
+import { stored } from '../forms/fixtures.ts';
 import { stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, detail, ids, manager, ok, page, programmes, stages } from './fixtures.ts';
+import { api, detail, ids, manager, ok, page, programmes, stages, uuid } from './fixtures.ts';
 import type { Handlers } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -16,6 +18,24 @@ const stage = {
   intake: { id: ids.intake, name: 'Intake' },
   review: { id: ids.review, name: 'Review' },
   decision: { id: ids.decision, name: 'Decision' },
+};
+
+/** A form that stops nobody: it asks no eligibility question. */
+const plainForm = stored({
+  sections: [
+    {
+      id: 's_project',
+      title: 'Your project',
+      fields: [{ id: 'f_story', type: 'long_text', label: 'What will you do with the money?' }],
+    },
+  ],
+});
+
+/** A submission nobody has an eligibility check on record for. */
+const unchecked: Parameters<typeof detail>[0] = {
+  eligibility: null,
+  eligibilityChecks: [],
+  answers: {},
 };
 
 const to = (next: { id: string; name: string }, label: string) => ({
@@ -136,6 +156,46 @@ describe("a submission's next step", () => {
     reads(stage.review, [to(stage.decision, 'Send to decision')], {
       [api.assignments(one.id)]: ok({ assignments: [assignment(1)] }),
     });
+    await loaded();
+
+    expect(await nextStep()).toBe('Next step: Ready to move on');
+  });
+
+  it('is checking eligibility where the form asks and no check is on record', async () => {
+    reads(stage.review, [to(stage.decision, 'Send to decision')], {}, unchecked);
+    await loaded();
+
+    expect(await nextStep()).toBe('Next step: Check eligibility');
+    expect(screen.getByText('Not checked')).toBeTruthy();
+  });
+
+  it('never is checking eligibility where the form asks no eligibility question', async () => {
+    const user = userEvent.setup();
+    const unasked = { ...unchecked, form: { id: uuid(301), version: 1, definition: plainForm } };
+    reads(stage.review, [to(stage.decision, 'Send to decision')], {}, unasked);
+    await loaded();
+
+    await waitFor(async () => {
+      expect(await nextStep()).toBe('Next step: Assign reviewers');
+    });
+    expect(screen.getByText('No eligibility questions in this round')).toBeTruthy();
+    expect(screen.queryByText('Not checked')).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'Eligibility' }));
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'No eligibility questions in this round' }),
+    ).toBeTruthy();
+  });
+
+  it('is moving on with no eligibility question, once the stage has its reviewers', async () => {
+    const unasked = { ...unchecked, form: { id: uuid(301), version: 1, definition: plainForm } };
+    const one = detail({ stage: stage.review });
+    reads(
+      stage.review,
+      [to(stage.decision, 'Send to decision')],
+      { [api.assignments(one.id)]: ok({ assignments: [assignment(1)] }) },
+      unasked,
+    );
     await loaded();
 
     expect(await nextStep()).toBe('Next step: Ready to move on');

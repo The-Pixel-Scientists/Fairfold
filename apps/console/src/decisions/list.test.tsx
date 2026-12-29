@@ -254,7 +254,7 @@ describe('the decisions of a round', () => {
           [
             row(2, { adjustedScore: 4.35 }),
             row(1, { adjustedScore: 4.02 }),
-            row(5, { withheld: true, meanScore: null }),
+            row(5, { withheld: 'own_review', meanScore: null }),
           ],
           { adjustedScores: 'in_use' },
         ),
@@ -270,6 +270,23 @@ describe('the decisions of a round', () => {
     expect(first?.textContent).toContain('4.10');
     expect(first?.textContent).toContain('4.35');
     expect(third?.textContent).toContain('Hidden until you submit your review');
+    expect(
+      screen.getByText(/Where scores are hidden from you, the row shows none and comes last/),
+    ).toBeTruthy();
+
+    // The form says the same as the row it was opened from.
+    const user = userEvent.setup();
+    const formFor = async (line: HTMLElement | undefined) => {
+      await user.click(
+        within(line as HTMLElement).getByRole('button', { name: /^(Record|Change) decision/ }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      const words = dialog.textContent;
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      return words;
+    };
+    expect(await formFor(first)).toContain('Mean score 4.10 as given, 4.35 adjusted, from');
+    expect(await formFor(third)).toContain('Scores: hidden until you submit your review.');
   });
 
   it('says when there are too few scores to adjust, and shows only the ones given', async () => {
@@ -278,6 +295,26 @@ describe('the decisions of a round', () => {
 
     expect(
       await screen.findByText('There are too few scores to adjust, so they count as given'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjusted score' })).toBeNull();
+  });
+
+  it('says when only some stages are adjusted', async () => {
+    stubApi(pageReads(list([row(1, { adjustedScore: 4.02 })], { adjustedScores: 'in_part' })));
+    openConsole(PATH);
+
+    expect(
+      await screen.findByText('Scores are adjusted at some stages, and count as given at others'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Adjusted score' })).toBeTruthy();
+  });
+
+  it('says when there are too many reviewers to adjust', async () => {
+    stubApi(pageReads(list(rows, { adjustedScores: 'too_many' })));
+    openConsole(PATH);
+
+    expect(
+      await screen.findByText('There are too many reviewers to adjust, so scores count as given'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adjusted score' })).toBeNull();
   });

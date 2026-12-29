@@ -32,6 +32,21 @@ it('reads a file a spreadsheet on Windows saved as CSV, which is not UTF-8', asy
   expect(await fileWords(new Blob([bytes]))).toBe(WORDS);
 });
 
+it('keeps the letters of a UTF-8 file that holds a stray byte, and marks where it was', async () => {
+  const good = new TextEncoder().encode(WORDS.repeat(3));
+  const bytes = new Uint8Array(good.length + 1);
+  bytes.set(good);
+  bytes[good.length] = 0xe9;
+  const file = new File([bytes], 'gifts.csv', { type: 'text/csv' });
+
+  const read = await fileInUtf8(file);
+
+  expect(read.words).toBe(`${WORDS.repeat(3)}\uFFFD`);
+  // The service takes UTF-8 alone, so it is sent the words as they were read.
+  expect(await read.file.text()).toBe(read.words);
+  expect(read.file).not.toBe(file);
+});
+
 it('reads a file saved as Unicode text, in either byte order', async () => {
   expect(await fileWords(new Blob([utf16(WORDS, false)]))).toBe(WORDS);
   expect(await fileWords(new Blob([utf16(WORDS, true)]))).toBe(WORDS);

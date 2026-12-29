@@ -134,7 +134,8 @@ export async function startRelease(page: Page): Promise<void> {
 export async function expectReleased(page: Page): Promise<void> {
   const done = page.getByRole('status').filter({ hasText: 'Decisions released' });
   await expect(done).toContainText(
-    /decisions? released\. \d+ emails? sent\. \d+ waiting to send\./,
+    // The emails go moments later, so on a running system none is sent yet.
+    /decisions? released\. \d+ emails? (?:on (?:its|their) way|sent\. \d+ waiting to send)\./,
   );
   await expect(done).toBeFocused();
   await expect(page.getByRole('button', { name: 'Release decisions' })).toHaveCount(0);

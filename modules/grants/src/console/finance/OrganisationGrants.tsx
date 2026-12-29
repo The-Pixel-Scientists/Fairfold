@@ -6,7 +6,7 @@
 // own page. The console app puts these on the record; each shows nothing when
 // the organisation has none or they cannot be read.
 
-import { DataTable, Link, Panel, Stats, Tag, useLoad } from '@pixel-scientists/ui';
+import { DataTable, Link, Panel, Stats, Tag, useLoad, useTenantDay } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -137,6 +137,12 @@ export function OrganisationFunding({ organisationId }: OrganisationGrantsProps)
 const grantsWords = ({ grants, live }: GrantRegister['totals']) =>
   `${count(grants)} ${grants === 1 ? 'grant' : 'grants'}, ${count(live)} live`;
 
+/** The day a moment fell on where the organisation is, not the day in UTC. */
+function DayOf({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDate(tenantDay(at))}</>;
+}
+
 const columns: readonly Column<GrantRow>[] = [
   {
     key: 'grant',
@@ -146,7 +152,7 @@ const columns: readonly Column<GrantRow>[] = [
       <span className="block min-w-40 max-w-72 whitespace-normal">
         <Link to={grantPath(row.id)}>{row.programme.title}</Link>
         <span className="block text-sm text-muted">
-          {row.round.title}, decided {formatDate(row.decidedAt.slice(0, 10))}
+          {row.round.title}, decided <DayOf at={row.decidedAt} />
         </span>
       </span>
     ),

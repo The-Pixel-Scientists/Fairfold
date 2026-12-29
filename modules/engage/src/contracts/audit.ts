@@ -49,6 +49,14 @@ export const engageAuditActions = defineAuditActions('engage', [
   'engage.event_attendee.added',
   'engage.event_attendee.changed',
   'engage.event_attendee.removed',
+  // The link to the mailing service, by a member.
+  'engage.service_link.created',
+  'engage.service_link.key_changed',
+  'engage.service_link.audience_chosen',
+  'engage.service_link.stopped',
+  'engage.service_link.ended',
+  'engage.service_share.created',
+  'engage.service_share.ended',
 ]);
 
 export type EngageAuditAction = (typeof engageAuditActions)[number];

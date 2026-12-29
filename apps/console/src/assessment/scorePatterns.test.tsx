@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 
-import { stagePatterns, tooFew } from './patternsFixture.ts';
+import { keptBack, stagePatterns, tooFew } from './patternsFixture.ts';
 import { programme, round } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -169,32 +169,55 @@ describe('the score patterns of a round', () => {
 
   it('keeps back an application the reader has still to review', async () => {
     const whole = stagePatterns(review);
-    const [first, ...rest] = whole.applications;
-    if (first === undefined) throw new Error('The fixture has applications.');
-    const hidden = {
-      ...first,
-      withheld: true,
-      criteria: [],
-      reviews: [],
-      mean: null,
-      adjustedMean: null,
-    };
     stubApi(
       reads({
         ...whole,
-        applications: [hidden, ...rest],
-        reviewers: whole.reviewers.map((row) => ({ ...row, difference: null })),
+        applications: whole.applications.map((row, index) =>
+          index === 0 ? keptBack(row, 'own_review') : row,
+        ),
       }),
     );
     openConsole(PATH);
 
-    expect(
-      await screen.findByText('1 application is hidden until you submit your own review'),
-    ).toBeTruthy();
+    const title = await screen.findByText('Scores for 1 application are hidden from you');
+    expect(title.parentElement?.textContent).toContain(
+      'You are still reviewing it, and see what others gave once your own scores are in. Every figure here is worked out without them',
+    );
     const map = await table('Mean score on each criterion at Review');
     expect(cells(rowOf(map, 'Harbourside'))).toEqual(['Hidden', 'Hidden', 'Hidden']);
     expect(rowOf(await table(/^Means as given/), 'Harbourside')).toBeUndefined();
-    expect(screen.getAllByText('Hidden until your reviews are in')).toHaveLength(3);
+    expect(rowOf(map, 'Harbourside').textContent).toContain('Hidden until you submit your review');
+  });
+
+  it('says that an application the reader has a conflict on stays hidden', async () => {
+    const whole = stagePatterns(review);
+    stubApi(
+      reads({
+        ...whole,
+        applications: whole.applications.map((row, index) =>
+          index === 0 ? keptBack(row, 'conflict') : index === 1 ? keptBack(row, 'own_review') : row,
+        ),
+      }),
+    );
+    openConsole(PATH);
+
+    const title = await screen.findByText('Scores for 2 applications are hidden from you');
+    expect(title.parentElement?.textContent).toContain('You are still reviewing 1');
+    expect(title.parentElement?.textContent).toContain(
+      'You declared a conflict on 1, so those scores stay hidden.',
+    );
+    const map = await table('Mean score on each criterion at Review');
+    expect(rowOf(map, 'Harbourside').textContent).toContain('Hidden, as you declared a conflict');
+  });
+
+  it('says when a panel is too large to adjust', async () => {
+    stubApi(reads({ ...tooFew(review), tooMany: true }));
+    openConsole(PATH);
+
+    expect(await screen.findByText('There are too many reviewers to adjust')).toBeTruthy();
+    expect(screen.getByText(/panels of up to 150/)).toBeTruthy();
+    expect(screen.queryByText('There are too few scores to adjust')).toBeNull();
+    expect(screen.getAllByText('Not worked out')).toHaveLength(3);
   });
 
   it('offers the choice before any review is in, which is the fairest time', async () => {
@@ -211,6 +234,8 @@ describe('the score patterns of a round', () => {
           reviews: [],
           mean: null,
           adjustedMean: null,
+          place: null,
+          adjustedPlace: null,
         })),
       }),
     );

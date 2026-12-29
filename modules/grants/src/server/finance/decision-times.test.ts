@@ -23,6 +23,7 @@ describe('how long decisions take', () => {
       decided: 3,
       medianDays: 20,
       longestDays: 300,
+      told: 2,
       toldMedianDays: 21,
       waiting: 0,
       longestWaitDays: null,

@@ -103,6 +103,41 @@ describe('starting an import', () => {
     expect(within(summary).queryByText(/email address/)).toBeNull();
   });
 
+  it('says what is wrong with a file that has semicolons between its columns, before any upload', async () => {
+    const uploads = stubUploads({ status: 201, body: uploaded });
+    stubFetch({});
+    const user = userEvent.setup();
+    open('/crm/import', runner);
+
+    await user.click(await screen.findByRole('radio', { name: 'People' }));
+    await user.upload(
+      screen.getByLabelText('CSV file'),
+      csvFile('First name;Surname;Email\r\nAda;Mill;ada@example.test\r\n'),
+    );
+    expect(
+      await screen.findByText(/This file uses semicolons between columns, where commas are needed/),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Upload and check the file' }));
+
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getByText(/This file uses semicolons between columns/)).toBeTruthy();
+    expect(uploads).toHaveLength(0);
+  });
+
+  it('names the row of a quotation mark the service would refuse the file for', async () => {
+    stubFetch({});
+    const user = userEvent.setup();
+    open('/crm/import', runner);
+
+    await user.upload(
+      await screen.findByLabelText('CSV file'),
+      csvFile('Name,Town\r\nImp 5" Pipe Club,Brantmoor\r\n', 'organisations.csv'),
+    );
+    expect(
+      await screen.findByText(/Row 2 has a quotation mark in the middle of a value/),
+    ).toBeTruthy();
+  });
+
   it('refuses one column for two fields', async () => {
     stubFetch({});
     const user = userEvent.setup();

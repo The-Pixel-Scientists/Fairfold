@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Router } from '../../router/index.ts';
 import { SessionProvider } from '../../session/index.ts';
 import type { SessionData } from '../../session/index.ts';
-import { useListView } from './useListView.tsx';
+import { foldText, useListView } from './useListView.tsx';
 
 const kiwi = {
   id: '00000000-0000-4000-8000-000000000900',
@@ -244,6 +244,10 @@ describe('the CSV of a list', () => {
       expect(saved).toHaveLength(1);
     });
     expect(saved[0]?.name).toBe('funds-closed-2026-12-01.csv');
+  });
+
+  it('finds a name whichever apostrophe, hyphen or accent was typed', () => {
+    expect(foldText('Women’s Café – North')).toBe(foldText("women's cafe - north"));
   });
 
   it('keeps slashes, colons and accents out of a file name made from the organisation’s own words', async () => {

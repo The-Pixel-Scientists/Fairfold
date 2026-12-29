@@ -79,6 +79,18 @@ const states = [
       await expect(heading(browser, 'This link does not work any more')).toBeVisible();
     },
   },
+  {
+    name: 'a link that stopped working while they wrote',
+    open: async (browser: Page) => {
+      await open(browser, { 'POST /public/references/answers': problem(404, 'Not found.') });
+      const box = browser.getByLabel(/^How do you know them/);
+      await box.fill('I was their manager.');
+      await press(browser, 'Send my reference');
+      await expect(browser.getByText('Your link has stopped working')).toBeVisible();
+      await expect(box).toHaveValue('I was their manager.');
+      await expect(browser.getByRole('button', { name: 'Send my reference' })).toHaveCount(0);
+    },
+  },
 ];
 
 const GRANT = 'POST /public/applicant-references';
@@ -88,7 +100,7 @@ async function openGrant(browser: Page) {
   await stubApi(browser, {
     [`${GRANT}/page`]: {
       status: 200,
-      body: { ...shared, applicant: candidate, programme: job },
+      body: { ...shared, applicant: candidate, programme: job, named: true },
     },
     [`${GRANT}/answers`]: { status: 200, body: { given: true } },
   });

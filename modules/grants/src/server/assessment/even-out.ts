@@ -27,7 +27,14 @@ export const FEWEST_SHARED = 5;
 /** The fewest assessors with that many, before anybody's scores are adjusted. */
 export const FEWEST_ASSESSORS = 3;
 
-/** One submitted review: who scored which application, and its weighted total in hundredths. */
+/**
+ * The most assessors one stage's adjustments are worked out for. The work
+ * grows with the cube of them and is done while the request waits, so a
+ * panel past this is left as it was given.
+ */
+export const MOST_ASSESSORS = 150;
+
+/** One submitted review: who scored which application, and its weighted total in unrounded hundredths. */
 export interface GivenTotal {
   readonly id: string;
   readonly assessor: string;
@@ -50,8 +57,10 @@ export interface AssessorPattern {
 }
 
 export interface Evened {
-  /** False when there are too few scores for any adjustment, and every one of them is null. */
+  /** False when no adjustment can be worked out, and every one of them is null. */
   readonly enough: boolean;
+  /** Whether that is for having too many assessors, and not too few scores. */
+  readonly tooMany: boolean;
   readonly assessors: readonly AssessorPattern[];
   /**
    * Groups of adjusted assessors with no application linking one group to
@@ -108,53 +117,48 @@ export function eigen(matrix: readonly (readonly number[])[]): {
   vectors: number[][];
 } {
   const size = matrix.length;
-  const a = matrix.map((row) => [...row]);
-  const v = a.map((_, i) => a.map((__, j) => (i === j ? 1 : 0)));
-  const at = (rows: number[][], i: number, j: number) => rows[i]?.[j] ?? 0;
-  const set = (rows: number[][], i: number, j: number, value: number) => {
-    const row = rows[i];
-    if (row !== undefined) row[j] = value;
+  // Each matrix as one run of numbers, a row after another: this is the slow part of the sum.
+  const a = Float64Array.from(matrix.flat());
+  // Rows of `v` are the eigenvectors.
+  const v = new Float64Array(size * size);
+  for (let i = 0; i < size; i++) v[i * size + i] = 1;
+  /** Turns two rows or columns towards each other: the numbers `step` apart from `x` and from `y`. */
+  const turn = (of: Float64Array, x: number, y: number, step: number, c: number, s: number) => {
+    for (let k = 0; k < size; k++) {
+      const i = x + k * step;
+      const j = y + k * step;
+      const at = of[i] ?? 0;
+      const to = of[j] ?? 0;
+      of[i] = c * at - s * to;
+      of[j] = s * at + c * to;
+    }
   };
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
     let all = 0;
-    for (let i = 0; i < size; i++) {
-      for (let j = 0; j < size; j++) {
-        const square = at(a, i, j) ** 2;
-        all += square;
-        if (i !== j) off += square;
-      }
-    }
+    a.forEach((value, index) => {
+      all += value ** 2;
+      if (index % (size + 1) !== 0) off += value ** 2;
+    });
     if (off <= 1e-26 * all) break;
     for (let p = 0; p < size - 1; p++) {
       for (let q = p + 1; q < size; q++) {
-        const apq = at(a, p, q);
+        const apq = a[p * size + q] ?? 0;
         if (apq === 0) continue;
-        const theta = (at(a, q, q) - at(a, p, p)) / (2 * apq);
+        const theta = ((a[q * size + q] ?? 0) - (a[p * size + p] ?? 0)) / (2 * apq);
         const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.hypot(theta, 1));
         const c = 1 / Math.hypot(t, 1);
         const s = t * c;
-        for (let k = 0; k < size; k++) {
-          const kp = at(a, k, p);
-          const kq = at(a, k, q);
-          set(a, k, p, c * kp - s * kq);
-          set(a, k, q, s * kp + c * kq);
-        }
-        for (let k = 0; k < size; k++) {
-          const pk = at(a, p, k);
-          const qk = at(a, q, k);
-          set(a, p, k, c * pk - s * qk);
-          set(a, q, k, s * pk + c * qk);
-          // Rows of `v` are the eigenvectors.
-          const vp = at(v, p, k);
-          const vq = at(v, q, k);
-          set(v, p, k, c * vp - s * vq);
-          set(v, q, k, s * vp + c * vq);
-        }
+        turn(a, p, q, size, c, s);
+        turn(a, p * size, q * size, 1, c, s);
+        turn(v, p * size, q * size, 1, c, s);
       }
     }
   }
-  return { values: a.map((row, i) => row[i] ?? 0), vectors: v };
+  return {
+    values: matrix.map((_, i) => a[i * size + i] ?? 0),
+    vectors: matrix.map((_, i) => [...v.subarray(i * size, (i + 1) * size)]),
+  };
 }
 
 /** The largest ratio of assessors' variance to chance that is tried: past it, nothing is held back. */
@@ -191,7 +195,8 @@ export function leniencies(reviews: readonly GivenTotal[]): Map<string, number> 
     }
   }
   const freedom = reviews.length - byApplication.length;
-  if (freedom <= 0 || left === 0) return new Map(assessors.map((assessor) => [assessor, 0]));
+  // Totals that all agree can leave a trace of a computer's fractions, far below any real difference.
+  if (freedom <= 0 || left < 1e-6) return new Map(assessors.map((assessor) => [assessor, 0]));
 
   const { values, vectors } = eigen(link);
   const parts = vectors.map((vector) =>
@@ -261,14 +266,17 @@ function groupsOf(reviews: readonly GivenTotal[]): number {
 
 /** How far each assessor's totals sit from the average of the others on the same applications. */
 function gapsOf(reviews: readonly GivenTotal[]): Map<string, number> {
-  const byApplication = grouped(reviews, (review) => review.application);
+  const sums = new Map(
+    [...grouped(reviews, (review) => review.application)].map(([application, all]) => [
+      application,
+      { of: all.reduce((sum, { total }) => sum + total, 0), count: all.length },
+    ]),
+  );
   return new Map(
     [...sharedOf(reviews)].map(([assessor, own]) => {
-      const gaps = own.map((review) => {
-        const others = (byApplication.get(review.application) ?? []).filter(
-          (other) => other.id !== review.id,
-        );
-        return review.total - others.reduce((sum, { total }) => sum + total, 0) / others.length;
+      const gaps = own.map(({ application, total }) => {
+        const all = sums.get(application) ?? { of: total, count: 2 };
+        return total - (all.of - total) / (all.count - 1);
       });
       return [assessor, Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length)];
     }),
@@ -282,7 +290,9 @@ export function evenOut(
   fewestAssessors: number = FEWEST_ASSESSORS,
 ): Evened {
   const used = withEnough(reviews, fewestShared);
-  const enough = new Set(used.map(({ assessor }) => assessor)).size >= fewestAssessors;
+  const count = new Set(used.map(({ assessor }) => assessor)).size;
+  const tooMany = count > MOST_ASSESSORS;
+  const enough = count >= fewestAssessors && !tooMany;
   const lenient = enough ? leniencies(used) : new Map<string, number>();
   const shared = sharedOf(reviews);
   const gaps = gapsOf(reviews);
@@ -294,6 +304,7 @@ export function evenOut(
   );
   return {
     enough,
+    tooMany,
     assessors: [...grouped(reviews, (review) => review.assessor)]
       .map(([assessor, own]): AssessorPattern => {
         const adjustment = lenient.get(assessor);

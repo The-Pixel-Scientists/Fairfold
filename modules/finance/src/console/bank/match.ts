@@ -24,8 +24,10 @@ export type FoundBy = 'reference' | 'run' | 'name' | 'amount';
 export type Finding =
   /** Payments it looks like it paid. */
   | { readonly kind: 'found'; readonly by: FoundBy; readonly payments: readonly BankPayment[] }
-  /** Matched already, from this file or one like it. */
+  /** Matched already, from this file or one like it: it shows our reference or names the payee. */
   | { readonly kind: 'before'; readonly line: BankLine }
+  /** The day and amount of lines matched before, with nothing on it to say it is one of them. */
+  | { readonly kind: 'alike'; readonly lines: readonly BankLine[] }
   /** For a payment that another line has paid. */
   | {
       readonly kind: 'double';
@@ -189,24 +191,28 @@ export function findPayments(
     }
   }
 
-  // 2. The same day and amount as a line matched before, unless the words are another payee's.
+  // 2. The day and amount of a line matched before, and the name of its payee.
   for (const kept of bank.lines) {
     if (used.has(kept.id)) continue;
-    const same = open().filter((line) => sameAs(line, kept));
-    const theirs = same.find((line) => kept.payments.some((of) => names(line.all, of.payeeName)));
-    const nobodys = same.find(
-      (line) =>
-        !payments.some(
-          (payment) =>
-            free(payment) &&
-            payment.amountMinor === line.amountMinor &&
-            names(line.all, payment.payeeName),
-        ),
+    const theirs = open().find(
+      (line) => sameAs(line, kept) && kept.payments.some((of) => names(line.all, of.payeeName)),
     );
-    const line = theirs ?? nobodys;
-    if (line === undefined) continue;
+    if (theirs === undefined) continue;
     used.add(kept.id);
-    found.set(line, { kind: 'before', line: kept });
+    found.set(theirs, { kind: 'before', line: kept });
+  }
+  // With no name on it, a line may be one of those or may be for something
+  // else, since nothing of a bank's own words is kept. So a person is told,
+  // and is not offered to undo a match that may be another line's (#796).
+  for (const line of open()) {
+    const alike = bank.lines.filter((kept) => !used.has(kept.id) && sameAs(line, kept));
+    const isAnothers = payments.some(
+      (payment) =>
+        free(payment) &&
+        payment.amountMinor === line.amountMinor &&
+        names(line.all, payment.payeeName),
+    );
+    if (alike.length > 0 && !isAnothers) found.set(line, { kind: 'alike', lines: alike });
   }
 
   const near = () =>

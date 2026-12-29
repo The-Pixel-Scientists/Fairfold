@@ -28,7 +28,7 @@ import { patternsPath, reviewersPath } from './paths.ts';
 import { RangeBar } from './RangeBar.tsx';
 import { ScoresDialog } from './ScoresDialog.tsx';
 import { barScale, figuresOf } from './spread.ts';
-import { formatScore, isWide, WIDE_SPREAD } from './words.ts';
+import { formatScore, isWide, WIDE_SPREAD, withheldWords } from './words.ts';
 
 type Filter = 'all' | 'wide';
 
@@ -135,7 +135,7 @@ function columns(scale: number, onShow: (row: SpreadRow) => void): readonly Colu
         isWide(row) ? (
           <Tag tone="warning">Wide spread</Tag>
         ) : row.withheld ? (
-          <span className="text-muted">Hidden until you submit your review</span>
+          <span className="text-muted">{withheldWords(row.withheld)}</span>
         ) : row.submitted < 2 ? (
           <span className="text-muted">Needs two reviews</span>
         ) : (
@@ -148,7 +148,7 @@ function columns(scale: number, onShow: (row: SpreadRow) => void): readonly Colu
       align: 'end',
       cell: (row) => (
         <Button
-          disabled={row.withheld === true}
+          disabled={row.withheld !== undefined}
           onClick={() => {
             onShow(row);
           }}

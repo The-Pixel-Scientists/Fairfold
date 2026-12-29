@@ -14,6 +14,7 @@ import {
   MAX_REFEREE_LINKS,
   REFEREE_LINK_DAYS,
   removeApplicantReference,
+  removeNamedReferee,
 } from '../../contracts/index.ts';
 import { loadApplicantReferences } from './loaders.ts';
 import { REFERENCE_QUESTIONS_PATH } from './paths.ts';
@@ -37,6 +38,13 @@ export function ReferencesTab({ submissionId }: { submissionId: string }) {
           example="a partner on an earlier project"
           initial={list}
           mayAsk={list.open}
+          over={!list.open}
+          mustTell
+          {...(list.wanted === 0
+            ? {}
+            : {
+                wanted: `This round asks each applicant to name ${list.wanted === 1 ? '1 person' : `${String(list.wanted)} people`}.`,
+              })}
           limits={limits}
           settings={
             configure ? { to: REFERENCE_QUESTIONS_PATH, label: 'Reference questions' } : null
@@ -57,6 +65,7 @@ export function ReferencesTab({ submissionId }: { submissionId: string }) {
           remove={(referenceId) =>
             call(removeApplicantReference, { params: { submissionId, referenceId } })
           }
+          takeOut={(refereeId) => call(removeNamedReferee, { params: { submissionId, refereeId } })}
         />
       )}
     </WhenLoaded>

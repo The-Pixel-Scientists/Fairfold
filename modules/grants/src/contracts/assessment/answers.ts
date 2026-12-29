@@ -16,6 +16,15 @@ export const reviewerRefSchema = z.object({ membershipId: idSchema, name: z.stri
 export type ReviewerRef = z.infer<typeof reviewerRefSchema>;
 
 /**
+ * Why an application's scores are kept from the member reading (ADR 0129):
+ * they have still to submit their own review of it, or they declared a
+ * conflict of interest on it, which keeps them hidden for good.
+ */
+export const withheldSchema = z.enum(['own_review', 'conflict']);
+
+export type Withheld = z.infer<typeof withheldSchema>;
+
+/**
  * A reviewer in a round's pool. `openAssignments` counts their assignments
  * in the round not yet submitted, leaving out withdrawn applications, which
  * automatic assignment balances; `assignments` counts every one, and a

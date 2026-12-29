@@ -9,7 +9,12 @@
 // adds them from its list of files, so they are never sent: `withFiles()` adds
 // them to the answers from the list the screens hold, for the checks.
 
-import { projectAnswers, validateAnswers, visibleFields } from '@pixel-scientists/domain/forms';
+import {
+  projectAnswers,
+  questionsOf,
+  validateAnswers,
+  visibleFields,
+} from '@pixel-scientists/domain/forms';
 import type { Application, SaveAnswersInput } from '@pixel-scientists/grants/contracts';
 import type {
   Answers,
@@ -142,6 +147,17 @@ export function problemsOf(
   mode: ValidationMode,
 ): Problem[] {
   return validateAnswers(definition, answers, mode);
+}
+
+/** Each question whose answer is held back, and what is wrong with it now. */
+export function heldAnswers(definition: FormDefinition, answers: Answers, held: readonly string[]) {
+  const problems = problemsOf(definition, answers, 'draft');
+  return questionsOf(definition).flatMap(({ id, label }) => {
+    const problem = problems.find((each) => questionOf(each) === id);
+    return held.includes(id) && problem !== undefined
+      ? [{ id, question: label, problem: problem.message }]
+      : [];
+  });
 }
 
 /** The questions on a screen that are shown for these answers. */

@@ -204,10 +204,12 @@ test('files an email dropped anywhere on a person’s page', async ({ page }) =>
 
   await expect(filing(page)).toContainText('The hall floods when it rains');
   await expect(filing(page)).toContainText('Builder’s letter.pdf');
-  // Read once, as each reading counts towards the member's uploads, and not kept yet.
-  expect(sent.map(({ key }) => key).filter((key) => key.endsWith('email-files'))).toEqual([
-    'POST /console/crm/read-email-files',
-  ]);
+  // Read once, as each reading counts towards the member's uploads, and not kept yet. React's
+  // strict mode, which only the development server has, runs each effect a second time.
+  const readings = test.info().project.name === 'console' ? 2 : 1;
+  expect(sent.map(({ key }) => key).filter((key) => key.endsWith('email-files'))).toEqual(
+    Array.from({ length: readings }, () => 'POST /console/crm/read-email-files'),
+  );
   await filing(page).getByRole('button', { name: 'File it' }).click();
 
   await expect(filing(page)).toBeHidden();

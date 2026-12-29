@@ -248,6 +248,14 @@ export const engage: SchemaCatalogue = {
           ...columns('SELECT', 'app.file', ['tenant_id', 'id', 'released_at']),
           ...columns('UPDATE', 'app.file', ['released_at']),
           'EXECUTE on function app.release_file(uuid)',
+          // Who is to be deleted at the mailing service (migration 0565).
+          ...columns('SELECT', 'engage.service_person', [
+            'tenant_id',
+            'person_id',
+            'external_id',
+            'todo',
+          ]),
+          ...columns('UPDATE', 'engage.service_person', ['todo', 'wanted_ids']),
         ],
         policies: [],
       },

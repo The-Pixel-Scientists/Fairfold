@@ -42,7 +42,7 @@ const QUESTION_IN_USE =
   'Reviewers have already answered this question, so it cannot be removed. Keep it in the list, or change its wording.';
 
 const RUBRIC_USED =
-  'Reviewers have submitted scores on this rubric, so its weights, its scales and what each score means stay as they are, and it takes no new criteria. To score on a different rubric, add another stage.';
+  'Reviewers have started scoring on this rubric, so its criteria, its weights, its scales and what each score means stay as they are. To score on a different rubric, add another stage.';
 
 const NO_RUBRIC =
   'This stage has no rubric, so it has no scores to adjust. Add criteria to its rubric first.';
@@ -123,6 +123,15 @@ export function stageHandlers(deps: GrantsDependencies) {
     const kept = new Set(stages.flatMap(({ id }) => id ?? []));
     const removed = before.filter(({ id }) => !kept.has(id)).map(({ id }) => id);
     if (removed.length > 0) {
+      // Asked first: the database refuses to take a scored rubric apart before it gets to the
+      // reviews. The round is held, so no reviewer can be assigned meanwhile.
+      const reviewed = await db
+        .selectFrom('grants.assignment')
+        .select('id')
+        .where('stage_id', 'in', removed)
+        .limit(1)
+        .executeTakeFirst();
+      if (reviewed !== undefined) throw deps.refuse(409, STAGE_IN_USE);
       await removing(STAGE_IN_USE, async () => {
         await db.deleteFrom('grants.rubric_criterion').where('stage_id', 'in', removed).execute();
         await db.deleteFrom('grants.review_question').where('stage_id', 'in', removed).execute();
@@ -197,10 +206,11 @@ export function stageHandlers(deps: GrantsDependencies) {
     const criteria = input.body.criteria.map((criterion) =>
       withWords(criterion, beforeOf(criterion)),
     );
-    // The round's row is held, and submitting a review waits for it, so none arrives meanwhile.
+    // The round's row is held, and saving a score waits for it, so none arrives meanwhile.
     if (
-      before.submittedReviews !== undefined &&
-      criteria.some((criterion) => scoresDifferently(criterion, beforeOf(criterion)))
+      before.scoredReviews !== undefined &&
+      (criteria.some((criterion) => scoresDifferently(criterion, beforeOf(criterion))) ||
+        before.criteria.some(({ id }) => !criteria.some((criterion) => criterion.id === id)))
     ) {
       throw deps.refuse(409, RUBRIC_USED);
     }
@@ -266,15 +276,21 @@ export function stageHandlers(deps: GrantsDependencies) {
       questions: (await readQuestions(tx, [stageId])).get(stageId) ?? [],
     };
     const diff = configDiff(stageValues([before]), stageValues([after]));
-    if (diff.length > 0) {
-      await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
-      await context.audit.record({
-        action: 'grants.stage.rubric_changed',
-        entityId: stageId,
-        changes: stageFields(diff),
-      });
-    }
-    return after;
+    if (diff.length === 0) return after;
+    // The stage's own time covers its rubric, so somebody saving an older copy is told (ADR 0089).
+    const { updated_at } = await db
+      .updateTable('grants.stage')
+      .set({ updated_by: actor })
+      .where('id', '=', stageId)
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
+    await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
+    await context.audit.record({
+      action: 'grants.stage.rubric_changed',
+      entityId: stageId,
+      changes: stageFields(diff),
+    });
+    return { ...after, updatedAt: updated_at.toISOString() };
   }
 
   /** Makes the stage's questions answered in words exactly `questions`, in order. */
@@ -320,7 +336,7 @@ export function stageHandlers(deps: GrantsDependencies) {
 
   /** The rubrics of the funder's stages, the latest rounds' first. Programmes carry no secrets between their managers. */
   async function listRubrics({ tx }: Args<unknown>): Promise<UsedRubricList> {
-    const stages = await grantsDb(tx)
+    const found = await grantsDb(tx)
       .selectFrom('grants.stage as s')
       .innerJoin('grants.round as r', 'r.id', 's.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
@@ -343,8 +359,9 @@ export function stageHandlers(deps: GrantsDependencies) {
       .orderBy('r.opens_at', 'desc')
       .orderBy('r.id')
       .orderBy('s.position')
-      .limit(MAX_RUBRICS)
+      .limit(MAX_RUBRICS + 1)
       .execute();
+    const stages = found.slice(0, MAX_RUBRICS);
     const ids = stages.map((stage) => stage.id);
     const criteria = await readCriteria(tx, ids);
     const questions = await readQuestions(tx, ids);
@@ -356,6 +373,7 @@ export function stageHandlers(deps: GrantsDependencies) {
         criteria: criteria.get(stage.id) ?? [],
         questions: questions.get(stage.id) ?? [],
       })),
+      more: found.length > stages.length,
     };
   }
 

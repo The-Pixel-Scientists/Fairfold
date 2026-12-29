@@ -162,6 +162,21 @@ const grant = (change: Partial<Grant> = {}): Grant => ({
 const titles = (g: Grant) => stepsFor(g, TODAY).map((step) => step.title);
 
 describe('what needs doing on a grant', () => {
+  it('says a grant is past its end date while something still stops it closing', () => {
+    const ended = {
+      ...terms,
+      dates: { ...terms.dates, endsOn: { original: null, agreed: '2027-05-01', actual: null } },
+    };
+    const TITLE = 'The grant is past its end date';
+    expect(titles(grant({ terms: ended }))).toContain(TITLE);
+    expect(titles(grant())).not.toContain(TITLE);
+    // All paid and nothing left: it only needs closing.
+    const paid = schedule([payment(1, { paidOn: '2027-03-10' })]);
+    expect(
+      titles(grant({ award: award({ closeBlockers: [] }), terms: ended, schedule: paid })),
+    ).toEqual(['Ready to close']);
+  });
+
   it('puts a late report first, then the report to review and the payment due soon', () => {
     const g = grant({
       reports: [
@@ -316,6 +331,7 @@ describe('words on the grant page', () => {
       text: 'Late',
       tone: 'danger',
     });
+    expect(paymentWords(payment(1, { held: 'release' }), TODAY).text).toBe('Waits for the release');
     expect(paymentWords(payment(1, { held: 'agreement' }), TODAY).text).toBe(
       'Waits for the agreement',
     );

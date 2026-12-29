@@ -16,6 +16,7 @@ import {
   Tag,
   useCan,
   useLoad,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -133,6 +134,7 @@ function DocumentsBody({
   canManage: boolean;
   onChange: (list: DocumentList) => void;
 }) {
+  const tenantDay = useTenantDay();
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState('');
   const empty = list.links.length === 0 && list.files.length === 0;
@@ -162,7 +164,7 @@ function DocumentsBody({
                   {link.label}
                 </a>
                 <span className="text-sm text-muted">
-                  {link.host}, added {formatDate(link.addedAt.slice(0, 10))}
+                  {link.host}, added {formatDate(tenantDay(link.addedAt))}
                   {link.addedBy.name !== null && ` by ${link.addedBy.name}`}
                 </span>
               </span>

@@ -110,7 +110,12 @@ export const nextPayment = (schedule: PaymentSchedule) => schedule.payments.find
  * blocks money reaching the grantee, then reviews and the rest. `today` is
  * `YYYY-MM-DD`. A closed grant needs nothing.
  */
-export function stepsFor(grant: Grant, today: string): Step[] {
+export function stepsFor(
+  grant: Grant,
+  today: string,
+  /** The day a moment fell on where the organisation is; the day in UTC where it is not given. */
+  dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
+): Step[] {
   const { award, schedule, reports } = grant;
   if (award.awardMinor === null || award.closeout !== null) return [];
   const steps: Step[] = [];
@@ -182,7 +187,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
             ? 'Waiting for the grantee to accept the agreement'
             : 'Waiting for the grantee to sign the agreement',
         ...(offeredAt !== null && {
-          detail: `Offered ${days(daysBetween(offeredAt.slice(0, 10), today))} ago.${signed}`,
+          detail: `Offered ${days(daysBetween(dayOf(offeredAt), today))} ago.${signed}`,
         }),
         place: 'finance',
         action: 'See the agreement',
@@ -273,7 +278,19 @@ export function stepsFor(grant: Grant, today: string): Step[] {
     });
   }
 
-  if (award.released && award.closeBlockers.length === 0 && next === undefined && !unplanned) {
+  const endedOn = grant.terms.dates.endsOn.agreed;
+  const canClose = award.closeBlockers.length === 0 && next === undefined && !unplanned;
+  if (award.released && !canClose && endedOn !== null && endedOn < today) {
+    steps.push({
+      tone: 'warning',
+      title: 'The grant is past its end date',
+      detail: `It was to end on ${formatDate(endedOn)}. Finish what is left and close it, or agree new dates.`,
+      place: 'finance',
+      action: 'See what is left',
+    });
+  }
+
+  if (award.released && canClose) {
     steps.push({
       tone: 'success',
       title: 'Ready to close',
@@ -313,6 +330,7 @@ export function paymentWords(
     }
     return { text: 'With Payments', tone: 'info' };
   }
+  if (payment.held === 'release') return { text: 'Waits for the release', tone: 'neutral' };
   if (payment.held === 'agreement') return { text: 'Waits for the agreement', tone: 'neutral' };
   if (payment.held === 'conditions') return { text: 'Waits for conditions', tone: 'neutral' };
   return payment.dueOn < today

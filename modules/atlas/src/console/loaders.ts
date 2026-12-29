@@ -13,11 +13,13 @@ import {
   getGap,
   getGapGrid,
   getOpenGrant,
+  getOrganisationFunding,
   getOverview,
   listFunders,
   listGapOwners,
   listGaps,
   listOpenGrants,
+  listOrganisationGrants,
   listSavedViews,
   listSources,
   listStages,
@@ -90,4 +92,15 @@ export async function loadGaps(state: GapsQuery['state'], cursor?: string) {
 export async function loadUnplaced(_: null, cursor?: string) {
   const { places, ...rest } = await call(listUnplaced, { query: page(cursor) });
   return { items: places, ...rest };
+}
+
+export const loadOrganisationFunding = (organisationId: string) =>
+  call(getOrganisationFunding, { params: { organisationId } });
+
+export async function loadOrganisationGrants(organisationId: string, cursor?: string) {
+  const { grants, nextCursor } = await call(listOrganisationGrants, {
+    params: { organisationId },
+    query: page(cursor),
+  });
+  return { items: grants, nextCursor };
 }

@@ -147,6 +147,8 @@ export interface ModuleDependencies {
   readonly auth: ErasureAuth;
   /** Whether funders may use their own CSS on the portal, which the operator decides (ADR 0046). */
   readonly portalCss: boolean;
+  /** Whether this is a hosted demo, where anyone can sign in (ADR 0051). */
+  readonly demo: boolean;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;

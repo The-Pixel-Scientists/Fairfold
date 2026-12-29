@@ -22,8 +22,13 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { committedAs } from '../../../packages/db/test/app/workflow-fixtures.ts';
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
-import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
+import {
+  addSubmission,
+  decisionRow,
+  release,
+} from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -826,7 +831,7 @@ describe('an instalment of an award', () => {
       condition: string;
       paidOn: string | null;
       sent: { status: string; at: string } | null;
-      held: 'agreement' | 'conditions' | null;
+      held: 'release' | 'agreement' | 'conditions' | null;
     }[];
     changes: 'directly' | 'by_variation' | 'never';
     totals: { paidMinor: number };
@@ -847,11 +852,12 @@ describe('an instalment of an award', () => {
   let first: Schedule['payments'][number];
   let second: Schedule['payments'][number];
 
-  /** An awarded submission from `organisation`, or from a new one. */
-  const awarded = (tenant: TestTenant, organisation?: string) =>
+  /** An awarded submission from `organisation`, or from a new one, its decision released. */
+  const awarded = (tenant: TestTenant, organisation?: string, told = true) =>
     asMigratorIn(tenant.id, async (client) => {
       const made = await addSubmission(client, tenant);
-      await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      const decision = await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      if (told) await release(client, decision, made.manager);
       if (organisation !== undefined) {
         await client.query('UPDATE grants.application SET organisation_id = $2 WHERE id = $1', [
           made.application,
@@ -1135,6 +1141,24 @@ describe('an instalment of an award', () => {
       `PRJ/7,500000,${day ?? ''}/${month ?? ''}/${year ?? ''}`,
     );
     expect((await call(clerkB, 'GET', '/ledger-layout')).body).toMatchObject({ saved: false });
+  });
+
+  it('waits for its decision to be released to the applicant (#802)', async () => {
+    const id = await awarded(tenantA, undefined, false);
+    const saved = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, id),
+    );
+    expect(saved.payments[0]?.held).toBe('release');
+    const send = () =>
+      schedule(lead, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, id);
+    await says(send(), awardMessages.paymentNotReleased);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
+        id,
+        lead.id,
+      ]),
+    );
+    expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
   it('stays with grants where Payments is switched off', async () => {
@@ -1611,10 +1635,6 @@ describe('an instalment of an award', () => {
     const dates = { startsOn: '2026-01-01', endsOn: '2026-12-31', startedOn: null, endedOn: null };
     await ok(at('PUT', '/dates', dates));
     const askedIn = await asMigratorIn(tenantA.id, async (client) => {
-      await client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
-        id,
-        lead.id,
-      ]);
       await client.query(
         `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
                                        state, offered_at, offered_by, accepted_at)
@@ -1695,6 +1715,80 @@ describe('an instalment of an award', () => {
     expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
     expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
     expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
+  });
+});
+
+describe('more payments waiting than a list holds', () => {
+  interface Waiting {
+    requests: { id: string; dueOn: string; base: { amountMinor: number } }[];
+    truncated: boolean;
+    totals?: {
+      payments: number;
+      amounts: { currency: string; totalMinor: number }[];
+      dueSoon: { amounts: { currency: string; totalMinor: number }[]; overdue: number };
+      notPayable: {
+        payments: number;
+        payees: number;
+        amounts: { currency: string; totalMinor: number }[];
+      };
+    };
+  }
+  let tenant: TestTenant;
+  let reader: Actor;
+  const MANY = 520;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    reader = await addActor(tenant, ['payments_preparer']);
+    await switchModule(tenant, 'finance');
+    const [first, second] = await Promise.all([
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'First' })),
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'Second' })),
+    ]);
+    // Each is £10 more than the last and due a day later, from long ago to far ahead.
+    await committedAs(tenant.id, { id: reader.id, token: reader.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.payment_request
+           (tenant_id, payee_party_id, amount_minor, currency, due_on,
+            source_module, source_kind, source_id, requested_by)
+         SELECT $1, CASE WHEN n % 2 = 0 THEN $2::uuid ELSE $3::uuid END, n * 1000, 'GBP',
+                current_date - 10 + n, 'grants', 'award_payment', gen_random_uuid(), $4
+           FROM generate_series(1, $5::int) AS n`,
+        [tenant.id, first, second, reader.id, MANY],
+      ),
+    );
+  }, 60_000);
+
+  it('lists the soonest due and says it is cut short, with totals over every one', async () => {
+    const waiting = await ok<Waiting>(call(reader, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests).toHaveLength(500);
+    expect(waiting.truncated).toBe(true);
+    const listed = waiting.requests.reduce((sum, request) => sum + request.base.amountMinor, 0);
+    const every = (1000 * MANY * (MANY + 1)) / 2;
+    expect(listed).toBeLessThan(every);
+    expect(waiting.totals).toMatchObject({
+      payments: MANY,
+      amounts: [{ currency: 'GBP', totalMinor: every }],
+      // No payee here has bank details in use.
+      notPayable: {
+        payments: MANY,
+        payees: 2,
+        amounts: [{ currency: 'GBP', totalMinor: every }],
+      },
+    });
+    // Due up to 30 days from today: the 9 or 10 already past, today's, and the 30 after.
+    const soon = waiting.totals?.dueSoon;
+    expect([9, 10, 11]).toContain(soon?.overdue);
+    const upTo = (soon?.overdue ?? 0) + 31;
+    expect(soon?.amounts).toEqual([
+      { currency: 'GBP', totalMinor: (1000 * upTo * (upTo + 1)) / 2 },
+    ]);
+  });
+
+  it('adds nothing to a list that is whole', async () => {
+    const paid = await ok<Waiting>(call(reader, 'GET', '/requests?status=paid'));
+    expect(paid).toMatchObject({ requests: [], truncated: false });
+    expect(paid.totals).toBeUndefined();
   });
 });
 

@@ -29,6 +29,8 @@ export interface OwnReferee extends Readonly<RefereeDraft> {
   readonly id: string;
   /** Whether we have written to them. */
   readonly asked: boolean;
+  /** What came of it, where the tool tells them. */
+  readonly answer?: 'given' | 'declined' | null;
 }
 
 const nothing: RefereeDraft = { name: '', email: '', capacity: '', askFirst: false };
@@ -130,6 +132,7 @@ export function RefereeList<T>({
   example,
   name,
   takeOut,
+  mayTakeOut = ({ asked }) => !asked,
   change,
 }: {
   referees: readonly OwnReferee[];
@@ -141,6 +144,8 @@ export function RefereeList<T>({
   example: string;
   name: (draft: RefereeDraft) => Promise<T>;
   takeOut: (refereeId: string) => Promise<T>;
+  /** Anyone we have not written to, unless the tool says otherwise. */
+  mayTakeOut?: (referee: OwnReferee) => boolean;
   change: Change<T>;
 }) {
   return (
@@ -159,9 +164,24 @@ export function RefereeList<T>({
                 {referee.askFirst && !referee.asked && (
                   <p className="text-muted">We will tell you before we contact them.</p>
                 )}
-                {referee.asked && <Tag tone="info">We have asked them</Tag>}
+                {referee.asked &&
+                  !referee.answer &&
+                  (over ? (
+                    <Tag tone="neutral">No longer needed</Tag>
+                  ) : (
+                    <Tag tone="info">We have asked them</Tag>
+                  ))}
+                {referee.answer === 'given' && <Tag tone="success">They have answered</Tag>}
+                {referee.answer === 'declined' && (
+                  <>
+                    <Tag tone="neutral">They cannot give a reference</Tag>
+                    {!over && (
+                      <p className="text-muted">Take them out if you want to name someone else.</p>
+                    )}
+                  </>
+                )}
               </div>
-              {!referee.asked && !over && (
+              {mayTakeOut(referee) && !over && (
                 <AskFirst
                   label="Take out"
                   about={referee.name}

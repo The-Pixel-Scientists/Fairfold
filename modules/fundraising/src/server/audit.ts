@@ -44,6 +44,10 @@ const ask: SubjectRule = {
 const settings: SubjectRule = { none: "The organisation's settings." };
 const campaign: SubjectRule = { none: "The organisation's own campaign, about no party." };
 const named: SubjectRule = { none: 'The event itself names the donor, where there is one.' };
+const source: SubjectRule = { none: 'A connection to a payment service, about no party.' };
+const payment: SubjectRule = {
+  none: 'The gift it became names the donor, and has an event of its own.',
+};
 const many: SubjectRule = { none: 'About many gifts at once; each gift names its own donor.' };
 
 export const fundraisingSubjectRules: Readonly<Record<FundraisingAuditAction, SubjectRule>> = {
@@ -79,4 +83,17 @@ export const fundraisingSubjectRules: Readonly<Record<FundraisingAuditAction, Su
   'fundraising.letter.written': letter,
   'fundraising.letter.sent': letter,
   'fundraising.letter.not_sent': letter,
+  'fundraising.payment_source.connected': source,
+  'fundraising.payment_source.changed': source,
+  'fundraising.payment_source.key_changed': source,
+  'fundraising.payment_source.stopped': source,
+  'fundraising.payment_source.ended': source,
+  'fundraising.payments.imported': many,
+  'fundraising.payment.recorded': payment,
+  'fundraising.payment.matched': payment,
+  'fundraising.payment.left_out': payment,
+  'fundraising.payment.brought_back': payment,
+  'fundraising.payment.given_back': payment,
+  'fundraising.deposit.paid_in': many,
+  'fundraising.deposit.undone': many,
 };

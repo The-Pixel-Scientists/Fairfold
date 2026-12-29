@@ -13,6 +13,7 @@ import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { readCredential } from '../modules/connect-secrets.ts';
+import { tasksPlatform } from '../platform/tasks/index.ts';
 import { switchedOn } from '../modules/switched-on.ts';
 import type { ModuleDependencies } from '../modules/types.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -36,6 +37,7 @@ export function applicantReferencePublicRoutes({
         notFound: platform.notFound,
         refuse: platform.refuse,
         record: (trx, event) => recordAudit(trx, { kind: 'system', requestId }, event),
+        tasks: tasksPlatform,
       });
       return work(page, tx, { keyHash: credential.hash, slug: openedOn });
     });

@@ -154,13 +154,15 @@ export function storyHandlers(deps: EngageDependencies) {
   }
 
   async function listStories({ tx }: Args<unknown>): Promise<StoryList> {
-    const rows = (await engageDb(tx)
+    // One more than a list holds, to know whether it is cut short.
+    const found = (await engageDb(tx)
       .selectFrom('engage.story')
       .select([...storyColumns])
       .orderBy('created_at', 'desc')
       .orderBy('id')
-      .limit(LISTED)
+      .limit(LISTED + 1)
       .execute()) as StoryRow[];
+    const rows = found.slice(0, LISTED);
     const consents = await consentsOf(
       tx,
       rows.map((row) => row.id),
@@ -174,6 +176,7 @@ export function storyHandlers(deps: EngageDependencies) {
           people,
         ),
       ),
+      truncated: found.length > LISTED,
     };
   }
 

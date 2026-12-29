@@ -57,6 +57,9 @@ Option 4 (migration 0548).
 - It needs at least three reviewers with at least five shared reviews each. A
   review is shared when somebody else also scored that application. Below that,
   scores count as given and the screen says why.
+- It stops at 150 such reviewers at a stage. The work grows with the cube of them
+  and is done while the page waits: at 150 it takes about a seventh of a second.
+  Past that, scores count as given and the screen says why.
 - A reviewer with fewer shared reviews keeps their scores as given while the
   others are adjusted.
 - Each stage has its own switch, off by default. Someone who manages programmes
@@ -73,9 +76,30 @@ Option 4 (migration 0548).
 - It says when the same reviewers scored everything, because then no place can
   change, and when reviewers fall into groups that share no applications, because
   then the groups cannot be compared.
+- Totals, means and ranges are kept exact and each is rounded once, as it is shown. A
+  mean can so be 0.01 from the mean of the rounded totals beside it.
+- Places are settled before means are rounded to be shown, on this page and on the
+  decisions page. Two that look level can be in different places.
+
+### What is kept from somebody
+
 - Someone who assigns reviews may be reviewing too. Until they submit their own
-  review of an application, its scores are left out of the patterns, the spread
-  and the decisions page for them.
+  review of an application, its scores are left out of the patterns, the spread,
+  the workload page, the decisions page and reports on scores for them. A saved
+  report and a dashboard run for whoever opens them, so they follow this too.
+  Whether a report left anything out is said of the whole table and never of its
+  filters.
+- Where they declared a conflict of interest on it, its scores stay left out.
+- Those scores are left out before any sum is done. A reviewer's adjustment would
+  otherwise say something about a score the reader is not to see. So the reader's
+  figures can differ a little from a colleague's, and the pages say so.
+- The decisions page is the exception. It is the round's one list, so everyone
+  reads it with the same adjustments and in the same order, and a hidden
+  application's row shows no score and comes last (#899). An adjustment comes from
+  how the reviews of one application differ from each other. How high they are
+  cancels out, so it can't say what the hidden application was given.
+- They can't take themselves off a review once somebody else has scored that
+  application, because that would show them the scores. A colleague can.
 
 ## How it was checked
 
@@ -101,6 +125,9 @@ weak rubric or too few reviewers.
   that, and asks people to read the reviews.
 - Choosing after the scores are in could be a way to pick a result. The screen
   says it is fairest to choose first, and the history shows when it was done.
+- Somebody who was never assigned to an application can read its scores and then
+  be assigned to it. Small funders need that, and the audit log shows the order.
 - The switch is not in the programme set-up file. Each round chooses for itself.
-- Exports, reports and the reporting data hold the scores as given.
+- Exports, reports and the reporting data use the scores as given, never the
+  adjusted ones. Which of them a report counts is set out above.
 - The mean across several review stages adjusts only the stages that use it.

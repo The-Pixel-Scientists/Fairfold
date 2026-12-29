@@ -14,7 +14,7 @@ import {
 } from '../fixtures.test.ts';
 import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
 import { formsMessages, responseExportSchema } from '../../contracts/index.ts';
-import { answerCell, downloadText } from './Download.tsx';
+import { answerCell, downloadText, responsesFileName } from './Download.tsx';
 
 setUpFormsTests();
 
@@ -717,6 +717,15 @@ describe('answers at a glance', () => {
     expect(await screen.findByText('Downloaded 1 response.')).toBeTruthy();
     expect(sent.some(({ key }) => key === `GET ${base}/response-export`)).toBe(true);
     expect(created).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the name of a response download', () => {
+  it('carries the form’s title in plain letters, and the day', () => {
+    expect(responsesFileName('Café volunteers: sign-up / 2027', '2026-12-29')).toBe(
+      'responses-cafe-volunteers-sign-up-2027-2026-12-29.csv',
+    );
+    expect(responsesFileName('  ', '2026-12-29')).toBe('responses-2026-12-29.csv');
   });
 });
 

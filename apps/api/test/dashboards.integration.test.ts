@@ -79,6 +79,7 @@ describe('the dashboards', () => {
       medianDays: 0,
       mostDays: null,
       longestDays: 0,
+      told: 0,
       toldMedianDays: null,
       waiting: 1,
       longestWaitDays: 0,

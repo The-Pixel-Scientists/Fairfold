@@ -22,6 +22,8 @@ export const connectMessages = {
   requestsPerMinute: 'Enter a whole number of requests a minute, from 1 to 300.',
   callsPerHour: 'Enter a whole number of tool calls an hour, from 1 to 2,000.',
   url: 'Enter a web address that starts with https:// and has no user name, password or fragment.',
+  urlPublic:
+    'Enter an address on the public internet. Fairfold cannot send to a private network or to this server.',
   eventTypes: 'Choose from 1 to 50 events.',
   eventType: 'Choose only events from the list.',
   client: 'Choose an API client from the list.',

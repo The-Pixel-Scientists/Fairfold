@@ -160,6 +160,15 @@ describe('how every grant is doing', () => {
       conditions_late: 1,
       risks_high: 1,
     });
+    expect(rowOf(await read(), id)).toMatchObject({
+      lateReport: {
+        title: 'Synthetic late report',
+        dueOn: fromToday(-3),
+        sentBackAt: null,
+        reminders: 0,
+      },
+      sentBack: null,
+    });
 
     const other = await answer<GrantProgress>(t.send(t.managerB, 'GET', '/console/grant-progress'));
     expect(rowOf(other, id)).toBeUndefined();
@@ -171,7 +180,7 @@ describe('how every grant is doing', () => {
     const { id, round } = await t.submitted();
     await t.recorded(id, accepted(5_000));
     await answer(t.release(round.open.round.id));
-    const report = await schedule(id, 'Synthetic report', fromToday(5));
+    const report = await schedule(id, 'Synthetic report', fromToday(-1));
     await askQuestion(report.id);
 
     await answer(
@@ -195,9 +204,11 @@ describe('how every grant is doing', () => {
     const sent = await read(QUESTION);
     expect(sent.questions).toContain(QUESTION);
     expect(rowOf(sent, id)).toMatchObject({
-      checks: { reports_to_read: 1 },
+      checks: { reports_to_read: 1, reports_late: 0 },
+      lateReport: null,
       latestReport: {
         title: 'Synthetic report',
+        asked: true,
         answer: { kind: 'chosen', words: ['Synthetic yes'] },
       },
     });
@@ -207,9 +218,14 @@ describe('how every grant is doing', () => {
     await answer(
       post(id, `/progress-reports/${report.id}/return`, { reason: 'Say more.', sections: [] }),
     );
-    expect(rowOf(await read(QUESTION), id)).toMatchObject({
-      checks: { reports_to_read: 0 },
+    // It has been sent once, but it is with the grantee again and its day has gone by.
+    const back = rowOf(await read(QUESTION), id);
+    expect(back).toMatchObject({
+      checks: { reports_to_read: 0, reports_late: 1 },
+      lateReport: { title: 'Synthetic report', dueOn: fromToday(-1) },
+      sentBack: { title: 'Synthetic report' },
       latestReport: null,
     });
+    expect(back?.lateReport?.sentBackAt).toBe(back?.sentBack?.at);
   });
 });

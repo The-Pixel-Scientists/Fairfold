@@ -4,12 +4,91 @@
 // columns and say what its words mean before anything is sent. The API reads
 // every cell again and trusts nothing worked out here.
 
-/** CSV records, quotes and doubled quotes understood, any line ending. */
-export function csvRecords(text: string): string[][] {
+/** What may stand between the columns of a file. */
+export type CsvSeparator = ',' | ';' | '\t';
+
+/**
+ * What separates a file's columns where it is not a comma: a semicolon, as a
+ * spreadsheet set up for much of Europe saves CSV, or a tab. Judged by the
+ * first two lines with anything in them, quoted values left out: each holds
+ * more of the mark than commas, and both hold as many, so a heading with a
+ * semicolon in its words is not taken for one.
+ */
+export function otherSeparator(file: string): Exclude<CsvSeparator, ','> | null {
+  const lines = file
+    .slice(0, 100_000)
+    .replace(/^\uFEFF/, '')
+    .replaceAll(/"[^"]*"/g, '')
+    .split(/\r\n?|\n/)
+    .filter((line) => line.trim() !== '')
+    .slice(0, 2);
+  const [first, second] = lines;
+  if (first === undefined) return null;
+  const times = (line: string, mark: string) => line.split(mark).length - 1;
+  for (const mark of [';', '\t'] as const) {
+    const count = times(first, mark);
+    if (count === 0 || count <= times(first, ',')) continue;
+    if (second === undefined || times(second, mark) === count) return mark;
+  }
+  return null;
+}
+
+/**
+ * Why a file cannot be read where only commas are taken, in words for the
+ * person who chose it, or null where nothing is wrong: its columns are
+ * separated another way, or a row has a quotation mark in the middle of a
+ * value, which a CSV file may only hold inside a quoted value.
+ */
+export function commaFileProblem(file: string): string | null {
+  const mark = otherSeparator(file);
+  if (mark !== null) {
+    return `This file uses ${mark === ';' ? 'semicolons' : 'tabs'} between columns, where commas are needed. Save it again with commas between columns, then choose it again.`;
+  }
+  const row = strayQuoteRow(file);
+  return row === null
+    ? null
+    : `Row ${String(row)} has a quotation mark in the middle of a value. Take the mark out, or open the file in a spreadsheet and save it as CSV again, then choose it again.`;
+}
+
+/**
+ * The row, counting from 1 as a spreadsheet does, of the first quotation mark
+ * that neither opens a value nor stands inside a quoted one, or null.
+ */
+function strayQuoteRow(file: string): number | null {
+  const text = file.replace(/^\uFEFF/, '');
+  let row = 1;
+  let quoted = false;
+  let closed = false;
+  let empty = true;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text.charAt(at);
+    if (quoted) {
+      if (char !== '"') continue;
+      if (text.charAt(at + 1) === '"') at += 1;
+      else [quoted, closed] = [false, true];
+    } else if (char === ',') [closed, empty] = [false, true];
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text.charAt(at + 1) === '\n') at += 1;
+      row += 1;
+      [closed, empty] = [false, true];
+    } else if (closed || (char === '"' && !empty)) return row;
+    else if (char === '"') quoted = true;
+    else empty = false;
+  }
+  return quoted ? row : null;
+}
+
+/**
+ * CSV records, quotes and doubled quotes understood, any line ending. The
+ * columns are separated by commas unless another mark is given.
+ */
+export function csvRecords(text: string, separator: CsvSeparator = ','): string[][] {
   const records: string[][] = [];
   let record: string[] = [];
   let cell = '';
   let quoted = false;
+  /** Whether a quoted run has ended in this cell, so another may follow it as before. */
+  let closed = false;
   const body = text.startsWith('\uFEFF') ? text.slice(1) : text;
   for (let index = 0; index < body.length; index += 1) {
     const char = body.charAt(index);
@@ -19,20 +98,24 @@ export function csvRecords(text: string): string[][] {
         index += 1;
       } else if (char === '"') {
         quoted = false;
+        closed = true;
       } else {
         cell += char;
       }
-    } else if (char === '"') {
+    } else if (char === '"' && (cell === '' || closed)) {
+      // A mark in the middle of a value that no mark opened is the mark itself, as in 5" pipe.
       quoted = true;
-    } else if (char === ',') {
+    } else if (char === separator) {
       record.push(cell);
       cell = '';
+      closed = false;
     } else if (char === '\n' || char === '\r') {
       if (char === '\r' && body[index + 1] === '\n') index += 1;
       record.push(cell);
       records.push(record);
       record = [];
       cell = '';
+      closed = false;
     } else {
       cell += char;
     }

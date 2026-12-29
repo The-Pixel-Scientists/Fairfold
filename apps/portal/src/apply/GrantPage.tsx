@@ -39,6 +39,7 @@ import {
   buttonLook,
   useParams,
   useWording,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { StatItem, TagTone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
@@ -299,6 +300,7 @@ function Reports({
   application: Application;
   reports: ApplicantReport[];
 }) {
+  const tenantDay = useTenantDay();
   return (
     <Block title="Progress reports">
       <Rows label="Progress reports">
@@ -317,7 +319,7 @@ function Reports({
               detail={
                 report.submittedAt === null
                   ? `Due ${dateWords(report.dueOn)}`
-                  : `Due ${dateWords(report.dueOn)}. Sent ${dateWords(report.submittedAt)}`
+                  : `Due ${dateWords(report.dueOn)}. Sent ${dateWords(tenantDay(report.submittedAt))}`
               }
               tag={<Tag tone={tone}>{words}</Tag>}
             />
@@ -340,6 +342,7 @@ function Payments({
   reports: readonly ApplicantReport[];
   word: Word;
 }) {
+  const tenantDay = useTenantDay();
   const terms = agreement.agreement;
   const waitsFor = (reportId: string | null) => {
     const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
@@ -353,7 +356,7 @@ function Payments({
         <p className="max-w-prose text-body text-ink">
           {word('award.agreement')}:{' '}
           {terms.state === 'accepted' && terms.acceptedAt !== null
-            ? `accepted ${dateWords(terms.acceptedAt)}.`
+            ? `accepted ${dateWords(tenantDay(terms.acceptedAt))}.`
             : toSign(agreement)
               ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
               : 'waiting for others at your organisation to sign it.'}{' '}
@@ -490,6 +493,7 @@ function Figures({
   application: Application;
   figures: ApplicantFigures;
 }) {
+  const tenantDay = useTenantDay();
   return (
     <Block title="Figures">
       {figures.figures.length === 0 ? (
@@ -510,7 +514,7 @@ function Figures({
                     ? String(figure.value)
                     : `${indicator.name}: ${formatFigure(indicator, figure.value)}`
                 }
-                detail={`For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}. Sent ${dateWords(figure.reportedAt)}`}
+                detail={`For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}. Sent ${dateWords(tenantDay(figure.reportedAt))}`}
                 tag={<Tag tone={standing.tone}>{standing.words}</Tag>}
               />
             );
@@ -590,6 +594,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
             <SpendHistory
               history={spend.history}
               lines={spend.lines}
+              work={spend.work}
               agreedMinor={spend.lines.reduce((sum, line) => sum + committedOf(line), 0)}
               currency={spend.currency}
             />

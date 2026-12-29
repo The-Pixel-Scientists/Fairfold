@@ -113,7 +113,11 @@ export const storySchema = z.object({
 export type Story = z.infer<typeof storySchema>;
 
 /** Newest first. */
-export const storyListSchema = z.object({ stories: z.array(storySummarySchema) });
+export const storyListSchema = z.object({
+  stories: z.array(storySummarySchema),
+  /** True where there are more than the list holds: the newest are listed. */
+  truncated: z.boolean().optional(),
+});
 
 export type StoryList = z.infer<typeof storyListSchema>;
 

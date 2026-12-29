@@ -69,11 +69,13 @@ import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
+import { workDates } from '../ratings/read.ts';
 import { grantDates, writeGrantDates } from '../terms/dates.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
 import {
   agreementReads,
+  awardConditions,
   conditionsSigned,
   isIndividual,
   isNamed,
@@ -337,12 +339,7 @@ export function awardHandlers(
       ])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'payment_id', 'report_id', 'state', 'decided_at'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const closeout = await db
       .selectFrom('grants.closeout')
       .select([
@@ -1267,12 +1264,7 @@ export function awardHandlers(
       .where('application_id', '=', applicationId)
       .where('state', '<>', 'draft')
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'report_id', 'state'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const dates = await grantDates(tx, applicationId);
     const original = await originalTerms(tx, applicationId);
@@ -1311,10 +1303,14 @@ export function awardHandlers(
         title: row.title,
         reportId: row.report_id,
         state: row.state,
+        payment: row.payment,
+        report: row.report,
+        reportDueOn: row.reportDueOn,
       })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,
+        condition: payment.condition,
         paid: payment.paidOn !== null,
         paidOn: payment.paidOn,
         cameBackOn: payment.paidOn === null ? (payment.sent?.cameBackOn ?? null) : null,
@@ -1351,6 +1347,7 @@ export function awardHandlers(
     return {
       ...(await deps.schedule.readBudget(tx, applicationId)),
       closed: await isClosed(tx, applicationId),
+      work: await workDates(tx, applicationId),
       history: await spendReports(tx, applicationId),
     };
   }
@@ -1359,6 +1356,7 @@ export function awardHandlers(
     const application = await staffApplication(tx, input.params.submissionId);
     return {
       currency: await applicationCurrency(tx, application.id),
+      work: await workDates(tx, application.id),
       reports: await spendReports(tx, application.id),
     };
   }

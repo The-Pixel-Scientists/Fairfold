@@ -373,6 +373,10 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
         contractedMinor: parts?.[at] ?? null,
       })),
     );
+    // A quarter not yet started has nothing reported against it.
+    const started = (part: Period) =>
+      part.quarter === null ||
+      new Date(Date.UTC(part.year, (part.quarter - 1) * 3, 1)).getTime() <= Date.now();
     // Spending fills each category's earliest quarters first.
     const pace = paceOf(contracted ?? [], plan?.spent ?? 0);
     const spentBy = (share: number): (number | null)[] => {
@@ -384,19 +388,15 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
         left.set(category, Math.round((total * (pace[index] ?? 0) * share) / 100) * 100);
       }
       return budget.map((part) => {
-        if (part.contractedMinor === null || plan?.spent === undefined) return null;
+        if (part.contractedMinor === null || plan?.spent === undefined || !started(part)) {
+          return null;
+        }
         const here = Math.min(part.contractedMinor, left.get(part.category) ?? 0);
         left.set(part.category, (left.get(part.category) ?? 0) - here);
         return here;
       });
     };
-    // A quarter not yet started has nothing reported against it.
-    const started = (part: Period) =>
-      part.quarter === null ||
-      new Date(Date.UTC(part.year, (part.quarter - 1) * 3, 1)).getTime() <= Date.now();
-    const actual = spentBy(1).map((value, index) =>
-      started(budget[index] ?? { year: 0, quarter: null }) ? value : null,
-    );
+    const actual = spentBy(1);
     for (const [index, part] of budget.entries()) {
       await insert('grants.budget_line', {
         tenant_id: tenantId,
@@ -413,7 +413,8 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
     }
     // What the grantee reported it had spent over time, ending where the
     // lines stand now: about a third, then two thirds, then all of it, a
-    // few weeks apart, as the portal's spending page keeps each save.
+    // week apart since the first payment 24 days ago, as the portal's
+    // spending page keeps each save.
     if (contracted !== null && plan?.spent !== undefined) {
       const { rows: grantee } = await client.query<{ membership: string }>(
         `SELECT m.id AS membership
@@ -432,8 +433,8 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
           ],
           async () => {
             for (const [days, share] of [
-              [-50, 0.35],
-              [-28, 0.7],
+              [-21, 0.35],
+              [-15, 0.7],
               [-8, 1],
             ] as const) {
               const spent = spentBy(share);

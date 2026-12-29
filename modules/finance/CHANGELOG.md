@@ -23,6 +23,9 @@ release brought is on the
 
 ### Fixed
 
+- The figures over Waiting to be paid count every payment, where they stopped at
+  the first 500. Making a run says that it takes the 500 due soonest, and that the
+  rest need another.
 - Remittance advice leaves out of its total a payment the bank sent back, and
   names no account once its bank details are deleted.
 - The link to Xero never sends a record without its fund, nor to an account that

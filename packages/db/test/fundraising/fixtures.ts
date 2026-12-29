@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the fundraising tests (migrations 0446 and 0447), with
+// Fixtures for the fundraising tests (migrations 0446, 0447 and 0505), with
 // plainly synthetic values. Rows are added as migrator with the tenant set.
 
 import { randomUUID } from 'node:crypto';
@@ -20,6 +20,19 @@ export const NAMED = {
   house: '1',
   postcode: 'ZZ1 1ZZ',
 } as const;
+
+export const settingsRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  words: JSON.stringify({ methods: [] }),
+  letters: JSON.stringify([{ key: 'thank_you' }]),
+  gift_aid: JSON.stringify({}),
+  thank_days: 7,
+  warn_days: 30,
+  late_days: 5,
+  lapse_months: 18,
+  updated_by: member,
+  ...change,
+});
 
 export const campaignRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,
@@ -157,6 +170,22 @@ export const claimLineRow = (
   ...change,
 });
 
+export const smallLineRow = (
+  tenant: TestTenant,
+  member: string,
+  parts: { claim: string; gift: string },
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  claim_id: parts.claim,
+  gift_id: parts.gift,
+  kind: 'gift',
+  amount_minor: 2_000,
+  given_on: '2026-05-31',
+  created_by: member,
+  ...change,
+});
+
 export const letterRow = (
   tenant: TestTenant,
   member: string,
@@ -172,6 +201,60 @@ export const letterRow = (
   status: 'printed',
   sent_on: '2026-06-01',
   created_by: member,
+  ...change,
+});
+
+/** A connection to a payment service. The key is sealed bytes in shape alone. */
+export const paymentSourceRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  kind: 'stripe',
+  name: `Synthetic connection ${randomUUID()}`,
+  sealed_secret: Buffer.alloc(40, 1),
+  key_version: 1,
+  start_on: '2026-04-01',
+  method_key: 'card',
+  ...by(member),
+  ...change,
+});
+
+export const depositRow = (tenant: TestTenant, source: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  kind: 'payout',
+  platform: 'stripe',
+  source_id: source,
+  external_id: `po_${randomUUID()}`,
+  arrived_on: '2026-06-03',
+  amount_minor: 4_900,
+  currency: 'GBP',
+  status: 'arrived',
+  ...change,
+});
+
+export const paidInRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  kind: 'paid_in',
+  arrived_on: '2026-06-03',
+  amount_minor: 5_000,
+  currency: 'GBP',
+  status: 'arrived',
+  matched_at: '2026-06-03T10:00:00Z',
+  created_by: member,
+  ...change,
+});
+
+export const paymentRow = (tenant: TestTenant, source: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  platform: 'stripe',
+  source_id: source,
+  kind: 'payment',
+  external_id: `txn_${randomUUID()}`,
+  taken_on: '2026-06-01',
+  amount_minor: 5_000,
+  fee_minor: 100,
+  currency: 'GBP',
+  payer_name: 'Synthetic Donor',
+  payer_email: 'donor@example.org',
+  status: 'waiting',
   ...change,
 });
 

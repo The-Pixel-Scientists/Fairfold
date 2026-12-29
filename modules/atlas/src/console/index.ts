@@ -50,9 +50,16 @@ export const atlasConsoleRoutes: readonly RouteDefinition[] = [
     params: ids,
     load: () => import('./GrantPage.tsx'),
   },
+  {
+    path: '/funding-map/organisations/:organisationId',
+    title: 'Who else funds an organisation',
+    params: ids,
+    load: () => import('./OrganisationFundingPage.tsx'),
+  },
   { path: SOURCES_PATH, title: 'Where it comes from', load: () => import('./SourcesPage.tsx') },
   { path: THEMES_PATH, title: 'Themes', load: () => import('./ThemesPage.tsx') },
   { path: SETTINGS_PATH, title: 'Settings', load: () => import('./SettingsPage.tsx') },
 ];
 
+export { ApplicationFundingPanel, OrganisationFundingPanel } from './OrganisationFundingPanel.tsx';
 export { default } from './Landing.tsx';
