@@ -39,7 +39,16 @@ function Asked({ sections, documents }: Pick<ApplicantShare, 'sections' | 'docum
   );
 }
 
-function Share({ applicationId, share }: { applicationId: string; share: ApplicantShare }) {
+function Share({
+  applicationId,
+  share,
+  unsent,
+}: {
+  applicationId: string;
+  share: ApplicantShare;
+  /** The application is still being written, so sending a profile does not finish it. */
+  unsent: boolean;
+}) {
   const [made, setMade] = useState<ApplicantCode | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState('');
@@ -79,7 +88,7 @@ function Share({ applicationId, share }: { applicationId: string; share: Applica
       <p className="max-w-prose text-body text-ink">
         If your organisation keeps its profile in Fairfold, you can send it to us instead of typing
         the same details again. You choose what goes, and nothing is sent until somebody there
-        approves it. You still need to finish this application.
+        approves it.{unsent && ' You still need to finish this application.'}
       </p>
       <Asked sections={share.sections} documents={share.documents} />
       {made === null ? (
@@ -106,7 +115,7 @@ function Share({ applicationId, share }: { applicationId: string; share: Applica
 }
 
 export function ProfileShare({ application }: { application: Application }) {
-  const { id, appliesAs } = application;
+  const { id, appliesAs, status } = application;
   const load = useCallback(async () => {
     if (appliesAs === 'individual') return null;
     try {
@@ -119,7 +128,11 @@ export function ProfileShare({ application }: { application: Application }) {
   if (read.status !== 'ready' || read.data?.offered !== true) return null;
   return (
     <Block title="Send your organisation's profile">
-      <Share applicationId={id} share={read.data} />
+      <Share
+        applicationId={id}
+        share={read.data}
+        unsent={status === 'in_progress' || status === 'changes_requested'}
+      />
     </Block>
   );
 }
