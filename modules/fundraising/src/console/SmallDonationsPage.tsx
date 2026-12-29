@@ -121,8 +121,21 @@ function Years({ small: { years, draft } }: { small: SmallDonations }) {
     );
     if (claim !== null) navigate(claimPath(claim.id));
   });
+  const over = years.filter((row) => row.claimedMinor + row.draftMinor > row.limitMinor);
   return (
     <>
+      {over.length > 0 && (
+        <Notice tone="warning" title="More was claimed on than a year now allows">
+          {over
+            .map(
+              (row) =>
+                `${taxYearName(row.taxYear)}: ${pounds(row.claimedMinor + row.draftMinor - row.limitMinor)} over.`,
+            )
+            .join(' ')}{' '}
+          Gift Aid donations in that year were paid back after the claim. Tell HMRC, or take the
+          year off the claim if you have not sent it.
+        </Notice>
+      )}
       {unbanked > 0 && (
         <Notice tone="info" title={`${count(unbanked, 'donation')} not paid in yet`}>
           HMRC only counts cash that reached a bank account in the United Kingdom.{' '}

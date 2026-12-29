@@ -294,11 +294,21 @@ export async function readReturns(
           .selectFrom('fundraising.payment as p')
           .leftJoin('fundraising.gift as g', 'g.id', 'p.gift_id')
           .leftJoin('fundraising.gift_aid as a', 'a.gift_id', 'p.gift_id')
-          .select([
+          .select((eb) => [
             'p.id',
             'p.platform',
             'p.payment_ref',
             'p.status',
+            eb
+              .exists(
+                eb
+                  .selectFrom('fundraising.small_line as s')
+                  .innerJoin('fundraising.claim as c', 'c.id', 's.claim_id')
+                  .select('s.id')
+                  .whereRef('s.gift_id', '=', 'p.gift_id')
+                  .where('c.status', '=', 'draft'),
+              )
+              .as('small_draft'),
             'p.gift_id',
             'g.amount_minor',
             'g.currency',
@@ -332,7 +342,7 @@ export async function readReturns(
       if (parent.gift_id === null || parent.gift_status !== 'recorded') {
         return answer('nothing', { byHand: ![null, 'mistake'].includes(parent.void_reason) });
       }
-      if (parent.claim_status === 'draft') return answer('on_draft');
+      if (parent.claim_status === 'draft' || parent.small_draft === true) return answer('on_draft');
       const leftMinor = Number(parent.amount_minor) + row.amount_minor;
       // More went back than came in, or it went in another currency, so nobody can say what is left.
       if (parent.currency !== row.currency || leftMinor < 0) return answer('differs');

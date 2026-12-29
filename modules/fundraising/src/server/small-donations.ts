@@ -53,7 +53,7 @@ async function organisationsAmong(
 interface SmallRules {
   readonly methods: readonly string[];
   readonly collections: readonly string[];
-  /** The ways whose money reaches the bank only once somebody pays it in. */
+  /** The ways whose money has reached the bank only once somebody says it was paid in. */
   readonly paidIn: readonly string[];
   readonly organisations: readonly string[];
 }
@@ -70,7 +70,7 @@ async function smallRules(
     methods,
     collections,
     paidIn: settings.words.methods
-      .filter((method) => methods.includes(method.key) && arrivalOf(method) === 'together')
+      .filter((method) => methods.includes(method.key) && arrivalOf(method) !== 'alone')
       .map(({ key }) => key),
     organisations: await organisationsAmong(deps, tx, methods),
   };
@@ -100,10 +100,31 @@ function smallGifts(tx: Tx, rules: SmallRules, taxYear: number) {
     .where((eb) => eb.or([eb('g.gift_aid_bar', 'is', null), eb('g.gift_aid_bar', '=', 'declined')]))
     .where((eb) =>
       eb.or([
-        eb('g.amount_minor', '<=', String(SMALL_DONATION_MINOR)),
+        eb.and([
+          eb('g.amount_minor', '<=', String(SMALL_DONATION_MINOR)),
+          // What is left of a larger donation, part of which was paid back, was never a small one.
+          eb.or([
+            eb('g.replaces_id', 'is', null),
+            eb.not(
+              eb.exists(
+                eb
+                  .selectFrom('fundraising.gift as whole')
+                  .select('whole.id')
+                  .whereRef('whole.id', '=', 'g.replaces_id')
+                  .where('whole.amount_minor', '>', String(SMALL_DONATION_MINOR)),
+              ),
+            ),
+          ]),
+        ]),
+        // Many people's donations in one. What a donor we can name gave is one donation.
         ...(rules.collections.length === 0
           ? []
-          : [eb('g.method_key', 'in', [...rules.collections])]),
+          : [
+              eb.and([
+                eb('g.method_key', 'in', [...rules.collections]),
+                eb('g.donor_party_id', 'is', null),
+              ]),
+            ]),
       ]),
     )
     .$if(rules.organisations.length > 0, (query) =>
@@ -193,10 +214,12 @@ async function yearOf(
   tx: Tx,
   rules: SmallRules,
   taxYear: number,
-  draftId: string | null,
+  draft: DraftClaim | null,
   ratePercent: number,
 ): Promise<SmallYear> {
   const rows = await smallGifts(tx, rules, taxYear)
+    // The claim being made up takes nothing given after its last day.
+    .$if(draft !== null, (query) => query.where('gift.received_day', '<=', draft?.toOn ?? ''))
     .select((eb) => [
       'gift.banked',
       eb.fn.countAll<string>().as('gifts'),
@@ -207,7 +230,7 @@ async function yearOf(
   const banked = rows.find((row) => row.banked);
   const unbanked = rows.find((row) => !row.banked);
   const giftAidMinor = await giftAided(tx, taxYear);
-  const { here, elsewhere } = await smallClaimed(tx, taxYear, draftId);
+  const { here, elsewhere } = await smallClaimed(tx, taxYear, draft?.id ?? null);
   const limitMinor = smallLimit(giftAidMinor);
   // What is on the claim being made up can go on it again.
   const eligibleMinor = Number(banked?.amount ?? 0) + here;
@@ -233,14 +256,14 @@ async function yearOf(
 export async function readSmallYears(
   deps: FundraisingDependencies,
   tx: Tx,
-  draftId: string | null,
+  draft: DraftClaim | null,
   ratePercent: number,
 ): Promise<{ on: boolean; years: SmallYear[] }> {
   const rules = await smallRules(deps, tx, await readSettings(tx));
   if (rules === null) return { on: false, years: [] };
   const years: SmallYear[] = [];
   for (const taxYear of openTaxYears(await deps.today(tx))) {
-    years.push(await yearOf(tx, rules, taxYear, draftId, ratePercent));
+    years.push(await yearOf(tx, rules, taxYear, draft, ratePercent));
   }
   return { on: true, years };
 }

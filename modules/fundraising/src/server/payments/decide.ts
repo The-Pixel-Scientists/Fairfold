@@ -400,7 +400,9 @@ export function decideHandlers(deps: FundraisingDependencies) {
           alone: false,
         }),
       );
-      if (receipts) toReceipt.push(receiptGift(payment, gift, giftId));
+      // Money won back is a gift the donor has had a receipt for, or was asked for back.
+      if (receipts && payment.kind === 'payment')
+        toReceipt.push(receiptGift(payment, gift, giftId));
     }
     await writeReceipts(deps, tx, toReceipt, {
       membershipId: context.membership.id,
@@ -760,7 +762,12 @@ export function decideHandlers(deps: FundraisingDependencies) {
     }
     if (gift.deposit_id !== null) throw refuse('giftPaidIn');
     if ((await origins(tx, [payment]))(payment).claimedThere) {
-      const claim = await claimOn(tx, body.giftId);
+      const small = await smallClaimsOf(tx, body.giftId);
+      const claim =
+        (await claimOn(tx, body.giftId)) ??
+        small.find(({ status }) => status === 'draft')?.status ??
+        small[0]?.status ??
+        null;
       if (claim !== null) throw refuse(claim === 'draft' ? 'paymentInDraft' : 'paymentClaimed');
       await fundraisingDb(tx)
         .updateTable(GIFT)

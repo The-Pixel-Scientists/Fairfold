@@ -206,20 +206,20 @@ export const fundraisingWarehouse: WarehouseContribution<'fundraising', Tx> = {
         ])
         .groupBy(['s.claim_id', 's.kind', 'c.rate_percent'])
         .execute();
-      return rows.map(({ rate_percent: rate, ...row }) => {
+      return rows.map((row) => {
         const own = [...lines, ...small].filter(({ claim_id: id }) => id === row.id);
         const gifts = own.filter(({ kind }) => kind === 'gift');
         const donations = gifts.reduce((sum, line) => sum + Number(line.amount), 0);
+        // Each part is rounded down by itself, as the claim's own page has it.
+        const taxOf = (kind: string) =>
+          own
+            .filter((line) => line.kind === kind)
+            .reduce((sum, line) => sum + taxOn(Number(line.amount), line.rate_percent), 0);
         return {
           ...row,
           gifts: gifts.reduce((sum, line) => sum + Number(line.lines), 0),
           donations_minor: donations,
-          tax_minor: own
-            .filter(({ kind }) => kind === 'adjustment')
-            .reduce(
-              (sum, line) => sum - taxOn(Number(line.amount), line.rate_percent),
-              taxOn(donations, rate),
-            ),
+          tax_minor: taxOf('gift') - taxOf('adjustment'),
           received_minor: minorOrNull(row.received_minor),
         };
       });

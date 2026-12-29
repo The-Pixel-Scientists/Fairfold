@@ -134,5 +134,5 @@ GRANT SELECT, DELETE,
    ON fundraising.small_line TO app_api;
 -- The trigger above reads it when an erasure empties a gift's note, which the worker does.
 GRANT SELECT ON fundraising.small_line TO app_worker;
-GRANT SELECT (tenant_id, id, claim_id, gift_id, kind, amount_minor, given_on)
+GRANT SELECT (tenant_id, id, claim_id, kind, amount_minor)
    ON fundraising.small_line TO app_warehouse;

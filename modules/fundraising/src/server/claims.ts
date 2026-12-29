@@ -431,7 +431,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
     // A claim can be for small donations alone, which somebody chooses once it is there.
     if (
       gifts === 0 &&
-      !(await readSmallYears(deps, tx, id, row.rate_percent)).years.some(
+      !(await readSmallYears(deps, tx, { id, toOn: row.to_on }, row.rate_percent)).years.some(
         ({ canClaimMinor }) => canClaimMinor > 0,
       )
     ) {
@@ -587,13 +587,18 @@ export function claimHandlers(deps: FundraisingDependencies) {
   async function getSmallDonations({ tx }: Args<unknown>): Promise<SmallDonations> {
     const draftClaim = await fundraisingDb(tx)
       .selectFrom('fundraising.claim')
-      .select(['id', 'number'])
+      .select((eb) => ['id', 'number', eb.cast<string>('to_on', 'text').as('to_on')])
       .where('status', '=', 'draft')
       .executeTakeFirst();
     const rate = basicRateOn(await deps.today(tx));
     return {
-      ...(await readSmallYears(deps, tx, draftClaim?.id ?? null, rate)),
-      draft: draftClaim ?? null,
+      ...(await readSmallYears(
+        deps,
+        tx,
+        draftClaim === undefined ? null : { id: draftClaim.id, toOn: draftClaim.to_on },
+        rate,
+      )),
+      draft: draftClaim === undefined ? null : { id: draftClaim.id, number: draftClaim.number },
     };
   }
 
@@ -605,6 +610,8 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const { claimId } = params;
     const row = await draft(tx, claimId);
     const before = (await smallOnClaims(tx, claimId)).get(claimId);
+    // A donation paid back since the claim was started is given back before more goes on.
+    await giveSmallBack(tx, claimId, context.membership.id);
     const put = await refused(() =>
       putSmallOn(deps, tx, { id: claimId, toOn: row.to_on }, body.taxYears, context.membership.id),
     );

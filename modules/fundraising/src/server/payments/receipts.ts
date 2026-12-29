@@ -49,6 +49,30 @@ interface ReceiptWriter {
   readonly queue: (letterId: string) => Promise<void>;
 }
 
+/**
+ * Those of some payments that a receipt was written for before. A payment can
+ * be recorded, said to be no gift, and then recorded again.
+ */
+async function alreadyReceipted(
+  tx: Tx,
+  gifts: readonly ReceiptGift[],
+): Promise<ReadonlySet<string>> {
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.letter as l')
+    .innerJoin('fundraising.gift as g', 'g.id', 'l.receipt_for')
+    .select('g.reference')
+    .where(
+      'g.reference',
+      'in',
+      gifts.map(({ reference }) => reference),
+    )
+    .where('g.status', '=', 'voided')
+    .where('g.void_reason', '=', 'mistake')
+    .where('l.status', '<>', 'failed')
+    .execute();
+  return new Set(rows.flatMap(({ reference }) => reference ?? []));
+}
+
 /** Writes a receipt for each gift whose donor is a person who can be emailed. */
 export async function writeReceipts(
   deps: Pick<FundraisingDependencies, 'today' | 'people' | 'greetings'>,
@@ -66,8 +90,11 @@ export async function writeReceipts(
   const donors = [...new Set(recent.map(({ donorId }) => donorId))];
   const people = await deps.people(tx, donors);
   // An organisation's contacts are not sent one: only the donor who paid is.
-  const reachable = recent.filter(({ donorId }) =>
-    people.get(donorId)?.some(({ id, canEmail }) => id === donorId && canEmail),
+  const had = await alreadyReceipted(tx, recent);
+  const reachable = recent.filter(
+    ({ donorId, reference }) =>
+      !had.has(reference) &&
+      people.get(donorId)?.some(({ id, canEmail }) => id === donorId && canEmail),
   );
   if (reachable.length === 0) return 0;
 
@@ -103,6 +130,9 @@ export async function writeReceipts(
       campaign,
       organisation,
     };
+    // One line, whatever the letter's own subject names.
+    const subjectOf = (subject: string) =>
+      fillLetter(subject, values).replaceAll(/\s+/g, ' ').trim().slice(0, 200).trimEnd();
     const { id } = await db
       .insertInto('fundraising.letter')
       .values((eb) => ({
@@ -111,8 +141,8 @@ export async function writeReceipts(
         way: 'email',
         template_key: template.key,
         person_id: gift.donorId,
-        subject: fillLetter(template.subject, values).slice(0, 200).trimEnd(),
-        body: fillLetter(template.body, values).slice(0, 8000).trimEnd(),
+        subject: subjectOf(template.subject) || subjectOf(shippedReceipt.subject),
+        body: fillLetter(template.body, values).trim().slice(0, 8000).trimEnd(),
         status: 'waiting',
         sent_on: today,
         created_by: by.membershipId,

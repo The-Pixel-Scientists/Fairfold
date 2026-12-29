@@ -94,7 +94,7 @@ export function Small({ settings, canManage, action, onSaved }: SettingsPartProp
               id="smallDonations.collections"
               name="smallDonations.collections"
               legend="Those that hold many people’s donations"
-              hint="Such as a collection tin. One of these can come to more than £30, as long as no single donation in it was."
+              hint="Such as a collection tin. One of these can come to more than £30, as long as no single donation in it was. A gift from somebody you name is always one donation."
               values={collections}
               onValuesChange={setCollections}
               options={offered.filter(({ value }) => methods.includes(value))}
