@@ -3,7 +3,7 @@
 // Who has signed an agreement for the grantee, and who is still to sign
 // (ADR 0121).
 
-import { Tag } from '@pixel-scientists/ui';
+import { Tag, useTenantDay } from '@pixel-scientists/ui';
 
 import { signaturesToCome } from '../../contracts/index.ts';
 import type { Agreement } from '../../contracts/index.ts';
@@ -12,6 +12,7 @@ import { formatDate } from '../assessment/words.ts';
 const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
 
 export function Signatures({ agreement, maySign }: { agreement: Agreement; maySign: number }) {
+  const tenantDay = useTenantDay();
   const { signaturesNeeded, signatures, state, conditionsSigned } = agreement;
   const toCome = signaturesToCome(agreement);
   const lapsed = signatures.filter(({ counts }) => !counts).length;
@@ -38,7 +39,7 @@ export function Signatures({ agreement, maySign }: { agreement: Agreement; maySi
             <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
               <span>
                 {name ?? 'Somebody whose record has been erased'}
-                {role === '' ? '' : `, ${role}`}, signed {formatDate(signedAt.slice(0, 10))}
+                {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
               </span>
               {!counts && <Tag tone="warning">Needs to sign again</Tag>}
             </li>

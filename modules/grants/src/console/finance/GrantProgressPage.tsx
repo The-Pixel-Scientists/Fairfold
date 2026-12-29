@@ -23,6 +23,7 @@ import {
   useLocation,
   useNavigate,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -292,6 +293,7 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
 }
 
 function ProgressView({ progress, question }: { progress: GrantProgress; question: string }) {
+  const tenantDay = useTenantDay();
   const { grants } = progress;
   const officer = useCaseOfficerWord();
   const columns = useColumns(question);
@@ -388,7 +390,10 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
         value: (row: GrantProgressRow) => row.checks[key],
       })),
       { header: 'Latest report', value: (row) => row.latestReport?.title ?? '' },
-      { header: 'Latest report sent', value: (row) => row.latestReport?.sentAt.slice(0, 10) ?? '' },
+      {
+        header: 'Latest report sent',
+        value: (row) => (row.latestReport === null ? '' : tenantDay(row.latestReport.sentAt)),
+      },
       ...(question === ''
         ? []
         : [
