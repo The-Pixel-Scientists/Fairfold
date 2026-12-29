@@ -12,6 +12,7 @@ import {
   Panel,
   SummaryList,
   useCan,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
@@ -74,9 +75,7 @@ export function FinanceReferencePanel({
       }
     >
       <div className="flex flex-col gap-3">
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {editing ? (
           <form noValidate onSubmit={submit} className="flex flex-col gap-4">
             <FormField

@@ -22,6 +22,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -666,9 +667,7 @@ function RisksView({ submissionId, initial }: { submissionId: string; initial: R
   };
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {list.risks.length === 0 && !adding && (
         <p className="text-body text-muted">
           No risks are recorded yet. Record one when something could stop the work, waste the money

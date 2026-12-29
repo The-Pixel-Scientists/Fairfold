@@ -19,6 +19,7 @@ import {
   useCan,
   useListView,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -195,9 +196,7 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
         />
         {view.pager}
       </section>
-      <p role="status" className="text-body text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <DismissDialog
         flag={dismissing}
         onClose={() => {

@@ -10,6 +10,7 @@ import {
   WhenLoaded,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -115,9 +116,7 @@ function Flags({ applicationId }: { applicationId: string }) {
           />
         )}
       </WhenLoaded>
-      <p role="status" className="text-body text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <DismissDialog
         flag={dismissing}
         onClose={() => {

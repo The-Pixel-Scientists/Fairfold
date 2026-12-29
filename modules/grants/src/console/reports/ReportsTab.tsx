@@ -21,6 +21,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -531,9 +532,7 @@ function Reports({
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       <Panel title="Progress reports">
         {reports.length === 0 ? (
           <EmptyState title="No reports scheduled" headingLevel="h3">

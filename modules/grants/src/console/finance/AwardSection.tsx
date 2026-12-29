@@ -27,6 +27,7 @@ import {
   useSubmit,
   useWording,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
@@ -94,9 +95,7 @@ function useOutcome() {
   const [problem, setProblem] = useState('');
   const messages = (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

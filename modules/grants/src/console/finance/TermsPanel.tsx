@@ -18,6 +18,7 @@ import {
   Textarea,
   useCan,
   useSubmit,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -352,9 +353,7 @@ export function TermsPanel({
   return (
     <Panel title="Original, agreed and actual">
       <div className="flex flex-col gap-4">
-        <p role="status" className="text-body text-ink empty:hidden">
-          {notice}
-        </p>
+        <SaidNotice>{notice}</SaidNotice>
         <DataTable
           caption="The grant’s dates and award as first agreed, as agreed now and as they happened"
           captionHidden

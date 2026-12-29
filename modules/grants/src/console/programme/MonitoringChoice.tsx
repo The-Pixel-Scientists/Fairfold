@@ -6,7 +6,15 @@
 // answer, and no sign of whether anyone has answered, reaches the console.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, EmptyState, FormField, Select, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  Button,
+  EmptyState,
+  FormField,
+  Select,
+  useLoad,
+  WhenLoaded,
+  SaidNotice,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -120,9 +128,7 @@ function ChoiceForm({
         >
           Save equality monitoring form
         </Button>
-        <p role="status" className="text-body text-ink empty:hidden">
-          {notice}
-        </p>
+        <SaidNotice>{notice}</SaidNotice>
       </div>
     </form>
   );

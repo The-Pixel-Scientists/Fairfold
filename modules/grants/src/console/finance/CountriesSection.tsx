@@ -11,6 +11,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useMemo, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
@@ -208,9 +209,7 @@ export function CountriesSection({ submissionId }: { submissionId: string }) {
         ) : undefined
       }
     >
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       <WhenLoaded state={state} label="Loading the countries" retry={retry}>
         {(loaded) => {
           const countries = saved ?? loaded;
