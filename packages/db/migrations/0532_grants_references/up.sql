@@ -106,7 +106,7 @@ SELECT app.enable_tenant_rls('grants.named_referee');
 SELECT app.deny_command('grants.named_referee', 'UPDATE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON grants.named_referee
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
-CREATE TRIGGER keep_erased BEFORE INSERT ON grants.named_referee
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON grants.named_referee
   FOR EACH ROW EXECUTE FUNCTION grants.keep_reference_erased();
 GRANT SELECT, DELETE,
       INSERT (tenant_id, application_id, name, email, capacity, ask_first, created_by)
