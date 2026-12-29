@@ -265,7 +265,7 @@ describe('the privacy screens', () => {
       await screen.findByRole('heading', { level: 1, name: 'Data protection overview' }),
     ).toBeTruthy();
     expect(await screen.findByText('Erasure request')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Erasure request' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Erasure request/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Every request' })).toBeNull();
     expect(screen.queryByText(/^Next:/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Requests' })).toBeNull();
