@@ -13,7 +13,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { variationRequestMessages } from '../../contracts/index.ts';
 import type { VariationRequest, VariationRequestList } from '../../contracts/index.ts';
@@ -125,11 +125,20 @@ export function MessageChanges({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const announce = useAnnounce();
-  // What had focus is about to go, so it moves to what is left once that is on the page.
-  const goTo = (place: 'button' | 'list') => {
+  // What had focus is about to go, so it moves to what is left. The move waits
+  // until that is on the page, and then a tick more, since a dialog that has
+  // closed puts focus back on the button that opened it.
+  const next = useRef<'button' | 'list' | null>(null);
+  useEffect(() => {
+    const target = next.current === 'button' ? button.current : list.current;
+    if (next.current === null || target === null) return;
+    next.current = null;
     setTimeout(() => {
-      (place === 'button' ? button : list).current?.focus();
+      target.focus();
     }, 0);
+  });
+  const goTo = (place: 'button' | 'list') => {
+    next.current = place;
   };
 
   if (changes.length === 0 && !mayDecide) return null;

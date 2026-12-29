@@ -366,6 +366,10 @@ describe('deciding a change under its message', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save the decision' }));
 
     expect(await screen.findByText('Declined')).toBeTruthy();
+    const list = await changesList();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(list);
+    });
     expect(sent.find(({ key }) => key === `POST ${ask(uuid(711))}`)?.body).toEqual({
       outcome: 'declined',
       make: false,
@@ -384,6 +388,9 @@ describe('deciding a change under its message', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Take it out' }));
     await waitFor(() => {
       expect(screen.queryByRole('list', { name: 'Changes asked for in this message' })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe('Make a change');
     });
   });
 });
