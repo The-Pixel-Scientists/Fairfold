@@ -263,10 +263,15 @@ export function Bars({ label, bars }: { label: string; bars: readonly Bar[] }) {
   const most = Math.max(1, ...shown.map(({ value }) => Math.abs(value)));
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label={label} className="flex flex-col gap-2">
+      <ul aria-label={label} className="@container flex flex-col gap-2">
         {shown.map((bar, index) => (
-          <li key={index} className="grid grid-cols-[minmax(6rem,14rem)_1fr] items-center gap-3">
-            <span className="truncate text-sm text-ink" title={bar.label}>
+          // In a narrow box, such as a phone or a dashboard tile, the name sits
+          // above its bar. Beside it, the name took the room and no bar was drawn.
+          <li
+            key={index}
+            className="grid grid-cols-1 items-center gap-x-3 gap-y-0.5 @md:grid-cols-[minmax(6rem,14rem)_1fr]"
+          >
+            <span className="text-sm wrap-anywhere text-ink @md:truncate" title={bar.label}>
               {bar.label}
             </span>
             <span className="flex items-center gap-3">

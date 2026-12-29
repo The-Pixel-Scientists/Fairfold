@@ -66,6 +66,29 @@ describe('a warehouse report’s figures', () => {
     expect(screen.getByRole('table', { name: 'Awards by programme: figures' })).toBeTruthy();
   });
 
+  it('put a bar under its name in a narrow box, so a phone or a dashboard tile still draws the bar', () => {
+    render(
+      <WarehouseResult
+        report={report}
+        result={result([
+          ['Arts', 12],
+          ['Safety', 30],
+        ])}
+      />,
+    );
+
+    const chart = screen.getByRole('list', { name: /Awards by programme: How many by group/ });
+    // The chart measures its own box, not the screen: a tile is narrow on a wide screen too.
+    expect(chart.className).toContain('@container');
+    const row = within(chart).getAllByRole('listitem')[0];
+    expect(row?.className).toMatch(/(^| )grid-cols-1( |$)/);
+    expect(row?.className).toContain('@md:grid-cols-');
+    // Stacked, a long name wraps and breaks; beside its bar it is cut short, with the whole name on hover.
+    const name = within(chart).getByText('Arts');
+    expect(name.className).toContain('wrap-anywhere');
+    expect(name.className).toContain('@md:truncate');
+  });
+
   it('name a group with no value as not set, never as None', () => {
     render(
       <WarehouseResult
