@@ -11,8 +11,11 @@ export interface EmptyStateProps {
   children: ReactNode;
   /** The next step as a button or link. */
   action?: ReactNode;
-  /** The heading level, so the state fits the page's outline. Defaults to h2. */
-  headingLevel?: 'h2' | 'h3';
+  /**
+   * The heading level, so the state fits the page's outline. Defaults to h2.
+   * `h1` is only for a state that stands in for the whole page, with no page heading above it.
+   */
+  headingLevel?: 'h1' | 'h2' | 'h3';
   className?: string;
 }
 

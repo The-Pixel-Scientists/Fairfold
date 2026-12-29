@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -74,5 +74,69 @@ describe('useLoad and WhenLoaded', () => {
 
     expect(await screen.findByText('Programme number 2')).toBeTruthy();
     expect(asked).toEqual(['1', '2']);
+  });
+
+  const refuse = () => Promise.reject(new Refused());
+  const headings = (level: number) =>
+    screen.getAllByRole('heading', { level }).map((heading) => heading.textContent);
+
+  it('gives a failed record page a main heading, since the record would have brought it', async () => {
+    render(
+      <main>
+        <Example load={refuse} id="a" />
+      </main>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'We could not load this page' }),
+    ).toBeTruthy();
+  });
+
+  it('keeps the failure under the heading of a page that has its own', async () => {
+    render(
+      <main>
+        <h1>Payments ledger</h1>
+        <Example load={refuse} id="a" />
+      </main>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'We could not load this page' }),
+    ).toBeTruthy();
+    expect(headings(1)).toEqual(['Payments ledger']);
+  });
+
+  it('gives one main heading when two parts of a page fail', async () => {
+    render(
+      <main>
+        <Example load={refuse} id="a" />
+        <Example load={refuse} id="b" />
+      </main>,
+    );
+
+    await waitFor(() => {
+      expect(headings(1)).toEqual(['We could not load this page']);
+    });
+    expect(headings(2)).toEqual(['We could not load this page']);
+  });
+
+  it('steps down when the page heading arrives after the failure', async () => {
+    const { rerender } = render(
+      <main>
+        <Example key="part" load={refuse} id="a" />
+      </main>,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'We could not load this page' });
+
+    rerender(
+      <main>
+        <h1>Payments ledger</h1>
+        <Example key="part" load={refuse} id="a" />
+      </main>,
+    );
+
+    await waitFor(() => {
+      expect(headings(1)).toEqual(['Payments ledger']);
+    });
   });
 });
