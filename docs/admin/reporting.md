@@ -45,7 +45,7 @@ Groups show in words, so a stored value such as `in_review` reads as
 than its id. A board, a checklist, a mailing and an event show by name too. A
 person is never named in a report.
 
-A report that reads **Grants: score** leaves out the scores of any application you have
+A report that reads **Grants score** leaves out the scores of any application you have
 still to review, or declared a conflict of interest on, as the
 [scoring pages](scoring.md#see-the-patterns-in-the-scores) do. It says so under
 the figures, and a colleague who runs the same report may see different ones.
