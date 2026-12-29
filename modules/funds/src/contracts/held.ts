@@ -12,7 +12,7 @@ import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { fundsMessages, says } from './messages.ts';
-import { amount, choice, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
+import { amount, choice, dateSchema, dayInRange, paragraphs, timestampSchema } from './schemas.ts';
 
 /** What a member can record on a fund, that no gift or award tells Fairfold of. */
 export const entryKinds = ['charge', 'income', 'gain', 'loss', 'release', 'keep'] as const;
@@ -247,7 +247,7 @@ export function mostToMove(
 export const entryInputSchema = z
   .strictObject({
     kind: choice(entryKinds, fundsMessages.entryKind),
-    on: dateSchema,
+    on: dayInRange,
     amountMinor: amount(fundsMessages.amount),
     /** It goes into or out of the capital, in a fund that keeps some. */
     onCapital: z.boolean(),

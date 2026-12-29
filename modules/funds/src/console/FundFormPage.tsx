@@ -231,7 +231,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             id="restriction"
             label={bound ? 'What the donor asked for' : 'What it is set aside for'}
             optional={!bound}
-            hint="In the words of the gift or the decision. It shows at the top of the fund's page and beside everything that draws on it. Leave out names and personal details."
+            hint={`In the words of the gift or the decision. It shows at the top of the fund's page and beside everything that draws on it, and it is printed on ${bound ? "the donor's statement" : 'any statement of the fund'}. Leave out names and personal details.`}
             error={form.errorFor('restriction')}
           >
             <Textarea
