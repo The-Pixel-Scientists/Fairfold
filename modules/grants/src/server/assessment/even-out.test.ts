@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { eigen, evenOut, leniencies, type GivenTotal } from './even-out.ts';
+import { eigen, evenOut, leniencies, MOST_ASSESSORS, type GivenTotal } from './even-out.ts';
 
 /** Reviews from a grid: each assessor's total for each application, or null where they have none. */
 const grid = (rows: Readonly<Record<string, readonly (number | null)[]>>): GivenTotal[] =>
@@ -137,7 +137,13 @@ describe('evenOut', () => {
       expect(result.assessors.every(({ adjustment }) => adjustment === null)).toBe(true);
       expect(result.assessors.every(({ gap }) => gap !== null)).toBe(true);
     }
-    expect(evenOut([])).toEqual({ enough: false, assessors: [], groups: 0, sameForAll: false });
+    expect(evenOut([])).toEqual({
+      enough: false,
+      tooMany: false,
+      assessors: [],
+      groups: 0,
+      sameForAll: false,
+    });
   });
 
   it('says when reviewers fall into groups that never meet', () => {
@@ -186,5 +192,61 @@ describe('eigen', () => {
         expect(back).toBeCloseTo(entry, 10);
       });
     });
+  });
+});
+
+describe('a large panel', () => {
+  /** A repeatable stand-in for chance, from 0 up to 1. */
+  const chance = (seed: number) => {
+    let state = seed;
+    return () => (state = (state * 48_271) % 2_147_483_647) / 2_147_483_647;
+  };
+  /** Three of the assessors on each application, going round the panel so that every one has twelve. */
+  const panel = (assessors: number): GivenTotal[] => {
+    const next = chance(11);
+    return Array.from({ length: assessors * 4 }, (_, application) =>
+      [0, 1, 7].map((step) => {
+        const assessor = `r${String((application + step) % assessors)}`;
+        return {
+          id: `${String(application)}-${assessor}`,
+          assessor,
+          application: `a${String(application)}`,
+          total: Math.round(200 + next() * 200),
+        };
+      }),
+    ).flat();
+  };
+
+  it('is adjusted up to the most, and past it is left as given and said to be too many', () => {
+    expect(evenOut(panel(MOST_ASSESSORS))).toMatchObject({ enough: true, tooMany: false });
+    const past = evenOut(panel(MOST_ASSESSORS + 1));
+    expect(past).toMatchObject({ enough: false, tooMany: true, groups: 0 });
+    expect(past.assessors.every(({ adjustment }) => adjustment === null)).toBe(true);
+  });
+
+  it('settles on eigenvectors that put the matrix back together', () => {
+    const next = chance(5);
+    for (const size of [2, 9, 40]) {
+      // Mostly nothing, as few pairs of assessors share an application.
+      const matrix = Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
+      matrix.forEach((row, i) => {
+        for (let j = 0; j <= i; j++) {
+          const value = i === j || next() < 0.2 ? next() * 10 - 5 : 0;
+          row[j] = value;
+          const other = matrix[j];
+          if (other !== undefined) other[i] = value;
+        }
+      });
+      const { values, vectors } = eigen(matrix);
+      matrix.forEach((row, i) => {
+        row.forEach((value, j) => {
+          const back = values.reduce(
+            (sum, scale, k) => sum + scale * (vectors[k]?.[i] ?? 0) * (vectors[k]?.[j] ?? 0),
+            0,
+          );
+          expect(back).toBeCloseTo(value, 9);
+        });
+      });
+    }
   });
 });

@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FormatsForm } from './formats.tsx';
-import { SessionProvider, useCan, useSession } from './SessionProvider.tsx';
+import { SessionProvider, useCan, useSession, useTenantDay } from './SessionProvider.tsx';
 import type { SessionProviderProps } from './SessionProvider.tsx';
 import type { SessionData } from './types.ts';
 
@@ -377,5 +377,48 @@ describe('number and date formats', () => {
     fireEvent.click(screen.getByRole('button', { name: 'End session' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(currentFormats()).toBe('en-GB');
+  });
+});
+
+describe('the day a moment fell on where the funder is', () => {
+  function Day({ at }: { at: string }) {
+    const tenantDay = useTenantDay();
+    return <p data-testid="day">{tenantDay(at)}</p>;
+  }
+
+  async function dayOf(at: string, timeZone?: string) {
+    render(
+      <SessionProvider
+        load={() =>
+          Promise.resolve(sessionEndingIn(30, timeZone === undefined ? {} : { timeZone }))
+        }
+        signOut={() => Promise.resolve()}
+      >
+        <Day at={at} />
+      </SessionProvider>,
+    );
+    await flush();
+    return screen.getByTestId('day').textContent;
+  }
+
+  // Half past eleven at night in UTC: its first ten letters say 1 June.
+  const LATE = '2026-06-01T23:30:00.000Z';
+
+  it('is the next day in a British summer, where the session names no zone', async () => {
+    expect(await dayOf(LATE)).toBe('2026-06-02');
+  });
+
+  it('is the same day in winter', async () => {
+    expect(await dayOf('2026-12-01T23:30:00.000Z', 'Europe/London')).toBe('2026-12-01');
+  });
+
+  it('follows the funder across the date line and back', async () => {
+    expect(await dayOf(LATE, 'Pacific/Auckland')).toBe('2026-06-02');
+    cleanup();
+    expect(await dayOf('2026-06-02T03:00:00.000Z', 'America/Los_Angeles')).toBe('2026-06-01');
+  });
+
+  it('gives nothing for a moment that cannot be read', async () => {
+    expect(await dayOf('not a moment')).toBe('');
   });
 });

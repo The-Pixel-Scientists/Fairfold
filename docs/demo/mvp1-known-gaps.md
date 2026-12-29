@@ -1,14 +1,16 @@
-# What v1.1 leaves out
+# What v1.2 leaves out
 
-Fairfold v1.1 is twenty-two tools, built and tested on synthetic data, as a
+Fairfold v1.2 is twenty-two tools, built and tested on synthetic data, as a
 signed release an organisation can install on its own server and domain. Eleven
 of them are first versions, new in v1.0, and are marked so below. This page
 lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-Some gaps in v1.0 are gone from this list. If you still run v1.0, read
-[the list it came with](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo/mvp1-known-gaps.md).
+Some gaps in earlier releases are gone from this list. If you still run one, read
+the list it came with:
+[v1.1](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.1.2/docs/demo/mvp1-known-gaps.md)
+or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo/mvp1-known-gaps.md).
 
 ## Checks and paperwork
 
@@ -40,9 +42,14 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
   behind its business case. A later file of past applications and payments
   compares dates, outcomes and amounts only, and adds decisions made since: it
   does not notice a changed answer or title. A ranked community vote is counted
-  by points; transferable votes are not offered.
-- **CRM.** It sends nothing back to another system. A merge cannot be undone
-  where a tool held records of both and joined them into one; the review before
+  by points; transferable votes are not offered. Adjusted scores need at least
+  three reviewers who have each scored five applications that somebody else scored
+  too. A scorecard does not show outcomes against their targets. An agreement
+  several people sign makes no signed PDF or certificate, and Fairfold does not
+  check that a signer holds the role they give.
+- **CRM.** An email dropped onto a record keeps its words and its attachments,
+  and not the original file. It sends nothing back to another system. A merge
+  cannot be undone where a tool held records of both and joined them into one; the review before
   a merge says so. Someone added without an email address who later signs up on
   the portal starts a second record, for staff to merge. An import never changes an
   email address or a registered number already on a record, and cannot
@@ -71,11 +78,14 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
   and the demo sends to neither. An equality monitoring report counts one
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
-- **Payments.** The links to Xero, QuickBooks Online and Sage Intacct were
-  tested against stand-ins, not the packages themselves. Other accounts packages
-  are linked by a file to import, whose layouts were not tried in a live copy of
-  each. Gifts and Gift Aid sent to the accounts have not been tried in a live
-  copy of any package. Money owed
+- **Payments.** The links to Xero, QuickBooks Online and Sage Intacct have not
+  been used with a live organisation. They were tested against stand-ins. The
+  records that Xero and QuickBooks get were also tried by hand in their own test
+  companies, and Sage Intacct's were not. Matching payments to the bank has not
+  been tried on a real bank's file, and looks only at money going out. Other
+  accounts packages are linked by a file to import, whose layouts were not tried
+  in a live copy of each. Gifts and Gift Aid sent to the accounts have not been
+  tried in a live copy of any package. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, until seven years after the last payment. No funder can change

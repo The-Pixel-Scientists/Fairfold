@@ -10,15 +10,16 @@
 // them, so that a funder can see what the choice would do; `adjusting` says
 // whether it is made. No score is ever changed.
 //
-// An application the reader still has to review at the stage is `withheld`:
-// it says that reviews are in and nothing about them.
+// An application whose scores are kept from the reader is `withheld`: it says
+// that reviews are in and nothing about them. Every other figure is worked out
+// without it, so nothing here can be used to work back to it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
 import { criterionSchema } from '../programme/answers.ts';
-import { reviewerRefSchema } from './answers.ts';
+import { reviewerRefSchema, withheldSchema } from './answers.ts';
 
 /** One application's scores on one criterion, across its submitted reviews. */
 export const criterionPatternSchema = z.object({
@@ -33,8 +34,8 @@ export const applicationPatternSchema = z.object({
   organisation: z.object({ id: idSchema, name: z.string() }),
   assigned: z.int(),
   submitted: z.int(),
-  /** Whether the reader has still to submit their own review of it here, so nothing below is given. */
-  withheld: z.boolean(),
+  /** Why nothing below is given to this reader. Absent when it is. */
+  withheld: withheldSchema.optional(),
   criteria: z.array(criterionPatternSchema),
   /** Each submitted review's weighted total, as given and with its reviewer's adjustment. */
   reviews: z.array(
@@ -43,6 +44,20 @@ export const applicationPatternSchema = z.object({
   mean: z.number().nullable(),
   /** The mean of the adjusted totals; one that has no adjustment counts as given. Null when the stage has too few scores. */
   adjustedMean: z.number().nullable(),
+  /**
+   * How far apart its highest and lowest totals are, as given and adjusted:
+   * worked out before the totals are rounded to be shown, so not always the
+   * difference between the two shown. Null where the mean beside it is.
+   */
+  range: z.number().nullable(),
+  adjustedRange: z.number().nullable(),
+  /**
+   * Its place from the highest mean, 1 first, and from the highest adjusted
+   * mean. Places are settled before the means are rounded to be shown. Null
+   * where that mean is.
+   */
+  place: z.int().nullable(),
+  adjustedPlace: z.int().nullable(),
 });
 
 export type ApplicationPattern = z.infer<typeof applicationPatternSchema>;
@@ -52,7 +67,7 @@ export const reviewerPatternSchema = z.object({
   reviews: z.int(),
   /** Their reviews of applications that someone else also reviewed here. */
   shared: z.int(),
-  /** How far their totals sit above the others' on those, on average; negative is below. Null with none, and while any application here is withheld from the reader. */
+  /** How far their totals sit above the others' on those, on average; negative is below. Null with none. */
   difference: z.number().nullable(),
   /** The points added to each of their totals to allow for that; negative takes away. Null when there is too little to go on. */
   adjustment: z.number().nullable(),
@@ -66,8 +81,10 @@ export const stagePatternsSchema = z.object({
   adjusting: z.boolean(),
   /** Whether there are enough scores for an adjustment to mean anything. */
   enough: z.boolean(),
-  /** What "enough" takes: this many reviewers, each with this many shared reviews. */
-  needs: z.object({ reviewers: z.int(), shared: z.int() }),
+  /** Whether there are too many reviewers to work one out, which also leaves `enough` false. */
+  tooMany: z.boolean(),
+  /** What "enough" takes: this many reviewers, each with this many shared reviews, and no more than `most` of them. */
+  needs: z.object({ reviewers: z.int(), shared: z.int(), most: z.int() }),
   /** Groups of reviewers with no application in common. Above one, scores are evened out inside each alone. */
   groups: z.int(),
   /** Whether the same reviewers scored every application, so an adjustment cannot change their order. */

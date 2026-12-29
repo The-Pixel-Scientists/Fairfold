@@ -7,13 +7,15 @@
 // takes each submitted review of a submission someone else also reviewed at
 // the same stage, and measures how far it sits from the others' mean, as a
 // percentage of the rubric's scale so different rubrics compare. A
-// conflicted assignment counts toward nothing but its own column.
+// conflicted assignment counts toward nothing but its own column. Submissions
+// whose scores are kept from the reader are left out of the comparison.
 
 import type { ReviewerLoad, ReviewerWorkload } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
 import { weightedTotal } from './totals.ts';
+import type { WithheldScores } from './withheld.ts';
 
 type Extra = {
   'app.tenant': { id: string; timezone: string };
@@ -80,6 +82,7 @@ async function scored(tx: Tx, rows: readonly Row[]) {
 export async function reviewerWorkload(
   tx: Tx,
   filter: { readonly programmeId?: string | undefined },
+  kept: WithheldScores,
 ): Promise<ReviewerWorkload> {
   const db = assessmentDb(tx).$extendTables<Extra>();
   const tenant = await db.selectFrom('app.tenant').select('timezone').executeTakeFirst();
@@ -111,9 +114,14 @@ export async function reviewerWorkload(
 
   // Others' totals at each submission and stage, to compare each review with.
   const atSubmission = new Map<string, Row[]>();
+  const leftOut = new Set<string>();
   for (const row of rows) {
     if (row.status !== 'submitted' || !totals.has(row.id)) continue;
     const key = `${row.application_id}:${row.stage_id}`;
+    if (kept.at(row.application_id, row.stage_id) !== undefined) {
+      leftOut.add(key);
+      continue;
+    }
     atSubmission.set(key, [...(atSubmission.get(key) ?? []), row]);
   }
 
@@ -191,5 +199,5 @@ export async function reviewerWorkload(
       (a.reviewer.name ?? '').localeCompare(b.reviewer.name ?? '') ||
       a.reviewer.membershipId.localeCompare(b.reviewer.membershipId),
   );
-  return { reviewers, today };
+  return { reviewers, today, ...(leftOut.size === 0 ? {} : { leftOut: leftOut.size }) };
 }

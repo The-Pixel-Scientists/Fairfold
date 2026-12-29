@@ -54,6 +54,8 @@ export const referenceRefusals = {
   answered: 'They have already answered. Read the reference again to see what they said.',
   links: 'They have been sent as many links as one person can have.',
   changed: 'Answer each question the page shows. Open the link in your email again.',
+  told: 'Tell the applicant that you are asking this person, then tick the box to say so.',
+  sent: 'Your application has been sent, so the people you named stay on it. Contact us if you need to change one.',
   enough: 'You have named as many people as this round asks for.',
   asked: 'We have already asked them, so they cannot be taken out now.',
   self: 'Give the email address of someone else, not your own.',
@@ -76,6 +78,12 @@ const words = (max: number, tooLong: string) =>
 const needed = (max: number, tooLong: string, empty: string) =>
   words(max, tooLong).refine((value) => value !== '', inOurWords(empty));
 
+/** The task whoever asked is given once a referee answers. It names nobody. */
+export const referenceTasks = {
+  given: 'Read a new reference',
+  declined: 'Find another referee: one has said no',
+} as const;
+
 /** It opens the email we send them, so it cannot carry a link. */
 const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
   (value) => !/[@/]|www\./i.test(value),
@@ -87,7 +95,7 @@ const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages
 export const shippedReferenceQuestions: readonly string[] = [
   'How do you know them, and for how long?',
   'What have you seen them do well?',
-  'Are they able to do what they are asking for money to do?',
+  'Would you trust them to look after a grant and do what they say they will?',
   'Is there anything else we should know?',
 ];
 
@@ -153,8 +161,16 @@ export const myRefereesSchema = z.object({
   wanted: z.int(),
   /** Whether the application is still open, so that they can change. */
   open: z.boolean(),
-  /** `asked` once we have written to them, after which they stay. */
-  referees: z.array(refereeSchema.extend({ asked: z.boolean() })),
+  /**
+   * `asked` once we have written to them, and what came of it. They stay from
+   * then on, unless they said no. What they wrote is never here.
+   */
+  referees: z.array(
+    refereeSchema.extend({
+      asked: z.boolean(),
+      answer: z.enum(['given', 'declined']).nullable(),
+    }),
+  ),
 });
 
 export type MyReferees = z.infer<typeof myRefereesSchema>;
@@ -205,6 +221,11 @@ export const askRefereeInputSchema = z.strictObject({
   capacity: words(200, referenceMessages.knowsTooLong),
   /** Who the applicant named, where that is who is asked. A corrected address is kept on the name too. */
   namedRefereeId: idSchema.optional(),
+  /**
+   * Whoever asks has told the applicant. Needed for someone the applicant did
+   * not name, and for someone they asked to hear about first.
+   */
+  applicantTold: z.boolean().optional(),
 });
 
 export type AskRefereeInput = z.infer<typeof askRefereeInputSchema>;
@@ -328,6 +349,11 @@ export const applicantReferenceRoutes = {
 // The referee's own page.
 
 const refereeKey = z.string().max(200);
+/**
+ * Whose page the link was opened on: the first part of the page's address. It chooses nothing,
+ * since the key alone says where to look. The two have to agree.
+ */
+const refereePage = z.string().max(100);
 
 /** What the page shows whoever holds the link. */
 export const applicantRefereePageSchema = z.strictObject({
@@ -335,6 +361,8 @@ export const applicantRefereePageSchema = z.strictObject({
   referee: z.string(),
   applicant: z.string(),
   programme: z.string(),
+  /** Whether the applicant gave their name, or the organisation chose to ask. */
+  named: z.boolean(),
   linkEndsAt: z.iso.datetime(),
   timeZone: z.string(),
   questions: z.array(z.string()),
@@ -355,6 +383,7 @@ const answer = z
 /** One answer to each question the page showed, in its order. An empty one was left out. */
 export const giveApplicantReferenceSchema = z.strictObject({
   key: refereeKey,
+  openedOn: refereePage,
   answers: z
     .array(answer)
     .min(1)
@@ -367,7 +396,7 @@ export const giveApplicantReferenceSchema = z.strictObject({
 
 export type GiveApplicantReference = z.infer<typeof giveApplicantReferenceSchema>;
 
-const holder = z.strictObject({ key: refereeKey });
+const holder = z.strictObject({ key: refereeKey, openedOn: refereePage });
 
 const open = {
   audience: 'public',

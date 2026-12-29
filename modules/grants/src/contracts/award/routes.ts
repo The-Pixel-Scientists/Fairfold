@@ -53,6 +53,7 @@ import {
   getSigningSetting,
   setSigningSetting,
   signaturesNeededSchema,
+  signedConditionSchema,
   signerRoleSchema,
   signingShape,
 } from './signatures.ts';
@@ -421,11 +422,18 @@ export const applicantAgreementSchema = z.object({
   maySign: z.int().default(1),
   /** What the agreement says now, as a hash. Send it back to sign what was read, and nothing newer. */
   reads: z.string().nullable().default(null),
-  conditions: z.array(conditionSchema.omit({ paymentId: true, decidedAt: true })),
+  conditions: z.array(
+    conditionSchema
+      .omit({ paymentId: true, decidedAt: true })
+      // What signing covers besides its title. Left out by the API's previous version.
+      .extend(signedConditionSchema.pick({ payment: true, report: true }).partial().shape),
+  ),
   payments: z.array(
     z.object({
       dueOn: z.iso.date(),
       amountMinor: z.int(),
+      /** What it depends on; empty where the funder is bound to pay it. */
+      condition: z.string().default(''),
       paid: z.boolean(),
       /** The day it was paid, or null while it is to come. */
       paidOn: z.iso.date().nullable().default(null),

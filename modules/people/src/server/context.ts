@@ -32,6 +32,7 @@ type PlatformTables = {
   'app.tenant': {
     id: string;
     name: string;
+    slug: string;
     status: string;
     timezone: string;
     base_currency: string;

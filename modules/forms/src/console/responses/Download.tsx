@@ -16,7 +16,7 @@ import {
   formatMoney,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
+import { asProblem, Button, foldText, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { exportResponses, MAX_SUMMARY_RESPONSES } from '../../contracts/index.ts';
@@ -113,14 +113,29 @@ function saveText(name: string, text: string): void {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * `responses-volunteer-sign-up-2026-12-29.csv`: the form's title in plain
+ * letters, so two forms' files saved on one day do not share a name.
+ */
+export function responsesFileName(title: string, day: string): string {
+  const slug = foldText(title)
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)
+    .replace(/^-|-$/g, '');
+  return `responses-${slug === '' ? '' : `${slug}-`}${day}.csv`;
+}
+
 /** Downloads the responses that match the filters, with the answers staff may read. */
 export function DownloadResponses({
   formId,
+  title,
   filters,
   followedUp,
   limited,
 }: {
   formId: string;
+  /** The form's title, which names the file. */
+  title: string;
   filters: Filters;
   followedUp: boolean;
   limited: boolean;
@@ -140,7 +155,7 @@ export function DownloadResponses({
         query: queryOf(filters, zone),
       });
       saveText(
-        `responses-${csvDay(new Date(), zone)}.csv`,
+        responsesFileName(title, csvDay(new Date(), zone)),
         downloadText(
           found,
           zone,

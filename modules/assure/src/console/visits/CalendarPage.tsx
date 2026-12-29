@@ -14,6 +14,7 @@ import {
   WhenLoaded,
   useAnnounceResult,
   useLoad,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
@@ -75,6 +76,7 @@ function Month({
   month: number;
   visits: readonly Summary[];
 }) {
+  const tenantDay = useTenantDay();
   const first = new Date(Date.UTC(year, month, 1));
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const lead = (first.getUTCDay() + 6) % 7;
@@ -86,7 +88,8 @@ function Month({
   const weeks = Array.from({ length: cells.length / 7 }, (_, week) =>
     cells.slice(week * 7, week * 7 + 7),
   );
-  const today = new Date().toISOString().slice(0, 10);
+  // Today where the organisation is, not in UTC.
+  const today = tenantDay(new Date());
   const on = (day: number) =>
     visits.filter(({ visitedOn }) => visitedOn === dayOf(year, month, day));
 

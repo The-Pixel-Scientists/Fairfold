@@ -38,7 +38,7 @@ import {
   LANGUAGE,
   catalogueParams,
   currencySchema,
-  enteredDay,
+  restatedDay,
 } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
@@ -224,11 +224,12 @@ const paymentInputSchema = z
   .strictObject({
     /** The instalment this row already is. Left out, the row is a new instalment. */
     id: idSchema.optional(),
-    dueOn: enteredDay(financeMessages.dueOn),
+    // A row sent back untouched restates what is stored; the handler checks a new or changed day.
+    dueOn: restatedDay(financeMessages.dueOn),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
     condition: text(200).default(''),
-    paidOn: enteredDay(financeMessages.paidOn).nullable(),
+    paidOn: restatedDay(financeMessages.paidOn).nullable(),
   })
   .superRefine((payment, context) => {
     if (payment.basis === 'contingent' && payment.condition === '') {
@@ -274,10 +275,11 @@ export const paymentSchema = z.object({
     })
     .nullable(),
   /**
-   * What holds an unsent, unpaid instalment back from Payments: an agreement
-   * the grantee has not accepted, or a condition still open. Null otherwise.
+   * What holds an unsent, unpaid instalment back from Payments: a decision not
+   * released to the applicant, an agreement the grantee has not accepted, or a
+   * condition still open. Null otherwise.
    */
-  held: z.enum(['agreement', 'conditions']).nullable(),
+  held: z.enum(['release', 'agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;

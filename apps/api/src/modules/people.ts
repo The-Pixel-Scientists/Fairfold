@@ -51,6 +51,7 @@ import {
   refereeHandlers,
   sendCandidateNotice,
 } from '@pixel-scientists/people/server';
+import type { RefereeLink } from '@pixel-scientists/people/server';
 import { privacyHold } from '@pixel-scientists/privacy/server';
 import { z } from 'zod';
 
@@ -224,15 +225,16 @@ export const peopleCompositionAt =
 
     /**
      * Runs a referee's request in the tenant their key names, with nobody
-     * signed in. The tenant is a claim: the key's hash has to be found there.
+     * signed in. The tenant is a claim: the key's hash has to be found there,
+     * in the organisation whose page the link was opened on.
      */
     const asReferee = async <T>(
-      key: string,
+      { key, openedOn }: { readonly key: string; readonly openedOn: string },
       requestId: string,
       work: (
         page: ReturnType<typeof refereeHandlers>,
         tx: TenantTransaction,
-        keyHash: Buffer,
+        link: RefereeLink,
       ) => Promise<T>,
     ): Promise<T> => {
       const credential = readCredential('reference', key);
@@ -245,7 +247,7 @@ export const peopleCompositionAt =
           people: peopleByIds,
           record: (trx, event) => recordAudit(trx, { kind: 'system', requestId }, event),
         });
-        return work(page, tx, credential.hash);
+        return work(page, tx, { keyHash: credential.hash, slug: openedOn });
       });
     };
     const candidateHistory = recordHistory('people.candidate', 'candidateId', {
@@ -397,17 +399,17 @@ export const peopleCompositionAt =
         route(referenceRoutes.askForReferenceAgain, handlers.askForReferenceAgain),
         route(referenceRoutes.removeReference, handlers.removeReference),
         route(referee.readRefereePage, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, (page, tx, keyHash) => page.readPage(tx, keyHash)),
+          asReferee(body, context.requestId, (page, tx, link) => page.readPage(tx, link)),
         ),
         route(referee.giveReference, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
-            await page.give(tx, keyHash, body.answers);
+          asReferee(body, context.requestId, async (page, tx, link) => {
+            await page.give(tx, link, body.answers);
             return { given: true as const };
           }),
         ),
         route(referee.declineReference, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
-            await page.decline(tx, keyHash);
+          asReferee(body, context.requestId, async (page, tx, link) => {
+            await page.decline(tx, link);
             return { declined: true as const };
           }),
         ),

@@ -33,6 +33,7 @@ import { FunderProvider, useFunder } from './funder.tsx';
 import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
 import { hasId } from './params.ts';
+import NoFunderPage from './pages/NoFunderPage.tsx';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
 import StartPage from './pages/StartPage.tsx';
 import UnknownFunderPage from './pages/UnknownFunderPage.tsx';
@@ -105,7 +106,8 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
   {
     path: HOME_PATH,
     title: "Use your funder's link",
-    load: () => import('./pages/NoFunderPage.tsx'),
+    // In the main bundle: a demo's visitors start here, and a page asked for later costs them a wait.
+    component: NoFunderPage,
   },
   {
     path: HOW_APPLYING_WORKS_PATH,

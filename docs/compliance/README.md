@@ -4,9 +4,9 @@ This pack helps an organisation that runs its own deployment show an assessor,
 an auditor or a procurement team what the software does for information
 security, and what the organisation must do itself.
 
-**Edition:** second edition, 29 December 2026.
+**Edition:** third edition, 30 December 2026.
 **Software release it describes:**
-[v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2).
+[v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0).
 If you run another release, read the pack at that release's tag.
 
 ## Who this is for

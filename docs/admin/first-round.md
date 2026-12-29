@@ -115,11 +115,16 @@ nobody.
 2. On **Programmes**, choose **Reference questions** and check what a referee is
    asked. Four questions are there to start with.
 3. When you want a reference, open the application, then its **References** tab,
-   and ask someone the applicant named or type in someone else.
+   and ask someone the applicant named or type in someone else. Tell the
+   applicant first if they did not name that person, or asked to be told, and
+   tick the box to say you have.
 
 The referee gets an email with a link that works for 21 days. They need no
 account. The email does not say who the reference is about; the page it opens
-does. What they send cannot be changed, by them or by you.
+does. What they send cannot be changed, by them or by you. When they answer or say
+no, whoever asked them gets a task, on **My tasks**. The applicant sees
+whether each person they named has answered or said no, and can name someone else
+in place of one who said no.
 
 Only people who can process applications see the tab. Reviewers do not. If an
 applicant asks for the data you hold about them, their references are left out
