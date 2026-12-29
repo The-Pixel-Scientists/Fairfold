@@ -53,7 +53,7 @@ beforeAll(async () => {
 /** Every statement of `work` as the clerk, undone at the end. */
 const asClerk = <T>(work: Parameters<typeof asMember<T>>[2]) => asMember(tenant.id, clerk, work);
 
-type Client = Parameters<Parameters<typeof asMember>[2]>[0];
+type Client = Parameters<Parameters<typeof asMigratorIn>[1]>[0];
 
 const insert = (client: Client, table: string, row: Row) =>
   insertRow(client, `fundraising.${table}`, row);

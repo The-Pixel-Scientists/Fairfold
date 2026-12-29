@@ -24,6 +24,8 @@ import {
   giftRow,
   legacyRow,
   letterRow,
+  paymentRow,
+  paymentSourceRow,
   promiseRow,
 } from '../../../../packages/db/test/fundraising/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
@@ -57,6 +59,8 @@ type Rows = Readonly<Record<Table, string>> & {
   readonly claimedGift: string;
   readonly claimedLine: string;
   readonly claimedDeclaration: string;
+  /** What a payment service said of the first gift. */
+  readonly payment: string;
 };
 
 interface Fixture {
@@ -111,6 +115,7 @@ async function addFixture(): Promise<Fixture> {
       [sent],
     );
 
+    const source = await insert('payment_source', paymentSourceRow(tenant, member));
     const draft = await insert('claim', await claimRow(client, tenant, member));
     const add = async (donor: string) => {
       const wrote = { note: 'Synthetic note.' };
@@ -137,6 +142,17 @@ async function addFixture(): Promise<Fixture> {
           claimLineRow(tenant, member, { claim: draft, gift, declaration, donor }),
         ),
         'fundraising.letter': await insert('letter', letterRow(tenant, member, donor)),
+        payment: await insert(
+          'payment',
+          paymentRow(tenant, source, {
+            payer_ref: `cus_${donor}`,
+            payer_name: '',
+            payer_email: '',
+            status: 'recorded',
+            gift_id: gift,
+            decided_at: '2026-06-02T09:00:00Z',
+          }),
+        ),
       };
     };
     const rows = { ...(await add(person)), ...claimed };
@@ -150,7 +166,7 @@ const inWorker = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
 const inApi = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
   withTenant(api, trustedTenantId(fixture.tenant.id), work);
 
-const stored = (fixture: Fixture, table: Table) =>
+const stored = (fixture: Fixture, table: Table | 'fundraising.payment') =>
   asMigratorIn(fixture.tenant.id, async (client) => {
     const { rows } = await client.query<Record<string, unknown> & { id: string }>(
       `SELECT * FROM ${table}`,
@@ -209,6 +225,7 @@ describe('fundraisingSubjectData', { timeout: 60_000 }, () => {
   it("gives what is held about one person, and nobody else's", async () => {
     const data = await inWorker(a, (tx) => fundraisingSubjectData.subjectData(tx, a.person));
     expect(Object.keys(data).toSorted()).toEqual(Object.keys(subjectTables).toSorted());
+    expect(data['fundraising.payment']).toHaveLength(1);
     for (const table of tables) {
       const twice = ['fundraising.gift', 'fundraising.declaration', 'fundraising.claim_line'];
       expect(data[table], table).toHaveLength(twice.includes(table) ? 2 : 1);
@@ -307,6 +324,7 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
     'fundraising.promise': 0,
     'fundraising.legacy': 0,
     'fundraising.gift': 0,
+    'fundraising.payment': 0,
     'fundraising.letter': 0,
     'fundraising.claim_line': 0,
     'fundraising.declaration': 0,
@@ -342,7 +360,9 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       await partyErasure.erase(tx, subjects);
       return fundraisingErasure.erase(tx, subjects);
     });
-    expect(counts).toEqual(Object.fromEntries(tables.map((table) => [table, 1])));
+    expect(counts).toEqual(
+      Object.fromEntries([...tables, 'fundraising.payment'].map((table) => [table, 1])),
+    );
 
     const row = async (table: Table, id = a.rows[table]) => (await stored(a, table)).get(id);
     expect(await row('fundraising.gift')).toMatchObject({
@@ -351,6 +371,10 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       reference: null,
       amount_minor: '5000',
     });
+    // The entry stays, and no later payment is taken to be theirs.
+    const payments = await stored(a, 'fundraising.payment');
+    expect(payments.get(a.rows.payment)).toMatchObject({ payer_ref: null, amount_minor: '5000' });
+    expect(payments.get(a.theirs.payment)?.payer_ref).toBe(`cus_${a.bystander}`);
     expect(await row('fundraising.ask')).toMatchObject({
       name: 'Removed',
       note: '',
@@ -382,5 +406,11 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       insertRow(client, 'fundraising.gift', giftRow(a.tenant, a.member, a.person)),
     );
     await expect(add).rejects.toThrow(/erased party/);
+    const pays = asMigratorIn(a.tenant.id, (client) =>
+      client.query("UPDATE fundraising.payment SET payer_ref = 'cus_1' WHERE id = $1", [
+        a.rows.payment,
+      ]),
+    );
+    await expect(pays).rejects.toThrow(/erased party/);
   });
 });
