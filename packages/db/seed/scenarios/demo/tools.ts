@@ -946,7 +946,7 @@ async function writePayments(writer: PartWriter): Promise<void> {
       WHERE p.tenant_id = $1
         AND p.basis = 'liability'
         AND p.paid_on IS NULL
-        AND p.due_on <= $2
+        AND p.due_on BETWEEN current_date AND $2
         AND d.outcome = 'accepted'
         AND d.released_at IS NOT NULL
       ORDER BY p.due_on, p.id`,
