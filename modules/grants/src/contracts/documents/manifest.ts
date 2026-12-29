@@ -83,12 +83,24 @@ export function parseManifest(text: string): ParsedManifest {
     const reference = cell(columns.reference);
     const label = cell(columns.label);
     const dated = cell(columns.documentOn);
-    if (fileName === '' || /[/\\]/.test(fileName) || fileName.length > 255) {
+    if (fileName === '') {
+      problems.push({ line, message: 'It has no file name.' });
+      return;
+    }
+    if (fileName.length > 255) {
+      problems.push({ line, message: 'The file name is too long: 255 characters at most.' });
+      return;
+    }
+    if (/[/\\]/.test(fileName)) {
       problems.push({ line, message: 'Give the file name alone, without a folder.' });
       return;
     }
-    if (reference === '' || reference.length > 200) {
+    if (reference === '') {
       problems.push({ line, message: 'Give the reference of the grant or organisation.' });
+      return;
+    }
+    if (reference.length > 200) {
+      problems.push({ line, message: 'The reference is too long: 200 characters at most.' });
       return;
     }
     const documentOn = dated === '' ? null : manifestDate(dated);

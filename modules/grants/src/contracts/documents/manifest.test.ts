@@ -29,6 +29,27 @@ describe('a historic file manifest', () => {
     expect(parsed.problems.map((problem) => problem.line)).toEqual([3, 4]);
   });
 
+  it('says what is wrong with a row in its own words', () => {
+    const parsed = parseManifest(
+      [
+        'File,Reference',
+        ',OLD-1',
+        `${'x'.repeat(256)}.pdf,OLD-2`,
+        'folder\\deed.pdf,OLD-3',
+        'deed.pdf,',
+        `deed.pdf,${'9'.repeat(201)}`,
+      ].join('\n'),
+    );
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.problems).toEqual([
+      { line: 2, message: 'It has no file name.' },
+      { line: 3, message: 'The file name is too long: 255 characters at most.' },
+      { line: 4, message: 'Give the file name alone, without a folder.' },
+      { line: 5, message: 'Give the reference of the grant or organisation.' },
+      { line: 6, message: 'The reference is too long: 200 characters at most.' },
+    ]);
+  });
+
   it('counts blank lines, so a row keeps the number its spreadsheet gives it', () => {
     const parsed = parseManifest(
       'File,Reference\r\n\r\na.pdf,OLD-1\r\n,,\r\nb/c.pdf,OLD-2\r\nd.pdf,OLD-3\r\n',

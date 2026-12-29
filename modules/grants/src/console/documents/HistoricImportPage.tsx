@@ -12,6 +12,7 @@ import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
   Button,
   DataTable,
+  Disclosure,
   FormField,
   Input,
   Meter,
@@ -39,6 +40,7 @@ import {
   MANIFEST_PAGE,
   parseManifest,
   storeHistoricUpload,
+  type ManifestProblem,
   uploadHistoricFile,
 } from '../../contracts/index.ts';
 import type {
@@ -60,6 +62,15 @@ import {
 } from './words.ts';
 
 const count = (value: number) => formatNumber(value);
+
+/** How many rows with a problem are listed before the rest are folded away. */
+const PROBLEMS_SHOWN = 10;
+
+const problemLine = (item: ManifestProblem) => (
+  <li key={item.line}>
+    Line {item.line}: {item.message}
+  </li>
+);
 
 /** A file picker. */
 function FilePicker(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
@@ -153,15 +164,16 @@ function ManifestStep({
               </p>
               {parsed.problems.length > 0 && (
                 <ul className="list-disc pl-5 text-sm text-muted" aria-label="Rows left out">
-                  {parsed.problems.slice(0, 10).map((item) => (
-                    <li key={item.line}>
-                      Line {item.line}: {item.message}
-                    </li>
-                  ))}
-                  {parsed.problems.length > 10 && (
-                    <li>And {count(parsed.problems.length - 10)} more.</li>
-                  )}
+                  {parsed.problems.slice(0, PROBLEMS_SHOWN).map(problemLine)}
                 </ul>
+              )}
+              {/* Every row is named, so each can be put right: the rest open when asked for. */}
+              {parsed.problems.length > PROBLEMS_SHOWN && (
+                <Disclosure label={`and ${count(parsed.problems.length - PROBLEMS_SHOWN)} more`}>
+                  <ul className="list-disc pl-5 text-sm text-muted" aria-label="More rows left out">
+                    {parsed.problems.slice(PROBLEMS_SHOWN).map(problemLine)}
+                  </ul>
+                </Disclosure>
               )}
               <div>
                 <Button
