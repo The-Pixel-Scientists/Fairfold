@@ -68,8 +68,12 @@ export function nextStep(
     eligibility,
     decision,
     withApplicant,
+    reviewersWanted,
   }: Pick<SubmissionSummary, 'status' | 'eligibility'> &
-    Partial<Pick<SubmissionSummary, 'decision' | 'withApplicant'>>,
+    Partial<Pick<SubmissionSummary, 'decision' | 'withApplicant'>> & {
+      /** Its stage holds reviews and nobody is assigned yet. Only the submission's own page knows. */
+      readonly reviewersWanted?: boolean;
+    },
   outcomeWord: (outcome: Outcome) => string = shippedOutcome,
 ): string {
   if (status === 'withdrawn') return 'Nothing: the applicant withdrew it';
@@ -81,5 +85,6 @@ export function nextStep(
       : `Send the decision (${word}) to the applicant`;
   }
   if (eligibility === null) return 'Check eligibility';
-  return eligibility === 'stopped' ? 'Check why it is not eligible' : 'Ready to move on';
+  if (eligibility === 'stopped') return 'Check why it is not eligible';
+  return reviewersWanted === true ? 'Assign reviewers' : 'Ready to move on';
 }
