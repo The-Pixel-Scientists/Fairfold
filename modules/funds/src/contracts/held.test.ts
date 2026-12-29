@@ -71,8 +71,22 @@ const winter: AccountsFigure = {
   capitalMinor: pounds(95_250),
 };
 const incomes: Income[] = [
-  { kind: 'gift', on: '2026-04-10', amountMinor: pounds(10_000), state: 'received', count: 1 },
-  { kind: 'gift_aid', on: '2026-05-20', amountMinor: pounds(2500), state: 'received', count: 1 },
+  {
+    kind: 'gift',
+    on: '2026-04-10',
+    bankedOn: '2026-04-10',
+    amountMinor: pounds(10_000),
+    state: 'received',
+    count: 1,
+  },
+  {
+    kind: 'gift_aid',
+    on: '2026-05-20',
+    bankedOn: '2026-05-20',
+    amountMinor: pounds(2500),
+    state: 'received',
+    count: 1,
+  },
 ];
 const flow = (on: string, amount: number, state: FundFlow['state']) => ({
   on,
@@ -327,6 +341,72 @@ describe('capital', () => {
       on: '2026-04-10',
       totalMinor: pounds(-10_000),
       capitalMinor: pounds(-10_000),
+    });
+  });
+});
+
+describe('gifts taken by a payment service', () => {
+  // By hand. The accounts say £1,000.00 on 31 March.
+  //   30 March  a gift of £200.00, which reached the bank on 2 April with £3.10 kept as a fee
+  //   10 June   a gift of £50.00, received and at the bank that day
+  //   28 June   a gift of £80.00, which reached the bank on 3 July with £1.40 kept
+  //    9 July   £1.40 of fees given back
+  //   20 July   a gift of £30.00 that has not reached the bank yet
+  const banked = (
+    kind: Income['kind'],
+    on: string,
+    bankedOn: string | null,
+    amount: number,
+    state: Income['state'] = 'received',
+  ): Income => ({ kind, on, bankedOn, amountMinor: pounds(amount), state, count: 1 });
+  const rows = [
+    banked('gift', '2026-03-30', '2026-04-02', 200),
+    banked('fee', '2026-04-02', '2026-04-02', 3.1),
+    banked('gift', '2026-06-10', '2026-06-10', 50),
+    banked('gift', '2026-06-28', '2026-07-03', 80),
+    banked('fee', '2026-07-03', '2026-07-03', 1.4),
+    banked('fee', '2026-07-09', '2026-07-09', 1.4, 'given_back'),
+    banked('gift', '2026-07-20', null, 30),
+  ];
+  const first = { ...start, amountMinor: pounds(1000), capitalMinor: null };
+  const over = (before: string, to: string) =>
+    statementSums({ before, to }, [first], movementsOf([], rows), false);
+
+  it('are on the statement for the days they reached the bank, with the fees on a line', () => {
+    expect(over('2026-03-31', '2026-06-30')).toMatchObject({
+      opening: { totalMinor: pounds(1000) },
+      lines: [
+        { kind: 'gift', totalMinor: pounds(250) },
+        { kind: 'fee', totalMinor: pounds(-3.1) },
+      ],
+      closing: { totalMinor: pounds(1246.9) },
+    });
+    expect(over('2026-06-30', '2026-09-30')).toMatchObject({
+      opening: { totalMinor: pounds(1246.9) },
+      lines: [
+        { kind: 'gift', totalMinor: pounds(80) },
+        { kind: 'fee', totalMinor: pounds(-1.4) },
+        { kind: 'fee_back', totalMinor: pounds(1.4) },
+      ],
+      closing: { totalMinor: pounds(1326.9) },
+    });
+  });
+
+  it('count in what is left before they reach the bank, and on no statement until then', () => {
+    expect(leftOf(first, [], rows)).toMatchObject({
+      receivedMinor: pounds(356.9),
+      leftMinor: pounds(1356.9),
+    });
+    expect(over('2026-06-30', '2099-12-31')?.closing.totalMinor).toBe(pounds(1326.9));
+  });
+
+  it('never take a fee from the capital', () => {
+    const [, fee] = rows;
+    if (fee === undefined) throw new Error('There is no fee.');
+    expect(incomeMovement(fee, { keepsCapital: true, giftsToCapital: true })).toMatchObject({
+      kind: 'fee',
+      totalMinor: pounds(-3.1),
+      capitalMinor: 0,
     });
   });
 });

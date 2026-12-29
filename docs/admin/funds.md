@@ -91,7 +91,8 @@ own.
 **Came in** is gifts and Gift Aid from Fundraising, less what went back. A gift
 counts on the day it arrived, and Gift Aid on the day HMRC paid it, shared
 between the funds the gifts were for. It is the full amount given, before any
-fee a payment service kept.
+fee a payment service kept. Fees are never taken off what came in for a period
+or a month.
 
 ## What is left in a fund
 
@@ -108,6 +109,15 @@ Fairfold can say what is left once it knows where to start.
 The page then shows:
 
 - **Left now**: that balance, plus what came in since, less what was paid since.
+  A gift has come in since if it reached your bank after the day of the balance,
+  whenever it was given. That is the day of the payout or the paying-in it was
+  in. A gift that is in neither counts on the day it was received, and one that
+  a payment service has yet to pay out counts as come in since. Money that went
+  back is taken off on the day it left your bank. A fee that a payment service
+  or your bank kept comes off what is left on the day the payout it was in
+  reached your bank, and one that was returned is added back. Fees come off the
+  fund that has gifts with no fund, as they do in your accounts, and off no fund
+  if you have not chosen one.
 - **Left after promises**: the same, less everything agreed and not yet paid.
   When more is promised than is left, it says how much the fund is **short by**.
 

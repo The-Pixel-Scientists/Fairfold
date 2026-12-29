@@ -4,7 +4,7 @@ import { cx } from '@pixel-scientists/ui';
 
 import type { Stage, Submission } from '../../../contracts/index.ts';
 import { useOutcomeWord } from '../../wording.ts';
-import { nextStep } from '../words.tsx';
+import { asksEligibility, nextStep } from '../words.tsx';
 
 type StageState = 'done' | 'current' | 'upcoming';
 
@@ -95,7 +95,14 @@ export function StagePath({
       <p className="max-w-prose text-body">
         <span className="font-semibold text-ink">Next step: </span>
         <span className="text-muted">
-          {nextStep({ ...submission, reviewersWanted }, outcomeWord)}
+          {nextStep(
+            {
+              ...submission,
+              reviewersWanted,
+              eligibilityAsked: asksEligibility(submission.form.definition),
+            },
+            outcomeWord,
+          )}
         </span>
       </p>
     </div>

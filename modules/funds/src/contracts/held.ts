@@ -50,6 +50,8 @@ export const movementKinds = [
   'gift_back',
   'gift_aid',
   'gift_aid_back',
+  'fee',
+  'fee_back',
   'income',
   'gain',
   'loss',
@@ -96,23 +98,31 @@ export const chargeIn = (charge: Pick<Entry, 'on' | 'amountMinor'>): Movement =>
   capitalMinor: 0,
 });
 
-/** Gifts and Gift Aid, which go to the capital in a fund set up so. */
+/** For money that has yet to reach the bank: after any day, so in no balance and on no statement. */
+const NOT_YET = '9999-12-31';
+
+/**
+ * Gifts and Gift Aid, which go to the capital in a fund set up so, and what
+ * a payment service kept, which comes off what may be spent. Each counts
+ * from the day it reached the bank or left it, as the accounts have it.
+ */
 export function incomeMovement(
   income: {
-    readonly kind: 'gift' | 'gift_aid';
-    readonly on: string;
+    readonly kind: 'gift' | 'gift_aid' | 'fee';
+    readonly bankedOn: string | null;
     readonly amountMinor: number;
     readonly state: 'received' | 'given_back';
   },
   { keepsCapital, giftsToCapital }: CapitalRules,
 ): Movement {
   const back = income.state === 'given_back';
-  const totalMinor = back ? -income.amountMinor : income.amountMinor;
+  const isFee = income.kind === 'fee';
+  const totalMinor = back === isFee ? income.amountMinor : -income.amountMinor;
   return {
     kind: back ? `${income.kind}_back` : income.kind,
-    on: income.on,
+    on: income.bankedOn ?? NOT_YET,
     totalMinor,
-    capitalMinor: keepsCapital && giftsToCapital ? totalMinor : 0,
+    capitalMinor: !isFee && keepsCapital && giftsToCapital ? totalMinor : 0,
   };
 }
 

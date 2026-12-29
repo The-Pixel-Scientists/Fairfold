@@ -187,7 +187,13 @@ function measure(book: Book, { fundId, rule }: FundChargeRecord, { from, to }: S
     afterMinor: after?.totalMinor ?? null,
     giftsMinor: book
       .incomeOf(fundId)
-      .filter(({ on, kind }) => on >= from && on <= to && (kind === 'gift' || rule.countsGiftAid))
+      // By the day each was received, which stays the same when it is paid in to the bank later.
+      .filter(
+        ({ on, kind }) =>
+          on >= from &&
+          on <= to &&
+          (kind === 'gift' || (kind === 'gift_aid' && rule.countsGiftAid)),
+      )
       .reduce(
         (sum, { state, amountMinor }) => sum + (state === 'received' ? amountMinor : -amountMinor),
         0,

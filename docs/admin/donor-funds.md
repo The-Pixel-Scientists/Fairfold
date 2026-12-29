@@ -147,6 +147,12 @@ The statement shows what was in the fund at the start, what came in, what went o
 what it awarded, and what was in it at the end. It names the organisations that were
 awarded grants. A person who was awarded one is shown as "A person".
 
+Gifts are on the statement for the day they reached your bank, as they are in your
+accounts. One that a payment service has yet to pay out is not on it. Fees that a
+payment service kept come off the fund that has gifts with no fund, on a line of
+their own. They come off no other fund. A charge on gifts goes by the day each gift was
+received, and is worked out on the full gift, before any fee.
+
 If a balance from your accounts was not what Fairfold had worked out, the statement has
 a line called **Other changes in the accounts**. Look into it before you send the
 statement. It usually means an entry is missing.

@@ -581234,6 +581234,8 @@
                               "gift_back",
                               "gift_aid",
                               "gift_aid_back",
+                              "fee",
+                              "fee_back",
                               "income",
                               "gain",
                               "loss",

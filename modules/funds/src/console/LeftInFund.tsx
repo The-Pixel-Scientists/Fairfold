@@ -74,7 +74,7 @@ function LeftStats({ left, currency }: { left: Left; currency: string }) {
         {
           label: 'Come in since',
           value: signedMoney(left.receivedMinor, currency),
-          detail: 'Less what went back',
+          detail: 'By the day it reached your bank, less what went back and payment fees',
         },
         ...(left.investedMinor === 0
           ? []
@@ -215,7 +215,7 @@ function FigureDialog({
   return (
     <FormDialog
       title={`What your accounts say is in ${fund.name}`}
-      description="Copy the fund's balance from your accounts package. Fairfold adds what comes in after that day and takes off what is paid or charged. Anything dated on the day itself or before is taken to be in the balance already."
+      description="Copy the fund's balance from your accounts package. Fairfold adds what reaches your bank after that day and takes off what is paid or charged. Anything that reached the bank, or was paid or charged, on the day itself or before is taken to be in the balance already."
       submit="Add balance"
       form={form}
       onClose={onClose}

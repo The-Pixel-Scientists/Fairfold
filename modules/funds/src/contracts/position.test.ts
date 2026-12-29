@@ -206,9 +206,41 @@ describe('a fund month by month', () => {
           part('2028-01-02', 10, 'returned'),
           part(null, 999, 'promised'),
         ],
+        // Each counts in the month it was received or went back, whenever the bank had it.
         [
-          { kind: 'gift', on: '2027-10-09', amountMinor: 300, state: 'received', count: 2 },
-          { kind: 'gift', on: '2027-12-01', amountMinor: 50, state: 'given_back', count: 1 },
+          {
+            kind: 'gift',
+            on: '2027-10-09',
+            bankedOn: '2027-11-02',
+            amountMinor: 300,
+            state: 'received',
+            count: 2,
+          },
+          {
+            kind: 'gift',
+            on: '2027-12-01',
+            bankedOn: null,
+            amountMinor: 50,
+            state: 'given_back',
+            count: 1,
+          },
+          // A fee is no income: it changes no month, and makes none.
+          {
+            kind: 'fee',
+            on: '2027-10-12',
+            bankedOn: '2027-10-12',
+            amountMinor: 9,
+            state: 'received',
+            count: 1,
+          },
+          {
+            kind: 'fee',
+            on: '2028-03-02',
+            bankedOn: '2028-03-02',
+            amountMinor: 4,
+            state: 'given_back',
+            count: 1,
+          },
         ],
       ),
     ).toEqual([

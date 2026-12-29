@@ -38,6 +38,8 @@ export const statementLineLabels: Readonly<Record<StatementLineKind, string>> = 
   gift_aid: 'Gift Aid',
   gift_back: 'Gifts given back',
   gift_aid_back: 'Gift Aid given back',
+  fee: 'Fees taken by payment services',
+  fee_back: 'Payment fees given back',
   income: 'Income from investments',
   gain: 'Investments gained value',
   loss: 'Investments lost value',

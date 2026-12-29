@@ -2,9 +2,10 @@
 //
 // What came in for a fund, and what is left in it (ADR 0102). A member
 // copies what the accounts say was in the fund at the end of a day. From
-// there Fairfold adds what came in since and takes off what was paid since,
-// every time it is read. The accounts stay the book of record: what is left
-// is never stored, and counts only the money Fairfold knows about.
+// there Fairfold adds what reached the bank since and takes off what was
+// paid since, every time it is read. The accounts stay the book of record:
+// what is left is never stored, and counts only the money Fairfold knows
+// about.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { currencySchema } from '@pixel-scientists/domain/platform';
@@ -25,13 +26,24 @@ import { fundsMessages, says } from './messages.ts';
 import type { FundFlow } from './position.ts';
 import { amount, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
 
-/** What came in for a fund on a day, or went back. */
+/**
+ * What came in for a fund on a day, or went back. A fee is what a payment
+ * service or the bank kept: it was charged where it is `received`, and
+ * returned where it is `given_back`. It is never money that came in.
+ */
 export interface Income {
-  readonly kind: 'gift' | 'gift_aid';
+  readonly kind: 'gift' | 'gift_aid' | 'fee';
+  /** The day it was received, or went back. What came in by period goes by this. */
   readonly on: string;
+  /**
+   * The day it reached the bank, or left it. Null where it has not yet. A
+   * figure from the accounts has only what the bank had by its day, so what
+   * is left goes by this.
+   */
+  readonly bankedOn: string | null;
   readonly amountMinor: number;
   readonly state: 'received' | 'given_back';
-  /** How many gifts it adds up. */
+  /** How many gifts, claims or fees it adds up. */
   readonly count: number;
 }
 
@@ -40,7 +52,10 @@ export const leftSchema = z.object({
   asAt: dateSchema,
   /** In the fund that day, before anything promised is taken off. */
   startMinor: z.int(),
-  /** Come in since, less what went back. */
+  /**
+   * Reached the bank since, less what went back and the fees kept. What has
+   * yet to reach it counts as well.
+   */
   receivedMinor: z.int(),
   /** What its investments earned or gained since, less what they lost. */
   investedMinor: z.int(),
@@ -66,8 +81,9 @@ export const leftSchema = z.object({
 
 export type Left = z.infer<typeof leftSchema>;
 
-/** Received less given back. */
-export const receivedIn = (incomes: readonly Pick<Income, 'amountMinor' | 'state'>[]): number =>
+type Counted = Pick<Income, 'kind' | 'amountMinor' | 'state'>;
+
+const net = (incomes: readonly Counted[]): number =>
   incomes.reduce(
     (sum, { state, amountMinor }) => sum + (state === 'received' ? amountMinor : -amountMinor),
     0,
@@ -93,6 +109,10 @@ export const movementsOf = (
   ...flows.flatMap(flowMovement),
   ...held.moved,
 ];
+
+/** Received less given back, before any fee. A fee is no income, so none is counted here. */
+export const receivedIn = (incomes: readonly Counted[]): number =>
+  net(incomes.filter(({ kind }) => kind !== 'fee'));
 
 /** What is left in a fund. Null with no figure from the accounts to start from. */
 export function leftOf(
@@ -121,7 +141,7 @@ export function leftOf(
   return {
     asAt,
     startMinor: start.totalMinor,
-    receivedMinor: sum('gift', 'gift_back', 'gift_aid', 'gift_aid_back'),
+    receivedMinor: sum('gift', 'gift_back', 'gift_aid', 'gift_aid_back', 'fee', 'fee_back'),
     investedMinor: sum('income', 'gain', 'loss'),
     // Taken from zero, so that nothing charged is 0 and not -0.
     chargedMinor: 0 - sum('charge'),

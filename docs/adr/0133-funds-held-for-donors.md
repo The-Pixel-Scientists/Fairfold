@@ -59,6 +59,11 @@ Option 4 (migration 0563).
 - **Nothing is stored as a balance.** What was in a fund on a day is the latest
   figure from the accounts up to that day, and every gift, payment and entry
   after it. The fund's page, the charges and the statement all use the same sum.
+- A gift moves a fund on the day it reached the bank, and a payment service's fee
+  on the day it left, as ADR 0102 now has it. One that has not arrived is on no
+  statement. A charge on gifts goes by the day each was received instead, because
+  that day does not move when a cheque is paid in later, so no gift is charged
+  for twice.
 - An entry dated up to the day of a figure is taken to be in that figure, as ADR
   0102 does with gifts and payments. A charge is different: Fairfold often knows
   of it before the accounts do. So whoever copies a figure can tick the entries
