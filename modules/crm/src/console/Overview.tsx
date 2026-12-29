@@ -81,7 +81,11 @@ function Figures({ overview, pending }: { overview: CrmOverview; pending: number
                 label: 'Organisation changes waiting',
                 value: count.format(pending),
                 detail:
-                  pending === 0 ? 'Nothing to review' : <Link to={CHANGES_PATH}>Review them</Link>,
+                  pending === 0 ? (
+                    'Nothing to review'
+                  ) : (
+                    <Link to={CHANGES_PATH}>Review the changes</Link>
+                  ),
               },
             ]),
       ]}

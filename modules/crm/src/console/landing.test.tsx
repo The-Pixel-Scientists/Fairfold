@@ -89,7 +89,7 @@ describe('crm landing', () => {
     const glance = await screen.findByRole('group', { name: 'Records at a glance' });
     expect(glance.textContent).toContain('Organisations1,204');
     expect(glance.textContent).toContain('People3,388');
-    expect(glance.textContent).toContain('Organisation changes waiting3Review them');
+    expect(glance.textContent).toContain('Organisation changes waiting3Review the changes');
 
     const opened = screen.getByRole('region', { name: 'You opened recently' });
     expect(
