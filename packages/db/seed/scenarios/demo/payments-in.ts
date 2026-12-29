@@ -114,6 +114,7 @@ export async function writePaymentsIn(
       campaign_id: to,
       fund_id: general,
       records_known: kind === 'gocardless',
+      receipts: kind === 'stripe',
       read_to: new Date('2100-01-01T00:00:00Z'),
       checked_at: at(-0.3),
       created_at: at(CONNECTED),

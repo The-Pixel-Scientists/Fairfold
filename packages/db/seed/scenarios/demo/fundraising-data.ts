@@ -69,6 +69,12 @@ export const demoFundraisingWords = {
   ],
 } as const;
 
+/** Donors are emailed Fairfold's own receipt, and somebody still thanks them. */
+export const demoReceipts = { templateKey: null, thanks: false };
+
+/** Cash and the tins are claimed on with no declaration. A tin is many people's coins. */
+export const demoSmallDonations = { on: true, methods: ['cash', 'tin'], collections: ['tin'] };
+
 export const CHARITY = 'Hollinsea Community Foundation';
 
 const letter = (key: string, name: string, subject: string, body: string) => ({

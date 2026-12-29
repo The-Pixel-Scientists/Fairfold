@@ -36,7 +36,9 @@ import {
   demoLegacies,
   demoLetters,
   demoPledges,
+  demoReceipts,
   demoReminders,
+  demoSmallDonations,
   familyNames,
   fundDonors,
   givenNames,
@@ -237,6 +239,8 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
       warn_days: demoReminders.warnDays,
       late_days: demoReminders.lateDays,
       lapse_months: demoReminders.lapseMonths,
+      receipts: JSON.stringify(demoReceipts),
+      small_donations: JSON.stringify(demoSmallDonations),
       updated_by: fundraiser,
       updated_at: at(-1_160),
     });
