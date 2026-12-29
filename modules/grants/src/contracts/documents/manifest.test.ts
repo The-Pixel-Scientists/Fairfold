@@ -50,6 +50,14 @@ describe('a historic file manifest', () => {
     ]);
   });
 
+  it('reads a manifest with semicolons between its columns', () => {
+    const parsed = parseManifest('File;Reference;Date\r\nreport.pdf;OLD-1;30/06/2019\r\n');
+    expect(parsed.refusal).toBeNull();
+    expect(parsed.rows).toEqual([
+      { row: 2, fileName: 'report.pdf', reference: 'OLD-1', label: null, documentOn: '2019-06-30' },
+    ]);
+  });
+
   it('counts blank lines, so a row keeps the number its spreadsheet gives it', () => {
     const parsed = parseManifest(
       'File,Reference\r\n\r\na.pdf,OLD-1\r\n,,\r\nb/c.pdf,OLD-2\r\nd.pdf,OLD-3\r\n',

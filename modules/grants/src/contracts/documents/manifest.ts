@@ -7,7 +7,7 @@
 // by their line, and the rest go ahead under the same number: the row a
 // spreadsheet shows them on, the header being row 1 and blank lines counted.
 
-import { csvRecords } from '@pixel-scientists/domain/platform';
+import { csvRecords, otherSeparator } from '@pixel-scientists/domain/platform';
 
 import type { ManifestRow } from './routes.ts';
 
@@ -51,7 +51,8 @@ const plain = (value: string) => value.replace(/[\t\n\r]+/g, ' ').trim();
 
 /** The manifest's rows, each by the row a spreadsheet shows it on, and what is wrong with any. */
 export function parseManifest(text: string): ParsedManifest {
-  const records = csvRecords(text)
+  // Commas, or the semicolons or tabs a spreadsheet set up for another country saves.
+  const records = csvRecords(text, otherSeparator(text) ?? ',')
     .map((record, index) => ({ record, line: index + 1 }))
     .filter(({ record }) => record.some((cell) => cell.trim() !== ''));
   const [first, ...body] = records;

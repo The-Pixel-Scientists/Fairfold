@@ -7,6 +7,7 @@
 import {
   csvRecords,
   distinctCells,
+  otherSeparator,
   type ImportMatching,
   type ImportMatchingInput,
   type MatchedColumn,
@@ -30,7 +31,10 @@ export interface HistoryFile {
 
 /** The file's headings and rows, or why it cannot be read. Blank lines are left out. */
 export function readHistoryFile(text: string): HistoryFile | { readonly refusal: string } {
-  const records = csvRecords(text).filter((record) => record.some((cell) => cell.trim() !== ''));
+  // Commas, or the semicolons or tabs a spreadsheet set up for another country saves.
+  const records = csvRecords(text, otherSeparator(text) ?? ',').filter((record) =>
+    record.some((cell) => cell.trim() !== ''),
+  );
   const [header, ...rows] = records;
   if (header === undefined) return { refusal: 'The file is empty.' };
   // A heading a spreadsheet wrapped over two lines is still one heading, on one line.

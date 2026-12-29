@@ -103,6 +103,33 @@ describe('a history file', () => {
   });
 });
 
+describe('a file a spreadsheet saved another way', () => {
+  it('is read with semicolons or tabs between its columns', () => {
+    expect(
+      readHistoryFile('Reference;Organisation;Awarded\r\nOLD-1;"Mill; Lane";12,50\r\n'),
+    ).toEqual({
+      headings: ['Reference', 'Organisation', 'Awarded'],
+      rows: [['OLD-1', 'Mill; Lane', '12,50']],
+    });
+    expect(readHistoryFile('Reference\tOrganisation\nOLD-1\tMill, Lane\n')).toEqual({
+      headings: ['Reference', 'Organisation'],
+      rows: [['OLD-1', 'Mill, Lane']],
+    });
+  });
+
+  it('keeps a quotation mark in the middle of a value, and the rows after it', () => {
+    expect(readHistoryFile('Reference,Organisation\nOLD-1,Imp 5" Pipe Club\nOLD-2,Next\n')).toEqual(
+      {
+        headings: ['Reference', 'Organisation'],
+        rows: [
+          ['OLD-1', 'Imp 5" Pipe Club'],
+          ['OLD-2', 'Next'],
+        ],
+      },
+    );
+  });
+});
+
 describe('reading cells', () => {
   it('reads dates in ISO and by the file’s day order, refusing what is not a day', () => {
     expect(readDate('2019-04-03', 'day_first')).toBe('2019-04-03');
