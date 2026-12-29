@@ -6,6 +6,7 @@ export const PAYMENTS_PATH = '/payments';
 export const PAYEES_PATH = '/payments/payees';
 export const LEDGER_PATH = '/payments/ledger';
 export const LEDGER_EXPORT_PATH = '/payments/ledger-export';
+export const BANK_PATH = '/payments/bank';
 
 export const OWED_PATH = '/payments/owed';
 export const NEW_OWED_PATH = '/payments/owed/new';

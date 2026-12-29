@@ -21,6 +21,7 @@
 
 import { funderFormats, type AuditChanges } from '@pixel-scientists/db';
 import { formatMoney, messages, type FieldProblem } from '@pixel-scientists/domain/platform';
+import { partiesGone } from '@pixel-scientists/party/server';
 
 import type {
   BulkDecisionInput,
@@ -42,6 +43,8 @@ const refusals = {
   released: 'This decision has been released, so it can no longer change.',
   none: 'No decisions were recorded. Fix the ones listed and try again.',
   reason: 'Choose reasons from the list. This one is not offered.',
+  erased:
+    'This applicant’s details have been erased, so no reasons or feedback can be written about them. Leave both blank, or remove it and try again.',
   waiting:
     'Someone else asked for approval of this award, so it cannot change while it waits. Ask them to withdraw the request, or wait for the decision.',
 } as const;
@@ -75,7 +78,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       (
         await db
           .selectFrom('grants.application')
-          .select(['id', 'round_id', 'status'])
+          .select(['id', 'round_id', 'status', 'applicant_person_id'])
           .where('id', 'in', ids)
           .orderBy('id')
           .forUpdate()
@@ -124,6 +127,11 @@ export function recordHandlers(deps: DecisionDependencies) {
         ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)
         : [],
     );
+    /** Nothing more is written about someone whose details were erased (migration 0530). */
+    const erased = await partiesGone(
+      tx,
+      [...applications.values()].map((row) => row.applicant_person_id),
+    );
     /** The outcome and amount are as they were, whatever is said about them. */
     const unchanged = (submissionId: string, decision: DecisionInput) => {
       const previous = before.get(submissionId);
@@ -171,6 +179,14 @@ export function recordHandlers(deps: DecisionDependencies) {
           decision.amount.amountMinor > round.awardMaximum.amountMinor)
       ) {
         outOfRange.push({ field: `${field}.amount`, message: range });
+      } else if (
+        erased.has(application?.applicant_person_id ?? '') &&
+        !saysTheSame(
+          said(submissionId),
+          sayNext(decision, said(submissionId), before.get(submissionId)?.outcome),
+        )
+      ) {
+        unfit.push({ field, message: refusals.erased });
       } else if (decision.outcome !== 'accepted') {
         // One switched off since stays on a decision that already gives it.
         const kept = said(submissionId).reasons;
@@ -202,7 +218,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       const amountMinor = decision.outcome === 'accepted' ? decision.amount.amountMinor : null;
       const previous = before.get(submissionId);
       const saidThen = said(submissionId);
-      const saidNow = sayNext(decision, saidThen);
+      const saidNow = sayNext(decision, saidThen, previous?.outcome);
       const saysNew = !saysTheSame(saidThen, saidNow);
       // Which reasons changed, and never the feedback's words.
       const reasonsChange: AuditChanges =
@@ -315,7 +331,15 @@ export function recordHandlers(deps: DecisionDependencies) {
     ]);
     const row = await decisionsDb(tx)
       .selectFrom('grants.decision')
-      .select(['id', 'outcome', 'amount_minor', 'currency', 'recorded_at', 'released_at'])
+      .select([
+        'id',
+        'outcome',
+        'amount_minor',
+        'currency',
+        'recorded_at',
+        'released_at',
+        'updated_at',
+      ])
       .where('application_id', '=', submissionId)
       .executeTakeFirstOrThrow();
     return toDecision(row, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);

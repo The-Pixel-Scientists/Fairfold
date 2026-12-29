@@ -22,6 +22,8 @@ export {
   type MessageDependencies,
   type NoteDependencies,
   type NotesPlatform,
+  type ReferenceDependencies,
+  type RefereeEmail,
   type ReminderDependencies,
   type TemplateDependencies,
   type ViewDependencies,
@@ -69,6 +71,7 @@ export {
   type JoinCode,
   type PublicVoteDependencies,
 } from './votes/public.ts';
+export { applicantRefereeHandlers } from './references/referee.ts';
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';

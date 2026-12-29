@@ -618,7 +618,9 @@ describe('upload', () => {
     const withQuery = { ...attach, query: z.strictObject({ personId: idSchema }) };
     const request = new FakeRequest();
     const send = (personId: string) =>
-      upload(withQuery, { params: { applicationId: ID }, query: { personId } }, file, { request: () => request });
+      upload(withQuery, { params: { applicationId: ID }, query: { personId } }, file, {
+        request: () => request,
+      });
     expect(await failure(send('x'))).toMatchObject({ status: 400, detail: messages.fixFields });
     void send(ID).catch(() => undefined);
     expect(request.url).toMatch(new RegExp(`\\?personId=${ID}$`));

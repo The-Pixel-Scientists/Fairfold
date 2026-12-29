@@ -127,6 +127,16 @@ export const financeComposition: ModuleFactory = (deps) => {
       route(financeRoutes.releasePaymentRun, handlers.releasePaymentRun),
       route(financeRoutes.markPaymentRunPaid, handlers.markPaymentRunPaid),
       route(financeRoutes.cancelPaymentRun, handlers.cancelPaymentRun),
+      route(financeRoutes.getBank, handlers.getBank),
+      // Matched once: asked again, it answers with what the first ask matched.
+      route(financeRoutes.matchBankLines, handlers.matchBankLines, {
+        replay: ({ input }) =>
+          Promise.resolve({
+            lines: input.body.lines.length,
+            payments: input.body.lines.reduce((sum, line) => sum + line.requestIds.length, 0),
+          }),
+      }),
+      route(financeRoutes.unmatchBankLine, handlers.unmatchBankLine),
       route(financeRoutes.getPayeeReference, handlers.getPayeeReference),
       route(financeRoutes.setPayeeReference, handlers.setPayeeReference),
       route(financeRoutes.getPaymentReference, handlers.getPaymentReference),

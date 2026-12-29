@@ -52,6 +52,23 @@ async function confirmItsYou(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('releasing the decisions of a round', () => {
+  it('has the feedback read before it goes, since it cannot change after', async () => {
+    const user = userEvent.setup();
+    const said = { reasons: ['other'], feedback: 'Tell us who will use the hall.' };
+    const told = row(3, { decision: decision('declined', said) });
+    stubApi(
+      reads(list([told, ...(waitlisted ? [waitlisted] : [])]), {
+        [api.email(told.submissionId)]: ok({ subject: 'Your application', body: 'Not this time.' }),
+      }),
+    );
+    openConsole(PATH);
+    expect(
+      await screen.findByText(/^1 of 2 decisions has feedback for the applicant\./),
+    ).toBeTruthy();
+    await user.click(screen.getByText('Read the feedback'));
+    expect(screen.getByText('Tell us who will use the hall.')).toBeTruthy();
+  });
+
   it('summarises how many of each outcome go, that emails go now, and shows an email', async () => {
     stubApi(reads());
     openConsole(PATH);

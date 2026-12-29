@@ -42,6 +42,27 @@ describe('answers carried from one form to another', () => {
     });
   });
 
+  it('carry an opinion on a scale, and never a promise', () => {
+    const options = [
+      { value: 'agree', label: 'Agree' },
+      { value: 'disagree', label: 'Disagree' },
+    ];
+    const label = 'How far do you agree that the last grant helped?';
+    const scale = { id: 'f_a', type: 'single_choice', label, options, scale: true };
+    const promise = { id: 'f_b', type: 'single_choice', label: 'Do you agree?', options };
+    const questions = [scale, promise];
+    expect(carried(questions, { f_a: 'agree', f_b: 'agree' }, questions)).toEqual({
+      f_a: 'agree',
+    });
+  });
+
+  it('leave out a date the new form does not take', () => {
+    const when = { id: 'f_when', type: 'date', label: 'When does it start?' };
+    const later = { ...when, earliest: '2027-04-01' };
+    expect(carried([when], { f_when: '2026-04-01' }, [later])).toEqual({});
+    expect(carried([when], { f_when: '2027-04-01' }, [later])).toEqual({ f_when: '2027-04-01' });
+  });
+
   it('never replace an answer already given, and treat a blank one as none', () => {
     const questions = [text('f_a', 'Your name'), text('f_b', 'Your town')];
     const answers = { f_a: 'Old name', f_b: 'Old town' };

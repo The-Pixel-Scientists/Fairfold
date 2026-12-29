@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Who has signed an agreement for the grantee, and who is still to sign
+// (ADR 0121).
+
+import { Tag } from '@pixel-scientists/ui';
+
+import { signaturesToCome } from '../../contracts/index.ts';
+import type { Agreement } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+
+const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
+
+export function Signatures({ agreement, maySign }: { agreement: Agreement; maySign: number }) {
+  const { signaturesNeeded, signatures, state } = agreement;
+  const toCome = signaturesToCome(agreement);
+  const lapsed = signatures.filter(({ counts }) => !counts).length;
+  // One signature, asked of whoever answers, needs no list until it is there.
+  if (signaturesNeeded === 1 && signatures.length === 0) return null;
+  return (
+    <>
+      {signaturesNeeded > 1 && state !== 'accepted' && (
+        <p className="text-body text-ink">
+          {state === 'draft'
+            ? `${people(signaturesNeeded)} at the grantee's organisation will sign it.`
+            : `${String(signaturesNeeded - toCome)} of ${String(signaturesNeeded)} signatures given.`}
+        </p>
+      )}
+      {signaturesNeeded > 1 && state !== 'accepted' && maySign < signaturesNeeded && (
+        <p className="text-sm text-muted">
+          Only {people(maySign)} on this application can sign. The applicant can invite a colleague
+          from their portal and let them submit, so that they can sign too.
+        </p>
+      )}
+      {signatures.length > 0 && (
+        <ul aria-label="Signatures" className="flex flex-col gap-2">
+          {signatures.map(({ id, name, role, signedAt, counts }) => (
+            <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
+              <span>
+                {name ?? 'Somebody whose record has been erased'}
+                {role === '' ? '' : `, ${role}`}, signed {formatDate(signedAt.slice(0, 10))}
+              </span>
+              {!counts && <Tag tone="warning">Needs to sign again</Tag>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {lapsed > 0 && (
+        <p className="text-sm text-muted">
+          The award, its dates, payments or conditions changed after {people(lapsed)} signed. They
+          need to read it and sign again. Send them a message to say so.
+        </p>
+      )}
+    </>
+  );
+}

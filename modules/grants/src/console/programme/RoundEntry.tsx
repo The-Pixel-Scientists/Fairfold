@@ -32,6 +32,7 @@ import { useState } from 'react';
 import {
   getRoundEntry,
   inviteToRound,
+  MAX_REFEREES_WANTED,
   revokeInvitation,
   roundAccesses,
   roundApplicants,
@@ -106,6 +107,7 @@ function Rules({
   const [months, setMonths] = useState(
     entry.reapplyAfterMonths === null ? '' : String(entry.reapplyAfterMonths),
   );
+  const [referees, setReferees] = useState(String(entry.refereesWanted ?? 0));
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -127,6 +129,7 @@ function Rules({
           reapplyAfterMonths: typed === '' ? null : Number(typed),
           applicants,
           host: individuals ? host : 'none',
+          refereesWanted: Number(referees),
         },
       });
       onSaved(next);
@@ -221,6 +224,25 @@ function Rules({
               setMonths(event.currentTarget.value);
             }}
           />
+        </FormField>
+        <FormField
+          id="refereesWanted"
+          label="Referees each applicant names"
+          hint="They name people who can speak for them before they send their application. Nobody is emailed until you ask for a reference."
+        >
+          <Select
+            className="max-w-32"
+            value={referees}
+            onChange={(event) => {
+              setReferees(event.currentTarget.value);
+            }}
+          >
+            {Array.from({ length: MAX_REFEREES_WANTED + 1 }, (_, count) => (
+              <option key={count} value={String(count)}>
+                {count === 0 ? 'None' : String(count)}
+              </option>
+            ))}
+          </Select>
         </FormField>
         {canManage && (
           <div>

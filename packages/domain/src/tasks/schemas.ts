@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
 import { memberNameSchema } from '../notes/project.ts';
+import { enteredDay } from '../platform/entered-day.ts';
 import { says, tasksMessages, type TasksMessage } from './messages.ts';
 
 export const MAX_TASK_TITLE = 200;
@@ -53,7 +54,8 @@ export type TaskStatus = keyof typeof taskStatuses;
 
 export const taskStatusSchema = z.enum(Object.keys(taskStatuses) as [TaskStatus, ...TaskStatus[]]);
 
-const dueOnSchema = z.iso.date(says(tasksMessages.dueOn)).nullable();
+// The column that keeps it takes no day before 2000.
+const dueOnSchema = enteredDay(tasksMessages.dueOn, '2000-01-01').nullable();
 
 /** A new task on a record. */
 export const taskInputSchema = z.strictObject({

@@ -19,6 +19,7 @@ import {
   Select,
   Stats,
   Tag,
+  buttonClassName,
   saveText,
   useCan,
   useLoad,
@@ -47,7 +48,7 @@ import { pounds } from './drafts.ts';
 import { registerCsv } from './registerCsv.ts';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
 import { loadGrants, loadGrantYears, statusTones } from './grants.ts';
-import { GRANTS_PATH, grantPath } from './paths.ts';
+import { GRANT_PROGRESS_PATH, GRANTS_PATH, grantPath } from './paths.ts';
 
 const NO_QUERY: GrantQuery = {};
 
@@ -545,6 +546,9 @@ function Grants() {
         description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
         actions={
           <>
+            <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
+              How grants are doing
+            </Link>
             <WaitingLink />
             <AsksLink />
           </>

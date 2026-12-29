@@ -14,7 +14,13 @@ import { lazy } from 'react';
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
 import { DECISION_REASONS_PATH } from './decisions/paths.ts';
-import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
+import { REFERENCE_QUESTIONS_PATH } from './references/paths.ts';
+import {
+  COMMITMENTS_PATH,
+  GRANT_PROGRESS_PATH,
+  GRANTS_PATH,
+  UNDER_WAY_PATH,
+} from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
@@ -24,6 +30,7 @@ import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { NEW_VOTE_PATH, VOTES_PATH } from './votes/words.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
+import { AGREEMENT_SIGNING_PATH } from './agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from './variation-requests/paths.ts';
 
 /** Only real ids are the addresses of programmes, rounds and stages, so `/programmes/new` and typing mistakes never reach them. */
@@ -170,6 +177,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./submissions/SubmissionsPage.tsx'),
   },
   {
+    path: UNDER_WAY_PATH,
+    title: 'Applications under way',
+    load: () => import('./finance/UnderWayPage.tsx'),
+  },
+  {
     path: LABELS_PATH,
     title: 'Labels',
     load: () => import('./submissions/views/LabelsPage.tsx'),
@@ -185,6 +197,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: GRANTS_PATH,
     title: 'Grants',
     load: () => import('./finance/GrantsPage.tsx'),
+  },
+  {
+    path: GRANT_PROGRESS_PATH,
+    title: 'How grants are doing',
+    load: () => import('./finance/GrantProgressPage.tsx'),
   },
   {
     path: '/grants/:submissionId',
@@ -291,6 +308,16 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./decisions/ReasonsPage.tsx'),
   },
   {
+    path: REFERENCE_QUESTIONS_PATH,
+    title: 'Reference questions',
+    load: () => import('./references/QuestionsPage.tsx'),
+  },
+  {
+    path: AGREEMENT_SIGNING_PATH,
+    title: 'Signing agreements',
+    load: () => import('./agreements/AgreementSigningPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -378,6 +405,12 @@ export const grantsNavigation = [
     page: 'grants',
     to: GRANTS_PATH,
     label: 'Grants',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'grant_progress',
+    to: GRANT_PROGRESS_PATH,
+    label: 'How grants are doing',
     permission: 'grants.applications.read',
   },
   {
