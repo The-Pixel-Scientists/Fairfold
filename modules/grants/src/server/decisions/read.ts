@@ -148,6 +148,11 @@ export async function readDecisionList(
         .select(({ fn }) => fn.max('c.corrected_at').as('at'))
         .whereRef('c.decision_id', '=', 'd.id')
         .as('corrected_at'),
+      eb
+        .selectFrom('grants.budget_line as b')
+        .select(({ fn }) => fn.sum<string | null>('b.planned_minor').as('asked'))
+        .whereRef('b.application_id', '=', 'a.id')
+        .as('asked'),
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
@@ -243,6 +248,7 @@ export async function readDecisionList(
         ...(adjusted.enough ? { adjustedScore: points(adjustedMean) } : {}),
         ...(withheld === undefined ? {} : { withheld }),
         reviews: scored?.reviews ?? 0,
+        amountAsked: row.asked === null ? null : money(row.asked, round.budget.currency),
         decision,
         email: row.email_status,
         authority: standings.get(row.id) ?? null,

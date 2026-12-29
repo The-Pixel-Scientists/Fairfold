@@ -310364,6 +310364,83 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "amountAsked": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amountMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "GBP",
+                                      "EUR",
+                                      "USD",
+                                      "CAD",
+                                      "AUD",
+                                      "NZD",
+                                      "CHF",
+                                      "SEK",
+                                      "NOK",
+                                      "DKK",
+                                      "PLN",
+                                      "CZK",
+                                      "HUF",
+                                      "RON",
+                                      "JPY",
+                                      "KRW",
+                                      "CNY",
+                                      "HKD",
+                                      "SGD",
+                                      "TWD",
+                                      "INR",
+                                      "PKR",
+                                      "BDT",
+                                      "LKR",
+                                      "NPR",
+                                      "MYR",
+                                      "IDR",
+                                      "PHP",
+                                      "THB",
+                                      "VND",
+                                      "AED",
+                                      "SAR",
+                                      "QAR",
+                                      "ILS",
+                                      "TRY",
+                                      "EGP",
+                                      "MAD",
+                                      "NGN",
+                                      "GHS",
+                                      "KES",
+                                      "UGX",
+                                      "TZS",
+                                      "RWF",
+                                      "ETB",
+                                      "ZAR",
+                                      "ZMW",
+                                      "MWK",
+                                      "XOF",
+                                      "XAF",
+                                      "BRL",
+                                      "MXN",
+                                      "ARS",
+                                      "CLP",
+                                      "COP",
+                                      "PEN"
+                                    ]
+                                  }
+                                },
+                                "required": ["amountMinor", "currency"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "decision": {
                             "anyOf": [
                               {
