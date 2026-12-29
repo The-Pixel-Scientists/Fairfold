@@ -460,6 +460,22 @@ describe('organisation', () => {
     expect(put?.body).toEqual({ startsOn: '2022-04-01', endsOn: null });
     expect(put?.headers['Opened-At']).toBe(link.updatedAt);
 
+    // Sent with nothing chosen, the add form says so on the field and goes to it.
+    await user.click(screen.getByRole('button', { name: 'Add relationship' }));
+    const add = await screen.findByRole('dialog', { name: 'Add a relationship' });
+    await user.click(within(add).getByRole('button', { name: 'Add relationship' }));
+    const kindField = within(add).getByRole('combobox', { name: 'Kind of relationship' });
+    expect(within(add).getByText('Choose a kind of relationship.')).toBeTruthy();
+    expect(kindField.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(kindField);
+    await user.selectOptions(kindField, 'Founding member');
+    await user.click(within(add).getByRole('button', { name: 'Add relationship' }));
+    expect(within(add).getByRole('alert').textContent).toBe('Choose the organisation.');
+    expect(document.activeElement).toBe(
+      within(add).getByRole('searchbox', { name: 'Organisation' }),
+    );
+    await user.click(within(add).getByRole('button', { name: 'Cancel' }));
+
     await user.click(screen.getByRole('button', { name: 'Stop offering a kind' }));
     const stop = await screen.findByRole('dialog', { name: 'Stop offering a kind' });
     await user.click(within(stop).getByRole('button', { name: 'Stop offering it' }));
