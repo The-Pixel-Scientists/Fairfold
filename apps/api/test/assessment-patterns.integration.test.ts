@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 
 import type {
   DecisionList,
+  ReviewerWorkload,
   ScorePatterns,
   ScoreSpread,
   Stage,
@@ -470,7 +471,7 @@ describe('score patterns and adjusted scores', () => {
   });
 
   /** Puts the manager in the round's pool and assigns them the submission at a stage, as a colleague would. */
-  const reviewedByManager = (round: Round, submissionId: string) =>
+  const reviewedByManager = (round: Round, submissionId: string, status = 'assigned') =>
     asMigratorIn(t.tenantA.id, async (client) => {
       const values = [t.tenantA.id, round.open.round.id, t.managerA.membershipId];
       await client.query(
@@ -481,8 +482,66 @@ describe('score patterns and adjusted scores', () => {
         'INSERT INTO grants.assignment (tenant_id, round_id, reviewer_membership_id, application_id, stage_id) VALUES ($1, $2, $3, $4, $5) RETURNING id',
         [...values, submissionId, round.review.id],
       );
-      return rows[0]?.id ?? '';
+      const id = rows[0]?.id ?? '';
+      if (status !== 'assigned') {
+        await client.query('UPDATE grants.assignment SET status = $2 WHERE id = $1', [id, status]);
+      }
+      return id;
     });
+
+  it('keeps an application set aside for a conflict hidden on every page, and out of every sum', async () => {
+    const { round, ids } = await scoredRound();
+    const [first = ''] = ids;
+    await answer(t.send(t.managerA, 'PUT', adjustUrl(round), { on: true }));
+    await reviewedByManager(round, first, 'conflicted');
+
+    const {
+      stages: [stage],
+    } = await answer<ScorePatterns>(t.send(t.managerA, 'GET', patternsUrl(round)));
+    const row = stage?.applications.find(({ submissionId }) => submissionId === first);
+    expect(row).toMatchObject({
+      withheld: 'conflict',
+      submitted: 3,
+      criteria: [],
+      reviews: [],
+      mean: null,
+      adjustedMean: null,
+      place: null,
+      adjustedPlace: null,
+    });
+    // Alan has four shared reviews left that the manager can see, which is too few.
+    expect(stage?.enough).toBe(false);
+    expect(
+      stage?.reviewers.find(({ reviewer }) => reviewer.membershipId === t.alan.membershipId),
+    ).toMatchObject({ reviews: 4, shared: 4 });
+
+    const spread = await answer<ScoreSpread>(
+      t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/score-spread`),
+    );
+    expect(spread.submissions.find(({ submissionId }) => submissionId === first)).toMatchObject({
+      withheld: 'conflict',
+      totals: [],
+      mean: null,
+    });
+    expect(await answer(t.send(t.managerA, 'GET', `/console/submissions/${first}/scores`))).toEqual(
+      { withheld: [{ stageId: round.review.id, because: 'conflict' }], stages: [] },
+    );
+    const decisions = await answer<DecisionList>(
+      t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/decisions`),
+    );
+    expect(decisions.submissions.find(({ submissionId }) => submissionId === first)).toMatchObject({
+      withheld: 'conflict',
+      meanScore: null,
+    });
+
+    const workload = await answer<ReviewerWorkload>(
+      t.send(t.managerA, 'GET', `/console/reviewer-workload?programmeId=${round.open.programmeId}`),
+    );
+    expect(workload.leftOut).toBe(1);
+    expect(
+      workload.reviewers.find(({ reviewer }) => reviewer.membershipId === t.alan.membershipId),
+    ).toMatchObject({ submitted: 5, compared: 4 });
+  });
 
   it('does not let somebody take themselves off a review that others have already scored', async () => {
     const round = await t.reviewRound();

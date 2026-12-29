@@ -54,6 +54,8 @@ On the round's page, under **Work on this round**, choose **Score patterns**.
 - An application's scores stay hidden from you until you submit your own review
   of it. You can't take yourself off a review once somebody else has scored that
   application. Submit yours, declare a conflict, or ask a colleague to remove you.
+- If you declare a conflict of interest on an application, its scores stay hidden
+  from you.
 - Hidden scores are left out of every figure you see, so a colleague may see
   slightly different differences and adjusted scores.
 

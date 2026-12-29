@@ -2,7 +2,8 @@
 //
 // Somebody can both review and run a round. Until they have submitted their
 // own review of an application, what the others gave it is kept from them on
-// every page that would show it, so their score is their own (ADR 0129).
+// every page that would show it, so their score is their own. Where they have
+// declared a conflict of interest on it, it stays kept from them (ADR 0129).
 
 import type { Withheld } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -15,21 +16,24 @@ export interface WithheldScores {
   any(applicationId: string): Withheld | undefined;
 }
 
-/** The applications whose scores are kept from a member. */
+/** The applications whose scores are kept from a member. A conflict is with the application, so it covers every stage. */
 export async function withheldFrom(tx: Tx, membershipId: string): Promise<WithheldScores> {
   const rows = await assessmentDb(tx)
     .selectFrom('grants.assignment')
-    .select(['application_id', 'stage_id'])
+    .select(['application_id', 'stage_id', 'status'])
     .where('reviewer_membership_id', '=', membershipId)
-    .where('status', '=', 'assigned')
+    .where('status', 'in', ['assigned', 'conflicted'])
     .execute();
+  const conflicts = new Set<string>();
   const open = new Set<string>();
   for (const row of rows) {
-    open.add(row.application_id).add(`${row.application_id}:${row.stage_id}`);
+    if (row.status === 'conflicted') conflicts.add(row.application_id);
+    else open.add(row.application_id).add(`${row.application_id}:${row.stage_id}`);
   }
-  const because = (key: string): Withheld | undefined => (open.has(key) ? 'own_review' : undefined);
+  const because = (applicationId: string, key: string): Withheld | undefined =>
+    conflicts.has(applicationId) ? 'conflict' : open.has(key) ? 'own_review' : undefined;
   return {
-    at: (applicationId, stageId) => because(`${applicationId}:${stageId}`),
-    any: (applicationId) => because(applicationId),
+    at: (applicationId, stageId) => because(applicationId, `${applicationId}:${stageId}`),
+    any: (applicationId) => because(applicationId, applicationId),
   };
 }
