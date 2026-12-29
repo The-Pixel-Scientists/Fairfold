@@ -73,7 +73,7 @@ function Payments({ charge, onTakeBack }: { charge: Charge; onTakeBack: (p: Paym
         row.method === null && row.reference === '' ? (
           <None words="Not said" />
         ) : (
-          <span className="block max-w-56 whitespace-normal [overflow-wrap:anywhere]">
+          <span className="block max-w-56 min-w-32 wrap-anywhere whitespace-normal">
             {[row.method, row.reference].filter((part) => part !== null && part !== '').join(', ')}
           </span>
         ),
