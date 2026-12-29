@@ -133,6 +133,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         programme_id: round.programme_id,
         organisation_id: organisation.id,
         amount_minor: 500_000 + n * 125_000,
+        current_amount_minor: 500_000 + n * 125_000,
         currency: 'GBP',
         committed_on: `2026-${String(3 + (n % 9)).padStart(2, '0')}-15`,
       });

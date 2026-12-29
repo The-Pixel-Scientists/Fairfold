@@ -68,6 +68,7 @@ const grantsContract = defineDataContract('grants', 2, {
     programme_id: 'internal',
     organisation_id: 'internal',
     amount_minor: 'internal',
+    current_amount_minor: 'internal',
     currency: 'internal',
     committed_on: 'internal',
   },

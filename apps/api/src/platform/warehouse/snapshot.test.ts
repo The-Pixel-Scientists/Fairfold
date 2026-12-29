@@ -249,6 +249,7 @@ describe('buildSnapshot', () => {
       programme_id: randomUUID(),
       organisation_id: randomUUID(),
       amount_minor: 1_000,
+      current_amount_minor: 1_000,
       currency: 'GBP',
       committed_on,
     });

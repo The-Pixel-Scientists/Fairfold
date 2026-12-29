@@ -84,9 +84,10 @@ const reports: readonly DemoReport[] = [
   {
     key: 'awards_programme',
     name: 'Awards by programme',
-    description: 'Grants released, counted and totalled for each programme, in each currency.',
+    description:
+      'Grants released, counted and totalled for each programme as each award stands now, in each currency.',
     source: 'commitment',
-    measures: ['count', 'sum.amount_minor'],
+    measures: ['count', 'sum.current_amount_minor'],
     groupBy: ['programme_id', 'currency'],
   },
   {

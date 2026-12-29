@@ -1437,6 +1437,8 @@ const additions: Record<string, Record<number, string[]>> = {
   // An application's budget lines, and a released award's instalments.
   grants: {
     2: [
+      // The award as it stands after approved changes, beside the award as released (#737).
+      'commitment.current_amount_minor',
       'grants_application_country',
       // The funder's own list and yes-or-no fields on each grant (#180).
       'grants_application_field',

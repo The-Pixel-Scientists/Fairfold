@@ -305,6 +305,7 @@ describe('the warehouse model', () => {
       readonly programme_id: string;
       readonly organisation_id: string | null;
       readonly amount_minor: number;
+      readonly current_amount_minor: number | null;
       readonly currency: string;
       readonly committed_on: string;
     }>();
