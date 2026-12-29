@@ -28,6 +28,7 @@ import { readDatabaseName, readServerConnection, type Env } from '../scripts/set
 import { DEMO_MARK } from '../src/demo.ts';
 import { checkConnection } from './guard.ts';
 import { writeTenant, type SeededTenant } from './scenario.ts';
+import { holdInserts } from './held.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAudits } from './scenarios/demo/audits.ts';
@@ -95,12 +96,13 @@ const LOCK_TIMEOUT = '60s';
  * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
 export async function writeDemo(
-  client: pg.ClientBase,
+  connected: pg.ClientBase,
   password: string,
   bankDetailsSecret?: string,
   { funder: tenant, charity }: typeof demoTenants = demoTenants,
 ): Promise<SeededTenant> {
   const parts = await loadParts();
+  const { client, insert } = holdInserts(connected);
   await client.query('BEGIN');
   try {
     const shell = await writeTenant(client, tenant, password);
@@ -108,7 +110,7 @@ export async function writeDemo(
       Object.entries(shell.rows).map(([table, ids]) => [table, [...ids]]),
     );
     await requireTenant(client, shell.id);
-    const writer = partWriter(client, tenant, shell, rows);
+    const writer = partWriter(client, tenant, shell, rows, insert);
     for (const part of parts) {
       if (tenant.tools.includes(part.tool)) await part.write(writer);
     }
@@ -166,7 +168,7 @@ export async function writeDemo(
     await writeScreening(writer);
     await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
-    await writeProfiles(writer, partWriter(client, charity, den, {}));
+    await writeProfiles(writer, partWriter(client, charity, den, {}, insert));
     await writeRecruitment(writer);
     await writeMembership(writer);
     await writeCases(writer);
