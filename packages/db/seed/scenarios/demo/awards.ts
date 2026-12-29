@@ -62,7 +62,7 @@ const due = (reminded?: readonly number[]): ReportState =>
 /** By group. */
 const awards: Readonly<Record<string, AwardPlan>> = {
   'Hollinsea Men’s Shed': {
-    spent: 0.6,
+    spent: 0.95,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.25, -40, { paid: -38 }],
@@ -83,7 +83,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Low Fellgate Young Carers': {
-    spent: 0.45,
+    spent: 0.6,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.25, -30, { when: 'When the second quarter report is accepted' }],
@@ -105,7 +105,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Brantmoor Women’s Network': {
-    spent: 0.5,
+    spent: 0.93,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.5, 14, 'liability'],
@@ -124,7 +124,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Coldwell Staithes Mission Hall Trust': {
-    spent: 0.55,
+    spent: 0.8,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.25, 35, 'liability'],
@@ -146,7 +146,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Brantmoor Digital Den': {
-    spent: 0.15,
+    spent: 0.29,
     payments: [
       [0.5, -24, { paid: -24 }],
       [0.25, 80, 'liability'],
