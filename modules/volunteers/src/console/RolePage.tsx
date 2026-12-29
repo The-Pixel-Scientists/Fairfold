@@ -208,7 +208,7 @@ function RoleView({ initial }: { initial: Role }) {
                     setAsking('remove');
                   }}
                 >
-                  Remove
+                  Remove role
                 </Button>
               )}
             </>

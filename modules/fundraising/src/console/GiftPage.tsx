@@ -209,7 +209,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
                   setTaking(true);
                 }}
               >
-                Take out
+                Take out gift
               </Button>
               <LinkButton to={changeGiftPath(gift.id)} variant="primary">
                 Change gift

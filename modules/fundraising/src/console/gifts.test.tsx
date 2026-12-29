@@ -191,6 +191,13 @@ describe('a gift', () => {
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.getByText('£12.50')).toBeTruthy();
+    // The button says what it takes out, as the question it opens does.
+    await userEvent.click(screen.getByRole('button', { name: 'Take out gift' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Take out this gift' })).getByRole('button', {
+        name: 'Take out gift',
+      }),
+    ).toBeTruthy();
   });
 
   it('that was claimed on and then paid back says which claim gives the tax back', async () => {
@@ -211,7 +218,7 @@ describe('a gift', () => {
       `/fundraising/gift-aid/claims/${id(61)}`,
     );
     expect(screen.queryByText(aidStandingHelp.none ?? '')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Take out' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Take out gift' })).toBeNull();
   });
 });
 
