@@ -1785,6 +1785,25 @@ describe('more payments waiting than a list holds', () => {
     ]);
   });
 
+  it('says so where more bank lines are matched than the bank list holds', async () => {
+    type Lines = { lines: unknown[]; payments: unknown[]; truncated: boolean };
+    expect(await ok<Lines>(call(reader, 'GET', '/bank'))).toMatchObject({
+      lines: [],
+      truncated: false,
+    });
+    await committedAs(tenant.id, { id: reader.id, token: reader.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.bank_line (tenant_id, left_on, amount_minor, currency, matched_by)
+         SELECT $1, current_date, n, 'GBP', $2 FROM generate_series(1, 5001) AS n`,
+        [tenant.id, reader.id],
+      ),
+    );
+    const cut = await ok<Lines>(call(reader, 'GET', '/bank'));
+    expect(cut.lines).toHaveLength(5000);
+    expect(cut.payments).toEqual([]);
+    expect(cut.truncated).toBe(true);
+  }, 60_000);
+
   it('adds nothing to a list that is whole', async () => {
     const paid = await ok<Waiting>(call(reader, 'GET', '/requests?status=paid'));
     expect(paid).toMatchObject({ requests: [], truncated: false });

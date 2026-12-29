@@ -299,6 +299,29 @@ describe('matching payments to the bank', () => {
     expect(await screen.findByText('Nothing matched yet')).toBeTruthy();
   });
 
+  it('does not call a list that was cut short every payment', async () => {
+    stubFetch({ 'GET /bank': { status: 200, body: { ...found, truncated: true } } });
+    open('/payments/bank', clerk);
+    expect(
+      await screen.findByText(
+        'More than 5,000 payments or matched lines fall in the last 90 days, so the oldest are left out here. 3 of the latest 4 payments recorded as paid are not matched to the bank.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/of the 4 payments recorded as paid in the last 90 days/)).toBeNull();
+  });
+
+  it('says the latest are matched, not all, where the list was cut short', async () => {
+    const all = found.payments.map((one: object) => ({ ...one, lineId: id(700) }));
+    stubFetch({ 'GET /bank': { status: 200, body: { ...found, payments: all, truncated: true } } });
+    open('/payments/bank', clerk);
+    expect(
+      await screen.findByText(
+        'More than 5,000 payments or matched lines fall in the last 90 days, so the oldest are left out here. The latest 4 payments recorded as paid are matched to the bank.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/^All 4 payments/)).toBeNull();
+  });
+
   it('shows the matches to somebody who only reads payments, with no way to change them', async () => {
     stubFetch({ 'GET /bank': { status: 200, body: found } });
     open('/payments/bank', reader);
