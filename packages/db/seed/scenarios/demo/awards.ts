@@ -165,7 +165,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
   },
   // The prize and the challenge's winners (prizes.ts): a prize paid in one go, and a pilot paid in two halves.
   'Coldwell Coders': {
-    payments: [[1, -30, { paid: -28 }]],
+    payments: [[1, -20, { paid: -22 }]],
     reports: [],
   },
   'Staithes Tidal Energy Club': {

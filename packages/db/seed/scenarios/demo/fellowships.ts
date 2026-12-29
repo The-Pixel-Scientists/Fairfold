@@ -405,7 +405,9 @@ export async function writeFellowships(writer: PartWriter): Promise<void> {
       }
     });
     for (let index = 0; index < plan.instalments; index += 1) {
-      const due = plan.starts + index * 91;
+      // What was left to pay when a fellowship paused moved by as long as the pause, and a little over.
+      const paused = index >= plan.paid && plan.changes.some(({ kind }) => kind === 'pause');
+      const due = plan.starts + index * 91 + (paused ? 116 : 0);
       await insert('grants.payment', {
         tenant_id: tenantId,
         application_id: award.id,
