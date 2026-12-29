@@ -17,6 +17,9 @@ export const fundsAuditActions = defineAuditActions('funds', [
   'funds.fund.reopened',
   // A budget set or changed: the event is the fund's, with the period it is for.
   'funds.fund.budget_set',
+  // A figure copied from the accounts, or taken out: the event is the fund's.
+  'funds.fund.figure_added',
+  'funds.fund.figure_removed',
   // The funds an award or a payment draws on, saved whole. The event is the award's.
   'funds.allocation.set',
   'funds.budget_move.requested',

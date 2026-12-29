@@ -86,6 +86,8 @@ export const financeMessages = {
   accountsOption: 'Choose an option from the list.',
   accountsSubject: 'Choose a programme, a fund or a kind of money owed that is on the list.',
   accountsRecords: 'Choose from 1 to 200 records.',
+  accountsDonors:
+    'Enter the name your accounts show gifts from, such as Donations, in 200 characters or fewer.',
   accountsReason: 'Say why this is left out, in 1,000 characters or fewer.',
   fileStart: 'Choose what you import the file into.',
   fileRecords: 'Choose from 1 to 500 records.',

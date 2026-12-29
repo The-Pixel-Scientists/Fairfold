@@ -16,8 +16,8 @@ describe("the demo's funds", () => {
   });
 
   it('use types the settings accept', () => {
-    expect(fundSettingsSchema.parse({ types: demoFundTypes, warnDays: 90 }).types).toEqual(
-      demoFundTypes,
-    );
+    expect(
+      fundSettingsSchema.parse({ types: demoFundTypes, warnDays: 90, incomeFundId: null }).types,
+    ).toEqual(demoFundTypes);
   });
 });

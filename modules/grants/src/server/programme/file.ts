@@ -30,6 +30,8 @@ import type {
   LabelList,
   PoolAddInput,
   Programme,
+  ProgrammeArea,
+  ProgrammeAreaInput,
   ProgrammeCase,
   ProgrammeCaseInput,
   ProgrammeFile,
@@ -138,6 +140,8 @@ export interface ProgrammeFileSteps {
     CustomFieldValues
   >;
   readonly createVote: Step<RoundParams & { body: VoteBody }, unknown>;
+  readonly getProgrammeArea: Step<ProgrammeParams, ProgrammeArea>;
+  readonly saveProgrammeArea: Step<ProgrammeParams & { body: ProgrammeAreaInput }, unknown>;
   readonly getProgrammeCase: Step<ProgrammeParams, ProgrammeCase>;
   readonly saveProgrammeCase: Step<ProgrammeParams & { body: ProgrammeCaseInput }, unknown>;
 }
@@ -361,6 +365,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       : [];
     const written =
       input.query.case === true ? await caseForFile({ tx, context }, programmeId) : undefined;
+    const { words, postcodes } = await steps.getProgrammeArea({
+      tx,
+      context,
+      input: { params: { programmeId } },
+    });
     const flows = entries.map(({ flow }) => flow);
     const labels = await labelsForFile(tx, programmeId, labelsNamedIn(flows, views));
     const fields = fieldsForFile(
@@ -382,6 +391,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         waitlisted: template(templates.waitlisted),
         declined: template(templates.declined),
       },
+      ...(words === '' ? {} : { area: { words, postcodes } }),
       ...(written === undefined ? {} : { case: written }),
       rounds: entries,
       ...(labels.length === 0 ? {} : { labels }),
@@ -406,6 +416,10 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     });
     const programmeId = programme.id;
     await run(steps.setEmailTemplates, { params: { programmeId }, body: file.emailTemplates });
+
+    if (file.area !== undefined) {
+      await run(steps.saveProgrammeArea, { params: { programmeId }, body: file.area });
+    }
 
     const { permissions } = context.membership;
     const labelled = await settleLabels(

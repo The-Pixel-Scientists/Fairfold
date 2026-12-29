@@ -145,9 +145,22 @@ const FIELDS = [
   'accounts.bank',
   'accounts.returned',
   'accounts.receivable',
+  'accounts.donations',
+  'accounts.gift_aid',
+  'accounts.fees',
+  'donorsName',
   'programmeCategoryId',
   'fundCategoryId',
 ] as const;
+
+/** The accounts that only income goes to. */
+const INCOME: readonly AccountsPurpose[] = ['donations', 'gift_aid', 'fees'];
+
+/** What leaving an account empty means, where that is an answer. */
+const noAccount: Partial<Record<AccountsPurpose, string>> = {
+  returned: 'Take it off the cost of the grant',
+  gift_aid: 'The same as donations',
+};
 
 function SettingsForm({
   link,
@@ -190,7 +203,9 @@ function SettingsForm({
   const wanted = (purpose: AccountsPurpose) =>
     purpose === 'payable'
       ? draft.sends.includes('awards')
-      : purpose !== 'receivable' || draft.sends.includes('owed');
+      : purpose === 'receivable'
+        ? draft.sends.includes('owed')
+        : !INCOME.includes(purpose) || draft.sends.includes('income');
   const categoryWord = journals ? 'Category' : 'Tracking category';
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
@@ -277,15 +292,28 @@ function SettingsForm({
                 <AccountSelect
                   value={draft.accounts[purpose]}
                   items={purpose === 'bank' ? choices.banks : choices.accounts}
-                  empty={
-                    purpose === 'returned' ? 'Take it off the cost of the grant' : 'Not chosen yet'
-                  }
+                  empty={noAccount[purpose] ?? 'Not chosen yet'}
                   onChange={(code) => {
                     set({ accounts: { ...draft.accounts, [purpose]: code } });
                   }}
                 />
               </FormField>
             ))}
+          {draft.sends.includes('income') && (
+            <FormField
+              id="donorsName"
+              label="Name for donors"
+              hint="Your accounts show gifts from this name. Nobody who gave is ever named there."
+              error={form.errorFor('donorsName')}
+            >
+              <Input
+                value={draft.donorsName}
+                onChange={(event) => {
+                  set({ donorsName: event.currentTarget.value });
+                }}
+              />
+            </FormField>
+          )}
           {choices.categories.length > 0 && (
             <>
               {category(
@@ -334,13 +362,17 @@ function MappingDialog({
   onSaved: (choices: AccountsChoices) => void;
 }) {
   const [accountCode, setAccountCode] = useState(mapping.accountCode);
+  const [incomeAccountCode, setIncomeAccountCode] = useState(mapping.incomeAccountCode);
   const [optionId, setOptionId] = useState(mapping.optionId);
   const category = choices.categories.find(
     ({ id }) => id === categoryFor(link.settings, mapping.subject),
   );
-  const form = useSubmit(['accountCode', 'optionId'], async () => {
+  const isFund = mapping.subject === 'fund';
+  const form = useSubmit(['accountCode', 'incomeAccountCode', 'optionId'], async () => {
     const { subject, key } = mapping;
-    const saved = await stepUp.run(() => saveMapping({ subject, key, accountCode, optionId }));
+    const saved = await stepUp.run(() =>
+      saveMapping({ subject, key, accountCode, incomeAccountCode, optionId }),
+    );
     if (saved !== null) onSaved(saved);
   });
   return (
@@ -351,7 +383,11 @@ function MappingDialog({
       paused={stepUp.asking}
       onClose={onClose}
     >
-      <FormField id="accountCode" label="Account" error={form.errorFor('accountCode')}>
+      <FormField
+        id="accountCode"
+        label={isFund ? 'Account for what is spent' : 'Account'}
+        error={form.errorFor('accountCode')}
+      >
         <AccountSelect
           value={accountCode}
           items={choices.accounts}
@@ -359,6 +395,20 @@ function MappingDialog({
           onChange={setAccountCode}
         />
       </FormField>
+      {isFund && (
+        <FormField
+          id="incomeAccountCode"
+          label="Account for gifts and Gift Aid"
+          error={form.errorFor('incomeAccountCode')}
+        >
+          <AccountSelect
+            value={incomeAccountCode}
+            items={choices.accounts}
+            empty="The general accounts"
+            onChange={setIncomeAccountCode}
+          />
+        </FormField>
+      )}
       {category !== undefined && (
         <FormField
           id="optionId"
@@ -437,10 +487,15 @@ function Mappings({
       key: 'account',
       header: 'Account',
       cell: (mapping) =>
-        mapping.accountCode === null ? (
+        mapping.accountCode === null && mapping.incomeAccountCode === null ? (
           <span className="text-muted">General account</span>
         ) : (
-          accountName(mapping.accountCode)
+          <>
+            {mapping.accountCode !== null && accountName(mapping.accountCode)}
+            {mapping.incomeAccountCode !== null && (
+              <span className="block">Income: {accountName(mapping.incomeAccountCode)}</span>
+            )}
+          </>
         ),
     },
     {
@@ -778,18 +833,23 @@ function SettingsShown({ link, choices }: { link: AccountsLink; choices: Account
                 { term: 'Payments', value: paymentsAs[settings.paymentsAs].label },
                 { term: 'Journals, bills and invoices', value: arriveAs[settings.arriveAs].label },
               ]),
-          ...purposesOf(link.package).map((purpose) => {
-            const { label } = accountsPurposes[purpose];
-            const code = settings.accounts[purpose];
-            const items = purpose === 'bank' ? choices.banks : choices.accounts;
-            return {
-              term: label,
-              value:
-                code === null
-                  ? 'Not chosen'
-                  : named(items.find(({ id }) => id === code) ?? null, code),
-            };
-          }),
+          ...purposesOf(link.package)
+            .filter((purpose) => !INCOME.includes(purpose) || settings.sends.includes('income'))
+            .map((purpose) => {
+              const { label } = accountsPurposes[purpose];
+              const code = settings.accounts[purpose];
+              const items = purpose === 'bank' ? choices.banks : choices.accounts;
+              return {
+                term: label,
+                value:
+                  code === null
+                    ? (noAccount[purpose] ?? 'Not chosen')
+                    : named(items.find(({ id }) => id === code) ?? null, code),
+              };
+            }),
+          ...(settings.sends.includes('income')
+            ? [{ term: 'Name for donors', value: settings.donorsName }]
+            : []),
         ]}
       />
     </Panel>

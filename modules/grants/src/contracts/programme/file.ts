@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { reportFormInputSchema } from '../reports/routes.ts';
+import { programmeAreaInputSchema } from './area.ts';
 import {
   caseFileSchema,
   colleaguesFileSchema,
@@ -106,6 +107,8 @@ export const programmeFileSchema = z
     formatVersion: z.literal(1),
     programme: programmeInputSchema.omit({ status: true }),
     emailTemplates: emailTemplatesInputSchema,
+    /** Where the programme funds. Left out where nobody has said. */
+    area: programmeAreaInputSchema.optional(),
     /** The business case, if whoever downloaded the file asked for it. */
     case: caseFileSchema.optional(),
     rounds: z.array(roundFileSchema).max(MAX_FILE_ROUNDS),

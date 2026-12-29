@@ -206,6 +206,9 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.fellowship_review',
   'SELECT on grants.fellowship_change',
   'UPDATE on column grants.fellowship_review.note',
+  // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
+  'SELECT on grants.decision_feedback',
+  'UPDATE on column grants.decision_feedback.feedback',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',

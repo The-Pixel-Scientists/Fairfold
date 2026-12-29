@@ -53,6 +53,7 @@ import {
   riskRoutes,
   auditSampleRoutes,
   partnerRoutes,
+  programmeAreaRoutes,
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
@@ -232,6 +233,7 @@ import {
   partOf,
   policyDraftChange,
   grantDatesChange,
+  programmeAreaChange,
   programmeCaseChange,
   settingsChange,
 } from './modules/last-changes.ts';
@@ -1093,6 +1095,8 @@ export function composeModules(
       route(partnerRoutes.changePartner, grants.changePartner),
       route(partnerRoutes.removePartner, grants.removePartner),
       route(partnerRoutes.listPartnerships, grants.listPartnerships),
+      route(programmeAreaRoutes.getProgrammeArea, grants.getProgrammeArea),
+      route(programmeAreaRoutes.saveProgrammeArea, grants.saveProgrammeArea, programmeAreaChange),
       route(programmeCaseRoutes.getProgrammeCase, grants.getProgrammeCase),
       route(programmeCaseRoutes.listProgrammeCaseChoices, grants.listProgrammeCaseChoices),
       route(programmeCaseRoutes.saveProgrammeCase, grants.saveProgrammeCase, programmeCaseChange),
@@ -1381,6 +1385,13 @@ export function composeModules(
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
       route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision),
+      route(decisionRoutes.getDecisionReasons, grants.getDecisionReasons),
+      route(
+        decisionRoutes.setDecisionReasons,
+        grants.setDecisionReasons,
+        settingsChange('grants.decision_reason_setting'),
+      ),
+      route(decisionRoutes.getReasonFigures, grants.getReasonFigures),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
       // The same list as the programme pages, for a member who exports but does not manage programmes.

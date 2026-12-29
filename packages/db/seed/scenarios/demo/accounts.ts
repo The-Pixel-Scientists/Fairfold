@@ -2,8 +2,8 @@
 //
 // The demo funder's link to its accounts package (ADR 0073). It is linked to
 // practice accounts, which call nowhere, from the first day of the
-// financial year. What was awarded, paid and owed since then has been sent
-// each week, coded by programme and fund. That leaves the last fortnight
+// financial year. What was awarded, paid, owed and given since then has
+// been sent each week, coded by programme and fund. That leaves the last fortnight
 // ready to send, one record refused, one left out, one that someone voided
 // in the accounts, and two programmes with no account of their own.
 //
@@ -46,10 +46,12 @@ export const shippedPracticeItems = [
   { kind: 'bank', id: 'practice-current', parentId: null, name: 'Current account', class: 'bank' },
   { kind: 'bank', id: 'practice-grants', parentId: null, name: 'Grants account', class: 'bank' },
   account('200', 'Donations and legacies', 'revenue'),
+  account('210', 'Gift Aid', 'revenue'),
   account('260', 'Money returned by grantees', 'revenue'),
   account('300', 'Grants to organisations', 'expense'),
   account('310', 'Grants to people', 'expense'),
   account('320', 'Programme costs', 'expense'),
+  account('410', 'Payment processing fees', 'expense'),
   account('610', 'Loans and recoverable grants', 'asset'),
   account('840', 'Grants payable', 'liability'),
   ...category('programme', 'Programme', ['Communities', 'Young people', 'Research', 'Emergency']),
@@ -59,6 +61,10 @@ export const shippedPracticeItems = [
 const BANK = 'practice-grants';
 const PAYABLE = '840';
 const GRANTS = '300';
+const DONATIONS = '200';
+const GIFT_AID = '210';
+/** The one name every gift goes under, as no donor is named to the accounts. */
+const DONORS = 'Donations';
 
 /** Each programme's option. The two prizes have none yet, so the settings have something to do. */
 const programmeOptions: Readonly<Record<string, string>> = {
@@ -90,6 +96,8 @@ interface Line {
   amountMinor: number;
   about: string;
   options: ReturnType<typeof optionOf>;
+  /** The fund a part of some income is for. */
+  fundId?: string | null;
 }
 
 /** What is known of a grant that is needed to code anything on it. */
@@ -169,7 +177,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
         organisation_currency: 'GBP',
         status: 'working',
         start_on: startOn,
-        sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
+        sends: ['awards', 'payments', 'returns', 'repayments', 'owed', 'income'],
         payments_as: 'spend',
         arrive_as: 'approved',
         accounts: JSON.stringify({
@@ -178,9 +186,13 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
           payable: PAYABLE,
           bank: BANK,
           returned: '260',
+          donations: DONATIONS,
+          gift_aid: GIFT_AID,
+          fees: '410',
         }),
         programme_category_id: 'programme',
         fund_category_id: 'fund',
+        donors_name: DONORS,
         refreshed_at: checkedAt,
         checked_at: checkedAt,
         created_at: linkedAt,
@@ -257,7 +269,9 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
       const record = async (values: {
         kind: string;
         sourceId: string;
-        party: string;
+        /** Null on income, which goes under the name `payer`. */
+        party: string | null;
+        payer?: string;
         dated: string;
         dueOn?: string | null;
         minor: number;
@@ -276,7 +290,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
         const sentAt = new Date(Math.min(monday.getTime(), now.getTime() - 2 * DAY));
         const number = numberOf();
         const sent = values.failed === undefined && values.leftOut === undefined;
-        if (sent && !contacts.has(values.party)) {
+        if (sent && values.party !== null && !contacts.has(values.party)) {
           contacts.add(values.party);
           await insert('finance.accounts_contact', {
             tenant_id: tenantId,
@@ -292,6 +306,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
           kind: values.kind,
           source_id: values.sourceId,
           party_id: values.party,
+          payer_name: values.payer ?? null,
           number,
           dated: values.dated,
           due_on: values.dueOn ?? null,
@@ -463,6 +478,70 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
             ledger: 'reconciled',
           });
         }
+      }
+
+      // Each gift was banked by itself, and what HMRC paid is shared between the funds its gifts went to.
+      const typeOf = new Map(funds.map(({ id, type_key: type }) => [id, type]));
+      const { rows: own } = await client.query<{ id: string | null }>(
+        'SELECT income_fund_id AS id FROM funds.settings WHERE tenant_id = $1',
+        [tenantId],
+      );
+      const { rows: income } = await client.query<{
+        id: string;
+        detail: string;
+        payer: string | null;
+        day: string;
+        minor: string;
+        path: string;
+        parts: { fund: string | null; minor: number }[];
+      }>(
+        `SELECT g.id, 'Gift' AS detail, NULL AS payer, g.received_on::text AS day,
+                g.amount_minor AS minor, '/fundraising/gifts/' || g.id AS path,
+                jsonb_build_array(jsonb_build_object('fund', g.fund_id, 'minor', g.amount_minor)) AS parts
+           FROM fundraising.gift g
+          WHERE g.tenant_id = $1 AND g.received_on BETWEEN $2 AND $3
+            AND (g.status = 'recorded' OR g.void_reason = 'refunded')
+          UNION ALL
+         SELECT c.id, 'Gift Aid claim ' || c.number || ' ' || c.hmrc_reference, 'HMRC',
+                c.settled_on::text, c.received_minor, '/fundraising/gift-aid/claims/' || c.id,
+                (SELECT jsonb_agg(jsonb_build_object('fund', fund_id, 'minor', minor) ORDER BY fund_id)
+                   FROM (SELECT g.fund_id, sum(l.donation_minor) AS minor
+                           FROM fundraising.claim_line l JOIN fundraising.gift g ON g.id = l.gift_id
+                          WHERE l.claim_id = c.id AND l.kind = 'gift' GROUP BY 1) given)
+           FROM fundraising.claim c
+          WHERE c.tenant_id = $1 AND c.status = 'settled' AND c.settled_on BETWEEN $2 AND $3
+          ORDER BY day, id`,
+        [tenantId, startOn, until],
+      );
+      for (const { id, detail, payer, day, minor: total, path, parts } of income) {
+        const minor = Number(total);
+        const amounts = splitMinor(
+          minor,
+          parts.map((part) => part.minor),
+        );
+        await record({
+          kind: 'income',
+          sourceId: id,
+          party: null,
+          payer: payer ?? DONORS,
+          dated: day,
+          minor,
+          currency: 'GBP',
+          detail,
+          path,
+          lines: [
+            ...parts.map(({ fund }, index) => ({
+              account: payer === null ? DONATIONS : GIFT_AID,
+              bank: false,
+              amountMinor: amounts[index] ?? 0,
+              about: detail,
+              options: optionOf(fundOptions[typeOf.get(fund ?? own[0]?.id ?? '') ?? '']),
+              fundId: fund,
+            })),
+            bankLine(minor, detail),
+          ],
+          ledger: 'reconciled',
+        });
       }
     },
   );

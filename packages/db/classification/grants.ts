@@ -799,6 +799,21 @@ export const grants = {
     updated_at: internal,
     updated_by: internal,
   },
+  // Why an application had no award, by the organisation's own list, and what
+  // the applicant is told about it (0530). The feedback is about them.
+  'grants.decision_reason_setting': {
+    tenant_id: internal,
+    id: internal,
+    reasons: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.decision_feedback': {
+    ...keyAndActors,
+    decision_id: internal,
+    reasons: internal,
+    feedback: personal,
+  },
   'grants.spend_report': {
     tenant_id: internal,
     id: internal,
@@ -1060,6 +1075,18 @@ export const grants = {
     counted_at: internal,
     counted_by: internal,
   },
+  // Where a programme funds (ADR 0116): published words and postcode areas, about no person.
+  'grants.programme_area': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    words: internal,
+    postcodes: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   // A programme's case (#208): the funder's own planning, about no person.
   'grants.programme_case': {
     tenant_id: internal,
@@ -1235,6 +1262,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.review_answer': { kind: 'join', column: 'assignment_id', table: 'grants.assignment' },
   'grants.decision': throughApplication,
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
+  'grants.decision_feedback': { kind: 'join', column: 'decision_id', table: 'grants.decision' },
   'grants.application_note': throughApplication,
   'grants.application_message': throughApplication,
   'grants.message_address': { kind: 'party', column: 'person_id' },
@@ -1311,8 +1339,8 @@ export const grantsSubjects: SubjectPathRegistry = {
   // grants.vote, vote_ballot, vote_day and vote_count name no voter;
   // vote_mark holds a voter's id alone and goes with them.
   // grants.label, grants.saved_view, grants.reminder_setting,
-  // grants.audit_sample, grants.programme_case, grants.round_entry and
-  // grants.task_template are configuration, about no subject.
+  // grants.audit_sample, grants.programme_area, grants.programme_case,
+  // grants.round_entry and grants.task_template are configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -1351,6 +1379,7 @@ const emailedDecision: ProcessingEntry = {
 
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
+  'grants.programme_area': setUp,
   'grants.programme_case': setUp,
   'grants.round_entry': setUp,
   'grants.round_invitation': setUp,
@@ -1404,6 +1433,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   ]),
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
+  'grants.decision_feedback': application('decisions', 'contract'),
+  'grants.decision_reason_setting': setUp,
   'grants.publisher_setting': setUp,
   'grants.change_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),

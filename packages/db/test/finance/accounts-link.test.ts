@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The link to the accounts package (migrations 0424 and 0460): each table refuses
+// The link to the accounts package (migrations 0424, 0460 and 0501): each table refuses
 // another tenant's rows, a tenant has one open link, the web server never
 // reads a sealed secret, and a record that was sent, or is in a file, keeps
 // what was sent.
@@ -209,6 +209,69 @@ describe('the rules of the link', { timeout: 60_000 }, () => {
           [id],
         ),
       ).toBe('ok');
+    });
+  });
+});
+
+describe('the rules of income', { timeout: 60_000 }, () => {
+  it('goes under a name that is nobody’s, and can be marked put right where it changed here', async () => {
+    const tenant = await createTestTenant();
+    const clerk = await addStaff(tenant);
+    const [link, party] = await asMigratorIn(tenant.id, async (client) => [
+      await insertRow(
+        client,
+        'finance.accounts_link',
+        linkRow(tenant, clerk.id, { sends: ['income'] }),
+      ),
+      await addOrganisation(client, tenant),
+    ]);
+    await asMigratorIn(tenant.id, async (client) => {
+      const add = (change: Row) => {
+        const row = recordRow(tenant, clerk.id, link, randomUUID(), change);
+        const { text, values } = insertStatement(client, 'finance.accounts_record', row);
+        return attempt(client, text, values, true);
+      };
+      const named = { payer_name: 'Donations' };
+      expect(await add({ kind: 'income' })).toBe('23514 accounts_record_payer');
+      expect(await add(named)).toBe('23514 accounts_record_payer');
+      expect(await add({ ...named, kind: 'income', party_id: party })).toBe(
+        '23514 accounts_record_payer',
+      );
+      const sent = { status: 'sent', sent_at: new Date(), external_id: 'x' };
+      expect(await add({ ...named, ...sent, kind: 'income_back' })).toBe('ok');
+      const right = (difference: string) =>
+        attempt(
+          client,
+          'UPDATE finance.accounts_record SET put_right_at = now(), put_right_by = $1, put_right_for = $2',
+          [clerk.id, difference],
+          true,
+        );
+      expect(await right('gone_here')).toBe('23514 accounts_record_put_right');
+      expect(await right('changed_here')).toBe('ok');
+      expect(
+        await attempt(client, "UPDATE finance.accounts_record SET payer_name = 'Another'"),
+      ).toBe('23514 accounts_record_sent_fixed');
+    });
+  });
+
+  it('gives a fund alone an account for income', async () => {
+    const tenant = await createTestTenant();
+    const clerk = await addStaff(tenant);
+    await asMigratorIn(tenant.id, async (client) => {
+      const link = await insertRow(client, 'finance.accounts_link', linkRow(tenant, clerk.id));
+      const add = (subject: string) => {
+        const { text, values } = insertStatement(client, 'finance.accounts_mapping', {
+          tenant_id: tenant.id,
+          link_id: link,
+          subject,
+          subject_key: randomUUID(),
+          income_account_code: '200',
+          updated_by: clerk.id,
+        });
+        return attempt(client, text, values);
+      };
+      expect(await add('programme')).toBe('23514 accounts_mapping_income_of');
+      expect(await add('fund')).toBe('ok');
     });
   });
 });

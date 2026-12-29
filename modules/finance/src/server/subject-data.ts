@@ -280,6 +280,7 @@ export const subjectTables: Readonly<
         'source_id',
         'turn',
         'party_id',
+        'payer_name',
         'number',
         'dated',
         'due_on',

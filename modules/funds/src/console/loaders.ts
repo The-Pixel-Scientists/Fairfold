@@ -17,6 +17,7 @@ import {
 } from '../contracts/index.ts';
 import type {
   BudgetInput,
+  FigureInput,
   FundInput,
   FundSettingsInput,
   MoveInput,
@@ -90,6 +91,13 @@ export const reopenFund = (fundId: string) => call(routes.reopenFund, { params: 
 export const setBudget = (fundId: string, periodId: string, body: BudgetInput) =>
   call(routes.setFundBudget, { params: { fundId, periodId }, body });
 
+export const loadFigures = (fundId: string) =>
+  call(routes.listAccountsFigures, { params: { fundId } });
+export const addFigure = (fundId: string, body: FigureInput) =>
+  call(routes.addAccountsFigure, { params: { fundId }, body });
+export const removeFigure = (fundId: string, figureId: string) =>
+  call(routes.removeAccountsFigure, { params: { fundId, figureId } });
+
 export async function loadBudgets(period: string) {
   const [budgets, { periods }] = await Promise.all([
     call(routes.getPeriodBudgets, { query: period === '' ? {} : { period } }),
@@ -107,8 +115,12 @@ export const reopenPeriod = (periodId: string) =>
   call(routes.reopenPeriod, { params: { periodId } });
 
 export async function loadFundSettings() {
-  const [settings, { periods }] = await Promise.all([loadSettings(), loadPeriods()]);
-  return { settings, periods };
+  const [settings, { periods }, funds] = await Promise.all([
+    loadSettings(),
+    loadPeriods(),
+    loadOpenFunds(),
+  ]);
+  return { settings, periods, funds };
 }
 /** Changes the parts given, and keeps what a colleague has changed since `settings` was read. */
 export const saveSettings = keepingOthers<SavedFundSettings, FundSettingsInput>({

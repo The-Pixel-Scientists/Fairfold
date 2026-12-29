@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The down scripts of migrations 0143, 0144, 0423, 0424 and 0460 refuse, changing nothing,
-// while a finance table holds a row, even one that row-level security hides
+// The down scripts of migrations 0143, 0144, 0423, 0424, 0460 and 0501 refuse,
+// changing nothing, while a finance table holds a row, even one that row-level security hides
 // from migrator. Each runs in a transaction that is always rolled back.
 
 import { readFile } from 'node:fs/promises';
@@ -67,6 +67,29 @@ describe('migration 0460 down', { timeout: 30_000 }, () => {
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(await down())).rejects.toThrow(
         'Migration 0460 cannot be rolled back while a link is to a file',
+      );
+    });
+  });
+});
+
+describe('migration 0501 down', { timeout: 30_000 }, () => {
+  it("refuses while a link sends income, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0501_finance_accounts_income', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const member = await addMember(client, tenant, ['programme_manager']);
+      await insertRow(
+        client,
+        'finance.accounts_link',
+        linkRow(tenant, member, { sends: ['income'] }),
+      );
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow(
+        'Migration 0501 cannot be rolled back while a link sends income',
       );
     });
   });
