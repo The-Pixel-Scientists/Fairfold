@@ -28,6 +28,10 @@ export const EARLIEST_ANY_DAY = '1000-01-01';
 /** The first day a filter may name: the first the database can read. There is no year 0. */
 export const EARLIEST_FILTER_DAY = '0001-01-01';
 
+/** Whether a day is one `enteredDay` takes. */
+export const isEnteredDay = (value: string, earliest = EARLIEST_DAY): boolean =>
+  value >= earliest && value <= LATEST_DAY;
+
 /**
  * A day from `earliest` to the end of 2200, refused in `error`'s words: a
  * text from the source, never a value that was sent. Give a later `earliest`
@@ -37,5 +41,25 @@ export function enteredDay(error: string = messages.enterValidDate, earliest = E
   // A day that is no date is refused once, not once for each check.
   return z.iso
     .date({ ...inOurWords(error), abort: true })
-    .refine((value) => value >= earliest && value <= LATEST_DAY, inOurWords(error));
+    .refine((value) => isEnteredDay(value, earliest), inOurWords(error));
 }
+
+const restated = new WeakSet<object>();
+
+/**
+ * A day in a list that is saved whole, where a row nobody touched sends back
+ * the day that is stored. A row kept before days were held to a range may
+ * hold a year typed short, and it must still be possible to save the rows
+ * around it. So the shape takes any date, the API's floor leaves the field
+ * alone, and the route's handler holds each new or changed day to
+ * `isEnteredDay` instead.
+ */
+export function restatedDay(error: string = messages.enterValidDate) {
+  const schema = z.iso.date(inOurWords(error));
+  restated.add(schema);
+  return schema;
+}
+
+/** Whether a schema was made by `restatedDay`. */
+export const isRestatedDay = (schema: unknown): boolean =>
+  typeof schema === 'object' && schema !== null && restated.has(schema);

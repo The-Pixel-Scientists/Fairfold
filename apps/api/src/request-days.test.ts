@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { enteredDay, messages } from '@pixel-scientists/domain/platform';
+import { enteredDay, messages, restatedDay } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +67,15 @@ describe('dayFields', () => {
       'seenOn',
       'toOn',
     ]);
+  });
+
+  it('leaves out a day that restates what is stored, which its handler checks', () => {
+    const row = z.strictObject({
+      dueOn: restatedDay(),
+      paidOn: restatedDay().nullable(),
+      heldOn: day,
+    });
+    expect([...dayFields(z.strictObject({ payments: z.array(row) }))]).toEqual(['heldOn']);
   });
 
   it('names nothing in a schema with no day, or in what is no schema', () => {

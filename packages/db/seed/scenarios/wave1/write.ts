@@ -56,26 +56,32 @@ export function partWriter(
   tenant: Wave1Tenant,
   seeded: SeededTenant,
   rows: Record<string, string[]>,
+  /** Inserts one row and answers its id, if not by a statement of its own. */
+  insertRow?: PartWriter['insert'],
 ): PartWriter {
   const quote = (name: string) =>
     name
       .split('.')
       .map((part) => client.escapeIdentifier(part))
       .join('.');
+  const insertOne: PartWriter['insert'] = async (table, values) => {
+    const columns = Object.keys(values).map((column) => client.escapeIdentifier(column));
+    const parameters = columns.map((_, index) => `$${String(index + 1)}`);
+    const { rows: added } = await client.query<{ id: string }>(
+      `INSERT INTO ${quote(table)} (${columns.join(', ')}) VALUES (${parameters.join(', ')}) RETURNING id`,
+      Object.values(values),
+    );
+    const id = added[0]?.id;
+    if (id === undefined) throw new Error(`The insert into ${table} returned no row.`);
+    return id;
+  };
   return {
     client,
     tenant,
     tenantId: seeded.id,
     written: seeded.rows,
     insert: async (table, values) => {
-      const columns = Object.keys(values).map((column) => client.escapeIdentifier(column));
-      const parameters = columns.map((_, index) => `$${String(index + 1)}`);
-      const { rows: added } = await client.query<{ id: string }>(
-        `INSERT INTO ${quote(table)} (${columns.join(', ')}) VALUES (${parameters.join(', ')}) RETURNING id`,
-        Object.values(values),
-      );
-      const id = added[0]?.id;
-      if (id === undefined) throw new Error(`The insert into ${table} returned no row.`);
+      const id = await (insertRow ?? insertOne)(table, values);
       (rows[table] ??= []).push(id);
       return id;
     },

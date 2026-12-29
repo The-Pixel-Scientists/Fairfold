@@ -1,20 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The demo funder's saved reports and one dashboard shared with everyone, so
+// The demo funder's saved reports and two dashboards shared with everyone, so
 // Reporting opens on something to run rather than an empty list. Each report
 // reads one warehouse table, as the report builder would save it, with its
-// first configuration version. The dashboard leads with what was decided,
+// first configuration version. The first dashboard leads with what was decided,
 // the awards by programme and how many were made each quarter (#244), then
 // the money paid each quarter, which agrees with Grants' own total (#272).
 // Payments by status stays a saved report: it counts only what was sent
 // through Payments. Two reports read Governance (#356): meeting attendance
-// by board, and board decisions by financial year. One each reads CRM, Due
-// Diligence, Data Protection and Communications (#370).
+// by board, and board decisions by financial year. Others read CRM, Due
+// Diligence, Data Protection and Communications (#370). The second dashboard,
+// "Beyond our grants", is about who the funder knows (contacts.ts).
 
 import { randomUUID } from 'node:crypto';
 
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 
+import { steadyId } from '../../scenario.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
 
@@ -29,6 +31,8 @@ interface DemoReport {
   readonly groupBy: readonly string[];
   /** Columns the report keeps only the rows of that hold a value. */
   readonly present?: readonly string[];
+  /** Columns the report keeps only the rows of that hold this value. */
+  readonly equal?: Readonly<Record<string, string>>;
 }
 
 const reports: readonly DemoReport[] = [
@@ -128,6 +132,53 @@ const reports: readonly DemoReport[] = [
     groupBy: ['kind', 'party_kind'],
   },
   {
+    key: 'contact_quarter',
+    name: 'Calls, meetings and emails, by quarter',
+    description: 'How often we were in touch each quarter, whether or not there was a grant.',
+    source: 'crm_interaction',
+    measures: ['count'],
+    groupBy: ['quarter.occurred_at'],
+    equal: { recorded_in: 'crm' },
+  },
+  {
+    key: 'contact_kind',
+    name: 'How we keep in touch',
+    description: 'Calls, meetings, emails and notes with organisations, funded or not.',
+    source: 'crm_interaction',
+    measures: ['count'],
+    groupBy: ['kind'],
+    equal: { recorded_in: 'crm' },
+  },
+  {
+    key: 'contact_organisation',
+    name: 'Who we have been in touch with, and how',
+    description:
+      'Calls, meetings, emails and notes for each organisation, funded or not, without its applications and decisions.',
+    source: 'crm_interaction',
+    measures: ['count', 'max.occurred_at'],
+    groupBy: ['organisation_id', 'kind'],
+    present: ['organisation_id'],
+    equal: { recorded_in: 'crm' },
+  },
+  {
+    key: 'relationships',
+    name: 'How organisations are linked',
+    description: 'Trustees, partners, members of networks and parent bodies on record.',
+    source: 'crm_relationship',
+    measures: ['count'],
+    groupBy: ['kind'],
+  },
+  {
+    key: 'regions',
+    name: 'Organisations by region',
+    description:
+      'Every organisation on record, funded or not, by where most of its work happens. Region is a field we added.',
+    source: 'organisation_field',
+    measures: ['count'],
+    groupBy: ['value_label'],
+    equal: { field_label: 'Region' },
+  },
+  {
     key: 'visits',
     name: 'Visits to grant holders, by quarter',
     description: 'Monitoring visits made and planned each quarter, in person and by call.',
@@ -155,14 +206,36 @@ const reports: readonly DemoReport[] = [
   },
 ];
 
-/** The dashboard's tiles: a report by key, and how it is shown. */
-const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
-  { report: 'outcomes', chart: 'bar' },
-  { report: 'awards_programme', chart: 'bar' },
-  { report: 'awards_time', chart: 'bar' },
-  { report: 'paid', chart: 'bar' },
-  { report: 'applications', chart: 'table' },
-  { report: 'organisations', chart: 'bar' },
+/** The dashboards, each with its tiles: a report by key, and how it is shown. */
+const dashboards: readonly {
+  name: string;
+  description: string;
+  tiles: readonly { report: string; chart: 'bar' | 'table' }[];
+}[] = [
+  {
+    name: 'Grant-making at a glance',
+    description:
+      'What we decided, where the money went and how that has changed, what has been paid, and who we fund.',
+    tiles: [
+      { report: 'outcomes', chart: 'bar' },
+      { report: 'awards_programme', chart: 'bar' },
+      { report: 'awards_time', chart: 'bar' },
+      { report: 'paid', chart: 'bar' },
+      { report: 'applications', chart: 'table' },
+      { report: 'organisations', chart: 'bar' },
+    ],
+  },
+  {
+    name: 'Beyond our grants',
+    description:
+      'Who we know, how we keep in touch and how they are linked, whether or not we have ever funded them.',
+    tiles: [
+      { report: 'contact_quarter', chart: 'bar' },
+      { report: 'contact_kind', chart: 'bar' },
+      { report: 'relationships', chart: 'bar' },
+      { report: 'regions', chart: 'bar' },
+    ],
+  },
 ];
 
 /**
@@ -195,7 +268,7 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   const { insert, tenantId } = writer;
   const manager = writer.member('programme_manager');
   const by = { created_by: manager, updated_by: manager };
-  const savedAt = (index: number) => new Date(Date.now() - (120 - index * 7) * DAY);
+  const savedAt = (index: number) => new Date(Date.now() - (150 - index * 7) * DAY);
 
   const ids = new Map<string, string>();
   for (const [index, report] of reports.entries()) {
@@ -203,12 +276,17 @@ async function writeSaved(writer: PartWriter): Promise<void> {
     const measures = inOrder(report.measures);
     const groupBy = inOrder(report.groupBy);
     const filters = Object.fromEntries(
-      Object.entries(inOrder(report.present ?? [])).map(([item, field]) => [
-        item,
-        { field, operator: 'not_null', value: null },
-      ]),
+      [
+        ...(report.present ?? []).map((field) => ({ field, operator: 'not_null', value: null })),
+        ...Object.entries(report.equal ?? {}).map(([field, value]) => ({
+          field,
+          operator: 'eq',
+          value,
+        })),
+      ].map((filter) => [randomUUID(), filter]),
     );
     const id = await insert('insight.report_definition', {
+      id: steadyId('report', report.key),
       tenant_id: tenantId,
       kind: 'warehouse',
       name: report.name,
@@ -257,25 +335,28 @@ async function writeSaved(writer: PartWriter): Promise<void> {
     });
   }
 
-  const dashboard = await insert('insight.dashboard', {
-    tenant_id: tenantId,
-    name: 'Grant-making at a glance',
-    description:
-      'What we decided, where the money went and how that has changed, what has been paid, and who we fund.',
-    shared_with: 'everyone',
-    ...by,
-    created_at: savedAt(reports.length),
-    updated_at: savedAt(reports.length),
-  });
-  for (const [position, tile] of tiles.entries()) {
-    const report = ids.get(tile.report);
-    if (report === undefined) throw new Error(`The demo has no report ${tile.report}.`);
-    await insert('insight.dashboard_tile', {
+  for (const [index, { name, description, tiles }] of dashboards.entries()) {
+    const saved = savedAt(reports.length + index);
+    const dashboard = await insert('insight.dashboard', {
+      id: steadyId('dashboard', name),
       tenant_id: tenantId,
-      dashboard_id: dashboard,
-      report_id: report,
-      chart: tile.chart,
-      position,
+      name,
+      description,
+      shared_with: 'everyone',
+      ...by,
+      created_at: saved,
+      updated_at: saved,
     });
+    for (const [position, tile] of tiles.entries()) {
+      const report = ids.get(tile.report);
+      if (report === undefined) throw new Error(`The demo has no report ${tile.report}.`);
+      await insert('insight.dashboard_tile', {
+        tenant_id: tenantId,
+        dashboard_id: dashboard,
+        report_id: report,
+        chart: tile.chart,
+        position,
+      });
+    }
   }
 }

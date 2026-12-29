@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { enteredDay } from './entered-day.ts';
+import { enteredDay, isEnteredDay, isRestatedDay, restatedDay } from './entered-day.ts';
 import { messages } from './messages.ts';
 
 const said = (schema: ReturnType<typeof enteredDay>, value: unknown) => {
@@ -33,5 +33,21 @@ describe('a day somebody enters', () => {
     expect(said(day, '1999-12-31')).toEqual(['Enter the day the money arrived.']);
     expect(said(day, '2000-01-01')).toBeNull();
     expect(said(day, 'soon')).toEqual(['Enter the day the money arrived.']);
+  });
+
+  it('takes any date where a row restates what is stored, and says which schemas those are', () => {
+    const day = restatedDay('Enter the date the payment is due.');
+    expect(day.safeParse('0026-04-01').success).toBe(true);
+    expect(day.safeParse('soon').error?.issues.map(({ message }) => message)).toEqual([
+      'Enter the date the payment is due.',
+    ]);
+    expect(isRestatedDay(day)).toBe(true);
+    expect(isRestatedDay(enteredDay())).toBe(false);
+    expect(isRestatedDay(undefined)).toBe(false);
+    // The handler holds a new or changed day to the same range.
+    expect(
+      ['1899-12-31', '1900-01-01', '2200-12-31', '2201-01-01'].map((value) => isEnteredDay(value)),
+    ).toEqual([false, true, true, false]);
+    expect(isEnteredDay('1999-12-31', '2000-01-01')).toBe(false);
   });
 });

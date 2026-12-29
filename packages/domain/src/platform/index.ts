@@ -200,7 +200,10 @@ export {
   EARLIEST_DAY,
   EARLIEST_FILTER_DAY,
   enteredDay,
+  isEnteredDay,
+  isRestatedDay,
   LATEST_DAY,
+  restatedDay,
 } from './entered-day.ts';
 export { holdsWords, likeContaining, searchKey } from './search-words.ts';
 export { instantAt, localAt } from './clock.ts';
