@@ -1655,9 +1655,23 @@ describe('an instalment of an award', () => {
         ],
       }),
     );
-    for (const { id: requestId } of logged.requests) {
-      await ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
-    }
+    const [first, later] = logged.requests;
+    const agree = (requestId = '') =>
+      ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
+    await agree(first?.id);
+    // The same words, had a member added them from an email the grantee sent long before.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO grants.message_email
+           (tenant_id, thread_id, message_id, person_id, from_address, state, held_for,
+            received_at, decided_by, decided_at)
+         SELECT tenant_id, thread_id, id, author_person_id, 'sender@example.test', 'added',
+                'dropped', '2026-03-03T12:00:00Z', $2, now()
+           FROM app.message WHERE id = $1`,
+        [askedIn.messageId, lead.id],
+      ),
+    );
+    await agree(later?.id);
     const changes = async () =>
       (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
         ({ change }) => change,
@@ -1670,7 +1684,11 @@ describe('an instalment of an award', () => {
     const second = await addActor(tenantA, ['programme_manager']);
     const { variations } = await ok(at<Award>('GET', '/award'));
     expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
-    expect(variations[0]?.reason).toMatch(/^The grantee asked for this in a message on /);
+    const reasons = variations.map(({ reason }) => reason).sort();
+    expect(reasons[1]).toMatch(
+      /^The grantee asked for this in an email dated 3 March 2026, which a member of the team added\.$/,
+    );
+    expect(reasons[0]).toMatch(/^The grantee asked for this in a message on /);
     for (const variation of variations) {
       await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
     }

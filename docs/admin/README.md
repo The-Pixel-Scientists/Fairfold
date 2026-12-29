@@ -115,6 +115,8 @@ yourself, that is whoever looks after your server.
     several, and see who has signed.
 43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
     where reviewers disagree, and allow for people who mark high or low.
+44. [Keep an email on a record](keep-an-email.md): drag one from your mail
+    program onto a person, an organisation, a grant or an application.
 
 ## What is not available yet
 

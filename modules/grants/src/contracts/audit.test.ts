@@ -154,6 +154,7 @@ describe('grants audit actions', () => {
       'Application messages viewed',
       'Application email held',
       'Application held email decided',
+      'Application email added',
       'Application owner changed',
       'Application labels changed',
       'Label created',

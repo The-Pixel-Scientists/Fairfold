@@ -197,7 +197,7 @@ function Email({ email: first }: { email: LoggedEmail }) {
             detail: email.from.name ?? email.from.address,
           },
           {
-            label: 'Logged by',
+            label: email.source === 'dropped' ? 'Added by' : 'Logged by',
             value: email.loggedBy.name ?? 'A member of the team',
             detail: formatSent(email.loggedAt),
           },
@@ -225,6 +225,11 @@ function Email({ email: first }: { email: LoggedEmail }) {
         </Panel>
       ) : (
         <Panel title="What it said">
+          {email.source === 'dropped' && (
+            <p className="max-w-prose text-body text-muted">
+              Added by hand from a file, so Fairfold could not check who sent it.
+            </p>
+          )}
           <dl className="grid max-w-prose grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-body">
             <dt className="text-muted">From</dt>
             <dd className="break-all">

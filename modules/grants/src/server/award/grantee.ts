@@ -2,11 +2,12 @@
 //
 // What other modules ask grants about a funded grant (ADR 0016): impact's
 // portal routes, for the grant a grantee reports figures for, and its
-// console list, for each grant's name.
+// console list, for each grant's name; and crm, for who an email's grants
+// are for.
 
 import { personIdForUser } from '@pixel-scientists/party/server';
 
-import { applicantNames } from '../applicants.ts';
+import { applicantNames, applicantParty } from '../applicants.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Tx } from '../programme/tables.ts';
 import { submissionsDb } from '../submissions/tables.ts';
@@ -76,4 +77,19 @@ export async function grantLabels(
   return new Map(
     rows.map((row) => [row.id, `${organisations.get(row.organisation_id) ?? ''}, ${row.title}`]),
   );
+}
+
+/** The party each of these applications is from. One not sent yet is left out, as staff never see it. */
+export async function applicantParties(
+  tx: Tx,
+  applicationIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (applicationIds.length === 0) return new Map();
+  const rows = await submissionsDb(tx)
+    .selectFrom('grants.application')
+    .select(['id', 'organisation_id', 'applicant_person_id'])
+    .where('id', 'in', applicationIds)
+    .where('status', '<>', 'draft')
+    .execute();
+  return new Map(rows.map((row) => [row.id, applicantParty(row)]));
 }

@@ -147,6 +147,11 @@ function Loaded({ organisationId }: { organisationId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState('');
+  /** How many emails were filed here: each is on the timeline too, which then loads again. */
+  const [emailsFiled, setEmailsFiled] = useState(0);
+  const emailFiled = () => {
+    setEmailsFiled((count) => count + 1);
+  };
   const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
   useRecordTitle(found?.organisation.name);
   const changing: Changing = {
@@ -252,8 +257,12 @@ function Loaded({ organisationId }: { organisationId: string }) {
                     </ul>
                   </Panel>
                 )}
-                <EmailsPanel partyId={organisation.id} />
-                <Timeline partyId={organisation.id} active={record.status === 'active'} />
+                <EmailsPanel partyId={organisation.id} onFiled={emailFiled} />
+                <Timeline
+                  key={emailsFiled}
+                  partyId={organisation.id}
+                  active={record.status === 'active'}
+                />
                 {/* What the record is matched on, and how it came to be: needed now and then, so it comes last. */}
                 <Panel
                   title="Identifiers"

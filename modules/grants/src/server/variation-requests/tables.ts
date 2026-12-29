@@ -11,6 +11,7 @@ type Tables = Pick<
   | 'grants.application'
   | 'grants.application_message'
   | 'grants.change_setting'
+  | 'grants.message_email'
   | 'grants.progress_report'
   | 'grants.round'
   | 'grants.variation'

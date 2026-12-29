@@ -171,6 +171,13 @@ What v1.0 adds to v0.12.3, beside the fixes:
   pipeline of funders and major donors, thank-you letters, and Gift Aid claims
   that a person sends to HMRC.
 
+## Coming in v1.2
+
+- **Emails, dropped in.** Drag an email from a mail program onto a person, an
+  organisation, a grant or an application and it is kept there with its
+  attachments. Dropped on a conversation, it becomes a message in it
+  ([guide](admin/keep-an-email.md)).
+
 ## New in v1.1
 
 What v1.1 adds to v1.0, beside the fixes:
