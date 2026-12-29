@@ -25,7 +25,7 @@ import {
   WhenLoaded,
   wordChoices,
 } from '@pixel-scientists/ui';
-import { columnId, FileColumns } from '@pixel-scientists/ui/tool';
+import { columnId, FileColumns, fileWords } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -139,7 +139,7 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsvRows(await picked.text());
+    const rows = readCsvRows(await fileWords(picked));
     setFile({ name: picked.name.slice(-200), rows });
     setColumns(guessColumns(rows[0]?.cells ?? []));
   }

@@ -24,6 +24,7 @@ import {
   columnId,
   counted,
   FileColumns,
+  fileWords,
   LinkButton,
   named,
 } from '@pixel-scientists/ui/tool';
@@ -172,7 +173,7 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsvRows(await picked.text());
+    const rows = readCsvRows(await fileWords(picked));
     setFile({ name: picked.name.slice(-200), rows });
     setColumns(guessMemberColumns(rows[0]?.cells ?? []));
   }

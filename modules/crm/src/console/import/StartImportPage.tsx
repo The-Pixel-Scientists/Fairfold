@@ -36,6 +36,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { SourceChoice } from '@pixel-scientists/ui';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useMemo, useRef, useState } from 'react';
 
 import {
@@ -158,7 +159,7 @@ function StartImport() {
   async function choose(file: File | undefined) {
     setChanges(UNCHANGED);
     uploadKey.current = crypto.randomUUID();
-    setChosen(file === undefined ? null : { file, ...readCsvFile(await file.text()) });
+    setChosen(file === undefined ? null : { file, ...readCsvFile(await fileWords(file)) });
   }
 
   const fields = fieldsOf(target, own);

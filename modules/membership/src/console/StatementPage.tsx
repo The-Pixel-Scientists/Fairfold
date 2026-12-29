@@ -19,7 +19,7 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { columnId, counted, FileColumns, LinkButton } from '@pixel-scientists/ui/tool';
+import { columnId, counted, FileColumns, fileWords, LinkButton } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -111,7 +111,7 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const all = readCsvRows(await picked.text());
+    const all = readCsvRows(await fileWords(picked));
     const rows = all.slice(headingRow(all));
     setFile({ name: picked.name.slice(-200), rows });
     setColumns(guessStatementColumns(rows[0]?.cells ?? []));
