@@ -29,7 +29,9 @@ can change the dates, the payments and the budget freely.
   Somebody else approves them, as they do any variation.
 - **A report's due date:** open the application, then **Progress reports**, and
   choose **Change the due date**. Give a reason. It changes at once. The grantee
-  is not told, so send them a message if they need to know.
+  is not told, so send them a message if they need to know. A report cannot be
+  due before the grant starts: the agreed start, or the day the work did start
+  where that is earlier.
 
 Record the days the work did start and end in **Record the dates** as they
 happen.
