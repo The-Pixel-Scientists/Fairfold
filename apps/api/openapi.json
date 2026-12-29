@@ -8015,6 +8015,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -8528,6 +8529,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -8960,6 +8962,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -548461,6 +548464,12 @@
                       "additionalProperties": false
                     },
                     "page": { "type": "string", "enum": ["published", "off"] },
+                    "mailingService": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stopped", "behind"] },
+                        { "type": "null" }
+                      ]
+                    },
                     "months": {
                       "type": "array",
                       "items": {
@@ -548479,7 +548488,7 @@
                       }
                     }
                   },
-                  "required": ["mailings", "stories", "events", "page", "months"],
+                  "required": ["mailings", "stories", "events", "page", "mailingService", "months"],
                   "additionalProperties": false
                 }
               }
@@ -556995,6 +557004,4110 @@
         }
       }
     },
+    "/console/mailing-service": {
+      "get": {
+        "summary": "Read the link to the mailing service, what is sent to it and how many people that is",
+        "tags": ["Communications"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Link a mailing service with a key for its account",
+        "tags": ["Communications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service": { "type": "string", "enum": ["mailchimp"] },
+                      "apiKey": { "type": "string" }
+                    },
+                    "required": ["service", "apiKey"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": { "service": { "type": "string", "enum": ["practice"] } },
+                    "required": ["service"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/key": {
+      "put": {
+        "summary": "Give the link a new key for the same account",
+        "tags": ["Communications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "apiKey": { "type": "string" } },
+                "required": ["apiKey"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/audience": {
+      "put": {
+        "summary": "Choose the audience people go to there and what they must have agreed to",
+        "tags": ["Communications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audienceId": { "type": "string" },
+                  "purpose": { "type": "string" }
+                },
+                "required": ["audienceId", "purpose"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/estimate": {
+      "post": {
+        "summary": "Count who a list or segment would send to the mailing service, and who it would not",
+        "tags": ["Communications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audience": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": { "kind": { "type": "string", "enum": ["everyone"] } },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["list"] },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["kind", "id"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["segment"] },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["kind", "id"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": ["audience"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "allowed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "notAgreed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "noAddress": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["people", "allowed", "notAgreed", "noAddress"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/shares": {
+      "post": {
+        "summary": "Send a list, a segment or everyone who agreed, with a tag",
+        "tags": ["Communications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audience": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": { "kind": { "type": "string", "enum": ["everyone"] } },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["list"] },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["kind", "id"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["segment"] },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["kind", "id"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "tag": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["audience", "tag"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/shares/{shareId}": {
+      "delete": {
+        "summary": "Stop sending a list or segment, and take its tag off there",
+        "tags": ["Communications"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "shareId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/update": {
+      "post": {
+        "summary": "Update the mailing service now, without waiting for the hourly update",
+        "tags": ["Communications"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/end": {
+      "post": {
+        "summary": "End the link: bring back the last unsubscribes, then delete the key",
+        "tags": ["Communications"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "service": { "type": "string", "enum": ["mailchimp", "practice"] },
+                            "accountName": { "type": ["string", "null"] },
+                            "audienceId": { "type": ["string", "null"] },
+                            "audienceName": { "type": ["string", "null"] },
+                            "purpose": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ending", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "key_refused",
+                                    "not_allowed",
+                                    "audience_gone",
+                                    "no_key",
+                                    "not_reached",
+                                    "not_finished"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "syncedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "service",
+                            "accountName",
+                            "audienceId",
+                            "audienceName",
+                            "purpose",
+                            "status",
+                            "problem",
+                            "syncedAt",
+                            "createdAt",
+                            "endedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "audiences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "name", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "audience": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["everyone"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["list"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["segment"] },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "tag": { "type": "string" },
+                          "problem": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["gone", "too_many"] },
+                              { "type": "null" }
+                            ]
+                          },
+                          "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "required": ["id", "audience", "name", "tag", "problem", "people"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "toDo": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "left": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "bounced": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "stopped": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "away": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "refused": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "replaced": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "toDo",
+                        "waiting",
+                        "sent",
+                        "left",
+                        "bounced",
+                        "stopped",
+                        "away",
+                        "refused",
+                        "replaced",
+                        "erased",
+                        "untagged"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
+                      "additionalProperties": false
+                    },
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-service/people": {
+      "get": {
+        "summary": "List the people sent to the mailing service with what became of each",
+        "tags": ["Communications"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "sent",
+                "left",
+                "bounced",
+                "stopped",
+                "away",
+                "refused",
+                "replaced",
+                "erased"
+              ]
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "personId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "current": { "type": "boolean" },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "waiting",
+                              "sent",
+                              "left",
+                              "bounced",
+                              "stopped",
+                              "away",
+                              "refused",
+                              "replaced",
+                              "erased"
+                            ]
+                          },
+                          "code": { "type": ["string", "null"] },
+                          "tags": { "type": "array", "items": { "type": "string" } },
+                          "toDo": { "type": "boolean" },
+                          "sentAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "personId",
+                          "name",
+                          "current",
+                          "state",
+                          "code",
+                          "tags",
+                          "toDo",
+                          "sentAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["people", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/tenants/{slug}/funding": {
       "get": {
         "summary": "Read a funder's published page of what it funds, with the awards a filter finds",
@@ -557949,6 +562062,7 @@
                                 "engage.mailings.read",
                                 "engage.mailings.manage",
                                 "engage.mailings.send",
+                                "engage.service.manage",
                                 "engage.stories.manage",
                                 "engage.events.manage",
                                 "engage.page.manage",
@@ -558531,6 +562645,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -559115,6 +563230,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -559692,6 +563808,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -560228,6 +564345,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -560764,6 +564882,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -561761,6 +565880,7 @@
                               "engage.mailings.read",
                               "engage.mailings.manage",
                               "engage.mailings.send",
+                              "engage.service.manage",
                               "engage.stories.manage",
                               "engage.events.manage",
                               "engage.page.manage",

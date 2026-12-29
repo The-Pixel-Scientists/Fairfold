@@ -123,6 +123,8 @@ yourself, that is whoever looks after your server.
     and programme is doing, in red, amber and green, by your own thresholds.
 46. [Who you speak to, and who you know](relationships.md): when you last spoke to
     each organisation, how they are linked, and who you have never funded.
+47. [Your mailing service](mailing-service.md): send the people who agreed to
+    Mailchimp, and bring back who unsubscribes.
 
 ## What is not available yet
 

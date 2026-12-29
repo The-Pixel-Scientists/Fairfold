@@ -250,7 +250,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent,
-                         engage.public_page CASCADE`.execute(trx);
+                         engage.public_page, engage.service_link CASCADE`.execute(trx);
       // And 0420's and 0421's downs refuse while a passport table holds a
       // row or a job waits, which the passport tests leave behind.
       await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
@@ -308,6 +308,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
       // And 0174's down refuses while a mailing waits for its send job.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.mailing_send%'`.execute(trx);
+      // And 0565's while the mailing service link has work waiting.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.service_%'`.execute(trx);
       // And 0052's down refuses while a message notification waits, which
       // offering a grant agreement queues and no worker runs in the tests.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'grants.message_notification%'`.execute(trx);

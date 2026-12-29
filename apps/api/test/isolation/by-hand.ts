@@ -24,6 +24,8 @@ import type { ByHand } from './requests.ts';
 
 const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
 const TWO = '0190f0a0-0000-7000-8000-0000000000f2';
+/** Joined as it runs, so nothing here looks like a real key to a scanner. */
+const SERVICE_KEY = ['0123456789abcdef'.repeat(2), 'us21'].join('-');
 
 /** A month that has finished, and is recent enough to count. */
 const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -221,6 +223,8 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/payments/owed': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'POST /console/mailing-service': body({ service: 'mailchimp', apiKey: SERVICE_KEY }),
+  'PUT /console/mailing-service/key': body({ apiKey: SERVICE_KEY }),
   'POST /console/payments/accounts-link/sign-in/finish': () => ({
     body: { code: 'AB1', state: '1.bm90ZQ', companyId: '46' },
   }),

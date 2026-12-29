@@ -391,6 +391,9 @@ engage.event_attendee | engage | communications | legitimate_interests | interna
 engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.public_page | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+engage.service_link | engage | communications | consent | internal | tenant_lifetime - | - | -
+engage.service_person | engage | communications | consent | personal | tenant_lifetime - | contact,other | engage.service_person.person_id
+engage.service_share | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id
 engage.story_picture | engage | communications | consent | internal | tenant_lifetime - | - | -

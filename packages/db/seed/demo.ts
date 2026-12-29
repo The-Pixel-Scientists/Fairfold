@@ -73,6 +73,7 @@ import { writeInterimReports } from './scenarios/demo/interim.ts';
 import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
+import { writeMailingService } from './scenarios/demo/mailing-service.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeFundingMap } from './scenarios/demo/openGrants.ts';
@@ -182,6 +183,8 @@ export async function writeDemo(
     await writeProposals(writer);
     // Its charges go by what was paid out of a fund, so every payment is settled before it.
     await writeHeldFunds(writer);
+    // Last, because it sends everyone the rest has agree.
+    await writeMailingService(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

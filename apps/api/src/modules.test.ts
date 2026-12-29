@@ -673,6 +673,8 @@ describe('the module compositions', () => {
       'finance.accounts_scan',
       'finance.accounts_work',
       'engage.mailing_send',
+      'engage.service_scan',
+      'engage.service_work',
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',

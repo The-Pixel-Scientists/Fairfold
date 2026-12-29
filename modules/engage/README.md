@@ -80,6 +80,13 @@ lists every contract in this release.
   finished, while the news is still fresh. A refused address is never tried
   again. Each person is checked again as it sends, so someone who withdrew
   since is left out with the reason.
+- **A link to the funder's mailing service.** Lists and segments go to the
+  funder's own Mailchimp account as tags, for the people who agreed to one
+  purpose. An unsubscribe on either side counts on both, and an erasure here
+  deletes the person there
+  ([ADR 0131](../../docs/adr/0131-the-link-to-a-mailing-service.md),
+  [guide](../../docs/admin/mailing-service.md)). It has been tested against a
+  stand-in, not yet against Mailchimp itself.
 - **Stories with consent.** Staff write a story about work the funder
   supports and record, for each person in it, the day they agreed and how.
   A story is published only while everyone recorded against it has consent

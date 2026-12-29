@@ -29,6 +29,8 @@ export const engageOverviewSchema = z.object({
     toRecord: countSchema,
   }),
   page: z.enum(pageStates),
+  /** `stopped` where unsubscribes are not crossing to or from the linked service, and `behind` where the hourly update has not finished for some hours. Null where all is well or nothing is linked. */
+  mailingService: z.enum(['stopped', 'behind']).nullable(),
   /** The last twelve months in the funder's time zone, oldest first. */
   months: z.array(
     z.object({

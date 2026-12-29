@@ -905,6 +905,11 @@ export const places: Readonly<Record<string, Place>> = {
   // Communications.
   '/console/mailings/:mailingId': of('engage.mailing', { mailingId: 'id' }),
   '/console/mailing-templates/:templateId': of('engage.mailing_template', { templateId: 'id' }),
+  '/console/mailing-service/shares/:shareId': of(
+    'engage.service_share',
+    { shareId: 'id' },
+    'ended_at IS NULL',
+  ),
   '/console/events/:eventId': of('engage.event', { eventId: 'id' }),
   '/console/events/:eventId/attendees/:attendeeId': of('engage.event_attendee', {
     eventId: 'event_id',

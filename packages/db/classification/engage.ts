@@ -13,7 +13,10 @@
 // gathering; each attendance row names its person, the organisation they
 // came for, and a status. A mailing template (migration 0309) is staff's
 // reusable words, under the same rule as a mailing's. Nothing is special
-// category.
+// category. A service person row (migration 0565) says that somebody was sent
+// to the funder's mailing service: the id the service knows them by is made
+// from their address, so it is personal, and the worker clears it once the
+// service has deleted them or the link has ended.
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
@@ -40,6 +43,11 @@ const internal: FieldClassification = {
 /** Words anyone may read once the page is published. */
 const published: FieldClassification = {
   sensitivity: 'public',
+  retention: { kind: 'tenant_lifetime' },
+};
+
+const personal: FieldClassification = {
+  sensitivity: 'personal',
   retention: { kind: 'tenant_lifetime' },
 };
 
@@ -181,6 +189,52 @@ export const engage = {
     created_by: internal,
     updated_by: internal,
   },
+  'engage.service_link': {
+    ...key,
+    service: internal,
+    sealed_secret: internal,
+    key_version: internal,
+    account_name: internal,
+    audiences: internal,
+    audience_id: internal,
+    audience_name: internal,
+    purpose: internal,
+    status: internal,
+    problem: internal,
+    read_to: internal,
+    synced_at: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+    ended_at: internal,
+    ended_by: internal,
+  },
+  'engage.service_share': {
+    ...key,
+    link_id: internal,
+    audience_kind: internal,
+    audience_id: internal,
+    tag: internal,
+    problem: internal,
+    created_at: internal,
+    created_by: internal,
+    ended_at: internal,
+    ended_by: internal,
+  },
+  'engage.service_person': {
+    ...key,
+    link_id: internal,
+    person_id: internal,
+    external_id: personal,
+    state: internal,
+    code: internal,
+    share_ids: internal,
+    wanted_ids: internal,
+    todo: internal,
+    sent_at: internal,
+    checked_at: internal,
+    ...times,
+  },
 } satisfies ClassificationRegistry;
 
 /** A mailing is about no person; a delivery is about the person it went to. */
@@ -211,6 +265,16 @@ export const engageSubjects: SubjectPathRegistry = {
     reason: "The funder's own gathering; who came is each attendance row.",
   },
   'engage.event_attendee': { kind: 'party', column: 'person_id' },
+  'engage.service_link': {
+    kind: 'none',
+    reason: "The funder's link to its mailing service, about no one.",
+  },
+  'engage.service_share': {
+    kind: 'none',
+    reason:
+      'Which list or segment goes to the mailing service; who went is each service person row.',
+  },
+  'engage.service_person': { kind: 'party', column: 'person_id' },
 };
 
 const communications = (
@@ -283,4 +347,24 @@ export const engageProcessing: ProcessingRegistry<typeof engage> = {
     dataSubjects: ['applicant', 'applicant_contact'],
     dataCategories: ['other'],
   }),
+  // The funder's link to its own mailing service, and who was sent there.
+  'engage.service_link': communications({
+    legalBasis: 'consent',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  'engage.service_share': communications({
+    legalBasis: 'consent',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // An address and a name go to the service, which is the funder's own processor.
+  'engage.service_person': {
+    ...communications({
+      legalBasis: 'consent',
+      dataSubjects: ['applicant', 'applicant_contact'],
+      dataCategories: ['contact', 'other'],
+    }),
+    processors: ['hosting', 'backup', 'mailing_service'],
+  },
 };

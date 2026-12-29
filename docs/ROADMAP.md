@@ -245,6 +245,10 @@ What v1.2 adds to v1.1, beside the fixes:
 - **How long decisions take.** From sent to decided and told, for each round and
   programme, with how many still wait and for how long
   ([guide](admin/keeping-track.md#how-long-decisions-take)).
+- **Your mailing service.** Link your own Mailchimp account. Lists and segments
+  go there as tags, for the people who agreed, and unsubscribes and erasures
+  cross both ways. Not yet tried on a real Mailchimp account
+  ([guide](admin/mailing-service.md)).
 
 ## New in v1.1
 
