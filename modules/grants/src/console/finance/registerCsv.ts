@@ -14,7 +14,7 @@ import {
 } from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 
-import { grantStatuses } from '../../contracts/index.ts';
+import { grantStatuses, ratingWords } from '../../contracts/index.ts';
 import type { GrantRegister } from '../../contracts/index.ts';
 
 /** `1000050` pence as `10000.50`; a currency with no minor unit has no decimals. */
@@ -43,6 +43,8 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
     'Next payment',
     'Next report due',
     'Reports late',
+    'Rating',
+    'Reasons for the rating',
     'Grant officer',
     'Decided on',
     ...register.fields.map((field) =>
@@ -69,6 +71,8 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
       row.nextPayment === null ? '' : inMajor(row.nextPayment.amountMinor, row.currency),
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
+      row.rating?.rating ? ratingWords[row.rating.rating].name : '',
+      (row.rating?.reasons ?? []).join('; '),
       row.officer?.name ?? '',
       csvDay(row.decidedAt, timeZone),
       ...register.fields.map((field) => {

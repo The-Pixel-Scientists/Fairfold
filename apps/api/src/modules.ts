@@ -51,6 +51,7 @@ import {
   awardRoutes,
   termsRoutes,
   noteRoutes,
+  ratingRoutes,
   riskRoutes,
   applicantReferenceRoutes as referenceRoutes,
   auditSampleRoutes,
@@ -143,8 +144,10 @@ import {
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
 import type { ModuleSettings, Secret } from './config.ts';
+import type { MemberContext } from './context.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
+import { readForConversation } from './email/inbound/dropped.ts';
 import { queueVoteLinks } from './vote-emails.ts';
 import { applicantReferencePublicRoutes } from './public/applicant-references.ts';
 import { votePublicRoutes } from './public/votes.ts';
@@ -728,6 +731,9 @@ export function composeModules(
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
     repliesByEmail: deps.settings.mailLog !== undefined,
+    // The context is the request's own, as the settings route gets it.
+    readDroppedEmail: (tx, context, bytes) =>
+      readForConversation(tx, (context as unknown as MemberContext).files, bytes),
     queueVoteLinks: queueVoteLinks(deps.jobs),
     notes: notesPlatform,
     tasks: tasksPlatform,
@@ -1091,6 +1097,16 @@ export function composeModules(
       ),
       route(riskRoutes.reviewRisk, grants.reviewRisk),
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
+      route(ratingRoutes.getScorecard, grants.getScorecard),
+      route(ratingRoutes.getGrantRating, grants.getGrantRating),
+      route(ratingRoutes.setGrantRating, grants.setGrantRating),
+      route(ratingRoutes.clearGrantRating, grants.clearGrantRating),
+      route(ratingRoutes.getRatingRules, grants.getRatingRules),
+      route(
+        ratingRoutes.setRatingRules,
+        grants.setRatingRules,
+        settingsChange('grants.rating_setting'),
+      ),
       route(auditSampleRoutes.listAuditSamples, grants.listAuditSamples),
       route(auditSampleRoutes.previewAuditPool, grants.previewAuditPool),
       route(auditSampleRoutes.drawAuditSample, grants.drawAuditSample, {
@@ -1192,6 +1208,19 @@ export function composeModules(
       route(messageRoutes.markStaffConversationRead, grants.markStaffConversationRead),
       route(messageRoutes.downloadStaffConversationFile, grants.downloadStaffConversationFile),
       route(messageRoutes.decideHeldEmail, grants.decideHeldEmail),
+      route(messageRoutes.readConversationEmail, grants.readConversationEmail),
+      route(messageRoutes.addConversationEmail, grants.addConversationEmail, {
+        replay: ({ tx, context, input }) =>
+          grants.getStaffConversation({ tx, context, input: { params: input.params } }),
+      }),
+      route(messageRoutes.startConversationFromEmail, grants.startConversationFromEmail, {
+        replay: ({ tx, context, input, id }) =>
+          grants.getStaffConversation({
+            tx,
+            context,
+            input: { params: { ...input.params, conversationId: created(id) } },
+          }),
+      }),
       route(messageRoutes.listWaitingConversations, grants.listWaitingConversations),
       route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
       route(colleagueRoutes.inviteColleague, grants.inviteColleague),

@@ -23,6 +23,7 @@ const email = {
   cc: [],
   body: 'Thank you.',
   bodyCut: false,
+  source: 'copied',
   loggedBy: { id: id(60), name: 'Mia Hart' },
   loggedAt: '2026-12-01T10:05:00.000Z',
   files: [],

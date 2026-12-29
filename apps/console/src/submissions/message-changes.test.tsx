@@ -115,6 +115,7 @@ const message = (id: string, side: 'staff' | 'applicant', body: string, extra: o
   sentAt: '2026-12-26T08:41:00.000Z',
   unread: false,
   fromAddress: null,
+  dropped: null,
   files: [],
   emailedTo: [],
   changes: [],

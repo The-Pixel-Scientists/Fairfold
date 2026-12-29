@@ -10,6 +10,7 @@ import {
   startApplicantConversationInputSchema,
   startStaffConversationInputSchema,
 } from './conversations.ts';
+import * as dropped from './dropped.ts';
 import * as messages from './routes.ts';
 
 const routes = Object.values(messages.messageRoutes);
@@ -18,7 +19,7 @@ const ID = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 describe('message routes', () => {
   it('keep every route rule and are all listed in messageRoutes', () => {
     for (const route of routes) expect(checkRoute(route), route.path).toEqual([]);
-    const exported = Object.values(messages).filter(
+    const exported = Object.values({ ...messages, ...dropped }).filter(
       (value) => typeof value === 'object' && 'audience' in value,
     );
     expect(new Set(exported)).toEqual(new Set(routes));
@@ -41,6 +42,9 @@ describe('message routes', () => {
       `POST ${theirs}/:conversationId/read`,
       `GET ${theirs}/:conversationId/files/:fileId`,
       `PUT ${theirs}/:conversationId/emails/:emailId`,
+      'POST /console/submissions/:submissionId/read-email-files',
+      `POST ${theirs}/:conversationId/email-files`,
+      'POST /console/submissions/:submissionId/email-files',
       'GET /console/waiting-conversations',
     ]);
     for (const route of routes) {
@@ -127,7 +131,7 @@ describe('grants contracts', () => {
     const carrying = all.filter((route) =>
       /\/(?:notes|conversations|mentionable-members)/.test(route.path),
     );
-    expect(carrying).toHaveLength(16);
+    expect(carrying).toHaveLength(17);
     for (const route of carrying) expect(route.scope, route.path).not.toBe('assigned_review');
   });
 });

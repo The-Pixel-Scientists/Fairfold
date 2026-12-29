@@ -19,6 +19,8 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { rowRatingSchema } from './register.ts';
+
 /** What can need somebody on a grant, the most pressing first. */
 export const grantChecks = {
   reports_late: 'Late reports',
@@ -77,6 +79,8 @@ export const grantProgressRowSchema = z.object({
   startsOn: z.iso.date().nullable(),
   endsOn: z.iso.date().nullable(),
   checks: grantCheckCountsSchema,
+  /** Its rating today, by the organisation's own thresholds (ADR 0126). */
+  rating: rowRatingSchema,
   /** The latest report the grantee sent. */
   latestReport: z
     .object({

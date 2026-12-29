@@ -11,7 +11,11 @@ import { shippedOwedSettings, startingLayout } from '@pixel-scientists/finance/c
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
-import { shippedChangeKinds, shippedDecisionReasons } from '@pixel-scientists/grants/contracts';
+import {
+  shippedChangeKinds,
+  shippedDecisionReasons,
+  shippedRules,
+} from '@pixel-scientists/grants/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
@@ -21,6 +25,7 @@ const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
 const TWO = '0190f0a0-0000-7000-8000-0000000000f2';
 
 /** A month that has finished, and is recent enough to count. */
+const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const lastYear = `${String(new Date().getUTCFullYear() - 1)}-06`;
 
 const oneOf =
@@ -100,6 +105,7 @@ const flag = body({ level: 'note' });
 const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
+  'POST /console/crm/email-files': (idFor) => ({ query: { partyIds: idFor('personId') } }),
   'GET /console/partnerships': oneOf('query', 'person'),
   'GET /console/documents': oneOf('query', 'programme', 'organisation'),
   'GET /console/exports/360giving': oneOf('query', 'programmeId'),
@@ -153,6 +159,12 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   }),
   'PUT /console/programmes/:programmeId/area': body({ words: 'Probe', postcodes: ['NE'] }),
   'PUT /console/decision-reasons': body({ reasons: shippedDecisionReasons }),
+  'PUT /console/rating-rules': body(shippedRules),
+  'PUT /console/submissions/:submissionId/rating': body({
+    rating: 'red',
+    reason: 'Synthetic reason.',
+    until: nextMonth,
+  }),
   'PUT /console/change-kinds': body({ kinds: shippedChangeKinds }),
   'POST /console/submission-labels': labels,
   'PATCH /console/submissions/:submissionId/labels': labels,

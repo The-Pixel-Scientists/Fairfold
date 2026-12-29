@@ -8,7 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { GrantProgress } from '@pixel-scientists/grants/contracts';
+import type { GrantProgress, GrantRegister } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted } from './decisions-api.ts';
@@ -123,6 +123,14 @@ describe('how every grant is doing', () => {
       [id, fromToday(-20), t.managerA.membershipId],
     );
     expect(rowOf(await read(), id)?.checks).toEqual(nothing);
+
+    // The same rating as the register gives it.
+    const register = await answer<GrantRegister>(
+      t.send(t.managerA, 'GET', '/console/grants?status=live'),
+    );
+    expect(rowOf(await read(), id)?.rating).toEqual(
+      register.grants.find((grant) => grant.id === id)?.rating,
+    );
 
     // A condition on every instalment holds the late one back, so it is the condition that is late.
     await answer(
