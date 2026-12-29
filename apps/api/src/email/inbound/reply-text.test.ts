@@ -155,6 +155,28 @@ describe('newWords, in an email that answers none of Fairfold’s', () => {
       'a list follows a line that ends in a colon',
       lines('We need 3 things from tom@example.org:', '', 'a van', 'a driver', 'some fuel'),
     ],
+    [
+      'a date and an address lead into a list',
+      lines(
+        'Hi,',
+        '',
+        'Please send the forms to tom@example.org by 3 March with the following:',
+        '- the accounts',
+        '- the policy',
+      ),
+    ],
+    [
+      'they give dates of their own',
+      lines(
+        'We would go:',
+        '',
+        'From: 1 March 2027',
+        'To: 5 March 2027',
+        'Cost: £500',
+        '',
+        'Is that all right?',
+      ),
+    ],
     ['it is only passed on', lines('-----Original Message-----', 'From: Mia', '', EARLIER)],
     [
       'they answered between the lines',

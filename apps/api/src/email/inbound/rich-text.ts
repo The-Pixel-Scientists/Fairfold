@@ -11,8 +11,8 @@ import { htmlToText } from './mime.ts';
 const COMPRESSED = 0x75465a4c;
 const NOT_COMPRESSED = 0x414c454d;
 const WINDOW = 4096;
-/** An email's words are far smaller than this once they are out. */
-const MAX_BYTES = 20 * 1024 * 1024;
+/** Two bytes copy 17 at the most, so what comes out is never more than this many times what went in. */
+const MOST_FOR_ONE = 9;
 const MAX_NESTING = 500;
 
 /** What the compression's window starts with, by its specification. */
@@ -21,13 +21,12 @@ const PRELOADED =
   '\\fscript \\fdecor MS Sans SerifSymbolArialTimes New RomanCourier{\\colortbl\\red0\\green0' +
   '\\blue0\r\n\\par \\pard\\plain\\f0\\fs20\\b\\i\\u\\tab\\tx';
 
-/** Undoes the compression. Null when it is not Outlook's, or is damaged. */
-export function expandRichText(bytes: Uint8Array): string | null {
+/** Undoes the compression, as far as `most` bytes. Null when it is not Outlook's, or is damaged. */
+export function expandRichText(bytes: Uint8Array, most: number): string | null {
   const from = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (from.length < 16) return null;
-  const size = from.readUInt32LE(4);
+  const size = Math.min(from.readUInt32LE(4), from.length * MOST_FOR_ONE, most);
   const kind = from.readUInt32LE(8);
-  if (size > MAX_BYTES) return null;
   if (kind === NOT_COMPRESSED) return from.toString('latin1', 16, 16 + size);
   if (kind !== COMPRESSED) return null;
 
@@ -188,6 +187,8 @@ const CODE_PAGES: Readonly<Record<number, string>> = {
   65001: 'utf-8',
 };
 
+const decoders = new Map<string, InstanceType<typeof TextDecoder>>();
+
 /** The decoder for one of Windows' code pages; Western European for one it does not know. */
 export function decoderFor(codePage: number): InstanceType<typeof TextDecoder> {
   const name =
@@ -197,5 +198,7 @@ export function decoderFor(codePage: number): InstanceType<typeof TextDecoder> {
       : codePage >= 28591 && codePage <= 28599
         ? `iso-8859-${codePage - 28590}`
         : 'windows-1252');
-  return new TextDecoder(name);
+  const decoder = decoders.get(name) ?? new TextDecoder(name);
+  decoders.set(name, decoder);
+  return decoder;
 }

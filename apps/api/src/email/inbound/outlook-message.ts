@@ -12,9 +12,13 @@
 
 import { BadCompoundFile, readCompoundFile, type Entry } from './compound-file.ts';
 import {
+  findPictures,
   forwardedText,
   htmlToText,
-  picturesIn,
+  MAX_ALL_HEADERS,
+  MAX_HEADERS,
+  MAX_HTML,
+  MAX_WORDS,
   readDate,
   readHeaders,
   readMailboxes,
@@ -32,7 +36,8 @@ const MAX_ATTACHMENTS = 100;
 const MAX_PEOPLE = 2000;
 /** The most read of a property that is a line of text, such as a subject or a name. */
 const MAX_LINE_BYTES = 16 * 1024;
-const MAX_HEADER_BYTES = 1024 * 1024;
+/** The most emails read inside one. */
+const MAX_MESSAGES = 50;
 
 /** The properties read, by Microsoft's number for each. */
 const ID = {
@@ -165,6 +170,8 @@ class Properties {
 interface Found {
   /** The content ids of the pictures the words show. */
   pictures: Set<string>;
+  /** What may still be read of the whole file: emails, characters of headers and of words, and bytes of HTML. */
+  readonly left: { messages: number; headers: number; words: number; html: number };
   attachments: (Attachment & { readonly inWords: boolean })[];
   attachmentsCut: boolean;
   forwarded: Mailbox[];
@@ -211,21 +218,31 @@ function peopleOn(entry: Entry, codePage: number): { to: Mailbox[]; cc: Mailbox[
   return { to, cc };
 }
 
-function wordsOf(message: Properties, pictures: Set<string>): string {
-  const plain = message.words(ID.body, Infinity);
-  const bytes = message.bytes(ID.html);
+function wordsOf(message: Properties, { pictures, left }: Found): string {
+  // Two bytes a character, or one where Outlook kept them in a code page.
+  const plain = message.words(ID.body, left.words * 2)?.slice(0, left.words);
+  const bytes = message.bytes(ID.html)?.subarray(0, left.html);
+  left.html -= bytes?.length ?? 0;
   const html =
     bytes === undefined
       ? ''
       : decoderFor(message.number(ID.htmlCodePage) ?? message.codePage).decode(bytes);
-  for (const id of picturesIn(html)) pictures.add(id);
-  if (plain !== undefined) return plain.replace(/\r\n?/g, '\n');
+  findPictures(html, pictures);
+  if (plain !== undefined) {
+    left.words -= plain.length;
+    return plain.replace(/\r\n?/g, '\n');
+  }
   if (html !== '') return htmlToText(html);
-  const htmlText = message.words(ID.html, Infinity);
-  if (htmlText !== undefined) return htmlToText(htmlText);
+  const htmlText = message.words(ID.html, left.html);
+  if (htmlText !== undefined) {
+    left.html -= Math.min(htmlText.length * 2, left.html);
+    return htmlToText(htmlText);
+  }
   const rich = message.bytes(ID.richText);
-  const rtf = rich === undefined ? null : expandRichText(rich);
-  return rtf === null ? '' : richTextWords(rtf);
+  const rtf = rich === undefined ? null : expandRichText(rich, left.html);
+  if (rtf === null) return '';
+  left.html -= rtf.length;
+  return richTextWords(rtf);
 }
 
 function readMessage(
@@ -236,7 +253,10 @@ function readMessage(
 ): ParsedMessage {
   if (depth > MAX_DEPTH) throw new UnreadableMessage('it nests too deeply');
   const message = new Properties(entry, headerBytes);
-  const headers: Header[] = readHeaders(message.text(ID.headers, MAX_HEADER_BYTES) ?? '');
+  // Two bytes a character. What is cut is far past the last header anybody sends.
+  const head = message.text(ID.headers, Math.min(MAX_HEADERS, found.left.headers) * 2) ?? '';
+  found.left.headers -= Math.min(head.length, found.left.headers);
+  const headers: Header[] = readHeaders(head);
   const header = (name: string) => headers.find((field) => field.name === name)?.value;
 
   const people = peopleOn(entry, message.codePage);
@@ -255,7 +275,7 @@ function readMessage(
     [ID.fromKind, ID.senderKind].some((id) => message.words(id)?.toUpperCase() === 'EX');
 
   const quoted: string[] = [];
-  const own = wordsOf(message, found.pictures);
+  const own = wordsOf(message, found);
   for (const [name, child] of [...entry.children].sort(([a], [b]) => a.localeCompare(b))) {
     if (!name.startsWith('__attach_version1.0_')) continue;
     const attachment = new Properties(child, 8, message.codePage);
@@ -263,6 +283,11 @@ function readMessage(
     if (inner !== undefined) {
       // Another program's object has no name or words of its own to keep.
       if (attachment.number(ID.method) !== EMBEDDED_MESSAGE) continue;
+      if (found.left.messages === 0) {
+        found.attachmentsCut = true;
+        continue;
+      }
+      found.left.messages--;
       const passedOn = readMessage(inner, 24, depth + 1, found);
       found.forwarded.push(
         ...[passedOn.from, ...passedOn.to, ...passedOn.cc].filter((each) => each !== null),
@@ -320,6 +345,12 @@ export function parseOutlookMessage(bytes: Uint8Array): ParsedMessage {
     }
     const found: Found = {
       pictures: new Set(),
+      left: {
+        messages: MAX_MESSAGES,
+        headers: MAX_ALL_HEADERS,
+        words: MAX_WORDS,
+        html: MAX_HTML,
+      },
       attachments: [],
       attachmentsCut: false,
       forwarded: [],

@@ -86,12 +86,20 @@ const MAX_ATTRIBUTION_LINES = 4;
 
 const isMarked = (line: string) => /^\s*>/.test(line);
 
+/** The time of day, which a program gives with the date of the email it quotes. */
+const TIME = /\b\d{1,2}[:.h]\d{2}\b/;
+/** When it was sent or what it was about, which "From: 1 March, To: 5 March" does not say. */
+const SENT_OR_ABOUT =
+  /^[\s>*]*(?:sent|date|subject|gesendet|datum|betreff|envoyé|objet|enviad[oa]|fecha|asunto|assunto|inviato|data|oggetto|verzonden|onderwerp|sendt|skickat|dato|emne|ämne)\s*\*?\s*:/i;
+
 /** Where the earlier email under somebody's words begins, or -1. */
 function quoteStart(lines: readonly string[]): number {
   return lines.findIndex((line, index) => {
     if (/^[\s>*_-]*(?:original|forwarded) message[\s*_-]*$/i.test(line)) return true;
-    if (isHeaderBlock(lines.slice(index, index + 3))) return true;
-    // It ends in a colon and has a date, which a sentence that leads into a list rarely does.
+    const block = lines.slice(index, index + 3);
+    if (isHeaderBlock(block) && block.some((each) => SENT_OR_ABOUT.test(each))) return true;
+    // It ends in a colon, and is followed by a quote or has a time in it. A sentence that leads into
+    // a list, such as "send these to a@example.org by 3 March:", is the person's own.
     if (line.trim() === '' || !isRule(lines[index - 1] ?? '')) return false;
     const paragraph: string[] = [];
     for (const next of lines.slice(index, index + MAX_ATTRIBUTION_LINES)) {
@@ -101,7 +109,12 @@ function quoteStart(lines: readonly string[]): number {
       if (/:\s*$/.test(next)) break;
     }
     const joined = paragraph.join('\n');
-    return isAttribution(joined) && /\d/.test(joined);
+    const under = lines.slice(index + paragraph.length).find((next) => next.trim() !== '');
+    return (
+      isAttribution(joined) &&
+      /\d/.test(joined) &&
+      (TIME.test(joined) || (under !== undefined && !isMarked(line) && isMarked(under)))
+    );
   });
 }
 

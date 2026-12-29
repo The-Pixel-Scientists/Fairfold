@@ -3,7 +3,7 @@
 // The limits of the reader for emails somebody drops, beside those of every
 // email (limits.test.ts): a file from Outlook costs about as much to read as
 // any other of its size, and one that says it holds more than it does is
-// refused. The time allowed is generous, for a busy machine.
+// refused. The time allowed is several times what each takes on a quiet machine.
 
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +13,7 @@ import { loggedColumns, quotedMailboxes } from './matching.ts';
 import { newWords, replyText, wholeText } from './reply-text.ts';
 
 const MB = 1024 * 1024;
-const ALLOWED_MS = 5000;
+const ALLOWED_MS = 1500;
 
 const fill = (piece: string, bytes: number) => piece.repeat(Math.ceil(bytes / piece.length));
 const HEADERS = 'From: Ada <ada@example.org>\r\nSubject: Synthetic\r\n';
@@ -24,10 +24,30 @@ const outlook = (properties: Record<number, string>) =>
     properties: { 0x0042: 'Ada', 0x5d02: 'ada@example.org', 0x1000: 'Synthetic', ...properties },
   });
 
+/** Rich text as Outlook keeps it when it has not compressed it, saying it is `size` bytes long. */
+const richText = (text: string, size = text.length) => {
+  const head = Buffer.alloc(16);
+  head.writeUInt32LE(size, 4);
+  head.writeUInt32LE(0x414c454d, 8);
+  return Buffer.concat([head, Buffer.from(text, 'latin1')]);
+};
+/** An email with `count` others attached to it, whose words are this rich text. */
+const withOthers = (count: number, rich: Uint8Array) =>
+  outlookMessage({
+    properties: { 0x0042: 'Ada', 0x5d02: 'ada@example.org', 0x1000: 'Synthetic' },
+    attachments: Array.from({ length: count }, () => ({
+      0x3705: 5,
+      0x3701: { properties: { 0x1009: rich } },
+    })),
+  });
+
 const files: Readonly<Record<string, () => Uint8Array>> = {
   'a subject of NULs from Outlook': () => outlook({ 0x0037: `${'\0'.repeat(3 * MB)}x` }),
   'words of NULs from Outlook': () => outlook({ 0x1000: `${'\0'.repeat(3 * MB)}x` }),
   'a sender’s name of spaces': () => outlook({ 0x0042: `a${' '.repeat(3 * MB)}b` }),
+  'rich text of groups': () => withOthers(1, richText(fill('{}', 5 * MB))),
+  'emails attached with more rich text than they hold': () =>
+    withOthers(400, richText('{}', 20 * MB)),
   'header lines in the words': () => eml('', fill('From: (((\r\nTo: <<<\r\n', 9 * MB)),
   'quotes and rules': () => eml('', fill('> - * _ ', 9 * MB)),
   attributions: () => eml('', fill('On 3 May a@b wrote: \r\n', 9 * MB)),
@@ -49,6 +69,13 @@ describe('a file of repeated characters', () => {
     const started = performance.now();
     handle(bytes);
     expect(performance.now() - started).toBeLessThan(ALLOWED_MS);
+  });
+
+  it('has the first fifty emails attached to it read, and says there were more', () => {
+    const some = readEmailFile(withOthers(50, richText('{\\rtf1 Hello}')));
+    expect([some.text.match(/Hello/g)?.length, some.attachmentsCut]).toEqual([50, false]);
+    const more = readEmailFile(withOthers(60, richText('{\\rtf1 Hello}')));
+    expect([more.text.match(/Hello/g)?.length, more.attachmentsCut]).toEqual([50, true]);
   });
 
   it('is refused when its attachments all say they hold the same bytes', () => {

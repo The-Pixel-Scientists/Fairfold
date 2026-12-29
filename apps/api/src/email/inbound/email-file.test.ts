@@ -159,7 +159,7 @@ describe('rich text', () => {
       '{\\rtf1 WXYZWXYZWXYZWXYZWXYZ}',
     ],
   ])('undoes the compression', (hex, expected) => {
-    expect(expandRichText(Buffer.from(hex, 'hex'))).toBe(expected);
+    expect(expandRichText(Buffer.from(hex, 'hex'), 1000)).toBe(expected);
   });
 
   it('gives the words, in any character set', () => {
