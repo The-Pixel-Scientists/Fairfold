@@ -399,10 +399,10 @@ export function Matched({
             {choice !== undefined && isFarApart(row.read, choice) && (
               <Tag tone="warning">Days apart</Tag>
             )}
-            {first?.paidOn != null && first.paidOn !== row.read.leftOn && (
+            {first !== undefined && first.paidOn !== null && first.paidOn !== row.read.leftOn && (
               <span>Recorded as paid on {formatDate(first.paidOn)}.</span>
             )}
-            {choice?.payments.length === 1 && first?.cameBackOn != null && (
+            {choice?.payments.length === 1 && first !== undefined && first.cameBackOn !== null && (
               <span>The bank sent it back on {formatDate(first.cameBackOn)}.</span>
             )}
           </span>

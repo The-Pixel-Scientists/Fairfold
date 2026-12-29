@@ -105,6 +105,8 @@ yourself, that is whoever looks after your server.
     grantees, and turn what they ask for into changes to the grant.
 39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
+40. [Matching payments to your bank](bank-matching.md): see that each payment
+    left the account once, from the bank's own export.
 
 ## What is not available yet
 

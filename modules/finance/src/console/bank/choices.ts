@@ -6,7 +6,7 @@
 import type { Currency } from '@pixel-scientists/domain/platform';
 
 import type { Bank, BankPayment } from '../../contracts/index.ts';
-import { formatDate, pounds } from '../words.ts';
+import { formatDate, paymentsCount, pounds } from '../words.ts';
 import { daysApart, names, NEAR_DAYS, totalOf, type FoundLine } from './match.ts';
 import type { ReadLine } from './rows.ts';
 
@@ -39,10 +39,9 @@ export function choicesIn({ payments }: Pick<Bank, 'payments'>): Choices {
     .filter(([, of]) => of.length > 1)
     .map(([runId, of]): Choice => {
       const whole = of.length === sizes.get(runId);
-      const what = `${whole ? 'All' : 'The other'} ${String(of.length)} payments in the run paid on`;
       return {
         value: runValue(runId),
-        label: `${what} ${formatDate(of[0]?.paidOn ?? '')}, ${pounds(totalOf(of), of[0]?.currency ?? 'GBP')}`,
+        label: `${whole ? 'The run' : 'The rest of the run'} paid on ${formatDate(of[0]?.paidOn ?? '')}, ${paymentsCount(of.length)}, ${pounds(totalOf(of), of[0]?.currency ?? 'GBP')}`,
         payments: of,
       };
     });

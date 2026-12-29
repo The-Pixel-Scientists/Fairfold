@@ -23,6 +23,11 @@ a ledger, card details or anyone's money
   Approvals. Each ships at two and may go down to one, where the person who
   asked still cannot approve.
 
+- Payments matched to the bank's own export: which left the account, which did
+  not, and which may have left twice. The file is read in the browser and only
+  the lines a person matches are sent, as a day, an amount and the payments
+  ([ADR 0122](../../docs/adr/0122-matching-payments-to-the-banks-export.md)).
+  It has been tested on made-up files, not a real bank's.
 - Money owed back: what someone agreed to repay, the dates, what came in, who
   chased it and any write-off, which a second person approves. Nothing is ever
   added to a debt.
@@ -62,7 +67,7 @@ default roles group them, and a member may hold any mix:
 
 | Role             | What it allows                                                                                                                          |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Prepare payments | Enter changes to bank details, make payment runs, look after money owed, and send records to the accounts                               |
+| Prepare payments | Enter changes to bank details, make payment runs, match them to the bank, look after money owed, and send records to the accounts        |
 | Approve payments | Approve changes to bank details, payment runs and write-offs, see full bank details, and set up the link to the accounts                 |
 | Release payments | Download an approved run's payment file and record it paid                                                                              |
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The layouts are made up from the headings the banks' own help pages and
-// other software's import guides give. None is a customer's file.
+// The files are made up, laid out the way we understand each bank lays its
+// own out. None is a real bank's file, and none has been checked against one.
 
 import { readCsvRows } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
