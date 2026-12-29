@@ -6,15 +6,17 @@ at it. Read what the module does in
 
 ## Personal data it holds
 
-From the records of processing, checked on 19 November 2026: 8 `party`
-tables, 5 holding personal data and 3 internal.
+From the records of processing, at v1.1.0: 10 `party` tables, 7 holding personal
+data and 3 internal.
 
 - People: a name and a phone number, started from the person's account.
 - Organisations: a name, legal form, website and registered address, with
   registry identifiers.
 - Relationships between people and organisations.
 - Consent: what a person agrees to hear about, for one purpose at a time,
-  with the history of changes.
+  with the history of changes, and addresses that must not be written to again.
+- Changes an applicant asks for to an organisation's record, until staff settle
+  them.
 - A copy of an organisation's details taken at submission time, kept with the
   application it belongs to.
 
@@ -41,5 +43,5 @@ Confirm them in your own DPIA. The module holds no special category columns.
 ## Open items
 
 - No external review of the module is available yet.
-- Staff screens for browsing the shared record: check the module guide for
-  what exists. Anything it does not list is not yet available.
+- Staff browse and change the shared record on [CRM's screens](crm.md), so an
+  organisation without CRM has no list of everybody it holds.

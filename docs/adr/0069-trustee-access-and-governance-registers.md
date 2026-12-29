@@ -17,7 +17,7 @@ Constraints:
 
 - A trustee is a person on the shared record. An account is not tied to a
   person because their email addresses match
-  ([ADR 0017](0017-people-and-user-accounts.md)).
+  ([ADR 0017](0017-bespoke-crm-party-core.md)).
 - Every portal permission so far is about a person's own applications. A
   trustee reads records that belong to the organisation.
 - A person who signs in to the console needs an authenticator app. Asking

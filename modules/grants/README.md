@@ -1,5 +1,7 @@
 # Grants
 
+**Part of v1.0**, and on the demo.
+
 The grants module runs a funding round end to end: programme set-up,
 applications, eligibility, assessment, private decisions, release and data
 export. After the award it keeps the grant agreement and its conditions,
@@ -14,9 +16,10 @@ year's cohort ([guide](../../docs/admin/fellowships.md)). A round can also be
 put to a community vote: a register of voters, one secret ballot each, a count
 that can be checked, and an outcome staff confirm before they decide anything
 ([guide](../../docs/admin/community-votes.md),
-[ADR 0068](../../docs/adr/0068-community-votes-voters-and-secrecy.md)). The module is on by default, and a tenant
-admin can switch it off; its data stays and returns when it is switched back on
-([ADR 0016](../../docs/adr/0016-modular-suite-and-shared-warehouse.md)).
+[ADR 0068](../../docs/adr/0068-community-votes-voters-and-secrecy.md)). The module is off
+until a tenant admin or the operator switches it on
+([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)). If it is switched
+off again, its data stays and returns when it is switched back on.
 
 ## What belongs to this module
 

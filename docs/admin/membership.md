@@ -174,7 +174,7 @@ work out VAT.
 ## Events for members
 
 Choose **Plan an event**. It is an event in
-[Communications](communications.md) as well, so its title, day and place are in
+[Communications](../../modules/engage) as well, so its title, day and place are in
 both. Say how many places there are, when booking closes and what each grade
 pays. Someone who has a place and something to pay finds it with the rest of
 what they owe.

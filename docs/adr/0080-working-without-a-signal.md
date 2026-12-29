@@ -13,7 +13,7 @@ comes back. Other tools will add their own forms to it later.
 
 Until now nothing Fairfold holds has been kept on a device. The API answers
 with `Cache-Control: no-store`, the console session is a cookie that ends
-after 30 minutes without use ([ADR 0010](0010-sessions-and-session-security.md)),
+after 30 minutes without use ([ADR 0010](0010-authentication-security-rules.md)),
 and a page reads what it needs each time. Working without a signal breaks
 all of that, so this record settles four questions:
 

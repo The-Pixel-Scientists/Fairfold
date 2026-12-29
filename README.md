@@ -16,7 +16,7 @@ finish: setting up a programme, an applicant portal, eligibility checks,
 assessment, private decisions, releasing outcomes, and exporting data,
 including to the 360Giving Data Standard. A complete round on synthetic data
 has run since the end of October 2026
-([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.1.0)),
+([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0)),
 and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
@@ -25,7 +25,9 @@ one click as one of twelve people: two applicants (one funded, one turned
 down), a grant manager, an assessor, a funder administrator, a due
 diligence officer, an analyst, a trustee, the manager of a charity it funds, or
 three people who run its casework.
-Everything in it is made up, and it is wiped every night.
+Everything in it is made up, and it is wiped every night. If you run a charity
+that applies for grants, choose Priya, who runs one: she has Bid Manager,
+Organisation Profile and Funding Map.
 
 The latest release is
 [v1.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.0),
@@ -44,7 +46,7 @@ Recruitment, Case Management, Field App, Organisation Profile, Funding Map,
 Bid Manager, Activities, Fundraising and Membership. It is a signed release
 that an organisation can
 [install on its own server and domain](docs/self-hosting/README.md), and every
-tool is switched on in the demo. Every gap we know about is listed in
+tool is switched on in the demo. The gaps we know about are listed in
 [what v1.1 leaves out](docs/demo/mvp1-known-gaps.md).
 
 The [roadmap](docs/ROADMAP.md) says what comes next.
@@ -67,14 +69,13 @@ synthetic data, and the pictures follow your GitHub theme.
   <img src="docs/images/portal-light.webp" alt="The applicant portal on three phones: the start page, creating an account, and an application form part-way through, for a lunch club in a village hall.">
 </picture>
 
-Every screen of a funding round, built and still in design, is in the
-[product book](https://fairfold.org.uk/book/).
+The rest of the screens are in the [demo](https://demo.fairfold.org.uk/).
 
 ## The Fairfold suite
 
 | Tool                                     | What it does                                                                                    | Status                                          |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | In v1.0                        |
+| [Grants](modules/grants)                 | Grant-making from programme set-up to releasing decisions and exporting data                    | In v1.0                        |
 | [CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | In v1.0                        |
 | [Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | In v1.0                        |
 | [Forms](modules/forms)                   | Forms and surveys                                                                               | In v1.0                        |
@@ -98,7 +99,8 @@ Every screen of a funding round, built and still in design, is in the
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version, new in v1.0 |
 
 All of them are on the demo. A first version covers the everyday work and has
-had less testing than the rest.
+had less testing than the rest. In an install of your own, a tool is off until
+an administrator switches it on.
 
 ## Repository layout
 
