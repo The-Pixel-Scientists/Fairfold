@@ -105,6 +105,7 @@ const flag = body({ level: 'note' });
 const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
+  'POST /console/crm/email-files': (idFor) => ({ query: { partyIds: idFor('personId') } }),
   'GET /console/partnerships': oneOf('query', 'person'),
   'GET /console/documents': oneOf('query', 'programme', 'organisation'),
   'GET /console/exports/360giving': oneOf('query', 'programmeId'),

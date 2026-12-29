@@ -176,15 +176,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                     params={{ submissionId: submission.id }}
                     record="this application"
                   />
-                  {submission.applicantKind !== 'individual' &&
-                    extensions.map(({ key, Panels }) => (
-                      <Panels
-                        key={key}
-                        submissionId={submission.id}
-                        organisationId={submission.organisation.id}
-                        organisationName={submission.organisation.name}
-                      />
-                    ))}
+                  {extensions.map(({ key, Panels }) => (
+                    <Panels
+                      key={key}
+                      submissionId={submission.id}
+                      organisation={
+                        submission.applicantKind === 'individual' ? null : submission.organisation
+                      }
+                    />
+                  ))}
                   <RevisionsPanel submission={submission} />
                   <ColleaguesPanel submissionId={submission.id} />
                   <AdjustmentsPanel submission={submission} />
