@@ -143,6 +143,9 @@ export type GiftSource = z.infer<typeof giftSourceSchema>;
 export const giftLetterSchema = z.object({
   id: idSchema,
   way: z.string(),
+  status: z.string(),
+  /** Whether it is the gift's receipt, and not a thank-you alone. */
+  receipt: z.boolean(),
   sentOn: dateSchema,
 });
 
@@ -157,6 +160,8 @@ export const giftSchema = giftRowSchema.extend({
   claimBy: dateSchema.nullable(),
   declarationId: idSchema.nullable(),
   claim: z.object({ id: idSchema, number: z.int(), status: z.string() }).nullable(),
+  /** The claims it is on as a small donation, each with how much of it. */
+  smallClaims: z.array(z.object({ id: idSchema, number: z.int(), amountMinor: z.int() })),
   /** The claim that gives back the tax on it, once it was taken out. */
   givenBack: z.object({ id: idSchema, number: z.int() }).nullable(),
   thanksWanted: z.boolean(),

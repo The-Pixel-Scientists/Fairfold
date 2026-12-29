@@ -139,7 +139,8 @@ export function fundraisingDependencies({
   platform,
   jobs,
   settings,
-}: Pick<ModuleDependencies, 'platform' | 'jobs' | 'settings'>): FundraisingDependencies {
+  demo,
+}: Pick<ModuleDependencies, 'platform' | 'jobs' | 'settings' | 'demo'>): FundraisingDependencies {
   const keys = paymentKeys({ settings });
   const people = newPeople(platform);
   return {
@@ -173,7 +174,7 @@ export function fundraisingDependencies({
     ...(keys === undefined
       ? {}
       : { sealKey: (place, secret) => sealCredential(keys, paymentKeyPlace(place), secret) }),
-    demo: deps.demo,
+    demo,
     async queueRead(tx, context, sourceId) {
       await sendJob(
         tx,

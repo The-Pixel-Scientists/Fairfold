@@ -14,6 +14,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { fundraisingMessages, says } from './messages.ts';
+import { claimSmallYearSchema } from './small-donations.ts';
 import {
   amount,
   choice,
@@ -92,6 +93,7 @@ export const giftAidBarLabels: Readonly<Record<GiftAidBar, string>> = {
 export const aidStandings = [
   'claimed',
   'drafted',
+  'small',
   'ready',
   'undeclared',
   'unconfirmed',
@@ -108,6 +110,7 @@ export const aidStandingSchema = z.enum(aidStandings);
 export const aidStandingLabels: Readonly<Record<AidStanding, string>> = {
   claimed: 'Claimed',
   drafted: 'On the next claim',
+  small: 'Claimed as a small donation',
   ready: 'Ready to claim',
   undeclared: 'No declaration',
   unconfirmed: 'Declaration to confirm',
@@ -267,6 +270,8 @@ export const claimRowSchema = z.object({
   donationsMinor: z.int(),
   /** The tax on gifts claimed before and since paid back. */
   adjustmentMinor: z.int(),
+  /** Small donations on it, which need no declaration, less those it gives back. */
+  smallMinor: z.int(),
   taxMinor: z.int(),
   sentOn: dateSchema.nullable(),
   settledOn: dateSchema.nullable(),
@@ -303,6 +308,8 @@ export const claimSchema = claimRowSchema.extend({
   overseas: z.int(),
   hmrcReference: z.string().nullable(),
   note: z.string(),
+  /** Its small donations, by tax year, latest first. */
+  small: z.array(claimSmallYearSchema),
   lines: z.array(claimLineSchema),
   linesTotal: z.int(),
   page: z.int(),

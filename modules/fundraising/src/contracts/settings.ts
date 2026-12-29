@@ -198,6 +198,44 @@ export const giftAidSettingsSchema = z.strictObject({
 
 export type GiftAidSettings = z.infer<typeof giftAidSettingsSchema>;
 
+/** What every receipt says, so what its letter has to name. */
+export const receiptNeeds = ['gifts', 'organisation'] as const satisfies LetterPlaceholder[];
+
+/** Whether a letter can be a receipt: it names each gift with its day, and the organisation. */
+export const isReceipt = ({ body }: Pick<LetterTemplate, 'body'>): boolean =>
+  receiptNeeds.every((name) => new RegExp(String.raw`\{\{\s*${name}\s*\}\}`).test(body));
+
+/** The email a donor gets when a payment is recorded as their gift. */
+export const receiptSettingsSchema = z.strictObject({
+  /** One of the letters, or null for the wording Fairfold ships. */
+  templateKey: keyOf(fundraisingMessages.receiptLetter).nullable(),
+  /** Whether it is the thank-you as well, so that nobody has to write another. */
+  thanks: z.boolean(),
+});
+
+export type ReceiptSettings = z.infer<typeof receiptSettingsSchema>;
+
+const methodKeys = z
+  .array(keyOf(fundraisingMessages.smallMethods))
+  .max(MAX_WORDS, says(fundraisingMessages.smallMethods))
+  .refine((keys) => new Set(keys).size === keys.length, says(fundraisingMessages.smallMethods));
+
+/** Claiming on small donations in cash or by contactless card, which need no declaration. */
+export const smallDonationSettingsSchema = z
+  .strictObject({
+    on: z.boolean(),
+    /** The ways of giving that count. */
+    methods: methodKeys,
+    /** Those of them where one amount is many people's coins, such as a tin. */
+    collections: methodKeys,
+  })
+  .refine(({ methods, collections }) => collections.every((key) => methods.includes(key)), {
+    path: ['collections'],
+    ...says(fundraisingMessages.smallMethods),
+  });
+
+export type SmallDonationSettings = z.infer<typeof smallDonationSettingsSchema>;
+
 const settings = {
   words: wordsSchema,
   letters: z
@@ -220,8 +258,13 @@ const settings = {
   lapseMonths: whole(1, 120, fundraisingMessages.lapseMonths),
 };
 
+/** Left out, receipts and small donations stay as they are saved. */
 export const fundraisingSettingsInputSchema = z
-  .strictObject(settings)
+  .strictObject({
+    ...settings,
+    receipts: receiptSettingsSchema.optional(),
+    smallDonations: smallDonationSettingsSchema.optional(),
+  })
   .superRefine(({ letters }, ctx) => {
     for (const read of ['key', 'name'] as const) {
       const seen = new Set<string>();
@@ -241,7 +284,11 @@ export const fundraisingSettingsInputSchema = z
 
 export type FundraisingSettingsInput = z.infer<typeof fundraisingSettingsInputSchema>;
 
-export const fundraisingSettingsSchema = z.object(settings);
+export const fundraisingSettingsSchema = z.object({
+  ...settings,
+  receipts: receiptSettingsSchema,
+  smallDonations: smallDonationSettingsSchema,
+});
 
 export type FundraisingSettings = z.infer<typeof fundraisingSettingsSchema>;
 
@@ -283,6 +330,14 @@ const SHIPPED_ARRIVALS: Readonly<Partial<Record<string, Arrival>>> = {
 /** How money given this way reaches the bank, as the organisation says or as it usually does. */
 export const arrivalOf = ({ key, arrives }: Pick<GiftMethod, 'key' | 'arrives'>): Arrival =>
   arrives ?? SHIPPED_ARRIVALS[key] ?? 'alone';
+
+/** The receipt an organisation has until it chooses a letter of its own. */
+export const shippedReceipt: LetterTemplate = {
+  key: 'receipt',
+  name: 'Receipt',
+  subject: 'Your gift to {{organisation}}',
+  body: 'Dear {{greeting}},\n\nThis is a receipt for your gift to {{organisation}}.\n\n{{gifts}}\n\nPlease keep it for your records.\n\n{{organisation}}',
+};
 
 export const shippedFundraisingSettings: FundraisingSettings = {
   words: {
@@ -364,4 +419,6 @@ export const shippedFundraisingSettings: FundraisingSettings = {
   warnDays: 30,
   lateDays: 7,
   lapseMonths: 18,
+  receipts: { templateKey: null, thanks: false },
+  smallDonations: { on: false, methods: ['cash'], collections: [] },
 };

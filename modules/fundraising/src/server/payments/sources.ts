@@ -65,6 +65,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
         's.campaign_id',
         's.fund_id',
         's.records_known',
+        's.receipts',
         's.read_to',
         's.checked_at',
         's.updated_at',
@@ -104,6 +105,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
       campaign: namedOf(campaigns, row.campaign_id),
       fund: namedOf(funds, row.fund_id),
       recordsKnown: row.records_known,
+      receipts: row.receipts,
       // The demo's are read past today already, so that nothing asks a service about them.
       readTo: isoOrNull(
         row.read_to !== null && row.read_to > new Date() ? row.checked_at : row.read_to,
@@ -164,6 +166,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     campaign_id: body.campaignId,
     fund_id: body.fundId,
     records_known: body.recordsKnown,
+    receipts: body.receipts,
   });
 
   async function listPaymentSources({ tx }: Args<unknown>): Promise<PaymentSourceList> {
@@ -226,6 +229,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
         'campaign_id',
         'fund_id',
         'records_known',
+        'receipts',
         'practice',
         'status',
       ])

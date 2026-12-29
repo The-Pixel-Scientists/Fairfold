@@ -19,6 +19,7 @@ import { openCredential } from '../platform/credentials.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import {
   fundraisingDependencies,
+  letterEmailQueue,
   paymentKeyPlace,
   paymentKeys,
   paymentReadQueue,
@@ -72,6 +73,11 @@ export function paymentJobs(deps: ModuleDependencies): readonly ModuleJob[] {
                 { kind: 'job', jobId: job.id, originMembershipId: job.context.causingUserId },
                 event,
               ),
+            queueLetter: async (letterId) => {
+              await sendJob(trx, letterEmailQueue, { letterId }, job.context, {
+                singletonOn: ['letterId'],
+              });
+            },
             now: () => new Date(),
           },
           payload.data,

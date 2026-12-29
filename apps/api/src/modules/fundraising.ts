@@ -161,6 +161,8 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       }),
       route(fundraisingRoutes.getClaim, handlers.getClaim),
       route(fundraisingRoutes.deleteClaim, handlers.deleteClaim),
+      route(fundraisingRoutes.getSmallDonations, handlers.getSmallDonations),
+      route(fundraisingRoutes.setClaimSmallDonations, handlers.setClaimSmallDonations),
       route(fundraisingRoutes.removeClaimLine, handlers.removeClaimLine),
       route(fundraisingRoutes.downloadClaimSchedule, handlers.downloadClaimSchedule),
       route(fundraisingRoutes.sendClaim, handlers.sendClaim),

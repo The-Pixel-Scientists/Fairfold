@@ -23,5 +23,6 @@ export * from './promises.ts';
 export { fundraisingRoutes } from './routes.ts';
 export { MAX_LIST_ROWS, REFERENCE_PATTERN } from './schemas.ts';
 export * from './settings.ts';
+export * from './small-donations.ts';
 export * from './supporters.ts';
 export * from './years.ts';

@@ -19,6 +19,7 @@ import {
   type AidStanding,
   type Claim,
   type ClaimInput,
+  type ClaimSmallDonations,
   type ClaimRow,
   type ClaimSchedule,
   type ClaimStatus,
@@ -26,6 +27,7 @@ import {
   type ScheduleLayout,
   type SentClaim,
   type SettledClaim,
+  type SmallDonations,
 } from '../contracts/index.ts';
 import {
   fieldProblem,
@@ -40,6 +42,17 @@ import {
 } from './context.ts';
 import { NO_NAME } from './declarations.ts';
 import { readSettings } from './settings.ts';
+import {
+  checkSmall,
+  deleteSmallLines,
+  dropSmallTakenOut,
+  giveSmallBack,
+  putSmallOn,
+  readSmallYears,
+  smallOnClaims,
+  smallTax,
+  type ClaimSmall,
+} from './small-donations.ts';
 import { claimBy, giftsStanding, readAidFacts } from './standing.ts';
 
 export interface ClaimParams {
@@ -182,7 +195,11 @@ const claims = (tx: Tx) =>
 
 type Row = Awaited<ReturnType<ReturnType<typeof claims>['execute']>>[number];
 
-function described(row: Row, figures: Figures | undefined): ClaimRow {
+function described(
+  row: Row,
+  figures: Figures | undefined,
+  small: ClaimSmall | undefined,
+): ClaimRow {
   const donationsMinor = figures?.donationsMinor ?? 0;
   const adjustmentMinor = figures?.adjustmentMinor ?? 0;
   return {
@@ -194,7 +211,9 @@ function described(row: Row, figures: Figures | undefined): ClaimRow {
     donors: figures?.donors ?? 0,
     donationsMinor,
     adjustmentMinor,
-    taxMinor: taxOn(donationsMinor, row.rate_percent) - adjustmentMinor,
+    smallMinor: (small?.donationsMinor ?? 0) - (small?.givenBackMinor ?? 0),
+    taxMinor:
+      taxOn(donationsMinor, row.rate_percent) - adjustmentMinor + smallTax(small, row.rate_percent),
     sentOn: row.sent_on,
     settledOn: row.settled_on,
     receivedMinor: row.received_minor === null ? null : Number(row.received_minor),
@@ -203,8 +222,9 @@ function described(row: Row, figures: Figures | undefined): ClaimRow {
 
 export async function readClaims(tx: Tx): Promise<ClaimRow[]> {
   const figures = await claimFigures(tx);
+  const small = await smallOnClaims(tx);
   const rows = await claims(tx).orderBy('number', 'desc').execute();
-  return rows.map((row) => described(row, figures.get(row.id)));
+  return rows.map((row) => described(row, figures.get(row.id), small.get(row.id)));
 }
 
 export function claimHandlers(deps: FundraisingDependencies) {
@@ -242,6 +262,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const row = await claims(tx).where('id', '=', claimId).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const figures = (await claimFigures(tx, claimId)).get(claimId);
+    const small = (await smallOnClaims(tx, claimId)).get(claimId);
     const { giftAid } = await readSettings(tx);
     const { name } = await readTenant(tx);
     const db = fundraisingDb(tx);
@@ -276,13 +297,14 @@ export function claimHandlers(deps: FundraisingDependencies) {
       .offset((shown - 1) * CLAIM_LINES_PAGE_SIZE)
       .execute();
     return {
-      ...described(row, figures),
+      ...described(row, figures, small),
       ratePercent: row.rate_percent,
       charityName: giftAid.charityName === '' ? name : giftAid.charityName,
       firstGiftOn: figures?.first ?? null,
       overseas: figures?.overseas ?? 0,
       hmrcReference: row.hmrc_reference,
       note: row.note,
+      small: [...(small?.years ?? [])],
       lines: lines.map((line) => ({
         id: line.id,
         giftId: line.gift_id,
@@ -406,7 +428,15 @@ export function claimHandlers(deps: FundraisingDependencies) {
         .executeTakeFirst(),
     );
     const gifts = Number(added.numInsertedOrUpdatedRows ?? 0);
-    if (gifts === 0) throw deps.refuse(409, fundraisingRefusals.claimNothing);
+    // A claim can be for small donations alone, which somebody chooses once it is there.
+    if (
+      gifts === 0 &&
+      !(await readSmallYears(deps, tx, id, row.rate_percent)).years.some(
+        ({ canClaimMinor }) => canClaimMinor > 0,
+      )
+    ) {
+      throw deps.refuse(409, fundraisingRefusals.claimNothing);
+    }
     // What was claimed on a gift that has since been taken out is given back here.
     const back = await db
       .insertInto('fundraising.claim_line')
@@ -439,6 +469,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
           ]),
       )
       .executeTakeFirst();
+    const smallBack = await giveSmallBack(tx, id, context.membership.id);
     await context.audit.record({
       action: 'fundraising.claim.started',
       entityId: id,
@@ -449,6 +480,9 @@ export function claimHandlers(deps: FundraisingDependencies) {
         'fundraising.claim_line.kind': {
           after: `gifts ${String(gifts)}, adjustments ${String(back.numInsertedOrUpdatedRows ?? 0)}`,
         },
+        ...(smallBack === 0
+          ? {}
+          : { 'fundraising.small_line.kind': { after: `adjustments ${String(smallBack)}` } }),
       },
     });
     return readClaim(tx, id);
@@ -517,6 +551,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
       .returning('declaration_id')
       .execute();
     await release(tx, lines);
+    await deleteSmallLines(tx, claimId);
     await db.deleteFrom('fundraising.claim').where('id', '=', claimId).execute();
     return undefined;
   }
@@ -544,6 +579,54 @@ export function claimHandlers(deps: FundraisingDependencies) {
       changes: {
         'fundraising.claim_line.gift_id': { before: line.gift_id, after: null },
         'fundraising.claim_line.kind': { before: line.kind, after: null },
+      },
+    });
+    return readClaim(tx, claimId);
+  }
+
+  async function getSmallDonations({ tx }: Args<unknown>): Promise<SmallDonations> {
+    const draftClaim = await fundraisingDb(tx)
+      .selectFrom('fundraising.claim')
+      .select(['id', 'number'])
+      .where('status', '=', 'draft')
+      .executeTakeFirst();
+    const rate = basicRateOn(await deps.today(tx));
+    return {
+      ...(await readSmallYears(deps, tx, draftClaim?.id ?? null, rate)),
+      draft: draftClaim ?? null,
+    };
+  }
+
+  async function setClaimSmallDonations({
+    tx,
+    context,
+    input: { params, body },
+  }: Args<ClaimParams & { body: ClaimSmallDonations }>): Promise<Claim> {
+    const { claimId } = params;
+    const row = await draft(tx, claimId);
+    const before = (await smallOnClaims(tx, claimId)).get(claimId);
+    const put = await refused(() =>
+      putSmallOn(deps, tx, { id: claimId, toOn: row.to_on }, body.taxYears, context.membership.id),
+    );
+    const said = (years: readonly { taxYear: number; amount: number }[]): string | null =>
+      years.length === 0
+        ? null
+        : years
+            .toSorted((a, b) => b.taxYear - a.taxYear)
+            .map(({ taxYear, amount }) => `${String(taxYear)}: ${String(amount)}`)
+            .join(', ');
+    await context.audit.record({
+      action: 'fundraising.claim.changed',
+      entityId: claimId,
+      changes: {
+        'fundraising.small_line.amount_minor': {
+          before: said(
+            (before?.years ?? [])
+              .filter(({ donationsMinor }) => donationsMinor > 0)
+              .map(({ taxYear, donationsMinor }) => ({ taxYear, amount: donationsMinor })),
+          ),
+          after: said(put.map(({ taxYear, amountMinor }) => ({ taxYear, amount: amountMinor }))),
+        },
       },
     });
     return readClaim(tx, claimId);
@@ -695,27 +778,35 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const row = await locked(tx, params.claimId);
     if (row.status !== 'draft') throw deps.refuse(409, fundraisingRefusals.claimSent);
     const figures = (await claimFigures(tx, row.id)).get(row.id);
-    if (figures === undefined || figures.first === null || figures.last === null) {
-      throw deps.refuse(409, fundraisingRefusals.claimEmpty);
-    }
-    if (body.sentOn > (await deps.today(tx)) || body.sentOn < figures.last) {
+    const small = (await smallOnClaims(tx, row.id)).get(row.id);
+    const { first = null, last = null } = figures ?? {};
+    const claimed = (small?.donationsMinor ?? 0) > 0 ? small : undefined;
+    const latest = [last, claimed?.last].reduce<string>(
+      (day, other) => (other != null && other > day ? other : day),
+      '',
+    );
+    if (latest === '') throw deps.refuse(409, fundraisingRefusals.claimEmpty);
+    if (body.sentOn > (await deps.today(tx)) || body.sentOn < latest) {
       throw field('sentOn', fundraisingMessages.sentOn);
     }
-    if (described(row, figures).taxMinor < 0) {
+    if (described(row, figures, small).taxMinor < 0) {
       throw deps.refuse(409, fundraisingRefusals.claimOver);
     }
     const { startMonth } = await readTenant(tx);
-    if (claimBy(figures.first, startMonth) < body.sentOn) {
+    if (first !== null && claimBy(first, startMonth) < body.sentOn) {
       throw deps.refuse(409, fundraisingRefusals.claimLate);
     }
+    if (claimed !== undefined) await checkSmall(deps, tx, row.id, claimed, body.sentOn);
     await step(tx, context, 'fundraising.claim.sent', row, {
       status: 'sent',
       sent_on: body.sentOn,
       hmrc_reference: body.hmrcReference,
       note: body.note,
     });
-    const { endsOn } = financialYearOf(figures.last, startMonth);
-    await keep(tx, row.id, monthsAfter(endsOn, 12 * KEEP_YEARS));
+    if (last !== null) {
+      const { endsOn } = financialYearOf(last, startMonth);
+      await keep(tx, row.id, monthsAfter(endsOn, 12 * KEEP_YEARS));
+    }
     return readClaim(tx, row.id);
   }
 
@@ -779,6 +870,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
       .returning('declaration_id')
       .execute();
     await release(tx, lines);
+    await dropSmallTakenOut(tx, row.id);
     return readClaim(tx, row.id);
   }
 
@@ -789,6 +881,8 @@ export function claimHandlers(deps: FundraisingDependencies) {
     startClaim,
     deleteClaim,
     removeClaimLine,
+    getSmallDonations,
+    setClaimSmallDonations,
     downloadClaimSchedule,
     sendClaim,
     settleClaim,

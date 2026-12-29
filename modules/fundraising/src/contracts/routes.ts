@@ -105,6 +105,7 @@ import {
   stopPromiseSchema,
 } from './promises.ts';
 import { fundraisingSettingsInputSchema, savedFundraisingSettingsSchema } from './settings.ts';
+import { claimSmallDonationsSchema, smallDonationsSchema } from './small-donations.ts';
 import { supporterListSchema, supporterQuerySchema, supporterSchema } from './supporters.ts';
 import { addAskTask, listAskTasks } from './tasks.ts';
 
@@ -794,6 +795,24 @@ const removeClaimLine = defineRoute({
   responses: { 200: claimSchema },
 });
 
+const getSmallDonations = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/small-donations',
+  summary: 'Read what can be claimed on small cash and contactless donations, by tax year',
+  responses: { 200: smallDonationsSchema },
+});
+
+const setClaimSmallDonations = defineRoute({
+  ...claims,
+  ...claim,
+  method: 'PUT',
+  path: '/console/gift-aid-claims/:claimId/small-donations',
+  summary: 'Choose the tax years whose small donations go on a claim that has not been sent',
+  body: claimSmallDonationsSchema,
+  responses: { 200: claimSchema },
+});
+
 const downloadClaimSchedule = defineRoute({
   ...claims,
   ...claim,
@@ -951,6 +970,8 @@ export const fundraisingRoutes = {
   getClaim,
   deleteClaim,
   removeClaimLine,
+  getSmallDonations,
+  setClaimSmallDonations,
   downloadClaimSchedule,
   sendClaim,
   settleClaim,

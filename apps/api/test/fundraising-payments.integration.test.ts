@@ -263,6 +263,7 @@ const connection = (change: Partial<PaymentSourceInput> = {}): PaymentSourceInpu
   campaignId: null,
   fundId: null,
   recordsKnown: false,
+  receipts: false,
   accountName: null,
   secret: ['rk', 'test', 'syntheticKey0123456789'].join('_'),
   practice: true,
@@ -700,6 +701,7 @@ describe('a giving site’s file', () => {
     campaignId: null,
     fundId: null,
     claimsGiftAid: true,
+    receipts: false,
     rows,
   });
   const take = (rows: PaymentFileRow[]) => call(fundraiser, 'POST', '/payment-files', file(rows));

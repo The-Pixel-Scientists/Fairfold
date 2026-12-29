@@ -82,6 +82,7 @@ describe('the rows sent', () => {
       campaignId: null,
       fundId: null,
       claimsGiftAid: true,
+      receipts: false,
       rows,
     });
 

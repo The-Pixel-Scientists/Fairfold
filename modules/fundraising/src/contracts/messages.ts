@@ -103,6 +103,10 @@ export const fundraisingMessages = {
   fileReference: 'Give a reference of up to 80 letters and numbers, as the file shows it.',
   fileRows: 'Take in from 1 to 1,000 rows at a time.',
   fileRepeats: 'Two rows have the same reference. Choose the column that is different for each.',
+  receiptLetter:
+    'Choose a letter that names the gifts and your organisation, with {{gifts}} and {{organisation}} in its wording.',
+  smallMethods: 'Choose from your own ways to give, each once.',
+  smallYears: 'Choose tax years with small donations to claim on.',
   paidInOn: 'Enter the day it reached the bank, which cannot be after today.',
   paidInFee: 'Enter what was taken off, from zero up to less than the gifts come to.',
   paidInGifts: 'Choose from 1 to 500 gifts, each once.',
@@ -138,7 +142,7 @@ export const fundraisingRefusals = {
   declarationClaimed:
     'Gift Aid was claimed on gifts after that day. End the declaration from a later day.',
   claimOneDraft: 'You already have a claim that has not been sent. Send it or delete it first.',
-  claimNothing: 'No gift up to that day is ready to claim.',
+  claimNothing: 'Nothing up to that day is ready to claim.',
   claimEmpty: 'There is nothing on this claim. Delete it instead.',
   claimSent: 'This claim has been sent, so what is on it stays as it is.',
   claimDraft: 'This claim has not been sent yet.',
@@ -147,6 +151,11 @@ export const fundraisingRefusals = {
   claimOver:
     'What is being given back comes to more than this claim. Tell HMRC instead, or wait for more gifts to claim on.',
   claimLate: 'A gift on this claim is now too old to claim on. Take it off the claim first.',
+  claimSmallLate:
+    'It is more than two years since the end of a tax year on this claim, so its small donations are too late. Take them off the claim first.',
+  claimSmallOver:
+    'This claim now asks for more small donations than HMRC allows for a tax year, because less Gift Aid is claimed for it. Choose the tax years again to put it right.',
+  smallOff: 'Small donations are switched off in the Fundraising settings.',
   claimEmptied:
     'The names and addresses on this claim were removed when their time was up, so its schedule cannot be made again.',
   claimLineGone: 'That gift is not on this claim.',

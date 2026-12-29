@@ -47,6 +47,7 @@ import {
 } from './context.ts';
 import { checkMoney } from './money.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
+import { smallClaimsOf } from './small-donations.ts';
 import {
   claimBy,
   giftsStanding,
@@ -54,6 +55,7 @@ import {
   type AidFacts,
   type StandingQuery,
 } from './standing.ts';
+import { statusOf } from './thanking.ts';
 
 export interface GiftParams {
   readonly params: { readonly giftId: string };
@@ -396,7 +398,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
     const letters = await db
       .selectFrom('fundraising.letter_gift as t')
       .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
-      .select((eb) => ['l.id', 'l.way', eb.cast<string>('l.sent_on', 'text').as('sent_on')])
+      .select((eb) => [
+        'l.id',
+        'l.way',
+        'l.status',
+        'l.receipt_for',
+        'l.created_at',
+        eb.cast<string>('l.sent_on', 'text').as('sent_on'),
+      ])
       .where('t.gift_id', '=', giftId)
       .orderBy('l.created_at', 'desc')
       .execute();
@@ -443,7 +452,8 @@ export function giftHandlers(deps: FundraisingDependencies) {
       .where('replaces_id', '=', giftId)
       .executeTakeFirst();
     const names = await deps.memberNames(tx, present([row.created_by, row.voided_by]));
-    const claimable = !['none', 'barred', 'late', 'benefit'].includes(row.standing);
+    const small = await smallClaimsOf(tx, giftId);
+    const claimable = !['none', 'small', 'barred', 'late', 'benefit'].includes(row.standing);
     return {
       ...described,
       restriction: row.restriction,
@@ -460,11 +470,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
         row.claim_id === null
           ? null
           : { id: row.claim_id, number: Number(row.claim_number), status: row.claim_status ?? '' },
+      smallClaims: small.map(({ id, number, amountMinor }) => ({ id, number, amountMinor })),
       givenBack,
       thanksWanted: row.thanks_wanted,
       letters: letters.map((letter) => ({
         id: letter.id,
         way: letter.way,
+        status: statusOf(letter),
+        receipt: letter.receipt_for !== null,
         sentOn: letter.sent_on,
       })),
       note: row.note,
@@ -488,7 +501,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       deposit: deposit ?? null,
       replaces: row.replaces_id,
       replacedBy: instead?.id ?? null,
-      fixed: row.claim_id !== null,
+      fixed: row.claim_id !== null || small.length > 0,
     };
   }
 
@@ -647,7 +660,10 @@ export function giftHandlers(deps: FundraisingDependencies) {
   }: Args<GiftParams & { body: VoidGift }>): Promise<Gift> {
     const { giftId } = params;
     const before = await locked(tx, giftId);
-    if ((await claimOn(tx, giftId))?.status === 'draft') {
+    if (
+      (await claimOn(tx, giftId))?.status === 'draft' ||
+      (await smallClaimsOf(tx, giftId)).some(({ status }) => status === 'draft')
+    ) {
       throw deps.refuse(409, fundraisingRefusals.giftInDraft);
     }
     if (body.reason === 'mistake') {

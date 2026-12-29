@@ -14,7 +14,10 @@ import {
   GIFTS_PAGE_SIZE,
   incomingKinds,
   MAX_PAID_IN,
+  openTaxYears,
   PAY_IN_DAYS,
+  taxYearDays,
+  taxYearOf,
   type Deposit,
   type DepositFilter,
   type DepositKind,
@@ -209,16 +212,22 @@ export function depositHandlers(deps: FundraisingDependencies) {
     readDeposit(tx, input.params.depositId);
 
   async function listToPayIn({ tx }: Args<unknown>): Promise<ToPayIn> {
+    const today = await deps.today(tx);
+    const recent = daysAfter(today, -PAY_IN_DAYS);
+    const { smallDonations } = await readSettings(tx);
+    // Small donations are claimed only once they are banked, and up to two years on.
+    const oldest = taxYearDays(openTaxYears(today).at(-1) ?? taxYearOf(today)).startsOn;
+    const since = smallDonations.on && oldest < recent ? oldest : recent;
     const methods = await togetherMethods(tx);
-    if (methods.length === 0) return { gifts: [], more: false };
+    if (methods.length === 0) return { gifts: [], since, more: false };
     const gifts = giftsStanding(tx, await readAidFacts(deps, tx))
       .where('gift.status', '=', 'recorded')
       .where('gift.method_key', 'in', methods)
       .where('gift.deposit_id', 'is', null)
-      .where('gift.received_on', '>=', daysAfter(await deps.today(tx), -PAY_IN_DAYS))
+      .where('gift.received_on', '>=', since)
       .where((eb) => eb('gift.id', 'not in', paidGifts(tx)));
     const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
-    return { gifts: rows.slice(0, MAX_PAID_IN), more: rows.length > MAX_PAID_IN };
+    return { gifts: rows.slice(0, MAX_PAID_IN), since, more: rows.length > MAX_PAID_IN };
   }
 
   async function payIn({

@@ -37,6 +37,7 @@ type FundraisingTables = Omit<
   | 'fundraising.declaration'
   | 'fundraising.claim'
   | 'fundraising.claim_line'
+  | 'fundraising.small_line'
   | 'fundraising.letter'
   | 'fundraising.payment_source'
   | 'fundraising.payment'
@@ -60,6 +61,7 @@ type FundraisingTables = Omit<
   >;
   'fundraising.claim': Dated<DB['fundraising.claim'], 'to_on' | 'sent_on' | 'settled_on'>;
   'fundraising.claim_line': Dated<DB['fundraising.claim_line'], 'given_on' | 'keep_until'>;
+  'fundraising.small_line': Dated<DB['fundraising.small_line'], 'given_on'>;
   'fundraising.letter': Dated<DB['fundraising.letter'], 'sent_on'>;
   'app.tenant': {
     id: string;
@@ -206,6 +208,15 @@ export async function readCurrencies(tx: Tx): Promise<readonly string[]> {
     .select(['base_currency', 'award_currencies'])
     .executeTakeFirstOrThrow();
   return [...new Set([row.base_currency, ...row.award_currencies])];
+}
+
+/** The organisation's name, which the worker may read too. */
+export async function readName(tx: Tx): Promise<string> {
+  const { name } = await fundraisingDb(tx)
+    .selectFrom('app.tenant')
+    .select('name')
+    .executeTakeFirstOrThrow();
+  return name;
 }
 
 export async function readTenant(tx: Tx): Promise<Tenant> {

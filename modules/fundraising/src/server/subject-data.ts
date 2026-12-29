@@ -230,11 +230,12 @@ export const subjectTables: Readonly<
         'id',
         'outcome_code',
         'person_id',
+        'receipt_for',
         'sent_on',
         'status',
       ),
       ...personal('subject'),
-      ...internal('template_key', 'tenant_id', 'way'),
+      ...internal('template_key', 'tenant_id', 'thanks', 'way'),
     ],
   },
   'fundraising.letter_gift': {

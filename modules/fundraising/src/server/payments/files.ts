@@ -179,6 +179,7 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
         campaign_id: body.campaignId,
         fund_id: body.fundId,
         claims_gift_aid: body.claimsGiftAid,
+        receipts: body.receipts,
         created_by: context.membership.id,
       }))
       .returning('id')

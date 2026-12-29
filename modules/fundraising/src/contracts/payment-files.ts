@@ -209,6 +209,8 @@ export const paymentFileSchema = z
     fundId: idSchema.nullable(),
     /** Whether the site claims Gift Aid on what it takes, so that nobody claims it again. */
     claimsGiftAid: z.boolean(),
+    /** Whether a donor is emailed a receipt when a row is recorded as their gift. */
+    receipts: z.boolean(),
     rows: z
       .array(paymentFileRowSchema)
       .min(1, says(fundraisingMessages.fileRows))

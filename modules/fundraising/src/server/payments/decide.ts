@@ -32,7 +32,10 @@ import {
 } from '../context.ts';
 import { checkMoney } from '../money.ts';
 import { addDonors, donorKey } from '../new-donors.ts';
+import { smallClaimsOf } from '../small-donations.ts';
+import { thankingLetters } from '../thanking.ts';
 import { readReturns, type WaitingPayment } from './match.ts';
+import { writeReceipts, type ReceiptGift } from './receipts.ts';
 
 const PAYMENT = 'fundraising.payment';
 const GIFT = 'fundraising.gift';
@@ -91,6 +94,18 @@ export interface NewGift {
   /** Whether the site it came through claims Gift Aid on it. */
   readonly claimedThere: boolean;
 }
+
+/** What a receipt says about the gift a payment was made into. */
+export const receiptGift = (payment: PaymentWork, gift: NewGift, giftId: string): ReceiptGift => ({
+  giftId,
+  donorId: gift.donorId,
+  receivedOn: payment.taken_on,
+  amountMinor: payment.amount_minor,
+  currency: payment.currency,
+  methodKey: gift.methodKey,
+  campaignId: gift.campaignId,
+  reference: referenceOf(payment),
+});
 
 /** Makes the gift a payment was, and says the payment has been dealt with. */
 export async function makeGift(
@@ -253,7 +268,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
         ? []
         : await db
             .selectFrom('fundraising.payment_source')
-            .select(['id', 'method_key'])
+            .select(['id', 'method_key', 'receipts', 'practice'])
             .where('id', 'in', sources)
             .execute();
     const imported =
@@ -261,18 +276,31 @@ export function decideHandlers(deps: FundraisingDependencies) {
         ? []
         : await db
             .selectFrom('fundraising.gift_import')
-            .select(['id', 'method_key', 'claims_gift_aid'])
+            .select(['id', 'method_key', 'claims_gift_aid', 'receipts'])
             .where('id', 'in', files)
             .execute();
     const found = new Map([
       ...connected.map(
-        (row) => [row.id, { methodKey: row.method_key, claimedThere: false }] as const,
+        (row) =>
+          [
+            row.id,
+            {
+              methodKey: row.method_key,
+              claimedThere: false,
+              // Nobody gave anything in a service's practice mode.
+              receipts: row.receipts && !row.practice,
+            },
+          ] as const,
       ),
       ...imported.map(
         (row) =>
           [
             row.id,
-            { methodKey: row.method_key ?? 'platform', claimedThere: row.claims_gift_aid },
+            {
+              methodKey: row.method_key ?? 'platform',
+              claimedThere: row.claims_gift_aid,
+              receipts: row.receipts,
+            },
           ] as const,
       ),
     ]);
@@ -280,6 +308,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
       found.get(payment.source_id ?? payment.import_id ?? '') ?? {
         methodKey: 'platform',
         claimedThere: false,
+        receipts: false,
       };
   }
 
@@ -345,25 +374,32 @@ export function decideHandlers(deps: FundraisingDependencies) {
       wanted.flatMap(({ newDonor }) => (newDonor === null ? [] : [newDonor])),
     );
     const originOf = await origins(tx, payments.values());
+    const toReceipt: ReceiptGift[] = [];
     for (const row of wanted) {
       const payment = payments.get(row.paymentId);
       if (payment === undefined) continue;
-      await refused(() =>
-        makeGift(
-          tx,
-          payment,
-          {
-            donorId:
-              row.newDonor === null ? row.donorId : (added.get(donorKey(row.newDonor)) ?? null),
-            promiseId: row.promiseId,
-            campaignId: row.campaignId,
-            fundId: row.fundId,
-            ...originOf(payment),
-          },
-          { membershipId: context.membership.id, audit: context.audit, alone: false },
-        ),
+      const { receipts, ...origin } = originOf(payment);
+      const gift = {
+        donorId: row.newDonor === null ? row.donorId : (added.get(donorKey(row.newDonor)) ?? null),
+        promiseId: row.promiseId,
+        campaignId: row.campaignId,
+        fundId: row.fundId,
+        ...origin,
+      };
+      const giftId = await refused(() =>
+        makeGift(tx, payment, gift, {
+          membershipId: context.membership.id,
+          audit: context.audit,
+          alone: false,
+        }),
       );
+      if (receipts) toReceipt.push(receiptGift(payment, gift, giftId));
     }
+    await writeReceipts(deps, tx, toReceipt, {
+      membershipId: context.membership.id,
+      audit: (event) => context.audit.record(event),
+      queue: (letterId) => deps.queueLetter(tx, context, letterId),
+    });
     await settleDeposits(tx);
     return { payments: wanted.length };
   }
@@ -418,9 +454,10 @@ export function decideHandlers(deps: FundraisingDependencies) {
       .where('id', '=', giftId)
       .executeTakeFirstOrThrow();
     const thanked = await db
-      .selectFrom('fundraising.letter_gift')
-      .select('id')
-      .where('gift_id', '=', giftId)
+      .selectFrom('fundraising.letter_gift as t')
+      .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
+      .select('t.id')
+      .where('t.gift_id', '=', giftId)
       .limit(1)
       .executeTakeFirst();
     const { id } = await db
@@ -574,7 +611,12 @@ export function decideHandlers(deps: FundraisingDependencies) {
         }
       }
       if (payment.gift_id !== null) {
-        if ((await claimOn(tx, payment.gift_id)) === 'draft') throw refuse('paymentInDraft');
+        if (
+          (await claimOn(tx, payment.gift_id)) === 'draft' ||
+          (await smallClaimsOf(tx, payment.gift_id)).some(({ status }) => status === 'draft')
+        ) {
+          throw refuse('paymentInDraft');
+        }
         await takeOut(tx, context, payment.gift_id, 'mistake', null);
       }
       await decided(tx, context, payment, { status: 'left_out' }, 'fundraising.payment.left_out');

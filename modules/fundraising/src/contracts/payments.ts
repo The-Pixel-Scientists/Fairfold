@@ -100,6 +100,8 @@ const sourceSettings = {
   fundId: idSchema.nullable(),
   /** Whether a payment from a donor who is known for certain is recorded without anyone looking. */
   recordsKnown: z.boolean(),
+  /** Whether a donor is emailed a receipt when a payment from it is recorded as their gift. */
+  receipts: z.boolean(),
 };
 
 const sourceKey = {
@@ -167,6 +169,7 @@ export const paymentSourceSchema = z.object({
   campaign: namedSchema.nullable(),
   fund: namedSchema.nullable(),
   recordsKnown: z.boolean(),
+  receipts: z.boolean(),
   /** How far it has been read, and when it was last asked. */
   readTo: timestampSchema.nullable(),
   checkedAt: timestampSchema.nullable(),
@@ -493,6 +496,8 @@ export type PaidInInput = z.infer<typeof paidInInputSchema>;
 /** The gifts not yet in a deposit whose way of giving arrives with others. */
 export const toPayInSchema = z.object({
   gifts: z.array(giftRowSchema),
+  /** The first day looked at. It is further back where small donations can still be claimed. */
+  since: dateSchema,
   /** Whether there are more than are listed. */
   more: z.boolean(),
 });

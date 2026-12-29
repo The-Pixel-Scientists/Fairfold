@@ -244,7 +244,24 @@ async function readPaidClaims(tx: Tx) {
     .orderBy('l.claim_id')
     .orderBy('g.fund_id')
     .execute();
-  const byClaim = Map.groupBy(lines, (line) => line.claim_id);
+  // Small donations are on the same claims, and HMRC pays for the two together.
+  const small = await db
+    .selectFrom('fundraising.small_line as s')
+    .innerJoin('fundraising.claim as c', 'c.id', 's.claim_id')
+    .innerJoin('fundraising.gift as g', 'g.id', 's.gift_id')
+    .select((eb) => [
+      's.claim_id',
+      's.kind',
+      'g.fund_id',
+      'c.rate_percent',
+      eb.fn.sum<string>('s.amount_minor').as('amount'),
+    ])
+    .where('c.status', '=', 'settled')
+    .groupBy(['s.claim_id', 's.kind', 'g.fund_id', 'c.rate_percent'])
+    .orderBy('s.claim_id')
+    .orderBy('g.fund_id')
+    .execute();
+  const byClaim = Map.groupBy([...lines, ...small], (line) => line.claim_id);
   return claims.map((claim) => {
     const byFund = Map.groupBy(byClaim.get(claim.id) ?? [], (line) => line.fund_id);
     const funds = [...byFund].map(([fundId, some]): ClaimedFund => ({

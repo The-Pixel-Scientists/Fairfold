@@ -22,8 +22,16 @@ import {
   type Tx,
 } from '../context.ts';
 import { mayUse, readSettings } from '../settings.ts';
-import { asWork, leaveOutReturns, makeGift, paymentWork, settleDeposits } from './decide.ts';
+import {
+  asWork,
+  leaveOutReturns,
+  makeGift,
+  paymentWork,
+  settleDeposits,
+  receiptGift,
+} from './decide.ts';
 import { isCertain, matchPayments } from './match.ts';
+import { writeReceipts, type ReceiptGift } from './receipts.ts';
 import {
   ServiceFailure,
   type ServiceClient,
@@ -78,6 +86,8 @@ export interface ReadDependencies {
     readonly subjectPartyId?: string;
     readonly changes?: Record<string, { before?: unknown; after?: unknown }>;
   }) => Promise<void>;
+  /** Puts a receipt in the queue, to go once the job has committed. */
+  readonly queueLetter: (letterId: string) => Promise<void>;
   readonly now: () => Date;
 }
 
@@ -264,6 +274,8 @@ async function recordKnown(
     readonly method_key: string;
     readonly campaign_id: string | null;
     readonly fund_id: string | null;
+    readonly receipts: boolean;
+    readonly practice: boolean;
     readonly updated_by: string;
   },
 ): Promise<void> {
@@ -293,26 +305,36 @@ async function recordKnown(
     if (after !== undefined) query = query.where('id', '>', after);
     const rows = (await query.orderBy('id').limit(ALONE_AT_ONCE).execute()).map(asWork);
     const matches = await matchPayments(deps.fundraising, tx, rows);
+    const toReceipt: ReceiptGift[] = [];
     for (const payment of rows) {
       const match = matches.get(payment.id);
       if (match === undefined || !isCertain(match, payment)) continue;
-      await makeGift(
-        tx,
-        payment,
-        {
-          donorId: match.donor?.id ?? null,
-          promiseId: match.promiseId,
-          campaignId:
-            campaign?.closed_at === null && campaign.currency === payment.currency
-              ? campaign.id
-              : null,
-          fundId,
-          methodKey: source.method_key,
-          claimedThere: false,
-        },
-        { membershipId: source.updated_by, audit: { record: deps.audit }, alone: true },
-      );
+      const gift = {
+        donorId: match.donor?.id ?? null,
+        promiseId: match.promiseId,
+        campaignId:
+          campaign?.closed_at === null && campaign.currency === payment.currency
+            ? campaign.id
+            : null,
+        fundId,
+        methodKey: source.method_key,
+        claimedThere: false,
+      };
+      const giftId = await makeGift(tx, payment, gift, {
+        membershipId: source.updated_by,
+        audit: { record: deps.audit },
+        alone: true,
+      });
+      // Nobody gave anything in a service's practice mode.
+      if (source.receipts && !source.practice) {
+        toReceipt.push(receiptGift(payment, gift, giftId));
+      }
     }
+    await writeReceipts(deps.fundraising, tx, toReceipt, {
+      membershipId: source.updated_by,
+      audit: deps.audit,
+      queue: deps.queueLetter,
+    });
     after = rows.at(-1)?.id;
     if (rows.length < ALONE_AT_ONCE) return;
   }
@@ -342,6 +364,7 @@ export async function readService(
       'campaign_id',
       'fund_id',
       'records_known',
+      'receipts',
       'updated_by',
       'read_to',
       'checked_at',
