@@ -1447,6 +1447,7 @@ export function composeModules(
       }),
       route(referenceRoutes.askRefereeAgain, grants.askRefereeAgain),
       route(referenceRoutes.removeApplicantReference, grants.removeApplicantReference),
+      route(referenceRoutes.removeNamedReferee, grants.removeNamedReferee),
       route(referenceRoutes.getReferenceQuestions, grants.getReferenceQuestions),
       route(
         referenceRoutes.setReferenceQuestions,

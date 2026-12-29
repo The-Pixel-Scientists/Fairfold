@@ -283,6 +283,15 @@ export const removeApplicantReference = defineRoute({
   responses: { 200: applicantReferenceListSchema },
 });
 
+export const removeNamedReferee = defineRoute({
+  ...triage,
+  method: 'DELETE',
+  path: '/console/submissions/:submissionId/referees/:refereeId',
+  params: z.strictObject({ submissionId: idSchema, refereeId: idSchema }),
+  summary: 'Take out someone an applicant named, whom nobody has asked',
+  responses: { 200: applicantReferenceListSchema },
+});
+
 const manage = { ...triage, permission: 'grants.programmes.manage' } as const;
 
 export const getReferenceQuestions = defineRoute({
@@ -344,6 +353,7 @@ export const applicantReferenceRoutes = {
   askReferee,
   askRefereeAgain,
   removeApplicantReference,
+  removeNamedReferee,
   getReferenceQuestions,
   setReferenceQuestions,
   getMyReferees,

@@ -440,4 +440,35 @@ describe('what is kept', () => {
       ]),
     ).toEqual([]);
   });
+
+  it('takes the name the candidate gave with it, though staff corrected the address', async () => {
+    const candidateId = await aCandidate();
+    const name = (email: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(client, 'people.named_referee', {
+          tenant_id: t.tenantA.id,
+          candidate_id: candidateId,
+          name: 'Rowan Referee',
+          email,
+          capacity: 'Their last manager',
+          ask_first: false,
+          created_by: recruiter.membershipId,
+        }),
+      );
+    const slip = await name('slip@exmaple.org');
+    const email = `right-${randomUUID()}@example.org`;
+    const asked = await ask(candidateId, { email, candidateRefereeId: slip });
+    expect(asked.named).toEqual([]);
+    const [reference] = asked.references;
+    await answer(send('DELETE', `/candidates/${candidateId}/references/${reference?.id ?? ''}`));
+    const kept = 'SELECT email FROM people.named_referee WHERE candidate_id = $1';
+    expect(await rowsOf(t.tenantA, kept, [candidateId])).toEqual([]);
+
+    // Someone nobody has asked can be taken out by hand.
+    const other = await name('leave-me-out@example.org');
+    const path = `/candidates/${candidateId}/referees/${other}`;
+    expect((await send('DELETE', path, undefined, reader)).statusCode).toBe(403);
+    expect((await answer<ReferenceList>(send('DELETE', path))).named).toEqual([]);
+    expect(await rowsOf(t.tenantA, kept, [candidateId])).toEqual([]);
+  });
 });

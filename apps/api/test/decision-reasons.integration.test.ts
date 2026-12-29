@@ -4,7 +4,9 @@
 // 0530), through the whole API against the test database, as app_api. A
 // member gives reasons from the organisation's own list and writes feedback.
 // The applicant reads the feedback once the decision is released, and never
-// the reasons. The audit holds the reasons' keys and none of the feedback.
+// the reasons. The audit holds the reasons' names and none of the feedback.
+
+import { randomUUID } from 'node:crypto';
 
 import { staleProblem } from '@pixel-scientists/domain/api';
 import {
@@ -104,7 +106,10 @@ describe('reasons and feedback on a decision', () => {
     expect(recorded).toHaveLength(1);
     expect(changed).toHaveLength(2);
     expect(changed[1]?.changes).toEqual({
-      'grants.decision_feedback.reasons': { before: ['other'], after: ['need_unclear'] },
+      'grants.decision_feedback.reasons': {
+        before: ['Something else'],
+        after: ['The need was not clear'],
+      },
     });
     // That the feedback changed, and nothing of what it says.
     expect(changed[0]?.changes).toHaveProperty(['grants.decision_feedback.feedback'], {});
@@ -212,6 +217,41 @@ describe('reasons and feedback on a decision', () => {
     const [kept] = (await t.list(roundId)).submissions;
     expect(kept?.decision).toMatchObject({ outcome: 'declined', feedback: 'One.' });
     await t.recorded(submissionId, { outcome: 'waitlisted' });
+  });
+
+  it('takes out what was going to be said once the application is withdrawn', async () => {
+    const { submissionId } = await oneSubmission();
+    const reasons = ['need_unclear'];
+    await t.recorded(submissionId, { outcome: 'declined', reasons, feedback: FEEDBACK });
+    const withdraw = t.path(submissionId, '/withdraw');
+    const gone = await t.send(t.ann, 'POST', withdraw, undefined, 'portal');
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect(gone.body).not.toContain(FEEDBACK);
+    const held = await t.rows(
+      `SELECT f.reasons, f.feedback FROM grants.decision_feedback f
+         JOIN grants.decision d ON d.id = f.decision_id WHERE d.application_id = $1`,
+      [submissionId],
+    );
+    expect(held).toEqual([{ reasons: [], feedback: '' }]);
+    // So the reason can leave the list again.
+    const offered = shippedDecisionReasons.filter(({ key }) => key !== 'need_unclear');
+    const listed = await answer<SavedDecisionReasons>(t.send(t.managerA, 'GET', LIST));
+    const { given } = listed.reasons.find(({ key }) => key === 'need_unclear') ?? { given: 0 };
+    expect((await save(offered)).statusCode).toBe(given === 0 ? 200 : 409);
+  });
+
+  it('never loses a reason that is being given as the list is saved', async () => {
+    const { submissionId } = await oneSubmission();
+    const mine = { key: `late-${randomUUID().slice(0, 8)}`, label: 'Late', about: '', used: true };
+    await answer(save([...shippedDecisionReasons, mine]));
+    const [given, dropped] = await Promise.all([
+      t.record(submissionId, { outcome: 'declined', reasons: [mine.key] }),
+      save(shippedDecisionReasons),
+    ]);
+    // Whichever came first, the other is refused.
+    expect([given.statusCode, dropped.statusCode]).toSatisfy(
+      (codes: number[]) => codes.filter((code) => code === 200).length === 1,
+    );
   });
 
   it('refuses a reason that is not offered, and keeps one switched off since', async () => {

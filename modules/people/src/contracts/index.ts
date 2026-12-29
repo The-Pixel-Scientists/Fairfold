@@ -303,6 +303,7 @@ export {
   referenceSchema,
   referenceStates,
   removeReference,
+  removeNamedReferee,
   type GiveReference,
   type NamedReferee,
   type NameReferee,
