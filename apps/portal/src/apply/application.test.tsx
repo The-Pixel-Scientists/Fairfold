@@ -4,7 +4,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { problem, stubApi } from '../testing/api.ts';
 import {
@@ -167,6 +167,34 @@ describe('the eligibility questions', () => {
 
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeTruthy();
+  });
+
+  it('brings the reason into view when an answer stops the applicant, and not as the page opens', async () => {
+    const user = userEvent.setup();
+    // Below every question, which on a phone is off the screen.
+    const scrolled = vi.fn();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = scrolled;
+    const place = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ top: 1400, bottom: 1650 } as DOMRect);
+    try {
+      open(eligibility);
+      await h1('Check you can apply');
+      expect(scrolled).not.toHaveBeenCalled();
+
+      await user.click(await screen.findByRole('radio', { name: 'No' }));
+      await screen.findByRole('alert');
+
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
+      // Focus stays on the answer, so a keyboard carries on from the question.
+      expect((document.activeElement as HTMLInputElement).type).toBe('radio');
+    } finally {
+      place.mockRestore();
+      if (before === undefined) Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+      else Object.defineProperty(Element.prototype, 'scrollIntoView', before);
+    }
   });
 
   it('asks for an answer before it carries on, and sends nothing', async () => {

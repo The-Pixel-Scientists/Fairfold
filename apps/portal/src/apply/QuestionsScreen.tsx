@@ -20,7 +20,7 @@ import {
   useLeaveGuard,
   useNavigate,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { applicationPath, checkPath, sectionPath } from '../paths.ts';
@@ -84,6 +84,22 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
     problemsOf(definition, answers, mode).filter((problem) => ids.has(questionOf(problem)));
   const result = eligibility ? checkEligibility(definition, answers) : null;
   const stop = result?.status === 'stopped' ? result : refused;
+
+  // An answer that stops the applicant puts the notice below every question,
+  // which on a phone is off the screen. It is brought into view when it
+  // appears, and not as the page opens. Focus stays on the answer.
+  const stopBox = useRef<HTMLDivElement>(null);
+  const stoppedBy = stop?.fieldId ?? null;
+  const stoppedBefore = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const before = stoppedBefore.current;
+    stoppedBefore.current = stoppedBy;
+    if (before === undefined || stoppedBy === null || before === stoppedBy) return;
+    const box = stopBox.current;
+    if (box === null) return;
+    const { top, bottom } = box.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) box.scrollIntoView({ block: 'nearest' });
+  }, [stoppedBy]);
 
   /** Saves, then goes on. Moving on to the next screen also needs answers that can be saved. */
   async function carryOn(to: string, moveOn: boolean) {
@@ -195,7 +211,11 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
           </p>
         )}
 
-        {stop && <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />}
+        {stop && (
+          <div ref={stopBox}>
+            <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />
+          </div>
+        )}
 
         {autosave.stale && (
           <div
