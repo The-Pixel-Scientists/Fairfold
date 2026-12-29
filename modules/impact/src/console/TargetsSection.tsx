@@ -230,14 +230,16 @@ export function TargetsSection({
       rowHeader: true,
       // A long name and a long period wrap, so the buttons at the end stay on the page.
       cell: (target) => (
-        <span className="block max-w-72 min-w-48 whitespace-normal">{nameOf(target)}</span>
+        <span className="block max-w-72 min-w-48 wrap-anywhere whitespace-normal">
+          {nameOf(target)}
+        </span>
       ),
     },
     {
       key: 'period',
       header: 'Period',
       cell: ({ periodStart, periodEnd }) => (
-        <span className="block max-w-56 min-w-32 whitespace-normal">
+        <span className="block max-w-56 min-w-32 wrap-anywhere whitespace-normal">
           {formatPeriod(periodStart, periodEnd)}
         </span>
       ),

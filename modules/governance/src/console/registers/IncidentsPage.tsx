@@ -57,7 +57,7 @@ const columns = (settings: RegisterSettings): readonly Column<IncidentRow>[] => 
     header: 'Incident',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={incidentPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.kind}</span>
       </span>

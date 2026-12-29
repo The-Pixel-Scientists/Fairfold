@@ -49,7 +49,7 @@ const columnsFor = (zone: string, everyone: boolean): readonly Column<Submission
     header: 'Record',
     rowHeader: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={sendPath(row.id)}>{row.title ?? 'A record you cannot see'}</Link>
         <span className="text-sm font-normal text-muted">{row.kindLabel}</span>
       </span>

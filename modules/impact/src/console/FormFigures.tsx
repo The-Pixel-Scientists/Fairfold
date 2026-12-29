@@ -277,7 +277,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-normal">
+        <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
           {row.name}
           <span className="block text-sm font-normal text-muted">
             <Link to={frameworkPath(row.frameworkId)}>{row.framework}</Link>
@@ -328,7 +328,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-36 max-w-96 whitespace-normal">
+        <span className="block min-w-36 max-w-96 wrap-anywhere whitespace-normal">
           <Link to={frameworkPath(row.frameworkId)}>
             {indicatorOf(row)?.name ?? 'An indicator'}
           </Link>

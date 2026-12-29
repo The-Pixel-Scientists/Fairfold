@@ -324,7 +324,7 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
       header: 'What is approved',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+        <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
           {row.duty}
           {row.note !== '' && <span className="text-sm font-normal text-muted">{row.note}</span>}
         </span>

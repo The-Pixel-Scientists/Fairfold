@@ -78,7 +78,7 @@ const columns: readonly Column<PolicyRow>[] = [
     header: 'Policy',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={policyPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.category}</span>
       </span>

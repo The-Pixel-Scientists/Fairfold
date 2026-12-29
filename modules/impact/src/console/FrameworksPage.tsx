@@ -31,7 +31,7 @@ const columns: readonly Column<Row>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={frameworkPath(row.id)}>{row.name}</Link>
         {row.description !== '' && (
           <span className="text-sm font-normal text-muted">{row.description}</span>
@@ -128,7 +128,7 @@ function Lead({ frameworkId }: { frameworkId: string }) {
     <WhenLoaded state={state} label="Loading progress" retry={retry}>
       {({ framework, summary: first }) => (
         <div className="flex flex-col gap-stack">
-          <p className="text-body text-muted">
+          <p className="text-body wrap-anywhere text-muted">
             Progress on <Link to={frameworkPath(framework.id)}>{framework.name}</Link>, the
             framework changed most recently.
           </p>

@@ -39,7 +39,7 @@ const columns: readonly Column<Row>[] = [
     header: 'Indicator',
     rowHeader: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         {row.indicator.name}
         <span className="text-sm font-normal text-muted">{row.outcome}</span>
       </span>

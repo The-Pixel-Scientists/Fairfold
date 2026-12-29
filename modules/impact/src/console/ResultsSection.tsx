@@ -586,7 +586,7 @@ export function ResultsSection({
       // The programme sits under the indicator, as its outcome does under Progress, so the table fits the page.
       cell: (row) =>
         programmes.length > 0 ? (
-          <span className="flex min-w-48 max-w-72 flex-col whitespace-normal">
+          <span className="flex min-w-48 max-w-72 flex-col wrap-anywhere whitespace-normal">
             {nameOf(row)}
             <span className="text-sm font-normal text-muted">
               {scopeWords(row.programmeId, programmes)}

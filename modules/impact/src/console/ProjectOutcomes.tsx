@@ -32,7 +32,7 @@ const indicatorColumns: readonly Column<Indicator>[] = [
     header: 'Indicator',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         {row.name}
         <span className="block text-sm font-normal text-muted">{row.outcome}</span>
       </span>
@@ -72,7 +72,7 @@ export function ProjectOutcomesPanel({ projectId }: { projectId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-normal">
+        <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
           {indicatorOf(row)?.name ?? 'An indicator'}
         </span>
       ),

@@ -203,7 +203,15 @@ function Register({ initial, manage }: { initial: readonly Interest[]; manage: b
       rowHeader: true,
       cell: (row) => personWords(row.personName),
     },
-    { key: 'nature', header: 'Kind', cell: (row) => row.nature },
+    {
+      key: 'nature',
+      header: 'Kind',
+      cell: (row) => (
+        <span className="block max-w-64 min-w-24 wrap-anywhere whitespace-normal">
+          {row.nature}
+        </span>
+      ),
+    },
     {
       key: 'summary',
       header: 'Interest',

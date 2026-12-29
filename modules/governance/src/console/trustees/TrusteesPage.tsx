@@ -106,7 +106,7 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
       key: 'boards',
       header: 'Sits on',
       cell: (row) => (
-        <span className="block min-w-40 max-w-80 whitespace-normal">
+        <span className="block min-w-40 max-w-80 wrap-anywhere whitespace-normal">
           {row.boards.map(({ name }) => name).join(', ')}
         </span>
       ),

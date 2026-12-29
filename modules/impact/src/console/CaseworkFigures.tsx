@@ -253,7 +253,7 @@ const resultColumns: readonly Column<Recorded>[] = [
     header: 'Indicator',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-36 max-w-96 whitespace-normal">
+      <span className="block min-w-36 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={frameworkPath(row.frameworkId)}>{row.indicator}</Link>
       </span>
     ),

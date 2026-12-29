@@ -50,7 +50,7 @@ const columns = (closed: boolean): readonly Column<RiskRow>[] => [
     header: 'Risk',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={riskPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.category}</span>
       </span>

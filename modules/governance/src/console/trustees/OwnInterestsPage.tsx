@@ -100,7 +100,16 @@ function Interests({ initial }: { initial: OwnInterests }) {
   const current = held.interests.filter((row) => row.endedOn === null || row.endedOn > held.today);
 
   const columns: readonly Column<Row>[] = [
-    { key: 'nature', header: 'Kind', rowHeader: true, cell: (row) => row.nature },
+    {
+      key: 'nature',
+      header: 'Kind',
+      rowHeader: true,
+      cell: (row) => (
+        <span className="block max-w-64 min-w-24 wrap-anywhere whitespace-normal">
+          {row.nature}
+        </span>
+      ),
+    },
     {
       key: 'summary',
       header: 'Interest',
