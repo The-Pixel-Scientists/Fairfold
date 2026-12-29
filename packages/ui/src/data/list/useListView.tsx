@@ -15,6 +15,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   LANGUAGE,
   formatNumber,
+  csvDay,
   csvText,
   recordListDownload,
   type CsvCell,
@@ -25,7 +26,7 @@ import type { ReactNode } from 'react';
 import { Button } from '../../Button.tsx';
 import { FormField, Input, Select } from '../../FormField.tsx';
 import { useLocation, useNavigate } from '../../router/context.ts';
-import { useCan } from '../../session/SessionProvider.tsx';
+import { useCan, useTenantTimeZone } from '../../session/SessionProvider.tsx';
 import type { SortState } from '../DataTable.tsx';
 
 type SortValue = string | number;
@@ -113,8 +114,6 @@ export function saveText(name: string, text: string, type: string): void {
   link.click();
   URL.revokeObjectURL(url);
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 const slug = (text: string) =>
   foldText(text)
@@ -381,6 +380,7 @@ interface DownloadProps<Row> {
 
 function Download<Row>({ list, fileName, csv, rows, filters, searched }: DownloadProps<Row>) {
   const allowed = useCan('platform.lists.download');
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || rows.length === 0) return null;
   return (
@@ -403,7 +403,11 @@ function Download<Row>({ list, fileName, csv, rows, filters, searched }: Downloa
                 csv.map((column) => column.header),
                 rows.map((row) => csv.map((column) => column.value(row))),
               );
-              saveText(`${fileName}-${today()}.csv`, text, 'text/csv;charset=utf-8');
+              saveText(
+                `${fileName}-${csvDay(new Date(), timeZone)}.csv`,
+                text,
+                'text/csv;charset=utf-8',
+              );
               setState('idle');
             },
             () => {

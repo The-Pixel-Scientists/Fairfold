@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
 import { idSchema } from '../id.ts';
+import { todayIn } from './today.ts';
 
 /** Names a register, such as `payees` or `progress_reports`. */
 export const listKeySchema = z.string().regex(/^[a-z][a-z0-9_]{1,47}$/);
@@ -72,6 +73,16 @@ export function csvCell(cell: CsvCell): string {
   const plain = typeof cell === 'number' ? Number.isFinite(cell) : NEGATIVE_NUMBER.test(text);
   const safe = !plain && FORMULA_START.test(text) ? `'${text}` : text;
   return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+/**
+ * The day of a moment where the organisation is, as `YYYY-MM-DD`, for a cell
+ * or a file's name: the day the screen shows, which is not always the day in
+ * UTC. Nothing for a moment that cannot be read.
+ */
+export function csvDay(moment: string | Date, timeZone: string): string {
+  const at = new Date(moment);
+  return Number.isNaN(at.getTime()) ? '' : todayIn(timeZone, at);
 }
 
 /** A byte order mark first so Excel reads UTF-8, then CRLF lines. */

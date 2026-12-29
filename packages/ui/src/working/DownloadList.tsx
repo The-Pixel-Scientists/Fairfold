@@ -6,6 +6,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  csvDay,
   csvText,
   formatNumber,
   MAX_LIST_DOWNLOAD_ROWS,
@@ -16,7 +17,7 @@ import { useState } from 'react';
 
 import { Button } from '../Button.tsx';
 import { saveText } from '../data/list/useListView.tsx';
-import { useCan } from '../session/SessionProvider.tsx';
+import { useCan, useTenantTimeZone } from '../session/SessionProvider.tsx';
 
 export interface ListCsv {
   readonly heading: readonly string[];
@@ -46,6 +47,7 @@ export function DownloadList({
   read: () => Promise<ListCsv>;
 }) {
   const allowed = useCan('platform.lists.download');
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || total === 0) return null;
   if (total > max) {
@@ -69,7 +71,7 @@ export function DownloadList({
         },
       });
       const { heading, rows } = await read();
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = csvDay(new Date(), timeZone);
       const name = `${list.replaceAll('_', '-')}-${stamp}.csv`;
       saveText(name, csvText(heading, rows), 'text/csv;charset=utf-8');
       setState('idle');

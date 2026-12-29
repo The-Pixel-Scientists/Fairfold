@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { csvCell, csvText } from './lists.ts';
+import { csvCell, csvDay, csvText } from './lists.ts';
 
 describe('csvCell', () => {
   it.each([
@@ -49,5 +49,26 @@ describe('csvText', () => {
         ],
       ),
     ).toBe("\uFEFFFund,Free\r\nGeneral,1000.00\r\n'-Winter appeal,-500.00\r\n'=Hardship,-250\r\n");
+  });
+});
+
+describe('csvDay', () => {
+  it.each([
+    [
+      'just after midnight in a British summer',
+      '2026-06-01T23:30:00.000Z',
+      'Europe/London',
+      '2026-06-02',
+    ],
+    ['late evening in a British winter', '2026-12-01T23:30:00.000Z', 'Europe/London', '2026-12-01'],
+    ['the morning in Auckland', '2026-06-01T21:00:00Z', 'Pacific/Auckland', '2026-06-02'],
+    ['the evening in Los Angeles', '2026-06-02T03:00:00Z', 'America/Los_Angeles', '2026-06-01'],
+  ])('gives the day where the organisation is: %s', (_name, moment, timeZone, expected) => {
+    expect(csvDay(moment, timeZone)).toBe(expected);
+  });
+
+  it('takes a date as well as text, and gives nothing for a moment it cannot read', () => {
+    expect(csvDay(new Date('2026-06-01T23:30:00Z'), 'Europe/London')).toBe('2026-06-02');
+    expect(csvDay('soon', 'Europe/London')).toBe('');
   });
 });

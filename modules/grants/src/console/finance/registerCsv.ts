@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The grants register as a CSV file: every grant the filters match, one row
-// each, amounts in the grant's own currency (#144), dates as ISO days, and the funder's own fields
+// each, amounts in the grant's own currency (#144), dates as ISO days where the funder is, and the funder's own fields
 // (issue 180) last, in its order, each value in words.
 
-import { csvText, customValueWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import {
+  csvDay,
+  csvText,
+  customValueWords,
+  minorDigitsOf,
+} from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 
 import { grantStatuses } from '../../contracts/index.ts';
 import type { GrantRegister } from '../../contracts/index.ts';
 
-const day = (iso: string) => iso.slice(0, 10);
 /** `1000050` pence as `10000.50`; a currency with no minor unit has no decimals. */
 const inMajor = (minor: number, currency: Currency) => {
   const digits = minorDigitsOf(currency);
@@ -18,7 +22,7 @@ const inMajor = (minor: number, currency: Currency) => {
 };
 
 /** The register as CSV: every grant the filters match, with the funder's own fields last. */
-export function registerCsv(register: GrantRegister): string {
+export function registerCsv(register: GrantRegister, timeZone: string): string {
   const headings = [
     'Grant id',
     'Organisation',
@@ -62,7 +66,7 @@ export function registerCsv(register: GrantRegister): string {
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
       row.officer?.name ?? '',
-      day(row.decidedAt),
+      csvDay(row.decidedAt, timeZone),
       ...register.fields.map((field) =>
         customValueWords(field, row.custom[field.key], register.currency),
       ),

@@ -90,6 +90,7 @@ export {
 export {
   CSV_BYTE_ORDER_MARK,
   csvCell,
+  csvDay,
   csvLine,
   csvText,
   listDownloadSchema,

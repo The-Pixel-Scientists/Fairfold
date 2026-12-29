@@ -10,6 +10,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   formatNumber,
+  csvDay,
   csvText,
   formatMoney,
   type CsvCell,
@@ -138,7 +139,7 @@ export function DownloadResponses({
         query: queryOf(filters, zone),
       });
       saveText(
-        `responses-${new Date().toISOString().slice(0, 10)}.csv`,
+        `responses-${csvDay(new Date(), zone)}.csv`,
         downloadText(
           found,
           zone,
