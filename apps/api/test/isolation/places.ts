@@ -1276,6 +1276,8 @@ export const named: Readonly<Record<string, Place>> = {
     "scan_state = 'clean' AND linked_at IS NULL AND NOT job_output",
   ),
   optionId: of('grants.vote_option', { optionId: 'id' }),
+  // Somebody an applicant named, whom staff ask for a reference.
+  namedRefereeId: of('grants.named_referee', { namedRefereeId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),

@@ -6,6 +6,7 @@
 // `/console/people/` routes, which staff use to change a record.
 
 import { organisationTaskRoutes } from './tasks.ts';
+import { droppedEmailRoutes } from './dropped-emails.ts';
 import { duplicateRoutes } from './duplicates.ts';
 import { importRoutes } from './imports.ts';
 import { listRoutes } from './lists.ts';
@@ -33,5 +34,6 @@ export const crmRoutes = {
   ...segmentRoutes,
   ...importRoutes,
   ...mailLogRoutes,
+  ...droppedEmailRoutes,
   ...organisationTaskRoutes,
 } as const;

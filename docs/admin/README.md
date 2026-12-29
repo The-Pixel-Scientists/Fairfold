@@ -115,7 +115,9 @@ yourself, that is whoever looks after your server.
     several, and see who has signed.
 43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
     where reviewers disagree, and allow for people who mark high or low.
-44. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
+44. [Keep an email on a record](keep-an-email.md): drag one from your mail
+    program onto a person, an organisation, a grant or an application.
+45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
 45. [Who you speak to, and who you know](relationships.md): when you last spoke to
     each organisation, how they are linked, and who you have never funded.
