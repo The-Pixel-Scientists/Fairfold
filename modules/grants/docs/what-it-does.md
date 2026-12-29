@@ -132,4 +132,4 @@ applicant's autosaves are not: submission is.
 ## What it leaves out for now
 
 Most of what the first release left out is built now. What is still to do is
-in [what v1.1 leaves out](../../../docs/demo/mvp1-known-gaps.md).
+in [what v1.2 leaves out](../../../docs/demo/mvp1-known-gaps.md).
