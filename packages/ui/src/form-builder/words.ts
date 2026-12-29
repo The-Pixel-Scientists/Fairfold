@@ -6,7 +6,7 @@
 import { classifications } from '@pixel-scientists/domain/forms';
 import type { Classification, FormField, Question } from '@pixel-scientists/domain/forms';
 
-import type { ColumnType, EditableType } from './draft.ts';
+import type { ColumnType, QuestionKind } from './draft.ts';
 
 /** The types a manager can choose, with what the people answering do for each. */
 export const questionTypes = [
@@ -41,6 +41,11 @@ export const questionTypes = [
     note: 'People choose one of the choices from a list.',
   },
   {
+    value: 'scale',
+    label: 'Agree to disagree',
+    note: 'People choose one step on a scale, such as from Strongly agree to Strongly disagree. You can change the words. Keep the choices in order.',
+  },
+  {
     value: 'multiple_choice',
     label: 'Choose several',
     note: 'People tick every choice that applies.',
@@ -70,10 +75,10 @@ export const questionTypes = [
     label: 'File upload',
     note: 'People attach files, such as their latest accounts. You choose the types and sizes.',
   },
-] as const satisfies readonly { value: EditableType; label: string; note: string }[];
+] as const satisfies readonly { value: QuestionKind; label: string; note: string }[];
 
-/** What the outline calls a type. */
-export function typeLabel(type: FormField['type']): string {
+/** What the outline calls a question's kind, as kindOf() gives it. */
+export function typeLabel(type: FormField['type'] | QuestionKind): string {
   return questionTypes.find((item) => item.value === type)?.label ?? 'Text to read';
 }
 

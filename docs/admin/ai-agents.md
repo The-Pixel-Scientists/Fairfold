@@ -39,6 +39,15 @@ it to those whose agents may ask for changes. A connection lasts up to 90 days
 and ends if it is not used for 30. A member can end their own at any time, and
 so can you.
 
+### Which agents can connect
+
+Any agent that speaks the Model Context Protocol over HTTP and signs in with
+OAuth, using the client ID you registered. Fairfold answers the current
+revision of the protocol (2026-07-28) and the three before it (2025-03-26,
+2025-06-18 and 2025-11-25), so an agent built on an older client library
+connects as well as a new one. An agent that can only register itself, with no
+place to enter a client ID, cannot connect.
+
 ## Changes agents propose
 
 An agent can ask for six kinds of change:

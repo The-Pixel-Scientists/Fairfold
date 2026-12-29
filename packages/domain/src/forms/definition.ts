@@ -140,6 +140,16 @@ const currencyLimits = {
   maxMinor: z.int().min(0).optional(),
 };
 
+/**
+ * The first and last dates an answer may be, both included. Either may be
+ * left out. They are fixed days, never "today", so an answer that was right
+ * when it was given stays right.
+ */
+const dateLimits = {
+  earliest: z.iso.date(inOurWords(formMessages.realDate)).optional(),
+  latest: z.iso.date(inOurWords(formMessages.realDate)).optional(),
+};
+
 const column = {
   id: columnIdSchema,
   label: z.string().min(1, inOurWords('Enter a heading for the column.')).max(100),
@@ -185,7 +195,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
     ...currencyLimits,
     measures: measuresSchema.optional(),
   }),
-  z.strictObject({ ...question, type: z.literal('date') }),
+  z.strictObject({ ...question, type: z.literal('date'), ...dateLimits }),
   z.strictObject({ ...question, type: z.literal('email') }),
   z.strictObject({ ...question, type: z.literal('phone') }),
   z.strictObject({ ...question, type: z.literal('url') }),
@@ -193,6 +203,14 @@ export const fieldSchema = z.discriminatedUnion('type', [
     ...question,
     type: z.literal('single_choice'),
     options,
+    /**
+     * The options run in order from one end to the other, such as from
+     * strongly agree to strongly disagree, so they are shown side by side
+     * where there is room. The answer is one option, as for any other choice.
+     * Optional, with no default, so a version published before it parses
+     * unchanged.
+     */
+    scale: z.literal(true).optional(),
     /** Answers that stop the applicant, and what they are told. */
     eligibility: z
       .strictObject({ stopValues: z.array(optionValueSchema).min(1), explanation })
@@ -269,6 +287,7 @@ export type DefinitionShape = z.output<typeof definitionShapeSchema>;
 export type FormField = z.output<typeof fieldSchema>;
 export type Question = Exclude<FormField, { type: 'content' }>;
 export type TableField = Extract<FormField, { type: 'table' }>;
+export type DateField = Extract<FormField, { type: 'date' }>;
 export type FileField = Extract<FormField, { type: 'file' }>;
 export type TableColumn = z.output<typeof tableColumnSchema>;
 export type Condition = z.output<typeof conditionSchema>;

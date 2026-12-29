@@ -4,6 +4,7 @@
 // reads again only when a page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   askAwardApproval,
@@ -33,8 +34,8 @@ export async function loadDecisionPage(roundId: string) {
 
 export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 
-export const record = (submissionId: string, body: DecisionInput) =>
-  call(recordDecision, { params: { submissionId }, body });
+export const record = (submissionId: string, body: DecisionInput, options: OpenedAt) =>
+  call(recordDecision, { params: { submissionId }, body }, options);
 
 export const recordMany = (
   roundId: string,

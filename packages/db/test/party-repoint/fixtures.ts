@@ -47,6 +47,7 @@ export const REPOINT_COLUMNS = [
   'grants.application_message.audience_person_id',
   'grants.message_address.person_id',
   'grants.message_email.person_id',
+  'grants.agreement_signature.person_id',
   'grants.reminder_email.recipient_person_id',
   'forms.response.respondent_person_id',
   'privacy.rights_request.subject_person_id',
@@ -111,6 +112,19 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       created_by: released.manager,
       updated_by: released.manager,
     });
+    // The agreement the person signed (migration 0540).
+    const agreement = await insert('grants.agreement', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      terms: 'Synthetic terms.',
+      created_by: released.manager,
+      updated_by: released.manager,
+    });
+    await client.query(
+      `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+        WHERE id = $1`,
+      [agreement, released.manager],
+    );
     // A conversation with the person alone, by email (migration 0491).
     const alone = await addThread(client, tenant);
     const conversation = await insert('grants.application_message', {
@@ -200,6 +214,16 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             held_for: 'other_sender',
             body: 'Synthetic reply',
             received_at: new Date(),
+          }),
+        ),
+        key(
+          'grants.agreement_signature',
+          'person_id',
+          await insert('grants.agreement_signature', {
+            tenant_id: tenant.id,
+            agreement_id: agreement,
+            person_id: person,
+            role: 'Trustee',
           }),
         ),
         key(

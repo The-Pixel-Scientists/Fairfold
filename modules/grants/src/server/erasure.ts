@@ -25,7 +25,10 @@
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // Staff's notes on a fellow's progress reviews go too (migration 0403), and
-// the feedback they wrote on a decision (migration 0530).
+// the feedback they wrote on a decision (migration 0530). The people they
+// named to speak for them, and what those people wrote, are deleted
+// (migration 0532). The role they gave when they signed a grant agreement
+// goes, and the signature stays with the agreement it accepted (migration 0540).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
@@ -136,6 +139,47 @@ async function eraseFeedback(tx: Tx, applicationIds: readonly string[]): Promise
   return cleared.length;
 }
 
+/** Takes away the role each person gave with their signatures on grant agreements. */
+async function eraseSignerRoles(tx: Tx, partyIds: readonly string[]): Promise<number> {
+  if (partyIds.length === 0) return 0;
+  const cleared = await tx
+    .$extendTables<Pick<DB, 'grants.agreement_signature'>>()
+    .updateTable('grants.agreement_signature')
+    .set({ role: '' })
+    .where('person_id', 'in', partyIds)
+    .where('role', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
+/** Deletes the references for these applications, what they say and who was named to give one. */
+async function eraseReferences(
+  tx: Tx,
+  applicationIds: readonly string[],
+): Promise<Record<string, number>> {
+  const db = tx.$extendTables<Tables>();
+  const answers = await db
+    .deleteFrom('grants.reference_answer')
+    .where(
+      'reference_id',
+      'in',
+      db.selectFrom('grants.reference').select('id').where('application_id', 'in', applicationIds),
+    )
+    .executeTakeFirst();
+  const counts: Record<string, number> = {
+    'grants.reference_answer': Number(answers.numDeletedRows),
+  };
+  for (const table of ['grants.reference', 'grants.named_referee'] as const) {
+    const gone = await db
+      .deleteFrom(table)
+      .where('application_id', 'in', applicationIds)
+      .executeTakeFirst();
+    counts[table] = Number(gone.numDeletedRows);
+  }
+  return counts;
+}
+
 /** Erases these files, under the running request or the ledger, and counts those there were to erase. */
 async function eraseFiles(
   tx: Tx,
@@ -202,6 +246,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       if ((await partyErasureTarget(tx, partyId)) !== null) here.push(partyId);
     }
     const requestId = here.length === 0 ? null : await fileErasureRequest(tx, here);
+    const signatures = { 'grants.agreement_signature': await eraseSignerRoles(tx, here) };
     // Somebody with no application of their own may still be written to, or write, as a colleague.
     const notes: Record<string, number> = {};
     let files = 0;
@@ -228,6 +273,10 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
         'grants.decision_feedback': 0,
+        'grants.reference_answer': 0,
+        'grants.reference': 0,
+        'grants.named_referee': 0,
+        ...signatures,
         ...notes,
         ...reminders,
       };
@@ -266,6 +315,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const feedback = await eraseFeedback(tx, ids);
+    const references = await eraseReferences(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
     return {
       'grants.application': changed,
@@ -274,6 +324,8 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.progress_report': reports,
       'grants.fellowship_review': fellowshipNotes,
       'grants.decision_feedback': feedback,
+      ...references,
+      ...signatures,
       ...notes,
       ...reminders,
     };

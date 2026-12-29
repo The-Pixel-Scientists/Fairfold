@@ -32,6 +32,14 @@ release brought is on the
   once the decision is released (ADR 0115).
 - Where a programme funds, and a page in the portal that checks the open rounds
   against what a visitor says before they sign in (ADR 0116).
+- References for applicants: how many referees a round asks each to name, the
+  organisation's own questions, and an emailed link that a referee answers once
+  without an account (ADR 0117).
+- How every live grant is doing, on one page: late reports and payments,
+  conditions holding a payment up, high risks, end dates gone by and reports to
+  review, with one answer from each grant's latest report.
+- How many applications are being written in each open round, as counts alone.
+- How long decisions take, on the dashboards of a round and a programme.
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

@@ -16,8 +16,10 @@ import {
   eligibilityPath,
   messagesPath,
   peoplePath,
+  refereesPath,
   sectionPath,
 } from '../paths.ts';
+import { refereesToName } from '../own/Referees.tsx';
 import { deadlineOf, hasMoreTime } from './format.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -87,6 +89,7 @@ function tasksOf({ application, files }: ApplicationWithFiles): TaskItem[] {
     ...sections,
     ...budgetTask(application, eligible),
     ...countriesTask(application, eligible),
+    ...refereesTask(application, eligible),
   ];
 }
 
@@ -140,6 +143,23 @@ function countriesTask(application: Application, canStart: boolean): TaskItem[] 
       ...(!given && request === 'required'
         ? { hint: 'Say where the work happens and which countries benefit.' }
         : {}),
+    },
+  ];
+}
+
+/** The people who can speak for them, last of all, where the round asks for some. */
+function refereesTask(application: Application, canStart: boolean): TaskItem[] {
+  const { wanted = 0, named = 0 } = application.referees ?? {};
+  if (wanted === 0) return [];
+  if (!canStart) {
+    return [{ label: 'Referees', status: 'cannot-start', hint: 'Check you can apply first.' }];
+  }
+  return [
+    {
+      label: 'Referees',
+      to: refereesPath(application.id),
+      status: named >= wanted ? 'completed' : named === 0 ? 'not-started' : 'in-progress',
+      ...(named < wanted ? { hint: refereesToName(wanted, named) } : {}),
     },
   ];
 }

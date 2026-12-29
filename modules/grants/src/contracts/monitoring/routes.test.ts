@@ -106,6 +106,9 @@ describe('every other grants route', () => {
     contracts.importProgrammeFile,
   ];
 
+  /** An application's references say when a referee answered, which is about no equality question. */
+  const references: readonly RouteContract[] = Object.values(contracts.applicantReferenceRoutes);
+
   it('carries no monitoring answer, consent or fact about a response', () => {
     expect(others.length).toBeGreaterThan(50);
     for (const route of others) {
@@ -114,7 +117,8 @@ describe('every other grants route', () => {
       );
       const names = schemas
         .flatMap(keys)
-        .filter((name) => !(setUpFile.includes(route) && name === 'monitoringForm'));
+        .filter((name) => !(setUpFile.includes(route) && name === 'monitoringForm'))
+        .filter((name) => !(references.includes(route) && name === 'answeredAt'));
       for (const name of names) {
         expect(name, route.path).not.toMatch(/monitor|consent|privacy|equalit|answered/i);
         expect(questionIds, route.path).not.toContain(name);
