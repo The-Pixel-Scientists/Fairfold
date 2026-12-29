@@ -495,27 +495,6 @@ const usable = <T extends { readonly currency: string }>(rows: readonly T[]): T[
       : [],
   );
 
-/** How long a payment that was not a gift still says who paid, for somebody who changes their mind. */
-const FORGET_AFTER_DAYS = 90;
-
-/** Empties who paid on payments that somebody said were not gifts a while ago. */
-export async function forgetPayers(tx: Tx, now: Date): Promise<void> {
-  await fundraisingDb(tx)
-    .updateTable(PAYMENT)
-    .set({ payer_name: '', payer_email: '', payer_ref: null, detail: '' })
-    .where('status', '=', 'left_out')
-    .where('decided_at', '<', new Date(now.getTime() - FORGET_AFTER_DAYS * DAY))
-    .where((eb) =>
-      eb.or([
-        eb('payer_name', '<>', ''),
-        eb('payer_email', '<>', ''),
-        eb('payer_ref', 'is not', null),
-        eb('detail', '<>', ''),
-      ]),
-    )
-    .execute();
-}
-
 /** The connections to read tonight: every one that has not stopped or ended. */
 export async function sourcesToRead(tx: Tx): Promise<readonly string[]> {
   const rows = await fundraisingDb(tx)

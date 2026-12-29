@@ -6,12 +6,7 @@
 
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import {
-  forgetPayers,
-  openService,
-  readService,
-  sourcesToRead,
-} from '@pixel-scientists/fundraising/server';
+import { openService, readService, sourcesToRead } from '@pixel-scientists/fundraising/server';
 import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -45,7 +40,6 @@ export function paymentJobs(deps: ModuleDependencies): readonly ModuleJob[] {
         if (!paymentScanQueue.data.safeParse(job.data).success) {
           throw new JobError('invalid_payload');
         }
-        await forgetPayers(trx, new Date());
         if (!(await switchedOn(trx, 'fundraising'))) return;
         for (const sourceId of await sourcesToRead(trx)) {
           await sendJob(trx, paymentReadQueue, { sourceId, tries: 0 }, job.context);

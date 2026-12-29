@@ -24,6 +24,7 @@ import {
   pledgeRow,
   promiseRow,
   smallLineRow,
+  settingsRow,
 } from './fixtures.ts';
 
 const staff = (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
@@ -51,17 +52,8 @@ async function draftClaim(client: pg.ClientBase, tenant: TestTenant, member: str
 }
 
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
-  'fundraising.settings': async (client, tenant) => ({
-    tenant_id: tenant.id,
-    words: JSON.stringify({ methods: [] }),
-    letters: JSON.stringify([{ key: 'thank_you' }]),
-    gift_aid: JSON.stringify({}),
-    thank_days: 7,
-    warn_days: 30,
-    late_days: 5,
-    lapse_months: 18,
-    updated_by: await staff(client, tenant),
-  }),
+  'fundraising.settings': async (client, tenant) =>
+    settingsRow(tenant, await staff(client, tenant)),
   'fundraising.campaign': async (client, tenant) =>
     campaignRow(tenant, await staff(client, tenant)),
   'fundraising.ask': about(askRow),
