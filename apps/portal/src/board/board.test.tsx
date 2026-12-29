@@ -312,7 +312,16 @@ describe('something to decide between meetings', () => {
     expect(await heading('Renew the lease on the hall')).toBeTruthy();
     expect(screen.getByText(/^1 of 3 have answered/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send your answer' }));
-    expect(await screen.findByText('Choose how you vote.')).toBeTruthy();
+    // The problem is said once at the top, where focus goes, and once beside the choices.
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getByRole('link', { name: 'Choose how you vote.' })).toHaveProperty(
+      'hash',
+      '#choice',
+    );
+    await waitFor(() => {
+      expect(document.activeElement).toBe(summary);
+    });
+    expect(screen.getAllByText('Choose how you vote.')).toHaveLength(2);
     expect(sent.some(({ key }) => key === `PUT ${address}/answer`)).toBe(false);
 
     await user.click(screen.getByRole('radio', { name: 'For' }));
