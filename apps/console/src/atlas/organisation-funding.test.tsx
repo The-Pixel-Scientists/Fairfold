@@ -126,7 +126,7 @@ describe('the same name', () => {
     openConsole(crmPage);
     const region = await screen.findByRole('region', { name: TITLE });
     expect(region.textContent).toContain(
-      '2 grants worth £9,000 from Merrowdale Trust, from 2024 to 2025, in South West.',
+      '2 grants worth £9,000 from Merrowdale Trust, 2024 to 2025 (South West).',
     );
     expect(region.textContent).toContain('Published with another number, 1000002.');
     await user.click(
@@ -152,6 +152,11 @@ describe('the same name', () => {
       [`DELETE ${API}/matches/${ANSWER}`]: { status: 204, body: undefined },
     });
     openConsole(crmPage);
+    expect(
+      await screen.findByText(
+        'Riverside Trust, published with no number, is the same organisation. Said by Mary Somerville on 3 November 2026.',
+      ),
+    ).toBeTruthy();
     const undo = await screen.findByRole('button', {
       name: 'Undo the answer about Riverside Trust, no number',
     });

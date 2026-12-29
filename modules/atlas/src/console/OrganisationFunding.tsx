@@ -30,11 +30,9 @@ const listed = (words: readonly string[]): string =>
 
 const yearOf = (day: string) => day.slice(0, 4);
 const years = (first: string, last: string) =>
-  yearOf(first) === yearOf(last)
-    ? `in ${yearOf(last)}`
-    : `from ${yearOf(first)} to ${yearOf(last)}`;
+  yearOf(first) === yearOf(last) ? `${yearOf(last)}` : `${yearOf(first)} to ${yearOf(last)}`;
 
-/** "£11,000 in 4 grants from 2 other funders, from 2023 to 2026." */
+/** "£11,000 in 4 grants from 2 other funders, 2023 to 2026." */
 export function sumUp(funding: OrganisationFunding): string {
   const { grants, amountMinor, otherCurrency, currency, funderCount } = funding;
   const { firstAwardedOn: first, lastAwardedOn: last } = funding;
@@ -155,7 +153,8 @@ export function FunderBars({ funding, most }: { funding: OrganisationFunding; mo
             <Link to={funderPath(id)}>{name}</Link>
             <span className="block text-sm text-muted">
               <span className="sr-only">{money(amountMinor, currency)} in </span>
-              {count(grants, 'grant')}, newest {formatDay(lastAwardedOn)}
+              {count(grants, 'grant')}, {grants > 1 && 'newest '}
+              {formatDay(lastAwardedOn)}
             </span>
           </>
         ),
@@ -172,13 +171,25 @@ function aboutSuggestion(row: RecipientSuggestion, currency: string): string {
       ? `${funders.join(', ')} and ${number(funderCount - funders.length)} more`
       : listed(funders);
   const worth = otherCurrency === grants ? '' : ` worth ${money(row.amountMinor, currency)}`;
-  const where = places.length === 0 ? '' : `, in ${listed(places.slice(0, 3).map(regionName))}`;
+  const where = places.length === 0 ? '' : ` (${listed(places.slice(0, 3).map(regionName))})`;
   return `${count(grants, 'grant')}${worth} from ${from}, ${years(row.firstAwardedOn, row.lastAwardedOn)}${where}.`;
 }
 
-function numberWords({ number: registered, reference }: RecipientSuggestion): string {
-  if (registered !== null) {
-    return `Published with another number, ${registered.replace(/^GB-(?:CHC|SC|NIC|COH)-/, '')}. Check it before you say yes.`;
+/** The digits of a charity or company number, or null for any other id. */
+const registered = (id: string | null): string | null =>
+  /^GB-(?:CHC|SC|NIC|COH)-(.+)$/.exec(id ?? '')?.[1] ?? null;
+
+/** Which of several recipients of one name an answer was about. */
+const publishedWith = (reference: string | null): string =>
+  reference === null
+    ? 'with no number'
+    : registered(reference) === null
+      ? `with the id ${reference}`
+      : `with the number ${registered(reference) ?? ''}`;
+
+function numberWords({ number: given, reference }: RecipientSuggestion): string {
+  if (given !== null) {
+    return `Published with another number, ${registered(given) ?? given}. Check it before you say yes.`;
   }
   return reference === null
     ? 'Published with no number.'
@@ -312,8 +323,9 @@ export function SameName({
               className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
             >
               <span className="min-w-0 break-words">
-                {row.name} is {row.same ? 'the same organisation' : 'somebody else'}, says{' '}
-                {row.by ?? 'a colleague'}, {formatDay(row.at)}.
+                {row.name}, published {publishedWith(row.reference)}, is{' '}
+                {row.same ? 'the same organisation' : 'somebody else'}. Said by{' '}
+                {row.by ?? 'a colleague'} on {formatDay(row.at)}.
               </span>
               {may && (
                 <RowButton
