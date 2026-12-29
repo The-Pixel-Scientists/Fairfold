@@ -93,6 +93,11 @@ Option 4 (migration 0548).
 - Those scores are left out before any sum is done. A reviewer's adjustment would
   otherwise say something about a score the reader is not to see. So the reader's
   figures can differ a little from a colleague's, and the pages say so.
+- The decisions page is the exception. It is the round's one list, so everyone
+  reads it with the same adjustments and in the same order, and a hidden
+  application's row shows no score and comes last (#899). An adjustment comes from
+  how the reviews of one application differ from each other. How high they are
+  cancels out, so it can't say what the hidden application was given.
 - They can't take themselves off a review once somebody else has scored that
   application, because that would show them the scores. A colleague can.
 

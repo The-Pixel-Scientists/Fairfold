@@ -89,6 +89,33 @@ describe('evenOut', () => {
     z: [250, 380, 190, 260, 230, 300],
   });
 
+  it('takes nothing from how high an application was scored, only from how its reviews differ', () => {
+    // The decisions page rests on this: it adjusts by reviews its reader may not see (#899).
+    const scored = (level: number) =>
+      evenOut(
+        grid({
+          a: [300, 200, 400, 300, 250, level],
+          b: [350, 260, 430, 350, 310, level + 80],
+          c: [250, 190, 330, 260, 200, level - 30],
+        }),
+      );
+    expect(scored(100).assessors).toEqual(scored(400).assessors);
+    expect(scored(100).assessors.map(({ adjustment }) => adjustment)).not.toContain(0);
+  });
+
+  it('is quick for one application that everybody scored', () => {
+    const many = Array.from({ length: 20_000 }, (_, index) => ({
+      id: String(index),
+      assessor: `r${String(index)}`,
+      application: 'one',
+      total: 300 + (index % 3),
+    }));
+    const from = performance.now();
+    expect(evenOut(many).assessors).toHaveLength(20_000);
+    // Comparing each with every other took minutes.
+    expect(performance.now() - from).toBeLessThan(5_000);
+  });
+
   it('says how each assessor compares, and rounds what is taken to hundredths', () => {
     const result = evenOut(enoughToGoOn);
     expect(result).toMatchObject({ enough: true, groups: 1, sameForAll: false });

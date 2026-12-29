@@ -35,6 +35,14 @@ export async function lockSubmissions(
     .where('id', '=', stageId)
     .executeTakeFirst();
   if (stage === undefined) throw deps.notFound();
+  // The round before the submissions, the order in which removing a stage takes them. After
+  // waiting for one, the stage may be gone.
+  await db
+    .selectFrom('grants.round')
+    .select('id')
+    .where('id', '=', stage.round_id)
+    .forShare()
+    .execute();
   const criterion = await db
     .selectFrom('grants.rubric_criterion')
     .select('id')

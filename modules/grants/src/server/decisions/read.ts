@@ -130,7 +130,7 @@ export async function readDecisionList(
     .execute();
   const reviews = await reviewsOf(tx, roundId);
   const kept = await withheldFrom(tx, membershipId);
-  const adjusted = await adjustedMeans(tx, roundId, kept);
+  const adjusted = await adjustedMeans(tx, roundId);
   const names = new Map(
     [
       ...(await applicantNames(
@@ -240,7 +240,9 @@ export async function readDecisionList(
     ...(adjusted.adjusting
       ? {
           adjustedScores: adjusted.enough
-            ? ('in_use' as const)
+            ? adjusted.inPart
+              ? ('in_part' as const)
+              : ('in_use' as const)
             : adjusted.tooMany
               ? ('too_many' as const)
               : ('too_few' as const),
