@@ -240,7 +240,9 @@ CREATE TABLE funds.entry (
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, removed_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
--- The same months are never charged twice under one rule.
+-- The same days are never charged twice. check_entry() refuses days that
+-- overlap another charge under the same rule; this also stops two members
+-- who take one charge at the same moment.
 CREATE UNIQUE INDEX entry_charged_once ON funds.entry (tenant_id, fund_charge_id, covers_from)
   WHERE removed_at IS NULL AND fund_charge_id IS NOT NULL;
 CREATE INDEX entry_fund ON funds.entry (tenant_id, fund_id, currency);
@@ -279,6 +281,19 @@ BEGIN
                       AND NOT f.keeps_capital) THEN
       RAISE EXCEPTION 'This fund keeps no capital.'
         USING ERRCODE = 'check_violation', CONSTRAINT = 'entry_no_capital';
+    END IF;
+    IF NEW.fund_charge_id IS NOT NULL
+       AND EXISTS (SELECT
+                     FROM funds.fund_charge mine
+                     JOIN funds.fund_charge c
+                       ON c.tenant_id = mine.tenant_id AND c.fund_id = mine.fund_id
+                          AND c.rule_id = mine.rule_id
+                     JOIN funds.entry e ON e.tenant_id = c.tenant_id AND e.fund_charge_id = c.id
+                    WHERE mine.tenant_id = NEW.tenant_id AND mine.id = NEW.fund_charge_id
+                      AND e.removed_at IS NULL
+                      AND e.covers_from <= NEW.covers_to AND e.covers_to >= NEW.covers_from) THEN
+      RAISE EXCEPTION 'These days have been charged for already.'
+        USING ERRCODE = 'unique_violation', CONSTRAINT = 'entry_charged_once';
     END IF;
     RETURN NEW;
   END IF;
@@ -329,6 +344,9 @@ CREATE TABLE funds.donor_view (
   tenant_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   fund_id uuid NOT NULL,
+  -- Who said it: the fund's donor then. A fund whose donor changes keeps
+  -- what the last one said, and it is not taken for the new one's.
+  donor_party_id uuid NOT NULL,
   source_module text NOT NULL
     CONSTRAINT donor_view_source_module CHECK (source_module ~ '^[a-z]{1,30}$'),
   source_kind text NOT NULL
@@ -349,10 +367,13 @@ CREATE TABLE funds.donor_view (
   UNIQUE (tenant_id, id),
   CONSTRAINT donor_view_removed CHECK ((removed_at IS NULL) = (removed_by IS NULL)),
   FOREIGN KEY (tenant_id, fund_id) REFERENCES funds.fund (tenant_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (tenant_id, donor_party_id) REFERENCES party.party (tenant_id, id)
+    ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, removed_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
 CREATE INDEX donor_view_fund ON funds.donor_view (tenant_id, fund_id);
+CREATE INDEX donor_view_donor ON funds.donor_view (tenant_id, donor_party_id);
 CREATE INDEX donor_view_source
   ON funds.donor_view (tenant_id, source_module, source_kind, source_id);
 CREATE INDEX donor_view_created_by ON funds.donor_view (tenant_id, created_by);
@@ -363,7 +384,16 @@ SELECT app.deny_command('funds.donor_view', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON funds.donor_view
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 
--- One taken out stays out, at the database's time.
+-- Nothing more is recorded of an erased donor.
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF donor_party_id ON funds.donor_view
+  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+-- An erasure empties the note, and nobody writes another.
+CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF note ON funds.donor_view
+  FOR EACH ROW WHEN (NEW.note <> '') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+
+-- One taken out stays out, at the database's time. The words of one are
+-- only ever emptied, which an erasure of the donor does whether or not it
+-- was taken out.
 CREATE FUNCTION funds.check_donor_view()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -371,11 +401,16 @@ CREATE FUNCTION funds.check_donor_view()
   SET search_path = pg_catalog, pg_temp
 AS $function$
 BEGIN
-  IF OLD.removed_at IS NOT NULL THEN
-    RAISE EXCEPTION 'A view that was taken out stays out.'
-      USING ERRCODE = 'check_violation', CONSTRAINT = 'donor_view_is_removed';
+  IF NEW.note <> OLD.note AND NEW.note <> '' THEN
+    RAISE EXCEPTION 'What a donor said is only ever emptied.'
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'donor_view_note_fixed';
   END IF;
-  IF NEW.removed_at IS NOT NULL THEN
+  IF OLD.removed_at IS NOT NULL THEN
+    IF (NEW.removed_at, NEW.removed_by) IS DISTINCT FROM (OLD.removed_at, OLD.removed_by) THEN
+      RAISE EXCEPTION 'A view that was taken out stays out.'
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'donor_view_is_removed';
+    END IF;
+  ELSIF NEW.removed_at IS NOT NULL THEN
     NEW.removed_at := pg_catalog.now();
   END IF;
   RETURN NEW;
@@ -383,11 +418,13 @@ END
 $function$;
 CREATE TRIGGER check_donor_view BEFORE UPDATE ON funds.donor_view
   FOR EACH ROW EXECUTE FUNCTION funds.check_donor_view();
+-- A merge of two parties moves the donor.
 GRANT SELECT,
-      INSERT (tenant_id, fund_id, source_module, source_kind, source_id, answer, given_on, note,
-              created_by),
-      UPDATE (removed_at, removed_by)
+      INSERT (tenant_id, fund_id, donor_party_id, source_module, source_kind, source_id, answer,
+              given_on, note, created_by),
+      UPDATE (donor_party_id, removed_at, removed_by)
    ON funds.donor_view TO app_api;
 
--- Subject access, which the worker answers, includes what a donor said.
-GRANT SELECT ON funds.donor_view TO app_worker;
+-- Subject access, which the worker answers, includes what a donor said, and
+-- an erasure, which it also runs, empties the words.
+GRANT SELECT, UPDATE (note) ON funds.donor_view TO app_worker;

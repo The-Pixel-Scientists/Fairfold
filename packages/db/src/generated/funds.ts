@@ -116,6 +116,7 @@ export interface FundsDonorView {
   answer: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  donor_party_id: string;
   fund_id: string;
   given_on: Timestamp;
   id: Generated<string>;

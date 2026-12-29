@@ -208,11 +208,13 @@ describe('migrations', { timeout: 300_000 }, () => {
       // with party and membership.
       await sql`DELETE FROM pgboss.job
                  WHERE name LIKE 'finance.%' OR name LIKE 'platform.finance_%'`.execute(trx);
-      // And 0409's down refuses while any funds table holds a row, which the
-      // funds tests leave behind.
+      // And 0409's and 0563's downs refuse while any funds table holds a
+      // row, which the funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
-                         funds.fund_task, funds.accounts_figure`.execute(trx);
+                         funds.fund_task, funds.accounts_figure, funds.charge_rule,
+                         funds.fund_charge, funds.entry, funds.figure_left_out,
+                         funds.donor_view`.execute(trx);
       // And 0444's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
