@@ -838,9 +838,9 @@ export interface GrantsRatingByHand {
   created_by: string;
   ended_at: Timestamp | null;
   ended_by: string | null;
+  explanation: string;
   id: Generated<string>;
   rating: string;
-  reason: string;
   tenant_id: string;
   until_on: Timestamp;
 }

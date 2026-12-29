@@ -265,7 +265,7 @@ async function addFixture(): Promise<Fixture> {
         tenant_id: tenant.id,
         application_id: application,
         rating: 'red',
-        reason: NOTE_TEXT,
+        explanation: NOTE_TEXT,
         until_on: '2027-06-01',
         created_by: parts.member,
       });
@@ -405,8 +405,8 @@ const referencesOn = (fixture: Fixture, application: string) =>
 /** A rating set by hand, and why. */
 const ratingOf = (fixture: Fixture, id: string) =>
   asMigratorIn(fixture.tenant.id, async (client) => {
-    const { rows } = await client.query<{ rating: string; reason: string }>(
-      'SELECT rating, reason FROM grants.rating_by_hand WHERE id = $1',
+    const { rows } = await client.query<{ rating: string; explanation: string }>(
+      'SELECT rating, explanation FROM grants.rating_by_hand WHERE id = $1',
       [id],
     );
     return rows[0];
@@ -581,9 +581,9 @@ describe('grantsErasure', () => {
     expect(await reviewOf(a, a.review)).toEqual({ note: '', outcome: 'on_track' });
     expect(await reviewOf(a, a.otherReview)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
     expect(await reviewOf(b, b.review)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
-    expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', reason: '' });
-    expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', reason: NOTE_TEXT });
-    expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', reason: NOTE_TEXT });
+    expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', explanation: '' });
+    expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+    expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {

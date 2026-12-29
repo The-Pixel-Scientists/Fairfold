@@ -183,7 +183,7 @@ export function ratingHandlers(
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         application_id: submissionId,
         rating,
-        reason,
+        explanation: reason,
         until_on: until,
         created_by: actor,
       }))

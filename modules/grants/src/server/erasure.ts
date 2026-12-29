@@ -186,9 +186,9 @@ async function eraseRatingReasons(tx: Tx, applicationIds: readonly string[]): Pr
   const cleared = await tx
     .$extendTables<Tables>()
     .updateTable('grants.rating_by_hand')
-    .set({ reason: '' })
+    .set({ explanation: '' })
     .where('application_id', 'in', applicationIds)
-    .where('reason', '<>', '')
+    .where('explanation', '<>', '')
     .returning('id')
     .execute();
   return cleared.length;

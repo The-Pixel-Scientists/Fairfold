@@ -382,7 +382,7 @@ export const subjectTables: Readonly<
         'ended_at',
         'ended_by',
       ),
-      ['reason', 'personal'],
+      ['explanation', 'personal'],
     ],
   },
   'grants.fellowship_review': {

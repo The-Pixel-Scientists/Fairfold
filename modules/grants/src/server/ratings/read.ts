@@ -207,7 +207,7 @@ export async function readRatingFacts(
     .select((eb) => [
       'application_id',
       'rating',
-      'reason',
+      'explanation',
       eb.cast<string>('until_on', 'text').as('until_on'),
       'created_at',
       'created_by',
@@ -297,7 +297,7 @@ export async function readRatingFacts(
       })),
       byHand: byHandOf(row.id).map((set) => ({
         rating: set.rating,
-        reason: set.reason === '' ? ratingMessages.reasonErased : set.reason,
+        reason: set.explanation === '' ? ratingMessages.reasonErased : set.explanation,
         from: dayOf(set.created_at),
         until: set.until_on,
         ...endedEarly(set.ended_at, set.until_on, dayOf),

@@ -955,7 +955,7 @@ export const grants = {
     id: internal,
     application_id: internal,
     rating: internal,
-    reason: personal,
+    explanation: personal,
     until_on: internal,
     created_at: internal,
     created_by: internal,

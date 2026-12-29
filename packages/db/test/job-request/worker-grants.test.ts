@@ -226,7 +226,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'DELETE on grants.reference_answer',
   // And a rating set by hand on their grant, with why (migration 0544).
   'SELECT on grants.rating_by_hand',
-  'UPDATE on column grants.rating_by_hand.reason',
+  'UPDATE on column grants.rating_by_hand.explanation',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',

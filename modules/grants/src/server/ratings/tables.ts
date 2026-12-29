@@ -35,7 +35,7 @@ type RatingTables = {
     tenant_id: string;
     application_id: string;
     rating: Rating;
-    reason: string;
+    explanation: string;
     until_on: string;
     created_at: Generated<Date>;
     created_by: string;

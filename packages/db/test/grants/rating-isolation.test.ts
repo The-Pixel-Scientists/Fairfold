@@ -19,7 +19,7 @@ import {
 } from '../tenants.ts';
 import { addApplication } from './application-fixtures.ts';
 
-const RED = { rating: 'red', reason: 'Synthetic reason.', until_on: '2027-01-31' };
+const RED = { rating: 'red', explanation: 'Synthetic reason.', until_on: '2027-01-31' };
 
 describe('the rating tables', { timeout: 60_000 }, () => {
   it("keeps each tenant's ratings and rules from every other tenant", async () => {
@@ -50,14 +50,14 @@ describe('the rating tables', { timeout: 60_000 }, () => {
         const { text, values } = insertStatement(client, 'grants.rating_by_hand', row(change));
         return outcome(client, text, values);
       };
-      expect(await add({ reason: '' })).toBe('23514');
+      expect(await add({ explanation: '' })).toBe('23514');
       expect(await add({ rating: 'blue' })).toBe('23514');
       const first = await insertRow(client, 'grants.rating_by_hand', row());
       expect(await add()).toBe('23505');
       const change = (set: string) =>
         outcome(client, `UPDATE grants.rating_by_hand SET ${set} WHERE id = $1`, [first]);
       expect(await change("rating = 'green'")).toBe('42501');
-      expect(await change("reason = 'Another.'")).toBe('42501');
+      expect(await change("explanation = 'Another.'")).toBe('42501');
       expect(await change('ended_at = now()')).toBe('23514');
       const ended =
         'UPDATE grants.rating_by_hand SET ended_at = now(), ended_by = $2 WHERE id = $1';

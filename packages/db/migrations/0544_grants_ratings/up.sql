@@ -51,9 +51,11 @@ CREATE TABLE grants.rating_by_hand (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id uuid NOT NULL,
   rating text NOT NULL CHECK (rating IN ('red', 'amber', 'green')),
-  reason text NOT NULL
-    CONSTRAINT rating_by_hand_reason_length CHECK (char_length(reason) <= 500)
-    CONSTRAINT rating_by_hand_reason_text CHECK (reason !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
+  -- Why. Not `reason`: a personal column's name is hidden from every log line, and why a
+  -- request was refused is logged under that one.
+  explanation text NOT NULL
+    CONSTRAINT rating_by_hand_explanation_length CHECK (char_length(explanation) <= 500)
+    CONSTRAINT rating_by_hand_explanation_text CHECK (explanation !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   -- The last day it counts.
   until_on date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -79,7 +81,7 @@ SELECT app.deny_command('grants.rating_by_hand', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON grants.rating_by_hand
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 GRANT SELECT,
-      INSERT (tenant_id, application_id, rating, reason, until_on, created_by),
+      INSERT (tenant_id, application_id, rating, explanation, until_on, created_by),
       UPDATE (ended_at, ended_by)
    ON grants.rating_by_hand TO app_api;
 
@@ -96,7 +98,7 @@ DECLARE
   applicant uuid;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF NEW.reason = '' THEN
+    IF NEW.explanation = '' THEN
       RAISE EXCEPTION 'A rating set by hand says why.' USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
@@ -105,8 +107,8 @@ BEGIN
     SELECT a.applicant_person_id INTO applicant
       FROM grants.application a
      WHERE a.tenant_id = OLD.tenant_id AND a.id = OLD.application_id;
-    IF NEW.reason = OLD.reason
-       OR (NEW.reason = '' AND party.is_erased(OLD.tenant_id, applicant)) THEN
+    IF NEW.explanation = OLD.explanation
+       OR (NEW.explanation = '' AND party.is_erased(OLD.tenant_id, applicant)) THEN
       RETURN NEW;
     END IF;
     RAISE EXCEPTION 'The erasure job only takes the reason off an erased applicant''s rating.'
@@ -125,7 +127,7 @@ $function$;
 CREATE TRIGGER keep_rating_by_hand BEFORE INSERT OR UPDATE ON grants.rating_by_hand
   FOR EACH ROW EXECUTE FUNCTION grants.keep_rating_by_hand();
 -- The subject access export reads a rating with its reason, which the erasure job takes away.
-GRANT SELECT, UPDATE (reason) ON grants.rating_by_hand TO app_worker;
+GRANT SELECT, UPDATE (explanation) ON grants.rating_by_hand TO app_worker;
 
 ALTER TABLE grants.progress_report ADD COLUMN first_submitted_at timestamptz;
 GRANT UPDATE (first_submitted_at) ON grants.progress_report TO app_api;

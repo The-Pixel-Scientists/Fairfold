@@ -236,7 +236,7 @@ async function addFixture(): Promise<Fixture> {
         tenant_id: tenant.id,
         application_id: released.application,
         rating: 'amber',
-        reason: 'The lead has left.',
+        explanation: 'The lead has left.',
         until_on: '2027-06-01',
         created_by: parts.member,
       }),
