@@ -13,6 +13,7 @@ import { codeHandlers } from './accounts/codes.ts';
 import { fileHandlers } from './accounts/files.ts';
 import { linkHandlers } from './accounts/link.ts';
 import { recordHandlers } from './accounts/records.ts';
+import { bankHandlers } from './bank.ts';
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
 import { ledgerHandlers } from './ledger.ts';
@@ -62,6 +63,7 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...bankDetailsHandlers(deps),
     ...requestHandlers(deps),
     ...runHandlers(deps),
+    ...bankHandlers(deps),
     ...ledgerHandlers(deps),
     ...owedHandlers(deps),
     ...link.handlers,

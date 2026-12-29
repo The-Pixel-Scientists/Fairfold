@@ -108,6 +108,11 @@ export const financeMessages = {
   fileCategories: 'Have six categories at most.',
   fileCategoryName: 'Enter a name for the category, in 100 characters or fewer.',
   fileCategoryTwice: 'Another category has this name.',
+  bankDays: 'Choose a first day on or before the last, and no more than 500 days apart.',
+  bankLeftOn: 'Enter the day the money left the bank, today or earlier.',
+  bankAmount: 'Enter the amount that left the bank, more than nothing.',
+  bankMatches: 'Choose from 1 to 200 bank lines, for 1,000 payments at most.',
+  bankTwice: 'Match each payment to one bank line.',
 } as const;
 
 export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessages];
@@ -193,6 +198,13 @@ export const financeRefusals = {
   accountsFileNotMade: 'This file has been marked as imported or taken back. Reload to see it.',
   accountsFileNotImported: 'This file is not marked as imported. Reload to see it.',
   accountsNotDifferent: 'Fairfold and your accounts already agree on this. Reload to see it.',
+  bankNotPaid:
+    'One of these payments is not recorded as paid. Record its payment run as paid first, then match it.',
+  bankMatched:
+    'One of these payments was matched to a bank line just now, so nothing was matched. Choose the file again to see what is left.',
+  bankAmountDiffers:
+    'The amount on a bank line is not what its payments come to, so nothing was matched. Say that you have checked the difference, or choose other payments.',
+  bankLeftLater: 'A bank line is dated after today. Check the dates in the file.',
   accountsNotLeftOut: 'Only a record that was left out can be put back. Reload to see it.',
 } as const;
 

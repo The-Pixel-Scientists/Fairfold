@@ -3,7 +3,7 @@
 // Payments' contribution to subject access (ADR 0016, ADR 0027, ADR 0043):
 // the payee's bank details versions, with who approved and how each was
 // checked, the payments asked for them, the run items that paid them, the
-// finance tasks on those payments, the references the funder's finance
+// bank lines they are matched to, the finance tasks on those payments, the references the funder's finance
 // system uses for them, the money they owed back with every reminder about
 // it, and the records of theirs sent to the accounts package. Runs and their approvals name no payee, so none is
 // included. The column lists copy the classification map, which a module
@@ -143,6 +143,11 @@ export const subjectTables: Readonly<
       'currency',
       'new_account',
     ),
+  },
+  'finance.bank_line_payment': {
+    column: 'payment_request_id',
+    parent: 'finance.payment_request',
+    columns: internal('tenant_id', 'id', 'line_id', 'payment_request_id'),
   },
   'finance.payment_task': {
     column: 'payment_request_id',

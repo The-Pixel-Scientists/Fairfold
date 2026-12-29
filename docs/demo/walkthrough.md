@@ -194,6 +194,9 @@ what they still owe. She also approves and releases payments.
   the payment file be released for the bank.
 - **Payments ledger**, **Export for your ledger** gives the finance system its file, in the layout
   it imports.
+- **Match to your bank** takes the bank's own CSV export, read in your browser,
+  and shows which payments left the account, which did not, and which may have
+  left twice.
 - **Stichting Vrienden van Hollinsea**, the twin town's group in the
   Netherlands, waits to be paid into an IBAN. Its payee page shows the kind
   of account, the country and the BIC, and a payment file carries them after

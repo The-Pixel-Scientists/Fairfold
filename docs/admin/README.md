@@ -108,6 +108,10 @@ yourself, that is whoever looks after your server.
 40. [See how grants and applications are going](keeping-track.md): every live
     grant on one page, what needs attention, applications under way, and how
     long decisions take.
+41. [Matching payments to your bank](bank-matching.md): see that each payment
+    left the account once, from the bank's own export.
+42. [Signing grant agreements](signing-agreements.md): ask for one signature or
+    several, and see who has signed.
 
 ## What is not available yet
 

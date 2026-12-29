@@ -224,6 +224,15 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  // The grant agreements they signed for an organisation (migration 0540), whoever applied.
+  'grants.agreement_signature': {
+    column: 'person_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'agreement_id', 'offer', 'person_id'),
+      ['role', 'personal'],
+      ...internal('signed_at'),
+    ],
+  },
   'grants.application_handover': {
     column: 'application_id',
     parent: 'grants.application',
@@ -590,6 +599,8 @@ export const withheld = {
   columns: {
     'grants.message_address.token':
       'It is part of the address replies are sent to. Whoever holds it can write to the conversation.',
+    'grants.agreement_signature.agreed_sha256':
+      'It is a check on what the agreement said, worked out from the terms, and says nothing about the person.',
     'grants.reminder_email.assignment_id':
       'It names a review assignment, which shows who reviews an application.',
     'grants.application.submitted_by':

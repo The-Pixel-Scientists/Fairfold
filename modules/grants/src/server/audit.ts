@@ -167,6 +167,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.agreement_saved': application,
   'grants.application.agreement_offered': application,
   'grants.application.agreement_taken_back': application,
+  'grants.application.agreement_signed': application,
   'grants.application.agreement_accepted': application,
   'grants.application.conditions_changed': application,
   'grants.application.condition_decided': application,
@@ -219,6 +220,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.reference.given': reference,
   'grants.reference.declined': reference,
   'grants.reference.removed': reference,
+  'grants.agreement_setting.changed': configuration,
   'grants.adjustment.granted': adjustment,
   'grants.adjustment.revoked': adjustment,
   // The entity is the application, since a withdrawal deletes the response;

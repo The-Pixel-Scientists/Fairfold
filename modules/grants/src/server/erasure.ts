@@ -27,7 +27,8 @@
 // Staff's notes on a fellow's progress reviews go too (migration 0403), and
 // the feedback they wrote on a decision (migration 0530). The people they
 // named to speak for them, and what those people wrote, are deleted
-// (migration 0532).
+// (migration 0532). The role they gave when they signed a grant agreement
+// goes, and the signature stays with the agreement it accepted (migration 0540).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
@@ -138,6 +139,20 @@ async function eraseFeedback(tx: Tx, applicationIds: readonly string[]): Promise
   return cleared.length;
 }
 
+/** Takes away the role each person gave with their signatures on grant agreements. */
+async function eraseSignerRoles(tx: Tx, partyIds: readonly string[]): Promise<number> {
+  if (partyIds.length === 0) return 0;
+  const cleared = await tx
+    .$extendTables<Pick<DB, 'grants.agreement_signature'>>()
+    .updateTable('grants.agreement_signature')
+    .set({ role: '' })
+    .where('person_id', 'in', partyIds)
+    .where('role', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
 /** Deletes the references for these applications, what they say and who was named to give one. */
 async function eraseReferences(
   tx: Tx,
@@ -231,6 +246,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       if ((await partyErasureTarget(tx, partyId)) !== null) here.push(partyId);
     }
     const requestId = here.length === 0 ? null : await fileErasureRequest(tx, here);
+    const signatures = { 'grants.agreement_signature': await eraseSignerRoles(tx, here) };
     // Somebody with no application of their own may still be written to, or write, as a colleague.
     const notes: Record<string, number> = {};
     let files = 0;
@@ -260,6 +276,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.reference_answer': 0,
         'grants.reference': 0,
         'grants.named_referee': 0,
+        ...signatures,
         ...notes,
         ...reminders,
       };
@@ -308,6 +325,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.fellowship_review': fellowshipNotes,
       'grants.decision_feedback': feedback,
       ...references,
+      ...signatures,
       ...notes,
       ...reminders,
     };

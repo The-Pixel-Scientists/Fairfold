@@ -568,6 +568,27 @@ export const grants = {
     created_by: internal,
     updated_at: internal,
     updated_by: internal,
+    signatures_needed: internal,
+    offer: internal,
+  },
+  // Who signed an agreement for the grantee (0540). Their role there is their
+  // own words, and erasure clears it.
+  'grants.agreement_signature': {
+    tenant_id: internal,
+    id: internal,
+    agreement_id: internal,
+    offer: internal,
+    person_id: internal,
+    role: personal,
+    agreed_sha256: internal,
+    signed_at: internal,
+  },
+  'grants.agreement_setting': {
+    tenant_id: internal,
+    id: internal,
+    signatures_needed: internal,
+    updated_at: internal,
+    updated_by: internal,
   },
   'grants.award_condition': {
     tenant_id: internal,
@@ -1331,6 +1352,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   'grants.agreement': throughApplication,
+  'grants.agreement_signature': { kind: 'party', column: 'person_id' },
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
   'grants.grant_dates': throughApplication,
@@ -1491,6 +1513,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.reference_answer': { ...aReferee, dataCategories: ['other'] },
   'grants.publisher_setting': setUp,
   'grants.change_setting': setUp,
+  'grants.agreement_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),
   'grants.application_message': application('grant_applications', 'contract'),
   'grants.message_address': {
@@ -1520,6 +1543,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     article9Condition: 'explicit_consent',
   },
   'grants.agreement': application('decisions', 'contract'),
+  'grants.agreement_signature': application('decisions', 'contract', [
+    'applicant',
+    'applicant_contact',
+  ]),
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),
   'grants.grant_dates': application('grant_monitoring', 'contract'),

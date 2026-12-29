@@ -47,13 +47,34 @@ export interface GrantsAgreement {
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;
+  offer: Generated<number>;
   offered_at: Timestamp | null;
   offered_by: string | null;
+  signatures_needed: Generated<number>;
   state: Generated<string>;
   tenant_id: string;
   terms: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
+}
+
+export interface GrantsAgreementSetting {
+  id: Generated<string>;
+  signatures_needed: number;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsAgreementSignature {
+  agreed_sha256: Buffer;
+  agreement_id: string;
+  id: Generated<string>;
+  offer: number;
+  person_id: string;
+  role: Generated<string>;
+  signed_at: Generated<Timestamp>;
+  tenant_id: string;
 }
 
 export interface GrantsApplication {
@@ -1329,6 +1350,8 @@ export interface GrantsVoteVoter {
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.agreement': GrantsAgreement;
+  'grants.agreement_setting': GrantsAgreementSetting;
+  'grants.agreement_signature': GrantsAgreementSignature;
   'grants.application': GrantsApplication;
   'grants.application_colleague': GrantsApplicationColleague;
   'grants.application_country': GrantsApplicationCountry;
