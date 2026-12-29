@@ -114,6 +114,10 @@ describe('the grants register', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'closed');
     expect(await screen.findByRole('heading', { name: 'No grants match' })).toBeTruthy();
     expect(window.location.search).toBe('?status=closed');
+    // One link takes every filter off, as on the other lists.
+    expect(
+      screen.getByRole('link', { name: 'Clear the search and filters' }).getAttribute('href'),
+    ).toBe('/northfield/grants');
     // The years are every grant's, so a filtered list does not show them.
     expect(screen.queryByRole('region', { name: 'Awarded and paid each year' })).toBeNull();
   });

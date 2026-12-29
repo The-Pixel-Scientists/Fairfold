@@ -480,11 +480,19 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
       <Filters query={query} register={register} />
       {register.grants.length === 0 ? (
         <EmptyState title={filtered(query) ? 'No grants match' : 'No grants yet'} headingLevel="h2">
-          <p>
-            {filtered(query)
-              ? 'Clear a filter to see more grants.'
-              : 'A grant appears here once a decision awards an application an amount.'}
-          </p>
+          {filtered(query) ? (
+            <>
+              <p>Change the search or a filter to see more grants.</p>
+              <p>
+                {/* The way the list is sorted stays as the member left it. */}
+                <Link to={`${GRANTS_PATH}${grantsSearch({ sort: query.sort, dir: query.dir })}`}>
+                  Clear the search and filters
+                </Link>
+              </p>
+            </>
+          ) : (
+            <p>A grant appears here once a decision awards an application an amount.</p>
+          )}
         </EmptyState>
       ) : (
         <>
