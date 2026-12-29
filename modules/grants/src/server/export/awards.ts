@@ -31,3 +31,50 @@ export function releasedAwards(tx: Tx) {
     .orderBy('d.released_at')
     .orderBy('d.id');
 }
+
+/** What an award was changed to, and when, by the last variation applied to it. */
+export interface VariedAward {
+  readonly amountMinor: string;
+  readonly at: Date | null;
+}
+
+const IDS_AT_ONCE = 1000;
+
+/**
+ * The awards among these that a variation has changed, by application, as the
+ * grants register reads them (currentAward()): the last variation applied
+ * gives the award. An award nobody varied is not in the answer.
+ */
+export async function variedAwards(
+  tx: Tx,
+  applicationIds: readonly string[],
+): Promise<ReadonlyMap<string, VariedAward>> {
+  const varied = new Map<string, VariedAward>();
+  for (let from = 0; from < applicationIds.length; from += IDS_AT_ONCE) {
+    const rows = await exportDb(tx)
+      .selectFrom('grants.variation')
+      .select(['application_id', 'award_after_minor', 'settled_at'])
+      .where('application_id', 'in', applicationIds.slice(from, from + IDS_AT_ONCE))
+      .where('status', '=', 'applied')
+      .orderBy('settled_at')
+      .orderBy('id')
+      .execute();
+    for (const row of rows) {
+      varied.set(row.application_id, { amountMinor: row.award_after_minor, at: row.settled_at });
+    }
+  }
+  return varied;
+}
+
+/** The awards as they stand now: a varied one with the amount it was changed to, and when. */
+export function withVariations<Row extends { application_id: string; amount_minor: string | null }>(
+  rows: readonly Row[],
+  varied: ReadonlyMap<string, VariedAward>,
+): (Row & { varied_at: Date | null })[] {
+  return rows.map((row) => {
+    const change = varied.get(row.application_id);
+    return change === undefined
+      ? { ...row, varied_at: null }
+      : { ...row, amount_minor: change.amountMinor, varied_at: change.at };
+  });
+}
