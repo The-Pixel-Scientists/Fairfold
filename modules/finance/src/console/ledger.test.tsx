@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
-import { totalWords } from './LedgerExportPage.tsx';
+import { rowKeys, totalWords } from './LedgerExportPage.tsx';
 import { spans } from './LedgerPage.tsx';
 
 const reader = session([]);
@@ -134,6 +134,31 @@ describe('the payments ledger', () => {
     expect(row).toBe(
       `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,${id(10)}`,
     );
+  });
+
+  it('tells two repayments received on one day apart in the table of an export', () => {
+    const repaid = (payeeName: string, amountMinor: number) => ({
+      kind: 'repayment' as const,
+      dueOn: '2026-12-02',
+      paidOn: '2026-12-02',
+      amountMinor,
+      currency: 'GBP' as const,
+      payeeId: id(1),
+      payeeName,
+      payeeReference: null,
+      grantId: id(2),
+      grantReference: null,
+      instalmentId: null,
+      paymentId: null,
+      paymentReference: null,
+      basis: null,
+      status: 'received' as const,
+    });
+    const first = repaid('Riverside Trust', -5_000);
+    const second = repaid('Mill Lane Arts', -7_500);
+    const keys = rowKeys([first, second]);
+    expect(keys.get(first)).toBe('repayment-2026-12-02');
+    expect(keys.get(second)).toBe('repayment-2026-12-02-1');
   });
 
   it('totals an export in each currency it holds', () => {
