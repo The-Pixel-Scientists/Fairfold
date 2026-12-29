@@ -27,19 +27,20 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
 
-import { grantCheckKeys, grantChecks } from '../../contracts/index.ts';
+import { grantCheckKeys, grantChecks, ratings, ratingWords } from '../../contracts/index.ts';
 import type { GrantProgress, GrantProgressRow } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { formatDay } from '../submissions/words.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
+import { RatingTag } from '../ratings/RatingTag.tsx';
 import { useCaseOfficerWord } from '../wording.ts';
 import { percent } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { grantPath, GRANT_PROGRESS_PATH, GRANTS_PATH } from './paths.ts';
 import { answerOrder, answerText, checkTones, loadProgress, needsOf, tallyOf } from './progress.ts';
 
-const wrap = 'block min-w-40 max-w-64 whitespace-normal';
-const narrow = 'block min-w-32 max-w-56 whitespace-normal';
+const wrap = 'block min-w-32 max-w-44 whitespace-normal';
+const narrow = 'block min-w-32 max-w-44 whitespace-normal';
 
 const nameOf = (row: GrantProgressRow) =>
   row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name;
@@ -177,6 +178,25 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
         ),
       },
       {
+        key: 'rating',
+        header: 'Rating',
+        sortable: true,
+        cell: ({ rating }) => (
+          <span className="block max-w-44 min-w-28 whitespace-normal">
+            <RatingTag rating={rating.rating} byHand={rating.byHand} />
+            {rating.reasons.length > 0 && rating.rating !== 'green' && (
+              <span className="mt-0.5 block text-sm text-muted">
+                {rating.reasons.map((reason) => (
+                  <span key={reason} className="block">
+                    {reason}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        ),
+      },
+      {
         key: 'needs',
         header: 'Needs attention',
         sortable: true,
@@ -185,7 +205,7 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
           return needs.length === 0 ? (
             <span className="text-muted">Nothing</span>
           ) : (
-            <ul role="list" className="flex min-w-40 flex-col items-start gap-1">
+            <ul role="list" className="flex min-w-32 flex-col items-start gap-1">
               {needs.map(({ key, text }) => (
                 <li key={key}>
                   <Tag tone={checkTones[key]}>{text}</Tag>
@@ -239,7 +259,7 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
           <span className="block whitespace-nowrap">
             {percent(row.paidMinor, row.awardMinor)}
             <span className="block text-sm text-muted">
-              {pounds(row.paidMinor, row.currency)} of {pounds(row.awardMinor, row.currency)}
+              of {pounds(row.awardMinor, row.currency)}
             </span>
           </span>
         ),
@@ -260,7 +280,11 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
         header: officer,
         sortable: true,
         cell: (row) =>
-          officerOf(row) === '' ? <span className="text-muted">Nobody yet</span> : officerOf(row),
+          officerOf(row) === '' ? (
+            <span className="text-muted">Nobody yet</span>
+          ) : (
+            <span className="block min-w-20 max-w-24 whitespace-normal">{officerOf(row)}</span>
+          ),
       },
     ],
     [officer, question],
@@ -299,6 +323,16 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
         },
       },
       {
+        key: 'rating',
+        label: 'Rating',
+        all: 'Any rating',
+        options: [
+          ...ratings.map((value) => ({ value, label: ratingWords[value].name })),
+          { value: 'none', label: 'Not rated' },
+        ],
+        matches: ({ rating }, value) => (rating.rating ?? 'none') === value,
+      },
+      {
         key: 'programme',
         label: 'Programme',
         all: 'Every programme',
@@ -327,6 +361,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
     ],
     sorts: {
       grantee: nameOf,
+      rating: ({ rating: { rating } }) =>
+        rating === null ? ratings.length : ratings.indexOf(rating),
       needs: (row) => needsOf(row.checks).length,
       ...(question !== '' && {
         answer: (row: GrantProgressRow) => answerOrder(row.latestReport?.answer ?? null),
@@ -341,6 +377,12 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       { header: 'Grantee', value: nameOf },
       { header: 'Programme', value: (row) => row.programme.title },
       { header: 'Round', value: (row) => row.round.title },
+      {
+        header: 'Rating',
+        value: ({ rating: { rating } }) =>
+          rating === null ? 'Not rated' : ratingWords[rating].name,
+      },
+      { header: 'Reasons for the rating', value: ({ rating }) => rating.reasons.join('; ') },
       ...grantCheckKeys.map((key) => ({
         header: grantChecks[key],
         value: (row: GrantProgressRow) => row.checks[key],

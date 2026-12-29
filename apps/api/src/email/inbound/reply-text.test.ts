@@ -7,7 +7,7 @@ import { REPLY_MARKER } from '@pixel-scientists/grants/contracts';
 import { MAX_STORED_MESSAGE_LENGTH } from '@pixel-scientists/domain/notes';
 import { describe, expect, it } from 'vitest';
 
-import { isAutomaticReply, replyText, wholeText } from './reply-text.ts';
+import { isAutomaticReply, newWords, replyText, wholeText } from './reply-text.ts';
 
 const lines = (...text: string[]) => text.join('\n');
 const WRITTEN = lines('Thank you.', '', 'We can send it on Friday.');
@@ -109,5 +109,88 @@ describe('isAutomaticReply', () => {
     }
     expect(isAutomaticReply([{ name: 'auto-submitted', value: 'no' }])).toBe(false);
     expect(isAutomaticReply([{ name: 'precedence', value: 'bulk' }])).toBe(false);
+  });
+});
+
+describe('newWords, in an email that answers none of Fairfold’s', () => {
+  const EARLIER = lines('When can you send the report?', '', '--', 'Riverside');
+  const marked = EARLIER.split('\n')
+    .map((line) => `> ${line}`.trimEnd())
+    .join('\n');
+
+  it.each([
+    [
+      'Outlook',
+      lines(
+        'From: Mia Hart <mia@example.org>',
+        'Sent: 3 March 2027 10:12',
+        'To: Tom',
+        'Subject: Report',
+        '',
+        EARLIER,
+      ),
+    ],
+    ['Outlook’s rule', lines('-----Original Message-----', 'From: Mia Hart', '', EARLIER)],
+    ['Gmail', lines('On Fri, 3 Mar 2027 at 10:12, Mia Hart <mia@example.org> wrote:', '', marked)],
+    [
+      'Gmail, over two lines',
+      lines(
+        'On Fri, 3 Mar 2027 at 10:12, Mia Hart of Riverside',
+        '<mia@example.org> wrote:',
+        '',
+        marked,
+      ),
+    ],
+    [
+      'Apple Mail',
+      lines('> On 3 Mar 2027, at 10:12, Mia Hart <mia@example.org> wrote:', '>', marked),
+    ],
+  ])('are what is above what %s quotes', (_, under) => {
+    expect(newWords(lines(WRITTEN, '', '________________', under))).toBe(WRITTEN);
+  });
+
+  it.each([
+    ['nothing is quoted', WRITTEN],
+    [
+      'a list follows a line that ends in a colon',
+      lines('We need 3 things from tom@example.org:', '', 'a van', 'a driver', 'some fuel'),
+    ],
+    [
+      'a date and an address lead into a list',
+      lines(
+        'Hi,',
+        '',
+        'Please send the forms to tom@example.org by 3 March with the following:',
+        '- the accounts',
+        '- the policy',
+      ),
+    ],
+    [
+      'they give dates of their own',
+      lines(
+        'We would go:',
+        '',
+        'From: 1 March 2027',
+        'To: 5 March 2027',
+        'Cost: £500',
+        '',
+        'Is that all right?',
+      ),
+    ],
+    ['it is only passed on', lines('-----Original Message-----', 'From: Mia', '', EARLIER)],
+    [
+      'they answered between the lines',
+      lines(
+        'See below.',
+        '',
+        'On 3 Mar 2027, Mia wrote:',
+        '> When?',
+        'On Friday.',
+        '> How much?',
+        '£40.',
+      ),
+    ],
+  ])('are not told apart where %s', (_, text) => {
+    expect(newWords(text)).toBeNull();
   });
 });

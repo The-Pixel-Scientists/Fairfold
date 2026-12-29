@@ -245,6 +245,9 @@ const RELEASE_EMAIL_RIGHTS = [
     (name) => `SELECT on column grants.reference_answer.${name}`,
   ),
   'DELETE on grants.reference_answer',
+  // And a rating set by hand on their grant, with why (migration 0544).
+  'SELECT on grants.rating_by_hand',
+  'UPDATE on column grants.rating_by_hand.explanation',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',
@@ -346,6 +349,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column grants.progress_report.covers_to',
   // The notes on each section of a report sent back, for the export (0307).
   'SELECT on column grants.progress_report.return_notes',
+  // And when it first came in (migration 0544).
+  'SELECT on column grants.progress_report.first_submitted_at',
   // A funder's own name for a kind of review, in a decision email (0195).
   ...['tenant_id', 'id', 'key', 'name'].map(
     (column) => `SELECT on column grants.review_kind.${column}`,

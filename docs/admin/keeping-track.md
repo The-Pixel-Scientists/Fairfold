@@ -18,8 +18,11 @@ only those grants.
 | Past the end date | The grant's end date has gone by and the grant is still open |
 | Reports to review | The grantee has sent a report, and you have not accepted it or sent it back |
 
-You can also narrow the list by programme and by who looks after the grant, sort
-it by any heading, and download it.
+Each grant shows its [rating](ratings-and-scorecards.md) too: red, amber or
+green, by your own thresholds.
+
+You can also narrow the list by rating, by programme and by who looks after the
+grant, sort it by any heading, and download it.
 
 ### See what grantees told you
 

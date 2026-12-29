@@ -89,6 +89,12 @@ export type MailLogChange = z.infer<typeof mailLogChangeSchema>;
 
 export const loggedEmailDirections = ['sent', 'received'] as const;
 
+/** `dropped` is an email a member added from a file (ADR 0110): nobody vouches for who sent it. */
+export const loggedEmailSources = ['copied', 'dropped'] as const;
+
+/** `chosen` is a person a member filed it on, whose address is not in it. */
+export const loggedEmailPartyRoles = ['from', 'to', 'cc', 'organisation', 'chosen'] as const;
+
 /** An email in a list: enough to choose it. */
 export const loggedEmailSummarySchema = z.strictObject({
   id: idSchema,
@@ -119,6 +125,7 @@ export const loggedEmailSchema = z.strictObject({
   body: personal(z.string()),
   /** The body was longer than Fairfold keeps, and was cut. */
   bodyCut: z.boolean(),
+  source: z.enum(loggedEmailSources),
   loggedBy: z.strictObject({ id: idSchema, name: personal(z.string()).nullable() }),
   loggedAt: timestampSchema,
   files: z.array(
@@ -135,7 +142,7 @@ export const loggedEmailSchema = z.strictObject({
       id: idSchema,
       kind: z.enum(['organisation', 'person']),
       name: personal(z.string()),
-      role: z.enum(['from', 'to', 'cc', 'organisation']),
+      role: z.enum(loggedEmailPartyRoles),
     }),
   ),
   grants: z.array(

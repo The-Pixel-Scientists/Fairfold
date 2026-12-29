@@ -99,6 +99,58 @@ cd /opt/fairfold && mv release "release-previous-$(date +%Y%m%d)" && mv release-
 
 Then update the cron lines if they name a version folder.
 
+## After upgrading to v1.2: dates kept with a year typed short
+
+Before v1.2, a browser's date box could keep a year typed as `26` as the year
+26, not 2026. From v1.2 Fairfold refuses such a date when somebody enters it.
+A date kept earlier is still shown, and a page that saves a whole record asks
+for it to be put right before it saves. So find them once, after the upgrade,
+and correct each in the console.
+
+This lists every table and column that holds a date before the year 1000. It
+reads only, and prints nothing if there are none.
+
+Bash, on the server, from the kit's folder:
+
+```bash
+./fairfold compose exec -T postgres psql --username=postgres --dbname=tps -X -q <<'SQL'
+DO $$
+DECLARE
+  col record;
+  found bigint;
+BEGIN
+  FOR col IN
+    SELECT table_schema, table_name, column_name
+      FROM information_schema.columns
+      JOIN information_schema.tables USING (table_schema, table_name)
+     WHERE table_type = 'BASE TABLE'
+       AND data_type IN ('date', 'timestamp with time zone', 'timestamp without time zone')
+       AND table_schema NOT IN ('pg_catalog', 'information_schema', 'pgboss')
+     ORDER BY 1, 2, 3
+  LOOP
+    EXECUTE format('SELECT count(*) FROM %I.%I WHERE %I < %L',
+                   col.table_schema, col.table_name, col.column_name, '1000-01-01')
+       INTO found;
+    IF found > 0 THEN
+      RAISE NOTICE '%.%.%: % row(s)', col.table_schema, col.table_name, col.column_name, found;
+    END IF;
+  END LOOP;
+END
+$$;
+SQL
+```
+
+A line such as `grants.payment.due_on: 2 row(s)` names the tool (Grants), the
+record (a payment) and the field (when it is due). Open those records in the
+console and enter the date again with the full year. Two cases need another
+step:
+
+- **A report's due date** is put right with **Move the due date** on the
+  grant, which asks for a reason.
+- **An instalment already sent to Payments** keeps its date. It no longer
+  stops the rest of the schedule from being saved. If the date matters to you,
+  cancel the request in Payments, correct the instalment and send it again.
+
 ## If something is wrong afterwards
 
 - **The migrations failed.** Nothing restarted and the old release is

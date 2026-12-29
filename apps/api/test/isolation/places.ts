@@ -1285,6 +1285,8 @@ export const named: Readonly<Record<string, Place>> = {
   ),
   optionId: of('grants.vote_option', { optionId: 'id' }),
   giftPaymentId: of('fundraising.payment', { giftPaymentId: 'id' }),
+  // Somebody an applicant named, whom staff ask for a reference.
+  namedRefereeId: of('grants.named_referee', { namedRefereeId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),
