@@ -19,6 +19,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -168,6 +169,7 @@ function Charts({ list }: { list: IncidentList }) {
 }
 
 function Register({ list, query }: { list: IncidentList; query: IncidentQuery }) {
+  const navigate = useNavigate();
   const { figures, settings } = list;
   const href = (change: IncidentQuery) => addressOf(INCIDENTS_PATH, change);
   return (
@@ -258,9 +260,12 @@ function Register({ list, query }: { list: IncidentList; query: IncidentQuery })
         />
         {list.incidents.length === 0 ? (
           <EmptyState title="No incidents match" headingLevel="h3">
-            <p>
-              <Link to={INCIDENTS_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(INCIDENTS_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>

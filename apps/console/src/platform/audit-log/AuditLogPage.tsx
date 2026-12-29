@@ -17,6 +17,7 @@ import {
   useCan,
   useNavigate,
   useSearch,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { ShortcutGroup } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -186,7 +187,7 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
           action={
             <div className="flex flex-wrap gap-2">
               <Button onClick={reload}>Try again</Button>
-              {filtered && <Button onClick={clear}>Clear filters</Button>}
+              {filtered && <ClearList onClear={clear} />}
             </div>
           }
         >
@@ -197,7 +198,7 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
         (state.value.events.length === 0 ? (
           <EmptyState
             title={filtered ? NO_MATCHES : 'No events yet'}
-            action={filtered ? <Button onClick={clear}>Clear filters</Button> : undefined}
+            action={filtered ? <ClearList onClear={clear} /> : undefined}
           >
             <p>
               {filtered

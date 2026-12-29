@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, DataTable, EmptyState, Link, PageHeader, Select, Tag } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  Link,
+  PageHeader,
+  Select,
+  Tag,
+  ClearList,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -186,13 +195,11 @@ export function RequestsPage() {
                   title={filtered ? 'No requests match' : 'No requests yet'}
                   action={
                     filtered ? (
-                      <Button
-                        onClick={() => {
+                      <ClearList
+                        onClear={() => {
                           setFilters(NO_FILTERS);
                         }}
-                      >
-                        Clear filters
-                      </Button>
+                      />
                     ) : (
                       <Button variant="primary" onClick={record}>
                         Record request

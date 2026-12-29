@@ -6,7 +6,6 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
-  Button,
   DataTable,
   EmptyState,
   FormField,
@@ -21,6 +20,7 @@ import {
   useSearch,
   useTenantTimeZone,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -224,15 +224,13 @@ function Sends({ filters }: { filters: Filters }) {
               title={narrowed ? 'Nothing matches' : 'Nothing sent yet'}
               action={
                 narrowed && (
-                  <Button
-                    onClick={() => {
+                  <ClearList
+                    onClear={() => {
                       navigate(
                         addressOf(filters.whose === 'everyone' ? { whose: 'everyone' } : {}),
                       );
                     }}
-                  >
-                    Clear the filters
-                  </Button>
+                  />
                 )
               }
             >

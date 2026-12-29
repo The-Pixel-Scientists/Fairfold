@@ -61,6 +61,12 @@ export function Filters({
 }) {
   const navigate = useNavigate();
   const [typed, setTyped] = useState(query['search'] ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query['search'] ?? '');
+  if (searched !== (query['search'] ?? '')) {
+    setSearched(query['search'] ?? '');
+    setTyped(query['search'] ?? '');
+  }
   const go = (change: Query) => {
     navigate(addressOf(path, { ...query, page: undefined, ...change }));
   };

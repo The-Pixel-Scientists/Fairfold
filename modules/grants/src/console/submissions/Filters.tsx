@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, FormField, Input, Select, useLoad } from '@pixel-scientists/ui';
+import { Button, FormField, Input, Select, useLoad, ClearList } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
@@ -215,15 +215,13 @@ export function Filters({ query, programmes, onChange, onClear }: FiltersProps) 
           </Select>
         </FormField>
         {isFiltered(query) && (
-          <Button
-            variant="quiet"
-            onClick={() => {
+          <ClearList
+            search
+            onClear={() => {
               setWords('');
               onClear();
             }}
-          >
-            Clear filters
-          </Button>
+          />
         )}
       </form>
     </div>

@@ -15,6 +15,7 @@ import {
   useLoad,
   useNavigate,
   useSearch,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { ShortcutGroup, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -418,7 +419,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
           action={
             <div className="flex flex-wrap gap-2">
               <Button onClick={reload}>Try again</Button>
-              {filtered && <Button onClick={clear}>Clear filters</Button>}
+              {filtered && <ClearList search onClear={clear} />}
             </div>
           }
         >
@@ -431,7 +432,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
             title={filtered ? NO_MATCHES : 'No submissions yet'}
             action={
               filtered ? (
-                <Button onClick={clear}>Clear filters</Button>
+                <ClearList search onClear={clear} />
               ) : (
                 <Link to={PROGRAMMES_PATH} className={buttonClassName()}>
                   Go to programmes

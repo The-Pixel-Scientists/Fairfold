@@ -330,7 +330,9 @@ describe('the audit log', () => {
 
     expect(await screen.findByText('No events match these filters')).toBeTruthy();
     expect(screen.getByText(/Widen the dates, or remove a filter/)).toBeTruthy();
-    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[1] as HTMLElement);
+    await user.click(
+      screen.getAllByRole('button', { name: 'Clear the filters' })[1] as HTMLElement,
+    );
     await waitFor(() => {
       expect(window.location.search).toBe('');
     });

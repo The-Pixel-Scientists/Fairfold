@@ -19,6 +19,7 @@ import {
   useTenantTimeZone,
   useWording,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -383,13 +384,11 @@ function Responses({ formId }: { formId: string }) {
                     </FormField>
                   </>
                 )}
-                <Button
-                  onClick={() => {
+                <ClearList
+                  onClear={() => {
                     setFilters(noFilters);
                   }}
-                >
-                  Clear filters
-                </Button>
+                />
               </form>
               <Totals formId={formId} filters={counted} />
               <Trend formId={formId} filters={counted} />

@@ -15,6 +15,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -107,6 +108,7 @@ const columns: readonly Column<PolicyRow>[] = [
 ];
 
 function Register({ list, query }: { list: PolicyList; query: PolicyQuery }) {
+  const navigate = useNavigate();
   const { figures } = list;
   const href = (change: PolicyQuery) => addressOf(POLICIES_PATH, change);
   return (
@@ -199,9 +201,12 @@ function Register({ list, query }: { list: PolicyList; query: PolicyQuery }) {
         />
         {list.policies.length === 0 ? (
           <EmptyState title="No policies match" headingLevel="h3">
-            <p>
-              <Link to={POLICIES_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(POLICIES_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>

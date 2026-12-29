@@ -132,7 +132,7 @@ describe('the form list', () => {
     await user.selectOptions(screen.getByLabelText('For'), 'survey');
     expect(await screen.findByRole('heading', { name: 'No forms match' })).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await user.click(screen.getByRole('button', { name: 'Clear the filters' }));
 
     expect(await screen.findByRole('link', { name: 'Drop-in feedback' })).toBeTruthy();
     expect(screen.getByLabelText<HTMLSelectElement>('Show').value).toBe('');

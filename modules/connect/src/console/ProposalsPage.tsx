@@ -8,7 +8,6 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
-  Button,
   ChartPanel,
   DataTable,
   EmptyState,
@@ -26,6 +25,7 @@ import {
   useSearch,
   useTenantTimeZone,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -274,13 +274,11 @@ function List({ filters }: { filters: ProposalFilters }) {
                 }
               >
                 {narrowed ? (
-                  <Button
-                    onClick={() => {
+                  <ClearList
+                    onClear={() => {
                       navigate(addressOf(settled ? { view: 'settled' } : {}));
                     }}
-                  >
-                    Clear the filters
-                  </Button>
+                  />
                 ) : (
                   <p>
                     {settled

@@ -28,6 +28,7 @@ import {
   useTenantTimeZone,
   useWording,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -111,6 +112,12 @@ function Filters({ query, list }: { query: FellowshipQuery; list: FellowshipList
   const navigate = useNavigate();
   const words = useWording();
   const [typed, setTyped] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setTyped(query.q ?? '');
+  }
   const go = (change: Partial<FellowshipQuery>) => {
     const next = { ...query, page: undefined, ...change };
     navigate(
@@ -402,6 +409,7 @@ function Pager({ query, list }: { query: FellowshipQuery; list: FellowshipList }
 }
 
 function ListView({ query, list }: { query: FellowshipQuery; list: FellowshipList }) {
+  const navigate = useNavigate();
   const columns = useColumns();
   const canSetUp = useCan('grants.programmes.manage');
   if (!list.hasProgramme) {
@@ -455,9 +463,12 @@ function ListView({ query, list }: { query: FellowshipQuery; list: FellowshipLis
         <Filters query={query} list={list} />
         {list.fellowships.length === 0 ? (
           <EmptyState title="No fellowships match" headingLevel="h3">
-            <p>
-              <Link to={fellowshipsAddress({})}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(fellowshipsAddress({}));
+              }}
+            />
           </EmptyState>
         ) : (
           <>

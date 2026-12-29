@@ -10,6 +10,7 @@ import {
   Select,
   Tag,
   useNavigate,
+  ClearList,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -117,7 +118,19 @@ export function HoldsPage() {
                 },
               ]}
               empty={
-                <EmptyState title={state === '' ? 'No legal holds yet' : 'No holds match'}>
+                <EmptyState
+                  title={state === '' ? 'No legal holds yet' : 'No holds match'}
+                  action={
+                    // "Any status" is the filter that leaves nothing out.
+                    state === '' ? undefined : (
+                      <ClearList
+                        onClear={() => {
+                          setState('');
+                        }}
+                      />
+                    )
+                  }
+                >
                   <p>
                     {state === ''
                       ? 'Place one when a claim or an investigation means a person’s records must not be erased.'

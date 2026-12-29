@@ -19,6 +19,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -143,6 +144,7 @@ function Picture({ list }: { list: RiskList }) {
 }
 
 function Register({ list, query }: { list: RiskList; query: RiskQuery }) {
+  const navigate = useNavigate();
   const { figures } = list;
   const closed = query.state === 'closed';
   const href = (change: RiskQuery) => addressOf(RISKS_PATH, change);
@@ -243,9 +245,12 @@ function Register({ list, query }: { list: RiskList; query: RiskQuery }) {
         />
         {list.risks.length === 0 ? (
           <EmptyState title="No risks match" headingLevel="h3">
-            <p>
-              <Link to={RISKS_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(RISKS_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>

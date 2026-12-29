@@ -28,6 +28,7 @@ import {
   useSearch,
   useTenantTimeZone,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -316,6 +317,12 @@ function useColumns(): readonly Column<GrantRow>[] {
 function Filters({ query, register }: { query: GrantQuery; register: GrantRegister }) {
   const navigate = useNavigate();
   const [words, setWords] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setWords(query.q ?? '');
+  }
   const go = (change: Partial<GrantQuery>) => {
     // A new filter starts again from the first page.
     navigate(`${GRANTS_PATH}${grantsSearch({ ...query, page: undefined, ...change })}`);
@@ -492,6 +499,7 @@ interface RegisterProps {
 }
 
 function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) {
+  const navigate = useNavigate();
   const { totals } = register;
   const table = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -574,12 +582,13 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
           {filtered(query) ? (
             <>
               <p>Change the search or a filter to see more grants.</p>
-              <p>
-                {/* The way the list is sorted stays as the member left it. */}
-                <Link to={`${GRANTS_PATH}${grantsSearch({ sort: query.sort, dir: query.dir })}`}>
-                  Clear the search and filters
-                </Link>
-              </p>
+              {/* The way the list is sorted stays as the member left it. */}
+              <ClearList
+                search
+                onClear={() => {
+                  navigate(`${GRANTS_PATH}${grantsSearch({ sort: query.sort, dir: query.dir })}`);
+                }}
+              />
             </>
           ) : (
             <p>A grant appears here once a decision awards an application an amount.</p>

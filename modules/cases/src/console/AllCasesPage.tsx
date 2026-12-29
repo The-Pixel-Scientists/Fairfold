@@ -17,6 +17,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import { useMemo, useState } from 'react';
 
@@ -189,15 +190,14 @@ function List({ filters, choices }: { filters: Filters; choices: Choices }) {
               title={narrowed ? 'No case matches' : 'No cases you can open'}
               action={
                 narrowed && (
-                  <Button
-                    onClick={() => {
+                  <ClearList
+                    search
+                    onClear={() => {
                       setTyped('');
                       setQ('');
                       navigate(ALL_CASES_PATH);
                     }}
-                  >
-                    Clear the filters
-                  </Button>
+                  />
                 )
               }
             >

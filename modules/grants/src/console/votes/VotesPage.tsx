@@ -23,6 +23,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -109,6 +110,12 @@ function Needs({ query, list }: { query: VoteQuery; list: VoteList }) {
 function Filters({ query, list }: { query: VoteQuery; list: VoteList }) {
   const navigate = useNavigate();
   const [typed, setTyped] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setTyped(query.q ?? '');
+  }
   const go = (change: Partial<VoteQuery>) => {
     const next = { ...query, page: undefined, ...change };
     navigate(
@@ -314,6 +321,7 @@ function Pager({ query, list }: { query: VoteQuery; list: VoteList }) {
 }
 
 function ListView({ query, list }: { query: VoteQuery; list: VoteList }) {
+  const navigate = useNavigate();
   if (list.totals.votes === 0) {
     return (
       <EmptyState title="You have not held a vote yet" headingLevel="h2">
@@ -347,9 +355,12 @@ function ListView({ query, list }: { query: VoteQuery; list: VoteList }) {
         <Filters query={query} list={list} />
         {list.votes.length === 0 ? (
           <EmptyState title="No votes match" headingLevel="h3">
-            <p>
-              <Link to={votesAddress({})}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(votesAddress({}));
+              }}
+            />
           </EmptyState>
         ) : (
           <>

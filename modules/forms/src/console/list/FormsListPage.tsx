@@ -15,6 +15,7 @@ import {
   useCan,
   useTenantTimeZone,
   useWording,
+  ClearList,
 } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
@@ -190,7 +191,7 @@ function FormsTable({
       </EmptyState>
     ) : (
       // The filters are remembered, so the way back to the whole list is here too.
-      <EmptyState title="No forms match" action={<Button onClick={onClear}>Clear filters</Button>}>
+      <EmptyState title="No forms match" action={<ClearList onClear={onClear} />}>
         <p>
           {status === 'archived' && kind === ''
             ? 'No form has been archived. You can archive one in its settings when you have finished with it.'
