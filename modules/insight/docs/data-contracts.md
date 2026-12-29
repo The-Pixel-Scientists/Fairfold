@@ -87,8 +87,12 @@ What the less obvious columns mean:
   zone.
 - `amount_minor` on `commitment` is the award as it was released, and
   `current_amount_minor` is the award as it stands after any approved change
-  to it. A total of `current_amount_minor` matches "Awarded" on Home and in the
-  grants register; `grants_variation` holds each change.
+  to it, which is the figure Home and the grants register show for each
+  grant; `grants_variation` holds each change. A total of it can still differ
+  from "Awarded" on Home in two ways: Home also counts an award that is
+  recorded but not yet released, which has no `commitment` row until it is,
+  and Home adds awards in other currencies at your rates, where this column
+  stays in each award's own currency.
 - `organisation_id` on `commitment` is empty where the award is to a person,
   such as a fellowship, since version 2. Joining on it alone leaves those
   awards out.
