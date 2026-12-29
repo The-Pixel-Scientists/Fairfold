@@ -24,6 +24,7 @@ import { useState } from 'react';
 
 import { fundsRefusals, useStateLabels, useWarningLabels } from '../contracts/index.ts';
 import type { FundRow, UseDetail, UsePayment, UseShare } from '../contracts/index.ts';
+import { DonorViewPanel } from './DonorViews.tsx';
 import { loadAward, loadOpenFunds, saveAward, savePayment } from './loaders.ts';
 import { FundsScreen, LinkButton, useParam } from './parts.tsx';
 import { AWARDS_PATH, fundPath, FUNDS_PATH } from './paths.ts';
@@ -132,6 +133,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
   const [award, setAward] = useState(loaded.award);
   const [paymentOpen, setPaymentOpen] = useState<UsePayment | null>(null);
   const [warned, setWarned] = useState(false);
+  const [viewsChanged, setViewsChanged] = useState(0);
   const canChange = useCan('funds.uses.manage') && !award.closed;
   const action = useAction();
   const { noun, amount, open } = useNouns[award.use];
@@ -273,6 +275,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
                 currency={award.currency}
                 totalMinor={award.amountMinor}
                 awardId={award.id}
+                checkAgain={viewsChanged}
                 errorFor={form.errorFor}
                 warned={warned}
               />
@@ -296,6 +299,12 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
           </ul>
         )}
       </Panel>
+      <DonorViewPanel
+        submissionId={award.id}
+        onChanged={() => {
+          setViewsChanged((count) => count + 1);
+        }}
+      />
       <Panel title="Payments">
         <p className="text-body text-muted">
           Each payment is shared between the {noun}'s funds in proportion, unless you give it funds
