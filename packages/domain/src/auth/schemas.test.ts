@@ -30,7 +30,12 @@ describe('auth input schemas', () => {
 
   it('trim and lower-case an email address before checking it', () => {
     expect(emailSchema.parse('  Ada.Lovelace@Example.ORG ')).toBe('ada.lovelace@example.org');
-    expect(firstMessage(emailSchema.safeParse('   '))).toBe(messages.email);
+  });
+
+  it('ask for an address when the box was left empty, and for the right format only when something was typed', () => {
+    expect(firstMessage(emailSchema.safeParse(''))).toBe(messages.enterEmail);
+    expect(firstMessage(emailSchema.safeParse('   '))).toBe(messages.enterEmail);
+    expect(firstMessage(emailSchema.safeParse('ada@'))).toBe(messages.email);
   });
 
   it('mark an email address so it never goes in a URL', () => {
