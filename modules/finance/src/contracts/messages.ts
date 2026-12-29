@@ -214,6 +214,8 @@ export const financeRefusals = {
     'One of these payments was matched to a bank line just now, so nothing was matched. Choose the file again to see what is left.',
   bankAmountDiffers:
     'The amount on a bank line is not what its payments come to, so nothing was matched. Say that you have checked the difference, or choose other payments.',
+  bankFarApart:
+    'A bank line is dated more than ten days from the day its payment was recorded as paid, so nothing was matched. Say that you have checked the days, or choose another payment.',
   bankLeftLater: 'A bank line is dated after today. Check the dates in the file.',
   accountsNotLeftOut: 'Only a record that was left out can be put back. Reload to see it.',
 } as const;

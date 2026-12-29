@@ -67,6 +67,8 @@ const { database: settings } = loadConfig({
 const logger = createLogger({ level: 'silent' });
 const database = openDatabase(settings, logger);
 const auth = testAuth();
+// Changing a grant's conditions once it is agreed queues an email; no worker runs here.
+const jobs = await database.startJobs(() => undefined);
 const api = await buildApp({
   logger,
   checkDatabase: () => database.check(),
@@ -75,6 +77,7 @@ const api = await buildApp({
   workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
   ...composeModules({
     publicTenants: database.publicTenants,
+    jobs,
     settings: {
       crm: undefined,
       marketing: undefined,
@@ -646,6 +649,8 @@ describe('payment runs', () => {
     await refused(match(matching({}, { amountMinor: 249_000 })), 'bankAmountDiffers');
     await refused(match(matching({ currency: 'EUR' })), 'bankAmountDiffers');
     await refused(match(matching({}, { leftOn: '2099-01-01' })), 'bankLeftLater');
+    // A day months from the payment's needs the same look as an amount that differs (#799).
+    await refused(match(matching({}, { leftOn: '2020-03-02' })), 'bankFarApart');
     expect((await match(matching({}, { requestIds: [randomUUID()] }))).status).toBe(404);
     expect((await match(matching({}, { requestIds: [asked, asked] }))).status).toBe(400);
     expect((await match(matching({}, { leftOn: '1999-01-01' }))).status).toBe(400);
@@ -708,10 +713,18 @@ describe('payment runs', () => {
     const [other] = (await ok<Bank>(call(clerk, 'GET', `/bank?from=${today}&to=${today}`))).lines;
     await ok(call(clerk, 'POST', `/bank/lines/${other?.id ?? ''}/undo`));
     // One matched just now is listed, to be undone, however long ago the money left.
-    await ok(match(matching({}, { leftOn: '2020-03-02' })));
+    await ok(match(matching({}, { leftOn: '2020-03-02', farApart: true })));
+    const inLedger = async () =>
+      (
+        await ok<{ payments: { id: string; leftBankOn: string | null }[] }>(
+          call(releaser, 'GET', '/ledger'),
+        )
+      ).payments.find((payment) => payment.id === asked)?.leftBankOn;
+    expect(await inLedger()).toBe('2020-03-02');
     const [old] = (await ok<Bank>(call(clerk, 'GET', '/bank'))).lines;
     expect(old?.leftOn).toBe('2020-03-02');
     await ok(call(clerk, 'POST', `/bank/lines/${old?.id ?? ''}/undo`));
+    expect(await inLedger()).toBeNull();
     expect((await call(clerk, 'GET', '/bank?from=2026-01-01&to=2028-01-01')).status).toBe(400);
     expect((await ok<Bank>(call(clerk, 'GET', '/bank?from=2001-01-01'))).payments).toEqual([]);
   });
@@ -1377,6 +1390,14 @@ describe('an instalment of an award', () => {
         `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
          VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
         [tenantA.id, id, lead.id],
+      );
+      // Every programme has its emails from the day it is made, and messages are sent through them.
+      await client.query(
+        `INSERT INTO grants.email_template_version (tenant_id, programme_id, outcome, version, subject, body)
+         SELECT $1, r.programme_id, 'accepted', 1, 'Synthetic subject', 'Synthetic body.'
+           FROM grants.application AS a JOIN grants.round AS r ON r.id = a.round_id
+          WHERE a.id = $2`,
+        [tenantA.id, id],
       );
       await client.query(
         `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2

@@ -4,6 +4,25 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Added
+
+- The payments ledger says which day each payment left the bank, with a filter
+  for those not matched yet, and **Match to your bank** lists them.
+- Matches made more than 90 days ago can be found by date and undone.
+
+### Fixed
+
+- **Match to your bank** shows both amounts where the bank took more or less than
+  was asked for, and names a payment whose payee is on the line when the amount is
+  a little out.
+- A line dated more than ten days from its payment needs a tick, on the page and
+  through the API (`farApart`).
+- A match with no line left in the bank's file is listed, and a file that is not a
+  bank's export says so.
+- The audit log names every payment of a line that paid more than 20.
+
 ## v1.2.0
 
 ### Added

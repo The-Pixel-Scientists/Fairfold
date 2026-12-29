@@ -18,12 +18,12 @@ export function PaymentsSections() {
   const payees = useCan('finance.payees.read');
   const sections = [
     { to: PAYMENTS_PATH, label: 'Waiting to be paid', shown: true },
-    { to: LEDGER_PATH, label: 'Payments ledger', shown: payments },
+    { to: LEDGER_PATH, label: 'Ledger', shown: payments },
     { to: BANK_PATH, label: 'Match to your bank', shown: payments },
-    { to: PAYEES_PATH, label: 'Payees and bank details', shown: payees },
+    { to: PAYEES_PATH, label: 'Payees', shown: payees },
     { to: OWED_PATH, label: 'Money owed to you', shown: payments },
-    { to: ACCOUNTS_PATH, label: 'Your accounts package', shown: payments },
-    { to: LEDGER_EXPORT_PATH, label: 'Export for your ledger', shown: payments },
+    { to: ACCOUNTS_PATH, label: 'Accounts package', shown: payments },
+    { to: LEDGER_EXPORT_PATH, label: 'Ledger export', shown: payments },
   ];
   return <SectionTabs label="Payments sections" sections={sections.filter(({ shown }) => shown)} />;
 }

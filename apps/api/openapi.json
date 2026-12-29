@@ -268255,9 +268255,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -268305,7 +268345,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -268315,7 +268356,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -268323,7 +268366,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -268336,9 +268385,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -269685,9 +269749,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -269735,7 +269839,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -269745,7 +269850,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -269753,7 +269860,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -269766,9 +269879,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -270559,9 +270687,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -270609,7 +270777,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -270619,7 +270788,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -270627,7 +270798,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -270640,9 +270817,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -271433,9 +271625,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -271483,7 +271715,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -271493,7 +271726,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -271501,7 +271736,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -271514,9 +271755,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -272359,9 +272615,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -272409,7 +272705,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -272419,7 +272716,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -272427,7 +272726,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -272440,9 +272745,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -273256,9 +273576,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -273306,7 +273666,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -273316,7 +273677,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -273324,7 +273687,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -273337,9 +273706,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -274140,9 +274524,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -274190,7 +274614,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -274200,7 +274625,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -274208,7 +274635,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -274221,9 +274654,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -275087,9 +275535,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -275137,7 +275625,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -275147,7 +275636,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -275155,7 +275646,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -275168,9 +275665,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -276019,9 +276531,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -276069,7 +276621,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -276079,7 +276632,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -276087,7 +276642,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -276100,9 +276661,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -276927,9 +277503,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -276977,7 +277593,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -276987,7 +277604,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -276995,7 +277614,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -277008,9 +277633,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -277811,9 +278451,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -277861,7 +278541,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -277871,7 +278552,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -277879,7 +278562,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -277892,9 +278581,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -278695,9 +279399,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -278745,7 +279489,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -278755,7 +279500,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -278763,7 +279510,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -278776,9 +279529,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -279589,9 +280357,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -279639,7 +280447,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -279649,7 +280458,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -279657,7 +280468,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -279670,9 +280487,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -280505,9 +281337,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -280555,7 +281427,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -280565,7 +281438,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -280573,7 +281448,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -280586,9 +281467,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -281437,9 +282333,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -281487,7 +282423,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -281497,7 +282434,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -281505,7 +282444,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -281518,9 +282463,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -282331,9 +283291,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -282381,7 +283381,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -282391,7 +283392,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -282399,7 +283402,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -282412,9 +283421,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -283527,9 +284551,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -283577,7 +284641,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "terms",
@@ -283586,7 +284651,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -283594,14 +284661,20 @@
                       ]
                     },
                     "you": {
-                      "default": { "maySign": true, "signed": false, "named": true },
+                      "default": {
+                        "maySign": true,
+                        "signed": false,
+                        "named": true,
+                        "applicant": false
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": { "type": "boolean" },
                         "signed": { "type": "boolean" },
-                        "named": { "default": true, "type": "boolean" }
+                        "named": { "default": true, "type": "boolean" },
+                        "applicant": { "default": false, "type": "boolean" }
                       },
-                      "required": ["maySign", "signed", "named"],
+                      "required": ["maySign", "signed", "named", "applicant"],
                       "additionalProperties": false
                     },
                     "maySign": {
@@ -284141,9 +285214,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -284191,7 +285304,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "terms",
@@ -284200,7 +285314,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -284208,14 +285324,20 @@
                       ]
                     },
                     "you": {
-                      "default": { "maySign": true, "signed": false, "named": true },
+                      "default": {
+                        "maySign": true,
+                        "signed": false,
+                        "named": true,
+                        "applicant": false
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": { "type": "boolean" },
                         "signed": { "type": "boolean" },
-                        "named": { "default": true, "type": "boolean" }
+                        "named": { "default": true, "type": "boolean" },
+                        "applicant": { "default": false, "type": "boolean" }
                       },
-                      "required": ["maySign", "signed", "named"],
+                      "required": ["maySign", "signed", "named", "applicant"],
                       "additionalProperties": false
                     },
                     "maySign": {
@@ -287308,9 +288430,49 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
-                                  "counts": { "type": "boolean" }
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
                                 },
-                                "required": ["id", "name", "role", "signedAt", "counts"],
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "earlier": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "signedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "counts": { "type": "boolean" },
+                                  "fingerprint": { "default": "", "type": "string" }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "role",
+                                  "signedAt",
+                                  "counts",
+                                  "fingerprint"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -287358,7 +288520,8 @@
                                 },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "conditionsKept": { "default": true, "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -287368,7 +288531,9 @@
                             "acceptedAt",
                             "signaturesNeeded",
                             "signatures",
-                            "conditionsSigned"
+                            "earlier",
+                            "conditionsSigned",
+                            "conditionsKept"
                           ],
                           "additionalProperties": false
                         },
@@ -287376,7 +288541,13 @@
                       ]
                     },
                     "signing": {
-                      "default": { "maySign": 1, "usual": 1, "alone": false },
+                      "default": {
+                        "maySign": 1,
+                        "usual": 1,
+                        "alone": false,
+                        "who": [],
+                        "invited": []
+                      },
                       "type": "object",
                       "properties": {
                         "maySign": {
@@ -287389,9 +288560,24 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "alone": { "type": "boolean" }
+                        "alone": { "type": "boolean" },
+                        "who": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": ["string", "null"] },
+                              "signed": { "type": "boolean" },
+                              "elsewhere": { "type": "array", "items": { "type": "string" } }
+                            },
+                            "required": ["name", "signed", "elsewhere"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "invited": { "default": [], "type": "array", "items": { "type": "string" } }
                       },
-                      "required": ["maySign", "usual", "alone"],
+                      "required": ["maySign", "usual", "alone", "who", "invited"],
                       "additionalProperties": false
                     },
                     "conditions": {
@@ -494222,6 +495408,17 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "leftBankOn": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -494239,7 +495436,8 @@
                           "payable",
                           "requestedAt",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "leftBankOn"
                         ],
                         "additionalProperties": false
                       }
@@ -495166,6 +496364,17 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "leftBankOn": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -495183,7 +496392,8 @@
                           "payable",
                           "requestedAt",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "leftBankOn"
                         ],
                         "additionalProperties": false
                       }
@@ -495698,6 +496908,17 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "leftBankOn": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -495715,7 +496936,8 @@
                     "payable",
                     "requestedAt",
                     "cameBack",
-                    "paysAgain"
+                    "paysAgain",
+                    "leftBankOn"
                   ],
                   "additionalProperties": false
                 }
@@ -496252,6 +497474,17 @@
                             },
                             { "type": "null" }
                           ]
+                        },
+                        "leftBankOn": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
                         }
                       },
                       "required": [
@@ -496269,7 +497502,8 @@
                         "payable",
                         "requestedAt",
                         "cameBack",
-                        "paysAgain"
+                        "paysAgain",
+                        "leftBankOn"
                       ],
                       "additionalProperties": false
                     },
@@ -496554,6 +497788,17 @@
                             },
                             { "type": "null" }
                           ]
+                        },
+                        "leftBankOn": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
                         }
                       },
                       "required": [
@@ -496571,7 +497816,8 @@
                         "payable",
                         "requestedAt",
                         "cameBack",
-                        "paysAgain"
+                        "paysAgain",
+                        "leftBankOn"
                       ],
                       "additionalProperties": false
                     }
@@ -497076,6 +498322,17 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "leftBankOn": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -497093,7 +498350,8 @@
                     "payable",
                     "requestedAt",
                     "cameBack",
-                    "paysAgain"
+                    "paysAgain",
+                    "leftBankOn"
                   ],
                   "additionalProperties": false
                 }
@@ -503287,7 +504545,8 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           }
                         },
-                        "differs": { "type": "boolean" }
+                        "differs": { "type": "boolean" },
+                        "farApart": { "default": false, "type": "boolean" }
                       },
                       "required": ["leftOn", "amountMinor", "requestIds", "differs"],
                       "additionalProperties": false

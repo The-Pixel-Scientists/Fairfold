@@ -194,6 +194,14 @@ export function openRows(rows: BankRows): Opened {
     : { rows, headings: true, columns: {}, sign: 'minus' };
 }
 
+/** Whether no column is known yet and no row has a day beside an amount, so it is probably not a bank's. */
+export const looksUnlikeABank = ({ columns, rows }: Pick<Opened, 'columns' | 'rows'>): boolean =>
+  bankFields.every((field) => columns[field] === undefined) &&
+  !rows.slice(0, 2 * PREAMBLE).some(({ cells }) => {
+    const day = cells.findIndex((cell) => readDay(cell) !== null);
+    return day !== -1 && cells.some((cell, index) => index !== day && isAmount(cell));
+  });
+
 /** A minus sign before or after, or brackets: how most banks write money going out. */
 const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$/.test(amount);
 /** DR or CR after the amount, with a space or without: a debit goes out whatever the sign. */

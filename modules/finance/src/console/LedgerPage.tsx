@@ -113,6 +113,16 @@ const columns: readonly Column<PaymentRequest>[] = [
     sortable: true,
     cell: (payment) => pounds(payment.amountMinor, payment.currency),
   },
+  {
+    key: 'bank',
+    header: 'Left the bank',
+    cell: (payment) =>
+      payment.leftBankOn === null ? (
+        <span className="text-muted">Not matched</span>
+      ) : (
+        formatDate(payment.leftBankOn)
+      ),
+  },
 ];
 
 function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedgerQuery }) {
@@ -142,6 +152,16 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
         options: sources.map((kind) => ({ value: kind, label: sourceWords({ kind }) })),
         matches: (payment, value) => payment.source.kind === value,
       },
+      {
+        key: 'bank',
+        label: 'At the bank',
+        all: 'Matched or not',
+        options: [
+          { value: 'yes', label: 'Matched to a bank line' },
+          { value: 'no', label: 'Not matched yet' },
+        ],
+        matches: (payment, value) => (payment.leftBankOn !== null) === (value === 'yes'),
+      },
     ],
     sorts: {
       paid: (payment) => payment.paidOn ?? '',
@@ -160,6 +180,7 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       },
       { header: 'Currency', value: (payment) => payment.currency },
       { header: 'Came back on', value: (payment) => payment.cameBack?.on ?? '' },
+      { header: 'Left the bank on', value: (payment) => payment.leftBankOn ?? '' },
       // Fairfold's id, under the heading the ledger export gives it. "Payment reference" there
       // is the organisation's own code for the payment, which this list does not hold.
       { header: 'Payment id', value: (payment) => payment.id },

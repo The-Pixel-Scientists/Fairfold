@@ -10,11 +10,15 @@
 
 import type { Currency } from '@pixel-scientists/domain/platform';
 
+import { BANK_NEAR_DAYS } from '../../contracts/index.ts';
 import type { Bank, BankLine, BankPayment } from '../../contracts/index.ts';
 import type { ReadLine } from './rows.ts';
 
 /** How long after a payment's day, or before it, its line may be dated. */
-export const NEAR_DAYS = 10;
+export const NEAR_DAYS = BANK_NEAR_DAYS;
+
+/** The most a bank's charge or a slip is taken to have moved an amount by: a tenth, or this in minor units. */
+const NEAR_AMOUNT = 5_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +41,8 @@ export type Finding =
     }
   /** For a run that has been released and not recorded as paid. */
   | { readonly kind: 'released'; readonly payments: readonly BankPayment[] }
+  /** Names the payee of a payment of nearly this amount, as one with a bank's charge on it does. */
+  | { readonly kind: 'close'; readonly payment: BankPayment }
   | { readonly kind: 'none' };
 
 export interface FoundLine {
@@ -319,5 +325,60 @@ export function findPayments(
     }
   }
 
+  // 7. The name, with an amount a little out. A person chooses it, or not (#799).
+  const offered = new Set<BankPayment>();
+  for (const line of open()) {
+    const close = payments.filter(
+      (payment) =>
+        free(payment) &&
+        !offered.has(payment) &&
+        payment.amountMinor !== line.amountMinor &&
+        Math.abs(payment.amountMinor - line.amountMinor) <=
+          Math.max(NEAR_AMOUNT, payment.amountMinor / 10) &&
+        daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS,
+    );
+    const [payment] = namedOn(line.all, close).sort(
+      (one, other) =>
+        Math.abs(one.amountMinor - line.amountMinor) -
+          Math.abs(other.amountMinor - line.amountMinor) ||
+        daysApart(line.leftOn, one.paidOn ?? '') - daysApart(line.leftOn, other.paidOn ?? ''),
+    );
+    if (payment === undefined) continue;
+    offered.add(payment);
+    found.set(line, { kind: 'close', payment });
+  }
+
   return lines.map((read) => ({ read, finding: found.get(read) ?? { kind: 'none' } }));
+}
+
+/**
+ * Lines matched before, of the days a file covers, that it has no line left
+ * for: one line of a bank may have been matched twice (#741). Where two are of
+ * one day and amount and nothing tells them apart, both are listed.
+ */
+export function notInFile(
+  lines: readonly FoundLine[],
+  kept: readonly BankLine[],
+  days: { readonly first: string; readonly last: string },
+  currency: Currency,
+): BankLine[] {
+  const keyOf = ({ leftOn, amountMinor }: { leftOn: string; amountMinor: number }) =>
+    `${leftOn} ${String(amountMinor)}`;
+  const placed = new Set(
+    lines.flatMap(({ finding }) => (finding.kind === 'before' ? [finding.line.id] : [])),
+  );
+  const alike = Map.groupBy(
+    lines.filter(({ finding }) => finding.kind === 'alike'),
+    ({ read }) => keyOf(read),
+  );
+  const covered = kept.filter(
+    (line) =>
+      line.currency === currency &&
+      line.leftOn >= days.first &&
+      line.leftOn <= days.last &&
+      !placed.has(line.id),
+  );
+  return [...Map.groupBy(covered, keyOf)].flatMap(([key, of]) =>
+    of.length > (alike.get(key)?.length ?? 0) ? of : [],
+  );
 }

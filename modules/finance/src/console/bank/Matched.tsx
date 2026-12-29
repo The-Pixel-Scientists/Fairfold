@@ -43,11 +43,13 @@ import {
   differenceOf,
   isFarApart,
   LEFT_OUT,
+  askedWords,
   likeliest,
   offeredFor,
   suggested,
 } from './choices.ts';
 import type { Choice, Choices } from './choices.ts';
+import { daysApart, notInFile } from './match.ts';
 import type { FoundLine } from './match.ts';
 import type { ReadLine, UnreadLine } from './rows.ts';
 
@@ -68,6 +70,8 @@ export interface MatchedLines {
   readonly lines: number;
   readonly payments: number;
   readonly total: string;
+  /** What was asked for, where the bank took something else. */
+  readonly difference: string | null;
   /** Whether there were more than one request takes. */
   readonly more: boolean;
 }
@@ -109,8 +113,9 @@ function PaidFor({
         {choice.label}
       </option>
     ));
+  const chosen = choices.byValue.get(value);
   return (
-    <span className="block w-72">
+    <span className="block w-80">
       <Select
         aria-label={`Line ${String(row.read.line)}, paid for`}
         value={value}
@@ -131,8 +136,19 @@ function PaidFor({
           </optgroup>
         )}
       </Select>
+      {/* The closed box is too narrow to tell one payment from another like it. */}
+      {chosen !== undefined && (
+        <span className="mt-1 block text-sm whitespace-normal text-muted">{chosen.label}</span>
+      )}
     </span>
   );
+}
+
+/** How far a line is from the day its payment was recorded as paid. */
+function apart(line: ReadLine, { payments }: Choice): string {
+  const paidOn = payments[0]?.paidOn ?? line.leftOn;
+  const days = counted(daysApart(line.leftOn, paidOn), 'day', 'days');
+  return `${days} ${line.leftOn < paidOn ? 'before' : 'after'} we recorded it as paid`;
 }
 
 /** Who a line matched before paid, or how many payments it was for. */
@@ -213,6 +229,20 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
       </>
     );
   }
+  if (finding.kind === 'close') {
+    const { payment } = finding;
+    const over = row.read.amountMinor - payment.amountMinor;
+    return (
+      <>
+        <Tag tone="warning">Names the payee, not the amount</Tag>
+        <span>
+          It names {payment.payeeName}, and is {pounds(Math.abs(over), payment.currency)}{' '}
+          {over > 0 ? 'more' : 'less'} than we asked for in {payment.reference}. Choose that payment
+          if it is.
+        </span>
+      </>
+    );
+  }
   return finding.kind === 'none' ? (
     <span className="text-muted">No payment found</span>
   ) : (
@@ -254,7 +284,8 @@ export function Matched({
   const isGuess = ({ finding }: Row) => finding.kind === 'found' && finding.by === 'amount';
   const byAmount = (row: Row) => isGuess(row) && values[row.index] === likeliest(row);
   const needsLook = (row: Row) => {
-    if (['alike', 'double', 'released'].includes(row.finding.kind) || isGuess(row)) return true;
+    if (['alike', 'close', 'double', 'released'].includes(row.finding.kind) || isGuess(row))
+      return true;
     const choice = choiceOf(row);
     return choice !== undefined && (differs(row.read, choice) || isFarApart(row.read, choice));
   };
@@ -276,6 +307,14 @@ export function Matched({
   const alike = countOf((row) => row.finding.kind === 'alike' && choiceOf(row) === undefined);
   const guesses = countOf((row) => isGuess(row) && choiceOf(row) === undefined);
   const early = countOf(({ finding }) => finding.kind === 'released');
+  const close = countOf((row) => row.finding.kind === 'close' && choiceOf(row) === undefined);
+  /** Whether what a line is matched to needs somebody to say that they have looked. */
+  const needsTick = (line: ReadLine, choice: Choice) =>
+    differs(line, choice) || isFarApart(line, choice);
+  const strays = useMemo(
+    () => notInFile(rows, bank.lines, file.days, currency),
+    [rows, bank.lines, file.days, currency],
+  );
 
   const matchedNow = new Set(
     kept.flatMap(({ choice }) => choice.payments.map(({ requestId }) => requestId)),
@@ -321,13 +360,13 @@ export function Matched({
           ]);
         }
         const unlooked = kept.find(
-          ({ row, line, choice }) => differs(line, choice) && !checked.has(row.index),
+          ({ row, line, choice }) => needsTick(line, choice) && !checked.has(row.index),
         );
         if (unlooked !== undefined) {
           refuseFields([
             {
               field: 'rows',
-              message: `The amount on line ${String(unlooked.line.line)} is not what it is matched to. Tick that you have checked it, choose another payment or leave it out.`,
+              message: `The ${differs(unlooked.line, unlooked.choice) ? 'amount' : 'day'} on line ${String(unlooked.line.line)} is not what it is matched to. Tick that you have checked it, choose another payment or leave it out.`,
             },
           ]);
         }
@@ -338,6 +377,7 @@ export function Matched({
             amountMinor: line.amountMinor,
             requestIds: choice.payments.map(({ requestId }) => requestId),
             differs: differs(line, choice),
+            farApart: isFarApart(line, choice),
           })),
         };
         const { lines, payments } = await matchBankLines(body, keyFor(body));
@@ -345,6 +385,11 @@ export function Matched({
           lines,
           payments,
           total: inMoney(now.reduce((sum, { line }) => sum + line.amountMinor, 0)),
+          difference: askedWords(
+            now.reduce((sum, { line }) => sum + line.amountMinor, 0),
+            now.flatMap(({ choice }) => choice.payments),
+            currency,
+          ),
           more,
         });
       },
@@ -458,15 +503,22 @@ export function Matched({
                 : row.finding.by === 'run'
                   ? 'It is the total of the run.'
                   : row.finding.by === 'name' && 'Same payee and amount.')}
-            {choice !== undefined && difference !== 0 && (
+            {choice !== undefined && needsTick(row.read, choice) && (
               <>
-                <Tag tone="warning">
-                  {difference === null
-                    ? 'Paid in another currency'
-                    : `${inMoney(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than we asked for`}
-                </Tag>
+                {difference !== 0 && (
+                  <Tag tone="warning">
+                    {difference === null
+                      ? 'Paid in another currency'
+                      : `${inMoney(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than we asked for`}
+                  </Tag>
+                )}
+                {isFarApart(row.read, choice) && (
+                  <Tag tone="warning">{apart(row.read, choice)}</Tag>
+                )}
                 <Checkbox
-                  label="I have checked the difference"
+                  label={
+                    difference === 0 ? 'I have checked the days' : 'I have checked the difference'
+                  }
                   checked={checked.has(row.index)}
                   onCheckedChange={(ticked) => {
                     const next = new Set(checked);
@@ -476,9 +528,6 @@ export function Matched({
                   }}
                 />
               </>
-            )}
-            {choice !== undefined && isFarApart(row.read, choice) && (
-              <Tag tone="warning">Days apart</Tag>
             )}
             {first !== undefined && first.paidOn !== null && first.paidOn !== row.read.leftOn && (
               <span>Recorded as paid on {formatDate(first.paidOn)}.</span>
@@ -511,6 +560,18 @@ export function Matched({
     },
   ];
 
+  const strayColumns: readonly Column<BankLine>[] = [
+    { key: 'left', header: 'Left the bank', rowHeader: true, cell: (l) => formatDate(l.leftOn) },
+    { key: 'paid', header: 'Paid for', cell: (l) => payeesOf(l.payments) },
+    {
+      key: 'amount',
+      header: 'Amount',
+      align: 'end',
+      cell: (l) => pounds(l.amountMinor, l.currency),
+    },
+    { key: 'by', header: 'Matched by', cell: (l) => l.matchedBy ?? 'A former member' },
+  ];
+
   const toMatch = counted(kept.length, 'line', 'lines');
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
@@ -533,6 +594,9 @@ export function Matched({
             : '',
           guesses > 0
             ? `${counted(guesses, 'line has', 'lines have')} only the amount in common with a payment, so choose those yourself.`
+            : '',
+          close > 0
+            ? `${counted(close, 'line names', 'lines name')} a payee at nearly the amount we asked for, so choose ${close === 1 ? 'that' : 'those'} yourself.`
             : '',
           before > 0 ? `${counted(before, 'line was', 'lines were')} matched before.` : '',
           file.left > 0 ? `${counted(file.left, 'row was', 'rows were')} not money going out.` : '',
@@ -606,6 +670,24 @@ export function Matched({
           </p>
         )}
       </Panel>
+      {strays.length > 0 && (
+        <Panel title="Matched before, and not in this file">
+          <p className="text-body text-muted">
+            {counted(strays.length, 'match is', 'matches are')} of days this file covers, and the
+            file has no line left for {strays.length === 1 ? 'it' : 'at least one of them'}. It may
+            be from another account’s file. If it is not, one line was matched twice: undo the wrong
+            one from the list of matches on the page before this one, where you can also find older
+            ones.
+          </p>
+          <DataTable
+            caption="Matches with no line in this file"
+            captionHidden
+            columns={strayColumns}
+            rows={strays.slice(0, MISSING_SHOWN)}
+            rowKey={({ id }) => id}
+          />
+        </Panel>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         {kept.length > 0 && (
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>

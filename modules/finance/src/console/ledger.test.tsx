@@ -63,8 +63,8 @@ describe('the payments ledger', () => {
         .slice(1)
         .map((row) => row.textContent),
     ).toEqual([
-      '2 December 2026Riverside TrustGrant award26 February 2027£2,500',
-      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500',
+      '2 December 2026Riverside TrustGrant award26 February 2027£2,500Not matched',
+      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500Not matched',
     ]);
     expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
       'Paid£5,000',
@@ -130,9 +130,11 @@ describe('the payments ledger', () => {
       expect(saved).toHaveLength(1);
     });
     const [heading, row] = ((await saved[0]?.text()) ?? '').replace(/^\uFEFF/u, '').split('\r\n');
-    expect(heading).toBe('Paid on,Payee,For,Due,Amount,Currency,Came back on,Payment id');
+    expect(heading).toBe(
+      'Paid on,Payee,For,Due,Amount,Currency,Came back on,Left the bank on,Payment id',
+    );
     expect(row).toBe(
-      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,${id(10)}`,
+      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,,${id(10)}`,
     );
   });
 

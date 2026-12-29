@@ -53,6 +53,7 @@ interface RequestRow {
   readonly returned_on: string | null;
   readonly returned_reason: string | null;
   readonly returned_note: string;
+  readonly left_bank_on?: string | null;
 }
 
 /** The requests, each with the run it is in. */
@@ -167,6 +168,12 @@ function select(tx: Tx, requests: Requests = requestsOf(tx)) {
     eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
     'r.returned_reason',
     'r.returned_note',
+    eb
+      .selectFrom('finance.bank_line_payment as p')
+      .innerJoin('finance.bank_line as l', 'l.id', 'p.line_id')
+      .whereRef('p.payment_request_id', '=', 'r.id')
+      .select((of) => of.cast<string>('l.left_on', 'text').as('left_on'))
+      .as('left_bank_on'),
   ]);
 }
 
@@ -219,6 +226,7 @@ const toRequest = (
   requestedAt: iso(row.requested_at),
   cameBack: returns.cameBack.get(row.id) ?? null,
   paysAgain: returns.paysAgain.get(row.id) ?? null,
+  leftBankOn: row.left_bank_on ?? null,
 });
 
 export function requestHandlers(deps: FinanceDependencies) {
