@@ -32,12 +32,15 @@ export function readPaymentRows(
   columns: FileColumnsOf,
   {
     platform,
+    claimsGiftAid,
     headings,
     currency,
     digits,
     today,
   }: {
     platform: FilePlatform;
+    /** Where the site does not, a Gift Aid column is only what it might have come to. */
+    claimsGiftAid: boolean;
     headings: boolean;
     currency: string;
     digits: number;
@@ -100,7 +103,7 @@ export function readPaymentRows(
       );
       return;
     }
-    const giftAid = kind === 'payment' ? optional('giftAid') : 0;
+    const giftAid = kind === 'payment' && claimsGiftAid ? optional('giftAid') : 0;
     const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
     const fee = optional('fee');
     if (giftAid === null || net === null || fee === null) {

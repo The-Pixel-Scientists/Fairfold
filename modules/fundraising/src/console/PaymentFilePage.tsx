@@ -129,6 +129,7 @@ function ChooseFile({
       if (methodKey === '') refuse('methodKey', fundraisingMessages.method);
       const { rows, unread, passed } = readPaymentRows(file.rows, columns, {
         platform,
+        claimsGiftAid,
         headings,
         currency,
         digits: minorDigitsOf(currencyOf(currency)),

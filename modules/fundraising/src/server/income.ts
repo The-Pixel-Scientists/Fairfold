@@ -99,7 +99,7 @@ const cameIn = (tx: Tx) =>
       ]),
     );
 
-interface MovedGift {
+export interface MovedGift {
   readonly id: string;
   /** The gift part of which went back, where this is what was left of it. */
   readonly replacesId: string | null;
