@@ -621,7 +621,8 @@ describe('match and decision', () => {
     expect(within(dialog).getByText(/does not reject, block or pay anything/)).toBeTruthy();
     await user.click(within(dialog).getByRole('radio', { name: 'Not a match' }));
     await user.selectOptions(within(dialog).getByLabelText('Reason'), 'different_name');
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm decision' }));
+    // The button that records it carries the same name as the one that opened the form.
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
 
     const confirm = await screen.findByRole('dialog', { name: 'Confirm it is you' });
     await user.type(within(confirm).getByLabelText('Password'), 'correct horse battery');
@@ -643,7 +644,8 @@ describe('match and decision', () => {
     open(`/assure/matches/${MATCH}`);
 
     await user.click(await screen.findByRole('button', { name: 'Record decision' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirm decision' }));
+    const asked = await screen.findByRole('dialog', { name: 'Record decision' });
+    await user.click(within(asked).getByRole('button', { name: 'Record decision' }));
 
     expect(
       (
