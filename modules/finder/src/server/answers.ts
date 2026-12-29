@@ -5,6 +5,7 @@
 // everything there is to start an answer from: these, and what the
 // Organisation Profile says of the organisation.
 
+import { searchKey } from '@pixel-scientists/domain/platform';
 import { countWords } from '@pixel-scientists/domain/forms';
 
 import {
@@ -296,7 +297,7 @@ export function answerHandlers(deps: FinderDependencies) {
         );
       }
       const rows = await found.orderBy('a.title').orderBy('a.id').limit(MATERIAL).execute();
-      const wanted = search.toLowerCase();
+      const wanted = searchKey(search);
       const profile = await deps.profile(tx);
       return {
         answers: rows.map((row) => ({
@@ -308,7 +309,7 @@ export function answerHandlers(deps: FinderDependencies) {
         })),
         profile:
           profile
-            ?.filter(({ label, text }) => `${label}\n${text}`.toLowerCase().includes(wanted))
+            ?.filter(({ label, text }) => searchKey(`${label}\n${text}`).includes(wanted))
             .slice(0, MATERIAL) ?? null,
       };
     },

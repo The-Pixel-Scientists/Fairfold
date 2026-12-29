@@ -4,7 +4,7 @@ This page says what accessibility checking the software has had. It does not
 claim that the software meets the Web Content Accessibility Guidelines (WCAG)
 2.2 at level AA.
 
-Last checked against the code: 19 November 2026.
+Last checked against the code: 29 December 2026, at v1.1.2.
 
 ## What the automated checks cover
 
@@ -13,16 +13,16 @@ end-to-end tests. Specs that carry the `@a11y` tag run with `pnpm test:a11y`.
 
 | Area             | Spec files with axe checks | Where               |
 | ---------------- | -------------------------- | ------------------- |
-| Staff console    | 27                         | `apps/console/e2e/` |
-| Applicant portal | 11                         | `apps/portal/e2e/`  |
+| Staff console    | 60                         | `apps/console/e2e/` |
+| Applicant portal | 24                         | `apps/portal/e2e/`  |
 
-They cover sign-in and account screens, programme set-up, the form builder,
-submissions, assessment, decisions, the audit log, settings and the data
-screens in the console, and the sign-in, application, files, profile,
-messages and outcome journeys in the portal.
+They cover the sign-in and account screens, the main screens of each tool in the
+console, and the journeys of applicants, grantees, trustees, volunteers,
+candidates and members in the portal.
 
 Browsers: the checks run in Chromium on every pull request, and the
-`@a11y` specs also run on production builds in Firefox and WebKit. Playwright's
+`@a11y` specs also run on production builds in Firefox and WebKit before a
+pull request merges. Playwright's
 WebKit is not Safari. Specs tagged `@gallery` or `@api` run in Chromium only.
 
 Axe finds only part of the problems. It cannot judge whether a label makes

@@ -86,6 +86,12 @@ export const daysSince = (iso: string, now: number = Date.now()): number =>
 export const isStale = (iso: string, now?: number): boolean =>
   daysSince(iso, now) > STALE_AFTER_DAYS;
 
+/** The nightly clean-up deletes officers' names this long after a lookup (migration 0495). */
+export const OFFICERS_KEPT_DAYS = 365;
+
+export const officersGone = (iso: string, now?: number): boolean =>
+  daysSince(iso, now) >= OFFICERS_KEPT_DAYS;
+
 export function age(iso: string, now?: number): string {
   const days = daysSince(iso, now);
   return days === 0 ? 'Today' : days === 1 ? '1 day' : `${String(days)} days`;

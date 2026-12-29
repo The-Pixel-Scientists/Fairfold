@@ -6,7 +6,7 @@
 // the top stay still while someone narrows the list.
 
 import { funderToday } from '@pixel-scientists/db';
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, searchKey } from '@pixel-scientists/domain/platform';
 
 import {
   addDays,
@@ -205,12 +205,11 @@ export async function listFellowships({
   const standings = (...wanted: FellowshipStanding[]) =>
     inProgramme.filter(({ row }) => row.standing !== null && wanted.includes(row.standing)).length;
   const need = (key: FellowshipNeed) => inProgramme.filter(({ needs }) => needs.has(key)).length;
-  const term = query.q?.toLocaleLowerCase('en') ?? '';
+  const term = searchKey(query.q ?? '');
   const matching = inProgramme
     .filter(
       ({ row, needs }) =>
-        (term === '' ||
-          `${row.fellow} ${row.host ?? ''} ${row.title}`.toLocaleLowerCase('en').includes(term)) &&
+        (term === '' || searchKey(`${row.fellow} ${row.host ?? ''} ${row.title}`).includes(term)) &&
         (query.cohort === undefined || query.cohort === '' || row.cohort === query.cohort) &&
         (query.standing === undefined || row.standing === query.standing) &&
         (query.need === undefined || needs.has(query.need)),

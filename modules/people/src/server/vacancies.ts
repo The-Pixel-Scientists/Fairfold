@@ -6,6 +6,7 @@
 // Changing the pay or the number of posts on an approved vacancy sends it
 // back to be approved again.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import type {
   FormQuestion,
   Named,
@@ -384,7 +385,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const db = peopleDb(tx);
     let query = db.selectFrom('people.vacancy as v');
     if (words !== undefined && words !== '') {
-      const like = `%${words.replace(/[\\%_]/g, '\\$&')}%`;
+      const like = likeContaining(words);
       query = query.where((eb) =>
         eb.or([eb('v.title', 'ilike', like), eb('v.reference', 'ilike', like)]),
       );

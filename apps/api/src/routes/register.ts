@@ -10,7 +10,6 @@
 
 import {
   apiBasePath,
-  checkRoute,
   clientChange,
   clientReach,
   idempotencyHeadersSchema,
@@ -22,6 +21,7 @@ import {
   rawUploadContentType,
   proposalOf,
   rawUploadRequestBody,
+  uncheckedProblems,
   type Proposable,
   type RawBody,
   type RawUploadBody,
@@ -464,7 +464,7 @@ function checkRegistration(
   deps: RouteDependencies,
   { replay, proposal, lastChange }: Route,
 ): void {
-  const problems = checkRoute(contract);
+  const problems = uncheckedProblems(contract);
   if (refusesStale(contract) !== (lastChange !== undefined)) {
     problems.push(
       'A route that refuses a stale save says when its record last changed, and any other does not.',

@@ -28,7 +28,11 @@ import {
 import { funderToday } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
-import { LANGUAGE, type RestrictionReason } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  type RestrictionReason,
+  likeContaining,
+} from '@pixel-scientists/domain/platform';
 
 import {
   casesDb,
@@ -585,19 +589,14 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       found = found.where((eb) =>
         eb.or([
           eb(
-            eb.fn('strpos', [
-              eb.fn('lower', [
-                eb.fn('concat_ws', [
-                  eb.val(' '),
-                  'cases.client.given_name',
-                  'cases.client.family_name',
-                  'cases.client.known_as',
-                ]),
-              ]),
-              eb.val(term),
+            eb.fn('concat_ws', [
+              eb.val(' '),
+              'cases.client.given_name',
+              'cases.client.family_name',
+              'cases.client.known_as',
             ]),
-            '>',
-            0,
+            'ilike',
+            likeContaining(q),
           ),
           eb(
             eb.fn('strpos', [
@@ -679,19 +678,14 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .where('cases.client.erased_at', 'is', null)
       .where((eb) =>
         eb(
-          eb.fn('strpos', [
-            eb.fn('lower', [
-              eb.fn('concat_ws', [
-                eb.val(' '),
-                'cases.client.given_name',
-                'cases.client.family_name',
-                'cases.client.known_as',
-              ]),
-            ]),
-            eb.val(input.query.q.toLowerCase()),
+          eb.fn('concat_ws', [
+            eb.val(' '),
+            'cases.client.given_name',
+            'cases.client.family_name',
+            'cases.client.known_as',
           ]),
-          '>',
-          0,
+          'ilike',
+          likeContaining(input.query.q),
         ),
       )
       .distinctOn('cases.client.id')

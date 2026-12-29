@@ -8,6 +8,7 @@
 // this file. The filters name fields of the application and its round, and
 // never an answer.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
@@ -59,7 +60,6 @@ type Filters = Omit<SubmissionQuery, 'cursor' | 'q' | 'sort' | 'dir'> & {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 /** The filters with a search's words looked up: in applicants' names, identifiers and import references. */
 async function lookedUp(
@@ -136,7 +136,7 @@ function matching(tx: Tx, filters: Filters) {
               ),
             ]
           : []),
-        eb('a.external_reference', 'ilike', `%${escapeLike(named.words)}%`),
+        eb('a.external_reference', 'ilike', likeContaining(named.words)),
         ...(UUID.test(named.words) ? [eb('a.id', '=', named.words.toLowerCase())] : []),
       ]),
     );

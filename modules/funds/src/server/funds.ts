@@ -5,7 +5,7 @@
 // fund is closed, never deleted, and a closed fund changes only to open
 // again.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, holdsWords } from '@pixel-scientists/domain/platform';
 
 import {
   byMonth,
@@ -134,14 +134,9 @@ export function fundHandlers(deps: FundsDependencies) {
     const { q, type, show, page } = input.query;
     const book = await readBook(deps, tx);
     const period = choosePeriod(deps, book.periods, book.today, input.query.period);
-    const words = q.toLowerCase();
     const rows = [...book.funds.values()]
       .filter((fund) => type === '' || fund.typeKey === type)
-      .filter(
-        (fund) =>
-          fund.name.toLowerCase().includes(words) ||
-          (fund.code?.toLowerCase().includes(words) ?? false),
-      )
+      .filter((fund) => holdsWords(q, fund.name, fund.code))
       .map((fund) => toFundRow(book, fund, periodFigures(book, fund.id, period)))
       .filter((row) => {
         if (show === 'all') return true;

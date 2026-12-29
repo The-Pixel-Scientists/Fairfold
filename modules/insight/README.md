@@ -5,7 +5,9 @@ use: a copy of its data for analysis, reports, fair-funding figures with
 small numbers hidden, and files for regulators that a named person checks and
 submits. It never sends data anywhere by itself.
 
-## What the first release includes
+**Part of v1.0**, and on the demo.
+
+## What it includes
 
 - Data contract pages, which say what each tool may add to the warehouse.
 - The warehouse snapshot: a file you download and load into a separate
@@ -69,7 +71,7 @@ table, and what never goes in.
 | `@pixel-scientists/insight/contracts` | Route and data contracts for data contract pages, reports and their runs, monitoring, small-number thresholds and publications |
 | `@pixel-scientists/insight/server`    | Routes and services, and the publication preparation job                                                                       |
 | `@pixel-scientists/insight/console`   | Staff screens: data contracts, reports, monitoring, thresholds and publications                                                |
-| `@pixel-scientists/insight/portal`    | Empty in the first release                                                                                                     |
+| `@pixel-scientists/insight/portal`    | Empty                                                                                                                          |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

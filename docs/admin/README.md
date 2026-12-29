@@ -1,6 +1,8 @@
 # Administrator guide
 
-This guide is for the person who runs a funder's account in Fairfold.
+This guide is for the person who runs an organisation's account in Fairfold.
+Most of it says "funder", and it works the same way for a charity that uses
+Fairfold for its own bids, volunteers or members.
 In the software that person has the **Administrator** role. You do not need to
 be technical. If you also run the servers, see
 [Self-hosting Fairfold](../self-hosting/README.md).
@@ -27,9 +29,8 @@ You cannot:
   role. See [Releasing decisions](releasing-decisions.md);
 - read applications, unless you also hold the **Programme manager** role.
 
-The guide calls the people who run the software the operator. For the managed
-service that is The Pixel Scientists. If you host it yourself, it is whoever
-looks after your servers.
+The guide calls the people who run the software the operator. If you host it
+yourself, that is whoever looks after your server.
 
 ## Contents
 
@@ -102,25 +103,26 @@ looks after your servers.
     agreed now and what happened, and how to change a date.
 38. [Conversations and changes to a grant](conversations.md): write to
     grantees, and turn what they ask for into changes to the grant.
-39. [Keep an email on a record](keep-an-email.md): drag one from your mail
-    program onto a person, an organisation, a grant or an application.
-
-17. [Bringing data in](bringing-data-in.md): records from the system you use
+39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
+40. [Keep an email on a record](keep-an-email.md): drag one from your mail
+    program onto a person, an organisation, a grant or an application.
 
 ## What is not available yet
 
 Where the software does not do something yet, the guide says "not yet
 available". Search for that phrase to list every gap.
 
-These are coming. The guide is updated when each one is released:
+The gaps that matter most to an administrator:
 
-| Page                                    | Changes when this arrives                                           |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                 |
-| [Single sign-on](single-sign-on.md)     | Enforced single sign-on, so staff at a domain cannot use a password |
-| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one      |
-| [Audit log](audit-log.md)               | Search by person's name and by text                                 |
+- Staff at a domain cannot be made to use [single sign-on](single-sign-on.md):
+  password sign-in stays available.
+- You can set up teams, under **Team**, then **Teams**, but only
+  [Case Management](case-management.md) keeps a record to the teams on it.
+- [Account security](account-security.md) has no list of your signed-in
+  sessions, and the [audit log](audit-log.md) cannot be searched by name.
+
+[What v1.1 leaves out](../demo/mvp1-known-gaps.md) has the rest.
 
 ## How the guide is written
 

@@ -1,12 +1,10 @@
 # Changelog
 
-Newest first, one section per release tag, such as `impact-v0.1.0`. Changes
-not yet released sit under "Unreleased".
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Unreleased
-
-Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
-2027. It is not released yet.
+## Up to v1.1.2
 
 ### Added
 
