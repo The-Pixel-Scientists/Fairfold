@@ -142,11 +142,13 @@
  *   forced-mark     a fill or a marker (a bar's fill, the line under the open
  *                   tab, the bar beside the current page) takes the text colour;
  *   forced-outline  a shape with nothing inside (a bar's track, a tag) gets a
- *                   line round it.
+ *                   line round it;
+ *   forced-selected the chosen one of a set that is filled when chosen (a
+ *                   score) takes the system's own selection colours.
  */
 @utility forced-mark {
   @media (forced-colors: active) {
-    background-color: CanvasText;
+    background-color: CanvasText !important;
   }
 }
 
@@ -154,6 +156,16 @@
   @media (forced-colors: active) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+}
+
+@utility forced-selected {
+  @media (forced-colors: active) {
+    /* Important, so it wins over the fill the scheme gives the chosen one. */
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background-color: Highlight !important;
+    color: HighlightText !important;
   }
 }
 
