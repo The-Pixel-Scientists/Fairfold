@@ -425,6 +425,7 @@ export function agentGateway(agents: AgentEndpoint, release?: string): AgentGate
       const tool = catalogue.get(name);
       return tool === undefined ? [] : [tool];
     });
+    let made = 0;
     const tools: McpTool[] = allowed.map((tool) => ({
       name: tool.name,
       title: tool.title,
@@ -447,10 +448,12 @@ export function agentGateway(agents: AgentEndpoint, release?: string): AgentGate
         call: async (name, args) => {
           const tool = allowed.find((candidate) => candidate.name === name);
           if (tool === undefined) return { status: 404, body: null };
+          // A request may hold several calls, and each one counts.
           const outcome =
-            caller.callsInHour >= caller.callsPerHour
+            caller.callsInHour + made >= caller.callsPerHour
               ? overLimit(caller.callsPerHour)
               : await use(request, caller, tool, args);
+          made += 1;
           await agents.recordCall(caller, {
             tool: name,
             status: outcome.status,
