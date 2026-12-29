@@ -4,6 +4,8 @@
 // that say what they did, fields and forms, people from the shared record
 // and lists the server pages.
 
+export { ClearList, clearListLabel } from './ClearList.tsx';
+export type { ClearListProps } from './ClearList.tsx';
 export { ConfirmButton } from './ConfirmButton.tsx';
 export {
   AmountField,

@@ -12,6 +12,8 @@ import { Button } from '../Button.tsx';
 import { FormField, Input, Select } from '../FormField.tsx';
 import { Link, useLocation, useNavigate } from '../router/index.ts';
 
+import { ClearList } from './ClearList.tsx';
+
 export interface PagedList {
   /** The filter or search the address holds under `name`, or nothing. */
   value: (name: string) => string;
@@ -86,12 +88,6 @@ function narrowing(list: PagedList, filters: readonly PagedFilter[]): PagedFilte
   });
 }
 
-/** What the link that clears is called: only what this list has. */
-function clearLabel(search: boolean, filters: boolean): string {
-  if (search && filters) return 'Clear the search and filters';
-  return search ? 'Clear the search' : 'Clear the filters';
-}
-
 export interface PagedToolbarProps {
   list: PagedList;
   /** The search box, by its label, such as "Fund name or code". Left out, there is none. */
@@ -161,20 +157,16 @@ export function PagedToolbar({ list, search, filters = [], found, children }: Pa
         </p>
         {/* A search or filter that leaves the list empty needs a way back that is on the page. */}
         {(searched || narrowed.length > 0) && (
-          <Button
-            variant="quiet"
-            onClick={() => {
+          <ClearList
+            search={search !== undefined}
+            filters={filters.some((filter) => filter.order !== true)}
+            onClear={() => {
               list.change({
                 q: '',
                 ...Object.fromEntries(narrowed.map((filter) => [filter.name, ''])),
               });
             }}
-          >
-            {clearLabel(
-              search !== undefined,
-              filters.some((filter) => filter.order !== true),
-            )}
-          </Button>
+          />
         )}
       </div>
     </div>

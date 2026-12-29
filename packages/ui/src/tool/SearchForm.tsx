@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Button, FormField, Input } from '../index.ts';
+import { Button, ClearList, FormField, Input } from '../index.ts';
 import type { Filters } from './filters.tsx';
 
 /**
@@ -77,18 +77,16 @@ export function SearchForm({
       <Button type="submit">Search</Button>
       {children}
       {onFilters !== undefined && (searched !== '' || filtered) && (
-        <Button
-          variant="quiet"
-          onClick={() => {
+        <ClearList
+          search
+          onClear={() => {
             setTyped('');
             search('');
             if (filtered) {
               onFilters(Object.fromEntries(Object.keys(filters).map((name) => [name, ''])));
             }
           }}
-        >
-          Clear the search and filters
-        </Button>
+        />
       )}
     </form>
   );
