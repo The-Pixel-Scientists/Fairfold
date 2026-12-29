@@ -970,7 +970,8 @@ describe('what a warehouse is sent after an erasure', () => {
     expect(personal).not.toContain(person);
     for (const word of Object.values(WORDS)) expect(personal, word).not.toContain(word);
     // Their rows stay, under an id that now says nothing: the list of people marks them erased.
-    const people = after['party.person'];
-    expect(people?.find((row) => row.id === person)).toMatchObject({ status: 'erased' });
+    expect(after['party.person']).toContainEqual(
+      expect.objectContaining({ id: person, status: 'erased' }),
+    );
   });
 });
