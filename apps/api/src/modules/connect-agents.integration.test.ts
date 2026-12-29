@@ -732,6 +732,31 @@ describe('calling tools', () => {
     // Each connection has its own count.
     const { access_token: second } = await connect(managerA, limited);
     expect((await callTool(second, LIST)).isError).toBe(false);
+    // Calls sent together, as the first revision with a handshake allows, each count (#583).
+    const { access_token: third } = await connect(managerA, limited);
+    const together = await t.api.inject({
+      method: 'POST',
+      url: `/api/mcp/${a.slug}`,
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2025-03-26',
+        authorization: `Bearer ${third}`,
+      },
+      payload: [1, 2, 3].map((id) => ({
+        jsonrpc: '2.0',
+        id,
+        method: 'tools/call',
+        params: { name: LIST, arguments: {} },
+      })),
+    });
+    expect(together.statusCode, together.body).toBe(200);
+    const answers = together.json<{ id: number; result: { isError: boolean } }[]>();
+    expect(answers.map(({ id, result }) => [id, result.isError])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+    ]);
 
     const events = await rowsOf<{ changes: Record<string, unknown> }>(
       a,
