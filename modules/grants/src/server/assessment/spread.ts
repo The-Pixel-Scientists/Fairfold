@@ -189,6 +189,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
           stage: { id: stageId, name: here[0]?.stage_name ?? '' },
           criteria: stageCriteria,
           questions: questions.get(stageId) ?? [],
+          range: spreadOf(here.flatMap((review) => totals.get(review.id) ?? [])).range,
           reviews: here.map((review) => ({
             assignmentId: review.id,
             reviewer: {

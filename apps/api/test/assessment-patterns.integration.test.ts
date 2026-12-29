@@ -173,6 +173,7 @@ describe('a rubric with a description for each score', () => {
       answer<SubmissionScores>(t.send(t.managerA, 'GET', `/console/submissions/${id}/scores`));
     const before = await scores();
     expect(before.stages[0]?.reviews[0]?.weightedTotal).toBe(3);
+    expect(before.stages[0]?.range).toBe(0);
 
     for (const change of [
       [{ ...need, weight: 4 }, impact],

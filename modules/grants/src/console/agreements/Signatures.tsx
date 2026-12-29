@@ -22,12 +22,14 @@ const inWords = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
 const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
 
 /** What a condition held back when it was signed, and what met it. */
-function terms({ payment, report }: SignedCondition, currency: string): string {
+function terms({ payment, report, reportDueOn }: SignedCondition, currency: string): string {
   const held =
     payment === null
       ? 'It held back every payment'
       : `It held back payment ${String(payment.number)}, ${pounds(payment.amountMinor, currency)} due ${formatDate(payment.dueOn)}`;
-  return report === null ? `${held}.` : `${held}, until ${report} was accepted.`;
+  return report === null
+    ? `${held}.`
+    : `${held}, until ${report}${reportDueOn === null ? '' : `, due ${formatDate(reportDueOn)},`} was accepted.`;
 }
 
 /** How many signatures a change to what the agreement covers would end now. */

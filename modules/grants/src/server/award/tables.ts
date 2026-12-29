@@ -12,11 +12,11 @@ import type {
   Payment,
   PaymentBasis,
   ReportState,
-  SignedCondition,
   SpendReportLine,
   VariationKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
+import type { Agreed } from './signatures.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -69,7 +69,7 @@ type AwardTables = {
     signatures_needed: Generated<number>;
     offer: Generated<number>;
     /** What it said when it was accepted. */
-    agreed: Generated<{ readonly conditions: readonly SignedCondition[] | null } | null>;
+    agreed: Generated<Agreed | null>;
     created_by: string;
     updated_by: string;
   };
