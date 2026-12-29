@@ -77,9 +77,10 @@ async function known(
     receivedOn: row.received_day,
     amountMinor: Number(row.amount_minor),
     reference: row.reference,
+    // Only words tell one such gift from another: with none, nothing says it is the same gift.
     unnamed:
       row.import_id !== null && row.donor_party_id === null && row.reference === null
-        ? searchKey(row.note)
+        ? searchKey(row.note) || null
         : null,
   }));
 }
@@ -159,16 +160,20 @@ export function importHandlers(deps: FundraisingDependencies) {
       rows: rows.map((row, index) => {
         const { donorId, by } = matched[index] ?? { donorId: null, by: 'none' as const };
         const donor = donorId === null ? undefined : donors.get(donorId);
+        const words = searchKey(noteNaming(row));
         const duplicate = already.some(
           (gift) =>
             gift.receivedOn === row.receivedOn &&
             gift.amountMinor === row.amountMinor &&
             ((row.reference !== null && gift.reference === row.reference) ||
               (donorId !== null && gift.donorId === donorId) ||
-              // A gift from nobody we know, with no reference: the same words in an earlier file.
+              // A gift from nobody we know, with no reference: the same words in an earlier
+              // file. With no words at all it may be another gift of the same sum that day,
+              // such as two collectors' sheets, so it is not taken for a repeat.
               (row.reference === null &&
                 donorId === null &&
-                gift.unnamed === searchKey(noteNaming(row)))),
+                words !== '' &&
+                gift.unnamed === words)),
         );
         return {
           donor: donor ?? null,

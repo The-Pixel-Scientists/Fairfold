@@ -907,6 +907,28 @@ describe('a file of gifts', () => {
     expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, false, false]);
   });
 
+  it('takes a second gift of the same day and sum for another gift when neither has a name or a note', async () => {
+    // Two collectors' sheets for one day, each with a gift of the same sum from nobody known.
+    const sheet = () => row({ name: '', note: '', email: '', amountMinor: 1_013 });
+    const first = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
+    expect(first.rows).toMatchObject([{ duplicate: false, donor: null }]);
+    await post<GiftImported>(
+      '/gift-imports',
+      {
+        ...shared,
+        fileName: 'monday-first-collector.csv',
+        rows: [
+          row({ note: '', amountMinor: 1_013, donorId: null, newDonor: null, promiseId: null }),
+        ],
+      },
+      201,
+    );
+
+    const second = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
+
+    expect(second.rows).toMatchObject([{ duplicate: false, donor: null }]);
+  });
+
   it('takes a thousand gifts at once', async () => {
     const many = Array.from({ length: 1_000 }, (_, index) =>
       row({ note: `Row ${String(index)} ${'of a long file '.repeat(20)}` }),
