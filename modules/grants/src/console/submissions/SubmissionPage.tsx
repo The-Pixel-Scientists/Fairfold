@@ -128,7 +128,13 @@ function Detail({ submissionId }: { submissionId: string }) {
         description={loaded && <About submission={loaded.submission} />}
         actions={<Neighbours query={query} id={submissionId} />}
       >
-        {loaded?.stages && <StagePath stages={loaded.stages} submission={loaded.submission} />}
+        {loaded?.stages && (
+          <StagePath
+            stages={loaded.stages}
+            submission={loaded.submission}
+            reviewersWanted={reviewersWanted}
+          />
+        )}
       </PageHeader>
       <WhenLoaded state={state} label="Loading the submission" retry={retry}>
         {({ submission, files, stages }) => {
@@ -148,6 +154,8 @@ function Detail({ submissionId }: { submissionId: string }) {
                       onMoved={retry}
                       onward={onward}
                       follows={reviewersWanted}
+                      // Only where the stages are known, or every move would look like a way back.
+                      settled={submission.decision?.released === true && (stages ?? []).length > 0}
                     />
                   )}
                   <AssignmentsPanel
