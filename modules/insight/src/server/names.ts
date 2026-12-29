@@ -55,13 +55,14 @@ export const namesRecords = (column: string): boolean => Object.hasOwn(named, co
 export async function namesOf(
   deps: Pick<InsightDependencies, 'warehouseRows'>,
   tx: Tx,
+  membershipId: string,
   column: string,
   ids: ReadonlySet<string>,
 ): Promise<Record<string, string>> {
   const found = named[column];
   if (found === undefined || ids.size === 0) return {};
   const [table, name] = found;
-  const read = await deps.warehouseRows(tx, table);
+  const read = await deps.warehouseRows(tx, table, membershipId);
   if (read.status !== 'rows' || !read.columns.includes(name)) return {};
   const names: Record<string, string> = {};
   for (const row of read.rows) {

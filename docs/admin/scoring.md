@@ -93,4 +93,5 @@ Things to know:
 - It cannot help with a reviewer who gives every application the same total. The
   page points them out.
 - If the same people score every application, it changes nobody's place.
-- Exports and reports give the scores as reviewers gave them.
+- Exports and reports give the scores as reviewers gave them. A report on
+  scores leaves out the ones hidden from you, and says so.

@@ -483156,6 +483156,7 @@
                       }
                     },
                     "truncated": { "type": "boolean" },
+                    "leftOut": { "type": "boolean" },
                     "names": {
                       "type": "object",
                       "propertyNames": {
