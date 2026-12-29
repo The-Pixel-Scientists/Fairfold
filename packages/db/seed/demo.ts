@@ -43,7 +43,7 @@ import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeCases } from './scenarios/demo/cases.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
-import { writeReviewTimes } from './scenarios/demo/greening.ts';
+import { writeGreening } from './scenarios/demo/greening.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
 import { writeDecisionWords } from './scenarios/demo/decisions.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
@@ -64,6 +64,7 @@ import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
+import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
@@ -138,7 +139,7 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeImports(writer);
-    await writeReviewTimes(writer);
+    await writeGreening(writer);
     await writeColleagues(writer);
     await writeDecisionWords(writer);
     await writeFiledEmails(writer);
@@ -152,6 +153,8 @@ export async function writeDemo(
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
     await writeTerms(writer);
+    // After writeTerms(), which agrees the dates of the grants it has a story for.
+    await writeStanding(writer);
     // After every application is in, because each one is screened as it arrives.
     await writeScreening(writer);
     await writeFundingMap(writer);

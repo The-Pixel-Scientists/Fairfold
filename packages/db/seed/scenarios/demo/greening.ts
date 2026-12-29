@@ -582,9 +582,49 @@ export const greenCorners: Programme = {
   ],
 };
 
+/** Roughly what each group would spend the money on, which is what "Asked for" adds up. */
+const COSTS = [
+  ['Plants, soil and materials', 0.55],
+  ['Skilled help', 0.3],
+  ['Tools and safety kit', 0.15],
+] as const;
+
+async function writeCosts(writer: PartWriter): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const { rows } = await client.query<{ id: string; asked: number; year: number }>(
+    `SELECT a.id, (a.answers->>'f_requested')::float8 AS asked,
+            extract(year FROM a.submitted_at)::int AS year
+       FROM grants.application a
+       JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id
+       JOIN grants.programme p ON p.tenant_id = r.tenant_id AND p.id = r.programme_id
+      WHERE a.tenant_id = $1 AND p.title = $2
+      ORDER BY a.submitted_at`,
+    [tenantId, GREENING],
+  );
+  const manager = writer.member('programme_manager');
+  for (const { id, asked, year } of rows) {
+    let left = asked;
+    for (const [index, [category, share]] of COSTS.entries()) {
+      const minor =
+        index === COSTS.length - 1 ? left : Math.round((asked * share) / 10_000) * 10_000;
+      left -= minor;
+      await insert('grants.budget_line', {
+        tenant_id: tenantId,
+        application_id: id,
+        category,
+        year: year + 1,
+        planned_minor: minor,
+        position: index + 1,
+        created_by: manager,
+      });
+    }
+  }
+}
+
 /** Reviews arrive over a fortnight, some before breakfast and some late at night, and not all at once. */
-export async function writeReviewTimes(writer: PartWriter): Promise<void> {
+export async function writeGreening(writer: PartWriter): Promise<void> {
   const { client, tenantId } = writer;
+  await writeCosts(writer);
   await backdated(
     client,
     [
