@@ -189,6 +189,16 @@ export function sectionPath(applicationId: string, sectionId: string): string {
   return `${applicationPath(applicationId)}/sections/${segment(sectionId)}`;
 }
 
+/**
+ * A section's address as "Check your answers" links to it, so that saving the
+ * section goes back there and not on to the next one.
+ */
+export const fromCheck = (path: string): string => `${path}?from=check`;
+
+/** Whether the page was opened from "Check your answers". */
+export const cameFromCheck = (search: string): boolean =>
+  new URLSearchParams(search).get('from') === 'check';
+
 export function checkPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/check`;
 }

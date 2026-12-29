@@ -14,11 +14,12 @@
 // day or a moment, wherever they are in it. A request that passed its
 // schema is then read for those names, and a value before the floor is
 // refused as that field's own problem, in the words a date that is no date
-// gets (request-guards.ts makes the check). There is no ceiling: 31
+// gets (request-guards.ts makes the check). A field made by `restatedDay`
+// is left to its handler: it may send back a day stored before any of this. There is no ceiling: 31
 // December 2999 is how some records say "for ever", and a route that wants
 // nothing in the future says so itself.
 
-import { EARLIEST_ANY_DAY } from '@pixel-scientists/domain/platform';
+import { EARLIEST_ANY_DAY, isRestatedDay } from '@pixel-scientists/domain/platform';
 
 interface Definition {
   readonly type?: unknown;
@@ -54,7 +55,11 @@ function holdsDay(schema: unknown, depth = 0): boolean {
   const definition = definitionOf(schema);
   if (definition === undefined || depth > 8) return false;
   const { type } = definition;
-  if (type === 'string') return definition.format === 'date' || definition.format === 'datetime';
+  if (type === 'string') {
+    // A day that restates what is stored is its handler's to check, where it is new or changed.
+    if (isRestatedDay(schema)) return false;
+    return definition.format === 'date' || definition.format === 'datetime';
+  }
   if (WRAPPERS.has(type)) return holdsDay(definition['innerType'], depth + 1);
   if (type === 'array') return holdsDay(definition['element'], depth + 1);
   if (type === 'pipe') return holdsDay(definition['in'], depth + 1);

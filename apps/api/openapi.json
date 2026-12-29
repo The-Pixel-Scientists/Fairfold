@@ -231092,8 +231092,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -231244,6 +231247,7 @@
                 "type": "object",
                 "properties": {
                   "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 },
                   "answers": {
                     "minItems": 1,
                     "maxItems": 20,
@@ -231251,7 +231255,7 @@
                     "items": { "type": "string" }
                   }
                 },
-                "required": ["key", "answers"],
+                "required": ["key", "openedOn", "answers"],
                 "additionalProperties": false
               }
             }
@@ -231380,8 +231384,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -682083,8 +682090,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -682235,6 +682245,7 @@
                 "type": "object",
                 "properties": {
                   "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 },
                   "answers": {
                     "minItems": 1,
                     "maxItems": 101,
@@ -682242,7 +682253,7 @@
                     "items": { "type": "string", "maxLength": 4000 }
                   }
                 },
-                "required": ["key", "answers"],
+                "required": ["key", "openedOn", "answers"],
                 "additionalProperties": false
               }
             }
@@ -682371,8 +682382,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }

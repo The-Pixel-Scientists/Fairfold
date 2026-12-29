@@ -10,7 +10,7 @@
 // manager publishes forms, moves applications on, fills reviewer pools and
 // records decisions, and applicants start, check and submit their own.
 
-import { argon2Sync, randomBytes, randomUUID } from 'node:crypto';
+import { argon2Sync, createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { checkEligibility, parseDefinition } from '@pixel-scientists/domain/forms';
 import {
@@ -31,6 +31,8 @@ export interface Criterion {
   readonly label: string;
   readonly guidance: string;
   readonly weight: number;
+  /** What each score means, from 1 to 5, where the funder has said. */
+  readonly levels?: readonly [string, string, string, string, string];
 }
 
 export interface Round {
@@ -49,6 +51,8 @@ export interface Round {
     readonly criteria?: readonly Criterion[];
     /** Questions reviewers answer in words at this stage (issue 92). */
     readonly questions?: readonly ReviewQuestion[];
+    /** The panel also sees scores that allow for how harsh or generous each reviewer is. */
+    readonly adjustScores?: boolean;
   }[];
   /** Version 1 of the application form, published the day before the round opens. */
   readonly form?: unknown;
@@ -156,6 +160,11 @@ export interface Tenant {
    * development data with neither (S11-59).
    */
   readonly tools?: readonly ReadyModuleId[];
+  /**
+   * Its rounds and applications get the same id each time the seed runs, so
+   * a link to one from outside, such as from a website, survives a reset.
+   */
+  readonly steadyLinks?: boolean;
 }
 
 export type Scenario = readonly Tenant[];
@@ -240,6 +249,19 @@ function inserter(client: pg.ClientBase, rows: Record<string, string[]>): Insert
   };
 }
 
+/** An id worked out from words, so the same words always give the same one. */
+export function steadyId(...words: readonly string[]): string {
+  const hex = createHash('sha256').update(words.join('\n')).digest('hex');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    // Version 8 and its variant, which RFC 9562 keeps for ids made another way.
+    `8${hex.slice(13, 16)}`,
+    `8${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-');
+}
+
 /** What the member who publishes forms and moves applications on may do. */
 export const MANAGER = ['grants.programmes.manage', 'grants.applications.triage'] as const;
 
@@ -258,11 +280,13 @@ interface Writer {
   readonly applicants: Map<string, { membership: string; person: string }>;
   /** Applicants' organisations by applicant address and name, so one group can apply again. */
   readonly organisations: Map<string, string>;
+  /** How often one applicant has applied for one group to one round. */
+  readonly applied: Map<string, number>;
 }
 
 /** An account with a password, a membership with `role` and a person: their ids. */
 async function addAccount(
-  writer: Omit<Writer, 'manager' | 'staff' | 'applicants' | 'organisations'>,
+  writer: Omit<Writer, 'manager' | 'staff' | 'applicants' | 'organisations' | 'applied'>,
   [givenName, familyName]: readonly [string, string, ...unknown[]],
   email: string,
   role: Role,
@@ -347,8 +371,12 @@ export async function writeTenant(
   }
   const applicants = new Map<string, { membership: string; person: string }>();
   const organisations = new Map<string, string>();
+  const applied = new Map<string, number>();
   for (const programme of tenant.programmes ?? []) {
-    await writeProgramme({ ...writer, manager, staff, applicants, organisations }, programme);
+    await writeProgramme(
+      { ...writer, manager, staff, applicants, organisations, applied },
+      programme,
+    );
   }
   return { id: tenantId, slug: tenant.slug, rows };
 }
@@ -390,6 +418,9 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
   }
   for (const round of programme.rounds) {
     const roundId = await insert('grants.round', {
+      ...(writer.tenant.steadyLinks === true
+        ? { id: steadyId(writer.tenant.slug, programme.title, round.title) }
+        : {}),
       tenant_id: tenantId,
       programme_id: programmeId,
       title: round.title,
@@ -406,21 +437,24 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
     const questions: string[][] = [];
     for (const [stageIndex, stage] of round.stages.entries()) {
       const stageId = await insert('grants.stage', {
+        ...(writer.tenant.steadyLinks === true ? { id: steadyId(roundId, stage.name) } : {}),
         tenant_id: tenantId,
         round_id: roundId,
         name: stage.name,
         position: stageIndex + 1,
+        adjust_scores: stage.adjustScores ?? false,
       });
       stages.push(stageId);
       const stageCriteria: string[] = [];
       criteria.push(stageCriteria);
-      for (const [index, { label, guidance, weight }] of (stage.criteria ?? []).entries()) {
+      for (const [index, { label, guidance, weight, levels }] of (stage.criteria ?? []).entries()) {
         const criterionId = await insert('grants.rubric_criterion', {
           tenant_id: tenantId,
           stage_id: stageId,
           label,
           guidance,
           weight,
+          score_words: levels ?? [],
           position: index + 1,
         });
         stageCriteria.push(criterionId);
@@ -568,9 +602,17 @@ async function writeApplications(
       ? { applicant_kind: 'individual', host_organisation_id: organisationId }
       : { organisation_id: organisationId };
 
+    // One applicant can apply for one group more than once in a round.
+    const same = [tenant.slug, round.title, email, organisation.name].join('\n');
+    const times = (writer.applied.get(same) ?? 0) + 1;
+    writer.applied.set(same, times);
+    const steady =
+      tenant.steadyLinks === true ? { id: steadyId(written.id, same, String(times)) } : {};
+
     const startedAt = await at(application.startedAt);
     if (application.submittedAt === undefined) {
       const draftId = await insert('grants.application', {
+        ...steady,
         tenant_id: tenantId,
         round_id: written.id,
         form_version_id: formVersion,
@@ -596,6 +638,7 @@ async function writeApplications(
     const submittedAt = await at(application.submittedAt);
     const { withdrawnAt } = application;
     const applicationId = await insert('grants.application', {
+      ...steady,
       tenant_id: tenantId,
       round_id: written.id,
       form_version_id: formVersion,
@@ -714,6 +757,9 @@ async function writeReview(
   }
   const reviewer = staffMember(writer, review.reviewer);
   const assignmentId = await insert('grants.assignment', {
+    ...(writer.tenant.steadyLinks === true
+      ? { id: steadyId(at.application, at.stage, ...review.reviewer) }
+      : {}),
     tenant_id: tenantId,
     round_id: at.round,
     application_id: at.application,

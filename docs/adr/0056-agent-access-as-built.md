@@ -80,7 +80,9 @@ The decisions, in the order a request meets them.
   tools, limits, notice and record of each call. Nothing is kept between
   requests: no session id is given out, one that is sent is ignored, and
   a refusal about the message goes back with status 200, which is where
-  those clients look for it. A request for a revision that is not one of
+  those clients look for it. A client on 2025-03-26, the one revision
+  that allows it, may send up to 20 requests as one array: each is answered
+  in turn and each tool call counts against the hourly limit. A request for a revision that is not one of
   the four gets the unsupported-version error with all four in it. The
   older transport of 2024-11-05, with its two endpoints, is not offered.
 - **An agent is told the release it is talking to**, such as 1.2.0, in

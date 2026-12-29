@@ -164,23 +164,18 @@ describe('a payee', () => {
 });
 
 describe('sending', () => {
+  const fund = {
+    categoryId: standInCategories.fund,
+    category: 'Fund',
+    id: standInCategories.restricted,
+    name: 'Restricted',
+    code: null,
+  };
+
   it('sends a payment as money spent, from the bank account, with no tax', async () => {
     const id = await client.create(
       record({
-        lines: [
-          line({
-            options: [
-              {
-                categoryId: standInCategories.fund,
-                category: 'Fund',
-                id: standInCategories.restricted,
-                name: 'Restricted',
-                code: null,
-              },
-            ],
-          }),
-          bank,
-        ],
+        lines: [line({ options: [fund] }), bank],
       }),
     );
     expect(xero.get('BankTransactions', id)).toMatchObject({
@@ -196,11 +191,45 @@ describe('sending', () => {
           UnitAmount: 1250.5,
           AccountCode: '300',
           Tracking: [
-            { TrackingCategoryID: standInCategories.fund, Name: 'Fund', Option: 'Restricted' },
+            {
+              TrackingCategoryID: standInCategories.fund,
+              Name: 'Fund',
+              TrackingOptionID: standInCategories.restricted,
+              Option: 'Restricted',
+            },
           ],
         },
       ],
     });
+  });
+
+  it.each([
+    ['payment', 'BankTransactions', 'LineItems'],
+    ['bill', 'Invoices', 'LineItems'],
+    ['award', 'ManualJournals', 'JournalLines'],
+  ] as const)(
+    'sends a %s with its option after that was renamed',
+    async (kind, resource, lines) => {
+      Object.assign(xero.options[0] ?? {}, { Name: 'Restricted funds' });
+      const other = kind === 'award' ? line({ account: '840', amountMinor: -125_050 }) : bank;
+      const id = await client.create(record({ kind, lines: [line({ options: [fund] }), other] }));
+      const [first] = xero.get(resource, id)?.[lines] as Record<string, unknown>[];
+      expect(first?.['Tracking']).toMatchObject([
+        { TrackingOptionID: standInCategories.restricted, Option: 'Restricted funds' },
+      ]);
+    },
+  );
+
+  it('does not send a record whose option is gone, since Xero would leave it out', async () => {
+    Object.assign(xero.options[0] ?? {}, { Status: 'ARCHIVED' });
+    await expect(
+      client.create(record({ lines: [line({ options: [fund] }), bank] })),
+    ).rejects.toMatchObject({
+      problem: 'refused',
+      then: 'refused',
+      detail: expect.stringContaining('Xero no longer has Restricted in Fund') as string,
+    });
+    expect(xero.kept.BankTransactions).toEqual([]);
   });
 
   it('sends an award as a journal that balances', async () => {
