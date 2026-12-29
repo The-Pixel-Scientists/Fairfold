@@ -48,4 +48,4 @@ for you. The Pixel Scientists can also do it, in one of three ways:
 
 The software is the same in all of them.
 [What it costs](https://fairfold.org.uk/#cost) has the detail, or email
-[info@thepixelscientists.com](mailto:info@thepixelscientists.com).
+[info@fairfold.org.uk](mailto:info@fairfold.org.uk).

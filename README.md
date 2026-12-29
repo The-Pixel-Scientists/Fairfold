@@ -66,7 +66,7 @@ people as you like, with no licence fee and no charge per seat.
   that only you use is from £3,000 a year.
 
 [What it costs](https://fairfold.org.uk/#cost) has the detail, or email
-[info@thepixelscientists.com](mailto:info@thepixelscientists.com).
+[info@fairfold.org.uk](mailto:info@fairfold.org.uk).
 
 ## No AI built in. Bring your own agent, or don't
 
