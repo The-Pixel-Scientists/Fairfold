@@ -58,7 +58,7 @@ the form, the server and the page agree:
 - A month in which nothing happened is drawn as nought. Leaving it out joined
   the months either side.
 - Case Management keeps back a count small enough to point at somebody
-  (ADR 0092). A total of what is left can move when nothing did, so its
+  (ADR 0081). A total of what is left can move when nothing did, so its
   figures are never added across services, compared with the month before or
   drawn as a trend.
 
