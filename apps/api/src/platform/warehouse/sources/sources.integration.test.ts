@@ -11,7 +11,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { withTenant } from '@pixel-scientists/db';
+import { asWarehouseReader, withTenant } from '@pixel-scientists/db';
 import { connectOutside } from '@pixel-scientists/db/outside';
 import type { CustomFieldValues } from '@pixel-scientists/domain/platform';
 import type {
@@ -19,8 +19,8 @@ import type {
   WarehouseFeed,
   WarehouseSource,
 } from '@pixel-scientists/domain/warehouse';
-import { applicationsForFigures } from '@pixel-scientists/grants/server';
-import { organisationsForFigures } from '@pixel-scientists/party/server';
+import { applicationsForFigures, grantsWarehouse } from '@pixel-scientists/grants/server';
+import { organisationsForFigures, partyWarehouse } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../../../../packages/db/src/tenant-context.ts';
@@ -288,6 +288,28 @@ describe('figures from the warehouse', () => {
       { id: grant, custom: { wh_band: 'c_high', wh_decile: 2, wh_forecast: 120_051 } },
     ]);
     expect((await register('field=wh_band&value=c_low')).grants).toEqual([]);
+  });
+
+  it('go out again in the funder’s own reports and warehouse, as what Fairfold was showing', async () => {
+    const calendar = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+    const [organisationFields, grantFields] = await withTenant(
+      t.worker,
+      trustedTenantId(t.tenantA.id),
+      (trx) =>
+        asWarehouseReader(trx, async (reader) => [
+          await partyWarehouse.tables.organisation_field(reader, calendar),
+          await grantsWarehouse.tables.grants_application_field(reader, calendar),
+        ]),
+    );
+    expect(organisationFields.filter((row) => Object.values(row).includes(grantee))).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'wh_band' }),
+        expect.objectContaining({ field: 'wh_decile' }),
+        expect.objectContaining({ field: 'wh_forecast' }),
+      ]),
+    );
+    // These are about organisations, so no application has any of its own.
+    expect(JSON.stringify(grantFields)).not.toContain('wh_');
   });
 
   it('make a CRM segment', async () => {

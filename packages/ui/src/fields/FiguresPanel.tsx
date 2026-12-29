@@ -12,6 +12,7 @@ import {
   type FigureTone,
 } from '@pixel-scientists/domain/platform';
 
+import { cx } from '../cx.ts';
 import { formatWhen } from '../record-history/words.ts';
 import { Panel } from '../layout/Panel.tsx';
 import { Tag, type TagTone } from '../layout/Tag.tsx';
@@ -41,14 +42,16 @@ export function FiguresPanel({
   const mixed = groups.some(({ about }) => about === 'grant');
   return (
     <Panel title="Figures from your warehouse">
-      {groups.map((group) => (
+      {groups.map((group, index) => (
         <div
           key={`${group.about} ${group.source}`}
-          className="flex flex-col gap-2 not-first-of-type:border-t not-first-of-type:border-divider not-first-of-type:pt-4"
+          className={cx('flex flex-col gap-2', index > 0 && 'border-t border-divider pt-4')}
         >
           {mixed && (
             <h3 className="text-body font-medium text-ink">
-              {group.about === 'grant' ? 'About this application' : 'About the organisation'}
+              {group.about === 'grant'
+                ? 'About this application or grant'
+                : 'About the organisation'}
             </h3>
           )}
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(8rem,auto)_1fr]">

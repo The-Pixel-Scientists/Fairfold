@@ -629,7 +629,7 @@ describe('figures from the warehouse', () => {
     await user.selectOptions(form.getByLabelText('Colour of choice 1'), 'red');
     await user.click(form.getByRole('button', { name: 'Save and read now' }));
     // The table's name has a space in it and the second choice is empty.
-    expect(await form.findAllByText(/letters, digits and underscores/)).toHaveLength(2);
+    expect(await form.findAllByText(/^Enter the name of the table or view/)).toHaveLength(2);
     expect(form.getByLabelText('Choice 2').getAttribute('aria-invalid')).toBe('true');
     expect(sent.some(({ key }) => key === ADD_SOURCE)).toBe(false);
 

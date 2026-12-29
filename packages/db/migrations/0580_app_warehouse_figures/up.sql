@@ -30,7 +30,7 @@ CREATE TABLE app.warehouse_source (
   date_column text
     CONSTRAINT warehouse_source_date_column CHECK (date_column ~ '^[A-Za-z_][A-Za-z0-9_]{0,62}$'),
   -- The columns to bring back: each one's key, label, hint, type, column and
-  -- choices (packages/domain/src/warehouse/figures.ts).
+  -- choices (packages/domain/src/platform/figures.ts).
   figures jsonb NOT NULL CONSTRAINT warehouse_source_figures
     CHECK (jsonb_typeof(figures) = 'array' AND jsonb_array_length(figures) BETWEEN 1 AND 20
            AND octet_length(figures::text) <= 65536),

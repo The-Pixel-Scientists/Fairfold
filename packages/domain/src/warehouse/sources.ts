@@ -38,16 +38,17 @@ export const MAX_SOURCE_ROWS = 50_000;
 export const sourceSchedules = ['hourly', 'daily', 'paused'] as const;
 export type SourceSchedule = (typeof sourceSchedules)[number];
 
-/** The name of a table, view or column in the funder's warehouse. */
-const warehouseName = z
-  .string()
-  .trim()
-  .refine(
-    (name) => /^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(name),
-    inOurWords(
-      'Enter a name of up to 63 letters, digits and underscores that does not start with a digit.',
-    ),
-  );
+/** The name of a table, view or column in the funder's warehouse; `what` says which, for the message. */
+const warehouseName = (what: string) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (name) => /^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(name),
+      inOurWords(
+        `Enter the name of the ${what}: up to 63 letters, digits and underscores, not starting with a digit.`,
+      ),
+    );
 
 const plainLine = (max: number, message: string) =>
   z
@@ -63,14 +64,14 @@ const repeats = (names: readonly string[]) => new Set(names.map(lower)).size !==
 
 export const figureInputSchema = z
   .strictObject({
-    column: warehouseName,
-    label: named(60, 'Enter a name of up to 60 characters.'),
+    column: warehouseName('column to bring back'),
+    label: named(60, 'Enter what to call the figure, in up to 60 characters.'),
     help: plainLine(200, 'Use 200 characters or fewer.'),
     type: z.enum(Object.keys(figureTypes) as [FigureType, ...FigureType[]]),
     options: z
       .array(
         z.strictObject({
-          label: named(60, 'Enter a choice of up to 60 characters.'),
+          label: named(60, 'Enter this choice, in up to 60 characters.'),
           tone: z.enum(figureTones).nullable(),
         }),
       )
@@ -84,20 +85,23 @@ export const figureInputSchema = z
     ...inOurWords('Only a list has choices.'),
     path: ['options'],
   })
-  .refine(({ options }) => !repeats(options.map(({ label }) => label)), {
-    ...inOurWords('List each choice once.'),
-    path: ['options'],
-  });
+  .refine(
+    ({ options }) => !repeats(options.map(({ label }) => label).filter((label) => label !== '')),
+    {
+      ...inOurWords('List each choice once.'),
+      path: ['options'],
+    },
+  );
 
 export type FigureInput = z.input<typeof figureInputSchema>;
 
 const setUp = {
-  name: named(60, 'Enter a name of up to 60 characters.'),
-  table: warehouseName,
+  name: named(60, 'Enter a name for the source, in up to 60 characters.'),
+  table: warehouseName('table or view'),
   /** The column that holds Fairfold's id for the record: `organisation_id` or `application_id`. */
-  idColumn: warehouseName,
+  idColumn: warehouseName('id column'),
   /** The column that says what day a row's figures are for, if there is one. */
-  dateColumn: warehouseName.nullable(),
+  dateColumn: warehouseName('date column').nullable(),
   figures: z
     .array(figureInputSchema)
     .min(1, inOurWords('Add at least one figure.'))

@@ -289,6 +289,37 @@ export interface Routes {
         | 'CLP'
         | 'COP'
         | 'PEN';
+      readonly figures: readonly {
+        readonly source: string;
+        readonly about: 'organisation' | 'grant';
+        readonly asOf: string | null;
+        readonly readAt: string;
+        readonly figures: readonly {
+          readonly field: {
+            readonly key: string;
+            readonly label: string;
+            readonly help: string;
+            readonly type:
+              | 'text'
+              | 'long_text'
+              | 'number'
+              | 'money'
+              | 'date'
+              | 'yes_no'
+              | 'choice'
+              | 'select'
+              | 'multi_choice'
+              | 'email'
+              | 'url'
+              | 'phone';
+            readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
+            readonly classification: 'internal' | 'public' | 'personal';
+            readonly options: readonly { readonly key: string; readonly label: string }[];
+          };
+          readonly value: string | number | boolean | readonly string[] | null;
+          readonly tone: ('green' | 'amber' | 'red') | null;
+        }[];
+      }[];
     };
   };
   /** Change an organisation's values for the funder's own fields */
@@ -381,6 +412,37 @@ export interface Routes {
         | 'CLP'
         | 'COP'
         | 'PEN';
+      readonly figures: readonly {
+        readonly source: string;
+        readonly about: 'organisation' | 'grant';
+        readonly asOf: string | null;
+        readonly readAt: string;
+        readonly figures: readonly {
+          readonly field: {
+            readonly key: string;
+            readonly label: string;
+            readonly help: string;
+            readonly type:
+              | 'text'
+              | 'long_text'
+              | 'number'
+              | 'money'
+              | 'date'
+              | 'yes_no'
+              | 'choice'
+              | 'select'
+              | 'multi_choice'
+              | 'email'
+              | 'url'
+              | 'phone';
+            readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
+            readonly classification: 'internal' | 'public' | 'personal';
+            readonly options: readonly { readonly key: string; readonly label: string }[];
+          };
+          readonly value: string | number | boolean | readonly string[] | null;
+          readonly tone: ('green' | 'amber' | 'red') | null;
+        }[];
+      }[];
     };
   };
   /** Read a person's values for the funder's own fields */
@@ -469,6 +531,37 @@ export interface Routes {
         | 'CLP'
         | 'COP'
         | 'PEN';
+      readonly figures: readonly {
+        readonly source: string;
+        readonly about: 'organisation' | 'grant';
+        readonly asOf: string | null;
+        readonly readAt: string;
+        readonly figures: readonly {
+          readonly field: {
+            readonly key: string;
+            readonly label: string;
+            readonly help: string;
+            readonly type:
+              | 'text'
+              | 'long_text'
+              | 'number'
+              | 'money'
+              | 'date'
+              | 'yes_no'
+              | 'choice'
+              | 'select'
+              | 'multi_choice'
+              | 'email'
+              | 'url'
+              | 'phone';
+            readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
+            readonly classification: 'internal' | 'public' | 'personal';
+            readonly options: readonly { readonly key: string; readonly label: string }[];
+          };
+          readonly value: string | number | boolean | readonly string[] | null;
+          readonly tone: ('green' | 'amber' | 'red') | null;
+        }[];
+      }[];
     };
   };
   /** Change a person's values for the funder's own fields */
@@ -561,6 +654,37 @@ export interface Routes {
         | 'CLP'
         | 'COP'
         | 'PEN';
+      readonly figures: readonly {
+        readonly source: string;
+        readonly about: 'organisation' | 'grant';
+        readonly asOf: string | null;
+        readonly readAt: string;
+        readonly figures: readonly {
+          readonly field: {
+            readonly key: string;
+            readonly label: string;
+            readonly help: string;
+            readonly type:
+              | 'text'
+              | 'long_text'
+              | 'number'
+              | 'money'
+              | 'date'
+              | 'yes_no'
+              | 'choice'
+              | 'select'
+              | 'multi_choice'
+              | 'email'
+              | 'url'
+              | 'phone';
+            readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
+            readonly classification: 'internal' | 'public' | 'personal';
+            readonly options: readonly { readonly key: string; readonly label: string }[];
+          };
+          readonly value: string | number | boolean | readonly string[] | null;
+          readonly tone: ('green' | 'amber' | 'red') | null;
+        }[];
+      }[];
     };
   };
   /** Add an unverified identifier to an organisation */

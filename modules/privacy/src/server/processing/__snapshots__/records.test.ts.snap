@@ -35,7 +35,9 @@ app.tenant_role | platform | tenant_administration | contract | internal | tenan
 app.tenant_theme | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.warehouse_feed | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.warehouse_personal_choice | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.warehouse_read | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.warehouse_run | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.warehouse_source | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.warehouse_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
@@ -119,6 +121,7 @@ passport.request_template | passport | tenant_administration | legitimate_intere
 passport.share | passport | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | -
 passport.share_document | passport | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 passport.share_person | passport | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | passport.share_person.person_id
+app.warehouse_figure | platform | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id
 crm.external_reference | crm | party_records | legitimate_interests | personal | tenant_lifetime - | online_identifiers | crm.external_reference.party_id
 crm.import_job | crm | party_records | legitimate_interests | internal | tenant_policy 90 | - | -

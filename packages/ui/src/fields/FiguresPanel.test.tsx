@@ -75,7 +75,7 @@ describe('figures from the warehouse on a record', () => {
 
   it('say which are the grant’s and which its organisation’s, and when they were read', async () => {
     show([group('grant', { asOf: null }), group('organisation')]);
-    await screen.findByRole('heading', { level: 3, name: 'About this application' });
+    await screen.findByRole('heading', { level: 3, name: 'About this application or grant' });
     expect(screen.getByRole('heading', { level: 3, name: 'About the organisation' })).toBeTruthy();
     expect(screen.getByText(/^From Risk model, read on 29 December 2026/)).toBeTruthy();
   });

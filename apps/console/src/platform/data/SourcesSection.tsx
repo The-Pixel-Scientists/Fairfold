@@ -291,7 +291,7 @@ function Choices({
     onChange(options.map((option) => (option.id === id ? { ...option, ...patch } : option)));
   };
   return (
-    <fieldset className="flex flex-col gap-3" id={at(index, 'options')} tabIndex={-1}>
+    <fieldset className="flex min-w-0 flex-col gap-3" id={at(index, 'options')} tabIndex={-1}>
       <legend className="mb-1 text-body font-medium text-ink">Choices</legend>
       <p className="text-sm text-muted">
         As the column writes them. Capital letters do not matter. A colour is always shown with the
@@ -383,7 +383,7 @@ function FigureBoxes({
 }) {
   const name = figure.label.trim() || `Figure ${String(index + 1)}`;
   return (
-    <fieldset className="flex flex-col gap-4 rounded-lg border border-divider p-gutter">
+    <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-divider p-gutter">
       <legend className="px-1 text-body font-semibold text-ink">{name}</legend>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id={at(index, 'column')} label="Column" error={errorFor(at(index, 'column'))}>
