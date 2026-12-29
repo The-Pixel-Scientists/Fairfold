@@ -245,6 +245,21 @@ describe('a payment run', () => {
     ).toBeTruthy();
   });
 
+  it('wraps a long payee name, so the account and amount beside it stay in view', async () => {
+    const long = 'Brantmoorwomensnetworkforcommunityresilienceandwellbeinglearningpartnership';
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ items: run().items.map((item) => ({ ...item, payeeName: long })) }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    const [name] = await screen.findAllByRole('link', { name: long });
+    expect(name?.className).toContain('wrap-break-word');
+    expect(name?.parentElement?.className).toContain('whitespace-normal');
+    expect(name?.parentElement?.className).toContain('max-w-96');
+  });
+
   it('says the file is out, not that it waits for release, to someone who cannot release', async () => {
     const released = run({ status: 'released', releaseProblem: null });
     stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: released } });

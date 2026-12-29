@@ -16,7 +16,7 @@ import { payeeStates } from '../contracts/index.ts';
 import type { Payee, PayeeState } from '../contracts/index.ts';
 import { loadPayees } from './loaders.ts';
 import { PAYMENTS_PATH, payeePath } from './paths.ts';
-import { ending, plainAmount, pounds } from './words.ts';
+import { ending, nameCell, plainAmount, pounds } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 const tones = {
@@ -32,7 +32,11 @@ const columnsIn = (currency: string): readonly Column<Payee>[] => [
     header: 'Payee',
     rowHeader: true,
     sortable: true,
-    cell: (payee) => <Link to={payeePath(payee.partyId)}>{payee.name}</Link>,
+    cell: (payee) => (
+      <span className={nameCell}>
+        <Link to={payeePath(payee.partyId)}>{payee.name}</Link>
+      </span>
+    ),
   },
   {
     key: 'details',

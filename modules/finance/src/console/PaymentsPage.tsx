@@ -48,7 +48,15 @@ import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
-import { formatDate, plainAmount, pounds, readiness, readinessOf, sourceWords } from './words.ts';
+import {
+  formatDate,
+  nameCell,
+  plainAmount,
+  pounds,
+  readiness,
+  readinessOf,
+  sourceWords,
+} from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 export const runTones = {
@@ -241,7 +249,9 @@ function Payments({
       sortable: true,
       cell: (request) => (
         <>
-          <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+          <span className={nameCell}>
+            <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+          </span>
           {request.paysAgain !== null && (
             <span className="block max-w-80 text-sm whitespace-normal text-muted">
               Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}

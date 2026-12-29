@@ -30,7 +30,7 @@ import { statusWords } from './accounts-parts.tsx';
 import { loadAccountsRecords } from './loaders.ts';
 import { None, PaymentsScreen } from './owed-parts.tsx';
 import { ACCOUNTS_PATH, accountsFilePath, accountsRecordPath, PAYMENTS_PATH } from './paths.ts';
-import { count, formatDate, ledgerTones, pounds, recordTones } from './words.ts';
+import { count, formatDate, ledgerTones, nameCell, pounds, recordTones } from './words.ts';
 
 const TITLE = 'Records sent';
 
@@ -58,9 +58,7 @@ const columns: readonly Column<AccountsRecord>[] = [
     key: 'party',
     header: 'Who',
     cell: (record) => (
-      <span className="block min-w-40 whitespace-normal">
-        {record.partyName ?? <None words="Unknown" />}
-      </span>
+      <span className={nameCell}>{record.partyName ?? <None words="Unknown" />}</span>
     ),
   },
   { key: 'dated', header: 'Dated', cell: (record) => formatDate(record.dated) },

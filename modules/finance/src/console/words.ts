@@ -25,6 +25,13 @@ import type {
 } from '../contracts/index.ts';
 import type { RunRejection } from './loaders.ts';
 
+/**
+ * A name in a table cell. Cells do not wrap, so a long name pushed the figures
+ * beside it out of view. This lets the name wrap, and breaks a word that is too
+ * long for its column.
+ */
+export const nameCell = 'block max-w-96 min-w-40 whitespace-normal wrap-break-word';
+
 /** £2,500.00, or the amount in its own currency where it is not pounds (#144). */
 export const pounds = (amountMinor: number, currency: string): string =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });

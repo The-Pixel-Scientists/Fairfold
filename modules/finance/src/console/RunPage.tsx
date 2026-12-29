@@ -108,8 +108,10 @@ const itemColumnsIn = (
     rowHeader: true,
     cell: (item) => (
       <>
-        <span className="flex flex-wrap items-center gap-2">
-          <Link to={payeePath(item.payeePartyId)}>{item.payeeName}</Link>
+        <span className="flex max-w-96 min-w-40 flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal @4xl:max-w-140">
+          <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
+            {item.payeeName}
+          </Link>
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>

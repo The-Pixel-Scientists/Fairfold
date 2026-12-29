@@ -85,7 +85,11 @@ export function PaymentsMadePanel({ partyId, name }: { partyId: string; name: st
   return (
     <Panel
       title="Payments made"
-      actions={<Link to={payeeLedgerPath(partyId)}>Every payment to {name}</Link>}
+      actions={
+        <Link to={payeeLedgerPath(partyId)} className="min-w-0 wrap-anywhere">
+          Every payment to {name}
+        </Link>
+      }
     >
       <WhenLoaded state={state} label="Loading the payments made" retry={retry}>
         {(ledger) =>
