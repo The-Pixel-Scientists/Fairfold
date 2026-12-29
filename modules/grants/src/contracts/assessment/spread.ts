@@ -61,6 +61,11 @@ export const submissionScoresSchema = z.object({
           replies: z.array(replySchema).optional(),
         }),
       ),
+      /**
+       * How far apart the highest and lowest totals are, worked out before
+       * they are rounded to be shown. Null with none, absent from an older server.
+       */
+      range: z.number().nullable().optional(),
     }),
   ),
   /** The stages whose scores are left out for this reader, and why. Absent when none are. */

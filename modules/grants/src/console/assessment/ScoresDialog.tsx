@@ -23,7 +23,8 @@ function ScoresTable({ stage, organisation }: { stage: Stage; organisation: stri
     gapOf(reviews.flatMap((review) => scoreOf(review, criterion.id) ?? [])),
   );
   const widest = Math.max(0, ...gaps.map((gap) => gap ?? 0));
-  const totalGap = gapOf(reviews.map((review) => review.weightedTotal));
+  const totals = gapOf(reviews.map((review) => review.weightedTotal));
+  const totalGap = totals === null ? null : (stage.range ?? totals);
 
   return (
     <div

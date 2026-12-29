@@ -304295,7 +304295,8 @@
                               ],
                               "additionalProperties": false
                             }
-                          }
+                          },
+                          "range": { "type": ["number", "null"] }
                         },
                         "required": ["stage", "criteria", "reviews"],
                         "additionalProperties": false
