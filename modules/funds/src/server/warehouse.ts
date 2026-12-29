@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Fund Accounting's contribution to the shared warehouse (ADR 0016, ADR
-// 0072): periods, funds, budgets, what draws on each fund and the moves
+// 0072): periods, funds, budgets, figures from the accounts, what draws on each fund and the moves
 // between budgets, read in the caller's transaction. What is spent comes
 // from the tool the money was paid through, joined by the source's id. Who
 // gave a fund, what they asked for, notes and reasons stay behind.
@@ -71,6 +71,30 @@ export const fundsWarehouse: WarehouseContribution<'funds', Tx> = {
         .orderBy('id')
         .execute();
       return rows.map((row) => ({ ...row, amount_minor: Number(row.amount_minor) }));
+    },
+    async funds_accounts_figure(tx) {
+      const rows = await fundsDb(tx)
+        .selectFrom('funds.accounts_figure')
+        .select((eb) => [
+          'id',
+          'fund_id',
+          eb.cast<string>('as_at', 'text').as('as_at'),
+          'amount_minor',
+          'overdrawn',
+          'promised_minor',
+          'currency',
+          'created_at',
+        ])
+        .where('removed_at', 'is', null)
+        .orderBy('as_at')
+        .orderBy('id')
+        .execute();
+      return rows.map((row) => ({
+        ...row,
+        amount_minor: Number(row.amount_minor),
+        promised_minor: Number(row.promised_minor),
+        created_at: row.created_at.toISOString(),
+      }));
     },
     async funds_allocation(tx) {
       const rows = await fundsDb(tx)

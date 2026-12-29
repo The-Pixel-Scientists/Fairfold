@@ -41,6 +41,15 @@ export {
   type ReadDependencies,
   type ReadWork,
 } from './payments/work.ts';
+export {
+  fundIncome,
+  moneyIn,
+  type FundIncome,
+  type MoneyIn,
+  type MoneyInLine,
+  type MoneyInLineKind,
+  type MoneyInSource,
+} from './income.ts';
 export { fundraisingRepoint } from './repoint.ts';
 export { fundraisingSearch } from './search.ts';
 export { fundraisingSubjectData } from './subject-data.ts';

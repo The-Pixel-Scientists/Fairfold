@@ -27,12 +27,16 @@ import {
 export async function readSettings(tx: Tx): Promise<FundSettings & { id: string | null }> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
-    .select(['id', 'types', 'warn_days'])
+    .select(['id', 'types', 'warn_days', 'income_fund_id'])
     .executeTakeFirst();
   if (row === undefined) return { id: null, ...shippedFundSettings };
   return {
     id: row.id,
-    ...fundSettingsSchema.parse({ types: row.types, warnDays: row.warn_days }),
+    ...fundSettingsSchema.parse({
+      types: row.types,
+      warnDays: row.warn_days,
+      incomeFundId: row.income_fund_id,
+    }),
   };
 }
 
@@ -70,16 +74,27 @@ export function settingsHandlers(deps: FundsDependencies) {
     context,
     input,
   }: Args<{ body: FundSettingsInput }>): Promise<SavedFundSettings> {
-    const { types, warnDays } = input.body;
+    const { types, warnDays, incomeFundId } = input.body;
     const db = fundsDb(tx);
     const before = await readSettings(tx);
     const keys = new Set(types.map((type) => type.key));
     if (before.types.some((type) => !keys.has(type.key))) {
       throw field('types', fundsMessages.typeKept);
     }
+    if (incomeFundId !== null && incomeFundId !== before.incomeFundId) {
+      const fund = await db
+        .selectFrom('funds.fund')
+        .select('closed_at')
+        .where('id', '=', incomeFundId)
+        .executeTakeFirst();
+      if (fund === undefined || fund.closed_at !== null) {
+        throw field('incomeFundId', fundsMessages.incomeFund);
+      }
+    }
     const values = {
       types: JSON.stringify(types),
       warn_days: warnDays,
+      income_fund_id: incomeFundId,
       updated_by: context.membership.id,
     };
     const { id } = await db
@@ -91,7 +106,15 @@ export function settingsHandlers(deps: FundsDependencies) {
     await context.audit.record({
       action: 'funds.settings.changed',
       entityId: id,
-      changes: { 'funds.settings.types': {}, 'funds.settings.warn_days': {} },
+      changes: {
+        'funds.settings.types': {},
+        'funds.settings.warn_days': {},
+        ...(incomeFundId === before.incomeFundId
+          ? {}
+          : {
+              'funds.settings.income_fund_id': { before: before.incomeFundId, after: incomeFundId },
+            }),
+      },
     });
     return readSaved(tx);
   }
