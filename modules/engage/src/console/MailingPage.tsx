@@ -537,7 +537,12 @@ function MailingView({ initial }: { initial: MailingPageData }) {
       <MailingHistory mailingId={mailing.id} />
       {asking === 'send' && (
         <SendDialog
-          description={`It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}. Once it is queued you cannot change the words.`}
+          description={`${
+            // "It goes to Everyone who agreed by email, to each person who has agreed" said it twice.
+            mailing.audience?.kind === 'everyone'
+              ? `It goes by email to everyone who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}.`
+              : `It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}.`
+          } Once it is queued you cannot change the words.`}
           onClose={close}
           send={async (sendAt) => {
             setMailing(await call(sendMailing, { params, body: { sendAt } }));

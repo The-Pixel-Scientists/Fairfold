@@ -288,6 +288,19 @@ describe('a draft', () => {
     expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
   });
 
+  it('says once who a mailing to everyone goes to', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session(), ...pageReads({ ...draft, audience: { kind: 'everyone' } }) });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
+    expect(dialog.textContent).toContain(
+      'It goes by email to everyone who has agreed to hear about',
+    );
+    expect(dialog.textContent).not.toContain('Everyone who agreed');
+  });
+
   it('says the server’s reason in the dialog when it cannot be sent', async () => {
     const user = userEvent.setup();
     stubApi({ ...session(), ...pageReads(), [api.send]: problem(409, engageRefusals.notSetUp) });
