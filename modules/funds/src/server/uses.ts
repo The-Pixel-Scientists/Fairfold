@@ -110,6 +110,7 @@ export function checkUse(
           days,
           periods,
           fundLeft(book, fundId, changed)?.afterMinor ?? null,
+          book.answerOf(fundId, use),
         ),
       ];
     }),

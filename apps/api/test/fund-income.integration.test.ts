@@ -124,6 +124,9 @@ const fundBody = (name: string, typeKey: string): FundInput => ({
   programmeIds: [],
   spendFrom: null,
   spendBy: null,
+  keepsCapital: false,
+  giftsToCapital: false,
+  askDonor: false,
 });
 
 const giftBody = (change: Partial<GiftInput> = {}): GiftInput => ({
@@ -289,6 +292,8 @@ describe('what is left in a fund', () => {
     amountMinor: 90_000,
     overdrawn: false,
     promisedMinor: 0,
+    capitalMinor: null,
+    leftOut: [],
     note: '',
     ...change,
   });

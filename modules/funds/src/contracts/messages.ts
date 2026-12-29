@@ -47,6 +47,7 @@ export const fundsMessages = {
   chargeRate: 'Enter a share from 0.01% to 100%, with up to two decimal places.',
   chargeMeasured: 'Choose which day the share is taken of.',
   chargeEvery: 'Choose how often it is charged.',
+  chargeAgain: 'This fund was charged this before. Start after the last day it was charged for.',
   chargeStart: 'Enter a first day from the 1st to the 28th of a month.',
   chargeRule: 'Choose a charge from the list, in the same currency as the fund.',
   chargeEnds: 'Choose the last day of a charge from the list.',
@@ -59,6 +60,7 @@ export const fundsMessages = {
   statementTo: 'Enter a last day that is on or after the first day.',
   statementPast: 'Enter a last day that is not in the future.',
   incomeFund: 'Choose a fund that is open, or none.',
+  incomeFundCapital: 'Choose a fund whose gifts do not go to its capital, or none.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
   fund: 'Choose a fund that is open and in the same currency.',
   fundOnce: 'Choose each fund once.',
@@ -103,6 +105,9 @@ export const fundsRefusals = {
   entryTaken: 'This has already been charged.',
   chargeNameTaken: 'Another charge already has this name. Enter a different name.',
   chargeOnFund: 'This fund is already charged this. End that one first.',
+  chargeSelf: 'This charge is paid to this fund, so it cannot be put on it.',
+  chargeToClosed:
+    'The fund a charge is paid to is closed. Open that fund again, or leave the charge out.',
   chargeArchived: 'This charge is archived, so it cannot be put on a fund.',
   chargeUsed: 'It has already been charged for days after that. Take those charges out first.',
   chargeChanged:

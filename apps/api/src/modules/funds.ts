@@ -16,6 +16,7 @@ import { funderToday } from '@pixel-scientists/db';
 import { projectUses } from '@pixel-scientists/dca/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import {
+  fundsErasure,
   fundsHandlers,
   fundsRepoint,
   fundsSubjectData,
@@ -26,7 +27,11 @@ import {
   type SourceUse,
 } from '@pixel-scientists/funds/server';
 import { fundIncome } from '@pixel-scientists/fundraising/server';
-import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
+import {
+  awardFunding,
+  programmeTitles,
+  submissionProgramme,
+} from '@pixel-scientists/grants/server';
 
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
@@ -63,6 +68,8 @@ const projects =
       ...project,
       source: PROJECT,
       use: 'activities',
+      individual: false,
+      awardedOn: null,
       programme: null,
       path: `/activities/projects/${project.id}`,
     }));
@@ -76,6 +83,13 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
     partyNames: partyLabels,
     programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),
     uses: async (tx, id) => [...(await awards(tx, id)), ...(await ofProjects(tx, id))],
+    // What a donor said can be recorded before an application is decided, so it is not yet in uses().
+    source: async (tx, id) => {
+      if ((await switchedOn(tx, 'grants')) && (await submissionProgramme(tx, id)) !== null) {
+        return AWARD;
+      }
+      return (await ofProjects(tx, id)).length > 0 ? PROJECT : null;
+    },
     income: async (tx) => ((await switchedOn(tx, 'fundraising')) ? fundIncome(tx) : []),
     memberNames,
     today: funderToday,
@@ -120,6 +134,21 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.listAccountsFigures, handlers.listAccountsFigures),
       route(fundsRoutes.addAccountsFigure, handlers.addAccountsFigure),
       route(fundsRoutes.removeAccountsFigure, handlers.removeAccountsFigure),
+      route(fundsRoutes.listFundEntries, handlers.listFundEntries),
+      route(fundsRoutes.addFundEntry, handlers.addFundEntry),
+      route(fundsRoutes.removeFundEntry, handlers.removeFundEntry),
+      route(fundsRoutes.getFundStatement, handlers.getFundStatement),
+      route(fundsRoutes.listFundCharges, handlers.listFundCharges),
+      route(fundsRoutes.startFundCharge, handlers.startFundCharge),
+      route(fundsRoutes.endFundCharge, handlers.endFundCharge),
+      route(fundsRoutes.listChargeRules, handlers.listChargeRules),
+      route(fundsRoutes.createChargeRule, handlers.createChargeRule),
+      route(fundsRoutes.changeChargeRule, handlers.changeChargeRule),
+      route(fundsRoutes.listDueCharges, handlers.listDueCharges),
+      route(fundsRoutes.takeDueCharges, handlers.takeDueCharges),
+      route(fundsRoutes.listDonorViews, handlers.listDonorViews),
+      route(fundsRoutes.addDonorView, handlers.addDonorView),
+      route(fundsRoutes.removeDonorView, handlers.removeDonorView),
       route(fundsRoutes.listFundUses, handlers.listFundUses),
       route(fundsRoutes.listAwardFunds, handlers.listAwardFunds),
       route(fundsRoutes.getAwardFunds, handlers.getAwardFunds),
@@ -144,6 +173,7 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
     subjectRules: fundsSubjectRules,
     taskOwners: [fundTasks],
     repoints: [fundsRepoint],
+    erasure: [fundsErasure],
     warehouse: [fundsWarehouse],
     subjectData: [fundsSubjectData],
   };

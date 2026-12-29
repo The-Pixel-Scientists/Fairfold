@@ -190,6 +190,7 @@
     "claimLineId": "@absent",
     "letterId": "@absent",
     "chargeId": "@absent",
+    "fundChargeId": "@absent",
     "bookingId": "@absent",
     "reviewId": "@absent",
     "gradeId": "@absent"

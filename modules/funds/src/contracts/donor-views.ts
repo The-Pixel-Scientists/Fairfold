@@ -37,10 +37,12 @@ const named = z.object({ id: idSchema, name: z.string() });
 export const donorViewSchema = z.object({
   id: idSchema,
   fund: named,
+  /** Who said it. A fund whose donor has changed since keeps what the last one said. */
+  donor: z.string(),
   answer: z.enum(donorAnswers),
   on: dateSchema,
   note: z.string(),
-  /** Whether it is the one that stands for its fund. */
+  /** Whether it is the one that stands for its fund: the latest of the donor it has now. */
   latest: z.boolean(),
   /** Who recorded it. Null where they have left. */
   addedBy: z.string().nullable(),

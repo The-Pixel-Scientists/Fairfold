@@ -75,6 +75,8 @@ export interface AwardFunding {
   /** The grantee: an organisation, or a person for an individual's grant. */
   readonly name: string;
   readonly payeeId: string;
+  /** The grantee is a person. */
+  readonly individual: boolean;
   /** The day the applicant was told, in UTC. */
   readonly awardedOn: string;
   readonly programme: { readonly id: string; readonly title: string };
@@ -107,6 +109,7 @@ export async function awardFunding(
     .select((eb) => [
       'a.id',
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('payee_id'),
+      'a.organisation_id',
       'd.amount_minor',
       'd.currency',
       'd.released_at',
@@ -228,6 +231,7 @@ export async function awardFunding(
       id: award.id,
       name: names.get(award.payee_id) ?? '',
       payeeId: award.payee_id,
+      individual: award.organisation_id === null,
       awardedOn: award.released_at?.toISOString().slice(0, 10) ?? '',
       programme: { id: award.programme_id, title: award.programme_title },
       currency,
