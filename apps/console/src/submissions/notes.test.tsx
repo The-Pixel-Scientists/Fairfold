@@ -96,6 +96,18 @@ describe('notes on a submission', () => {
     expect((await field()).textContent).toBe('');
   });
 
+  it('finds a colleague to mention whichever apostrophe their name is typed with (#725)', async () => {
+    const user = userEvent.setup();
+    const zoe = { membershipId: uuid(14), name: 'Zoë O’Brien' };
+    stubApi({ ...reads(), [PEOPLE]: { status: 200, body: { members: [priya, tom, zoe] } } });
+    render(<NotesPanel submissionId={SUBMISSION} />);
+    await field();
+
+    await user.type(screen.getByRole('combobox', { name: /Mention people/ }), "zoe o'b");
+    expect(await screen.findByRole('option', { name: 'Zoë O’Brien' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Priya Shah' })).toBeNull();
+  });
+
   it('refuses a blank note and one that is too long without sending, and says how to fix it', async () => {
     const user = userEvent.setup();
     const sent = stubApi(reads());
