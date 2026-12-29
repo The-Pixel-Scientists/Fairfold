@@ -5,6 +5,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Link,
   Notice,
   PageHeader,
   RadioGroup,
@@ -389,7 +390,9 @@ function Editing({ dashboardId }: { dashboardId: string }) {
           <Form before={dashboard} reports={reports} teams={teams} />
         ) : (
           <Notice tone="neutral" title="Only the person who made this dashboard can change it">
-            You can still open it and see its figures.
+            You can still{' '}
+            <Link to={insightPath('dashboard', { id: dashboard.id })}>open the dashboard</Link> and
+            see its figures.
           </Notice>
         )
       }
