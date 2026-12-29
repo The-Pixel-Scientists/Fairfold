@@ -269,6 +269,18 @@ describe('a section', () => {
     });
   });
 
+  it('opens at a table of rows when a link names it', async () => {
+    open(`${home}/sections/s_budget#f_costs`, eligible);
+
+    await h1('Budget');
+
+    // A group cannot take focus until it is told to: the heading must not keep it.
+    await waitFor(() => {
+      expect(document.activeElement?.id).toBe('f_costs');
+    });
+    expect(document.activeElement?.tagName).toBe('FIELDSET');
+  });
+
   it('shows a question only when an earlier answer asks for it', async () => {
     const user = userEvent.setup();
     open(`${home}/sections/s_about`, eligible);

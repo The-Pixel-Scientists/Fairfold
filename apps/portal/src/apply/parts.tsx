@@ -10,6 +10,7 @@ import {
   LoadingState,
   buttonLook,
   cx,
+  focusElement,
   useLocation,
   useRecordTitle,
 } from '@pixel-scientists/ui';
@@ -206,14 +207,16 @@ export function PageTitle({ title }: { title: string }) {
 /**
  * Where focus goes when a screen has loaded. The router put it on the heading
  * of the page while it loaded; a screen with its own heading, or a link to one
- * question such as `#f_name`, takes it from there.
+ * question such as `#f_name`, takes it from there. A question that is a group,
+ * such as a table of costs, takes focus as a whole, as it does from the list of
+ * problems on its own page.
  */
 export function useArrivalFocus(): void {
   const { hash } = useLocation();
   useEffect(() => {
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
     if (target !== null) {
-      target.focus();
+      focusElement(target);
     } else if (document.activeElement === null || document.activeElement === document.body) {
       document.querySelector<HTMLElement>('main h1')?.focus();
     }
