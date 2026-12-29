@@ -305,7 +305,7 @@ describe('GoCardless', () => {
       const answer =
         answers[`${url.pathname}?${url.searchParams.get('resource_type') ?? ''}`] ??
         answers[url.pathname] ??
-        people[url.pathname as keyof typeof people];
+        (people as Readonly<Record<string, unknown>>)[url.pathname];
       return answer ?? new Response('', { status: 404 });
     });
   const read = (happened: readonly object[], missing: Missing, refunds: readonly object[] = []) => {
