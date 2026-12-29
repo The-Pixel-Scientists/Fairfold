@@ -92,6 +92,12 @@ describe('remittance advice', () => {
     open(`/payments/runs/${RUN}/remittance`, reader);
     const sheet = await screen.findByRole('region', { name: 'Riverside Trust' });
     expect(within(sheet).getByText('Total paid: £2,500')).toBeTruthy();
+    // It does not say we paid two: one never reached them.
+    expect(
+      within(sheet).getByText(
+        'We sent 2 payments on 27 February 2027 to your account ending 5678, and 1 came back to us from the bank. Each payment shows on your bank statement with the reference below.',
+      ),
+    ).toBeTruthy();
     expect(within(sheet).getByText('Came back to us on 2 March 2027')).toBeTruthy();
     expect(
       within(sheet).getByText('£1,000 came back to us from the bank, so it is not in the total.'),
