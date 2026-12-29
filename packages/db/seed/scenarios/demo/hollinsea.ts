@@ -2314,6 +2314,7 @@ const spring2026: Round = {
 
 export const hollinsea: Wave1Tenant = {
   slug: 'hollinsea',
+  steadyLinks: true,
   name: 'Hollinsea Community Foundation',
   theme: { brandColour: '#1d4e89', preset: 'rounded' },
   tools: [
