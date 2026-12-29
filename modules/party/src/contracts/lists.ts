@@ -23,7 +23,11 @@ export const legalForms = {
 
 export type LegalForm = keyof typeof legalForms;
 
-export const legalFormSchema = z.enum(Object.keys(legalForms) as [LegalForm, ...LegalForm[]]);
+// A form left on "Choose one" sends nothing, which is refused in words about this list.
+export const legalFormSchema = choice(
+  Object.keys(legalForms) as [LegalForm, ...LegalForm[]],
+  partyMessages.legalForm,
+);
 
 /** What a party is. A party's kind never changes. */
 export const partyKinds = ['organisation', 'person'] as const;
