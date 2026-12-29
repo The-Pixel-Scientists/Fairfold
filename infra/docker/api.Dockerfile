@@ -2,8 +2,9 @@
 #
 # The API release image (ADR 0005): the API, packages/db with its migrations
 # and migration tooling, packages/domain, and their production dependencies.
-# The API runs on Node.js's own type stripping, so nothing is compiled. The
-# same image runs the one-off migrate job, with another command. It holds no
+# The API itself is packed into a few files so that it starts quickly (ADR
+# 0101); the worker and the one-off migrate job run in the same image, with
+# other commands, from the source on Node.js's own type stripping. It holds no
 # seed code, test or development credential.
 #
 # Build context: the repository root. api.Dockerfile.dockerignore lists the
@@ -22,6 +23,12 @@ COPY . .
 RUN --mount=type=cache,id=tps-pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --prod --store-dir /pnpm-store --filter "@pixel-scientists/api..."
 
+# Checks every route contract, then packs the API. Its tools stay in this stage.
+FROM build AS bundle
+RUN --mount=type=cache,id=tps-pnpm-store,target=/pnpm-store \
+    pnpm install --frozen-lockfile --store-dir /pnpm-store --filter "@pixel-scientists/api..." \
+    && node apps/api/bundle.ts /bundle
+
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
 # The base image can trail Debian's security fixes, which the release scan fails on.
@@ -32,6 +39,7 @@ RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=build /app /app
+COPY --from=bundle /bundle /app/apps/api/dist
 # The release workflow builds each tag with --build-arg TPS_RELEASE=<tag>, so
 # GET /health names the release a deploy put there. Other builds leave it
 # empty, which the API reads as unset.
@@ -46,4 +54,4 @@ EXPOSE 3000
 # this check.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["node", "--eval", "fetch('http://127.0.0.1:' + (process.env.TPS_API_PORT ?? 3000) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "apps/api/src/main.ts"]
+CMD ["node", "apps/api/dist/main.js"]

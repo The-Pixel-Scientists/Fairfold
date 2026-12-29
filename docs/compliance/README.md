@@ -6,7 +6,7 @@ security, and what the organisation must do itself.
 
 **Edition:** second edition, 29 December 2026.
 **Software release it describes:**
-[v1.1.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.1).
+[v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2).
 If you run another release, read the pack at that release's tag.
 
 ## Who this is for

@@ -4,10 +4,11 @@
 // app_api, with two API instances on one database.
 
 import { randomInt } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createDatabase } from '@pixel-scientists/db';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { withClient } from '../../../../packages/db/test/connect.ts';
 import { smtpTestSettings } from '../../test/support.ts';
@@ -58,6 +59,18 @@ afterAll(async () => {
 });
 
 describe('the counters in app.request_limit', { timeout: 30_000 }, () => {
+  // Counting starts again on each whole minute, on the database's clock. A test
+  // that ran across one would see its first requests forgotten.
+  beforeEach(async () => {
+    const { rows } = await withClient('app_api', (client) =>
+      client.query<{ left: number }>(
+        `SELECT (60 - extract(epoch FROM clock_timestamp()) % 60)::float8 AS left`,
+      ),
+    );
+    const left = rows[0]?.left ?? 0;
+    if (left < 10) await sleep(left * 1000 + 50);
+  }, 30_000);
+
   it('are shared by two API instances', async () => {
     const [first, second] = [await instance(), await instance()];
     const remoteAddress = newAddress();

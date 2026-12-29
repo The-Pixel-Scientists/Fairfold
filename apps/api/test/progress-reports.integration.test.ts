@@ -183,6 +183,43 @@ describe('a progress report', () => {
     expect(JSON.stringify(actions)).not.toMatch(/hall|Synthetic/);
   });
 
+  it('leaves the list of messages waiting once it is sent back or accepted, unless more was written', async () => {
+    const { id } = await awarded();
+    const review = (reportId: string, tail: string, body?: object) =>
+      answer<Report>(
+        t.send(
+          t.managerA,
+          'POST',
+          staffPath(id, `/${reportId}/${tail}`),
+          body,
+          'console',
+          null,
+          randomUUID(),
+        ),
+      );
+    const first = await schedule(id, 'Synthetic first report', fromToday(10));
+    await answer(submit(id, first.id, 'Synthetic report: sent'));
+    expect(await t.unopened(id)).toEqual(['Progress report: Synthetic first report']);
+
+    // Whoever sends it back or accepts it has read it, so nobody is asked to open it again.
+    await review(first.id, 'return', { reason: 'Synthetic: say more.', sections: [] });
+    expect(await t.unopened(id)).toEqual([]);
+    await answer(submit(id, first.id, 'Synthetic report: sent again'));
+    expect(await t.unopened(id)).toEqual(['Progress report: Synthetic first report']);
+    await review(first.id, 'acceptance');
+    expect(await t.unopened(id)).toEqual([]);
+
+    // Something else the grantee wrote beside it still waits to be opened.
+    const second = await schedule(id, 'Synthetic second report', fromToday(9));
+    await answer(submit(id, second.id, 'Synthetic report: the second'));
+    const conversation = (await t.applicantList(id)).conversations.find(
+      ({ subject }) => subject === 'Progress report: Synthetic second report',
+    );
+    await answer(t.sendApplicant(id, conversation?.id ?? ''), 201);
+    await review(second.id, 'acceptance');
+    expect(await t.unopened(id)).toEqual(['Progress report: Synthetic second report']);
+  });
+
   it('needs an award, and is removed only before it is sent', async () => {
     const { id } = await t.submitted();
     const refused = await t.send(

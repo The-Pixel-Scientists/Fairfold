@@ -62,6 +62,7 @@ import {
 import { saveFormAnswers } from '../award/fields.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { conversationAbout } from '../messages/conversations.ts';
+import { readByDealingWith } from '../messages/dealt-with.ts';
 import { sendMessage } from '../messages/send.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
@@ -357,7 +358,7 @@ export function reportHandlers(
   async function review(
     args: NoteArgs<SubmissionReport>,
     applicationId: string,
-    reportId: string,
+    report: Pick<Row, 'id' | 'submitted_message_id'>,
     state: 'accepted' | 'returned',
   ) {
     const { tx, context } = args;
@@ -368,8 +369,12 @@ export function reportHandlers(
         reviewed_at: eb.fn<Date>('now', []),
         reviewed_by: context.membership.id,
       }))
-      .where('id', '=', reportId)
+      .where('id', '=', report.id)
       .execute();
+    // Reviewed here, the message that sent it is not left waiting for somebody to open it.
+    if (report.submitted_message_id !== null) {
+      await readByDealingWith(tx, deps.notes, report.submitted_message_id);
+    }
     await context.audit.record({
       action:
         state === 'accepted'
@@ -387,7 +392,7 @@ export function reportHandlers(
       input.params.submissionId,
       input.params.reportId,
     );
-    await review(args, application.id, row.id, 'accepted');
+    await review(args, application.id, row, 'accepted');
     await meetConditions(args, application.id, row.id);
     return oneReport(tx, application.id, row.id);
   }
@@ -444,7 +449,7 @@ export function reportHandlers(
       body: `We have sent back your progress report, ${row.title}, for you to change and send again.\n\n${reason}${perSection}`,
       authorId: context.membership.id,
     });
-    await review(args, application.id, row.id, 'returned');
+    await review(args, application.id, row, 'returned');
     await reportDb(tx)
       .updateTable('grants.progress_report')
       .set({ return_notes: JSON.stringify(sections) })

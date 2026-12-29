@@ -193,5 +193,6 @@ thinner than they look:
   and Callum's connections to it are seeded, but its return address is under
   example.org, so it can never sign in: register a new agent to try agent
   access. What it proposed can be decided on: the next reset puts it back.
-- **Due Diligence.** Screening records "no list" until the demo's sanctions
-  list address is set.
+- **Due Diligence.** Screening compares names with made-up ones, not the
+  UK sanctions list, so nothing it finds or clears on the demo is about anybody
+  real.

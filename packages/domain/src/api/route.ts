@@ -8,7 +8,7 @@
 // defineRoute() refuses a contract that breaks the path rules below, the
 // access rules (access-rules.ts) or the schema rules (schema-rules.ts), when
 // the module defining it loads. Contract tests run checkRoute() over every
-// route.
+// route. The API's image runs them once, when it is built (routes-checked.ts).
 
 import { z } from 'zod';
 
@@ -25,6 +25,7 @@ import {
 import { moduleIds, type ModuleId } from '../platform/modules.ts';
 import { accessProblems, CHANGE_METHODS, type AuthSession } from './access-rules.ts';
 import { isObject, keysOf, list, schemaNodes, toJsonSchema } from './json-schema.ts';
+import { ROUTES_CHECKED } from './routes-checked.ts';
 import {
   exportContentTypes,
   isRawBody,
@@ -637,6 +638,11 @@ export function proposalOf(route: RouteContract): Proposes | null {
   return route.proposes;
 }
 
+/** What checkRoute() finds, or nothing in a build whose routes all passed it (routes-checked.ts). */
+export function uncheckedProblems(route: RouteContract): string[] {
+  return ROUTES_CHECKED ? [] : checkRoute(route);
+}
+
 /** The name of the agent tool that proposes a route's change; null when none may. */
 export function proposalName(route: RouteContract): string | null {
   const proposes = proposalOf(route);
@@ -644,7 +650,7 @@ export function proposalName(route: RouteContract): string | null {
 }
 
 export function defineRoute<const C extends RouteContract>(route: C): C {
-  const problems = checkRoute(route);
+  const problems = uncheckedProblems(route);
   if (problems.length > 0) {
     throw new Error(
       `${route.method} ${route.path} breaks the route rules:\n- ${problems.join('\n- ')}`,

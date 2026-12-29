@@ -4,6 +4,7 @@
 // to an individual says so and names nobody. A list is newest first, in
 // pages, and a funder's page covers every year held.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import {
   PLACE_UNKNOWN,
   regionName,
@@ -32,8 +33,7 @@ import {
   type View,
 } from './view.ts';
 
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
-const containing = (words: string): string => `%${escapeLike(words.toLowerCase())}%`;
+const containing = (words: string): string => likeContaining(words.toLowerCase());
 
 const summaries = (grants: ReturnType<typeof openGrants>) =>
   grants
