@@ -734,6 +734,11 @@ export const permissions = {
     label: 'Note places and causes few others fund, and follow them up',
     scopes: ['tenant'],
   },
+  'atlas.matches.manage': {
+    app: 'console',
+    label: 'Say which published grants went to an organisation on your records',
+    scopes: ['tenant'],
+  },
   'atlas.settings.manage': {
     app: 'console',
     label: 'Set up the Funding Map: its themes, stages, sizes and places',

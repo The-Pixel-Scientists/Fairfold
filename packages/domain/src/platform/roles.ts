@@ -119,6 +119,7 @@ export const roles = {
       'cases.settings.manage',
       'atlas.map.read',
       'atlas.gaps.manage',
+      'atlas.matches.manage',
       'atlas.settings.manage',
       'finder.bids.read',
       'finder.bids.manage',
@@ -202,6 +203,7 @@ export const roles = {
       'people.panel.score',
       'atlas.map.read',
       'atlas.gaps.manage',
+      'atlas.matches.manage',
     ],
   },
   reviewer: {
@@ -284,6 +286,7 @@ export const roles = {
       'impact.frameworks.read',
       'atlas.map.read',
       'atlas.gaps.manage',
+      'atlas.matches.manage',
       'governance.records.read',
       'funds.records.read',
       'dca.records.read',

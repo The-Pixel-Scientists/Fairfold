@@ -35,7 +35,8 @@ import {
 
 const containing = (words: string): string => likeContaining(words.toLowerCase());
 
-const summaries = (grants: ReturnType<typeof openGrants>) =>
+/** Grants as a list shows them, newest first. */
+export const summaries = (grants: ReturnType<typeof openGrants>) =>
   grants
     .innerJoin('atlas.open_funder as f', 'f.id', 'g.funder_id')
     .select((eb) => [
@@ -56,7 +57,7 @@ const summaries = (grants: ReturnType<typeof openGrants>) =>
 
 type SummaryRow = Awaited<ReturnType<ReturnType<typeof summaries>['execute']>>[number];
 
-const summaryOf = (row: SummaryRow): OpenGrantSummary => ({
+export const summaryOf = (row: SummaryRow): OpenGrantSummary => ({
   id: row.id,
   title: row.title,
   funderId: row.funder_id,

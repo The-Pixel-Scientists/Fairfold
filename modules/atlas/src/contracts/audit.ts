@@ -14,6 +14,8 @@ export const atlasAuditActions = defineAuditActions('atlas', [
   'atlas.gap_stage.changed',
   'atlas.place_choice.made',
   'atlas.place_choice.removed',
+  'atlas.recipient_match.made',
+  'atlas.recipient_match.removed',
   'atlas.gap.noted',
   'atlas.gap.changed',
   'atlas.gap.note_added',

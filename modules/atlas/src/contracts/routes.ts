@@ -4,6 +4,9 @@
 // The acting member always comes from the session.
 // - Members who view the map read open data, the workspace's own grants
 //   added up beside it, the gaps and the sources, and save views of their own.
+// - Members who may also see an organisation, in CRM or on an application,
+//   read who else funds it. Those who settle matches say which published
+//   recipients it is.
 // - Members who note gaps add them, move them on and give them to somebody.
 // - Members who set the map up name its themes and stages, place what the
 //   lookup could not, and change the settings.
@@ -30,6 +33,12 @@ import {
   openGrantSchema,
   yearsQuerySchema,
 } from './facts.ts';
+import {
+  organisationFundingSchema,
+  organisationGrantsQuerySchema,
+  organisationGrantsSchema,
+  recipientAnswerSchema,
+} from './recipients.ts';
 import {
   atlasSettingsSchema,
   gapInputSchema,
@@ -64,11 +73,13 @@ import {
 const base = { audience: 'console', module: 'atlas', scope: 'tenant' } as const;
 const read = { ...base, permission: 'atlas.map.read' } as const;
 const gaps = { ...base, permission: 'atlas.gaps.manage' } as const;
+const matches = { ...base, permission: 'atlas.matches.manage' } as const;
 const settings = { ...base, permission: 'atlas.settings.manage' } as const;
 
 const at = '/console/funding-map';
 const funder = { params: z.strictObject({ funderId: idSchema }) } as const;
 const grant = { params: z.strictObject({ grantId: idSchema }) } as const;
+const organisation = { params: z.strictObject({ organisationId: idSchema }) } as const;
 const gap = { params: z.strictObject({ gapId: idSchema }) } as const;
 const view = { params: z.strictObject({ viewId: idSchema }) } as const;
 const theme = { params: z.strictObject({ themeId: idSchema }) } as const;
@@ -162,6 +173,54 @@ export const getOpenGrant = defineRoute({
   summary: 'Read an open grant',
   ...grant,
   responses: { 200: openGrantSchema },
+});
+
+/** Open to a member who may see organisations in CRM or applications; for anybody else there is none. */
+export const getOrganisationFunding = defineRoute({
+  ...read,
+  method: 'GET',
+  path: `${at}/organisations/:organisationId`,
+  summary: 'Read who else has funded an organisation',
+  ...organisation,
+  responses: { 200: organisationFundingSchema },
+});
+
+export const listOrganisationGrants = defineRoute({
+  ...read,
+  method: 'GET',
+  path: `${at}/organisations/:organisationId/grants`,
+  summary: 'List the grants others have published to an organisation',
+  ...organisation,
+  query: organisationGrantsQuerySchema,
+  responses: { 200: organisationGrantsSchema },
+});
+
+export const getOrganisationGrantsFile = defineRoute({
+  ...read,
+  method: 'GET',
+  path: `${at}/organisations/:organisationId/grants-file`,
+  summary: 'Download the same grants with their licences',
+  ...organisation,
+  responses: { 200: factsFileSchema },
+});
+
+export const answerRecipient = defineRoute({
+  ...matches,
+  method: 'PUT',
+  path: `${at}/organisations/:organisationId/matches`,
+  summary: 'Say whether a published recipient is this organisation',
+  ...organisation,
+  body: recipientAnswerSchema,
+  responses: { 200: organisationFundingSchema },
+});
+
+export const removeRecipientAnswer = defineRoute({
+  ...matches,
+  method: 'DELETE',
+  path: `${at}/organisations/:organisationId/matches/:matchId`,
+  summary: 'Take back what was said about a published recipient',
+  params: z.strictObject({ organisationId: idSchema, matchId: idSchema }),
+  responses: gone,
 });
 
 export const listSources = defineRoute({
@@ -370,6 +429,11 @@ export const atlasRoutes = {
   getFunder,
   listOpenGrants,
   getOpenGrant,
+  getOrganisationFunding,
+  listOrganisationGrants,
+  getOrganisationGrantsFile,
+  answerRecipient,
+  removeRecipientAnswer,
   listSources,
   listUnplaced,
   choosePlace,

@@ -9,6 +9,9 @@
   "include": ["src/contracts", "src/server"],
   "references": [
     {
+      "path": "../party/tsconfig.server.json"
+    },
+    {
       "path": "../../packages/domain"
     },
     {

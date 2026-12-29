@@ -204,6 +204,8 @@ function grantOfRow(row: Row): unknown {
             {
               id: text('Recipient Org:Identifier'),
               name: text('Recipient Org:Name'),
+              charityNumber: text('Recipient Org:Charity Number'),
+              companyNumber: text('Recipient Org:Company Number'),
               postalCode: text('Recipient Org:Postal Code'),
               location: [
                 {

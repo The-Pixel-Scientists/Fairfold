@@ -15,6 +15,7 @@ type SubjectRule =
   | { readonly none: string };
 
 const setup: SubjectRule = { none: 'How the workspace looks at the map, not a person.' };
+const recipient: SubjectRule = { none: 'An organisation in open data, never a person.' };
 const gap: SubjectRule = { none: 'A place or a cause that few fund, not a person.' };
 
 export const atlasSubjectRules: Readonly<Record<AtlasAuditAction, SubjectRule>> = {
@@ -25,6 +26,8 @@ export const atlasSubjectRules: Readonly<Record<AtlasAuditAction, SubjectRule>> 
   'atlas.gap_stage.changed': setup,
   'atlas.place_choice.made': setup,
   'atlas.place_choice.removed': setup,
+  'atlas.recipient_match.made': recipient,
+  'atlas.recipient_match.removed': recipient,
   'atlas.gap.noted': gap,
   'atlas.gap.changed': gap,
   'atlas.gap.note_added': gap,

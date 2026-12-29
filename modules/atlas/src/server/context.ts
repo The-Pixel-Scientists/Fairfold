@@ -44,6 +44,17 @@ export interface OwnGrant {
   readonly postcode: string | null;
 }
 
+/** An organisation in the shared record, as matching published grants needs it. */
+export interface OrganisationRecord {
+  readonly name: string;
+  readonly identifiers: readonly {
+    readonly scheme: string;
+    readonly identifier: string;
+    /** Whether somebody has checked the number on its register. */
+    readonly verified: boolean;
+  }[];
+}
+
 /** What the platform passes in. */
 export interface AtlasDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -59,8 +70,14 @@ export interface AtlasDependencies {
   readonly gapOwners: (tx: Tx) => Promise<readonly string[]>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
-  /** The tenant's own currency, and the month, 1 to 12, its financial year starts in. */
-  readonly books: (tx: Tx) => Promise<{ readonly currency: string; readonly yearStart: number }>;
+  /** The tenant's own name and currency, and the month, 1 to 12, its financial year starts in. */
+  readonly books: (tx: Tx) => Promise<{
+    readonly name: string;
+    readonly currency: string;
+    readonly yearStart: number;
+  }>;
+  /** An organisation in the shared record, or null where there is none to show. */
+  readonly organisation: (tx: Tx, organisationId: string) => Promise<OrganisationRecord | null>;
   /** The workspace's own announced grants between two days, or null where Grants is off. */
   readonly ownGrants: (tx: Tx, from: string, to: string) => Promise<readonly OwnGrant[] | null>;
 }
