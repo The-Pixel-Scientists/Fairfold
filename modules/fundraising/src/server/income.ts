@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What Fundraising tells the other tools about money that came in (ADR
-// 0100). Fund Accounting reads what each fund had on each day. The link to
+// 0102). Fund Accounting reads what each fund had on each day. The link to
 // the accounts reads the sums that reached the bank, each with what it is
 // made up of. Neither names a donor, and the caller's route holds the
 // permission.

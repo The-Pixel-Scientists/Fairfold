@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
 -- Migration 0501, up: donations, payment fees and Gift Aid in the accounts
--- package (ADR 0100). Each sum that reached the bank becomes a record of
+-- package (ADR 0102). Each sum that reached the bank becomes a record of
 -- the link (0424, 0460), with its parts coded to the accounts they go to.
 --
 -- - finance.accounts_link may send `income`, and holds the name donors go

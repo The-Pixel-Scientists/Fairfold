@@ -23,7 +23,6 @@ import {
   type Tx,
 } from './context.ts';
 
-/** Also what the warehouse reads, which may not see when they were saved. */
 export async function readSettings(tx: Tx): Promise<FundSettings & { id: string | null }> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
@@ -40,6 +39,14 @@ export async function readSettings(tx: Tx): Promise<FundSettings & { id: string 
   };
 }
 
+/** The types alone, which is all the warehouse's reader needs and may read of the settings. */
+export async function readTypes(tx: Tx): Promise<Pick<FundSettings, 'types'>> {
+  const row = await fundsDb(tx).selectFrom('funds.settings').select('types').executeTakeFirst();
+  return row === undefined
+    ? shippedFundSettings
+    : fundSettingsSchema.pick({ types: true }).parse(row);
+}
+
 async function readSaved(tx: Tx): Promise<SavedFundSettings> {
   const row = await fundsDb(tx)
     .selectFrom('funds.settings')
@@ -50,7 +57,7 @@ async function readSaved(tx: Tx): Promise<SavedFundSettings> {
 }
 
 /** A fund's type by its key. A key with no type left reads as an unrestricted one named by its key. */
-export function typeOf(settings: FundSettings, key: string): FundType {
+export function typeOf(settings: Pick<FundSettings, 'types'>, key: string): FundType {
   return (
     settings.types.find((type) => type.key === key) ?? {
       key,

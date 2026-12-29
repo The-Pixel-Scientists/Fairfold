@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Donations and Gift Aid** go to the accounts package, a record for each sum
+  that reached the bank, coded to its fund, with any fee on a line of its own. No
+  donor is named. A record whose gift has since changed shows as different.
 - **Money owed to you**: record what someone has to pay back, with one date or
   instalments. The page shows what is late, what to chase and what came in.
   Reminders are written from your own wording and sent by a person. A write-off

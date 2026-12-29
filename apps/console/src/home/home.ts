@@ -593,7 +593,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     });
   }
   if (funds !== null) {
-    const { fundsOver, awardsUnfunded, awardsUneven } = funds.todo;
+    const { fundsOver, fundsShort, awardsUnfunded, awardsUneven } = funds.todo;
     add({
       key: 'funds_over',
       tone: 'danger',
@@ -602,6 +602,16 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
       other: 'funds are over their budgets',
       detail: 'More is spent and promised than the budget for this period.',
       to: '/funds?show=over',
+      action: 'See which',
+    });
+    add({
+      key: 'funds_short',
+      tone: 'danger',
+      count: fundsShort,
+      one: 'fund has promised more than is left in it',
+      other: 'funds have promised more than is left in them',
+      detail: 'The awards and projects agreed come to more than the money in the fund.',
+      to: '/funds?show=short',
       action: 'See which',
     });
     if (can('funds.uses.manage')) {

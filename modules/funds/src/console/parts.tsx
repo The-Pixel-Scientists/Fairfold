@@ -130,7 +130,7 @@ export function LeftNow({ left, currency }: { left: FundRow['left']; currency: s
     <>
       {signedMoney(left.leftMinor, currency)}
       {left.afterMinor < 0 && (
-        <span className="block text-sm font-semibold text-danger">
+        <span className="ms-auto block max-w-36 text-sm font-semibold whitespace-normal text-danger">
           {money(-left.afterMinor, currency)} short of what is promised
         </span>
       )}

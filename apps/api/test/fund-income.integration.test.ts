@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Income from the gift to the accounts (ADR 0100), through the whole API and
+// Income from the gift to the accounts (ADR 0102), through the whole API and
 // the worker's job against the test database: what comes in for each fund,
 // what is left in it from the balance the accounts gave, and each sum sent
 // to practice accounts with no donor named. Another organisation sees none

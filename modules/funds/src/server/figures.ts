@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The figures a member copies from the accounts for a fund, each compared
-// with what Fairfold had worked out for that day (ADR 0100). One copied
+// with what Fairfold had worked out for that day (ADR 0102). One copied
 // wrongly is taken out and never changed.
 
 import {

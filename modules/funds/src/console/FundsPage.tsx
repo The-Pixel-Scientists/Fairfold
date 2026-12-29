@@ -145,6 +145,12 @@ const columns: readonly Column<FundRow>[] = [
     cell: (fund) => <Tag tone={treatmentTones[fund.type.treatment]}>{fund.type.label}</Tag>,
   },
   {
+    key: 'left',
+    header: 'Left now',
+    align: 'end',
+    cell: (fund) => <LeftNow left={fund.left} currency={fund.currency} />,
+  },
+  {
     key: 'budget',
     header: 'Budget',
     align: 'end',
@@ -167,12 +173,6 @@ const columns: readonly Column<FundRow>[] = [
     header: 'Free',
     align: 'end',
     cell: (fund) => <Free figures={fund.figures} currency={fund.currency} />,
-  },
-  {
-    key: 'left',
-    header: 'Left now',
-    align: 'end',
-    cell: (fund) => <LeftNow left={fund.left} currency={fund.currency} />,
   },
   {
     key: 'spendBy',

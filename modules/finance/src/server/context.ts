@@ -257,7 +257,7 @@ export interface AccountsProject {
 
 /**
  * A sum that reached the bank for gifts or Gift Aid, as the accounts package
- * is told of it (ADR 0100). Its lines in, less its lines out, are
+ * is told of it (ADR 0102). Its lines in, less its lines out, are
  * `netMinor`, which is below zero where money left the bank.
  */
 export interface AccountsIncome {

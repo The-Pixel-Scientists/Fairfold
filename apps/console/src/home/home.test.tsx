@@ -319,10 +319,12 @@ describe('the console home', () => {
           awardsUnfunded: 3,
           awardsUneven: 1,
           fundsOver: 1,
+          fundsShort: 2,
           fundsEnding: 1,
           fundsUnbudgeted: 0,
           movesWaiting: 0,
         },
+        strayIncome: [],
         warnDays: 90,
       }),
     });
@@ -331,8 +333,9 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 fund is over its budget');
-    expect(titles[1]).toContain('4 awards or projects need their funds put right');
-    expect(titles).toHaveLength(2);
+    expect(titles[1]).toContain('2 funds have promised more than is left in them');
+    expect(titles[2]).toContain('4 awards or projects need their funds put right');
+    expect(titles).toHaveLength(3);
     expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
     );

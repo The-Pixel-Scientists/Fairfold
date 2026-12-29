@@ -1230,6 +1230,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   donorId: 'organisationId',
   fund: 'fundId',
   fromFundId: 'fundId',
+  incomeFundId: 'fundId',
   period: 'periodId',
   fromPeriodId: 'periodId',
   toPeriodId: 'periodId',

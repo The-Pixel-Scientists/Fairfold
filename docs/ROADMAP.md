@@ -205,6 +205,17 @@ What v1.1 adds to v1.0, beside the fixes:
 - **Speed.** Case Management copes with thousands of cases, and CRM's possible
   duplicates with tens of thousands of records.
 
+## Being built for v1.2
+
+On `main` and in no release yet:
+
+- **What is left in each fund.** Fund Accounting starts from a balance copied
+  from the accounts, adds what came in, and takes off what was paid and
+  promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
+- **Donations and Gift Aid in the accounts.** The link to the accounts package
+  sends them, coded to their funds, without naming a donor
+  ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+
 ## What comes later
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
