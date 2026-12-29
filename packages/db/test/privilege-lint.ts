@@ -221,8 +221,9 @@ export async function heldRights(
 }
 
 /**
- * Each approved definer function's owner: it owns that function and nothing
- * else in this database, and holds exactly its listed rights and policies.
+ * Each approved definer function's owner: it owns the functions listed under
+ * its name and nothing else in this database, and holds exactly the rights
+ * and policies listed for each.
  * findRoleProblems() checks the owner role's attributes and memberships.
  */
 async function definerOwnerProblems(client: pg.ClientBase): Promise<string[]> {
@@ -260,16 +261,20 @@ async function definerOwnerProblems(client: pg.ClientBase): Promise<string[]> {
       problems.push(`Function owner ${owner} lacks ${item}, which DEFINER_FUNCTIONS lists.`);
     }
   };
-  for (const [signature, approved] of DEFINER_FUNCTIONS) {
+  // pg_describe_object prints a function's arguments without spaces.
+  const functionsOf = (owner: string) =>
+    [...DEFINER_FUNCTIONS]
+      .filter(([, approved]) => approved.owner === owner)
+      .map(([signature]) => `function ${signature.replaceAll(', ', ',')}`);
+  for (const approved of DEFINER_FUNCTIONS.values()) {
     const { owner } = approved;
     const mine = <T extends { role: string }>(rows: T[]) =>
       rows.filter((row) => row.role === owner);
-    // pg_describe_object prints a function's arguments without spaces.
     compare(
       owner,
       'owns',
       mine(owned.rows).map((row) => row.object),
-      [`function ${signature.replaceAll(', ', ',')}`],
+      functionsOf(owner),
     );
     compare(
       owner,

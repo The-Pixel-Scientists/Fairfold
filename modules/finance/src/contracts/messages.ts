@@ -189,7 +189,7 @@ export const financeRefusals = {
   accountsSignInOld:
     'That sign-in was used already, took too long, or was begun by someone else. If your accounts page asks you to sign in, start it again there.',
   accountsOtherCompany:
-    'That is a different company from the one this link is for. Sign in again and choose the same one, or end this link and set up another.',
+    'That is a different company from the one this link is for. Use the same one, or end this link and set up another.',
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
   accountsGone:
     'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',

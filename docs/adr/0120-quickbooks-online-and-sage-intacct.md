@@ -112,21 +112,26 @@ Option 2 in each.
 
 ## Consequences
 
-- Neither adapter has been used against the real package. They were written from
+- Neither link has been used against the real package. They were written from
   Sage's published API description, and from Intuit's published schema and
   libraries, and tested against stand-ins that follow them. The screens, the
   guide and the known gaps say so. This stays proposed until each has sent one
   record of every kind to a real test company.
-- These points about QuickBooks are the first to check in a test company,
-  because nothing Intuit publishes that we could read settles them:
-  - that a company in the United Kingdom takes `NotApplicable` for tax on every
-    kind. If it does not, every record is refused until each line has a tax code;
-  - that the API takes a deposit or an expense with a line below nothing.
-    Intuit's help tells people to enter a fee that way on the screen;
-  - the addresses of a record's own page. A wrong one is a link that opens
-    nothing.
-- Intuit's blog and help do say that a voided record comes to nothing and that a
-  name already taken is refused with the code 6240, which the adapter relies on.
+- On 29 December 2026 the requests to QuickBooks were typed by hand into Intuit's
+  API Explorer, against a company in the United Kingdom with VAT switched on:
+  - it takes an expense, bill, deposit and invoice with `NotApplicable` for tax,
+    and adds none, even on an account whose own rate is 20%;
+  - it refuses a journal entry that has that field (code 5030), so ours has
+    nothing about tax. The total of a journal always reads as 0;
+  - it takes a deposit and an expense with a line below nothing;
+  - it refuses a name already taken with the code 6240, and finds records by day
+    and by id as the adapter asks;
+  - a voided expense, payment or invoice reads as 0. A journal, deposit or bill
+    can only be deleted, and is then not found, with no error;
+  - the address of each kind's own page opens the right record in a test company.
+- Still to be seen in QuickBooks: a member signing in through Fairfold, a token
+  renewed, a create sent twice with one request id, and the page addresses of a
+  live company, which differ in the host alone.
 - If a worker stops after Intuit has renewed a token and before the new one is
   saved, that sign-in is lost and somebody signs in again. Nothing sent is lost
   or sent twice.

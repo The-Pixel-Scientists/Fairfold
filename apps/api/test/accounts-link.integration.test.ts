@@ -903,6 +903,30 @@ describe('QuickBooks Online', () => {
     ).toMatchObject({ link: expect.stringContaining('app.qbo.intuit.com/app/expense') as string });
   });
 
+  it('keeps the sign-in where a server is missing the key to open it', async () => {
+    const before = await keptSignIn();
+    const { link } = await overview();
+    const keyless = workerModuleJobs(mail).find(
+      ({ queue }) => queue.name === 'finance.accounts_work',
+    );
+    await withTenant(worker, trustedTenantId(tenantA.id), (trx) =>
+      Promise.resolve(
+        keyless?.handler(trx, {
+          id: randomUUID(),
+          data: { linkId: link?.id, task: 'refresh', tries: 0 },
+          context: { sender: jobs, requestId: randomUUID(), causingUserId: clerk.id },
+        }),
+      ),
+    );
+    expect(await overview()).toMatchObject({
+      link: { status: 'stopped', problem: 'no_secret', signedIn: true },
+    });
+    expect(await keptSignIn()).toEqual(before);
+    await ok(call(clerk, 'POST', `${LINK}/refresh`));
+    await work('refresh');
+    expect(await overview()).toMatchObject({ link: { status: 'working', problem: null } });
+  });
+
   it('stops when the sign-in is ended there, and carries on after another', async () => {
     const paid = await pay(randomUUID(), 25_000, daysAgo(1));
     await send((await ready()).filter(({ sourceId }) => sourceId === paid));
@@ -955,6 +979,18 @@ describe('Sage Intacct', () => {
       },
       steps: ['grants_account', 'bank_account', 'journal'],
     });
+  });
+
+  it('may sign in as someone else, but not to another company', async () => {
+    const as = (signInAs: string) =>
+      call(manager, 'PUT', `${LINK}/credentials`, { ...intacctApp, signInAs });
+    const [, company = ''] = intacctApp.signInAs.split('@');
+    for (const other of ['Another-Company|HQ', 'Synthetic-Giving|Other', 'Synthetic-Giving']) {
+      await refused(as(`fairfold@${other}`), financeRefusals.accountsOtherCompany);
+    }
+    await ok(as(`someone.else@${company}`));
+    await ok(as(intacctApp.signInAs));
+    await work('refresh');
   });
 
   it('sends a payment as a draft entry that balances, in the journal chosen', async () => {

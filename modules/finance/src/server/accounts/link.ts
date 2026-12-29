@@ -77,6 +77,12 @@ const columnsOf = (settings: AccountsLinkSettings) => ({
   journal_id: settings.journalId,
 });
 
+/** The company in the name an app signs in as, and the entity in it, where a package has one. */
+const companyIn = (signInAs: string | null): string => {
+  const [who = '', ...entity] = (signInAs ?? '').toLowerCase().split('|');
+  return [who.split('@').at(-1), ...entity].join('|');
+};
+
 /** Every column a member's sign-in to the package is kept in, emptied. */
 const NO_SIGN_IN = {
   sealed_sign_in: null,
@@ -276,6 +282,10 @@ export function linkHandlers(deps: FinanceDependencies) {
     if (!credentials) throw refuse('accountsNoLink');
     if ((userLabel === '') !== (body.signInAs === null)) {
       throw field('signInAs', financeMessages.accountsSignInAs);
+    }
+    // Its accounts and what was sent are one company's. Another user of the same one may take over.
+    if (link.refreshedAt !== null && companyIn(link.signInAs) !== companyIn(body.signInAs)) {
+      throw refuse('accountsOtherCompany');
     }
     // A sign-in is to one app, so another app's client ID needs a new one.
     const signedOut = signsIn && link.accountName !== body.accountName;

@@ -52,8 +52,8 @@ const TEST_API = 'https://sandbox-quickbooks.api.intuit.com/';
 const SCOPE = 'com.intuit.quickbooks.accounting';
 /** The version of the API's answers this was written for. */
 const MINOR_VERSION = '75';
-/** The most it gives in one answer to a query. */
-const PAGE = 1000;
+/** How many it is asked for at once. It would give 1,000, but an answer over a megabyte is not read. */
+const PAGE = 100;
 /** The most records one lookup names, which keeps its address short. */
 const LOOKUP_SIZE = 50;
 

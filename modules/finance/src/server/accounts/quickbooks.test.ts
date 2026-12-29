@@ -448,7 +448,7 @@ describe('sending', () => {
   });
 
   it('reads a day with more records than one answer holds', async () => {
-    for (let at = 0; at < 1000; at += 1) {
+    for (let at = 0; at < 250; at += 1) {
       books.kept.Deposit.push({ Id: `x${String(at)}`, TxnDate: '2026-11-03', TotalAmt: 1 });
     }
     const id = await client.create(record({ kind: 'return' }));

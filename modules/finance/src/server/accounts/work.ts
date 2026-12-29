@@ -169,19 +169,19 @@ export async function workOnLink(
     waitSeconds,
   });
 
+  const { sealed_sign_in: sealedSignIn, sign_in_key_version: signInKey } = link;
+
   function keptSignIn(): KeptSignIn {
+    if (sealedSignIn === null || signInKey === null) {
+      throw new AccountsFailure('sign_in_again', 'stops');
+    }
+    // A server without the right key says so, and leaves the sign-in for when it has it.
+    if (deps.signIn === undefined) throw new AccountsFailure('no_secret', 'stops');
     try {
-      if (deps.signIn === undefined || !link?.sealed_sign_in || link.sign_in_key_version === null) {
-        throw new Error('There is no sign-in to open.');
-      }
-      const words = deps.signIn.unseal(
-        place,
-        Buffer.from(link.sealed_sign_in),
-        link.sign_in_key_version,
-      );
+      const words = deps.signIn.unseal(place, Buffer.from(sealedSignIn), signInKey);
       return keptSignInSchema.parse(JSON.parse(words));
     } catch {
-      throw new AccountsFailure('sign_in_again', 'stops');
+      throw new AccountsFailure('no_secret', 'stops');
     }
   }
 
@@ -218,6 +218,8 @@ export async function workOnLink(
         ),
       })
       .where('id', '=', linkId)
+      // Someone may have signed in again meanwhile, and theirs is the one to keep.
+      .where('sealed_sign_in', '=', sealedSignIn)
       .execute();
     return true;
   }
@@ -266,7 +268,8 @@ export async function workOnLink(
       await db.updateTable(LINK).set({ sign_in_until: null }).where('id', '=', linkId).execute();
       return [{ work: { ...work, tries }, waitSeconds: 0 }];
     }
-    await db
+    const gone = error.problem === 'sign_in_again' ? sealedSignIn : null;
+    const { numUpdatedRows } = await db
       .updateTable(LINK)
       .set({
         status: 'stopped',
@@ -277,7 +280,10 @@ export async function workOnLink(
           : {}),
       })
       .where('id', '=', linkId)
-      .execute();
+      .$if(gone !== null, (query) => query.where('sealed_sign_in', '=', gone))
+      .executeTakeFirstOrThrow();
+    // Someone signed in again meanwhile, and that has a job of its own.
+    if (numUpdatedRows === 0n) return [];
     await deps.audit({
       action: 'finance.accounts_link.stopped',
       entityId: linkId,

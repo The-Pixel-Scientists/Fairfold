@@ -94,8 +94,11 @@ What is different about QuickBooks:
   QuickBooks does not let the two share a name, so someone who is both appears
   a second time, with "(customer)" or "(supplier)" after it.
 - For money owed, QuickBooks invoices for a service. Fairfold makes one for
-  each account it needs, named "Fairfold" and a number.
-- No tax is worked out. Each record says it is outside tax.
+  each account it needs, named "Fairfold" and a number. QuickBooks can show an
+  invoice's note, which is Fairfold's number and what the money is for, on the
+  customer's statement.
+- No tax is worked out. Each record says it is outside tax, except an award: a
+  QuickBooks journal entry has no place to say so, and carries no tax code.
 
 A sign-in ends if someone disconnects the app in QuickBooks, if it goes unused
 for about 100 days, or when Intuit's own limit is reached. The page then asks
