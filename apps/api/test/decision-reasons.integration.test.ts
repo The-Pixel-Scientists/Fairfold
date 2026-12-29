@@ -176,12 +176,42 @@ describe('reasons and feedback on a decision', () => {
     const now = await t.recorded(submissionId, { outcome: 'declined', feedback: 'Two.' });
     const chosen = { release: 'chosen', submissionIds: [submissionId] };
     for (const body of [chosen, { release: 'all' }]) {
-      const late = await t.release(roundId, { ...body, readAt: read.updatedAt });
+      const late = await t.release(roundId, { ...body, readAt: [read.updatedAt] });
       expect(late.statusCode).toBe(409);
     }
     expect((await inPortal(submissionId)).outcome).toBeNull();
-    await answer(t.release(roundId, { ...chosen, readAt: now.updatedAt }));
+    await answer(t.release(roundId, { ...chosen, readAt: [now.updatedAt] }));
     expect((await inPortal(submissionId)).outcome).toMatchObject({ feedback: 'Two.' });
+  });
+
+  it('releases nothing unless every one of them is as it was read', async () => {
+    const round = await t.reviewRound();
+    const roundId = round.open.round.id;
+    const [one, two] = [await t.submission(round), await t.submission(round)];
+    const early = await t.recorded(one, { outcome: 'declined' });
+    const late = await t.recorded(two, { outcome: 'declined' });
+    const [first, last] = [early.updatedAt ?? '', late.updatedAt ?? ''];
+    const next = new Date(Date.parse(last) + 60_000).toISOString();
+    // An older time that is not the one it has, one missing, one too many, and one from the future.
+    for (const readAt of [[last, last], [last], [first, last, last], [next, next], []]) {
+      const refused = await t.release(roundId, { release: 'all', readAt });
+      expect(refused.statusCode, JSON.stringify(readAt)).toBe(409);
+    }
+    const page = (await t.list(roundId)).submissions.map(({ decision }) => decision?.updatedAt);
+    expect(page.toSorted()).toEqual([first, last].toSorted());
+    await answer(t.release(roundId, { release: 'all', readAt: [last, first] }));
+  });
+
+  it('never replaces a decision someone else recorded first', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.', first: true });
+    const second = { outcome: 'waitlisted', first: true };
+    const refused = await t.record(submissionId, second);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.body).toContain('Someone else has changed this decision');
+    const [kept] = (await t.list(roundId)).submissions;
+    expect(kept?.decision).toMatchObject({ outcome: 'declined', feedback: 'One.' });
+    await t.recorded(submissionId, { outcome: 'waitlisted' });
   });
 
   it('refuses a reason that is not offered, and keeps one switched off since', async () => {

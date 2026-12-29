@@ -74,6 +74,7 @@ import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
 import {
   agreementReads,
+  awardConditions,
   conditionsSigned,
   isIndividual,
   isNamed,
@@ -337,12 +338,7 @@ export function awardHandlers(
       ])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'payment_id', 'report_id', 'state', 'decided_at'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const closeout = await db
       .selectFrom('grants.closeout')
       .select([
@@ -1267,12 +1263,7 @@ export function awardHandlers(
       .where('application_id', '=', applicationId)
       .where('state', '<>', 'draft')
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'report_id', 'state'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const dates = await grantDates(tx, applicationId);
     const original = await originalTerms(tx, applicationId);
@@ -1311,10 +1302,13 @@ export function awardHandlers(
         title: row.title,
         reportId: row.report_id,
         state: row.state,
+        payment: row.payment,
+        report: row.report,
       })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,
+        condition: payment.condition,
         paid: payment.paidOn !== null,
         paidOn: payment.paidOn,
         cameBackOn: payment.paidOn === null ? (payment.sent?.cameBackOn ?? null) : null,

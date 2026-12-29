@@ -96,10 +96,22 @@ describe('a line matched before', () => {
     expect(find([line(1000, reference(1))], [matched], [kept(1, [matched])])).toEqual([['before']]);
   });
 
-  it('is known by its day and amount, and only once', () => {
+  it('is known by its day, its amount and the payee it names, and only once', () => {
+    const named = () => line(1000, 'PAYEE BTOWN TRUST');
+    expect(find([named(), named()], [matched], [kept(1, [matched])])).toEqual([
+      ['before'],
+      ['double', 1],
+    ]);
+  });
+
+  it('is not said to be one that only has its day and amount (#796)', () => {
+    const other = payment(2, { amountMinor: 1000 });
+    const nameless = line(1000, 'BACS REF 99');
+    expect(find([nameless], [matched, other], [kept(1, [matched])])).toEqual([['alike']]);
+    // Nor is it, once the line that was matched is in the same file.
     expect(
-      find([line(1000, 'TRANSFER'), line(1000, 'TRANSFER')], [matched], [kept(1, [matched])]),
-    ).toEqual([['before'], ['none']]);
+      find([nameless, line(1000, 'PAYEE BTOWN TRUST')], [matched, other], [kept(1, [matched])]),
+    ).toEqual([['amount', 2], ['before']]);
   });
 
   it('is not taken for another payment of the same amount on the same day', () => {

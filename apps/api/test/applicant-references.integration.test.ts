@@ -11,6 +11,7 @@ import {
   MAX_REFEREE_LINKS,
   referenceMessages,
   referenceRefusals,
+  referenceTasks,
   shippedReferenceQuestions as questions,
   type Application,
   type ApplicantRefereePage,
@@ -19,6 +20,7 @@ import {
   type ReferenceQuestions,
   type RoundEntry,
 } from '@pixel-scientists/grants/contracts';
+import type { TaskList } from '@pixel-scientists/domain/tasks';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reviewAnswers } from './assessment-api.ts';
@@ -247,16 +249,18 @@ describe('naming referees', () => {
     await refused(staff('POST', id, '', tagged), 'applying', 400);
   });
 
-  it.each(['Sign in at https://example.test', 'www.example.test', 'rowan@example.test'])(
-    'does not take %s as a name',
-    async (name) => {
-      const answered = await staff('POST', await aSubmission(), '', referee({ name }));
-      expect(answered.statusCode).toBe(400);
-      expect(answered.json<Problem>().errors).toMatchObject([
-        { field: 'body.name', message: referenceMessages.nameOnly },
-      ]);
-    },
-  );
+  it.each([
+    'Sign in at https://example.test',
+    'www.example.test',
+    'rowan@example.test',
+    'Rowan example.test',
+  ])('does not take %s as a name', async (name) => {
+    const answered = await staff('POST', await aSubmission(), '', referee({ name }));
+    expect(answered.statusCode).toBe(400);
+    expect(answered.json<Problem>().errors).toMatchObject([
+      { field: 'body.name', message: referenceMessages.nameOnly },
+    ]);
+  });
 
   it('asks for nobody where the round does not', async () => {
     const id = await aSubmission();
@@ -423,6 +427,28 @@ describe('giving a reference', () => {
     await answer(asReferee('refusal', { key }));
     await expectClosed(key);
     expect((await listOf(id)).references).toMatchObject([{ state: 'declined', answers: [] }]);
+  });
+
+  it('gives whoever asked one task to read it, and another when somebody says no', async () => {
+    const id = await aSubmission();
+    const tasks = async () =>
+      (await answer<TaskList>(t.send(t.managerA, 'GET', `/console/submissions/${id}/tasks`))).tasks;
+    for (const first of ['Reliable.', 'Kind.']) {
+      await ask(id);
+      await answer(asReferee('answers', { key: lastKey(), answers: answers(first) }));
+    }
+    const mineToDo = { status: 'open', automatic: true, overdueDays: 0 };
+    const assignee = { membershipId: t.managerA.membershipId };
+    expect(await tasks()).toMatchObject([{ title: referenceTasks.given, assignee, ...mineToDo }]);
+    await ask(id);
+    await answer(asReferee('refusal', { key: lastKey() }));
+    const now = await tasks();
+    expect(now.map(({ title }) => title).toSorted()).toEqual(
+      [referenceTasks.declined, referenceTasks.given].toSorted(),
+    );
+    expect(JSON.stringify(now)).not.toMatch(/Rowan|example\.org/);
+    const logged = await t.events('grants.application.task_added', [id]);
+    expect(logged).toHaveLength(2);
   });
 
   it('opens with the newest link alone, a few times over', async () => {
