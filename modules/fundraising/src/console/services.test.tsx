@@ -138,7 +138,7 @@ describe('connecting a payment service', () => {
         secret: KEY,
         practice: false,
         startOn: TODAY,
-        methodKey: 'platform',
+        methodKey: 'card',
         campaignId: winter.id,
         fundId: null,
         recordsKnown: true,
@@ -146,6 +146,41 @@ describe('connecting a payment service', () => {
       },
     ]);
     expect(document.body.innerHTML).not.toContain(KEY);
+  });
+
+  it('starts each service with its usual way of giving, until another is chosen', async () => {
+    stubFetch({ ...formReads, ...sources([]) });
+    open('/fundraising/payment-services/new', fundraiser);
+    const way = await screen.findByLabelText<HTMLSelectElement>(/^How they were paid/);
+    const service = screen.getByLabelText('Service');
+    expect(way.value).toBe('card');
+    await userEvent.selectOptions(service, 'GoCardless');
+    expect(way.value).toBe('direct_debit');
+    await userEvent.selectOptions(way, 'platform');
+    await userEvent.selectOptions(service, 'PayPal');
+    expect(way.value).toBe('platform');
+  });
+
+  it('offers no gifts and no receipts for a practice key', async () => {
+    stubFetch({ ...formReads, ...sources([]) });
+    open('/fundraising/payment-services/new', fundraiser);
+    const automatic = 'Record a payment by itself when we already know the donor';
+    expect(await screen.findByLabelText(automatic)).toBeTruthy();
+    await userEvent.type(
+      screen.getByLabelText('Restricted key'),
+      ['rk', 'test', 'synthetic0123456789'].join('_'),
+    );
+    expect(screen.queryByLabelText(automatic)).toBeNull();
+    expect(screen.getByText(/^Payments from a practice account never become gifts\./)).toBeTruthy();
+  });
+
+  it('asks once for a key that was left out', async () => {
+    stubFetch({ ...formReads, ...sources([]) });
+    open('/fundraising/payment-services/new', fundraiser);
+    await userEvent.type(await screen.findByLabelText('Name'), 'Website donations');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect it' }));
+    // Beside the box, and in the list at the top.
+    expect(await screen.findAllByText(fundraisingMessages.sourceSecret)).toHaveLength(2);
   });
 
   it('asks each service for its own kind of key, and says beside it what is wrong', async () => {

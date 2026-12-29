@@ -108,9 +108,10 @@ address](../self-hosting/install.md).
 First make the key:
 
 - **Stripe.** Open **Developers**, then **API keys**, and create a restricted
-  key. Give it **Read** access to Balance, Charges, Disputes, Payment refunds and
-  Payouts, and nothing else. It starts with `rk_live_`. Fairfold refuses your
-  secret key, the one that starts with `sk_`, because that could move money.
+  key. Give it **Read** access to Balance, Charges, Customers, Disputes, Payment
+  refunds and Payouts, and nothing else. Customers is where Stripe keeps the name
+  of somebody who gives every month. It starts with `rk_live_`. Fairfold refuses
+  your secret key, the one that starts with `sk_`, because that could move money.
 - **PayPal.** In the PayPal developer dashboard, open **Apps & Credentials** and
   create an app for your business account. Switch on **Transaction search** for
   it and leave its other features off. Copy the client ID and the secret. PayPal
@@ -119,7 +120,8 @@ First make the key:
   choose read-only access. It starts with `live_`.
 
 These steps may have moved since we wrote them. What matters is that the key can
-only read.
+only read. Fairfold never asks a service to move money, but it cannot tell whether a
+key would let somebody else do it, so check before you copy it.
 
 Then connect it:
 
@@ -128,7 +130,9 @@ Then connect it:
 3. Give it a name your team will know, and enter the key. It is kept encrypted
    and never shown again.
 4. Under **Read payments from**, choose the day to start. If you have recorded
-   gifts from this account by hand, choose the day after the last one.
+   gifts from this account by hand, choose the day after the last one. Payments
+   from before that day can still be in the first payouts. They are marked **Not
+   gifts** for you, so the payout adds up. PayPal looks back three years at most.
 5. Under **The gifts it makes**, say how they were paid. Choose a campaign or a
    fund only if everything paid through this account is for it.
 6. Leave **Record a payment by itself when we already know the donor** off until

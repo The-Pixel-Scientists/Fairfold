@@ -121,8 +121,7 @@ function Service({ loaded }: { loaded: PaymentSource }) {
   // A key the service refused has to be changed before there is any use in asking again.
   const canAsk =
     source.status !== 'stopped' ||
-    source.problem === 'unreachable' ||
-    source.problem === 'unreadable';
+    (source.problem !== 'key_refused' && source.problem !== 'no_secret');
   const dialog = {
     source,
     stepUp,
