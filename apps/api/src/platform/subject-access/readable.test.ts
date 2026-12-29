@@ -236,7 +236,12 @@ describe('readableBlocks', () => {
       changes: {},
     };
     const { blocks } = read({ party: person }, [event, event]);
-    expect(blocks.at(-1)).toMatchObject({ text: expect.stringContaining('2 entries') as string });
+    expect(blocks.at(-1)).toMatchObject({
+      text: expect.stringContaining('with 2 entries that name you.') as string,
+    });
+    expect(read({ party: person }, [event]).blocks.at(-1)).toMatchObject({
+      text: expect.stringContaining('with 1 entry that names you.') as string,
+    });
     expect(JSON.stringify(blocks)).not.toContain('party.person.updated');
   });
 });

@@ -328,7 +328,11 @@ export function readableBlocks(
         text:
           file.auditEvents.length === 0
             ? 'We hold no history of changes that names you.'
-            : `We also keep a history of when these records were made and changed, with ${formatNumber(file.auditEvents.length, {}, formats)} entries that name you. It holds codes and dates and none of what the records say. Ask us if you would like a copy.`,
+            : `We also keep a history of when these records were made and changed, with ${
+                file.auditEvents.length === 1
+                  ? '1 entry that names you'
+                  : `${formatNumber(file.auditEvents.length, {}, formats)} entries that name you`
+              }. It holds codes and dates and none of what the records say. Ask us if you would like a copy.`,
       },
     ],
   };
