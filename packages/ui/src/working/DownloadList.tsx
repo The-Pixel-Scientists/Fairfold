@@ -90,7 +90,8 @@ export function DownloadList({
       >
         Download CSV{' '}
         <span className="sr-only">
-          of {formatNumber(total)} {noun}
+          {/* The noun is a plural, such as "gifts": one of them is a row, as on every other list. */}
+          of {formatNumber(total)} {total === 1 ? 'row' : noun}
         </span>
       </Button>
       {state === 'failed' && (

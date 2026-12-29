@@ -160,7 +160,10 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             );
         }}
       >
-        Download CSV <span className="sr-only">of {formatNumber(total)} grants</span>
+        Download CSV{' '}
+        <span className="sr-only">
+          of {formatNumber(total)} {total === 1 ? 'grant' : 'grants'}
+        </span>
       </Button>
     </div>
   );

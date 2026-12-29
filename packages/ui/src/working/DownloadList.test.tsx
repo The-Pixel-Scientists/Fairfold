@@ -68,13 +68,13 @@ function recording() {
   return recorded;
 }
 
-function show(read: () => Promise<ListCsv>) {
+function show(read: () => Promise<ListCsv>, total = 2) {
   render(
     <SessionProvider load={() => Promise.resolve(session)} signOut={() => Promise.resolve()}>
       <DownloadList
         list="gifts"
         noun="gifts"
-        total={2}
+        total={total}
         filters={{ show: 'all', campaign: 'Winter appeal 2026', method: '' }}
         searched={false}
         read={read}
@@ -122,5 +122,10 @@ describe('DownloadList', () => {
     );
     expect(recorded).toHaveLength(1);
     expect(saved).toEqual([]);
+  });
+
+  it('names a download of one without a plural', async () => {
+    show(() => Promise.resolve(gifts), 1);
+    expect((await screen.findByRole('button')).textContent).toBe('Download CSV of 1 row');
   });
 });
