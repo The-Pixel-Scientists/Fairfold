@@ -225,6 +225,29 @@ describe('AppShell', () => {
     expect(menu.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('folds the open menu on Escape and goes back to the Menu button', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell productName="Fairfold" navigation={navigation}>
+        <h1>Programmes</h1>
+        <button type="button">In the page</button>
+      </AppShell>,
+    );
+    const menu = screen.getByRole('button', { name: 'Menu' });
+
+    await user.click(menu);
+    screen.getByRole('link', { name: 'Reviews' }).focus();
+    await user.keyboard('{Escape}');
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menu);
+
+    // Escape pressed in the page is the page's: the menu stays as it is.
+    await user.click(menu);
+    screen.getByRole('button', { name: 'In the page' }).focus();
+    await user.keyboard('{Escape}');
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('folds the account behind the same Menu button on a phone, after the button, and keeps the actions in view', async () => {
     const user = userEvent.setup();
     render(
