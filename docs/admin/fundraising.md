@@ -61,7 +61,9 @@ nobody you can name.
   much, and Gift Aid cannot be claimed.
 
 A gift recorded by mistake, paid back or bounced is **taken out**, never
-deleted. It stays in the list, marked, and counts for nothing.
+deleted. It stays in the list, marked, and counts for nothing. Unless it was a
+mistake, say which day the money went back, as your bank statement shows it. Your
+funds and your accounts count it as gone from that day.
 
 **Gifts** and **Supporters** can be searched, narrowed and downloaded as CSV. Each
 download is in the audit log.
@@ -163,15 +165,19 @@ the service said and who we think it is:
 
 1. Under **What it is**, choose the donor, add a new one, or leave **Nobody
    named**. **Choose somebody else, or what it is for** also sets the campaign and
-   fund.
+   fund, which then show on the row.
 2. For one that looks recorded already, keep your own gift chosen. The payment is
-   matched to it and nothing is counted twice.
+   matched to it and nothing is counted twice. To pick the gift yourself, use
+   **Choose a gift you have recorded**. It offers gifts of the same amount that are
+   not matched or paid in. If the gift was paid in, undo that paying-in first.
 3. Tick the payments you have settled, and choose **Record**, which says how many
    gifts it will make.
 4. Tick anything that was not a gift, such as a ticket, and choose **Not gifts**.
 
 If you get one wrong, set **Show** to **Recorded as gifts** or **Not gifts**. **It was not a gift** takes
-the gift out again, and **Check it again** puts a payment back on the list.
+the gift out again, and **Check it again** puts a payment back on the list, with
+any money that went back from it. Neither works once the payout it came in is
+matched, or once its gift was paid in.
 
 With **Record a payment by itself when we already know the donor** on, a payment
 is recorded with nobody looking if its payer has paid this way before, or if both
@@ -188,6 +194,13 @@ choose **Put 1 gift right**.
   links to the other.
 - If you had claimed Gift Aid on it, your next claim gives that tax back.
 - If it is on a claim you are making up, take it off the claim first.
+- If you took the gift out by hand already, the gift stays as it is, and what went
+  back is counted against the same fund.
+- If more went back than the gift was for, or it was in another currency, Fairfold
+  cannot say what is left. Take the gift out by hand first, then put it right.
+
+You cannot mark money that went back as **Not gifts** while its gift still counts
+it. If the donor has been erased, what is left of a gift names nobody.
 
 A dispute you win comes in again as **Money returned to you**, from the same
 donor.
@@ -238,8 +251,13 @@ up**: the gifts, less fees and refunds.
 | --------------------- | ------------------------------------------------------------------- |
 | **On its way**        | The service has sent it and the bank does not have it yet           |
 | **Payments to check** | It has arrived, and something in it still waits for you             |
-| **Matched**           | Everything in it is settled. What is in it no longer changes        |
+| **Matched**           | Everything in it is settled. What is in it, and the funds, are fixed |
 | **Did not arrive**    | The service could not pay it in. Look at your account there         |
+
+Where something still waits, **Say what they are** on its page lists only the
+payments in that payout.
+
+To move money to another fund once a payout is matched, do it in Fund Accounting.
 
 A line that says **Not listed by the service** is money it did not explain. That is
 often a balance brought forward, or payments from before the day you started
@@ -258,8 +276,16 @@ amount** wait to be paid in.
 4. Check the total against your statement, and choose **Pay them in**.
 
 Gifts are listed here for six months, or for as long as you can still claim on them
-if you [claim on small donations](#claim-on-small-cash-donations). **Undo this paying-in** on its page puts them
-back.
+if you [claim on small donations](#claim-on-small-cash-donations). If there are
+older ones, Fairfold says how many, and **Show them too** lists them.
+
+The fund of a gift is fixed while it is paid in. **Undo this paying-in** on its page
+puts the gifts back. You cannot undo it once:
+
+- one of the gifts in it was taken out;
+- small donations in it are on a claim;
+- it was sent to your accounts package. Void it there first. Fairfold looks once a
+  day, and lets you undo it once it has seen that.
 
 ### What your accounts see
 

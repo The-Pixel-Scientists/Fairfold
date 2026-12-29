@@ -3,6 +3,7 @@
 import {
   Button,
   ChoiceField,
+  DateField,
   FormDialog,
   Link,
   LinkButton,
@@ -53,7 +54,15 @@ import {
   THANKS_PATH,
   withQuery,
 } from './paths.ts';
-import { formatDate, isOnRecord, letterTones, money, personName, supporterWords } from './words.ts';
+import {
+  formatDate,
+  isOnRecord,
+  letterTones,
+  money,
+  personName,
+  supporterWords,
+  today,
+} from './words.ts';
 
 const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
   promise: promisePath,
@@ -63,16 +72,26 @@ const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
 
 function VoidDialog({
   gift,
+  today,
   onClose,
   onDone,
 }: {
   gift: Gift;
+  today: string;
   onClose: () => void;
   onDone: (gift: Gift) => void;
 }) {
   const [reason, setReason] = useState('');
-  const form = useSubmit(['reason'], async () => {
-    onDone(await voidGift(gift.id, reason as VoidReason));
+  const [backOn, setBackOn] = useState<string | null>(today);
+  // One recorded by mistake was never money, so nothing went back.
+  const wentBack = reason !== '' && reason !== 'mistake';
+  const form = useSubmit(['reason', 'givenBackOn'], async () => {
+    onDone(
+      await voidGift(gift.id, {
+        reason: reason as VoidReason,
+        ...(wentBack ? { givenBackOn: backOn ?? '' } : {}),
+      }),
+    );
   });
   return (
     <FormDialog
@@ -96,6 +115,16 @@ function VoidDialog({
         options={voidReasons.map((each) => ({ value: each, label: voidReasonLabels[each] }))}
         none="Choose why"
       />
+      {wentBack && (
+        <DateField
+          form={form}
+          id="givenBackOn"
+          label="The day the money went back"
+          hint="As your bank statement shows it. Your funds and your accounts count it from that day."
+          value={backOn}
+          onChange={setBackOn}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -313,7 +342,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
               ? []
               : [
                   {
-                    term: 'Reached the bank',
+                    term: gift.deposit.coming ? 'Due in the bank' : 'Reached the bank',
                     value: (
                       <Link to={depositPath(gift.deposit.id)}>{formatDate(gift.deposit.on)}</Link>
                     ),
@@ -355,6 +384,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       {taking && (
         <VoidDialog
           gift={gift}
+          today={today()}
           onClose={() => {
             setTaking(false);
           }}

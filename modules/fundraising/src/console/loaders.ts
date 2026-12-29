@@ -48,7 +48,7 @@ import type {
   StopPromise,
   Supporter,
   ThankInput,
-  VoidReason,
+  VoidGift,
 } from '../contracts/index.ts';
 
 /** The address's search as a query, or none where someone edited it into something else. */
@@ -162,8 +162,8 @@ export const saveGift = (giftId: string | null, body: GiftInput, options: Opened
   giftId === null
     ? call(routes.recordGift, { body })
     : call(routes.updateGift, { params: { giftId }, body }, options);
-export const voidGift = (giftId: string, reason: VoidReason) =>
-  call(routes.voidGift, { params: { giftId }, body: { reason } });
+export const voidGift = (giftId: string, body: VoidGift) =>
+  call(routes.voidGift, { params: { giftId }, body });
 
 export async function loadImport() {
   const [offered, { imports }] = await Promise.all([
@@ -193,6 +193,9 @@ export const givePaymentsBack = (paymentIds: string[]) =>
   call(routes.givePaymentsBack, { body: { paymentIds } });
 export const matchPayment = (paymentId: string, giftId: string) =>
   call(routes.matchPayment, { params: { paymentId }, body: { giftId } });
+/** The gifts recorded by hand that a payment could be: the same amount, and in no payout or slip. */
+export const loadSameAmount = (paymentId: string) =>
+  call(routes.listGifts, { query: { payment: paymentId } });
 export const bringPaymentBack = (paymentId: string) =>
   call(routes.bringPaymentBack, { params: { paymentId } });
 
@@ -210,8 +213,12 @@ export const loadDeposits = (search: string) =>
   call(routes.listDeposits, { query: queryFrom(depositQuerySchema, search) });
 export const loadDeposit = (depositId: string) =>
   call(routes.getDeposit, { params: { depositId } });
-export async function loadToPayIn() {
-  const [toPayIn, choices] = await Promise.all([call(routes.listToPayIn, {}), loadChoices()]);
+/** `all` is `yes` for every gift, however long ago it came in. */
+export async function loadToPayIn(all: string) {
+  const [toPayIn, choices] = await Promise.all([
+    call(routes.listToPayIn, { query: all === 'yes' ? { all } : {} }),
+    loadChoices(),
+  ]);
   return { ...toPayIn, choices };
 }
 export const payIn = (body: PaidInInput, options: { readonly idempotencyKey: string }) =>

@@ -4,6 +4,7 @@ import {
   AccessAdvice,
   BulkActionBar,
   Button,
+  ChoiceField,
   DataTable,
   EmptyState,
   FormDialog,
@@ -15,6 +16,7 @@ import {
   Pager,
   Panel,
   PartyField,
+  refuse,
   Select,
   Tag,
   useAction,
@@ -28,12 +30,13 @@ import type { Action, Column, FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { paymentShowLabels, paymentShows } from '../contracts/index.ts';
-import type { PaymentRow } from '../contracts/index.ts';
+import type { GiftBrief, PaymentRow } from '../contracts/index.ts';
 import {
   bringPaymentBack,
   givePaymentsBack,
   leavePaymentsOut,
   loadPayments,
+  loadSameAmount,
   matchPayment,
   recordPayments,
 } from './loaders.ts';
@@ -46,6 +49,7 @@ import {
   giftPath,
   NEW_SERVICE_PATH,
   PAYMENT_FILE_PATH,
+  PAYMENTS_PATH,
   SERVICES_PATH,
 } from './paths.ts';
 import { cameIn, firstChoice, personIn, toRecord, wentBack } from './payments/choices.ts';
@@ -56,6 +60,11 @@ import { count, formatDate, money } from './words.ts';
 const TITLE = 'Payments';
 
 type Loaded = Awaited<ReturnType<typeof loadPayments>>;
+
+interface Named {
+  readonly id: string;
+  readonly name: string;
+}
 
 function DetailsDialog({
   row,
@@ -82,6 +91,7 @@ function DetailsDialog({
   const form = useSubmit(['donorId', 'campaignId', 'fundId'], () => {
     const found = row.match?.donor ?? null;
     onDone({
+      ...choice,
       whose:
         donor === null
           ? choice.whose === 'found' || choice.whose === 'picked'
@@ -135,6 +145,90 @@ function DetailsDialog({
   );
 }
 
+/** Finds a gift somebody recorded by hand that was this payment all along. */
+function MatchDialog({
+  row,
+  onClose,
+  onDone,
+}: {
+  row: PaymentRow;
+  onClose: () => void;
+  onDone: (gift: GiftBrief) => void;
+}) {
+  const { state, retry } = useLoad(loadSameAmount, row.id);
+  const [giftId, setGiftId] = useState('');
+  const gifts = state.status === 'ready' ? state.value.gifts : [];
+  const form = useSubmit(['giftId'], () => {
+    const gift = gifts.find(({ id }) => id === giftId);
+    onDone(gift ?? refuse('giftId', 'Choose the gift this payment was.'));
+    return Promise.resolve();
+  });
+  return (
+    <FormDialog
+      title={`Match ${money(row.amountMinor, row.currency)} on ${formatDate(row.takenOn)}`}
+      description="Choose the gift you recorded that was this payment. It is matched once you record the payment, and no second gift is made."
+      submit="Use this gift"
+      form={form}
+      onClose={onClose}
+    >
+      <WhenLoaded state={state} label="Loading gifts of the same amount" retry={retry}>
+        {({ gifts: found, total }) =>
+          found.length === 0 ? (
+            <Nothing>
+              No gift of this amount is waiting to be matched. One already paid in, or matched to
+              another payment, is not offered.
+            </Nothing>
+          ) : (
+            <ChoiceField
+              form={form}
+              id="giftId"
+              label="The gift"
+              hint={
+                total > found.length
+                  ? `These are the latest ${String(found.length)} of ${String(total)} with this amount.`
+                  : 'Gifts of the same amount, latest first.'
+              }
+              value={giftId}
+              onChange={setGiftId}
+              options={found.map((gift) => ({
+                value: gift.id,
+                label: `${formatDate(gift.receivedOn)}, ${giftWords(gift)}${gift.reference === null ? '' : `, ${gift.reference}`}`,
+              }))}
+              none="Choose a gift"
+            />
+          )
+        }
+      </WhenLoaded>
+    </FormDialog>
+  );
+}
+
+/** What somebody said a payment is for, or what its connection says. */
+function ItIsFor({
+  row: { match },
+  choice: { campaignId, fundId },
+  choices,
+}: {
+  row: PaymentRow;
+  choice: Choice;
+  choices: FormChoices['choices'];
+}) {
+  const nameOf = (id: string | null, offered: readonly Named[], current?: Named | null) =>
+    id === null
+      ? undefined
+      : (offered.find((each) => each.id === id) ?? (current?.id === id ? current : undefined))
+          ?.name;
+  const campaign = nameOf(campaignId, choices.campaigns, match?.campaign);
+  const fund = nameOf(fundId, choices.funds, match?.fund);
+  if (campaign === undefined && fund === undefined) return null;
+  return (
+    <span className="text-sm whitespace-normal">
+      {campaign !== undefined && <span className="block">Campaign: {campaign}</span>}
+      {fund !== undefined && <span className="block">Fund: {fund}</span>}
+    </span>
+  );
+}
+
 /** What money that went back does, in a sentence. */
 function BackWords({
   back,
@@ -152,11 +246,22 @@ function BackWords({
         Leaves {money(leftMinor, currency)} of the gift of {link}.
       </>
     ),
-    nothing: <>The gift of {link} was taken out already, so nothing changes.</>,
+    nothing:
+      gift === null ? (
+        <>The payment it belongs to was not a gift, so nothing changes.</>
+      ) : (
+        <>The gift of {link} was taken out already, so nothing changes.</>
+      ),
     payment_first: <>Check the payment it belongs to first.</>,
     on_draft: (
       <>
         The gift of {link} is on the Gift Aid claim you are making up. Take it off the claim first.
+      </>
+    ),
+    differs: (
+      <>
+        This does not fit the gift of {link}: it is more than the gift, or in another currency. Take
+        the gift out by hand first.
       </>
     ),
     unknown: <>The payment it belongs to is not here. If it was a gift, change that by hand.</>,
@@ -207,6 +312,7 @@ function List({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [said, setSaid] = useState<Readonly<Record<string, Choice>>>({});
   const [open, setOpen] = useState<PaymentRow | null>(null);
+  const [matching, setMatching] = useState<PaymentRow | null>(null);
   const choiceOf = (row: PaymentRow): Choice => said[row.id] ?? firstChoice(row, mayAdd);
   const say = (row: PaymentRow, choice: Choice) => {
     setSaid((now) => ({ ...now, [row.id]: choice }));
@@ -228,7 +334,8 @@ function List({
           });
         }
         for (const row of same) {
-          if (row.match?.same) await matchPayment(row.id, row.match.same.id);
+          const gift = choiceOf(row).same;
+          if (gift !== null) await matchPayment(row.id, gift.id);
         }
         return { fresh: fresh.length, same: same.length };
       },
@@ -265,10 +372,10 @@ function List({
                 say(row, { ...choice, whose: event.currentTarget.value as Whose });
               }}
             >
-              {match?.same && (
+              {choice.same !== null && (
                 <option value="same">
-                  The gift of {giftWords(match.same)} you recorded on{' '}
-                  {formatDate(match.same.receivedOn)}
+                  The gift of {giftWords(choice.same)} you recorded on{' '}
+                  {formatDate(choice.same.receivedOn)}
                 </option>
               )}
               {match?.donor && <option value="found">{match.donor.name}</option>}
@@ -284,15 +391,26 @@ function List({
             </Select>
             <Found row={row} />
             {choice.whose !== 'same' && (
-              <Button
-                variant="quiet"
-                onClick={() => {
-                  setOpen(row);
-                }}
-              >
-                Choose somebody else, or what it is for
-              </Button>
+              <>
+                <ItIsFor choice={choice} row={row} choices={choices} />
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setOpen(row);
+                  }}
+                >
+                  Choose somebody else, or what it is for
+                </Button>
+              </>
             )}
+            <Button
+              variant="quiet"
+              onClick={() => {
+                setMatching(row);
+              }}
+            >
+              Choose a gift you have recorded
+            </Button>
           </span>
         );
       },
@@ -304,7 +422,10 @@ function List({
         row.payout === null ? (
           <span className="text-muted">Not yet</span>
         ) : (
-          <Link to={depositPath(row.payout.id)}>{formatDate(row.payout.on)}</Link>
+          <Link to={depositPath(row.payout.id)}>
+            {row.payout.coming && 'Due '}
+            {formatDate(row.payout.on)}
+          </Link>
         ),
     },
     {
@@ -367,6 +488,13 @@ function List({
   }
   return (
     <Panel title="Payments found">
+      {list.value('payout') !== '' && (
+        <p className="text-body text-muted">
+          These are the payments in one payout.{' '}
+          <Link to={depositPath(list.value('payout'))}>Go back to it</Link>, or{' '}
+          <Link to={PAYMENTS_PATH}>see payments from everywhere</Link>.
+        </p>
+      )}
       <PagedToolbar
         list={list}
         search="Name, email or reference"
@@ -481,6 +609,18 @@ function List({
           onDone={(choice) => {
             say(open, choice);
             setOpen(null);
+          }}
+        />
+      )}
+      {matching !== null && (
+        <MatchDialog
+          row={matching}
+          onClose={() => {
+            setMatching(null);
+          }}
+          onDone={(gift) => {
+            say(matching, { ...choiceOf(matching), whose: 'same', same: gift });
+            setMatching(null);
           }}
         />
       )}

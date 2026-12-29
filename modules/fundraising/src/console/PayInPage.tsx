@@ -2,6 +2,7 @@
 
 import {
   AmountField,
+  Button,
   DataTable,
   DateField,
   EmptyState,
@@ -34,7 +35,22 @@ const TITLE = 'Pay gifts in together';
 
 type Loaded = Awaited<ReturnType<typeof loadToPayIn>>;
 
-function PayIn({ loaded: { gifts, more, since, choices } }: { loaded: Loaded }) {
+/** How many gifts from longer ago are not in the list, and a way to see them. */
+function Older({ loaded: { older, since }, onAll }: { loaded: Loaded; onAll: () => void }) {
+  if (older === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="text-body text-muted">
+        {count(older, 'gift')} from before {formatDate(since)}{' '}
+        {older === 1 ? 'is not shown, and has' : 'are not shown, and have'} no paying-in slip.
+      </p>
+      <Button onClick={onAll}>Show {older === 1 ? 'it' : 'them'} too</Button>
+    </div>
+  );
+}
+
+function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: () => void }) {
+  const { gifts, more, since, choices } = loaded;
   const navigate = useNavigate();
   const requestKey = useRequestKey();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -77,8 +93,13 @@ function PayIn({ loaded: { gifts, more, since, choices } }: { loaded: Loaded }) 
           </span>
         }
       >
-        A gift of cash or a cheque since {formatDate(since)} waits here until you pay it in. Under
-        Settings you can say which ways of giving reach the bank together.
+        <span className="block">
+          {all
+            ? 'A gift of cash or a cheque waits here until you pay it in.'
+            : `A gift of cash or a cheque since ${formatDate(since)} waits here until you pay it in.`}{' '}
+          Under Settings you can say which ways of giving reach the bank together.
+        </span>
+        <Older loaded={loaded} onAll={onAll} />
       </EmptyState>
     );
   }
@@ -88,8 +109,10 @@ function PayIn({ loaded: { gifts, more, since, choices } }: { loaded: Loaded }) 
       <Panel title="The gifts">
         <div id="giftIds" tabIndex={-1} className="flex flex-col gap-3">
           <p className="text-body text-muted">
-            Gifts since {formatDate(since)} that no paying-in slip has been recorded for.
+            {all ? 'Every gift' : `Gifts since ${formatDate(since)}`} that no paying-in slip has
+            been recorded for.
           </p>
+          <Older loaded={loaded} onAll={onAll} />
           <p role="status" className="text-body text-ink">
             {chosen.length === 0
               ? 'Tick each gift that was on the paying-in slip.'
@@ -162,7 +185,8 @@ function PayIn({ loaded: { gifts, more, since, choices } }: { loaded: Loaded }) 
 
 /** Says which cash, cheques and card-reader gifts made up one amount on the bank statement. */
 export default function PayInPage() {
-  const { state, retry } = useLoad(loadToPayIn, '');
+  const [all, setAll] = useState('');
+  const { state, retry } = useLoad(loadToPayIn, all);
   const canGive = useCan('fundraising.gifts.manage');
   return (
     <FundraisingScreen title={TITLE}>
@@ -177,7 +201,16 @@ export default function PayInPage() {
       />
       {canGive ? (
         <WhenLoaded state={state} label="Loading gifts to pay in" retry={retry}>
-          {(loaded) => <PayIn loaded={loaded} />}
+          {(loaded) => (
+            <PayIn
+              key={all}
+              loaded={loaded}
+              all={all === 'yes'}
+              onAll={() => {
+                setAll('yes');
+              }}
+            />
+          )}
         </WhenLoaded>
       ) : (
         <ReadOnly what="gifts" />

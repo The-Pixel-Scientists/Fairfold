@@ -7,7 +7,7 @@ import { splitName } from '@pixel-scientists/domain/platform';
 import type { FoundParty } from '@pixel-scientists/ui';
 
 import { incomingKinds, newDonorSchema, returnedKinds } from '../../contracts/index.ts';
-import type { NewDonor, PaymentRow, RecordPayments } from '../../contracts/index.ts';
+import type { GiftBrief, NewDonor, PaymentRow, RecordPayments } from '../../contracts/index.ts';
 
 /** `same` is a gift recorded by hand that was this money all along. */
 export type Whose = 'same' | 'found' | 'picked' | 'new' | 'unnamed';
@@ -15,6 +15,8 @@ export type Whose = 'same' | 'found' | 'picked' | 'new' | 'unnamed';
 export interface Choice {
   readonly whose: Whose;
   readonly picked: FoundParty | null;
+  /** The gift it was all along: the one that was found, or one somebody chose. */
+  readonly same: GiftBrief | null;
   readonly campaignId: string | null;
   readonly fundId: string | null;
 }
@@ -43,6 +45,7 @@ export function firstChoice(row: PaymentRow, mayAdd: boolean): Choice {
           ? 'unnamed'
           : 'new',
     picked: null,
+    same: match?.same ?? null,
     campaignId: match?.campaign?.id ?? null,
     fundId: match?.fund?.id ?? null,
   };

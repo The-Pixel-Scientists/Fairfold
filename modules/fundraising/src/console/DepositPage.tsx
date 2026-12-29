@@ -27,7 +27,7 @@ import {
 import type { Deposit, DepositPart } from '../contracts/index.ts';
 import { loadDeposit, undoPayIn } from './loaders.ts';
 import { FundraisingScreen, useParam } from './parts.tsx';
-import { BANK_PATH, FUNDRAISING_PATH, PAYMENTS_PATH } from './paths.ts';
+import { BANK_PATH, FUNDRAISING_PATH, PAYMENTS_PATH, withQuery } from './paths.ts';
 import { paymentColumns, paymentStateColumn } from './payments/columns.tsx';
 import { giftColumns } from './tables.tsx';
 import { count, formatDate, money } from './words.ts';
@@ -137,8 +137,8 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
       )}
       {deposit.waiting > 0 && (
         <Notice tone="warning" title={`${count(deposit.waiting, 'payment')} in it to check`}>
-          <Link to={PAYMENTS_PATH}>Say whose they are</Link>. Until then this is not sent to your
-          accounts.
+          <Link to={withQuery(PAYMENTS_PATH, { payout: deposit.id })}>Say what they are</Link>.
+          Until then this is not sent to your accounts.
         </Notice>
       )}
       <Stats

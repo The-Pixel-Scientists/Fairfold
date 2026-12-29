@@ -34,6 +34,7 @@ import {
   trust,
   winter,
 } from './harness.test.tsx';
+import { today } from './words.ts';
 
 const nothing: FundraisingOverview['todo'] = {
   toThank: 0,
@@ -193,6 +194,35 @@ describe('a gift', () => {
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.getByText('£12.50')).toBeTruthy();
+  });
+
+  it('that is taken out asks for the day the money went back, unless it was a mistake', async () => {
+    const path = `POST /gifts/${GIFT}/void`;
+    const sent = stubFetch({
+      [`GET /gifts/${GIFT}`]: ok(gift()),
+      [path]: ok(gift({ aid: 'none', voidReason: 'bounced', givenBackOn: today() })),
+    });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    await userEvent.click(await screen.findByRole('button', { name: 'Take out' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Take out this gift' }));
+    const why = dialog.getByLabelText('Why');
+    await userEvent.selectOptions(why, 'Recorded by mistake');
+    expect(dialog.queryByText('The day the money went back')).toBeNull();
+    await userEvent.selectOptions(why, 'The payment did not go through');
+    expect(dialog.getByText('The day the money went back')).toBeTruthy();
+    await userEvent.click(dialog.getByRole('button', { name: 'Take out gift' }));
+    expect(await screen.findByText('Gift taken out.')).toBeTruthy();
+    expect(sent.to(path)).toEqual([{ reason: 'bounced', givenBackOn: today() }]);
+  });
+
+  it.each([
+    [true, 'Due in the bank'],
+    [false, 'Reached the bank'],
+  ])('in a payout still coming (%s) says "%s"', async (coming, words) => {
+    const deposit = { id: id(70), on: '2026-12-31', coming };
+    stubFetch({ [`GET /gifts/${GIFT}`]: ok(gift({ deposit })) });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    expect(await screen.findByText(words)).toBeTruthy();
   });
 
   it('that was claimed on and then paid back says which claim gives the tax back', async () => {

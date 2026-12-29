@@ -178,12 +178,66 @@ describe('payments to check', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(sent.to('POST /gift-payments/record')).toEqual([]);
+    // What was chosen is on the row, so nobody has to open it again to be sure.
+    expect(screen.getByText(`Campaign: ${winter.name}`)).toBeTruthy();
     await userEvent.click(screen.getByRole('checkbox', { name: /^Choose £25/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Record 1 gift' }));
     await screen.findByText('1 gift recorded.');
     expect(sent.to('POST /gift-payments/record')).toMatchObject([
       { payments: [{ paymentId: id(201), donorId: null, campaignId: winter.id }] },
     ]);
+  });
+
+  it('can be matched to a gift that somebody picks', async () => {
+    const mine = giftRow({ id: GIFT, amountMinor: 2_500, reference: 'Card 7' });
+    const sent = stubFetch({
+      ...reads,
+      'GET /gift-payments?show=waiting': listed([payment(1)]),
+      [`GET /gifts?show=all&payment=${id(201)}`]: ok({
+        ...page,
+        gifts: [mine],
+        total: 1,
+        totals: [],
+      }),
+      [`POST /gift-payments/${id(201)}/match`]: ok(payment(1, { status: 'recorded' })),
+    });
+    open('/fundraising/payments', recorder);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Choose a gift you have recorded' }),
+    );
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Match £25 on 10 December 2026' }),
+    );
+    const choice = await dialog.findByLabelText(/^The gift/);
+    await userEvent.click(dialog.getByRole('button', { name: 'Use this gift' }));
+    expect(
+      (await dialog.findAllByText('Choose the gift this payment was.')).length,
+    ).toBeGreaterThan(0);
+    await userEvent.selectOptions(choice, GIFT);
+    await userEvent.click(dialog.getByRole('button', { name: 'Use this gift' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(from('£25').value).toBe('same');
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Choose £25/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Record 1 gift' }));
+    await screen.findByText('1 payment matched to a gift you had.');
+    expect(sent.to(`POST /gift-payments/${id(201)}/match`)).toEqual([{ giftId: GIFT }]);
+    expect(sent.to('POST /gift-payments/record')).toEqual([]);
+  });
+
+  it('say when they are due in the bank, and which payout they are in', async () => {
+    stubFetch({
+      ...reads,
+      [`GET /gift-payments?show=waiting&payout=${DEPOSIT}`]: listed([
+        payment(1, { payout: { id: DEPOSIT, on: '2026-12-31', coming: true } }),
+      ]),
+    });
+    open(`/fundraising/payments?payout=${DEPOSIT}`, recorder);
+    expect(await screen.findByRole('link', { name: 'Due 31 December 2026' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go back to it' }).getAttribute('href')).toBe(
+      `/fundraising/bank/${DEPOSIT}`,
+    );
   });
 
   it('that went back say what they do to the gift, and to its Gift Aid', async () => {
@@ -414,6 +468,9 @@ describe('a payout', () => {
       await screen.findByRole('heading', { level: 1, name: '£118.40 from Website donations' }),
     ).toBeTruthy();
     expect(screen.getByText('1 payment in it to check')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Say what they are' }).getAttribute('href')).toBe(
+      `/fundraising/payments?payout=${DEPOSIT}`,
+    );
     const table = within(screen.getByRole('table', { name: 'What this amount is made up of' }));
     expect(table.getByRole('row', { name: /Fees 4 .*£1\.60/ })).toBeTruthy();
     expect(table.getByRole('row', { name: /Refunds 1 .*£5/ })).toBeTruthy();
@@ -454,7 +511,7 @@ describe('paying gifts in together', () => {
   });
   const asked = (gifts = [cheque, cash]) => ({
     'GET /fundraising-choices': ok(choices),
-    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22' }),
+    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22', older: 0 }),
   });
 
   it('adds up what the statement should show, and can be undone', async () => {
@@ -512,6 +569,24 @@ describe('paying gifts in together', () => {
     stubFetch(asked([]));
     open('/fundraising/bank/pay-in', fundraiser);
     expect(await screen.findByText('No gifts are waiting to be paid in')).toBeTruthy();
+  });
+
+  it('says how many gifts from longer ago are not shown, and shows them', async () => {
+    stubFetch({
+      ...asked(),
+      'GET /gifts-to-pay-in': ok({ gifts: [], more: false, since: '2026-06-22', older: 2 }),
+      'GET /gifts-to-pay-in?all=yes': ok({
+        gifts: [cheque, cash],
+        more: false,
+        since: '2026-06-22',
+        older: 0,
+      }),
+    });
+    open('/fundraising/bank/pay-in', recorder);
+    expect(await screen.findByText(/^2 gifts from before 22 June 2026 are not shown/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Show them too' }));
+    expect(await screen.findByRole('checkbox', { name: /^Choose £50/ })).toBeTruthy();
+    expect(screen.queryByText(/not shown/)).toBeNull();
   });
 
   it('is not offered to a member who may only look', async () => {
