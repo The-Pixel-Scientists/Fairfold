@@ -38,7 +38,7 @@ import {
 } from '../../contracts/index.ts';
 import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Award, Terms, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
-import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
+import { formatDate } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
@@ -600,7 +600,9 @@ function GrantView({
   const setAward = (next: Award) => {
     setCurrent((now) => ({ ...now, award: next }));
   };
-  const today = todayOnCalendar();
+  // The organisation's own day, as every day on this page is: counted from the browser's,
+  // an offer made today could read "Offered -1 days ago" to someone in a time zone behind.
+  const today = tenantDay(new Date());
   const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
     return (
