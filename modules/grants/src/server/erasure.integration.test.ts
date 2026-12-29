@@ -78,6 +78,7 @@ interface Fixture {
   /** The applicant's signature on an agreement. */
   signature: string;
   readonly tenant: TestTenant;
+  readonly member: string;
   readonly person: string;
   readonly bystander: string;
   readonly applications: readonly string[];

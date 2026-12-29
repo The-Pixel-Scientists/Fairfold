@@ -17,6 +17,9 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addErasureRequest, callAs, ERASE } from '../../../packages/db/test/erasure/fixtures.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 
@@ -168,26 +171,6 @@ describe("a grant's rating", () => {
     expect(await t.events('grants.application.rating_cleared', [id])).toHaveLength(1);
   });
 
-  it('takes no new reason once the applicant is erased', async () => {
-    const { id } = await liveGrant(0);
-    const applicant = (status: string) =>
-      t.rows(
-        `UPDATE party.party SET status = $2
-          WHERE id = (SELECT applicant_person_id FROM grants.application WHERE id = $1)`,
-        [id, status],
-      );
-    await applicant('erased');
-    try {
-      const red = { rating: 'red', reason: 'Synthetic reason.', until: inDays(30) };
-      const refused = await t.send(t.managerA, 'PUT', ratingPath(id), red);
-      expect(refused.statusCode).toBe(409);
-      expect(refused.json<Problem>().detail).toBe(ratingMessages.erased);
-      expect((await read(id)).current?.rating).toBe('green');
-    } finally {
-      await applicant('active');
-    }
-  });
-
   it('calls a payment late once Payments has cancelled it, and not while Payments has it', async () => {
     const { id } = await liveGrant(40);
     // Sent, with no request in Payments: that is one it cancelled.
@@ -291,5 +274,30 @@ describe('the rating rules', () => {
     await answer(save({ ...shippedRules, measures: { ...measures } }));
     const stale = await answer<Problem>(save(shippedRules, saved.updatedAt ?? undefined), 409);
     expect(stale).toMatchObject({ type: staleProblem.type });
+  });
+});
+
+describe('a grant whose applicant was erased', () => {
+  it('keeps its worked-out rating, and takes no reason', async () => {
+    const { id } = await liveGrant(0);
+    // Somebody with no account applied, as a colleague's membership must go before they do.
+    const [person, request] = await asMigratorIn(t.tenantA.id, async (client) => {
+      const applicant = await addPerson(client, t.tenantA);
+      const { rows } = await client.query<{ member: string }>(
+        `UPDATE grants.application SET applicant_person_id = $2 WHERE id = $1
+         RETURNING (SELECT max(p.created_by::text) FROM grants.payment p
+                     WHERE p.application_id = $1) AS member`,
+        [id, applicant],
+      );
+      const member = rows[0]?.member ?? '';
+      return [applicant, await addErasureRequest(client, t.tenantA, member, applicant)];
+    });
+    expect(await callAs('app_worker', t.tenantA, ERASE, [person, request])).toHaveProperty('row');
+
+    const red = { rating: 'red', reason: 'Synthetic reason.', until: inDays(30) };
+    const refused = await t.send(t.managerA, 'PUT', ratingPath(id), red);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<Problem>().detail).toBe(ratingMessages.erased);
+    expect((await read(id)).current?.rating).toBe('green');
   });
 });

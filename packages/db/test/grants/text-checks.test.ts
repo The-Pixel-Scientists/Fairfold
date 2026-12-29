@@ -18,6 +18,7 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 const LINE_CHECKS = [
+  'agreement_signature_role_text',
   'award_condition_title_text',
   'budget_line_category_text',
   'email_template_version_subject_text',
