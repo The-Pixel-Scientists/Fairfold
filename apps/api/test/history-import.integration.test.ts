@@ -76,7 +76,7 @@ const row = (number: number, cells: Partial<Record<keyof typeof headings, string
 });
 
 /** A page of rows, as the console sends it. */
-const pageOf = (...rows: ReturnType<typeof row>[]) => ({
+const pageOf = (...rows: (ReturnType<typeof row> & { line?: number })[]) => ({
   headings: columns.map((key) => headings[key]),
   rows,
 });
@@ -190,6 +190,83 @@ describe('grants history: applications', () => {
     expect(loaded[0]?.count).toBe('0');
     const audit = JSON.stringify(await events(t.tenantA, 'grants.history_import.checked'));
     expect(audit).not.toContain(h.names[0]);
+  });
+
+  it('keeps the row of the spreadsheet each row is on, and takes a page that names none', async () => {
+    const h = await history();
+    const started = await answer<HistoryImport>(start(h.programmeId, mappingFor(null)), 201);
+    const ref = (n: number) => `LINE-${h.tag}-${String(n)}`;
+    const good = (n: number) => ({
+      reference: ref(n),
+      round: h.round.title,
+      organisationName: h.names[n - 1],
+      submittedOn: '03/04/2019',
+      outcome: 'Rejected',
+    });
+    const path = `/console/history-imports/${started.id}`;
+    const lines = (result: { rows: readonly { row: number; line: number | null }[] }) =>
+      result.rows.map((item) => [item.row, item.line]);
+
+    // Row 2 has two blank rows above it in the file; row 3 comes from a browser
+    // on an earlier release, which says no line.
+    const first = await answer<HistoryPageResult>(
+      t.send(
+        t.adminA,
+        'POST',
+        `${path}/check`,
+        pageOf({ ...row(1, good(1)), line: 2 }, { ...row(2, good(2)), line: 5 }, row(3, good(3))),
+      ),
+    );
+    expect(lines(first)).toEqual([
+      [1, 2],
+      [2, 5],
+      [3, null],
+    ]);
+
+    // Checked again: a row sent without its line keeps the one it had, and a
+    // row sent with one takes it.
+    const second = await answer<HistoryPageResult>(
+      t.send(
+        t.adminA,
+        'POST',
+        `${path}/check`,
+        pageOf(row(2, good(2)), { ...row(3, good(3)), line: 9 }),
+      ),
+    );
+    expect(lines(second)).toEqual([
+      [2, 5],
+      [3, 9],
+    ]);
+
+    // Loaded from a file with one more blank row above it, the row is kept on
+    // the row that file shows. Once loaded it never changes.
+    const loaded = await answer<HistoryPageResult>(
+      t.send(t.adminA, 'POST', `${path}/load`, pageOf({ ...row(1, good(1)), line: 3 })),
+    );
+    expect(loaded.rows.map((item) => [item.row, item.line, item.state])).toEqual([
+      [1, 3, 'loaded'],
+    ]);
+    const after = await answer<HistoryPageResult>(
+      t.send(t.adminA, 'POST', `${path}/check`, pageOf({ ...row(1, good(1)), line: 7 })),
+    );
+    expect(lines(after)).toEqual([[1, 3]]);
+
+    // The page opened later, without the file, reads each row with its line.
+    const listed = await answer<HistoryPageResult>(t.send(t.adminA, 'GET', `${path}/rows`));
+    expect(lines(listed)).toEqual([
+      [1, 3],
+      [2, 5],
+      [3, 9],
+    ]);
+
+    // The headings are row 1, so no row of history is on it.
+    const refused = await t.send(
+      t.adminA,
+      'POST',
+      `${path}/check`,
+      pageOf({ ...row(1, good(1)), line: 1 }),
+    );
+    expect(refused.statusCode).toBe(400);
   });
 
   it('loads applications on a legacy form with released decisions, once', async () => {

@@ -1307,6 +1307,7 @@ export const grants = {
     id: internal,
     import_id: internal,
     row_number: internal,
+    line_number: internal,
     reference: internal,
     state: internal,
     problems: internal,

@@ -94,6 +94,7 @@ describe('grants history', () => {
         rows: [
           {
             row: 2,
+            line: 4,
             reference: 'OLD-2',
             state: 'problem',
             problems: [{ field: 'organisation', code: 'unknown' }],
@@ -142,9 +143,10 @@ describe('grants history', () => {
       rows: [
         {
           row: 1,
+          line: 2,
           cells: ['OLD-1', 'Ashby Trust', '03/04/2019', 'Approved', '£12,500', 'A new roof'],
         },
-        { row: 2, cells: ['OLD-2', 'Nobody', '2019-04-05', 'Rejected', '', ''] },
+        { row: 2, line: 4, cells: ['OLD-2', 'Nobody', '2019-04-05', 'Rejected', '', ''] },
       ],
     });
     const rows = await screen.findByRole('table', { name: 'Rows of the file' });
@@ -154,7 +156,7 @@ describe('grants history', () => {
       ),
     ).toBeTruthy();
     // OLD-2 is the second row of history, sent as row 2, which the spreadsheet shows as row 4:
-    // under the headings, the first row and a blank line.
+    // under the headings, the first row and a blank line. It is sent with that row, to be kept.
     expect(within(rows).getByRole('cell', { name: '4' })).toBeTruthy();
   });
 
@@ -272,13 +274,18 @@ describe('grants history', () => {
         rows: [
           {
             row: 1,
+            // Kept before a row's place in its spreadsheet was: shown as the row after the headings.
+            line: null,
             reference: 'OLD-1',
             state: 'ready',
             problems: [],
             application: { id: ids.round, name: 'Ashby Trust' },
           },
           {
-            row: 2,
+            // The file the first test chose is still in hand and holds two rows, so this
+            // one is not in it: blank rows are above it in the file it came from.
+            row: 3,
+            line: 9,
             reference: 'OLD-2',
             state: 'known',
             problems: [],
@@ -295,6 +302,9 @@ describe('grants history', () => {
     expect(within(rows).getByText(/Loading the row adds the decision/)).toBeTruthy();
     expect(within(rows).getByText('Already in Fairfold')).toBeTruthy();
     expect(within(rows).getByRole('link', { name: 'Mill Lane Trust' })).toBeTruthy();
+    // A row the file in hand does not hold is on the row kept for it.
+    expect(within(rows).getByRole('cell', { name: '2' })).toBeTruthy();
+    expect(within(rows).getByRole('cell', { name: '9' })).toBeTruthy();
   });
 
   it('tells a member who may not load history so', async () => {
