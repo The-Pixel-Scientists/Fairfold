@@ -20,7 +20,7 @@ import {
   requestStatuses,
 } from './authority.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
-import { nothingSaid, readReasons, saidOf, type Said } from './reasons.ts';
+import { nothingSaid, readReasons, type Said } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -102,6 +102,8 @@ export async function readDecisionList(
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
     .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
     .leftJoin('grants.decision_email as e', 'e.decision_id', 'd.id')
+    // In the same query as the outcome: read apart, one could be older than the time shown for both.
+    .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
     .select((eb) => [
       'a.id',
       // The applicant: the organisation, or the person for an individual's application (#209).
@@ -119,6 +121,9 @@ export async function readDecisionList(
       'd.approval_request_id',
       'd.board_decision_id',
       'e.status as email_status',
+      'f.reasons',
+      'f.feedback',
+      'f.updated_at as said_at',
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
@@ -126,10 +131,6 @@ export async function readDecisionList(
   const reviews = await reviewsOf(tx, roundId);
   const adjusted = await adjustedMeans(tx, roundId);
   const open = await openReviewsOf(tx, membershipId);
-  const said = await saidOf(
-    tx,
-    rows.flatMap((row) => (row.decision_id === null ? [] : [row.decision_id])),
-  );
   const names = new Map(
     [
       ...(await applicantNames(
@@ -189,7 +190,9 @@ export async function readDecisionList(
               recorded_at: row.recorded_at,
               updated_at: row.updated_at,
             },
-            said.get(row.decision_id) ?? nothingSaid,
+            row.reasons === null || row.feedback === null || row.said_at === null
+              ? nothingSaid
+              : { reasons: row.reasons, feedback: row.feedback, changedAt: row.said_at },
           );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;

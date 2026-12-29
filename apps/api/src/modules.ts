@@ -1427,7 +1427,8 @@ export function composeModules(
       route(decisionRoutes.recordDecision, grants.recordDecision, decisionChange),
       route(decisionRoutes.recordDecisions, grants.recordDecisions),
       route(decisionRoutes.previewDecisionEmail, grants.previewDecisionEmail),
-      route(decisionRoutes.releaseDecisions, grants.releaseDecisions),
+      // A release names the time each decision was read, for every one in the round.
+      route(decisionRoutes.releaseDecisions, grants.releaseDecisions, { bodyLimit: 1_000_000 }),
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),

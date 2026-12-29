@@ -23,7 +23,7 @@ import {
 } from '../../contracts/index.ts';
 import type {
   BulkDecisionInput,
-  DecisionInput,
+  OneDecisionInput,
   DecisionReasonsInput,
   DecisionRow,
 } from '../../contracts/index.ts';
@@ -39,7 +39,7 @@ export async function loadDecisionPage(roundId: string) {
 
 export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 
-export const record = (submissionId: string, body: DecisionInput, options: OpenedAt) =>
+export const record = (submissionId: string, body: OneDecisionInput, options: OpenedAt) =>
   call(recordDecision, { params: { submissionId }, body }, options);
 
 export const recordMany = (roundId: string, decisions: BulkDecisionInput['decisions']) =>
@@ -54,18 +54,16 @@ export const loadEmail = (submissionId: string) =>
  * refused if one has changed since these were read.
  */
 export function releaseChecked(roundId: string, rows: readonly DecisionRow[]) {
-  const readAt = rows
-    .map(({ decision }) => decision?.updatedAt)
-    .filter((at) => at !== undefined)
-    .sort()
-    .at(-1);
+  const times = rows.flatMap(({ decision }) => decision?.updatedAt ?? []);
+  // An older server gives no times, and then there is nothing to compare.
+  const read = times.length === rows.length ? { readAt: times } : {};
   const submissionIds = rows.map((row) => row.submissionId);
   return call(releaseDecisions, {
     params: { roundId },
     body:
       submissionIds.length <= MAX_DECISIONS
-        ? { release: 'chosen', submissionIds, readAt }
-        : { release: 'all', readAt },
+        ? { release: 'chosen', submissionIds, ...read }
+        : { release: 'all', ...read },
   });
 }
 
