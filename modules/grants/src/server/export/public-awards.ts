@@ -7,6 +7,7 @@
 // the funder lists those. Communications keeps its own list of the awards
 // staff hold back, and passes their ids in.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import type { Tx } from '../programme/tables.ts';
 import { exportDb } from './tables.ts';
 
@@ -99,16 +100,7 @@ async function matching(tx: Tx, filter: PublicAwardFilter) {
   }
   if (filter.search !== undefined) {
     const { search } = filter;
-    query = query.where((eb) =>
-      eb(
-        eb.fn<number>('strpos', [
-          eb.fn('lower', [eb.ref('o.name')]),
-          eb.fn('lower', [eb.val(search)]),
-        ]),
-        '>',
-        0,
-      ),
-    );
+    query = query.where((eb) => eb('o.name', 'ilike', likeContaining(search)));
   }
   return { query, timezone };
 }

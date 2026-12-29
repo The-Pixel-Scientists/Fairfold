@@ -5,7 +5,9 @@ people a funder works with. It builds on the shared record of organisations
 and people that every tool uses, and never keeps its own copy of a name,
 email address or identifier.
 
-## What the first release includes
+**Part of v1.0**, and on the demo.
+
+## What it includes
 
 - Search for organisations and people, and a page for each record with its
   timeline of applications, released decisions and interactions, and the
@@ -15,8 +17,9 @@ email address or identifier.
 - Lists and saved segments. Neither is consent to contact anyone.
 - Imports from a CSV file that add records and, matched by their reference in
   the system they came from, update them.
-- Through the API only for now: verifying an identifier, adding a person to
-  an organisation, and recording a note, call, meeting or email.
+- Editing a record, verifying an identifier, and relationships between
+  organisations and people, with who may act for an organisation on the portal.
+- Through the API only for now: recording a note, call, meeting or email.
 
 The [guides](docs/index.md) say which jobs have a screen today.
 
@@ -63,7 +66,7 @@ module sends to the shared warehouse, and what never goes there.
 | `@pixel-scientists/crm/contracts` | Route and data contracts for records, search, duplicates, merges, lists, segments and imports, and the module's events |
 | `@pixel-scientists/crm/server`    | Routes and services, and the module's part in a merge and in erasure                                                   |
 | `@pixel-scientists/crm/console`   | Staff screens: search, record pages, duplicates, lists, segments and imports                                           |
-| `@pixel-scientists/crm/portal`    | Empty in the first release                                                                                             |
+| `@pixel-scientists/crm/portal`    | Empty                                                                                                                  |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

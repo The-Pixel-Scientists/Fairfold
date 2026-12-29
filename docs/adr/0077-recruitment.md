@@ -17,7 +17,7 @@ Constraints:
 - [ADR 0019](0019-tenant-addresses-public-pages-and-theming.md) and
   [ADR 0036](0036-anonymous-public-submissions.md): pages read before sign-in
   set no tenant, and forms are the platform's.
-- [ADR 0032](0032-equality-monitoring-data.md): equality answers are kept
+- [ADR 0032](0032-equality-and-monitoring-data.md): equality answers are kept
   apart from what they are about, and are only ever counted.
 - [ADR 0038](0038-workflow-and-approvals.md): sign-off is the platform's.
 - [ADR 0041](0041-money-and-the-finance-boundary.md): Fairfold carries out no

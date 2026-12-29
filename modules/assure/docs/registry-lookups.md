@@ -160,10 +160,19 @@ their number.
 
 ## How long copies are kept
 
-The software registers a retention rule for each field. Registry copies are
-kept for 6 years from the day they were fetched. Officers' names are kept for
-12 months from the lookup. The software does not yet delete data when its time
-passes. Read
+Registry copies are kept for 6 years from the day they were fetched. Officers'
+and trustees' names go sooner, 12 months after the lookup that found them. A
+nightly job deletes each when its time is up, and you cannot change either
+period.
+
+A copy over 12 months old therefore names no officers, and the panel says so.
+Screening cannot compare names it does not have, so refresh the registry details
+before you screen. A copy is normally looked up again long before then, so this
+is most likely where a register is no longer set up or cannot be reached.
+
+An officer linked to a person on a
+[legal hold](../../privacy/docs/legal-holds.md) is kept, with the copy, until the
+hold is lifted. Read
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md)
 before you write your own policy.
 

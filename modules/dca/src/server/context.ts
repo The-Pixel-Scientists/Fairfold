@@ -5,6 +5,7 @@
 // the request and from the other tools. It reads no other tool's tables:
 // awards, frameworks and payments come through each tool's own server.
 
+import { searchKey } from '@pixel-scientists/domain/platform';
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/dca';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
@@ -311,7 +312,9 @@ export function pageOf<T>(rows: readonly T[], page: number, size: number) {
 
 /** Whether any of a record's words holds what someone searched for. */
 export const matches = (q: string, ...words: readonly (string | null | undefined)[]): boolean =>
-  words.some((word) => word?.toLowerCase().includes(q.toLowerCase()) ?? false);
+  words.some(
+    (word) => word !== null && word !== undefined && searchKey(word).includes(searchKey(q)),
+  );
 
 /** `YYYY-MM-DD`, `days` after `on`. */
 export function daysAfter(on: string, days: number): string {

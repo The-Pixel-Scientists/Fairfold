@@ -26,8 +26,8 @@ To run it on your own machine rather than the hosted demo, see
 6. **Jordan** is an applicant with a grant and a new application on the go.
 7. **Mark** was turned down, and finds out why and what to do next.
 8. **Aileen** chairs the trustees, and reads the board's papers in the portal.
-9. **Priya** keeps the records of Jordan's charity, and decides what the
-   funder sees of them.
+9. **Priya** runs Jordan's charity: its bids, volunteers, members and contacts,
+   and what the funder sees of its records.
 10. **Owen**, **Nadia** and **Ruth** use Case Management, the foundation's own
     one-to-one support for local people.
 
@@ -169,6 +169,12 @@ what they still owe. She also approves and releases payments.
 
 ![Checks in progress, complete, running out and run out](walkthrough/hannah-checks.webp)
 
+![Possible matches from sanctions screening, waiting for a decision](walkthrough/hannah-matches.webp)
+
+- **Possible matches** has the names that screening thought looked like one on
+  the sanctions list. Open one: the two names sit side by side, and Hannah says
+  whether they are the same. Nothing is turned down by a computer. The demo's
+  list is made up, and says so on every entry.
 - **Checks** shows every checklist started on an application, with those that
   have run out or soon will first. Funders set how long a check lasts.
 - **Visit calendar** shows planned and past visits month by month. Two
@@ -339,6 +345,25 @@ signs in to the charity's own workspace, not the funder's.
 - **Figures** has four years of bids: the win rate, the money won, and which
   funders say yes.
 
+### Volunteers, members and contacts
+
+![What needs doing in Volunteers, with who is waiting to hear](walkthrough/priya-volunteers.webp)
+
+- **Volunteers** has the eighteen people who mend the computers and help with
+  classes. **What needs doing** shows four people applying, a check that has
+  run out, shifts with places to fill and two expense claims for Priya to
+  approve.
+- **Figures** adds up a year of their time, by month and by role, which is what
+  funders ask for.
+
+![Members, what they have paid and who has asked to join](walkthrough/priya-membership.webp)
+
+- **Membership** has the Den's members, including three local businesses. Two
+  people have asked to join, and a few are due to renew.
+- **CRM** has the businesses that give computers, and the library, surgery and
+  jobcentre that send people. Open **Fellgate Finance** for the calls and emails
+  so far, and the task that comes out of the last one.
+
 ## Owen, Nadia and Ruth, who support people directly
 
 Hollinsea also runs two services of its own: one-to-one support, whose cases
@@ -376,6 +401,7 @@ Management here yet.
 
 - **Can we change the words?** Yes: menu sections, roles, stages, statuses and
   many terms are the funder's to rename in **Settings**.
-- **Can we host it ourselves?** Yes: see [Self-hosting Fairfold](../self-hosting/README.md).
+- **Can we host it ourselves?** Yes, on one Linux server, and the software is
+  free: see [Self-hosting Fairfold](../self-hosting/README.md).
 - **Can we get our data out?** Yes: CSV downloads from lists, the 360Giving
   file, the warehouse snapshot and the ledger export.

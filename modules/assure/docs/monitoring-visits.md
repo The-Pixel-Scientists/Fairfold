@@ -30,7 +30,8 @@ The page says "Visit recorded" and links to the visit.
 
 The form is one column, and the **Visits** list reads in one column at any
 width, so you can use both on a phone. You need a connection while you fill
-them in. The offline field app is not part of this release.
+them in. To work with no signal, plan the visit first and take it out with the
+[Field App](../../../docs/admin/field-app.md).
 
 ## Change a visit
 

@@ -334,6 +334,23 @@ describe('registry panel', () => {
     expect(screen.getByText(/more than 30 days old/)).toBeTruthy();
   });
 
+  it('says why a copy over a year old names no officers, and nothing of a register that never does', async () => {
+    const year = snapshot(new Date(Date.now() - 366 * 86_400_000).toISOString());
+    const stub = (snapshots: unknown[]) =>
+      stubFetch({
+        [LOOKUPS]: { status: 200, body: { snapshots, neverLookedUp: [], notSetUp: [] } },
+      });
+    stub([
+      year,
+      { ...year, id: id(11), registry: 'oscr', identifier: 'SC000001', downloadedOn: '2025-11-01' },
+    ]);
+    open(`/assure/organisations/${ORGANISATION}`);
+    expect(await screen.findAllByText(/names are deleted 12 months after a lookup/)).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole('button', { name: /officers? (and|or) trustees?/ })).toBeNull();
+  });
+
   it('sends one refresh for a double click, then re-reads until the fetched time changes', async () => {
     const reads = [snapshot('2020-01-01T10:00:00.000Z'), snapshot('2026-12-03T14:05:00.000Z')];
     let read = 0;

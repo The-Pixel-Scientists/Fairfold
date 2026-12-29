@@ -59,6 +59,10 @@ the words under **Risk ratings** in **Settings**.
 To add a figure the registers do not hold, choose **Enter an income** and give
 the amount, its currency, the year end and where it came from.
 
+Ratings and entered incomes are kept for 6 years from the day they were given,
+and a nightly job then deletes them. An organisation nobody has rated since then
+shows no rating.
+
 ## The check queue
 
 **Checks** lists every checklist your team has started on an application:

@@ -240,11 +240,13 @@ export const app: SchemaCatalogue = {
         // and never deletes (migration 0447), and who a volunteer was once the
         // organisation's time is up (migration 0465), and what a former member
         // wrote (migration 0466), and bank details years after they last
-        // paid anybody (migration 0468). It reads the tenant's settings,
+        // paid anybody (migration 0468), and Due Diligence's records (migration
+        // 0495). It reads the tenant's settings,
         // writes its own event, and releases a deleted job's file; never a
         // column the database sets.
         rights: [
           'USAGE on schema app',
+          'USAGE on schema assure',
           'USAGE on schema crm',
           'USAGE on schema finance',
           'USAGE on schema forms',
@@ -255,6 +257,27 @@ export const app: SchemaCatalogue = {
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
           'EXECUTE on function party.is_erased(uuid,uuid)',
+          'EXECUTE on function assure.clear_due_records(integer)',
+          'EXECUTE on function assure.on_hold(uuid,uuid)',
+          ...Object.entries({
+            match_decision: ['tenant_id', 'id', 'match_id', 'decided_at'],
+            screening_match: [
+              'tenant_id',
+              'id',
+              'run_id',
+              'party_id',
+              'subject_party_id',
+              'created_at',
+            ],
+            screening_run: ['tenant_id', 'id', 'party_id', 'created_at'],
+            lookup_officer: ['tenant_id', 'id', 'snapshot_id', 'person_id', 'created_at'],
+            lookup_snapshot: ['tenant_id', 'id', 'fetched_at'],
+            organisation_income: ['tenant_id', 'id', 'created_at'],
+            organisation_rating: ['tenant_id', 'id', 'created_at'],
+          }).flatMap(([table, read]) => [
+            ...columns('SELECT', `assure.${table}`, read),
+            `DELETE on assure.${table}`,
+          ]),
           'EXECUTE on function finance.clear_due_details(integer)',
           'EXECUTE on function finance.details_due(uuid,uuid)',
           ...columns('SELECT', 'finance.bank_account_version', [
@@ -465,6 +488,15 @@ export const app: SchemaCatalogue = {
             'breach',
             'breach_assessment',
           ].map((table) => `privacy.${table} policy retention_delete`),
+          ...[
+            'match_decision',
+            'screening_match',
+            'screening_run',
+            'lookup_officer',
+            'lookup_snapshot',
+            'organisation_income',
+            'organisation_rating',
+          ].map((table) => `assure.${table} policy retention_delete`),
           'finance.bank_account_version policy retention_clear',
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',

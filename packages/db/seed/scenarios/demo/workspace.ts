@@ -4,7 +4,8 @@
 // charity Jordan Heslop applies for, with a Fairfold workspace of its own.
 // Priya Ramsden keeps its Organisation Profile there: what it is, its
 // trustees, three years of figures, and its documents, one of them past its
-// date, one running out and one never filed. Its bids are in bids.ts.
+// date, one running out and one never filed. Its bids are in bids.ts, and its
+// volunteers, members and contacts in denPeople.ts.
 //
 // Hollinsea Community Foundation asks for profiles. The Den's went with
 // Jordan's Digital Inclusion application, before the safeguarding policy was
@@ -26,6 +27,7 @@ import type pg from 'pg';
 import { dramaPhone, inventedIdentifier } from '../../synthetic.ts';
 import { addPerson, type PartWriter, type Wave1Tenant } from '../wave1/write.ts';
 import { writeBids } from './bids.ts';
+import { writeDenPeople } from './denPeople.ts';
 import { writeCharityMap } from './openGrants.ts';
 import { backdated } from './desk.ts';
 
@@ -42,7 +44,7 @@ export const digitalDen: Wave1Tenant = {
   slug: 'digitalden',
   name: NAME,
   theme: { brandColour: '#0f6b5c', preset: 'standard' },
-  tools: ['passport', 'finder', 'atlas'],
+  tools: ['passport', 'finder', 'atlas', 'crm', 'volunteers', 'membership'],
   staff: [PRIYA, CONNOR],
 };
 
@@ -748,6 +750,7 @@ export async function writeProfiles(funder: PartWriter, den: PartWriter): Promis
   const kept = await writeProfile(den);
   await writeBids(den, addFile);
   await writeCharityMap(den);
+  await writeDenPeople(den);
   await actIn(client, funder.tenantId);
   const asks = await writeRequests(funder);
   if (asks === null) return;
