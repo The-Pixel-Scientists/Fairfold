@@ -73,7 +73,7 @@ left.
    to a year away.
 4. Choose **Set the rating**.
 
-Everyone who sees the rating sees the reason, so leave out anything private
+Everyone who can read applications sees the reason, so leave out anything private
 about a person. The page still shows what the checks found.
 
 After the last day the worked-out rating is back. To go back sooner, choose

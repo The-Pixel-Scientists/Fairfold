@@ -4,7 +4,17 @@
 
 Choose **How grants are doing** in the menu. Every live grant is on one page: a
 grant joins it once the decision is sent and any agreement is accepted, and
-leaves it when you close the grant. Anyone who can read submissions can see it.
+leaves it when you close the grant.
+
+You need the permission **See how live grants are doing, without opening them**.
+Programme managers and analysts have it. An analyst sees the same figures, the
+same answers and the same download, and nothing on the page opens for them: a
+grant, its reports and its application still need **View applications**. Where a
+colleague set a rating by hand, an analyst sees that they did, and not the
+reason they gave.
+
+If you changed what your **Analyst** role can do, it stays as you left it. To add
+the page, tick the permission under [**Roles**](team-and-roles.md).
 
 **What needs attention** counts the grants with each of these. Choose one to see
 only those grants.

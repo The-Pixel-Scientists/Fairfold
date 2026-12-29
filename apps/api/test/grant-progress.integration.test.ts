@@ -11,9 +11,11 @@ import { randomUUID } from 'node:crypto';
 import type { GrantProgress, GrantRegister } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addActor } from './approvals-support.ts';
 import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer } from './programme-api.ts';
+import type { Member } from './settings-api.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -174,6 +176,52 @@ describe('how every grant is doing', () => {
     expect(rowOf(other, id)).toBeUndefined();
     const applicant = await t.send(t.ann, 'GET', '/console/grant-progress');
     expect(applicant.statusCode).toBeGreaterThanOrEqual(401);
+  });
+
+  it('gives an analyst the same figures, and nothing behind them', async () => {
+    const { id, round } = await t.submitted();
+    await t.recorded(id, accepted(5_000));
+    await answer(t.release(round.open.round.id));
+    const staffOf = async (role: string): Promise<Member> => {
+      const actor = await addActor(t.tenantA, [role]);
+      return { ...actor, membershipId: actor.id, app: 'console' };
+    };
+    const analyst = await staffOf('analyst');
+
+    expect(await read(undefined, analyst)).toEqual(await read());
+    for (const path of [
+      '/console/grants',
+      '/console/submissions',
+      staff(id),
+      staff(id, '/progress-reports'),
+      staff(id, '/rating'),
+      '/console/scorecard',
+    ]) {
+      expect([path, (await t.send(analyst, 'GET', path)).statusCode]).toEqual([path, 403]);
+    }
+
+    // The reason for a rating set by hand was written for those who can open the grant.
+    const reason = 'Synthetic reason: their lead has left.';
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/rating'), {
+        rating: 'red',
+        reason,
+        until: fromToday(30),
+      }),
+    );
+    expect(rowOf(await read(), id)?.rating).toEqual({
+      rating: 'red',
+      reasons: [reason],
+      byHand: true,
+    });
+    expect(rowOf(await read(undefined, analyst), id)?.rating).toEqual({
+      rating: 'red',
+      reasons: [],
+      byHand: true,
+    });
+
+    const reviewer = await staffOf('reviewer');
+    expect((await t.send(reviewer, 'GET', '/console/grant-progress')).statusCode).toBe(403);
   });
 
   it('shows an answer once its report is sent, and not while it is written or put right', async () => {

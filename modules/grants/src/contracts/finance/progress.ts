@@ -13,6 +13,9 @@
 //   yet. Only questions staff may see are offered, never one that is special
 //   category, and only kinds of answer that compare at a glance: a choice,
 //   yes or no, a number, an amount or a date.
+// - An analyst sees the figures without the right to read applications. The
+//   links to a grant and its reports, and the words a colleague gave for a
+//   rating set by hand, are for those who may read applications (issue 569).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -79,7 +82,10 @@ export const grantProgressRowSchema = z.object({
   startsOn: z.iso.date().nullable(),
   endsOn: z.iso.date().nullable(),
   checks: grantCheckCountsSchema,
-  /** Its rating today, by the organisation's own thresholds (ADR 0126). */
+  /**
+   * Its rating today, by the organisation's own thresholds (ADR 0126). One set
+   * by hand comes without its reason to a caller who cannot read applications.
+   */
   rating: rowRatingSchema,
   /** The report that has been late the longest, one sent back and still due again included. */
   lateReport: z
@@ -132,7 +138,7 @@ export type GrantProgress = z.infer<typeof grantProgressSchema>;
 export const getGrantProgress = defineRoute({
   audience: 'console',
   module: 'grants',
-  permission: 'grants.applications.read',
+  permission: 'grants.progress.read',
   scope: 'tenant',
   method: 'GET',
   path: '/console/grant-progress',

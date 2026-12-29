@@ -15,6 +15,7 @@ import {
   shownCustomValues,
   type CustomField,
   type CustomValue,
+  type Permission,
   searchKey,
 } from '@pixel-scientists/domain/platform';
 
@@ -236,6 +237,11 @@ const foundBy = (rating: GrantRating | undefined, check: GrantQuery['check']) =>
   rating?.checks.some(
     (result) => result.check === check && (result.rating === 'red' || result.rating === 'amber'),
   ) ?? false;
+
+/** A caller whose permissions say how much of a row they get. */
+export interface ReadsAs {
+  readonly context: { readonly membership: { readonly permissions: ReadonlySet<Permission> } };
+}
 
 const NOT_RATED = { rating: null, reasons: [], byHand: false };
 
@@ -765,13 +771,20 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   async function getGrantProgress({
     tx,
     input,
-  }: Args<{ query: GrantProgressQuery }>): Promise<GrantProgress> {
+    context,
+  }: Args<{ query: GrantProgressQuery }> & ReadsAs): Promise<GrantProgress> {
     const live = await liveGrants(tx);
     const ids = live.map(({ row }) => row.id);
     const { reports, questions } = await latestReports(tx, ids, input.query.question);
     const day = await today(tx);
     const owed = await owedReports(tx, ids, day);
     const rated = await ratingsOf(tx, deps, day);
+    // A colleague wrote the reason for a rating set by hand for those who can open the grant.
+    const readsReasons = context.membership.permissions.has('grants.applications.read');
+    const ratingOf = (id: string) => {
+      const rating = shownRating(rated.get(id), {}, undefined) ?? NOT_RATED;
+      return rating.byHand && !readsReasons ? { ...rating, reasons: [] } : rating;
+    };
     return {
       today: day,
       questions,
@@ -796,7 +809,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           checks,
           lateReport: owed.get(row.id)?.lateReport ?? null,
           sentBack: owed.get(row.id)?.sentBack ?? null,
-          rating: shownRating(rated.get(row.id), {}, undefined) ?? NOT_RATED,
+          rating: ratingOf(row.id),
           latestReport: reports.get(row.id) ?? null,
         })),
     };
