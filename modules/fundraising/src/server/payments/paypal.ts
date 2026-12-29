@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// PayPal (ADR 0101), over its transaction search. The charity's own app
+// PayPal (ADR 0103), over its transaction search. The charity's own app
 // signs in with its client id and secret, and is given transaction search
 // alone. PayPal keeps a balance and never says which payments a withdrawal
 // was made of, so everything since the last one is taken to be in it.

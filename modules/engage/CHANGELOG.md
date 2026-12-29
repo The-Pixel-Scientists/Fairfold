@@ -1,4 +1,10 @@
-## Unreleased
+# Changelog
+
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.2
 
 - The way between mailings, events, stories, templates and the public page is a
   row of tabs under the title.

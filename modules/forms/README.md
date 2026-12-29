@@ -8,7 +8,9 @@ the applicant portal or, on a form open to anyone, with no account at all.
 It uses the same form engine as grant applications, so questions, branching,
 required answers and who sees each answer work the same way.
 
-## What the first release includes
+**Part of v1.0**, and on the demo.
+
+## What it includes
 
 - Forms with sections and questions, including questions that show only
   after an earlier answer, and a preview that stores nothing.

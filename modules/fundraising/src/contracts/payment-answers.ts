@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The answers of Stripe, PayPal and GoCardless, as much of each as is read
-// (ADR 0101). Any other field, a card's or a bank account's among them, is
+// (ADR 0103). Any other field, a card's or a bank account's among them, is
 // dropped as the answer is read, and kept nowhere.
 
 import { z } from 'zod';

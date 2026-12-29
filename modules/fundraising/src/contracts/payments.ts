@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Money that comes in through a payment service (ADR 0101). The charity
+// Money that comes in through a payment service (ADR 0103). The charity
 // connects its own account with a key that can only read. Fairfold reads
 // what was paid, says whose it probably is and waits for somebody to agree.
 // It never takes a payment, and it never sees a card or a bank account.

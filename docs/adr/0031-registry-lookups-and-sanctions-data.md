@@ -417,6 +417,18 @@ and payment controls), so S11-37 and S12-35 do not build it.
   `needs_information` (12 months). A run's subject
   path is its subject party; a match's is its `subject_party_id`; a
   decision's is its match.
+- **As built** (migration 0495). The nightly sweep deletes these records under
+  one policy, `due_diligence_records`, with fixed periods no tenant sets: 6
+  years for snapshots, runs, matches and decisions, and for the incomes and
+  ratings added since, and 12 months for every officer row. It is simpler than
+  the rules above in four ways. An officer row goes at 12 months whether or not
+  it became evidence, because the match keeps its own copy of the name and of
+  the person. A match raised from an officer row is kept 6 years like any
+  other, whatever was decided. A snapshot nothing cites is kept 6 years too.
+  `assure.lookup` and `assure.screening` do not exist as tenant policies. A
+  match waits for its last decision, a run for its matches and a snapshot for
+  its officers, and nothing about a person on a legal hold goes ([ADR
+  0070](0070-records-the-law-keeps-and-legal-holds.md)).
 - Audit events, with ids and codes only: `assure.lookup.completed` (source
   and outcome), `assure.officer.linked`, `assure.screening.completed`
   (status and counts), `assure.match.decided` (outcome and reason code).

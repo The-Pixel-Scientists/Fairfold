@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A giving site's file, read in the browser (ADR 0101). Each row becomes a
+// A giving site's file, read in the browser (ADR 0103). Each row becomes a
 // payment to check, unless it is here already. Where the file names the
 // payout a row was in, the payout is made up of its rows, and what they come
 // to after fees is what the bank statement shows.

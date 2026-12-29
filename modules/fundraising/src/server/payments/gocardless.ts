@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// GoCardless (ADR 0101): Direct Debits. Its events say what happened to
+// GoCardless (ADR 0103): Direct Debits. Its events say what happened to
 // each payment and when. A payment counts once GoCardless has confirmed it,
 // and one that fails or is claimed back by the donor's bank after that is
 // money that went back. The donor sets their Direct Debit up with

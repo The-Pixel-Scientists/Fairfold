@@ -5,6 +5,7 @@
 // makes a new record, and nothing here looks one up by identifier except
 // staff search.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import type { Id } from '@pixel-scientists/domain';
 
 import {
@@ -492,8 +493,6 @@ function identifierCandidates(search: string): string[] {
   return [...new Set(identifierSchemeIds.map((scheme) => normaliseIdentifier(scheme, compact)))];
 }
 
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
-
 export const encodeCursor = (id: string): string =>
   Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url');
 
@@ -534,7 +533,7 @@ export function applicantNameRows(tx: Tx) {
 export async function applicantsMatching(tx: Tx, search: string): Promise<readonly string[]> {
   const words = search.trim();
   if (words === '') return [];
-  const pattern = `%${escapeLike(words)}%`;
+  const pattern = likeContaining(words);
   const db = partyDb(tx);
   const organisations = await db
     .selectFrom('party.organisation as o')
@@ -572,7 +571,7 @@ export async function peopleMatching(tx: Tx, search: string): Promise<readonly s
       eb(
         eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']),
         'ilike',
-        `%${escapeLike(words)}%`,
+        likeContaining(words),
       ),
     )
     .orderBy('r.id')
@@ -602,7 +601,7 @@ export async function listOrganisations(
     const candidates = identifierCandidates(search);
     select = select.where((eb) =>
       eb.or([
-        eb('name', 'ilike', `%${escapeLike(search)}%`),
+        eb('name', 'ilike', likeContaining(search)),
         eb.exists(
           eb
             .selectFrom('party.organisation_identifier')

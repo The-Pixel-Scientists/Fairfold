@@ -5,6 +5,7 @@
 // the request and from the other tools. It reads no other tool's tables:
 // supporters, consent and funds come through each tool's own server.
 
+import { likeContaining, searchKey } from '@pixel-scientists/domain/platform';
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/fundraising';
 import type { Currency, FieldProblem } from '@pixel-scientists/domain/platform';
@@ -336,10 +337,12 @@ export const shownPage = (total: number, page: number, size: number): number =>
 
 /** Whether any of a record's words holds what someone searched for. */
 export const matches = (q: string, ...words: readonly (string | null | undefined)[]): boolean =>
-  words.some((word) => word?.toLowerCase().includes(q.toLowerCase()) ?? false);
+  words.some(
+    (word) => word !== null && word !== undefined && searchKey(word).includes(searchKey(q)),
+  );
 
 /** What someone searched for, as a pattern for the database. */
-export const pattern = (q: string): string => `%${q.replace(/[\\%_]/g, String.raw`\$&`)}%`;
+export const pattern = (q: string): string => likeContaining(q);
 
 export const staffOf = (names: ReadonlyMap<string, string | null>, id: string): Staff => ({
   membershipId: id,

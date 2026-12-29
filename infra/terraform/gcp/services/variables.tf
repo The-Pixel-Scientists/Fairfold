@@ -110,7 +110,7 @@ variable "always_on" {
 }
 
 variable "keep_awake" {
-  description = "With a public demo, when Cloud Scheduler asks a service for its first page so that its instance does not stop, by service, as cron in Europe/London, such as { portal = \"*/5 * * * *\" }. Cloud Run may still stop one: always_on is the promise."
+  description = "With a public demo, when Cloud Scheduler asks a service for a page so that its instance does not stop, by service, as cron in Europe/London, such as { portal = \"*/5 * * * *\" }. Cloud Run may still stop one: always_on is the promise."
   type        = map(string)
   default     = {}
 

@@ -23,8 +23,10 @@ The pages read the contracts, not your data.
 - **Only public and internal columns.** A contract cannot hold a column
   classed as personal or special category data. The code refuses a contract
   that tries.
-- **No names or contact details of people.** `person` holds an id and a
-  status, with no name, email address or phone number.
+- **No names or contact details of people**, unless your organisation
+  [turns personal data on](../../../docs/admin/exports.md#personal-data-in-your-warehouse).
+  Until then `person` holds an id and a status, with no name, email address or
+  phone number.
 - **Money is whole minor units with a currency code.** A column such as
   `amount_minor` holds pence for pounds. 1,250,000 with currency `GBP` is
   £12,500. Divide by 100 for pounds.
@@ -512,8 +514,6 @@ Membership switched off gets every table empty.
 
 ## What never reaches the warehouse
 
-- **Personal data:** names, email addresses, phone numbers and postal
-  addresses of people and of organisations' contacts.
 - **Special category data**, including equality monitoring answers and every
   figure counted from them. The contract rules refuse these whatever the
   settings. Monitoring figures exist only in the
@@ -524,8 +524,9 @@ Membership switched off gets every table empty.
   their budget, their files, reviewers' comments or drafts.
 - **The audit log and your settings.**
 
-Loading personal data into the warehouse is not part of this release. When it
-is, it will be off unless you choose it.
+Names, email addresses, phone numbers and addresses reach it only if you
+[turn personal data on](../../../docs/admin/exports.md#personal-data-in-your-warehouse).
+That is off unless you choose it.
 
 Two things to judge for yourself. An organisation's name is in the warehouse,
 so a sole trader named after themselves puts that name in. And

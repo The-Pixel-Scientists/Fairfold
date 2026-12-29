@@ -87,7 +87,7 @@ export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
   'finance.accounts_scan',
 ]);
 
-/** Migration 0505's nightly fan-out, which sends each tenant its look at the payment services it connected (ADR 0101). */
+/** Migration 0505's nightly fan-out, which sends each tenant its look at the payment services it connected (ADR 0103). */
 export const fundraisingFanOutQueue = defineFanOut('platform.fundraising_fan_out', [
   'fundraising.payment_scan',
 ]);

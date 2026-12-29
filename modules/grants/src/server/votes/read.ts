@@ -6,7 +6,7 @@
 
 import { funderToday } from '@pixel-scientists/db';
 import type { Currency } from '@pixel-scientists/domain/platform';
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, searchKey } from '@pixel-scientists/domain/platform';
 
 import { VOTE_PAGE_SIZE, voteNeeds } from '../../contracts/index.ts';
 import type {
@@ -358,13 +358,13 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
     return { row, closes: vote.closes_at };
   });
 
-  const words = query.q?.toLocaleLowerCase(LANGUAGE) ?? '';
+  const words = searchKey(query.q ?? '');
   const matching = all
     .filter(
       ({ row }) =>
         (words === '' ||
           [row.title, row.round.title, row.programme.title].some((text) =>
-            text.toLocaleLowerCase(LANGUAGE).includes(words),
+            searchKey(text).includes(words),
           )) &&
         (query.programme === undefined || row.programme.id === query.programme) &&
         (query.state === undefined || row.state === query.state) &&

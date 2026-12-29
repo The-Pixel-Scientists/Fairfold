@@ -5,6 +5,7 @@
 // limited to is refused until the member says why it goes ahead; the checks
 // that found something and the reason are then kept with it.
 
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import {
   figuresOf,
   fundsMessages,
@@ -158,17 +159,12 @@ export function useHandlers(deps: FundsDependencies) {
 
   async function listAwardFunds({ tx, input }: Args<{ query: ListQuery }>): Promise<UseList> {
     const { q, show, fund, use: only, page } = input.query;
-    const words = q.toLowerCase();
     const rows = (await readBook(deps, tx)).uses
       .map(toUse)
       .filter((use) => matches(use, show))
       .filter((use) => only === undefined || use.id === only)
       .filter((use) => fund === undefined || use.funds.some((share) => share.fundId === fund))
-      .filter(
-        (use) =>
-          use.name.toLowerCase().includes(words) ||
-          (use.programme?.title.toLowerCase().includes(words) ?? false),
-      )
+      .filter((use) => holdsWords(q, use.name, use.programme?.title))
       .toSorted((a, b) => b.amountMinor - a.amountMinor || a.name.localeCompare(b.name));
     const shown = pageOf(rows, page, USES_PAGE_SIZE);
     return { uses: shown.rows, total: rows.length, page: shown.page, pageSize: USES_PAGE_SIZE };

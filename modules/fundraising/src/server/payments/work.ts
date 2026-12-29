@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The worker's part of a payment service (ADR 0101). It reads what came in
+// The worker's part of a payment service (ADR 0103). It reads what came in
 // and what was paid out, a week at a time, and puts each payment in the
 // payout that took it to the bank. Where the charity has switched it on, a
 // payment from a donor known for certain becomes a gift there and then.

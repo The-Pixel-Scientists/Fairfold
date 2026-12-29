@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Money that reaches a charity through a payment service (ADR 0101), through
+// Money that reaches a charity through a payment service (ADR 0103), through
 // the whole API and the worker's own jobs against the test database. The
 // service is a stand-in that holds an account's payments and payouts: a
 // payment is matched to its donor, a payout to the bank, and money that goes

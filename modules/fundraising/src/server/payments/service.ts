@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What Fairfold asks of a payment service (ADR 0101). Each service has a
+// What Fairfold asks of a payment service (ADR 0103). Each service has a
 // client that answers this and nothing else. A client only reads: there is
 // no request here that takes, moves or refunds money.
 

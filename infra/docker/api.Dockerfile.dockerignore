@@ -10,6 +10,7 @@
 !apps/*/package.json
 !packages/*/package.json
 !apps/api/src/
+!apps/api/bundle.ts
 !packages/db/classification.ts
 !packages/db/classification/
 !packages/db/migrations/

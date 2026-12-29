@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
 -- Migration 0505, up: money that reaches the charity through a payment
--- service (ADR 0101). The charity's own account with the service takes the
+-- service (ADR 0103). The charity's own account with the service takes the
 -- money. Fairfold reads what came in and never takes, moves or holds any,
 -- and it never sees a card or a bank account (ADR 0041).
 --

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The worker's reading of the payment services a charity connected
-// (ADR 0101): every night, and whenever somebody asks. Each request goes out
+// (ADR 0103): every night, and whenever somebody asks. Each request goes out
 // through the outbound dispatcher (ADR 0010), and only ever reads.
 
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';

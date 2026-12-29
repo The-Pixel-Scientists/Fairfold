@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Stripe (ADR 0101), over its balance transactions: every movement of the
+// Stripe (ADR 0103), over its balance transactions: every movement of the
 // charity's money, in the currency it settles in and with Stripe's fee
 // taken off. The key is a restricted one that can only read. Stripe says
 // what is in a payout only where it makes the payouts itself, on a

@@ -59,7 +59,7 @@
       "scope": "development",
       "reason": "Browser support data used by browserslist, through @babel/core in eslint-plugin-react-hooks. A data file, used only when linting; it never ships.",
       "approver": "Aaron Gardner",
-      "date": "2026-09-28"
+      "date": "2026-12-29"
     },
     {
       "package": "spdx-exceptions",
@@ -68,7 +68,7 @@
       "scope": "development",
       "reason": "The SPDX list of licence exception identifiers, used by spdx-expression-parse in this licence check. A data file, used only in development and CI; it never ships.",
       "approver": "Aaron Gardner",
-      "date": "2026-09-28"
+      "date": "2026-12-29"
     },
     {
       "package": "argparse",
@@ -77,7 +77,7 @@
       "scope": "development",
       "reason": "Command-line parsing in js-yaml, through cosmiconfig in kysely-codegen, which generates the database types. Used only in development and CI; it never ships.",
       "approver": "Aaron Gardner",
-      "date": "2026-10-04"
+      "date": "2026-12-29"
     }
   ],
   "services": [

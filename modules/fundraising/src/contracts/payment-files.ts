@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Files from a giving site, or from PayPal for a charity that has not
-// connected it (ADR 0101). The browser reads the file. Its rows then wait
+// connected it (ADR 0103). The browser reads the file. Its rows then wait
 // to be checked, as a payment service's do, and a payout the file names is
 // matched to the bank in the same way.
 

@@ -6,6 +6,7 @@
 // A record left out keeps the reason. One that was refused can be tried
 // again, coded as the link is set up now.
 
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import {
   ACCOUNTS_PAGE_SIZE,
   accountsHolds,
@@ -67,7 +68,7 @@ export function recordHandlers(
     deps.payeeNames(tx, [...new Set(ids.filter((id) => id !== null))]);
 
   const matches = (words: string, ...texts: (string | null)[]): boolean =>
-    words === '' || texts.some((text) => text?.toLowerCase().includes(words) === true);
+    holdsWords(words, ...texts);
 
   async function listAccountsReady({
     tx,
@@ -78,7 +79,7 @@ export function recordHandlers(
       tx,
       state.ready.map(({ entry }) => entry.partyId),
     );
-    const words = query.q.toLowerCase();
+    const words = query.q;
     const found = state.ready
       .filter(
         ({ coded }) => query.show === 'all' || (query.show === 'held') === coded.holds.length > 0,
@@ -208,7 +209,7 @@ export function recordHandlers(
       tx,
       state.records.map((record) => record.partyId),
     );
-    const words = query.q.toLowerCase();
+    const words = query.q;
     const show: Readonly<Record<RecordShow, (record: KeptRecord) => boolean>> = {
       all: () => true,
       waiting: (record) => record.status === 'waiting',

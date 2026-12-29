@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The payment services and giving sites that money comes in through
-// (ADR 0101).
+// (ADR 0103).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';

@@ -96,7 +96,7 @@ const GRADES = {
 
 type GradeKey = keyof typeof GRADES;
 
-const LISTS = {
+export const LISTS = {
   leaving_reason: [
     'Cost',
     'Changed job or retired',

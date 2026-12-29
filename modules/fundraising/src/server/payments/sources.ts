@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Connections to payment services (ADR 0101). The charity makes a key that
+// Connections to payment services (ADR 0103). The charity makes a key that
 // can only read, in its own account, and gives it to Fairfold. It is sealed
 // before it is kept, and nothing the console asks ever answers with it.
 // Every change here needs the permission to set Fundraising up and a recent

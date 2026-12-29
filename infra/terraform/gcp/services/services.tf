@@ -54,8 +54,9 @@ resource "google_cloud_run_v2_service" "service" {
 
       resources {
         limits = { cpu = "1", memory = each.value.memory }
-        # The console's worker needs its CPU between requests.
-        cpu_idle = !contains(keys(local.sidecars[each.key]), "worker")
+        # Billed only while it answers. In a demo the worker beside the
+        # console's API then works only while somebody is using the console.
+        cpu_idle = true
         # A demo starts an instance for its first visitor, who waits for it.
         startup_cpu_boost = var.demo
       }
@@ -88,7 +89,7 @@ resource "google_cloud_run_v2_service" "service" {
 
         resources {
           limits            = { cpu = "1", memory = containers.value.memory }
-          cpu_idle          = !contains(keys(local.sidecars[each.key]), "worker")
+          cpu_idle          = true
           startup_cpu_boost = var.demo
         }
 
@@ -147,8 +148,9 @@ resource "google_cloud_run_v2_service" "service" {
   depends_on = [google_secret_manager_secret_iam_member.reader]
 }
 
-# Asks for a service's first page now and then (var.keep_awake), as any
-# visitor would, so its instance is still running when a real one comes.
+# Asks for a service's page now and then (var.keep_awake), as any visitor
+# would, so its instance is still running when a real one comes. The page is
+# the API's, so its database connections, and the worker's, get a turn too.
 resource "google_cloud_scheduler_job" "keep_awake" {
   for_each = var.keep_awake
 
@@ -164,7 +166,7 @@ resource "google_cloud_scheduler_job" "keep_awake" {
 
   http_target {
     http_method = "GET"
-    uri         = "${local.origin[each.key]}/"
+    uri         = "${local.origin[each.key]}${var.personas ? "/api/auth/demo/personas" : "/"}"
   }
 
   depends_on = [google_project_service.api, google_cloud_run_v2_service.service]
