@@ -528,6 +528,8 @@ describe('a meeting', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
+    // The dialog has gone, so what it did is read out.
+    expect(await screen.findByText('Minutes saved. The meeting is marked as held.')).toBeTruthy();
     expect(sent.find(({ key }) => key === api.saveMeeting)?.body).toEqual({
       title: 'Winter meeting',
       heldOn: '2026-12-01',

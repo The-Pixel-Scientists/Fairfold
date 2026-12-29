@@ -10,6 +10,7 @@ import {
   FormField,
   LongText,
   Notice,
+  useAnnounce,
   PageHeader,
   RecordTasksPanel,
   Tag,
@@ -54,13 +55,15 @@ function MinutesDialog({
 }: {
   meeting: Meeting;
   onClose: () => void;
-  onSaved: () => void;
+  /** Called with what to say: saving minutes for a planned meeting also marks it as held. */
+  onSaved: (said: string) => void;
 }) {
   const [minutes, setMinutes] = useState(meeting.minutes);
   const opened = useOpened(meeting);
   const form = useSubmit(
     ['minutes'],
     naming(topField, async () => {
+      const held = meeting.status === 'planned' && minutes.trim() !== '';
       await opened((options) =>
         call(
           updateMeeting,
@@ -71,15 +74,14 @@ function MinutesDialog({
               heldOn: meeting.heldOn,
               location: meeting.location,
               agenda: meeting.agenda.map(({ title, notes }) => ({ title, notes })),
-              status:
-                meeting.status === 'planned' && minutes.trim() !== '' ? 'held' : meeting.status,
+              status: held ? 'held' : meeting.status,
               minutes,
             },
           },
           options,
         ),
       );
-      onSaved();
+      onSaved(held ? 'Minutes saved. The meeting is marked as held.' : 'Minutes saved.');
     }),
   );
   return (
@@ -122,7 +124,10 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
   const reload = async () => {
     setData(await loadMeetingPage(meeting.id));
   };
-  const saved = () => {
+  // A dialog closes and the page is drawn again, so what it did is said in words.
+  const announce = useAnnounce();
+  const saved = (said: string) => {
+    announce(said);
     close();
     void reload();
   };
@@ -278,7 +283,14 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
         title="Actions from this meeting"
       />
       {open === 'edit' && (
-        <MeetingDialog boardId={board.id} meeting={meeting} onClose={close} onSaved={saved} />
+        <MeetingDialog
+          boardId={board.id}
+          meeting={meeting}
+          onClose={close}
+          onSaved={() => {
+            saved('Meeting changed.');
+          }}
+        />
       )}
       {open === 'minutes' && <MinutesDialog meeting={meeting} onClose={close} onSaved={saved} />}
       {open === 'approve' && (
@@ -289,6 +301,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           onClose={close}
           action={async () => {
             await call(approveMinutes, { params: { meetingId: meeting.id } });
+            announce('Minutes approved.');
             close();
             await reload();
           }}
