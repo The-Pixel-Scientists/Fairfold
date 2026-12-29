@@ -192,6 +192,14 @@ const states: State[] = [
     },
   },
   {
+    name: 'where a programme funds',
+    stub: (page) => stubProgrammes(page, configured()),
+    open: async (page) => {
+      await page.goto(`/northfield/programmes/${ids.programme}/area`);
+      await expect(page.getByLabel('In words, for applicants')).toHaveValue('The North East');
+    },
+  },
+  {
     name: 'a programme with no rounds',
     stub: (page) => stubProgrammes(page, withoutRound()),
     open: async (page) => {

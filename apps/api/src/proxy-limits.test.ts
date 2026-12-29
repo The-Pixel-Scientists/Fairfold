@@ -38,6 +38,7 @@ const publicTenants = {
   logo: () => Promise.resolve(undefined),
   portalCss: () => Promise.resolve(undefined),
   rounds: () => Promise.resolve([]),
+  roundChecks: () => Promise.resolve([]),
   embedOrigins: () => Promise.resolve([]),
 };
 

@@ -38,6 +38,7 @@ function Body({
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
+  const reasons = (list.reasons ?? []).filter(({ key }) => decision?.reasons?.includes(key));
 
   /** Reads the round's decisions again after a change, and says what changed. */
   async function refresh(done: string) {
@@ -73,6 +74,24 @@ function Body({
           </p>
         </div>
       )}
+      {reasons.length > 0 && (
+        <div>
+          <h3 className="text-body font-semibold text-ink">Reasons, for staff only</h3>
+          <ul role="list" className="list-disc pl-6 text-body text-ink">
+            {reasons.map(({ key, label }) => (
+              <li key={key}>{label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {decision?.feedback && (
+        <div>
+          <h3 className="text-body font-semibold text-ink">Feedback for the applicant</h3>
+          <p className="max-w-prose text-body whitespace-pre-line text-ink [overflow-wrap:anywhere]">
+            {decision.feedback}
+          </p>
+        </div>
+      )}
       {row?.authority && (
         <AwardAuthority
           submissionId={row.submissionId}
@@ -104,6 +123,7 @@ function Body({
         onOpenChange={setRecording}
         row={row}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(recorded) => {
           setRecording(false);
           void refresh(

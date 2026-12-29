@@ -97,6 +97,11 @@ and the restore drill then trust it for the backup store alone.
 cannot be shortened by anyone: an object written on 1 January is kept, and
 charged, for 7 years.
 
+Backups are kept for 35 days, the 1st of each month for 12 months, and
+1 January for 7 years. To keep 35 days and nothing longer, set
+`TPS_BACKUP_TIERS=daily` in `fairfold.env` before the first backup: it
+cannot shorten a lock already set.
+
 ### 3. Run it, then nightly
 
 Bash, on the server:

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { boardDecisionSchema } from '../programme/case.ts';
 import { outcomeSchema } from '../programme/lists.ts';
 import { decisionEmailStatusSchema } from './lists.ts';
+import { decisionReasonSchema } from './reasons.ts';
 
 /** A recorded decision. `amount` is set exactly when accepted; `releasedAt` is null until released. */
 export const decisionSchema = z.object({
@@ -18,6 +19,10 @@ export const decisionSchema = z.object({
   amount: moneySchema.nullable(),
   recordedAt: z.iso.datetime(),
   releasedAt: z.iso.datetime().nullable(),
+  /** Why there is no award, as keys in the organisation's list (ADR 0115). Staff's alone. Absent from an older server. */
+  reasons: z.array(z.string()).optional(),
+  /** What the applicant reads once it is released; empty when nothing was written. Absent from an older server. */
+  feedback: z.string().optional(),
 });
 
 export type Decision = z.infer<typeof decisionSchema>;
@@ -105,6 +110,8 @@ export const decisionListSchema = z.object({
   submissions: z.array(decisionRowSchema),
   awarded: moneySchema,
   unsentEmails: z.int(),
+  /** The organisation's reasons for giving no award, those it has switched off too. Absent from an older server. */
+  reasons: z.array(decisionReasonSchema).optional(),
 });
 
 export type DecisionList = z.infer<typeof decisionListSchema>;

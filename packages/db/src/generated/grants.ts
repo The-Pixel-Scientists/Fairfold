@@ -342,6 +342,26 @@ export interface GrantsDecisionEmail {
   updated_by: string | null;
 }
 
+export interface GrantsDecisionFeedback {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  decision_id: string;
+  feedback: Generated<string>;
+  id: Generated<string>;
+  reasons: Generated<string[]>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsDecisionReasonSetting {
+  id: Generated<string>;
+  reasons: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsDocumentHost {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -706,6 +726,18 @@ export interface GrantsProgramme {
   title: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsProgrammeArea {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  postcodes: Generated<string[]>;
+  programme_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  words: Generated<string>;
 }
 
 export interface GrantsProgrammeCase {
@@ -1268,6 +1300,8 @@ export interface DB {
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
+  'grants.decision_feedback': GrantsDecisionFeedback;
+  'grants.decision_reason_setting': GrantsDecisionReasonSetting;
   'grants.document_host': GrantsDocumentHost;
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
@@ -1296,6 +1330,7 @@ export interface DB {
   'grants.original_terms': GrantsOriginalTerms;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.programme_area': GrantsProgrammeArea;
   'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
