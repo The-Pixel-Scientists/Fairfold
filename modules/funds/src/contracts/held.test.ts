@@ -22,6 +22,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  chargeGivenBack,
   chargeRuleInputSchema,
   rateWords,
   stretchAt,
@@ -35,6 +36,8 @@ import {
   entryInputSchema,
   entryMovement,
   incomeMovement,
+  mostToMove,
+  spendable,
   standingOn,
   type AccountsFigure,
   type Entry,
@@ -275,6 +278,39 @@ describe('capital', () => {
     ]);
   });
 
+  it('below nothing never adds to what may be spent', () => {
+    // A loss of £600.00 on £500.00 of capital, in a fund of £1,000.00.
+    const after = { totalMinor: pounds(400), capitalMinor: pounds(-100) };
+    expect(spendable(after, true)).toBe(pounds(400));
+  });
+
+  it('is released only as far as there is some, from that day to the next balance', () => {
+    const [first, second] = [
+      { ...start, asAt: '2026-03-31', amountMinor: pounds(1000), capitalMinor: pounds(500) },
+      { ...start, asAt: '2026-06-30', amountMinor: pounds(1000), capitalMinor: pounds(120) },
+    ];
+    const moves = [
+      entryMovement(entry('loss', '2026-05-10', 50, true)),
+      entryMovement(entry('release', '2026-05-20', 300)),
+      entryMovement(entry('gain', '2026-07-05', 30, true)),
+    ];
+    const most = (kind: 'release' | 'keep', on: string) =>
+      mostToMove(kind, on, [second, first], moves);
+    // £500.00 on 1 May, less £50.00 lost and £300.00 released later that month, leaves £150.00.
+    expect(most('release', '2026-05-01')).toBe(pounds(150));
+    // The balance for 30 June has whatever was released that day in it, and starts again from it.
+    expect(most('release', '2026-06-30')).toBe(pounds(150));
+    expect(most('release', '2026-07-01')).toBe(pounds(120));
+    expect(most('release', '2026-07-05')).toBe(pounds(150));
+    // £500.00 could be spent until £300.00 of capital was released. The loss was the capital's.
+    expect(most('keep', '2026-05-01')).toBe(pounds(500));
+    expect(most('keep', '2026-05-20')).toBe(pounds(800));
+    expect(most('release', '2026-03-31')).toBeNull();
+    expect(
+      mostToMove('release', '2026-05-01', [{ ...first, capitalMinor: null }], moves),
+    ).toBeNull();
+  });
+
   it('grows with a gift only in a fund whose gifts go to it', () => {
     const [gift] = incomes;
     if (gift === undefined) throw new Error('There is no gift.');
@@ -348,6 +384,17 @@ describe('charges', () => {
       baseMinor: 0,
       amountMinor: 0,
     });
+  });
+
+  it('say what a share of gifts was on those given back, and only where more went back than came in', () => {
+    const gifts = { basis: 'gifts', rate: 500 } as const;
+    // 5% of £10,000.00 is £500.00.
+    expect(chargeGivenBack(gifts, { giftsMinor: pounds(-10_000) })).toEqual({
+      giftsMinor: pounds(10_000),
+      chargeMinor: pounds(500),
+    });
+    expect(chargeGivenBack(gifts, { giftsMinor: 0 })).toBeNull();
+    expect(chargeGivenBack({ ...gifts, basis: 'held' }, { giftsMinor: -1 })).toBeNull();
   });
 
   it('can be taken of the start, the end or halfway between', () => {

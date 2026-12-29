@@ -39,6 +39,10 @@ export const fundsMessages = {
   entryKind: 'Choose what this entry is.',
   entryNote: 'Say what this charge is for.',
   entryToFund: 'Only a charge is paid to another fund.',
+  entryRelease:
+    'The fund did not have this much capital to release. Enter a smaller amount, or record what added to its capital first.',
+  entryKeep:
+    'The fund did not have this much to spend. Enter a smaller amount, or record what came in first.',
   entryDay: 'Enter a day that is not in the future.',
   capital: 'This fund keeps no capital. Change the fund first if it should.',
   giftsToCapital: 'Gifts can go to the capital only in a fund that keeps some.',

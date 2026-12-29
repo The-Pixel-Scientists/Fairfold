@@ -625,7 +625,7 @@ describe('setting up a fund held for a donor', () => {
     });
   });
 
-  it('says a change to where gifts go moves those since the latest balance, and shows a refusal there', async () => {
+  it('says a change to where gifts go changes past statements, and shows a refusal there', async () => {
     const problem = 'Gifts can go to the capital only in a fund that keeps some.';
     stubFetch({
       ...page(fund({ keepsCapital: true })),
@@ -636,9 +636,11 @@ describe('setting up a fund held for a donor', () => {
     });
     open(`/funds/${COAST}/change`, manager);
     await screen.findByLabelText('Type');
-    expect(screen.queryByText(/since the latest balance/)).toBeNull();
+    expect(screen.queryByText(/statements for past days/)).toBeNull();
     await userEvent.click(box(gifts));
-    expect(screen.getByText(/since the latest balance into the capital\.$/)).toBeTruthy();
+    expect(
+      screen.getByText(/has had into the capital, so statements for past days change too\.$/),
+    ).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Save fund' }));
     const [link] = await screen.findAllByRole('link', { name: problem });
     expect(link?.getAttribute('href')).toBe('#giftsToCapital');

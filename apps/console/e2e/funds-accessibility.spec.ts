@@ -300,6 +300,7 @@ const due = {
   to: '2026-09-30',
   baseMinor: 925_000,
   workedMinor: 3_469,
+  givenBack: null,
   latestFigure: '2026-03-31',
 };
 const dueCharges = {

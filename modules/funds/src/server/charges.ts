@@ -8,6 +8,7 @@
 import { addDays, currencyOf, type Currency } from '@pixel-scientists/domain/platform';
 
 import {
+  chargeGivenBack,
   fundsMessages,
   fundsRefusals,
   standingOn,
@@ -153,16 +154,31 @@ function measure(book: Book, { fundId, rule }: FundChargeRecord, { from, to }: S
   const keepsCapital = book.funds.get(fundId)?.keepsCapital ?? false;
   const figures = book.figuresOf(fundId);
   const moved = movedAll(book, fundId);
-  // Charges taken on the last day do not lower what that day's charge is worked out on.
+  // Charges taken on the last day do not lower what that day's charge is worked out on, even once
+  // a balance for that day has them in it.
   const isCharge = (movement: { readonly kind: string; readonly on: string }) =>
     movement.kind === 'charge' && movement.on === to;
   const after = standingOn(
     to,
-    figures.map((figure) =>
-      figure.asAt === to
-        ? { ...figure, leftOut: figure.leftOut.filter((movement) => !isCharge(movement)) }
-        : figure,
-    ),
+    figures.map((figure) => {
+      if (figure.asAt !== to) return figure;
+      const inIt = book
+        .entriesOf(fundId)
+        .filter(
+          (entry) =>
+            entry.fundId === fundId &&
+            entry.kind === 'charge' &&
+            entry.on === to &&
+            entry.createdAt <= figure.createdAt &&
+            !figure.leftOutIds.has(entry.id),
+        )
+        .reduce((sum, { amountMinor }) => sum + amountMinor, 0);
+      return {
+        ...figure,
+        amountMinor: figure.amountMinor + inIt,
+        leftOut: figure.leftOut.filter((movement) => !isCharge(movement)),
+      };
+    }),
     moved.filter((movement) => !isCharge(movement)),
     keepsCapital,
   );
@@ -190,7 +206,8 @@ export async function readDue(tx: Tx, book: Book, onlyFund?: string): Promise<Du
         return stretchesOver(termOf(charge), book.today)
           .filter(({ from }) => !taken.has(from))
           .map((stretch): DueCharge => {
-            const worked = workedCharge(charge.rule, stretch, measure(book, charge, stretch));
+            const measured = measure(book, charge, stretch);
+            const worked = workedCharge(charge.rule, stretch, measured);
             return {
               fundChargeId: charge.id,
               fund: { id: fund.id, name: fund.name },
@@ -200,6 +217,7 @@ export async function readDue(tx: Tx, book: Book, onlyFund?: string): Promise<Du
               to: stretch.to,
               baseMinor: worked?.baseMinor ?? null,
               workedMinor: worked?.amountMinor ?? null,
+              givenBack: chargeGivenBack(charge.rule, measured),
               latestFigure: book.figuresOf(fund.id)[0]?.asAt ?? null,
             };
           });

@@ -320,7 +320,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
               label="Gifts and Gift Aid add to the capital"
               hint={
                 fund !== null && giftsToCapital !== fund.giftsToCapital
-                  ? `Leave it without a tick if they may be spent. This also moves the gifts recorded since the latest balance ${giftsToCapital ? 'into' : 'out of'} the capital.`
+                  ? `Leave it without a tick if they may be spent. This moves every gift the fund has had ${giftsToCapital ? 'into' : 'out of'} the capital, so statements for past days change too.`
                   : 'Leave it without a tick if they may be spent.'
               }
               checked={giftsToCapital}

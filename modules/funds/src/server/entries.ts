@@ -7,11 +7,12 @@
 import {
   fundsMessages,
   fundsRefusals,
+  mostToMove,
   type EntryInput,
   type EntryList,
   type EntryRow,
 } from '../contracts/index.ts';
-import { readBook } from './book.ts';
+import { movedAll, readBook } from './book.ts';
 import { readFundCharges } from './charges.ts';
 import {
   constraintOf,
@@ -84,6 +85,8 @@ export function entryHandlers(deps: FundsDependencies) {
       .selectFrom('funds.fund')
       .select(['currency', 'keeps_capital', 'closed_at'])
       .where('id', '=', fundId)
+      // Two members releasing capital at once wait for each other.
+      .forUpdate()
       .executeTakeFirst();
     if (fund === undefined) throw deps.notFound();
     if (fund.closed_at !== null) throw deps.refuse(409, fundsRefusals.fundClosed);
@@ -92,6 +95,16 @@ export function entryHandlers(deps: FundsDependencies) {
       throw field('kind', fundsMessages.capital);
     }
     if (!fund.keeps_capital && onCapital) throw field('onCapital', fundsMessages.capital);
+    if (kind === 'release' || kind === 'keep') {
+      const book = await readBook(deps, tx);
+      const most = mostToMove(kind, on, book.figuresOf(fundId), movedAll(book, fundId));
+      if (most !== null && amountMinor > most) {
+        throw field(
+          'amountMinor',
+          kind === 'release' ? fundsMessages.entryRelease : fundsMessages.entryKeep,
+        );
+      }
+    }
     if (toFundId !== null) {
       const other = await db
         .selectFrom('funds.fund')

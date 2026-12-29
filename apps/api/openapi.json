@@ -585474,6 +585474,28 @@
                               { "type": "null" }
                             ]
                           },
+                          "givenBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "giftsMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "chargeMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["giftsMinor", "chargeMinor"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "latestFigure": {
                             "anyOf": [
                               {
@@ -585494,6 +585516,7 @@
                           "to",
                           "baseMinor",
                           "workedMinor",
+                          "givenBack",
                           "latestFigure"
                         ],
                         "additionalProperties": false
@@ -586011,6 +586034,28 @@
                               { "type": "null" }
                             ]
                           },
+                          "givenBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "giftsMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "chargeMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["giftsMinor", "chargeMinor"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "latestFigure": {
                             "anyOf": [
                               {
@@ -586031,6 +586076,7 @@
                           "to",
                           "baseMinor",
                           "workedMinor",
+                          "givenBack",
                           "latestFigure"
                         ],
                         "additionalProperties": false

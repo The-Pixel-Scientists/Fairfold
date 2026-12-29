@@ -189,12 +189,50 @@ export function standingOn(
   );
 }
 
-/** What may be spent: all of it, less the capital. Null where the fund keeps capital and nobody has said how much. */
+/**
+ * What may be spent: all of it, less the capital, and never more than all of
+ * it. Null where the fund keeps capital and nobody has said how much.
+ */
 export const spendable = (
   { totalMinor, capitalMinor }: Standing,
   keepsCapital: boolean,
 ): number | null =>
-  !keepsCapital ? totalMinor : capitalMinor === null ? null : totalMinor - capitalMinor;
+  !keepsCapital
+    ? totalMinor
+    : capitalMinor === null
+      ? null
+      : totalMinor - Math.max(0, capitalMinor);
+
+/**
+ * The most that can be released from the capital on a day, or added to it from
+ * what could be spent: the least there was from that day to the next figure,
+ * which has whatever moved before it. Null where that is not known.
+ */
+export function mostToMove(
+  kind: 'release' | 'keep',
+  on: string,
+  figures: readonly AccountsFigure[],
+  movements: readonly Movement[],
+): number | null {
+  // A figure for the day itself already has the move in it.
+  const earlier = figures.filter(({ asAt }) => asAt < on);
+  const next = figures
+    .map(({ asAt }) => asAt)
+    .filter((asAt) => asAt >= on)
+    .toSorted()[0];
+  const days = movements
+    .map((movement) => movement.on)
+    .filter((day) => day > on && (next === undefined || day < next));
+  const most = [on, ...days].map((day) => {
+    const standing = standingOn(day, earlier, movements, true);
+    if (standing === null || standing.capitalMinor === null) return null;
+    return kind === 'release' ? standing.capitalMinor : standing.totalMinor - standing.capitalMinor;
+  });
+  return most.reduce<number | null>(
+    (least, one) => (least === null || one === null ? null : Math.min(least, one)),
+    Infinity,
+  );
+}
 
 export const entryInputSchema = z
   .strictObject({

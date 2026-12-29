@@ -98,6 +98,7 @@ export interface FigureRecord extends AccountsFigure {
   readonly fundId: string;
   readonly leftOut: readonly Movement[];
   readonly leftOutIds: ReadonlySet<string>;
+  readonly createdAt: Date;
 }
 
 /** What a donor said about one award, but for one taken out. */
@@ -398,6 +399,7 @@ async function readFigures(tx: Tx, entries: readonly EntryRecord[]): Promise<Fig
       'overdrawn',
       'promised_minor',
       'capital_minor',
+      'created_at',
     ])
     .where('removed_at', 'is', null)
     .orderBy('as_at', 'desc')
@@ -417,6 +419,7 @@ async function readFigures(tx: Tx, entries: readonly EntryRecord[]): Promise<Fig
       capitalMinor: minorOrNull(row.capital_minor),
       leftOut: missing.map((entry) => movedIn(row.fund_id, entry)),
       leftOutIds: new Set(missing.map(({ id }) => id)),
+      createdAt: row.created_at,
     };
   });
 }

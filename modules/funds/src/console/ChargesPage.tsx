@@ -349,6 +349,18 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
                   {chargeMeasureLabels[charge.rule.measured]}
                 </span>
               )}
+              {charge.givenBack !== null && (
+                <span className="block text-sm">
+                  {money(charge.givenBack.giftsMinor, charge.currency)} more was given back than
+                  came in. If you charged for those gifts, that charge was{' '}
+                  {money(charge.givenBack.chargeMinor, charge.currency)}, and it is still in the
+                  fund&rsquo;s figures. To give it back, take it out on the{' '}
+                  <Link to={fundPath(charge.fund.id)}>
+                    fund&rsquo;s page<span className="sr-only"> for {charge.fund.name}</span>
+                  </Link>
+                  , then take it again for less.
+                </span>
+              )}
             </>
           ) : (
             <>

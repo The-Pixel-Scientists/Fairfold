@@ -38,6 +38,9 @@ Nothing on this page is sent to your accounts package.
    in it. If the fund keeps capital, enter how much of the balance is capital. If
    you leave that empty, Fairfold says it is not known.
 
+The tick for gifts covers every gift the fund has had. If you change it later,
+statements for past days change too, so save the PDF of each one you send.
+
 Gifts with no fund of their own cannot go to a fund's capital. Choose another fund
 for them under **Types and periods** first.
 
@@ -53,6 +56,9 @@ On the fund's page, under **Charges and investments**, choose **Record an entry*
 | Capital released to spend     | Moves money from the capital to what may be spent               |
 | Added to capital              | Moves money from what may be spent to the capital               |
 | Charge                        | Takes money off, for a charge you worked out yourself           |
+
+You cannot release more capital than the fund had on that day, or add more to the
+capital than there was to spend.
 
 Grants are paid from what may be spent. If you spend some of the capital, record
 how much you released first.
@@ -100,7 +106,19 @@ If a charge has no amount, the fund has no balance to work it out from. Add one
 first.
 
 Charges are worked out before any other charge taken on the same last day. If you
-take a charge out, it is due again.
+take a charge out, it is due again. A charge on what is in the fund counts money that
+is promised and not paid yet, because the fund still holds it.
+
+A charge you have taken does not change. If a gift or payment is recorded later, for
+days you have already charged for, take the charge out and take it again.
+
+### If a gift you charged for is given back
+
+A share of gifts is worked out on what came in, less what was given back in the same
+days. If more was given back than came in, the charge is nothing, and Fairfold says
+how much the charge on the difference was. It does not take that off by itself,
+because whether you keep the charge is up to you. To give it back, take out the
+charge on the fund's page, then take it again for less and say why.
 
 ### If finance has not posted a charge yet
 

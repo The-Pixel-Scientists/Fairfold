@@ -357,6 +357,7 @@ export const dueCharge = (overrides: Partial<DueCharge> = {}): DueCharge => ({
   to: '2026-09-30',
   baseMinor: 10_597_362,
   workedMinor: 39_740,
+  givenBack: null,
   latestFigure: '2026-03-31',
   ...overrides,
 });

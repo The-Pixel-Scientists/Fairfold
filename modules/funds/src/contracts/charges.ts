@@ -227,6 +227,28 @@ export function workedCharge(
   return share(divided(BigInt(Math.max(0, sum)), 2n), inYear);
 }
 
+/** Gifts given back beyond those that came in, and what the rule comes to on them. */
+export interface GivenBack {
+  readonly giftsMinor: number;
+  readonly chargeMinor: number;
+}
+
+/**
+ * Where more was given back than came in, so a share of gifts comes to
+ * nothing. Whether to give back a charge already taken on those gifts is the
+ * organisation's choice, so it is told and nothing is taken off. Null otherwise.
+ */
+export function chargeGivenBack(
+  rule: Pick<ChargeRule, 'basis' | 'rate'>,
+  { giftsMinor }: Pick<Measured, 'giftsMinor'>,
+): GivenBack | null {
+  if (rule.basis !== 'gifts' || giftsMinor >= 0) return null;
+  return {
+    giftsMinor: -giftsMinor,
+    chargeMinor: divided(BigInt(-giftsMinor) * BigInt(rule.rate ?? 0), BigInt(MAX_RATE)),
+  };
+}
+
 /** Puts a fund under a rule, from a day no later than the 28th of its month. */
 export const fundChargeInputSchema = z.strictObject({
   ruleId: idSchema,
@@ -273,6 +295,8 @@ export const dueChargeSchema = z.object({
   baseMinor: z.int().nullable(),
   /** Null where the fund has no figure from its accounts to work it out from. */
   workedMinor: z.int().nullable(),
+  /** For a share of gifts where more went back than came in: how much more, and the charge on it. */
+  givenBack: z.object({ giftsMinor: z.int(), chargeMinor: z.int() }).nullable(),
   /** The latest day the fund has a figure from its accounts for. Null for none. */
   latestFigure: dateSchema.nullable(),
 });

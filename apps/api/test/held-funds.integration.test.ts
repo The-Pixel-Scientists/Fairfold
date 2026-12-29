@@ -148,6 +148,25 @@ const figure = (fund: Fund, asAt: string, amount: number, change: object = {}) =
     ...change,
   });
 
+const giftBody = (fund: Fund, receivedOn: string, amount: number) => ({
+  donorId: donor.id,
+  receivedOn,
+  amountMinor: pounds(amount),
+  currency: 'GBP',
+  methodKey: 'transfer',
+  reference: `From ${donor.name}`,
+  campaignId: null,
+  fundId: fund.id,
+  restriction: '',
+  promiseId: null,
+  legacyId: null,
+  askId: null,
+  benefitMinor: 0,
+  giftAidBar: null,
+  thanksWanted: false,
+  note: '',
+});
+
 const start = (fund: Fund, ruleId: string, startsOn: string) =>
   call(manager, 'POST', `/funds/${fund.id}/charges`, { ruleId, startsOn });
 const dueOn = async (fund: Fund) =>
@@ -218,24 +237,7 @@ describe('the worked example', () => {
 
   it('adds a real gift and the Gift Aid HMRC paid on it to the capital', async () => {
     await answer<Gift>(
-      call(fundraiser, 'POST', '/gifts', {
-        donorId: donor.id,
-        receivedOn: '2026-04-10',
-        amountMinor: pounds(10_000),
-        currency: 'GBP',
-        methodKey: 'transfer',
-        reference: `From ${donor.name}`,
-        campaignId: null,
-        fundId: endowed.id,
-        restriction: '',
-        promiseId: null,
-        legacyId: null,
-        askId: null,
-        benefitMinor: 0,
-        giftAidBar: null,
-        thanksWanted: false,
-        note: '',
-      }),
+      call(fundraiser, 'POST', '/gifts', giftBody(endowed, '2026-04-10', 10_000)),
       201,
     );
     await answer(
@@ -500,6 +502,33 @@ describe('charges', () => {
     await answer(take('2026-06-01', nothing));
   });
 
+  it('say where a gift that was charged for went back, and take nothing off', async () => {
+    const fund = await aFund();
+    const share = await aRule({ basis: 'gifts', rate: 500, measured: null });
+    await answer(figure(fund, '2026-03-31', 0));
+    await answer(start(fund, share.id, '2026-04-01'));
+    const gift = await answer<Gift>(
+      call(fundraiser, 'POST', '/gifts', giftBody(fund, '2026-05-10', 10_000)),
+      201,
+    );
+    const [charged] = await dueOn(fund);
+    if (charged === undefined) throw new Error('No charge is due.');
+    expect(charged).toMatchObject({ workedMinor: pounds(500), givenBack: null });
+    await answer(take('2026-07-05', [charged]));
+    await answer(
+      call(fundraiser, 'POST', `/gifts/${gift.id}/void`, {
+        reason: 'refunded',
+        givenBackOn: '2026-08-10',
+      }),
+    );
+    expect((await dueOn(fund))[0]).toMatchObject({
+      from: '2026-07-01',
+      baseMinor: 0,
+      workedMinor: 0,
+      givenBack: { giftsMinor: pounds(10_000), chargeMinor: pounds(500) },
+    });
+  });
+
   it('wait for a balance where there is none to work them out from', async () => {
     const fund = await aFund();
     const rule = await aRule();
@@ -533,6 +562,20 @@ describe('charges', () => {
     await refused(take('2099-03-30', [first]), fundsMessages.chargeOn, 400);
     const changed = { ...first, workedMinor: (first.workedMinor ?? 0) + 1 };
     await refused(take('2026-04-01', [changed]), fundsRefusals.chargeChanged);
+  });
+
+  it('come to the same in either order, with a balance copied in between', async () => {
+    const fund = await aFund();
+    const [one, two] = [await aRule(), await aRule()];
+    await answer(figure(fund, '2025-12-31', 100_000));
+    await answer(start(fund, one.id, '2026-01-01'));
+    await answer(start(fund, two.id, '2026-01-01'));
+    const first = async () => (await dueOn(fund)).filter(({ from }) => from === '2026-01-01');
+    // A quarter of 1.5% of £100,000.00 is £375.00.
+    expect((await first()).map(({ workedMinor }) => workedMinor)).toEqual([37_500, 37_500]);
+    await answer(take('2026-03-31', (await first()).slice(0, 1)));
+    await answer(figure(fund, '2026-03-31', 99_625));
+    expect(await first()).toMatchObject([{ baseMinor: 10_000_000, workedMinor: 37_500 }]);
   });
 
   it('are never for the same days twice, and end where the organisation says', async () => {
@@ -585,6 +628,21 @@ describe('charges', () => {
 });
 
 describe('capital', () => {
+  it('is released, and added to, only as far as there is some', async () => {
+    const fund = await aFund({ keepsCapital: true });
+    await answer(figure(fund, '2026-03-31', 1000, { capitalMinor: pounds(500) }));
+    await refused(entry(fund, 'release', '2026-04-10', 500.01), fundsMessages.entryRelease, 400);
+    await refused(entry(fund, 'keep', '2026-04-10', 500.01), fundsMessages.entryKeep, 400);
+    await answer(entry(fund, 'release', '2026-04-10', 500));
+    await refused(entry(fund, 'release', '2026-04-01', 0.01), fundsMessages.entryRelease, 400);
+    await answer(entry(fund, 'keep', '2026-04-10', 1000));
+    expect((await get<Fund>(`/funds/${fund.id}`)).left).toMatchObject({
+      leftMinor: pounds(1000),
+      capitalMinor: pounds(1000),
+      afterMinor: 0,
+    });
+  });
+
   it('is refused in a fund that keeps none', async () => {
     const fund = await aFund();
     await refused(entry(fund, 'release', '2026-01-01', 1), fundsMessages.capital, 400);
