@@ -78,8 +78,9 @@ export interface McpRequest {
 export interface McpAnswer {
   /** The HTTP status. */
   readonly status: number;
-  /** The JSON-RPC response, or null where there is none to send. */
-  readonly body: Readonly<Record<string, unknown>> | null;
+  /** The JSON-RPC response, one for each request of a batch, or null where there is none to send. */
+  readonly body:
+    Readonly<Record<string, unknown>> | readonly Readonly<Record<string, unknown>>[] | null;
 }
 
 /** What a wrapped route answered. */
@@ -107,13 +108,44 @@ function decodeHeader(value: string): string {
   return encoded === undefined ? value : Buffer.from(encoded, 'base64').toString('utf8');
 }
 
+/** The one revision that lets a client send several requests as one array. Later ones took it away. */
+const BATCH_VERSION = '2025-03-26';
+/** The most requests one array may hold. */
+export const MAX_MCP_BATCH = 20;
+
+/** The answer to one request. */
+interface OneAnswer {
+  readonly status: number;
+  readonly body: Readonly<Record<string, unknown>> | null;
+}
+
 export async function answerMcp(request: McpRequest, deps: McpDependencies): Promise<McpAnswer> {
+  const { body, headers } = request;
+  if (
+    !Array.isArray(body) ||
+    body.length === 0 ||
+    body.length > MAX_MCP_BATCH ||
+    (headers['mcp-protocol-version'] ?? UNNAMED_VERSION) !== BATCH_VERSION
+  ) {
+    return answerOne(request, deps);
+  }
+  // A client on 2025-03-26 sent several requests as one array: each is answered in turn.
+  const answers: Readonly<Record<string, unknown>>[] = [];
+  for (const one of body as readonly unknown[]) {
+    const answer = await answerOne({ headers, body: one }, deps);
+    if (answer.body !== null) answers.push(answer.body);
+  }
+  // Nothing but notifications is accepted like one notification.
+  return answers.length === 0 ? { status: 202, body: null } : { status: 200, body: answers };
+}
+
+async function answerOne(request: McpRequest, deps: McpDependencies): Promise<OneAnswer> {
   const { body, headers } = request;
   const id =
     isObject(body) && (typeof body['id'] === 'string' || typeof body['id'] === 'number')
       ? body['id']
       : undefined;
-  const fail = (status: number, code: number, message: string, data?: unknown): McpAnswer => ({
+  const fail = (status: number, code: number, message: string, data?: unknown): OneAnswer => ({
     status,
     body: {
       jsonrpc: '2.0',
@@ -122,7 +154,7 @@ export async function answerMcp(request: McpRequest, deps: McpDependencies): Pro
     },
   });
   const meta = { [META_SERVER]: deps.server };
-  const done = (result: Record<string, unknown>): McpAnswer => ({
+  const done = (result: Record<string, unknown>): OneAnswer => ({
     status: 200,
     body: { jsonrpc: '2.0', id, result: { resultType: 'complete', ...result, _meta: meta } },
   });
@@ -137,12 +169,12 @@ export async function answerMcp(request: McpRequest, deps: McpDependencies): Pro
 
   const params = isObject(body['params']) ? body['params'] : {};
   const sent = isObject(params['_meta']) ? params['_meta'] : {};
-  const unsupported = (requested: unknown): McpAnswer =>
+  const unsupported = (requested: unknown): OneAnswer =>
     fail(400, UNSUPPORTED_VERSION, 'Unsupported protocol version', {
       supported: MCP_VERSIONS,
       ...(typeof requested === 'string' ? { requested } : {}),
     });
-  const unnamed = (): McpAnswer =>
+  const unnamed = (): OneAnswer =>
     fail(
       400,
       INVALID_PARAMS,
@@ -228,12 +260,12 @@ async function answerEarlier(
   params: Readonly<Record<string, unknown>>,
   id: string | number,
   deps: McpDependencies,
-): Promise<McpAnswer> {
-  const done = (result: Record<string, unknown>): McpAnswer => ({
+): Promise<OneAnswer> {
+  const done = (result: Record<string, unknown>): OneAnswer => ({
     status: 200,
     body: { jsonrpc: '2.0', id, result },
   });
-  const fail = (code: number, message: string): McpAnswer => ({
+  const fail = (code: number, message: string): OneAnswer => ({
     status: 200,
     body: { jsonrpc: '2.0', id, error: { code, message } },
   });

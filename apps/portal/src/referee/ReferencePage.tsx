@@ -18,12 +18,13 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useFragmentToken } from '../auth/useFragmentToken.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
+import { useTenantSlug } from '../tenant.ts';
 
 /** The most one answer can say, in either tool. */
 const MAX_ANSWER = 4000;
@@ -37,11 +38,17 @@ export interface Asked {
   readonly questions: readonly string[];
 }
 
+/** The key from the referee's link, and the organisation whose page it was opened on. */
+export interface RefereeLink {
+  readonly key: string;
+  readonly openedOn: string;
+}
+
 export interface ReferencePageProps<T extends Asked> {
   /** Reads what the key's holder is asked. Give it a name of its own, so it stays the same. */
-  read: (key: string) => Promise<T>;
-  give: (key: string, answers: string[]) => Promise<unknown>;
-  decline: (key: string) => Promise<unknown>;
+  read: (link: RefereeLink) => Promise<T>;
+  give: (link: RefereeLink, answers: string[]) => Promise<unknown>;
+  decline: (link: RefereeLink) => Promise<unknown>;
   /** What someone reads who has written nothing. */
   oneAnswer: string;
   /** Who the reference is about. */
@@ -91,7 +98,7 @@ function Answers<T extends Asked>({
   nameOf,
   why,
   readers,
-}: Omit<ReferencePageProps<T>, 'read'> & { asked: T; linkKey: string }) {
+}: Omit<ReferencePageProps<T>, 'read'> & { asked: T; linkKey: RefereeLink }) {
   const { organisation, referee, questions, linkEndsAt, timeZone } = asked;
   const [answers, setAnswers] = useState<readonly string[]>(() => questions.map(() => ''));
   const [done, setDone] = useState<'given' | 'declined' | null>(null);
@@ -263,7 +270,9 @@ function NoLink() {
 }
 
 export function ReferencePage<T extends Asked>({ read: ask, ...page }: ReferencePageProps<T>) {
-  const linkKey = useFragmentToken() ?? '';
+  const key = useFragmentToken() ?? '';
+  const slug = useTenantSlug();
+  const linkKey = useMemo(() => ({ key, openedOn: slug }), [key, slug]);
   const readPage = useCallback(() => ask(linkKey), [ask, linkKey]);
   const { read, retry } = useRead(readPage);
   if (read.status === 'ready') return <Answers {...page} asked={read.data} linkKey={linkKey} />;

@@ -343,6 +343,11 @@ export const applicantReferenceRoutes = {
 // The referee's own page.
 
 const refereeKey = z.string().max(200);
+/**
+ * Whose page the link was opened on: the first part of the page's address. It chooses nothing,
+ * since the key alone says where to look. The two have to agree.
+ */
+const refereePage = z.string().max(100);
 
 /** What the page shows whoever holds the link. */
 export const applicantRefereePageSchema = z.strictObject({
@@ -372,6 +377,7 @@ const answer = z
 /** One answer to each question the page showed, in its order. An empty one was left out. */
 export const giveApplicantReferenceSchema = z.strictObject({
   key: refereeKey,
+  openedOn: refereePage,
   answers: z
     .array(answer)
     .min(1)
@@ -384,7 +390,7 @@ export const giveApplicantReferenceSchema = z.strictObject({
 
 export type GiveApplicantReference = z.infer<typeof giveApplicantReferenceSchema>;
 
-const holder = z.strictObject({ key: refereeKey });
+const holder = z.strictObject({ key: refereeKey, openedOn: refereePage });
 
 const open = {
   audience: 'public',

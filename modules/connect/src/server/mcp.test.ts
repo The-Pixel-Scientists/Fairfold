@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  MAX_MCP_BATCH,
   MCP_HANDSHAKE_VERSIONS,
   MCP_VERSION,
   MCP_VERSIONS,
@@ -286,6 +287,48 @@ describe('answerMcp, for a client that opens with a handshake', () => {
       deps(),
     );
     expect(ready).toEqual({ status: 202, body: null });
+  });
+
+  it('answers each request of an array in turn, for the one revision that sends them so', async () => {
+    const call = vi.fn(() => Promise.resolve({ status: 200, body: { id: 'one' } }));
+    const one = (id: number | undefined, method: string, params?: object) => ({
+      jsonrpc: '2.0',
+      ...(id === undefined ? {} : { id }),
+      method,
+      ...(params === undefined ? {} : { params }),
+    });
+    const batch = [
+      one(1, 'ping'),
+      one(undefined, 'notifications/initialized'),
+      one(2, 'tools/call', { name: tool.name, arguments: {} }),
+      one(3, 'resources/list'),
+      [],
+    ];
+    for (const headers of [{}, { 'mcp-protocol-version': '2025-03-26' }]) {
+      const answer = await answerMcp({ headers, body: batch }, deps(call));
+      expect(answer.status).toBe(200);
+      const answers = answer.body as { id?: number; result?: object; error?: { code: number } }[];
+      expect(answers.map(({ id }) => id)).toEqual([1, 2, 3, undefined]);
+      expect(answers[0]?.result).toEqual({});
+      expect(answers[1]?.result).toBeDefined();
+      expect(answers.slice(2).map(({ error }) => error?.code)).toEqual([-32601, -32600]);
+    }
+    expect(call).toHaveBeenCalledTimes(2);
+
+    // Notifications alone are accepted with nothing to say.
+    expect(
+      await answerMcp({ headers: {}, body: [one(undefined, 'notifications/initialized')] }, deps()),
+    ).toEqual({ status: 202, body: null });
+    // Later revisions took arrays away, and so many at once is refused whole.
+    const refused = [
+      { headers: { 'mcp-protocol-version': '2025-06-18' }, body: batch },
+      { headers: {}, body: Array.from({ length: MAX_MCP_BATCH + 1 }, (_, id) => one(id, 'ping')) },
+    ];
+    for (const request of refused) {
+      const answer = await answerMcp(request, deps(call));
+      expect([answer.status, errorOf(answer.body).code]).toEqual([400, -32600]);
+    }
+    expect(call).toHaveBeenCalledTimes(2);
   });
 
   it('gives a refusal about the message with status 200, as those clients read it', async () => {

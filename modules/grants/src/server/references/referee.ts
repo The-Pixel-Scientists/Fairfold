@@ -14,6 +14,12 @@ import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { aboutOf, canBeAsked, namedAs, referenceDb } from './tables.ts';
 
+/** What a referee's page sends: the hash of the key in their link, and the organisation whose page it is on. */
+export interface RefereeLink {
+  readonly keyHash: Buffer;
+  readonly slug: string;
+}
+
 export function applicantRefereeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> & {
     readonly record: (
@@ -27,7 +33,8 @@ export function applicantRefereeHandlers(
   },
 ) {
   /** The reference a key still opens, held where it is about to be answered. */
-  async function waiting(tx: Tx, keyHash: Buffer, held: boolean) {
+  /** A link belongs to one organisation's page: `slug` is the organisation the page was opened on. */
+  async function waiting(tx: Tx, { keyHash, slug }: RefereeLink, held: boolean) {
     const found = await referenceDb(tx)
       .selectFrom('grants.reference as r')
       .innerJoin('app.tenant as t', (join) => join.on('t.status', '=', 'active'))
@@ -41,6 +48,7 @@ export function applicantRefereeHandlers(
       ])
       .select('t.timezone')
       .where('r.token_hash', '=', keyHash)
+      .where('t.slug', '=', slug)
       .where('r.status', '=', 'asked')
       .where((eb) => eb('r.expires_at', '>', eb.fn<Date>('now', [])))
       .$if(held, (query) => query.forUpdate('r'))
@@ -68,8 +76,8 @@ export function applicantRefereeHandlers(
       .orderBy('position')
       .execute();
 
-  async function readPage(tx: Tx, keyHash: Buffer): Promise<ApplicantRefereePage> {
-    const found = await waiting(tx, keyHash, false);
+  async function readPage(tx: Tx, link: RefereeLink): Promise<ApplicantRefereePage> {
+    const found = await waiting(tx, link, false);
     return {
       organisation: found.organisation,
       referee: found.name,
@@ -99,8 +107,8 @@ export function applicantRefereeHandlers(
     });
   }
 
-  async function give(tx: Tx, keyHash: Buffer, answers: readonly string[]): Promise<void> {
-    const asked = await waiting(tx, keyHash, true);
+  async function give(tx: Tx, link: RefereeLink, answers: readonly string[]): Promise<void> {
+    const asked = await waiting(tx, link, true);
     const questions = await questionsOf(tx, asked.id);
     if (questions.length !== answers.length) throw deps.refuse(409, referenceRefusals.changed);
     for (const [index, question] of questions.entries()) {
@@ -115,8 +123,8 @@ export function applicantRefereeHandlers(
     await answered(tx, asked, 'given');
   }
 
-  async function decline(tx: Tx, keyHash: Buffer): Promise<void> {
-    await answered(tx, await waiting(tx, keyHash, true), 'declined');
+  async function decline(tx: Tx, link: RefereeLink): Promise<void> {
+    await answered(tx, await waiting(tx, link, true), 'declined');
   }
 
   return { readPage, give, decline };

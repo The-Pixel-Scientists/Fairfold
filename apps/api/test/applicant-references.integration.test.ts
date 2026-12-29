@@ -88,7 +88,13 @@ const mine = (method: 'GET' | 'POST' | 'DELETE', id: string, tail = '', body?: o
 
 /** A request from a referee, who is signed in to nothing. */
 const asReferee = (what: 'page' | 'answers' | 'refusal', body: object) =>
-  t.send(undefined, 'POST', `/public/applicant-references/${what}`, body, 'portal');
+  t.send(
+    undefined,
+    'POST',
+    `/public/applicant-references/${what}`,
+    { openedOn: t.tenantA.slug, ...body },
+    'portal',
+  );
 
 /** The key in the last email sent. */
 const lastKey = (): string => {
@@ -461,6 +467,19 @@ describe('giving a reference', () => {
     // And a key for a job's referee is not one for an applicant's.
     await expectClosed(key.replace('fcg_', 'fcf_'));
     await expectClosed('fcg_nonsense');
+    expect((await asReferee('page', { key })).statusCode).toBe(200);
+  });
+
+  it('belongs to one organisation’s page', async () => {
+    await ask(await aSubmission());
+    const key = lastKey();
+    const elsewhere = { key, openedOn: t.tenantB.slug };
+
+    expect((await asReferee('page', elsewhere)).statusCode).toBe(404);
+    expect((await asReferee('answers', { ...elsewhere, answers: answers() })).statusCode).toBe(404);
+    expect((await asReferee('refusal', elsewhere)).statusCode).toBe(404);
+    // The page has to say whose it is.
+    expect((await asReferee('page', { key, openedOn: undefined })).statusCode).toBe(400);
     expect((await asReferee('page', { key })).statusCode).toBe(200);
   });
 

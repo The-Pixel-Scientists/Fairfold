@@ -52,6 +52,7 @@ export {
 } from './monitoring-counts.ts';
 export { sendCandidateNotice } from './notices.ts';
 export { refereeHandlers } from './references.ts';
+export type { RefereeLink } from './references.ts';
 export { peopleRepoint } from './repoint.ts';
 export { peopleSearch } from './search.ts';
 export { peopleSubjectData } from './subject-data.ts';

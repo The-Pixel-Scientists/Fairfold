@@ -20,7 +20,7 @@
 //     Panel, past assessment: two decisions released (an award and a
 //     decline), two recorded but not released, one waiting for the panel.
 //   Skills for Tomorrow Fund, Winter 2026: open, closing in five days, ten
-//     applications sent and four drafts: one of them from Jordan Heslop,
+//     applications sent and six drafts: one of them from Jordan Heslop,
 //     whose Digital Inclusion award has been released, one nearly ready to
 //     send, and one from a business, stopped by the eligibility questions.
 //   Young Makers Fund: a draft programme whose round opens in three weeks.
@@ -28,6 +28,8 @@
 //     challenge, judged by an outside panel, each with a winner (prizes.ts).
 //   Coast Fellowships: two cohorts of people paid for a year (fellowships.ts).
 //   Harbour Community Pot: small projects the coast votes on (votes.ts).
+//   Green Corners Fund: one round with every review in, waiting for its panel, and the next one
+//     open, part way through (greening.ts).
 //
 // Every application answers the full form in form.ts, as a real group would:
 // its organisation and board, the project and the evidence for it, who it
@@ -47,6 +49,7 @@ import { answersFor, upToSection, type Detail } from './answers.ts';
 import { caseStaff } from './cases.ts';
 import { OFFICER } from './desk.ts';
 import { coastFellowships } from './fellowships.ts';
+import { greenCorners, greeningAssessors } from './greening.ts';
 import { harbourPot } from './votes.ts';
 import { applicationForm, type Focus } from './form.ts';
 import { coastCodePrize, netZeroChallenge } from './prizes.ts';
@@ -63,18 +66,39 @@ const criteria: readonly Criterion[] = [
     guidance:
       'Does the group show who is missing out, and how the project will reach them where they are?',
     weight: 3,
+    levels: [
+      'Does not say who is missing out.',
+      'Names a group, with nothing to show they are missing out.',
+      'Shows a need, but hopes people will come to it.',
+      'Shows a clear need, and goes to places people already use.',
+      'Shows who is hardest to reach, and works with somebody they already trust.',
+    ],
   },
   {
     label: 'Lasting skills',
     guidance:
       'Will people come away able to do something they could not before, and keep doing it?',
     weight: 2,
+    levels: [
+      'Nothing is taught or learnt.',
+      'One-off sessions, with nothing to take away.',
+      'People will learn something, but may not have a way to keep it up.',
+      'People will learn a skill and have a way to practise it.',
+      'People will learn a skill, use it, and go on to teach somebody else.',
+    ],
   },
   {
     label: 'Bringing people together',
     guidance:
       'Does the project mix people who would not otherwise meet: ages, backgrounds, neighbourhoods?',
     weight: 2,
+    levels: [
+      'Only for people who know each other already.',
+      'Open to all, with no plan to bring anybody new in.',
+      'Some mixing is likely, but not planned.',
+      'Planned so that different groups meet, more than once.',
+      'Run by people from different groups, who will go on meeting afterwards.',
+    ],
   },
 ];
 
@@ -1988,6 +2012,66 @@ const skillsForTomorrow: Round = {
       // Stopped by the eligibility questions: a business that shares its profits.
       { startedAt: fromSeeding(-3, '11:15'), stage: 'Intake', sections: 1 },
     ),
+    sft(
+      ['Marian', 'Coates'],
+      ['Kettlewick Repair Shed', 'unincorporated_group', 'The Old Net Store, Harbour Lane', 4],
+      ['Mend and learn', 'Evening sessions where people learn to mend bikes, lamps and kettles.'],
+      {
+        role: 'Secretary',
+        founded: 2020,
+        staff: 0,
+        volunteers: 11,
+        income: 6_800,
+        purpose: 'A shed where people mend things for each other instead of throwing them out.',
+        policies: ['safeguarding', 'volunteering'],
+        need: 'People keep asking us to teach them, and we have only one bench.',
+        activities: 'Two evenings a week, with a different thing to mend each month.',
+        towns: ['kettlewick'],
+        starts: 45,
+        months: 8,
+        people: 30,
+        groups: ['adults'],
+        reach: 'A poster in the shop, and word of mouth on the quay.',
+        together: 'Retired fitters teach people who have never held a spanner.',
+        voice: 'The people who come choose what we mend next.',
+        focus: { skills: ['making'], level: 'first', pathway: 'Helping to run a bench.' },
+        outcomes: [['People can mend things at home', 'What they bring back working', 20]],
+        lasting: 'The benches and tools stay in the shed.',
+        budget: [['Benches and hand tools', 'equipment', 2_600]],
+      },
+      // Marian started early and has not been back this week.
+      { startedAt: fromSeeding(-11, '19:20'), stage: 'Intake', sections: 3 },
+    ),
+    sft(
+      ['Imran', 'Sadiq'],
+      ['Brantmoor Film Night', 'unincorporated_group', 'Brantmoor Institute, Chapel Street', 1],
+      ['Make a short film', 'Ten weeks for teenagers to write, shoot and cut a short film.'],
+      {
+        role: 'Organiser',
+        founded: 2017,
+        staff: 0,
+        volunteers: 8,
+        income: 9_200,
+        purpose: 'A monthly film night, and a chance for young people to make their own.',
+        policies: ['safeguarding', 'equality'],
+        need: 'Nothing in Brantmoor lets young people try film or sound.',
+        activities: 'Ten Saturdays, ending with a screening for families.',
+        towns: ['brantmoor'],
+        starts: 60,
+        months: 4,
+        people: 16,
+        groups: ['young'],
+        reach: 'Through the youth club and the school.',
+        together: 'Two schools that never mix will share a crew.',
+        voice: 'The crew picks the story.',
+        focus: { skills: ['creative'], level: 'first', pathway: 'The college media course.' },
+        outcomes: [['Young people finish a film', 'The screening', 16]],
+        lasting: 'The cameras stay with the film night.',
+        budget: [['Two cameras and a microphone', 'equipment', 1_900]],
+      },
+      // Imran has described the project, with who it is for and the money to go.
+      { startedAt: fromSeeding(-6, '16:50'), stage: 'Intake', sections: 4 },
+    ),
   ],
 };
 
@@ -2312,6 +2396,7 @@ const spring2026: Round = {
 
 export const hollinsea: Wave1Tenant = {
   slug: 'hollinsea',
+  steadyLinks: true,
   name: 'Hollinsea Community Foundation',
   theme: { brandColour: '#1d4e89', preset: 'rounded' },
   tools: [
@@ -2348,6 +2433,8 @@ export const hollinsea: Wave1Tenant = {
     [...GRACE, 'reviewer'],
     [...DEV, 'reviewer'],
     ...caseStaff,
+    // Last, so that everybody before them keeps their place.
+    ...greeningAssessors.map(([given, family]) => [given, family, 'reviewer'] as const),
   ],
   programmes: [
     {
@@ -2395,5 +2482,6 @@ export const hollinsea: Wave1Tenant = {
     netZeroChallenge,
     coastFellowships,
     harbourPot,
+    greenCorners,
   ],
 };
