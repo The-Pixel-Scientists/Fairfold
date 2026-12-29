@@ -43,7 +43,7 @@ import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
 import { askedInSchema } from '../variation-requests/kinds.ts';
-import { currencySchema } from '@pixel-scientists/domain/platform';
+import { currencySchema, enteredDay } from '@pixel-scientists/domain/platform';
 import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { reportStateSchema } from '../reports/routes.ts';
@@ -217,7 +217,8 @@ export const repaymentInputSchema = z.strictObject({
       (value) => value >= 1 && value <= MAX_AMOUNT_MINOR,
       says(awardMessages.repaymentAmount),
     ),
-  receivedOn: z.iso.date(says(awardMessages.receivedOn)),
+  // The column that keeps it takes no day before 2000.
+  receivedOn: enteredDay(awardMessages.receivedOn, '2000-01-01'),
   /** The funder's own reference for the money, such as a bank or ledger reference. */
   reference: z
     .string()

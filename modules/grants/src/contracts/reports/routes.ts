@@ -31,6 +31,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
+import { enteredDay } from '@pixel-scientists/domain/platform';
 import {
   answersSchema,
   formDefinitionSchema,
@@ -120,7 +121,7 @@ const writing = (max: number, empty: ReportMessageKey, tooLong: ReportMessageKey
     .refine((value) => !HIDDEN_IN_TEXT.test(value), says(reportMessages.hiddenCharacters));
 
 /** The first and last day a report covers, which the figures given in it are for. */
-export const reportPeriodSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
+export const reportPeriodSchema = z.strictObject({ from: enteredDay(), to: enteredDay() });
 
 export type ReportPeriod = z.infer<typeof reportPeriodSchema>;
 
@@ -131,7 +132,7 @@ export const reportInputSchema = z.strictObject({
     .refine((value) => value !== '', { ...says(reportMessages.title), abort: true })
     .refine((value) => value.length <= 120, { ...says(reportMessages.titleTooLong), abort: true })
     .refine((value) => !HIDDEN.test(value), says(reportMessages.hiddenCharacters)),
-  dueOn: z.iso.date(),
+  dueOn: enteredDay(reportMessages.dueOn),
   /** The period it covers. Without one, a report that asks for figures covers the time since the one before it. */
   covers: reportPeriodSchema
     .refine(({ from, to }) => from <= to, { ...says(reportMessages.coversOrder), path: ['to'] })

@@ -9,6 +9,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import {
   LANGUAGE,
   catalogueParams,
+  enteredDay,
   messages,
   moneySchema,
 } from '@pixel-scientists/domain/platform';
@@ -184,7 +185,7 @@ export type StagesInput = z.infer<typeof stagesInputSchema>;
  */
 export const rubricInputSchema = z.strictObject({
   reviewKind: reviewKindSchema.optional(),
-  reviewsDueOn: z.iso.date({ error: messages.enterValidDate }).nullable().optional(),
+  reviewsDueOn: enteredDay().nullable().optional(),
   criteria: z
     .array(
       z
