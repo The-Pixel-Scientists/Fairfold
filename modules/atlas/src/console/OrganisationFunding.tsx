@@ -8,6 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   asProblem,
   Button,
+  cx,
   HorizontalBars,
   Link,
   Notice,
@@ -42,6 +43,15 @@ export function sumUp(funding: OrganisationFunding): string {
   }
   const given = `${count(grants, 'grant')} from ${count(funderCount, 'other funder')}`;
   return `${grants === otherCurrency ? given : `${money(amountMinor, currency)} in ${given}`}, ${years(first, last)}.`;
+}
+
+/** Who has given the most, and how much of the money rests on them. */
+export function mostFrom({ funders, funderCount, amountMinor, currency }: OrganisationFunding) {
+  const [largest] = funders;
+  if (largest === undefined || largest.amountMinor === 0) return null;
+  if (funderCount === 1) return `${largest.name} is the one other funder on record.`;
+  const share = Math.round((largest.amountMinor / amountMinor) * 100);
+  return `${largest.name} has given most: ${money(largest.amountMinor, currency)}, ${number(share)}% of the money.`;
 }
 
 /** What the figures leave out, and what would make them better. */
@@ -225,11 +235,21 @@ export function SameName({
     );
 
   return (
-    <div className="flex flex-col gap-3 border-t border-divider pt-4">
+    <div
+      className={cx(
+        'flex flex-col gap-3',
+        Heading === 'h2'
+          ? 'rounded-lg border border-divider bg-surface p-gutter'
+          : 'border-t border-divider pt-4',
+      )}
+    >
       <Heading
         ref={heading}
         tabIndex={-1}
-        className="text-body font-semibold text-ink focus:outline-none"
+        className={cx(
+          'font-semibold text-ink',
+          Heading === 'h2' ? 'text-lg tracking-tight' : 'text-body',
+        )}
       >
         Published under the same name
       </Heading>

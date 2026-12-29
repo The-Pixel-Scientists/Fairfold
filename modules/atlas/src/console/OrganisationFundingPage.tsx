@@ -28,6 +28,7 @@ import { loadOrganisationGrants } from './loaders.ts';
 import {
   AboutFigures,
   FunderBars,
+  mostFrom,
   SameName,
   sumUp,
   useOrganisationFunding,
@@ -89,8 +90,7 @@ function Years({ funding }: { funding: OrganisationFunding }) {
 
 function Funders({ funding }: { funding: OrganisationFunding }) {
   const { funders, funderCount, currency } = funding;
-  const [largest] = funders;
-  if (largest === undefined) return null;
+  if (funders.length === 0) return null;
   const columns: readonly Column<FunderRow>[] = [
     { key: 'funder', header: 'Funder', rowHeader: true, cell: (row) => row.name },
     { key: 'grants', header: 'Grants', align: 'end', cell: (row) => number(row.grants) },
@@ -105,15 +105,11 @@ function Funders({ funding }: { funding: OrganisationFunding }) {
   return (
     <ChartPanel
       title="Funder by funder"
-      takeaway={
-        funderCount === 1
-          ? `${largest.name} is the one other funder on record.`
-          : `${largest.name} has given most: ${money(largest.amountMinor, currency)}.${
-              funderCount > funders.length
-                ? ` These are the ${number(funders.length)} who gave most, of ${number(funderCount)}.`
-                : ''
-            }`
-      }
+      takeaway={`${mostFrom(funding) ?? sumUp(funding)}${
+        funderCount > funders.length
+          ? ` These are the ${number(funders.length)} who gave most, of ${number(funderCount)}.`
+          : ''
+      }`}
       numbers={
         <DataTable
           caption="What each funder has given"

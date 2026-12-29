@@ -11,6 +11,7 @@ import { Credits } from './Credits.tsx';
 import {
   AboutFigures,
   FunderBars,
+  mostFrom,
   SameName,
   sumUp,
   useOrganisationFunding,
@@ -57,7 +58,7 @@ export function OrganisationFundingPanel({ organisationId }: { organisationId: s
               )
             }
           >
-            <p className="max-w-prose text-body text-ink">{sumUp(funding)}</p>
+            <p className="max-w-prose text-body text-ink">{mostFrom(funding) ?? sumUp(funding)}</p>
             {funding.grants > 0 && (
               <>
                 <FundingStats funding={funding} />
