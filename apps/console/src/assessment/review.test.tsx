@@ -114,6 +114,15 @@ describe('the scoring workspace', () => {
     expect(within(panel()).getByText('3.63 of 5')).toBeTruthy();
   });
 
+  it('marks the chosen score in forced colours, where its fill is not painted', async () => {
+    stubApi(reads(started));
+    openConsole(PATH);
+    await heading();
+
+    const box = score('Need', 4).nextElementSibling;
+    expect(box?.className).toContain('peer-checked:forced-selected');
+  });
+
   it('says a save failed and saves again on request', async () => {
     const user = userEvent.setup();
     let tries = 0;
