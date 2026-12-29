@@ -1,15 +1,13 @@
-# What v1.0 leaves out
+# What v1.1 leaves out
 
-Fairfold v1.0 is twenty-two tools, built and tested on synthetic data, as a
+Fairfold v1.1 is twenty-two tools, built and tested on synthetic data, as a
 signed release an organisation can install on its own server and domain. Eleven
 of them are first versions, new in v1.0, and are marked so below. This page
 lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-This copy follows the main branch, which already holds
-[work for v1.1](../ROADMAP.md#on-main-for-v11), so some gaps in v1.0 are gone
-from it. If you run v1.0, read
+Some gaps in v1.0 are gone from this list. If you still run v1.0, read
 [the list it came with](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo/mvp1-known-gaps.md).
 
 ## Checks and paperwork

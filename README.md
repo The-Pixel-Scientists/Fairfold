@@ -28,14 +28,15 @@ three people who run its casework.
 Everything in it is made up, and it is wiped every night.
 
 The latest release is
-[v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.0.0),
-and it is what the demo runs. The releases from v0.4.0 to v0.12.3 added
+[v1.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.0),
+and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v11)
+is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
 programmes, rounds and grants, a payments ledger with remittance advice, fields
 each organisation defines for itself, forms built from those fields, and a
 visual flow designer.
 
-**v1.0** is twenty-two tools. Eleven of them have been built up over the
+**Fairfold** is twenty-two tools. Eleven of them have been built up over the
 releases since v0.1.0: Grants, CRM, Due Diligence, Forms, Data Protection,
 Reporting, Payments, Impact, Governance, Communications and Integrations.
 Eleven are first versions, new in v1.0: Fund Accounting, Volunteers,
@@ -44,7 +45,7 @@ Bid Manager, Activities, Fundraising and Membership. It is a signed release
 that an organisation can
 [install on its own server and domain](docs/self-hosting/README.md), and every
 tool is switched on in the demo. Every gap we know about is listed in
-[what v1.0 leaves out](docs/demo/mvp1-known-gaps.md).
+[what v1.1 leaves out](docs/demo/mvp1-known-gaps.md).
 
 The [roadmap](docs/ROADMAP.md) says what comes next.
 
