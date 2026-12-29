@@ -90,13 +90,17 @@ export async function signaturesOf(
     if (row.agreed_sha256.toString('hex') === agreed) latest.set(row.person_id, row);
   }
   const accounts = await personAccounts(tx, [...latest.keys()]);
+  const people = await peopleByIds(tx, [...latest.keys()]);
+  // Erasure leaves an address nobody has in place of theirs, which is not shown.
+  const addressOf = (personId: string) =>
+    people.get(personId)?.current === true ? (accounts.get(personId)?.email ?? null) : null;
   return rows
     .filter((row) => latest.get(row.person_id) === row)
     .filter((row) => agreement.state !== 'accepted' || row.agreed_sha256.toString('hex') === agreed)
     .map((row) => ({
       id: row.id,
       personId: row.person_id,
-      name: row.signer_name || (accounts.get(row.person_id)?.email ?? null),
+      name: row.signer_name || addressOf(row.person_id),
       role: row.role,
       signedAt: row.signed_at.toISOString(),
       counts: row.agreed_sha256.toString('hex') === agreed,

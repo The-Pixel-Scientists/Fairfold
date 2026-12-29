@@ -29,8 +29,9 @@ function reads(
   at: { id: string; name: string },
   next: readonly ReturnType<typeof to>[],
   more: Handlers = {},
+  change: Parameters<typeof detail>[0] = {},
 ) {
-  const one = detail({ stage: at });
+  const one = detail({ stage: at, ...change });
   stubApi({
     ...manager(),
     [api.programmes]: ok(programmes),
@@ -114,5 +115,58 @@ describe("a submission's main button", () => {
     await loaded();
 
     expect(mainButtons()).toEqual([]);
+  });
+});
+
+describe("a submission's next step", () => {
+  const nextStep = async () =>
+    (await screen.findByText('Next step:')).parentElement?.textContent ?? '';
+
+  it('is assigning reviewers at a review stage with nobody on it, not moving on', async () => {
+    reads(stage.review, [to(stage.decision, 'Send to decision')]);
+    await loaded();
+
+    await waitFor(async () => {
+      expect(await nextStep()).toBe('Next step: Assign reviewers');
+    });
+  });
+
+  it('is moving on once the stage has its reviewers', async () => {
+    const one = detail({ stage: stage.review });
+    reads(stage.review, [to(stage.decision, 'Send to decision')], {
+      [api.assignments(one.id)]: ok({ assignments: [assignment(1)] }),
+    });
+    await loaded();
+
+    expect(await nextStep()).toBe('Next step: Ready to move on');
+  });
+});
+
+describe('a submission whose applicant has been told the decision', () => {
+  const told = { decision: { outcome: 'accepted', released: true } } as const;
+
+  it('offers no way back to an earlier stage', async () => {
+    reads(stage.decision, [to(stage.review, 'Back to review')], {}, told);
+
+    const panel = await screen.findByRole('region', { name: 'Next step' });
+    expect(
+      await within(panel).findByText(
+        'The decision has been sent, and the round’s flow has no move onward from here.',
+      ),
+    ).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Back to review' })).toBeNull();
+  });
+
+  it('still offers a move onward, where the round has stages after the decision', async () => {
+    reads(
+      stage.review,
+      [to(stage.intake, 'Back to intake'), to(stage.decision, 'Send to decision')],
+      {},
+      told,
+    );
+
+    const panel = await screen.findByRole('region', { name: 'Next step' });
+    expect(await within(panel).findByRole('button', { name: 'Send to decision' })).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Back to intake' })).toBeNull();
   });
 });

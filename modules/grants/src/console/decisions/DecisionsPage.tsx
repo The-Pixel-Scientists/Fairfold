@@ -33,7 +33,7 @@ import { EmailDialog } from './EmailDialog.tsx';
 import { loadDecisionPage, loadDecisions } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { releasePath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, overBudget, tally } from './totals.ts';
+import { budgetWords, countOf, deliveryWords, onTheWay, overBudget, tally } from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 
 type Filter = 'all' | 'undecided' | 'accepted' | 'waitlisted' | 'declined';
@@ -70,6 +70,8 @@ function Decisions({
   onHelp: () => void;
 }) {
   const [list, setList] = useState(initial);
+  // When the page was opened: an email queued moments before then is on its way, not unsent.
+  const [opened] = useState(() => Date.now());
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Open>(null);
@@ -159,6 +161,7 @@ function Decisions({
       <UnsentEmails
         roundId={roundId}
         count={list.unsentEmails}
+        onTheWay={onTheWay(list.submissions, opened)}
         onSent={(delivery) => {
           void refreshed(deliveryWords(delivery), true);
         }}

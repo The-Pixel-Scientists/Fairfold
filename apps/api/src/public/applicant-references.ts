@@ -43,11 +43,15 @@ export function applicantReferencePublicRoutes({
     route(routes.readApplicantRefereePage, ({ context, input: { body } }) =>
       asReferee(body.key, context.requestId, (page, tx, keyHash) => page.readPage(tx, keyHash)),
     ),
-    route(routes.giveApplicantReference, ({ context, input: { body } }) =>
-      asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
-        await page.give(tx, keyHash, body.answers);
-        return { given: true as const };
-      }),
+    route(
+      routes.giveApplicantReference,
+      ({ context, input: { body } }) =>
+        asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
+          await page.give(tx, keyHash, body.answers);
+          return { given: true as const };
+        }),
+      // Every answer at its longest, in any script.
+      { bodyLimit: 400_000 },
     ),
     route(routes.declineApplicantReference, ({ context, input: { body } }) =>
       asReferee(body.key, context.requestId, async (page, tx, keyHash) => {

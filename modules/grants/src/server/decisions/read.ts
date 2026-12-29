@@ -37,8 +37,9 @@ interface DecisionColumns {
   readonly updated_at: Date;
 }
 
-const latest = (one: Date, other: Date | undefined): Date =>
-  other !== undefined && other > one ? other : one;
+/** When a decision was last changed, or what is said with it was. */
+export const lastChanged = (row: Date, { changedAt }: Said): string =>
+  (changedAt !== undefined && changedAt > row ? changedAt : row).toISOString();
 
 export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   outcome: row.outcome,
@@ -47,7 +48,7 @@ export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   releasedAt: row.released_at?.toISOString() ?? null,
   reasons: [...said.reasons],
   feedback: said.feedback,
-  updatedAt: latest(row.updated_at, said.changedAt).toISOString(),
+  updatedAt: lastChanged(row.updated_at, said),
 });
 
 /** The mean weighted total and the count of each application's submitted reviews in the round. */

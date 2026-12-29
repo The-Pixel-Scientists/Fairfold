@@ -21,7 +21,12 @@ import {
   sendDecisionEmails,
   setDecisionReasons,
 } from '../../contracts/index.ts';
-import type { DecisionInput, DecisionReasonsInput } from '../../contracts/index.ts';
+import type {
+  BulkDecisionInput,
+  DecisionInput,
+  DecisionReasonsInput,
+  DecisionRow,
+} from '../../contracts/index.ts';
 import { loadRoundNames } from '../assessment/loaders.ts';
 
 export const loadDecisions = (roundId: string) => call(listDecisions, { params: { roundId } });
@@ -37,26 +42,32 @@ export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 export const record = (submissionId: string, body: DecisionInput, options: OpenedAt) =>
   call(recordDecision, { params: { submissionId }, body }, options);
 
-export const recordMany = (
-  roundId: string,
-  decisions: readonly { submissionId: string; decision: DecisionInput }[],
-) => call(recordDecisions, { params: { roundId }, body: { decisions: [...decisions] } });
+export const recordMany = (roundId: string, decisions: BulkDecisionInput['decisions']) =>
+  call(recordDecisions, { params: { roundId }, body: { decisions } });
 
 export const loadEmail = (submissionId: string) =>
   call(previewDecisionEmail, { params: { submissionId } });
 
 /**
  * Releases the decisions the person has just checked, by name. A round with
- * more than a request may name is released as a whole instead.
+ * more than a request may name is released as a whole instead. Either is
+ * refused if one has changed since these were read.
  */
-export const releaseChecked = (roundId: string, submissionIds: readonly string[]) =>
-  call(releaseDecisions, {
+export function releaseChecked(roundId: string, rows: readonly DecisionRow[]) {
+  const readAt = rows
+    .map(({ decision }) => decision?.updatedAt)
+    .filter((at) => at !== undefined)
+    .sort()
+    .at(-1);
+  const submissionIds = rows.map((row) => row.submissionId);
+  return call(releaseDecisions, {
     params: { roundId },
     body:
       submissionIds.length <= MAX_DECISIONS
-        ? { release: 'chosen', submissionIds: [...submissionIds] }
-        : { release: 'all' },
+        ? { release: 'chosen', submissionIds, readAt }
+        : { release: 'all', readAt },
   });
+}
 
 export const sendUnsent = (roundId: string) => call(sendDecisionEmails, { params: { roundId } });
 

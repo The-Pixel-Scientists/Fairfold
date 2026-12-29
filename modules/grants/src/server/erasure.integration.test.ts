@@ -40,6 +40,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
+import { signaturesOf } from './award/signatures.ts';
 import { grantsErasure } from './erasure.ts';
 import type { Tx } from './programme/tables.ts';
 
@@ -622,6 +623,38 @@ describe('grantsErasure', () => {
       named: true,
       person_id: b.person,
     });
+  });
+
+  it('shows no name for an erased signer, and not the address erasure leaves', async () => {
+    const settings = databaseSettings('app_api', 1);
+    const api = createDatabase<unknown>({
+      host: settings.host,
+      port: settings.port,
+      database: settings.database,
+      password: settings.password,
+      role: 'app_api',
+      maxConnections: 1,
+      applicationName: 'tps-db-tests',
+    });
+    const shown = async (fixture: Fixture) => {
+      const agreement = await asMigratorIn(fixture.tenant.id, async (client) => {
+        const { rows } = await client.query<{ id: string; offer: number }>(
+          'SELECT agreement_id AS id, offer FROM grants.agreement_signature WHERE id = $1',
+          [fixture.signature],
+        );
+        return rows[0] ?? { id: '', offer: 0 };
+      });
+      const signatures = await withTenant(api, trustedTenantId(fixture.tenant.id), (tx: Tx) =>
+        signaturesOf(tx, { ...agreement, state: 'offered' }),
+      );
+      return signatures.map(({ name }) => name);
+    };
+    try {
+      expect(await shown(a)).toEqual([null]);
+      expect(await shown(b)).toEqual([expect.stringContaining('Ada')]);
+    } finally {
+      await api.destroy();
+    }
   });
 
   it('changes nothing the second time', async () => {
