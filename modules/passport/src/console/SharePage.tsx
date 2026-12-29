@@ -151,7 +151,7 @@ const documentColumns: readonly Column<ShareDocument>[] = [
     key: 'answer',
     header: 'Answer',
     cell: (row) => (
-      <span className="block max-w-96 min-w-40 whitespace-normal">
+      <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal">
         {row.title === null
           ? row.notHeld
             ? 'We do not have this'

@@ -124,7 +124,7 @@ function Page() {
       key: 'asks',
       header: 'Asks for',
       cell: (row) => (
-        <span className="block max-w-xl min-w-60 whitespace-normal">
+        <span className="block max-w-xl min-w-60 wrap-anywhere whitespace-normal">
           {[
             ...row.sections.map((section) => sectionWords[section]),
             ...row.documents.map((document) => document.name),

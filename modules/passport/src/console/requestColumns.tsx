@@ -21,7 +21,9 @@ export const requestColumns: readonly Column<ProfileRequestSummary>[] = [
   {
     key: 'purpose',
     header: 'What it is for',
-    cell: (row) => <span className="block max-w-96 min-w-48 whitespace-normal">{row.purpose}</span>,
+    cell: (row) => (
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">{row.purpose}</span>
+    ),
   },
   {
     key: 'status',

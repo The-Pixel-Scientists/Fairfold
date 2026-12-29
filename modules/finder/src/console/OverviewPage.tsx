@@ -77,10 +77,10 @@ function TodoPanel({ todo }: { todo: FinderTodo }) {
             className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
           >
             <div className="min-w-0">
-              <p className="text-body font-medium break-words text-ink">
+              <p className="text-body font-medium wrap-anywhere text-ink">
                 <Link to={addressOf(item)}>{item.name}</Link>
               </p>
-              <p className="text-sm text-muted">{detailOf(item)}</p>
+              <p className="text-sm wrap-anywhere text-muted">{detailOf(item)}</p>
             </div>
             {late.has(item.kind) && <Tag tone="danger">Late</Tag>}
           </li>

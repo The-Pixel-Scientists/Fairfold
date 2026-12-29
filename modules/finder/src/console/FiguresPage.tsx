@@ -114,7 +114,7 @@ function Split({ figures }: { figures: Figures }) {
             header,
             rowHeader: true,
             cell: (row) => (
-              <span className="block max-w-96 min-w-40 whitespace-normal">
+              <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal">
                 {by === 'funder' && row.id !== null ? (
                   <Link to={funderPath(row.id)}>{row.name}</Link>
                 ) : (

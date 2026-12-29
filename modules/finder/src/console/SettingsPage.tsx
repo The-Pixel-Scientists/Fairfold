@@ -614,7 +614,7 @@ function Questions({
       header: 'Question',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex max-w-xl min-w-48 flex-col gap-1 whitespace-normal">
+        <span className="flex max-w-xl min-w-48 flex-col gap-1 wrap-anywhere whitespace-normal">
           <span className="flex flex-wrap items-center gap-2">
             {row.question}
             {row.must && <Tag tone="warning">A no rules it out</Tag>}

@@ -41,7 +41,7 @@ const columns: readonly Column<AnswerSummary>[] = [
     header: 'Answer',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
         <Link to={answerPath(row.id)}>{row.title}</Link>
       </span>
     ),
