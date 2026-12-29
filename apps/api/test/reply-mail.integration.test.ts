@@ -257,6 +257,32 @@ describe('a reply from somebody in the conversation', () => {
     expect((await inbox(conversation)).map(({ status }) => status)).toEqual(['read', 'repeated']);
   });
 
+  it('is kept beside a copy somebody dropped before it came, which nobody vouched for', async () => {
+    const { id, conversation, ada, addressOf } = await emailed();
+    const reply = { from: ada, to: addressOf(ada), messageId: `<${randomUUID()}@example.org>` };
+    const [sender] = await t.rows<{ id: string }>('SELECT id FROM party.person WHERE email = $1', [
+      ada,
+    ]);
+    await answer(
+      t.upload(
+        t.managerA,
+        t.staffPath(id, `/${conversation}/email-files?personId=${sender?.id ?? ''}&words=new`),
+        'Email.eml',
+        emailOf({ ...reply, body: 'Synthetic: not what Ada wrote' }),
+      ),
+      201,
+    );
+    await arrives({ ...reply, body: 'Synthetic: what Ada wrote' });
+    await arrives(reply);
+
+    const { messages } = await read(id, conversation);
+    expect(messages.slice(1).map(({ body, dropped }) => [body, dropped !== null])).toEqual([
+      ['Synthetic: not what Ada wrote', true],
+      ['Synthetic: what Ada wrote', false],
+    ]);
+    expect((await inbox(conversation)).map(({ status }) => status)).toEqual(['read', 'repeated']);
+  });
+
   it('stays between them and staff in a conversation with one person', async () => {
     const { id, conversation, ada, tom, addressOf } = await emailed({ withTomAlone: true });
     await arrives({ from: tom.email, to: addressOf(tom.email) });

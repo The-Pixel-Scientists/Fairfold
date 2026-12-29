@@ -33,7 +33,7 @@ import { z } from 'zod';
 import { recordAudit } from '../../audit/writer.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
-import { runErasure, type Contribution } from './registry.ts';
+import { linkSubjects, runErasure, type Contribution } from './registry.ts';
 import { countsAsChanges } from './status.ts';
 
 /** Migration 0029's tenant queue; its payload is the request's id and nothing else. */
@@ -164,6 +164,7 @@ export function erasureJob(deps: ErasureDependencies): ModuleJob<(typeof erasure
             .set({ status: 'running' })
             .where('id', '=', requestId)
             .execute();
+          await linkSubjects(trx, deps.contributions, target.subjects);
           const counts = await runErasure(trx, deps.contributions, target.subjects);
           for (const subject of target.subjects) {
             await trx

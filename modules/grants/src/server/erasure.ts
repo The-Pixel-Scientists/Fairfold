@@ -17,7 +17,8 @@
 // they wrote as a colleague on somebody else's (ADR 0096), are cleared
 // through app.erase_subject_notes(), which keeps their ids, sides and times,
 // and the notifications to the person are failed and lose their recipient.
-// The files emailed to those conversations are erased as the others are.
+// The files emailed to those conversations are erased as the others are, and
+// so is any email in somebody else's that the person is in (ADR 0110).
 // Reminders to the person, whether as applicant or as reviewer, lose their
 // recipient through grants.erase_reminders(). The personal, special category and unknown answers of their progress reports go
 // too, classed by the form each report asks (migration 0231): the database
@@ -40,11 +41,15 @@ import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/
 
 import { defaultReportForm, storedReportForm } from '../contracts/index.ts';
 import { eraseMonitoringAnswers } from './monitoring/erase.ts';
+import { emailsFrom } from './messages/emails-from.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
 type EmailTable =
-  'grants.application_message' | 'grants.message_email' | 'grants.message_email_file';
+  | 'grants.application_message'
+  | 'grants.message_email'
+  | 'grants.message_email_file'
+  | 'grants.message_email_party';
 
 /** Whether an answer of this class goes at erasure: all but public and internal ones. */
 const erasable = (classification: string) =>
@@ -212,7 +217,7 @@ async function eraseFiles(
   return files;
 }
 
-/** The files emailed to a conversation about the person: on their applications, with them alone, or from them. */
+/** The files emailed to a conversation about the person: on their applications, with them alone, from them, or in an email they are in. */
 async function emailedFiles(
   tx: Tx,
   partyId: string,
@@ -228,6 +233,13 @@ async function emailedFiles(
       eb.or([
         eb('e.person_id', '=', partyId),
         eb('l.audience_person_id', '=', partyId),
+        eb.exists(
+          eb
+            .selectFrom('grants.message_email_party as p')
+            .select('p.id')
+            .whereRef('p.email_id', '=', 'e.id')
+            .where('p.person_id', '=', partyId),
+        ),
         ...(applicationIds.length === 0 ? [] : [eb('l.application_id', 'in', applicationIds)]),
       ]),
     )
@@ -238,6 +250,25 @@ async function emailedFiles(
 
 export const grantsErasure: ErasureContribution<'grants', Tx> = {
   module: 'grants',
+  // An email kept before they were in the records is from their address, and not linked to them.
+  async link(tx, subjects) {
+    for (const { partyId, email } of subjects) {
+      if (email === null) continue;
+      const found = await emailsFrom(tx, partyId, email.toLowerCase());
+      if (found.length === 0) continue;
+      await tx
+        .$extendTables<Pick<DB, EmailTable>>()
+        .insertInto('grants.message_email_party')
+        .values((eb) =>
+          found.map((id) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            email_id: id,
+            person_id: partyId,
+          })),
+        )
+        .execute();
+    }
+  },
   async erase(tx, subjects) {
     const reminders = await eraseReminders(
       tx,

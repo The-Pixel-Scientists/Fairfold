@@ -137,6 +137,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
       'grants.fellowship_person',
       'grants.message_address',
       'grants.message_email',
+      'grants.message_email_party',
       'grants.message_notification',
       'grants.reminder_email',
     ]);

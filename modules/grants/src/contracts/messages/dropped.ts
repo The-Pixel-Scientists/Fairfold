@@ -60,6 +60,7 @@ const submission = z.strictObject({ submissionId: idSchema });
 
 export const readConversationEmail = defineRoute({
   ...staff,
+  body: { ...staff.body, keepsNothing: true },
   path: '/console/submissions/:submissionId/read-email-files',
   summary: 'Read an email from a file, and who on the submission wrote it, keeping nothing',
   params: submission,

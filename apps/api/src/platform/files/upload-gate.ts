@@ -40,8 +40,11 @@ export interface UploadGate {
     request: { ip: string; headers: Record<string, unknown> },
     membershipId: string,
     maxBytes?: number,
-    /** One part of a larger file (ADR 0065), which counts its bytes but not a file. */
-    part?: boolean,
+    /**
+     * One part of a larger file (ADR 0065), or a file that is read and not kept (ADR 0110): it
+     * counts its bytes but not a file.
+     */
+    notAFile?: boolean,
   ): Promise<Admission>;
 }
 
@@ -52,7 +55,7 @@ export function uploadGate(options: { store: UploadCounters; key: Secret }): Upl
   let reading = 0;
 
   return {
-    async admit(request, membershipId, maxBytes = MAX_FILE_BYTES, part = false) {
+    async admit(request, membershipId, maxBytes = MAX_FILE_BYTES, notAFile = false) {
       const length = request.headers['content-length'];
       if (typeof length !== 'string' || !/^\d{1,9}$/.test(length)) {
         throw new ApiError(411, 'Send the file with its length in a Content-Length header.', {
@@ -91,7 +94,7 @@ export function uploadGate(options: { store: UploadCounters; key: Secret }): Upl
       };
       try {
         for (const bucket of uploadBuckets) {
-          const amount = uploadCharge(bucket, Number(length), part);
+          const amount = uploadCharge(bucket, Number(length), notAFile);
           if (amount === 0) continue;
           const limit = uploadLimits[bucket];
           const subject = limit.key === 'membership' ? membershipId : clientNetwork(request.ip);

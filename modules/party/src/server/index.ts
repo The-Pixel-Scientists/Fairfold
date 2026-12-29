@@ -16,6 +16,7 @@
 // and `partyNewRecords` serves crm's import.
 
 export {
+  addressInEmails,
   contactDetails,
   personAccounts,
   ensurePersonForUser,

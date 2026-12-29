@@ -19,7 +19,7 @@ export const uploadBuckets = [
 export type UploadBucket = (typeof uploadBuckets)[number];
 
 export interface UploadLimit {
-  /** What one upload adds: 1 for a file and nothing for a part of one, or its declared length in bytes. */
+  /** What one upload adds: 1 for a file that may be kept and nothing for any other, or its declared length in bytes. */
   readonly counts: 'files' | 'bytes';
   readonly key: 'membership' | 'address';
   readonly windowSeconds: number;
@@ -43,10 +43,17 @@ export const uploadLimits: Readonly<Record<UploadBucket, UploadLimit>> = {
   },
 };
 
-/** What an upload declaring `declaredBytes` adds to a bucket; `part` is one part of a larger file (ADR 0065). */
-export function uploadCharge(bucket: UploadBucket, declaredBytes: number, part = false): number {
+/**
+ * What an upload declaring `declaredBytes` adds to a bucket. `notAFile` is one part of a larger file
+ * (ADR 0065), or one that is read and not kept (ADR 0110).
+ */
+export function uploadCharge(
+  bucket: UploadBucket,
+  declaredBytes: number,
+  notAFile = false,
+): number {
   if (uploadLimits[bucket].counts === 'bytes') return declaredBytes;
-  return part ? 0 : 1;
+  return notAFile ? 0 : 1;
 }
 
 /** The most upload bodies one API process reads at once; beyond it, 503. */

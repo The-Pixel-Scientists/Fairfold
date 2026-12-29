@@ -26,7 +26,7 @@ import type {
 
 import { recordAudit } from '../../audit/writer.ts';
 import type { ErasureDependencies } from './job.ts';
-import { runErasure, type Contribution } from './registry.ts';
+import { linkSubjects, runErasure, type Contribution } from './registry.ts';
 import { countsAsChanges } from './status.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
@@ -81,6 +81,13 @@ export async function reapplyErasures(
     const target = await deps.target(trx, partyId);
     const subject = target?.subjects.find((each) => each.partyId === partyId);
     if (subject) subjects.push(subject);
+  }
+  for (const tool of deps.contributions) {
+    try {
+      await linkSubjects(trx, [tool], subjects);
+    } catch (error) {
+      throw new ToolFailed(tool.module, error);
+    }
   }
 
   const { ledger } = await trx

@@ -46,6 +46,11 @@ export interface ErasureSubject {
  */
 export interface ErasureContribution<M extends ModuleId, Tx> {
   readonly module: M;
+  /**
+   * Runs before any of the subjects is erased, while a row may still be linked to them: ties to them
+   * what only their values show is about them, for `erase` to find.
+   */
+  readonly link?: (tx: Tx, subjects: readonly ErasureSubject[]) => Promise<void>;
   readonly erase: (tx: Tx, subjects: readonly ErasureSubject[]) => Promise<ErasureCounts>;
   /**
    * What `erase` leaves about these parties because the law says to keep it

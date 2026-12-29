@@ -5,6 +5,7 @@
 // transaction, so row-level security keeps it inside the tenant.
 
 import type { Id } from '@pixel-scientists/domain';
+import { consoleRoleSchema } from '@pixel-scientists/domain/platform/team';
 
 import type { Consent, ContactDetails, PersonName } from '../contracts/index.ts';
 import { nameKeyOf, namesFound, namesWanted } from './name-key.ts';
@@ -135,6 +136,28 @@ export async function personAccounts(
     .where('id', 'in', [...new Set(personIds)])
     .execute();
   return new Map(rows.map((row) => [row.id, { email: row.email, userId: row.user_id }]));
+}
+
+/**
+ * The address, in lower case, that finds an email kept about the person before they were in the
+ * records. Null for one with no address, and for a member of the team, who is in every email the
+ * funder sent.
+ */
+export async function addressInEmails(tx: Tx, personId: string): Promise<string | null> {
+  const found = (await personAccounts(tx, [personId])).get(personId);
+  if (found === undefined || found.email === null) return null;
+  if (found.userId !== null) {
+    const member = await tx
+      .$extendTables<{ 'app.membership': { user_id: string; roles: string[]; status: string } }>()
+      .selectFrom('app.membership')
+      .select('roles')
+      .where('user_id', '=', found.userId)
+      .where('status', '<>', 'removed')
+      .execute();
+    if (member.some(({ roles }) => roles.some((role) => consoleRoleSchema.safeParse(role).success)))
+      return null;
+  }
+  return found.email.toLowerCase();
 }
 
 /** What an email to the person needs, or null where there is no such person or they have no address. */

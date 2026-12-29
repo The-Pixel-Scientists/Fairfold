@@ -47,6 +47,7 @@ export const REPOINT_COLUMNS = [
   'grants.application_message.audience_person_id',
   'grants.message_address.person_id',
   'grants.message_email.person_id',
+  'grants.message_email_party.person_id',
   'grants.agreement_signature.person_id',
   'grants.reminder_email.recipient_person_id',
   'forms.response.respondent_person_id',
@@ -214,6 +215,24 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             held_for: 'other_sender',
             body: 'Synthetic reply',
             received_at: new Date(),
+          }),
+        ),
+        key(
+          'grants.message_email_party',
+          'person_id',
+          await insert('grants.message_email_party', {
+            tenant_id: tenant.id,
+            email_id: await insert('grants.message_email', {
+              tenant_id: tenant.id,
+              thread_id: alone,
+              person_id: await addPerson(client, tenant),
+              from_address: 'else@example.org',
+              state: 'waiting',
+              held_for: 'other_sender',
+              body: 'Synthetic reply',
+              received_at: new Date(),
+            }),
+            person_id: person,
           }),
         ),
         key(

@@ -107,7 +107,7 @@ export async function readForRecords(
     about,
     grants: await grantsNamed(db, email, about),
     notInRecords: [...roles.keys()].filter((address) => !known.has(address)).slice(0, 50),
-    store: () => storeAttachments(files, email),
+    store: () => storeAttachments(files, email, bytes.length),
   };
 }
 
@@ -125,6 +125,10 @@ export async function readForConversation(
   const answer = replyText(email.text);
   const body = (answer === all ? null : answer) ?? newWords(email.text) ?? all;
   const columns = loggedColumns(email, from, new Date());
+  const people = await peopleWith(
+    matchingDb(tx),
+    addressesIn(email, { outside: ({ address }) => address.includes('@') && !team.has(address) }),
+  );
   return {
     headerMessageId: columns.message_id,
     subject: columns.subject,
@@ -135,6 +139,7 @@ export async function readForConversation(
     body,
     whole: body === all ? null : all,
     files: attachedTo(email),
-    store: () => storeAttachments(files, email),
+    people,
+    store: () => storeAttachments(files, email, bytes.length),
   };
 }
