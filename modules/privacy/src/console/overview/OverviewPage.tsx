@@ -344,7 +344,7 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
                 <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(month.holding)}</td>
                 <td className="py-2" aria-hidden="true">
                   <div
-                    className="h-2 rounded-full bg-accent"
+                    className="forced-mark h-2 rounded-full bg-accent"
                     style={{ width: `${String(Math.round((month.holding / most) * 100))}%` }}
                   />
                 </td>

@@ -63,9 +63,12 @@ export function ReadBy({ read, asked }: { read: number; asked: number }) {
       <span>
         {read} of {asked}
       </span>
-      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-divider">
+      <span
+        aria-hidden="true"
+        className="forced-outline block h-1.5 overflow-hidden rounded-full bg-divider"
+      >
         <span
-          className="block h-full rounded-full bg-success"
+          className="forced-mark block h-full rounded-full bg-success"
           style={{ width: `${String(Math.round((read / asked) * 100))}%` }}
         />
       </span>

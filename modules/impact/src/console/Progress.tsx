@@ -71,10 +71,10 @@ const columns: readonly Column<Row>[] = [
         <span className="inline-flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="h-2 w-16 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
+            className="forced-outline h-2 w-16 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
           >
             <span
-              className={`block h-full rounded-full ${percent >= 100 ? 'bg-success' : 'bg-accent'}`}
+              className={`forced-mark block h-full rounded-full ${percent >= 100 ? 'bg-success' : 'bg-accent'}`}
               style={{ width: `${String(Math.min(100, Math.max(0, percent)))}%` }}
             />
           </span>
