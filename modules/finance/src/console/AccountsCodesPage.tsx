@@ -253,8 +253,8 @@ function Codes({ overview, choices }: { overview: AccountsOverview; choices: Acc
           <p className="text-body text-muted">
             Put one to a line: the code, a comma, then the name, such as 4000, Grants awarded. Two
             columns copied from a spreadsheet work too. If your package goes by names alone, put
-            only the name. You need the accounts that grants, payments and money owed go to, not
-            every one you have.
+            only the name. You need the accounts that grants, payments, money owed and gifts go to,
+            not every one you have.
           </p>
           <CodesField
             id="accounts"

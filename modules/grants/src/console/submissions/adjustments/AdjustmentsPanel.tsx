@@ -17,7 +17,8 @@ import { RevokeDialog } from './RevokeDialog.tsx';
 import { useNotice } from './useNotice.tsx';
 import { closingWords, givenWords, grantedWords } from './words.ts';
 
-type Placed = Pick<Submission, 'id' | 'round' | 'organisation' | 'status'>;
+type Placed = Pick<Submission, 'id' | 'round' | 'organisation' | 'status'> &
+  Partial<Pick<Submission, 'decision'>>;
 
 function Item({ adjustment, onRevoke }: { adjustment: Adjustment; onRevoke: () => void }) {
   const { revoked } = adjustment;
@@ -47,6 +48,8 @@ function Body({ submission, initial }: { submission: Placed; initial: Submission
   const [removing, setRemoving] = useState<Adjustment | null>(null);
   const { notice, say, focus } = useNotice();
   const { timeZone } = list;
+  // Once the applicant has been told the decision, or has withdrawn, more time helps nobody.
+  const over = submission.decision?.released === true || submission.status === 'withdrawn';
 
   /** The list from the API: the closing time follows from it by the server's one rule, never from a copy of it here. */
   const refresh = (said: string) => {
@@ -69,7 +72,9 @@ function Body({ submission, initial }: { submission: Placed; initial: Submission
       <p className="text-body text-ink">Closes {closingWords(list.closesAt, timeZone)}.</p>
       {list.adjustments.length === 0 ? (
         <p className="text-body text-muted">
-          No adjustments. Give more time if this organisation needs it.
+          {over
+            ? 'No adjustments were given.'
+            : 'No adjustments. Give more time if this organisation needs it.'}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -84,22 +89,24 @@ function Body({ submission, initial }: { submission: Placed; initial: Submission
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          onClick={() => {
-            setGiving('deadline_extension');
-          }}
-        >
-          Give more time
-        </Button>
-        <Button
-          onClick={() => {
-            setGiving('alternative_route');
-          }}
-        >
-          Let staff submit for them
-        </Button>
-      </div>
+      {!over && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              setGiving('deadline_extension');
+            }}
+          >
+            Give more time
+          </Button>
+          <Button
+            onClick={() => {
+              setGiving('alternative_route');
+            }}
+          >
+            Let staff submit for them
+          </Button>
+        </div>
+      )}
       <GrantDialog
         open={giving !== null}
         onOpenChange={(open) => {

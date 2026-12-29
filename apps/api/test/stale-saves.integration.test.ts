@@ -268,7 +268,7 @@ it("a tool's settings are refused to someone who opened them before they changed
   const url = '/console/fund-settings';
   const read = () => answer<SavedFundSettings>(t.send(first, 'GET', url));
   const { types } = await read();
-  const warned = (warnDays: number) => ({ types, warnDays });
+  const warned = (warnDays: number) => ({ types, warnDays, incomeFundId: null });
   await answer(t.send(first, 'PUT', url, warned(20)));
   const { updatedAt } = await read();
   const saved = await answer<SavedFundSettings>(at(first, url, warned(30), updatedAt ?? ''));

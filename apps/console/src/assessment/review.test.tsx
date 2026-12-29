@@ -407,4 +407,31 @@ describe('the keyboard shortcuts', () => {
     await user.keyboard('?');
     expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy();
   });
+
+  it('shows what each score means beside it, and still when the review is submitted', async () => {
+    const user = userEvent.setup();
+    const words = ['None', 'A little', 'Some', 'Clear local evidence', ''];
+    const described = review({
+      criteria: criteria.map((criterion, index) =>
+        index === 0 ? { ...criterion, scoreWords: words } : criterion,
+      ),
+      scores: criteria.map(({ id }) => ({ criterionId: id, score: 4, comment: '' })),
+    });
+    stubApi(reads(described));
+    const page = openConsole(PATH);
+    await heading();
+    const group = within(screen.getByRole('radiogroup', { name: /^Need/ }));
+    expect(group.getAllByRole('radio')).toHaveLength(5);
+    const third = group.getByRole<HTMLInputElement>('radio', { name: /^3\s*:\s*Some$/ });
+    expect(group.getByRole('radio', { name: /^5\s*:\s*No description$/ })).toBeTruthy();
+    await user.click(third);
+    expect(third.checked).toBe(true);
+    // A criterion nobody described keeps its row of numbers.
+    expect(score('Approach', 2)).toBeTruthy();
+    page.unmount();
+
+    stubApi(reads({ ...described, status: 'submitted', submittedAt: '2026-11-05T09:00:00.000Z' }));
+    openConsole(PATH);
+    expect(await screen.findByText('Clear local evidence')).toBeTruthy();
+  });
 });

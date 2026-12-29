@@ -110,6 +110,10 @@ export function optionsOf({ scaleMin, scaleMax }: Criterion): number[] {
   return Array.from({ length: scaleMax - scaleMin + 1 }, (_, index) => scaleMin + index);
 }
 
-/** A rubric gives a scale its numbers and no words, so the scale is described by its two ends. */
+/** What a score means in the rubric's words, or empty where nobody has said. */
+export const meaningOf = ({ scaleMin, scoreWords }: Criterion, score: number | null): string =>
+  score === null ? '' : (scoreWords?.[score - scaleMin] ?? '');
+
+/** The scale's two ends, which is all a scale with no descriptions has to go on. */
 export const scaleWords = ({ scaleMin, scaleMax }: Criterion): string =>
   `${String(scaleMin)} is the lowest score and ${String(scaleMax)} is the highest`;

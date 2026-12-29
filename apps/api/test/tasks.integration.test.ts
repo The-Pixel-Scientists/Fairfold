@@ -8,7 +8,12 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { MyTasks, Task, TaskList } from '@pixel-scientists/domain/tasks';
+import {
+  tasksMessages,
+  type MyTasks,
+  type Task,
+  type TaskList,
+} from '@pixel-scientists/domain/tasks';
 import type { TaskTemplates } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +21,7 @@ import { addGovernanceParts } from '../../../packages/db/test/governance/fixture
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
-import { answer } from './programme-api.ts';
+import { answer, type Problem } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -52,6 +57,23 @@ const taskEvents = (action: string, entityId: string) =>
   t.eventsOf<{ actor_id: string; changes: object }>(action, entityId);
 
 describe('a task on an application', () => {
+  it('refuses a day in the wrong century in words, when it is added and when it is changed', async () => {
+    const { id } = await t.submitted();
+    for (const dueOn of ['1999-12-31', '0027-01-05', '2227-01-05']) {
+      const added = await addTask(tasksPath(id), { title: TITLE, dueOn });
+      expect(added.statusCode, dueOn).toBe(400);
+      expect(added.json<Problem>().errors, dueOn).toEqual([
+        { field: 'body.dueOn', message: tasksMessages.dueOn },
+      ]);
+    }
+    const [task] = (await answer<TaskList>(addTask(tasksPath(id), { title: TITLE }))).tasks;
+    const changed = await change(task?.id ?? '', { dueOn: '0027-01-05' });
+    expect(changed.statusCode).toBe(400);
+    expect((await answer<TaskList>(t.send(t.managerA, 'GET', tasksPath(id)))).tasks).toMatchObject([
+      { dueOn: null },
+    ]);
+  });
+
   it('is added for a member who can see it, listed, and audited without its title', async () => {
     const { id } = await t.submitted();
     const list = await answer<TaskList>(

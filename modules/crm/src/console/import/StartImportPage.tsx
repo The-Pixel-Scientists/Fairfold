@@ -36,6 +36,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { SourceChoice } from '@pixel-scientists/ui';
+import { fileInUtf8 } from '@pixel-scientists/ui/tool';
 import { useMemo, useRef, useState } from 'react';
 
 import {
@@ -158,7 +159,13 @@ function StartImport() {
   async function choose(file: File | undefined) {
     setChanges(UNCHANGED);
     uploadKey.current = crypto.randomUUID();
-    setChosen(file === undefined ? null : { file, ...readCsvFile(await file.text()) });
+    if (file === undefined) {
+      setChosen(null);
+      return;
+    }
+    // The service takes UTF-8 alone, so a file saved another way is sent as the words read here.
+    const read = await fileInUtf8(file);
+    setChosen({ file: read.file, ...readCsvFile(read.words) });
   }
 
   const fields = fieldsOf(target, own);

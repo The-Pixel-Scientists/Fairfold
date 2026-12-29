@@ -30,6 +30,8 @@ import type {
   LabelList,
   PoolAddInput,
   Programme,
+  ProgrammeArea,
+  ProgrammeAreaInput,
   ProgrammeCase,
   ProgrammeCaseInput,
   ProgrammeFile,
@@ -46,7 +48,12 @@ import type {
   ViewInput,
   VoteBody,
 } from '../../contracts/index.ts';
-import type { Flow, FormDraftInput, RoundMonitoringFormInput } from '../../contracts/index.ts';
+import type {
+  Criterion,
+  Flow,
+  FormDraftInput,
+  RoundMonitoringFormInput,
+} from '../../contracts/index.ts';
 import type {
   EmailTemplates,
   EmailTemplatesInput,
@@ -138,6 +145,8 @@ export interface ProgrammeFileSteps {
     CustomFieldValues
   >;
   readonly createVote: Step<RoundParams & { body: VoteBody }, unknown>;
+  readonly getProgrammeArea: Step<ProgrammeParams, ProgrammeArea>;
+  readonly saveProgrammeArea: Step<ProgrammeParams & { body: ProgrammeAreaInput }, unknown>;
   readonly getProgrammeCase: Step<ProgrammeParams, ProgrammeCase>;
   readonly saveProgrammeCase: Step<ProgrammeParams & { body: ProgrammeCaseInput }, unknown>;
 }
@@ -165,6 +174,23 @@ async function storedViews(tx: Tx) {
 }
 
 /** Every indicator a form asks for. */
+/** A criterion without its id, which means nothing outside its own rubric. */
+const withoutId = ({
+  label,
+  guidance,
+  weight,
+  scaleMin,
+  scaleMax,
+  scoreWords,
+}: Omit<Criterion, 'id'>): Omit<Criterion, 'id'> => ({
+  label,
+  guidance,
+  weight,
+  scaleMin,
+  scaleMax,
+  ...(scoreWords === undefined ? {} : { scoreWords }),
+});
+
 const measuredBy = (form: FormDefinition) =>
   form.sections.flatMap(({ fields }) =>
     fields.flatMap((field) => {
@@ -332,13 +358,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         stages: stages.map((stage) => ({
           name: stage.name,
           reviewKind: stage.reviewKind,
-          criteria: stage.criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
-            label,
-            guidance,
-            weight,
-            scaleMin,
-            scaleMax,
-          })),
+          criteria: stage.criteria.map(withoutId),
           ...((stage.questions ?? []).length === 0
             ? {}
             : {
@@ -361,6 +381,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       : [];
     const written =
       input.query.case === true ? await caseForFile({ tx, context }, programmeId) : undefined;
+    const { words, postcodes } = await steps.getProgrammeArea({
+      tx,
+      context,
+      input: { params: { programmeId } },
+    });
     const flows = entries.map(({ flow }) => flow);
     const labels = await labelsForFile(tx, programmeId, labelsNamedIn(flows, views));
     const fields = fieldsForFile(
@@ -382,6 +407,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         waitlisted: template(templates.waitlisted),
         declined: template(templates.declined),
       },
+      ...(words === '' ? {} : { area: { words, postcodes } }),
       ...(written === undefined ? {} : { case: written }),
       rounds: entries,
       ...(labels.length === 0 ? {} : { labels }),
@@ -406,6 +432,10 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     });
     const programmeId = programme.id;
     await run(steps.setEmailTemplates, { params: { programmeId }, body: file.emailTemplates });
+
+    if (file.area !== undefined) {
+      await run(steps.saveProgrammeArea, { params: { programmeId }, body: file.area });
+    }
 
     const { permissions } = context.membership;
     const labelled = await settleLabels(
@@ -484,13 +514,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
           params: { stageId: stage.id },
           body: {
             reviewKind,
-            criteria: criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
-              label,
-              guidance,
-              weight,
-              scaleMin,
-              scaleMax,
-            })),
+            criteria: criteria.map(withoutId),
             questions,
           },
         });

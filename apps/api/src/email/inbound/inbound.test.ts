@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { plainLine } from './attachments.ts';
 import { readResults, senderVouched } from './authentication.ts';
-import { quotedMailboxes } from './job.ts';
+import { quotedMailboxes } from './matching.ts';
 import {
   decodeWords,
   htmlToText,
@@ -113,6 +113,121 @@ describe('the MIME parser', () => {
     expect(htmlToText('<style>p{}</style><p>One&nbsp;&amp; two</p><br>three')).toMatch(
       /One\s& two\s+three/,
     );
+  });
+
+  it('reads accents, pound signs and curly marks however the mail program wrote them', () => {
+    // Bare UTF-8 in the headers (RFC 6532), which several mail programs send.
+    const bare = parseMessage(
+      Buffer.from(
+        [
+          'From: Zoë Müller <zoe@charity.test>',
+          'Subject: Café – it’s £50',
+          'Content-Type: multipart/mixed; boundary=b',
+          '',
+          '--b',
+          'Content-Type: text/plain; charset=utf-8',
+          '',
+          'Hello',
+          '--b',
+          'Content-Type: application/pdf',
+          'Content-Disposition: attachment; filename="résumé €.pdf"',
+          '',
+          'x',
+          '--b--',
+          '',
+        ].join('\r\n'),
+        'utf8',
+      ),
+    );
+    expect(bare.subject).toBe('Café – it’s £50');
+    expect(bare.from).toEqual({ name: 'Zoë Müller', address: 'zoe@charity.test' });
+    expect(bare.attachments.map(({ name }) => name)).toEqual(['résumé €.pdf']);
+
+    // Windows-1252 bytes with no label, in a header and in a body.
+    const unlabelled = parseMessage(
+      Buffer.concat([
+        Buffer.from('From: a@charity.test\r\nSubject: Caf', 'latin1'),
+        Buffer.from([0xe9, 0x20, 0x96, 0x20, 0xa3, 0x35]),
+        Buffer.from('\r\nContent-Type: text/plain\r\n\r\nIt', 'latin1'),
+        Buffer.from([0x92, 0x73, 0x20, 0x80, 0x35]),
+      ]),
+    );
+    expect(unlabelled.subject).toBe('Café – £5');
+    expect(unlabelled.text).toBe('It’s €5');
+
+    // A character cut in two between encoded words, and a filename that is already text.
+    const cut = [Buffer.from([0x43, 0x61, 0x66, 0xc3]), Buffer.from([0xa9, 0x20, 0x6f, 0x6b])]
+      .map((bytes) => `=?UTF-8?B?${bytes.toString('base64')}?=`)
+      .join('\r\n ');
+    expect(decodeWords(cut.replace('\r\n', ''))).toBe('Café ok');
+    expect(decodeWords('=?UTF-8?Q?caf=C3=A9?= =?ISO-8859-1?Q?_caf=E9?= plain')).toBe(
+      'café café plain',
+    );
+    // Text that has been read already is left as it is, whatever its letters would be as bytes.
+    expect(decodeWords('CAFÉ\u00a0menu €.pdf')).toBe('CAFÉ\u00a0menu €.pdf');
+    expect(quotedMailboxes('From: JOSÉ\u00a0B <jose@charity.test>').from).toEqual([
+      { name: 'JOSÉ\u00a0B', address: 'jose@charity.test' },
+    ]);
+    const named = parseMessage(
+      crlf([
+        'From: a@charity.test',
+        'Content-Type: application/pdf',
+        "Content-Disposition: attachment; filename*=UTF-8''CAF%C3%89%C2%A0menu.pdf",
+        '',
+        'x',
+      ]),
+    );
+    expect(named.attachments.map(({ name }) => name)).toEqual(['CAFÉ\u00a0menu.pdf']);
+  });
+
+  it('reads the named characters of HTML, and one that names nothing', () => {
+    expect(
+      htmlToText('<p>It&rsquo;s &pound;50 &ndash; caf&eacute; &Eacute;cole&hellip; &euro;5</p>'),
+    ).toBe('It’s £50 – café École… €5');
+    expect(htmlToText('&#163;5 &#x20AC;5 &#x110000; &#99999999999; &#0; &unknown;')).toBe(
+      '£5 €5 \ufffd \ufffd \ufffd &unknown;',
+    );
+  });
+
+  it('keeps the words of a part with no headers, and of HTML beside plain text that says nothing', () => {
+    const bare = parseMessage(
+      crlf([
+        'From: a@charity.test',
+        'Content-Type: multipart/mixed; boundary=b',
+        '',
+        '--b',
+        '',
+        'The words',
+        '--b--',
+        '',
+      ]),
+    );
+    expect(bare.text).toBe('The words');
+    const html = parseMessage(
+      crlf([
+        'From: a@charity.test',
+        'Content-Type: multipart/alternative; boundary=b',
+        '',
+        '--b',
+        'Content-Type: text/plain',
+        '',
+        ' ',
+        '--b',
+        'Content-Type: text/html',
+        '',
+        '<p>The real words</p>',
+        '--b--',
+        '',
+      ]),
+    );
+    expect(html.text).toBe('The real words');
+  });
+
+  it('reads a name with a line break encoded in it', () => {
+    expect(readMailboxes('=?utf-8?q?Ada=0D=0AReed?= <ada@charity.test>')).toEqual([
+      { name: 'Ada Reed', address: 'ada@charity.test' },
+    ]);
+    expect(readMailboxes('Ada <ada=?utf-8?q?=0A?=x@charity.test>')).toEqual([]);
   });
 
   it('reads groups and quoted names in address lists', () => {

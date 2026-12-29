@@ -22,7 +22,7 @@ import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
 import { OutcomeTag } from './words.tsx';
 
-type Placed = Pick<Submission, 'id' | 'status' | 'round'>;
+type Placed = Pick<Submission, 'id' | 'status' | 'round' | 'feedbackGiven'>;
 
 function Body({
   submission,
@@ -39,6 +39,7 @@ function Body({
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
+  const reasons = (list.reasons ?? []).filter(({ key }) => decision?.reasons?.includes(key));
 
   /** Reads the round's decisions again after a change, and says what changed. */
   async function refresh(done: string) {
@@ -69,6 +70,24 @@ function Body({
             {releasedAt === null
               ? 'Private: the applicant sees nothing until decisions are released.'
               : `Released on ${formatMoment(releasedAt)}.`}
+          </p>
+        </div>
+      )}
+      {reasons.length > 0 && (
+        <div>
+          <h3 className="text-body font-semibold text-ink">Reasons, for staff only</h3>
+          <ul role="list" className="list-disc pl-6 text-body text-ink">
+            {reasons.map(({ key, label }) => (
+              <li key={key}>{label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {decision?.feedback && (
+        <div>
+          <h3 className="text-body font-semibold text-ink">Feedback for the applicant</h3>
+          <p className="max-w-prose text-body whitespace-pre-line text-ink [overflow-wrap:anywhere]">
+            {decision.feedback}
           </p>
         </div>
       )}
@@ -103,6 +122,7 @@ function Body({
         onOpenChange={setRecording}
         row={row}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(recorded) => {
           setRecording(false);
           void refresh(
@@ -132,7 +152,7 @@ function Decision({ submission, lastStage }: { submission: Placed; lastStage: bo
   );
 }
 
-/** A submission's decision, with a way to record or change it, beside its answers. Only for someone who can record decisions. */
+/** A submission's decision, with a way to record or change it, beside its answers. Someone who cannot record decisions sees what the applicant was told, once it is released. */
 export function DecisionPanel({
   submission,
   lastStage = false,
@@ -141,7 +161,14 @@ export function DecisionPanel({
   /** The submission is at its round's last stage, where a decision is what it needs. */
   lastStage?: boolean;
 }) {
-  return useCan('grants.decisions.record') ? (
-    <Decision key={submission.id} submission={submission} lastStage={lastStage} />
+  if (useCan('grants.decisions.record')) {
+    return <Decision key={submission.id} submission={submission} lastStage={lastStage} />;
+  }
+  return submission.feedbackGiven ? (
+    <Panel title="Feedback given to the applicant">
+      <p className="max-w-prose text-body whitespace-pre-line text-ink [overflow-wrap:anywhere]">
+        {submission.feedbackGiven}
+      </p>
+    </Panel>
   ) : null;
 }

@@ -222,6 +222,18 @@ describe('crm foreign keys across tenants', { timeout: 60_000 }, () => {
     [
       'membership',
       'app_api',
+      'crm.logged_email',
+      { ...emailRow(a, other.member), source: 'dropped' },
+    ],
+    [
+      'email',
+      'app_api',
+      'crm.logged_email_party',
+      { tenant_id: a.id, email_id: foreign.email, party_id: own.person, role: 'chosen' },
+    ],
+    [
+      'membership',
+      'app_api',
       'crm.mail_log_address',
       {
         tenant_id: a.id,

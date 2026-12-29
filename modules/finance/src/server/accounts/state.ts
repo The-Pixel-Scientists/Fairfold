@@ -12,6 +12,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import {
   codedLinesSchema,
+  keptSumsSchema,
   linkAccountsSchema,
   packageKeySchema,
   type CodedLine,
@@ -21,6 +22,7 @@ import {
   accountsPackages,
   fileLayoutSchema,
   isAccountsProblem,
+  isJournalKind,
   type AccountsDifference,
   type AccountsKind,
   type AccountsLink,
@@ -36,6 +38,7 @@ import {
   iso,
   isoOrNull,
   type AccountsAward,
+  type AccountsIncome,
   type AccountsProject,
   type AccountsFunds,
   type FinanceDependencies,
@@ -45,6 +48,7 @@ import { readOwedSettings } from '../owed-settings.ts';
 import {
   codeEntry,
   readableLines,
+  incomeGoesTo,
   sourceKey,
   type Coded,
   type Entry,
@@ -75,9 +79,14 @@ function linkQuery(tx: Tx) {
       'payments_as',
       'arrive_as',
       'accounts',
+      'donors_name',
       'programme_category_id',
       'fund_category_id',
+      'journal_id',
       'file_layout',
+      'sign_in_as',
+      'test_company',
+      eb('sign_in_key_version', 'is not', null).as('signed_in'),
       'refreshed_at',
       'checked_at',
       'created_at',
@@ -95,13 +104,18 @@ export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | nul
     paymentsAs: row.payments_as,
     arriveAs: row.arrive_as,
     accounts: linkAccountsSchema.parse(row.accounts),
+    donorsName: row.donors_name,
     programmeCategoryId: row.programme_category_id,
     fundCategoryId: row.fund_category_id,
+    journalId: row.journal_id,
   });
   return {
     id: row.id,
     package: packageKeySchema.parse(row.package),
     accountName: row.account_name,
+    signInAs: row.sign_in_as,
+    testCompany: row.test_company,
+    signedIn: Boolean(row.signed_in),
     organisationName: row.organisation_name,
     organisationCurrency: row.organisation_currency,
     status: row.status as AccountsLink['status'],
@@ -150,13 +164,17 @@ const mappingKey = (subject: string, key: string) => `${subject} ${key}`;
 export async function readMappings(tx: Tx, linkId: string): Promise<ReadonlyMap<string, Mapping>> {
   const rows = await financeDb(tx)
     .selectFrom('finance.accounts_mapping')
-    .select(['subject', 'subject_key', 'account_code', 'option_id'])
+    .select(['subject', 'subject_key', 'account_code', 'income_account_code', 'option_id'])
     .where('link_id', '=', linkId)
     .execute();
   return new Map(
     rows.map((row) => [
       mappingKey(row.subject, row.subject_key),
-      { accountCode: row.account_code, optionId: row.option_id },
+      {
+        accountCode: row.account_code,
+        incomeAccountCode: row.income_account_code,
+        optionId: row.option_id,
+      },
     ]),
   );
 }
@@ -168,6 +186,8 @@ export interface KeptRecord {
   readonly sourceId: string;
   readonly turn: number;
   readonly partyId: string | null;
+  /** Whom income is shown from. Null on any other record. */
+  readonly payerName: string | null;
   readonly number: string;
   readonly dated: string;
   readonly dueOn: string | null;
@@ -193,6 +213,8 @@ export interface KeptRecord {
   readonly putRightAt: Date | null;
   /** Which difference that was. */
   readonly putRightFor: AccountsDifference | null;
+  /** What income had changed to by then, and what it was put right to. */
+  readonly putRightTo: IncomeSums | null;
   readonly createdAt: Date;
   readonly createdBy: string;
 }
@@ -207,6 +229,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
       'source_id',
       'turn',
       'party_id',
+      'payer_name',
       'number',
       eb.cast<string>('dated', 'text').as('dated'),
       eb.cast<string | null>('due_on', 'text').as('due_on'),
@@ -230,6 +253,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
       'file_id',
       'put_right_at',
       'put_right_for',
+      'put_right_to',
       'created_at',
       'created_by',
     ])
@@ -245,6 +269,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
     sourceId: row.source_id,
     turn: row.turn,
     partyId: row.party_id,
+    payerName: row.payer_name,
     number: row.number,
     dated: row.dated,
     dueOn: row.due_on,
@@ -268,6 +293,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
     fileId: row.file_id,
     putRightAt: row.put_right_at,
     putRightFor: row.put_right_for as AccountsDifference | null,
+    putRightTo: row.put_right_to === null ? null : readSums(row.put_right_to),
     createdAt: row.created_at,
     createdBy: row.created_by,
   }));
@@ -282,6 +308,8 @@ export interface Facts {
   readonly payments: Awaited<ReturnType<typeof readPayments>>;
   readonly owed: Awaited<ReturnType<typeof readOwed>>;
   readonly receipts: Awaited<ReturnType<typeof readReceipts>>;
+  /** Null where Fundraising is off, so there is nothing to compare what was sent with. */
+  readonly income: readonly AccountsIncome[] | null;
 }
 
 const readPayments = (tx: Tx) =>
@@ -344,7 +372,42 @@ const readReceipts = (tx: Tx) =>
     ])
     .execute();
 
-async function readFacts(deps: FinanceDependencies, tx: Tx): Promise<Facts> {
+/** Before any sum there is. */
+const EVER = '0001-01-01';
+
+/**
+ * The income to send, from the link's start day, and what was sent before
+ * the start day moved on. All of it is read only while some that was sent is
+ * in neither and the accounts still have it: its own day may have gone back
+ * further, and only what is truly gone from Fairfold is told as gone.
+ */
+async function readIncome(
+  deps: FinanceDependencies,
+  tx: Tx,
+  startOn: string,
+  records: readonly KeptRecord[],
+): Promise<Facts['income']> {
+  const sent = records.filter((record) => record.status === 'sent' && record.payerName !== null);
+  const from = sent.reduce((first, { dated }) => (dated < first ? dated : first), startOn);
+  const sums = await deps.accounts.income(tx, from);
+  if (sums === null) return null;
+  const read = new Set(sums.map(sumKey));
+  const missing = sent.some(
+    (record) =>
+      record.putRightFor !== 'gone_here' &&
+      record.ledgerStatus !== 'voided' &&
+      record.ledgerStatus !== 'missing' &&
+      !read.has(incomeKey(record)),
+  );
+  return missing ? deps.accounts.income(tx, EVER) : sums;
+}
+
+async function readFacts(
+  deps: FinanceDependencies,
+  tx: Tx,
+  from: string,
+  records: readonly KeptRecord[],
+): Promise<Facts> {
   return {
     today: await funderToday(tx),
     awards: await deps.accounts.awards(tx),
@@ -353,10 +416,25 @@ async function readFacts(deps: FinanceDependencies, tx: Tx): Promise<Facts> {
     payments: await readPayments(tx),
     owed: await readOwed(tx),
     receipts: await readReceipts(tx),
+    income: await readIncome(deps, tx, from, records),
   };
 }
 
+/** What a sum is in the accounts: money in, money out, or nothing at the bank, as where refunds and fees took all of it. */
+const incomeKind = ({ netMinor }: AccountsIncome): AccountsKind =>
+  netMinor > 0 ? 'income' : netMinor < 0 ? 'income_back' : 'income_even';
+
+const incomeKey = ({ kind, sourceId }: Pick<KeptRecord, 'kind' | 'sourceId'>): string =>
+  `${kind} ${sourceId}`;
+
+const sumKey = (sum: AccountsIncome): string =>
+  incomeKey({ kind: incomeKind(sum), sourceId: sum.id });
+
 const cut = (words: string): string => cutTo(words.trim(), 300);
+
+/** Beside an award that has an instalment waiting on a condition: the accounts hold only what is owed whatever happens. */
+export const LEAVES_OUT_CONDITIONAL =
+  'Only what you are bound to pay: the part that depends on a condition is left out until it is met.';
 
 /** Everything that stands in Fairfold and has not been sent or left out, in the order it happened. */
 export function entriesOf(
@@ -419,8 +497,10 @@ export function entriesOf(
   };
 
   const entries: Entry[] = [];
-  const add = (entry: Omit<Entry, 'turn' | 'down' | 'dueOn' | 'settles'> & Partial<Entry>) => {
-    entries.push({ turn: 1, down: false, dueOn: null, settles: null, ...entry });
+  const add = (
+    entry: Omit<Entry, 'turn' | 'down' | 'dueOn' | 'settles' | 'payerName'> & Partial<Entry>,
+  ) => {
+    entries.push({ turn: 1, down: false, dueOn: null, settles: null, payerName: null, ...entry });
   };
 
   if (sends.has('awards')) {
@@ -446,6 +526,10 @@ export function entriesOf(
         currency: award.currency,
         down: change < 0,
         ...fromAward(award),
+        // The figure is lower than the award every other screen shows, so the record says why.
+        ...(award.contingentMinor > 0 && {
+          detail: cut(`${award.programme.title}. ${LEAVES_OUT_CONDITIONAL}`),
+        }),
         to: 'cost',
       });
     }
@@ -594,16 +678,97 @@ export function entriesOf(
     }
   }
 
+  if (sends.has('income')) {
+    for (const sum of facts.income ?? []) {
+      const kind = incomeKind(sum);
+      if (sum.arrivedOn < startOn || sum.lines.length === 0) continue;
+      if (sentFor.has(sumKey(sum))) continue;
+      add({
+        kind,
+        sourceId: sum.id,
+        partyId: null,
+        payerName: cutTo(sum.payer ?? settings.donorsName, 200),
+        dated: sum.arrivedOn,
+        // Where nothing reached the bank, it is what came in and went again.
+        amountMinor:
+          Math.abs(sum.netMinor) ||
+          sum.lines.reduce((all, line) => (line.out ? all : all + line.amountMinor), 0),
+        currency: sum.currency,
+        programmeId: null,
+        funds: [],
+        detail: cut(sum.reference === null ? sum.label : `${sum.label} ${sum.reference}`),
+        path: sum.path,
+        to: { income: sum.lines },
+      });
+    }
+  }
+
   return entries.toSorted((a, b) =>
     a.dated === b.dated ? (sourceKey(a) < sourceKey(b) ? -1 : 1) : a.dated < b.dated ? -1 : 1,
   );
 }
 
+/** What some income comes to: its currency, its day and its amount for each fund, money in above nothing. */
+export interface IncomeSums {
+  readonly currency: string;
+  readonly on: string;
+  /** By fund id, and by nothing where none was chosen. */
+  readonly funds: ReadonlyMap<string, number>;
+}
+
+/** Adds the amounts of the same key together, and leaves out what came to nothing. */
+function added(parts: Iterable<readonly [key: string, amountMinor: number]>): Map<string, number> {
+  const sums = new Map<string, number>();
+  for (const [key, minor] of parts) sums.set(key, (sums.get(key) ?? 0) + minor);
+  return new Map(
+    [...sums].filter(([, minor]) => minor !== 0).toSorted(([a], [b]) => (a < b ? -1 : 1)),
+  );
+}
+
+const sumsOf = (sum: AccountsIncome): IncomeSums => ({
+  currency: sum.currency,
+  on: sum.arrivedOn,
+  funds: added(
+    sum.lines.map(({ fundId, amountMinor, out }) => [
+      fundId ?? '',
+      out ? -amountMinor : amountMinor,
+    ]),
+  ),
+});
+
+/** The same of what was sent for it. */
+function sentSums(record: KeptRecord, journals: boolean): IncomeSums {
+  // Money in is above nothing where a package's bank entry had it so, and a credit in a journal.
+  const credit = journals || isJournalKind(record.kind) || record.kind === 'income_back';
+  return {
+    currency: record.currency,
+    on: record.dated,
+    funds: added(
+      record.lines
+        .filter((line) => !line.bank)
+        .map(({ fundId, amountMinor }) => [fundId ?? '', credit ? -amountMinor : amountMinor]),
+    ),
+  };
+}
+
+/** As a record keeps them, to be compared with what the income comes to later. */
+export const keptSums = ({ currency, on, funds }: IncomeSums): string =>
+  JSON.stringify({ currency, on, funds: [...funds] });
+
+const readSums = (kept: string): IncomeSums => {
+  const { funds, ...sums } = keptSumsSchema.parse(JSON.parse(kept));
+  return { ...sums, funds: new Map(funds) };
+};
+
 /** Where a record that was sent and what stands in Fairfold now disagree. */
-function differencesIn(
+export function differencesIn(
   facts: Facts,
   records: readonly KeptRecord[],
-): AccountsState['differenceOf'] {
+  /** Whether the package takes journals alone. */
+  journals: boolean,
+  /** Where a fund's income goes in the accounts, or that of none, in words only to be compared. */
+  goesTo: (fundId: string | null) => string,
+): Pick<AccountsState, 'differenceOf' | 'sumsNow' | 'changeIn'> {
   const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
   const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
   const receipts = new Map(facts.receipts.map((receipt) => [receipt.id, receipt.status]));
@@ -611,8 +776,20 @@ function differencesIn(
     facts.awards.flatMap((award) => award.repayments.map((repayment) => repayment.id)),
   );
   const settled = new Set(records.map((record) => record.settlesId));
+  const income = new Map(facts.income?.map((sum) => [sumKey(sum), sumsOf(sum)]));
+  const sumsNow = (record: KeptRecord): IncomeSums | null => income.get(incomeKey(record)) ?? null;
 
-  const stands = ({ kind, sourceId }: KeptRecord): boolean => {
+  // Two funds that go to the same place in the accounts are one there.
+  const inAccounts = ({ currency, on, funds }: IncomeSums): string =>
+    JSON.stringify([
+      currency,
+      on,
+      ...added([...funds].map(([fundId, minor]) => [goesTo(fundId === '' ? null : fundId), minor])),
+    ]);
+  const alike = (one: IncomeSums, other: IncomeSums) => inAccounts(one) === inAccounts(other);
+
+  const stands = (record: KeptRecord): boolean => {
+    const { kind, sourceId } = record;
     const payment = payments.get(sourceId)?.status;
     switch (kind) {
       case 'award':
@@ -630,6 +807,10 @@ function differencesIn(
         return owed.get(sourceId) !== 'cancelled';
       case 'owed_receipt':
         return receipts.get(sourceId) === 'recorded';
+      case 'income':
+      case 'income_back':
+      case 'income_even':
+        return facts.income === null || sumsNow(record) !== null;
     }
   };
 
@@ -640,6 +821,8 @@ function differencesIn(
     const gone = there === 'voided' || there === 'missing';
     if (!stands(record)) return gone ? null : 'gone_here';
     if (gone) return 'voided_there';
+    const sums = sumsNow(record);
+    if (sums !== null && !alike(sums, sentSums(record, journals))) return 'changed_here';
     if (record.kind === 'owed' && owed.get(record.sourceId) === 'written_off' && there !== 'paid') {
       return 'written_off_here';
     }
@@ -650,18 +833,43 @@ function differencesIn(
     return null;
   };
 
-  return (record) => {
-    const { putRightFor } = record;
+  const differenceOf = (record: KeptRecord): AccountsDifference | null => {
+    const { putRightFor, ledgerStatus: there } = record;
+    // A correction in the accounts that voids what was sent leaves nothing to undo.
+    if (
+      putRightFor !== null &&
+      (there === 'voided' || there === 'missing') &&
+      (!stands(record) || owed.get(record.sourceId) === 'written_off')
+    ) {
+      return null;
+    }
     const now = changed(record);
     // The accounts are as they were sent, unless they were corrected since.
     if (putRightFor === null || putRightFor === 'back_here') return now;
-    return now === putRightFor ? null : (now ?? 'back_here');
+    if (now !== putRightFor) return now ?? 'back_here';
+    // Income can change again, to something else than it was put right to.
+    const sums = sumsNow(record);
+    const { putRightTo } = record;
+    return sums !== null && putRightTo !== null && !alike(sums, putRightTo) ? now : null;
   };
+
+  const changeIn = (record: KeptRecord): AccountsChange | null => {
+    const now = sumsNow(record);
+    if (now === null || differenceOf(record) !== 'changed_here') return null;
+    return { was: record.putRightTo ?? sentSums(record, journals), now };
+  };
+  return { differenceOf, sumsNow, changeIn };
 }
 
 export interface ReadyEntry {
   readonly entry: Entry;
   readonly coded: Coded;
+}
+
+/** What the accounts have for some income, and what it comes to now. */
+interface AccountsChange {
+  readonly was: IncomeSums;
+  readonly now: IncomeSums;
 }
 
 /** The link with everything worked out for it, read once for a request. */
@@ -675,6 +883,10 @@ export interface AccountsState {
   /** The number of each file made, by its id. */
   readonly files: ReadonlyMap<string, number>;
   readonly differenceOf: (record: KeptRecord) => AccountsDifference | null;
+  /** What the income a record was sent for comes to now. Null for anything else, or where it is gone. */
+  readonly sumsNow: (record: KeptRecord) => IncomeSums | null;
+  /** What changed in some income, where `differenceOf` says it did. */
+  readonly changeIn: (record: KeptRecord) => AccountsChange | null;
 }
 
 /**
@@ -690,9 +902,9 @@ export async function readState(
   const items = await readItems(tx, link.id);
   const mappings = await readMappings(tx, link.id);
   const records = await readRecords(tx, link.id);
-  const facts = await readFacts(deps, tx);
+  const facts = await readFacts(deps, tx, link.settings.startOn, records);
   const { kinds } = await readOwedSettings(tx);
-  const { journals } = accountsPackages[link.package];
+  const { journals, oneCurrency, picksJournal } = accountsPackages[link.package];
   const files = await financeDb(tx)
     .selectFrom('finance.accounts_file')
     .select(['id', 'number'])
@@ -702,6 +914,9 @@ export async function readState(
     settings: link.settings,
     currency: link.organisationCurrency,
     journals,
+    oneCurrency,
+    picksJournal,
+    incomeFundId: facts.funds.incomeFundId,
     items,
     mappingOf: (subject, key) => mappings.get(mappingKey(subject, key)),
   };
@@ -721,7 +936,7 @@ export async function readState(
     ready: entries.map((entry) => ({ entry, coded: codeEntry(entry, setup) })),
     funds: facts.funds.funds,
     files: new Map(files.map(({ id, number }) => [id, number])),
-    differenceOf: differencesIn(facts, records),
+    ...differencesIn(facts, records, journals, (fundId) => incomeGoesTo(fundId, setup)),
   };
 }
 
@@ -739,7 +954,7 @@ export function toReady(
     amountMinor: entry.amountMinor,
     currency: currencyOf(entry.currency),
     down: entry.down,
-    partyName: names.get(entry.partyId) ?? null,
+    partyName: entry.payerName ?? names.get(entry.partyId ?? '') ?? null,
     detail: entry.detail,
     path: entry.path,
     holds: [...coded.holds],
@@ -764,7 +979,7 @@ export function toRecord(
     amountMinor: record.amountMinor,
     currency: currencyOf(record.currency),
     down: record.down,
-    partyName: record.partyId === null ? null : (names.get(record.partyId) ?? null),
+    partyName: record.payerName ?? names.get(record.partyId ?? '') ?? null,
     detail: record.detail,
     path: record.path,
     number: record.number,

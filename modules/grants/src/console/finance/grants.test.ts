@@ -36,7 +36,11 @@ const award = (change: Partial<Award> = {}): Award => ({
     state: 'accepted',
     offeredAt: '2027-03-01T09:00:00Z',
     acceptedAt: '2027-03-03T09:00:00Z',
+    signaturesNeeded: 1,
+    signatures: [],
+    conditionsSigned: null,
   },
+  signing: { maySign: 1, usual: 1, alone: false },
   conditions: [],
   reports: [],
   variations: [],
@@ -188,6 +192,9 @@ describe('what needs doing on a grant', () => {
         state: 'offered',
         offeredAt: '2027-05-03T10:00:00Z',
         acceptedAt: null,
+        signaturesNeeded: 1,
+        signatures: [],
+        conditionsSigned: null,
       },
     });
     expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({
@@ -221,12 +228,53 @@ describe('what needs doing on a grant', () => {
     );
   });
 
+  it('asks for the payments to be set out on a new award, and does not call it ready to close', () => {
+    const fresh = grant({
+      award: award({ closeBlockers: [], stillToPayMinor: 700_050, agreement: null }),
+      schedule: schedule([]),
+    });
+    expect(stepsFor(fresh, TODAY)).toMatchObject([
+      { title: 'Write the grant agreement' },
+      {
+        tone: 'info',
+        title: 'Set out the payments',
+        detail: '£7,000.50 is still to pay and no payment is scheduled.',
+        place: 'finance',
+        action: 'Add a payment',
+      },
+    ]);
+    // An award with nothing left to pay and nothing scheduled, such as one written back in full.
+    const nothing = grant({ award: award({ closeBlockers: [] }), schedule: schedule([]) });
+    expect(titles(nothing)).toEqual(['Ready to close']);
+    // Not before the applicant has been told.
+    const untold = grant({
+      award: award({ closeBlockers: [], stillToPayMinor: 700_050, released: false }),
+      schedule: schedule([]),
+    });
+    expect(titles(untold)).toEqual(['Send the decision to the applicant']);
+  });
+
   it('offers to close once nothing stands in the way, and asks nothing of a closed grant', () => {
     const done = grant({
       award: award({ closeBlockers: [] }),
       schedule: schedule([payment(1, { paidOn: '2027-03-10' })]),
     });
     expect(titles(done)).toEqual(['Ready to close']);
+    expect(stepsFor(done, TODAY)[0]?.detail).toBe(
+      'Every payment is made and every report accepted.',
+    );
+    // What was never scheduled is said, since closing gives it up.
+    const short = grant({
+      award: award({ closeBlockers: [], stillToPayMinor: 250_000 }),
+      schedule: schedule([payment(1, { paidOn: '2027-03-10' })]),
+    });
+    expect(stepsFor(short, TODAY)).toMatchObject([
+      {
+        title: 'Ready to close',
+        detail:
+          'Every scheduled payment is made and every report accepted. £2,500 of the award was never scheduled.',
+      },
+    ]);
     const closed = award({
       closeout: {
         closedAt: '2027-05-01T10:00:00Z',

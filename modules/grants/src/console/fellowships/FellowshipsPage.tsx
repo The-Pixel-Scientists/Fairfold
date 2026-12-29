@@ -5,7 +5,7 @@
 // list, so it holds as many fellows as a funder has ever had.
 
 import { call } from '@pixel-scientists/domain/api';
-import { recordListDownload } from '@pixel-scientists/domain/platform';
+import { csvDay, recordListDownload } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ChartPanel,
@@ -25,6 +25,7 @@ import {
   useLoad,
   useNavigate,
   useSearch,
+  useTenantTimeZone,
   useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -216,6 +217,7 @@ function Filters({ query, list }: { query: FellowshipQuery; list: FellowshipList
 function Download({ query, matching }: { query: FellowshipQuery; matching: number }) {
   const allowed = useCan('platform.lists.download');
   const words = useWording();
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || matching === 0) return null;
   // The cohort is the funder's own words, so the download records only that one was chosen.
@@ -231,7 +233,7 @@ function Download({ query, matching }: { query: FellowshipQuery; matching: numbe
     });
     const list = await loadFellowships({ ...query, page: undefined, all: 'yes' });
     saveText(
-      `fellowships-${new Date().toISOString().slice(0, 10)}.csv`,
+      `fellowships-${csvDay(new Date(), timeZone)}.csv`,
       fellowshipsCsv(list.fellowships, words('fellowship.fellow'), words('fellowship.host')),
       'text/csv;charset=utf-8',
     );

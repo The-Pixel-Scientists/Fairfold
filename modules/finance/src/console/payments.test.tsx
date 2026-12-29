@@ -462,7 +462,9 @@ describe('a payment run', () => {
     open(`/payments/runs/${RUN}`, releaser);
     await userEvent.click(await screen.findByRole('button', { name: 'Release the payment file' }));
     expect(
-      await screen.findByText('Payment file payments.csv saved. Upload it to your bank.'),
+      await screen.findByText(
+        'Payment file payments.csv saved. Upload it to your bank as it is. Saving it from a spreadsheet takes the zeros off the start of sort codes and account numbers.',
+      ),
     ).toBeTruthy();
     expect(saved).toEqual(['payments.csv']);
     expect(screen.getByText('ab'.repeat(32))).toBeTruthy();

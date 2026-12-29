@@ -11,7 +11,14 @@
 // on. One that refuses the link stops it, and what was waiting waits.
 
 import { accountsRecordAction } from '../audit.ts';
-import { iso, financeDb, type AccountsWork, type Tx } from '../context.ts';
+import {
+  iso,
+  financeDb,
+  type AccountsPlace,
+  type AccountsSignInParts,
+  type AccountsWork,
+  type Tx,
+} from '../context.ts';
 import {
   accountsPackages,
   isAccountsProblem,
@@ -21,11 +28,19 @@ import {
   type FinanceAuditAction,
   type LedgerStatus,
 } from '../../contracts/index.ts';
-import { codedLinesSchema, packageKeySchema } from '../../contracts/accounts-kept.ts';
+import {
+  codedLinesSchema,
+  keptSignInSchema,
+  packageKeySchema,
+  type KeptSignIn,
+} from '../../contracts/accounts-kept.ts';
 import {
   AccountsFailure,
   type AccountsClient,
+  type ContactSide,
+  type NewTokens,
   type OpenPackage,
+  type OpenSignIn,
   type OutgoingRecord,
   type PackageCredentials,
 } from './package.ts';
@@ -36,6 +51,12 @@ const CHECK_SIZE = 200;
 /** How many times in a row the package may fail to answer before the link stops. */
 const MAX_TRIES = 6;
 const LONGEST_WAIT_SECONDS = 60 * 60;
+/** A job may take a while, so a token is replaced when it has less than this left. */
+const TOKEN_MINUTES = 10;
+/** How many times running a token may be refused, new as it is, before a member has to sign in again. */
+const MAX_RENEWALS = 2;
+/** The most accounts and options written at once. */
+const ITEMS_SIZE = 1000;
 /** Records that have come to rest are asked about again this often, for this long. */
 const REST_DAYS = 7;
 const WATCH_DAYS = 400;
@@ -43,13 +64,15 @@ const RESTING: readonly LedgerStatus[] = ['paid', 'reconciled'];
 
 export interface AccountsWorkDependencies {
   readonly open: OpenPackage;
+  readonly openSignIn: OpenSignIn;
   /** Opens the sealed secret; throws where the server no longer holds its key. */
   readonly unseal:
-    | ((
-        place: { readonly tenantId: string; readonly linkId: string },
-        sealed: Buffer,
-        keyVersion: number,
-      ) => string)
+    ((place: AccountsPlace, sealed: Buffer, keyVersion: number) => string) | undefined;
+  /** Seals and opens a member's sign-in, under a key of its own. */
+  readonly signIn:
+    | (Pick<AccountsSignInParts, 'seal'> & {
+        readonly unseal: (place: AccountsPlace, sealed: Buffer, keyVersion: number) => string;
+      })
     | undefined;
   readonly names: (tx: Tx, ids: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   /** Records the event with the job as its actor. */
@@ -106,7 +129,13 @@ export async function workOnLink(
       'key_version',
       'status',
       'arrive_as',
-      'organisation_name',
+      'journal_id',
+      'sign_in_as',
+      'test_company',
+      'company_id',
+      'sealed_sign_in',
+      'sign_in_key_version',
+      'sign_in_until',
     ])
     .where('id', '=', linkId)
     .executeTakeFirst();
@@ -114,18 +143,22 @@ export async function workOnLink(
   if (link.status === 'ended' || link.status === 'stopped') return [];
   const key = packageKeySchema.parse(link.package);
   // There is nothing to ask of a package that a member imports a file into.
-  if (accountsPackages[key].journals) return [];
+  if (accountsPackages[key].file) return [];
+  // One that no one has signed in to waits until someone has.
+  if (accountsPackages[key].signsIn && link.sealed_sign_in === null) return [];
+  const place = { tenantId: link.tenant_id, linkId };
 
   function credentials(): PackageCredentials | null {
     if (link === undefined || link.sealed_secret === null || link.key_version === null) return null;
     if (deps.unseal === undefined) throw new AccountsFailure('no_secret', 'stops');
     try {
-      const secret = deps.unseal(
-        { tenantId: link.tenant_id, linkId },
-        Buffer.from(link.sealed_secret),
-        link.key_version,
-      );
-      return { accountName: link.account_name ?? '', secret };
+      const secret = deps.unseal(place, Buffer.from(link.sealed_secret), link.key_version);
+      return {
+        accountName: link.account_name ?? '',
+        secret,
+        signInAs: link.sign_in_as,
+        testCompany: link.test_company,
+      };
     } catch {
       throw new AccountsFailure('no_secret', 'stops');
     }
@@ -136,8 +169,71 @@ export async function workOnLink(
     waitSeconds,
   });
 
+  const { sealed_sign_in: sealedSignIn, sign_in_key_version: signInKey } = link;
+
+  function keptSignIn(): KeptSignIn {
+    if (sealedSignIn === null || signInKey === null) {
+      throw new AccountsFailure('sign_in_again', 'stops');
+    }
+    // A server without the right key says so, and leaves the sign-in for when it has it.
+    if (deps.signIn === undefined) throw new AccountsFailure('no_secret', 'stops');
+    try {
+      const words = deps.signIn.unseal(place, Buffer.from(sealedSignIn), signInKey);
+      return keptSignInSchema.parse(JSON.parse(words));
+    } catch {
+      throw new AccountsFailure('no_secret', 'stops');
+    }
+  }
+
+  /**
+   * Swaps what is kept for new tokens where they are due. The job does that
+   * and no more: the package may take back the old ones, so the new are saved
+   * before anything that could fail and lose them.
+   */
+  async function renewed(kept: KeptSignIn): Promise<boolean> {
+    const enough = new Date(deps.now().getTime() + TOKEN_MINUTES * 60_000);
+    const until = link?.sign_in_until ?? null;
+    if ('accessToken' in kept && until !== null && until > enough) return false;
+    const known = credentials();
+    if (known === null || deps.signIn === undefined)
+      throw new AccountsFailure('no_secret', 'stops');
+    const signIn = deps.openSignIn(key, known);
+    const tokens: NewTokens =
+      'code' in kept
+        ? await signIn.exchange(kept.code, kept.returnTo)
+        : await signIn.renew(kept.refreshToken);
+    const { accessToken, refreshToken, seconds } = tokens;
+    const { sealed, keyVersion } = deps.signIn.seal(
+      place,
+      JSON.stringify({ accessToken, refreshToken } satisfies KeptSignIn),
+    );
+    await db
+      .updateTable(LINK)
+      .set({
+        sealed_sign_in: sealed,
+        sign_in_key_version: keyVersion,
+        // Never so soon that the next job would ask again. One refused before then says so.
+        sign_in_until: new Date(
+          deps.now().getTime() + Math.max(seconds, 2 * TOKEN_MINUTES * 60) * 1000,
+        ),
+      })
+      .where('id', '=', linkId)
+      // Someone may have signed in again meanwhile, and theirs is the one to keep.
+      .where('sealed_sign_in', '=', sealedSignIn)
+      .execute();
+    return true;
+  }
+
   try {
-    const client = deps.open(key, credentials());
+    let signedIn: Parameters<OpenPackage>[2];
+    if (accountsPackages[key].signsIn) {
+      const kept = keptSignIn();
+      if (await renewed(kept)) return [{ work, waitSeconds: 0 }];
+      if ('accessToken' in kept) {
+        signedIn = { companyId: link.company_id ?? '', accessToken: kept.accessToken };
+      }
+    }
+    const client = deps.open(key, credentials(), signedIn);
     if (work.task === 'refresh') {
       await refresh(tx, deps, client, linkId);
       const waiting = await db
@@ -150,7 +246,10 @@ export async function workOnLink(
       return [soon('check'), ...(waiting === undefined ? [] : [soon('send')])];
     }
     if (work.task === 'send') {
-      const more = await send(tx, deps, client, linkId, link.arrive_as as ArriveAs);
+      const more = await send(tx, deps, client, linkId, {
+        arriveAs: link.arrive_as as ArriveAs,
+        journalId: link.journal_id,
+      });
       return [more ? soon('send') : soon('check', 60)];
     }
     return (await check(tx, deps, client, linkId)) ? [soon('check')] : [];
@@ -164,11 +263,27 @@ export async function workOnLink(
       );
       return [{ work: { ...work, tries: error.problem === 'busy' ? 0 : tries }, waitSeconds }];
     }
-    await db
+    if (error.then === 'renew' && tries <= MAX_RENEWALS) {
+      // The token was refused before its time, so the next job asks for another first.
+      await db.updateTable(LINK).set({ sign_in_until: null }).where('id', '=', linkId).execute();
+      return [{ work: { ...work, tries }, waitSeconds: 0 }];
+    }
+    const gone = error.problem === 'sign_in_again' ? sealedSignIn : null;
+    const { numUpdatedRows } = await db
       .updateTable(LINK)
-      .set({ status: 'stopped', problem: error.problem })
+      .set({
+        status: 'stopped',
+        problem: error.problem,
+        // What the package no longer takes is of no more use to anyone.
+        ...(error.problem === 'sign_in_again'
+          ? { sealed_sign_in: null, sign_in_key_version: null, sign_in_until: null }
+          : {}),
+      })
       .where('id', '=', linkId)
-      .execute();
+      .$if(gone !== null, (query) => query.where('sealed_sign_in', '=', gone))
+      .executeTakeFirstOrThrow();
+    // Someone signed in again meanwhile, and that has a job of its own.
+    if (numUpdatedRows === 0n) return [];
     await deps.audit({
       action: 'finance.accounts_link.stopped',
       entityId: linkId,
@@ -194,11 +309,12 @@ async function refresh(
     (await client.items()).map((item) => [`${item.kind} ${item.id}`, item] as const),
   );
   await db.deleteFrom('finance.accounts_item').where('link_id', '=', linkId).execute();
-  if (items.size > 0) {
+  const found = [...items.values()];
+  for (let at = 0; at < found.length; at += ITEMS_SIZE) {
     await db
       .insertInto('finance.accounts_item')
       .values((eb) =>
-        [...items.values()].map((item) => ({
+        found.slice(at, at + ITEMS_SIZE).map((item) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           link_id: linkId,
           kind: item.kind,
@@ -206,6 +322,7 @@ async function refresh(
           parent_id: item.parentId,
           name: item.name,
           class: item.class,
+          code: item.code ?? null,
         })),
       )
       .execute();
@@ -214,7 +331,7 @@ async function refresh(
     .updateTable(LINK)
     .set({
       organisation_name: name === '' ? null : name,
-      organisation_currency: currency,
+      ...(currency === null ? {} : { organisation_currency: currency }),
       status: 'working',
       problem: null,
       refreshed_at: deps.now(),
@@ -229,7 +346,7 @@ async function send(
   deps: AccountsWorkDependencies,
   client: AccountsClient,
   linkId: string,
-  arriveAs: ArriveAs,
+  { arriveAs, journalId }: Pick<OutgoingRecord, 'arriveAs' | 'journalId'>,
 ): Promise<boolean> {
   const db = financeDb(tx);
   const rows = await db
@@ -240,6 +357,7 @@ async function send(
       'r.kind',
       'r.number',
       'r.party_id',
+      'r.payer_name',
       eb.cast<string>('r.dated', 'text').as('dated'),
       eb.cast<string | null>('r.due_on', 'text').as('due_on'),
       'r.amount_minor',
@@ -266,9 +384,18 @@ async function send(
     rows.map((row) => ({
       kind: row.kind as AccountsKind,
       number: row.number,
+      dated: row.dated,
       settles: row.settles,
     })),
   );
+
+  /** The contacts income is from, a few names shared by many records, each asked for once a job. */
+  const payers = new Map<string, string>();
+  const payerContact = async (name: string, side: ContactSide): Promise<string> => {
+    const contact = payers.get(name) ?? (await client.contact({ id: null, name, side }));
+    payers.set(name, contact);
+    return contact;
+  };
 
   for (const row of rows) {
     const kind = row.kind as AccountsKind;
@@ -294,9 +421,11 @@ async function send(
       });
     };
     try {
-      const partyName = row.party_id === null ? '' : (names.get(row.party_id) ?? '');
+      const partyName =
+        row.payer_name ?? (row.party_id === null ? '' : (names.get(row.party_id) ?? ''));
       const outgoing: Omit<OutgoingRecord, 'contactId'> = {
         id: row.id,
+        attempt: row.attempts,
         kind,
         number: row.number,
         dated: row.dated,
@@ -309,15 +438,19 @@ async function send(
         lines: codedLinesSchema.parse(row.lines),
         settles: row.settles,
         arriveAs,
+        journalId,
       };
+      const side = client.contactSide(kind, row.settles_id !== null);
       const externalId =
         there.get(row.number) ??
         (await client.create({
           ...outgoing,
           contactId:
-            kind === 'award' || row.settles_id !== null
+            side === null
               ? null
-              : await contactFor(tx, client, linkId, { id: row.party_id, name: partyName }),
+              : row.payer_name !== null
+                ? await payerContact(row.payer_name, side)
+                : await contactFor(tx, client, linkId, { id: row.party_id, name: partyName, side }),
         }));
       await db
         .updateTable(RECORD)
@@ -350,9 +483,9 @@ async function contactFor(
   tx: Tx,
   client: AccountsClient,
   linkId: string,
-  party: { readonly id: string | null; readonly name: string },
+  party: { readonly id: string | null; readonly name: string; readonly side: ContactSide },
 ): Promise<string> {
-  const { id, name } = party;
+  const { id, name, side } = party;
   if (id === null) throw new AccountsFailure('no_payee', 'refused');
   const db = financeDb(tx);
   const known = await db
@@ -360,16 +493,18 @@ async function contactFor(
     .select('external_id')
     .where('link_id', '=', linkId)
     .where('party_id', '=', id)
+    .where('side', '=', side)
     .executeTakeFirst();
   if (known !== undefined) return known.external_id;
   if (name === '') throw new AccountsFailure('no_payee', 'refused');
-  const externalId = await client.contact({ id, name });
+  const externalId = await client.contact({ id, name, side });
   await db
     .insertInto('finance.accounts_contact')
     .values((eb) => ({
       tenant_id: eb.fn<string>('app.current_tenant_id', []),
       link_id: linkId,
       party_id: id,
+      side,
       external_id: externalId,
     }))
     .execute();

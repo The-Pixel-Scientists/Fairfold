@@ -2,14 +2,18 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { checkDraft, draftOf, rangeHint } from './draft.ts';
+import { checkDraft as check, draftOf, rangeHint, reasonsOffered, type Draft } from './draft.ts';
 
 const gbp = (pounds: number) => ({ amountMinor: pounds * 100, currency: 'GBP' as const });
 const range = { awardMinimum: gbp(5_000), awardMaximum: gbp(25_000) };
 
+const nothingSaid = { reasons: [], feedback: '' };
+const checkDraft = (draft: Pick<Draft, 'outcome' | 'amount'>, within: typeof range) =>
+  check({ ...draft, ...nothingSaid }, within, null);
+
 describe('draftOf', () => {
   it('starts empty, or from the decision recorded', () => {
-    expect(draftOf(null)).toEqual({ outcome: '', amount: null });
+    expect(draftOf(null)).toEqual({ outcome: '', amount: null, ...nothingSaid });
     expect(
       draftOf({
         outcome: 'accepted',
@@ -17,7 +21,7 @@ describe('draftOf', () => {
         recordedAt: '2026-11-20T10:00:00.000Z',
         releasedAt: null,
       }),
-    ).toEqual({ outcome: 'accepted', amount: gbp(12_500) });
+    ).toEqual({ outcome: 'accepted', amount: gbp(12_500), ...nothingSaid });
   });
 });
 
@@ -55,6 +59,52 @@ describe('checkDraft', () => {
     expect(problem({ amountMinor: 1_000_000, currency: 'EUR' })).toBe(
       'Enter the amount in pounds, such as 12,500.',
     );
+  });
+});
+
+describe('reasons and feedback', () => {
+  const recorded = {
+    outcome: 'declined' as const,
+    amount: null,
+    recordedAt: '2026-11-20T10:00:00.000Z',
+    releasedAt: null,
+    reasons: ['need_unclear', 'other'],
+    feedback: 'Tell us who will use the hall.',
+  };
+
+  it('sends only what differs from the decision recorded', () => {
+    const draft = draftOf(recorded);
+    expect(check(draft, range, recorded)).toEqual({ input: { outcome: 'declined' } });
+    expect(check({ ...draft, reasons: ['other', 'need_unclear'] }, range, recorded)).toEqual({
+      input: { outcome: 'declined' },
+    });
+    expect(check({ ...draft, reasons: [], feedback: '' }, range, recorded)).toEqual({
+      input: { outcome: 'declined', reasons: [], feedback: '' },
+    });
+  });
+
+  it('sends feedback with an award, and never its reasons', () => {
+    const draft = { ...draftOf(recorded), outcome: 'accepted' as const, amount: gbp(5_000) };
+    expect(check({ ...draft, feedback: 'A clear plan.' }, range, recorded)).toEqual({
+      input: { outcome: 'accepted', amount: gbp(5_000), feedback: 'A clear plan.' },
+    });
+  });
+
+  it('says when there are too many reasons or too much feedback', () => {
+    const reasons = Array.from({ length: 11 }, (_, n) => `reason_${String(n)}`);
+    const draft = { outcome: 'declined' as const, amount: null };
+    expect(check({ ...draft, reasons, feedback: 'x'.repeat(3_001) }, range, null)).toEqual({
+      problems: {
+        reasons: 'Choose up to 10 reasons.',
+        feedback: 'Keep the feedback to 3,000 characters or fewer.',
+      },
+    });
+  });
+
+  it('offers the reasons in use, and one switched off since that the decision gives', () => {
+    const reason = (key: string, used: boolean) => ({ key, label: key, about: '', used });
+    const all = [reason('kept', true), reason('off', false), reason('gone', false)];
+    expect(reasonsOffered(all, ['off']).map(({ key }) => key)).toEqual(['kept', 'off']);
   });
 });
 

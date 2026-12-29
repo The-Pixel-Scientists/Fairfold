@@ -16,6 +16,8 @@ export interface DateInputProps {
   /** The id of the picker or the day box; the month and year boxes add `-month` and `-year`. */
   id: string;
   hint?: ReactNode;
+  /** A date the question takes, such as 2027-03-27, to show how to write one in the boxes. */
+  example?: string | undefined;
   error?: ReactNode;
   /** The date as 2027-03-27, or what was typed when it is not a real date. */
   value: unknown;
@@ -73,7 +75,16 @@ function DatePicker({ legend, id, hint, error, value, onChange }: DateInputProps
  * the same with every screen reader. An applicant's form always asks this
  * way, wherever it is shown.
  */
-export function DateBoxes({ legend, id, hint, error, value, onChange }: DateInputProps) {
+export function DateBoxes({
+  legend,
+  id,
+  hint,
+  example = '2027-03-27',
+  error,
+  value,
+  onChange,
+}: DateInputProps) {
+  const shown = dateParts(example);
   const [parts, setDraft] = useDraft<DateParts>(value, dateParts);
 
   function change(part: keyof DateParts, typed: string) {
@@ -91,7 +102,7 @@ export function DateBoxes({ legend, id, hint, error, value, onChange }: DateInpu
       hint={
         <>
           {hint !== undefined && <span className="block">{hint}</span>}
-          <span className="block">For example, 27 3 2027</span>
+          <span className="block">{`For example, ${shown.day} ${shown.month} ${shown.year}`}</span>
         </>
       }
     >

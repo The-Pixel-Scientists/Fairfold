@@ -65,6 +65,16 @@ export function daysLeftWords(daysLeft: number): string {
 export const freeWords = (freeMinor: number, currency: string): string =>
   freeMinor < 0 ? `${money(-freeMinor, currency)} over` : `${money(freeMinor, currency)} free`;
 
+/** £2,500, or "£120 below zero", so nobody has to spot a minus sign. */
+export const signedMoney = (amountMinor: number, currency: string): string =>
+  amountMinor < 0 ? `${money(-amountMinor, currency)} below zero` : money(amountMinor, currency);
+
+/** How the accounts differ from what Fairfold had worked out. */
+export const differenceWords = (differenceMinor: number, currency: string): string => {
+  if (differenceMinor === 0) return 'They agree';
+  return `${money(Math.abs(differenceMinor), currency)} ${differenceMinor < 0 ? 'less' : 'more'} in the accounts`;
+};
+
 /** What each kind of spending is called: an award a grant was made by, or a project of our own. */
 export const useNouns: Readonly<Record<FundUse, { noun: string; amount: string; open: string }>> = {
   grants: { noun: 'award', amount: 'Award', open: 'Open the grant' },

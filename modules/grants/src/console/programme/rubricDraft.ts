@@ -22,9 +22,14 @@ export interface Item {
   weight: string;
   scaleMin: string;
   scaleMax: string;
+  /**
+   * What each score means, by the score, so that a description stays with its
+   * score while someone changes the scale. Empty when none was ever given.
+   */
+  words: Readonly<Record<number, string>>;
 }
 
-export const BOXES = ['label', 'weight', 'scaleMin', 'scaleMax', 'guidance'] as const;
+export const BOXES = ['label', 'weight', 'scaleMin', 'scaleMax', 'guidance', 'scoreWords'] as const;
 
 /** A question answered in words, as the form holds it. */
 export interface QuestionItem {
@@ -83,7 +88,7 @@ export const kindOf = ({ reviewKind, ownKindName }: ReviewSettings): string =>
   ownKindName === null ? reviewKind : reviewKindKey(ownKindName);
 
 export const itemsOf = (criteria: readonly Criterion[]): Item[] =>
-  criteria.map(({ id, label, guidance, weight, scaleMin, scaleMax }) => ({
+  criteria.map(({ id, label, guidance, weight, scaleMin, scaleMax, scoreWords = [] }) => ({
     key: id,
     id,
     label,
@@ -91,18 +96,56 @@ export const itemsOf = (criteria: readonly Criterion[]): Item[] =>
     weight: String(weight),
     scaleMin: String(scaleMin),
     scaleMax: String(scaleMax),
+    words: Object.fromEntries(scoreWords.map((words, index) => [scaleMin + index, words])),
   }));
+
+/** Another stage's criteria as new rows here: the same in every way but their ids, and not saved yet. */
+export const copiesOf = (criteria: readonly Criterion[], key: string): Item[] =>
+  itemsOf(criteria).map(({ label, guidance, weight, scaleMin, scaleMax, words, ...row }) => ({
+    key: `${key}-${row.key}`,
+    label,
+    guidance,
+    weight,
+    scaleMin,
+    scaleMax,
+    words,
+  }));
+
+export const questionCopiesOf = (
+  questions: readonly ReviewQuestion[],
+  key: string,
+): QuestionItem[] =>
+  questionItemsOf(questions).map(({ label, guidance, required, ...row }) => ({
+    key: `${key}-${row.key}`,
+    label,
+    guidance,
+    required,
+  }));
+
+/** The scores on a row's scale, lowest first; none while its two ends make no scale. */
+export function scoresOf({ scaleMin, scaleMax }: Pick<Item, 'scaleMin' | 'scaleMax'>): number[] {
+  const whole = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : Number.NaN);
+  const [low, high] = [whole(scaleMin), whole(scaleMax)];
+  return low < high && high <= 10
+    ? Array.from({ length: high - low + 1 }, (_, index) => low + index)
+    : [];
+}
+
+/** How many of a row's scores have a description. */
+export const describedIn = (item: Item): number =>
+  scoresOf(item).filter((score) => (item.words[score] ?? '').trim() !== '').length;
 
 /** What the API keeps of the rows, to tell whether they have changed. */
 export const contentOf = (items: readonly Item[]) =>
   JSON.stringify(
-    items.map(({ id, label, guidance, weight, scaleMin, scaleMax }) => [
-      id,
-      label,
-      guidance,
-      weight,
-      scaleMin,
-      scaleMax,
+    items.map((item) => [
+      item.id,
+      item.label,
+      item.guidance,
+      item.weight,
+      item.scaleMin,
+      item.scaleMax,
+      scoresOf(item).map((score) => item.words[score] ?? ''),
     ]),
   );
 
@@ -165,6 +208,13 @@ export function rubricBody(
         'Enter a highest score from 1 to 10.',
         problems,
       ),
+      // Sent once a criterion has had any, so that emptying them all takes them away.
+      ...(Object.keys(item.words).length === 0
+        ? {}
+        : {
+            scoreWords:
+              describedIn(item) === 0 ? [] : scoresOf(item).map((score) => item.words[score] ?? ''),
+          }),
     };
   });
   const reviewKind = kindOf(review);

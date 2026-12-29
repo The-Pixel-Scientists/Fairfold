@@ -13,7 +13,8 @@
 // executor, and nothing here rejects, awards, pays or merges on its own
 // (architecture rule 9).
 
-import type { CrmDependencies } from './context.ts';
+import type { CrmContext, CrmDependencies } from './context.ts';
+import { droppedEmailHandlers, type DroppedEmailDependencies } from './dropped-emails.ts';
 import { duplicateHandlers } from './duplicates.ts';
 import { listHandlers } from './lists.ts';
 import { mailLogHandlers, type MailLogDependencies } from './mail-log.ts';
@@ -33,6 +34,7 @@ export {
   type CrmAudiences,
 } from './audience.ts';
 export type { CrmContext, CrmDependencies } from './context.ts';
+export type { DroppedEmailDependencies, ReadEmail } from './dropped-emails.ts';
 export { crmErasure } from './erasure.ts';
 export { mailLogAddress, newMailLogToken, type MailLogDependencies } from './mail-log.ts';
 export { crmNewRecordHandlers, type NewRecordParties } from './new-records.ts';
@@ -71,7 +73,11 @@ export function crmHandlers(deps: CrmDependencies) {
 }
 
 /** The logged email routes (#212): the logging address and the emails logged through it. */
-export function crmMailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies) {
-  return mailLogHandlers(deps, mail);
+export function crmMailLogHandlers<Context extends CrmContext>(
+  deps: CrmDependencies,
+  mail: MailLogDependencies & Omit<DroppedEmailDependencies<Context>, 'grantLabels'>,
+) {
+  const mailing = mailLogHandlers(deps, mail);
+  return { ...mailing, ...droppedEmailHandlers(deps, mailing, mail) };
 }
 export { organisationTasks } from './tasks.ts';

@@ -71,7 +71,7 @@ const recordParty: SubjectRule = {
 };
 
 const unnamedRecord: SubjectRule = {
-  none: 'The person it was for has been erased, so the record names nobody.',
+  none: 'The record names nobody: it is income, or the person it was for has been erased.',
 };
 
 type RecordAction = Extract<FinanceAuditAction, `finance.accounts_record.${string}`>;
@@ -86,6 +86,9 @@ const accountsFile: SubjectRule = {
   none: 'A file is about many payees; the event of each record in it names its own.',
 };
 
+const bankLine: SubjectRule = {
+  none: 'A bank line can pay a whole run; each of its payments names its own payee.',
+};
 const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
 
 export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRule>> = {
@@ -105,6 +108,8 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.payment_run.released': run,
   'finance.payment_run.paid': run,
   'finance.payment_run.cancelled': run,
+  'finance.bank_line.matched': bankLine,
+  'finance.bank_line.unmatched': bankLine,
   'finance.reference.changed': referencePayee,
   'finance.ledger_layout.changed': { none: "The layout of the tenant's export, about no one." },
   'finance.ledger.exported': { none: 'An export lists many payees; its event holds counts alone.' },
@@ -125,6 +130,7 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.owed_settings.changed': { none: "The tenant's own kinds and wording, about no one." },
   'finance.accounts_link.created': link,
   'finance.accounts_link.credentials_changed': link,
+  'finance.accounts_link.signed_in': link,
   'finance.accounts_link.changed': link,
   'finance.accounts_link.codes_changed': link,
   'finance.accounts_link.ended': link,

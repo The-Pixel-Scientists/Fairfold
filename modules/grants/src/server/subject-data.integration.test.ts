@@ -109,7 +109,7 @@ let b: Fixture;
 async function addFixture(): Promise<Fixture> {
   const tenant = await createTestTenant();
   return asMigratorIn(tenant.id, async (client) => {
-    const released = await addReleased(client, tenant);
+    const released = await addReleased(client, tenant, 'A clear plan for the hall.');
     const { parts } = released;
     const form = await insertRow(client, 'grants.form_version', {
       tenant_id: tenant.id,
@@ -177,6 +177,13 @@ async function addFixture(): Promise<Fixture> {
         { outcome: 'declined', amount_minor: null, currency: null },
       ),
     );
+    await insertRow(client, 'grants.decision_feedback', {
+      tenant_id: tenant.id,
+      decision_id: unreleased,
+      feedback: 'Weak case, and not released yet.',
+      created_by: parts.member,
+      updated_by: parts.member,
+    });
     const pendingReview = { ...review, application: pendingId };
     const pendingAssignment = await insertRow(
       client,
@@ -223,6 +230,14 @@ async function addFixture(): Promise<Fixture> {
         fellowship_id: fellowship,
         title: 'First review',
         due_on: '2027-06-01',
+        created_by: parts.member,
+      }),
+      'grants.rating_by_hand': await insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: released.application,
+        rating: 'amber',
+        explanation: 'The lead has left.',
+        until_on: '2027-06-01',
         created_by: parts.member,
       }),
       'grants.decision': released.decision,
@@ -374,6 +389,9 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
       ).toContain(id);
     }
     expect(data['grants.decision']?.[0]?.['grants.decision.outcome']?.value).toBe('accepted');
+    expect(
+      data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.feedback']),
+    ).toEqual([{ value: 'A clear plan for the hall.', sensitivity: 'personal' }]);
   });
 
   it('returns the messages on their applications, bodies included, and their notifications', async () => {

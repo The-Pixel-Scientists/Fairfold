@@ -5,6 +5,7 @@
 // the top, then where the live ones sit on likelihood and impact, then each
 // risk, highest rated first, linking to its grant or application.
 
+import { csvDay } from '@pixel-scientists/domain/platform';
 import {
   DataTable,
   EmptyState,
@@ -15,6 +16,7 @@ import {
   useListView,
   useLoad,
   useLocation,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -64,6 +66,7 @@ function RegisterView({ register }: { register: RiskRegister }) {
       return { place, likelihood, impact, count };
     })
     .sort((a, b) => b.likelihood * b.impact - a.likelihood * a.impact || b.impact - a.impact);
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'risks',
     noun: { one: 'risk', other: 'risks' },
@@ -138,7 +141,7 @@ function RegisterView({ register }: { register: RiskRegister }) {
       { header: 'Status', value: (row) => riskStatuses[row.status] },
       { header: 'Owner', value: ownerName },
       { header: 'Next review', value: (row) => row.reviewOn ?? '' },
-      { header: 'Last reviewed', value: (row) => row.reviewedAt.slice(0, 10) },
+      { header: 'Last reviewed', value: (row) => csvDay(row.reviewedAt, timeZone) },
     ],
   });
 

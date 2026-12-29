@@ -22,6 +22,8 @@ export {
   type MessageDependencies,
   type NoteDependencies,
   type NotesPlatform,
+  type ReferenceDependencies,
+  type RefereeEmail,
   type ReminderDependencies,
   type TemplateDependencies,
   type ViewDependencies,
@@ -69,6 +71,8 @@ export {
   type JoinCode,
   type PublicVoteDependencies,
 } from './votes/public.ts';
+export { applicantRefereeHandlers } from './references/referee.ts';
+export type { RefereeLink } from './references/referee.ts';
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';
@@ -98,7 +102,7 @@ export {
 export { reportTitles, sentReports, type SentReport } from './reports/published.ts';
 export { submissionProgramme } from './submissions/programme.ts';
 export { applicationForProfile } from './applications/for-profile.ts';
-export { grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
+export { applicantParties, grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
 export {
   monitoringCounts,
   monitoringRounds,

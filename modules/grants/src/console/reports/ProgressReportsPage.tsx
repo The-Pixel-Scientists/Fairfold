@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { csvDay } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -13,6 +14,7 @@ import {
   Tag,
   useListView,
   useLoad,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, ListView } from '@pixel-scientists/ui';
@@ -108,6 +110,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
   /** Why the last action failed. It is not a result, so it does not wear the tick. */
   const [problem, setProblem] = useState('');
   const [shape, setShape] = useState<'list' | 'month'>('list');
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'progress_reports',
     noun: { one: 'report', other: 'reports' },
@@ -136,7 +139,10 @@ function LadderView({ ladder }: { ladder: Ladder }) {
       { header: 'Step', value: (entry) => ladderSteps[entry.step] },
       { header: 'Days late', value: (entry) => Math.max(0, entry.daysLate) },
       { header: 'Reminders sent', value: (entry) => entry.reminders },
-      { header: 'Last reminded', value: (entry) => entry.remindedAt?.slice(0, 10) ?? '' },
+      {
+        header: 'Last reminded',
+        value: (entry) => (entry.remindedAt === null ? '' : csvDay(entry.remindedAt, timeZone)),
+      },
     ],
   });
 

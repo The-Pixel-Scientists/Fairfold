@@ -10,11 +10,13 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 
 import {
   ACCOUNTS_CODES_PATH,
+  ACCOUNTS_CONNECTED_PATH,
   ACCOUNTS_FILES_PATH,
   ACCOUNTS_LAYOUT_PATH,
   ACCOUNTS_PATH,
   ACCOUNTS_RECORDS_PATH,
   ACCOUNTS_SETTINGS_PATH,
+  BANK_PATH,
   LEDGER_EXPORT_PATH,
   LEDGER_PATH,
   NEW_OWED_PATH,
@@ -38,6 +40,7 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     title: 'Export for your ledger',
     load: () => import('./LedgerExportPage.tsx'),
   },
+  { path: BANK_PATH, title: 'Match to your bank', load: () => import('./BankPage.tsx') },
   { path: PAYEES_PATH, title: 'Payees and bank details', load: () => import('./PayeesPage.tsx') },
   {
     path: `${PAYEES_PATH}/:partyId`,
@@ -78,6 +81,11 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     path: ACCOUNTS_SETTINGS_PATH,
     title: 'Accounts link settings',
     load: () => import('./AccountsSettingsPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_CONNECTED_PATH,
+    title: 'Finish linking your accounts',
+    load: () => import('./AccountsConnectedPage.tsx'),
   },
   {
     path: ACCOUNTS_RECORDS_PATH,

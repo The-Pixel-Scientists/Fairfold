@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { asProblem, Button, Dialog, ErrorSummary, FieldGroup } from '@pixel-scientists/ui';
+import { asProblem, Button, Dialog, ErrorSummary, FieldGroup, Notice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 import { MAX_DECISIONS } from '../../contracts/index.ts';
-import type { DecisionInput, DecisionRow, Outcome } from '../../contracts/index.ts';
+import type {
+  BulkDecisionInput,
+  DecisionReason,
+  DecisionRow,
+  Outcome,
+} from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
-import { checkDraft, rangeHint } from './draft.ts';
-import type { AwardRange } from './draft.ts';
+import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
+import type { AwardRange, Problems } from './draft.ts';
 import { Failure } from './Failure.tsx';
-import { AmountField, OutcomeField } from './fields.tsx';
+import { AmountField, FeedbackField, OutcomeField, ReasonsField } from './fields.tsx';
 import { recordMany } from './loaders.ts';
 import { countOf } from './totals.ts';
 
 const OUTCOME_ID = 'bulk-outcome';
+const REASONS_ID = 'bulk-reasons';
+const FEEDBACK_ID = 'bulk-feedback';
 const amountId = (submissionId: string) => `bulk-amount-${submissionId}`;
 
 /** Which row a field path such as `body.decisions.3.decision.amount` names. */
@@ -25,27 +32,30 @@ interface FormProps {
   /** The rows to decide, none of them released. */
   rows: readonly DecisionRow[];
   range: AwardRange;
+  reasons: readonly DecisionReason[];
   onClose: () => void;
   onRecorded: (recorded: number) => void;
 }
 
-function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
+function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormProps) {
   const [outcome, setOutcome] = useState<Outcome | ''>('');
   const [amounts, setAmounts] = useState<Readonly<Record<string, unknown>>>(() =>
     Object.fromEntries(rows.map((row) => [row.submissionId, row.decision?.amount ?? null])),
   );
-  const [outcomeProblem, setOutcomeProblem] = useState<string>();
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const [feedback, setFeedback] = useState('');
+  const [problems, setProblems] = useState<Problems>({});
   const [amountProblems, setAmountProblems] = useState<Readonly<Record<string, string>>>({});
   const [failure, setFailure] = useState<readonly string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
 
   const refuse = (
-    problem: string | undefined,
+    problem: Problems,
     amountsWrong: Readonly<Record<string, string>>,
     lines: readonly string[] = [],
   ) => {
-    setOutcomeProblem(problem);
+    setProblems(problem);
     setAmountProblems(amountsWrong);
     setFailure(lines);
     setAttempt((count) => count + 1);
@@ -55,28 +65,49 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
     event.preventDefault();
     if (pending) return;
     if (outcome === '') {
-      refuse('Choose an outcome.', {});
+      refuse({ outcome: 'Choose an outcome.' }, {});
       return;
     }
     if (rows.length > MAX_DECISIONS) {
-      refuse(undefined, {}, [
+      refuse({}, {}, [
         `You can record up to ${String(MAX_DECISIONS)} decisions at once. Clear some of the selection and try again.`,
       ]);
       return;
     }
-    const decisions: { submissionId: string; decision: DecisionInput }[] = [];
+    const decisions: BulkDecisionInput['decisions'] = [];
     const wrong: Record<string, string> = {};
-    for (const { submissionId } of rows) {
-      const checked = checkDraft({ outcome, amount: amounts[submissionId] }, range);
-      if ('input' in checked) decisions.push({ submissionId, decision: checked.input });
-      else if (checked.problems.amount) wrong[submissionId] = checked.problems.amount;
+    let shared: Problems = {};
+    for (const { submissionId, decision } of rows) {
+      const held = draftOf(decision);
+      const checked = checkDraft(
+        {
+          outcome,
+          amount: amounts[submissionId],
+          // What is left alone here stays as it is on each decision that has it.
+          reasons: chosen.length > 0 ? chosen : held.reasons,
+          // Except that feedback never goes out with an outcome it was not written for.
+          feedback:
+            feedback.trim() === '' && outcome === held.outcome ? held.feedback : feedback.trim(),
+        },
+        range,
+        decision,
+      );
+      if ('input' in checked) {
+        // One a colleague has changed since this page was read is refused, by name.
+        const readAt = decision === null ? null : decision.updatedAt;
+        decisions.push({ submissionId, decision: checked.input, readAt });
+        continue;
+      }
+      const { amount, ...rest } = checked.problems;
+      if (amount) wrong[submissionId] = amount;
+      shared = { ...shared, ...rest };
     }
-    if (Object.keys(wrong).length > 0) {
-      refuse(undefined, wrong);
+    if (Object.keys(wrong).length > 0 || Object.keys(shared).length > 0) {
+      refuse(shared, wrong);
       return;
     }
 
-    setOutcomeProblem(undefined);
+    setProblems({});
     setAmountProblems({});
     setFailure([]);
     setPending(true);
@@ -84,18 +115,28 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
       onRecorded((await recordMany(roundId, decisions)).recorded);
     } catch (error) {
       const named: Record<string, string> = {};
-      for (const { field, message } of asProblem(error)?.errors ?? []) {
+      const others: string[] = [];
+      const problem = asProblem(error);
+      for (const { field, message } of problem?.errors ?? []) {
         const row = rows[Number(ROW.exec(field)?.[1])];
         if (row && field.endsWith('.amount')) named[row.submissionId] = message;
+        else if (row) others.push(`${row.organisation.name}: ${message}`);
       }
-      refuse(undefined, named, Object.keys(named).length > 0 ? [] : problemLines(error));
+      const lines = others.length > 0 ? [problem?.detail ?? '', ...others] : problemLines(error);
+      refuse({}, named, Object.keys(named).length > 0 ? [] : lines);
     } finally {
       setPending(false);
     }
   }
 
+  /** How many would lose what was written for them. */
+  const left =
+    outcome === ''
+      ? 0
+      : rows.filter(({ decision }) => decision?.feedback && decision.outcome !== outcome).length;
+
   const summary = [
-    ...(outcomeProblem ? [{ fieldId: OUTCOME_ID, message: outcomeProblem }] : []),
+    ...(problems.outcome ? [{ fieldId: OUTCOME_ID, message: problems.outcome }] : []),
     ...rows.flatMap(({ submissionId, organisation }) =>
       amountProblems[submissionId]
         ? [
@@ -106,6 +147,8 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
           ]
         : [],
     ),
+    ...(problems.reasons ? [{ fieldId: REASONS_ID, message: problems.reasons }] : []),
+    ...(problems.feedback ? [{ fieldId: FEEDBACK_ID, message: problems.feedback }] : []),
   ];
 
   return (
@@ -118,7 +161,12 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
     >
       <ErrorSummary key={attempt} errors={summary} />
       <Failure lines={failure} />
-      <OutcomeField id={OUTCOME_ID} value={outcome} error={outcomeProblem} onChange={setOutcome} />
+      <OutcomeField
+        id={OUTCOME_ID}
+        value={outcome}
+        error={problems.outcome}
+        onChange={setOutcome}
+      />
       {outcome === 'accepted' && (
         <FieldGroup legend="Amount to award to each" hint={rangeHint(range)}>
           {rows.map(({ submissionId, organisation }) => (
@@ -135,6 +183,33 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
             />
           ))}
         </FieldGroup>
+      )}
+      {outcome !== '' && outcome !== 'accepted' && (
+        <ReasonsField
+          id={REASONS_ID}
+          offered={reasonsOffered(reasons, [])}
+          values={chosen}
+          error={problems.reasons}
+          onChange={setChosen}
+          more="They go on every one of these. Leave them all blank to change nothing."
+        />
+      )}
+      {outcome !== '' && (
+        <FeedbackField
+          id={FEEDBACK_ID}
+          label="Feedback for every one of these applicants"
+          value={feedback}
+          error={problems.feedback}
+          onChange={setFeedback}
+          more="It replaces any already written. Leave it blank to keep what is there, unless the outcome changes."
+        />
+      )}
+      {left > 0 && (
+        <Notice tone="warning" title="Feedback written for another outcome">
+          {left === 1
+            ? 'One of these has feedback written for a different outcome. It is removed when you record this one.'
+            : `${String(left)} of these have feedback written for a different outcome. It is removed when you record this one.`}
+        </Notice>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
@@ -153,6 +228,8 @@ export interface BulkDecisionDialogProps {
   /** The rows chosen in the table. Released decisions are left as they are. */
   chosen: readonly DecisionRow[];
   range: AwardRange;
+  /** The organisation's reasons for giving no award. */
+  reasons: readonly DecisionReason[];
   onRecorded: (recorded: number) => void;
 }
 
@@ -163,6 +240,7 @@ export function BulkDecisionDialog({
   roundId,
   chosen,
   range,
+  reasons,
   onRecorded,
 }: BulkDecisionDialogProps) {
   const rows = chosen.filter((row) => (row.decision?.releasedAt ?? null) === null);
@@ -187,6 +265,7 @@ export function BulkDecisionDialog({
         roundId={roundId}
         rows={rows}
         range={range}
+        reasons={reasons}
         onClose={() => {
           onOpenChange(false);
         }}

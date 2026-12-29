@@ -22,6 +22,8 @@ export interface DecisionFacts {
   readonly organisation_id: string | null;
   readonly programme_title: string;
   readonly round_title: string;
+  /** The feedback written for them, if any: the email says that there is some, and never what. */
+  readonly feedback: string | null;
 }
 
 /** The merge values for the decision's recipient, and the address to send to (null if they have none). */
@@ -42,6 +44,7 @@ export async function mergeValuesFor(
       roundTitle: facts.round_title,
       portalLink: await applicationsLink(tx, portalOrigin),
       amount: facts.amount_minor === null ? null : money(facts.amount_minor, facts.currency),
+      hasFeedback: (facts.feedback ?? '') !== '',
       formats: await funderFormats(tx),
     },
   };

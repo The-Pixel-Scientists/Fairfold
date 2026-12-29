@@ -57,6 +57,7 @@ import {
   returnInputSchema,
 } from './schemas.ts';
 import { accountsLinkRoutes } from './accounts-link-routes.ts';
+import { bankRoutes } from './bank.ts';
 import { ledgerRoutes } from './ledger.ts';
 import { owedRoutes } from './owed-routes.ts';
 
@@ -348,6 +349,7 @@ export const financeRoutes = {
   releasePaymentRun,
   markPaymentRunPaid,
   cancelPaymentRun,
+  ...bankRoutes,
   ...ledgerRoutes,
   ...paymentTaskRoutes,
   ...owedRoutes,

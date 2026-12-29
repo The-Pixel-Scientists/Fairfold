@@ -3,7 +3,7 @@
 // Payments' contribution to subject access (ADR 0016, ADR 0027, ADR 0043):
 // the payee's bank details versions, with who approved and how each was
 // checked, the payments asked for them, the run items that paid them, the
-// finance tasks on those payments, the references the funder's finance
+// bank lines they are matched to, the finance tasks on those payments, the references the funder's finance
 // system uses for them, the money they owed back with every reminder about
 // it, and the records of theirs sent to the accounts package. Runs and their approvals name no payee, so none is
 // included. The column lists copy the classification map, which a module
@@ -144,6 +144,11 @@ export const subjectTables: Readonly<
       'new_account',
     ),
   },
+  'finance.bank_line_payment': {
+    column: 'payment_request_id',
+    parent: 'finance.payment_request',
+    columns: internal('tenant_id', 'id', 'line_id', 'payment_request_id'),
+  },
   'finance.payment_task': {
     column: 'payment_request_id',
     parent: 'finance.payment_request',
@@ -267,7 +272,15 @@ export const subjectTables: Readonly<
   },
   'finance.accounts_contact': {
     column: 'party_id',
-    columns: internal('tenant_id', 'id', 'link_id', 'party_id', 'external_id', 'created_at'),
+    columns: internal(
+      'tenant_id',
+      'id',
+      'link_id',
+      'party_id',
+      'side',
+      'external_id',
+      'created_at',
+    ),
   },
   'finance.accounts_record': {
     column: 'party_id',
@@ -280,6 +293,7 @@ export const subjectTables: Readonly<
         'source_id',
         'turn',
         'party_id',
+        'payer_name',
         'number',
         'dated',
         'due_on',
@@ -306,6 +320,7 @@ export const subjectTables: Readonly<
         'put_right_at',
         'put_right_by',
         'put_right_for',
+        'put_right_to',
         'created_at',
         'created_by',
         'updated_at',

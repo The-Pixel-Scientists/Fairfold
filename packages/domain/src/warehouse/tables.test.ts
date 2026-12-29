@@ -111,6 +111,7 @@ describe('the warehouse model', () => {
       'funds_period',
       'funds_fund',
       'funds_budget',
+      'funds_accounts_figure',
       'funds_allocation',
       'funds_budget_move',
       'volunteer_role',
@@ -381,7 +382,12 @@ describe('the warehouse model', () => {
       | 'engage_event_attendee'
     >();
     expectTypeOf<WarehouseTableOf<'funds'>>().toEqualTypeOf<
-      'funds_period' | 'funds_fund' | 'funds_budget' | 'funds_allocation' | 'funds_budget_move'
+      | 'funds_period'
+      | 'funds_fund'
+      | 'funds_budget'
+      | 'funds_accounts_figure'
+      | 'funds_allocation'
+      | 'funds_budget_move'
     >();
     expectTypeOf<WarehouseTableOf<'passport'>>().toEqualTypeOf<
       'passport_document' | 'passport_year' | 'passport_share' | 'passport_request'

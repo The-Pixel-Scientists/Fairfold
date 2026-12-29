@@ -82,6 +82,15 @@ describe('csvReader', () => {
     ]);
   });
 
+  it('reads rows that end with a carriage return alone, as an older Mac wrote them', () => {
+    const file = `${TITLES}\ra,"Club\rroom",GBP,10,2026-05-01,Trust,NE1 7RU,GB-CHC-1,Foundation,\r\rb,Second,GBP,20,2026-06-01,Trust,LS1 4AP,GB-CHC-1,Foundation,\r`;
+    const rows = everyWay(csvReader, file).map((item) => grantRow(item).row);
+    expect(rows).toMatchObject([
+      { grant_ref: 'a', amount_minor: 1000 },
+      { grant_ref: 'b', amount_minor: 2000 },
+    ]);
+  });
+
   it('refuses a file with other columns, one that stops inside a quote, a line of commas and an empty one', () => {
     const commas = `${TITLES}\n${','.repeat(6000)}`;
     for (const file of ['Name,Amount\nx,1\n', `${TITLES}\n"a","never closed`, commas, '']) {

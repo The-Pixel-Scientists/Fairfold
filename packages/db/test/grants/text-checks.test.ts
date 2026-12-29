@@ -18,14 +18,20 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 const LINE_CHECKS = [
+  'agreement_signature_role_text',
   'award_condition_title_text',
   'budget_line_category_text',
   'email_template_version_subject_text',
   'payment_condition_text',
+  'named_referee_capacity_text',
+  'named_referee_name_text',
+  'programme_area_words_text',
   'programme_summary_text',
   'programme_title_text',
   'progress_report_title_text',
   'publisher_setting_funder_name_text',
+  'reference_capacity_text',
+  'reference_name_text',
   'review_kind_name_text',
   'review_question_label_text',
   'round_title_text',
@@ -36,6 +42,7 @@ const LINE_CHECKS = [
 const TEXT_CHECKS = [
   'agreement_terms_text',
   'closeout_note_text',
+  'decision_feedback_text',
   'email_template_version_body_text',
   'programme_case_indicators_text',
   'programme_case_need_text',
@@ -43,6 +50,8 @@ const TEXT_CHECKS = [
   'programme_case_risks_text',
   'programme_case_strategic_fit_text',
   'programme_description_text',
+  'rating_by_hand_explanation_text',
+  'reference_answer_text',
   'repayment_note_text',
   'report_date_change_reason_text',
   'review_answer_answer_text',

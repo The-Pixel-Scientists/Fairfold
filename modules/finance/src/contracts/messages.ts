@@ -77,6 +77,10 @@ export const financeMessages = {
   accountsPackage: 'Choose your accounts package from the list.',
   accountsName: 'Enter the client ID your accounts package gave you.',
   accountsSecret: 'Enter the client secret your accounts package gave you.',
+  accountsSignInAs:
+    'Enter the user and company as user@company, with |entity after it if you use entities.',
+  accountsReturn: 'That sign-in did not come back whole. Start it again.',
+  accountsJournal: 'Choose a journal from the list.',
   accountsStart: 'Enter the date to start from.',
   accountsSends: 'Choose what to send from the list.',
   accountsAs: 'Choose from the list.',
@@ -86,6 +90,8 @@ export const financeMessages = {
   accountsOption: 'Choose an option from the list.',
   accountsSubject: 'Choose a programme, a fund or a kind of money owed that is on the list.',
   accountsRecords: 'Choose from 1 to 200 records.',
+  accountsDonors:
+    'Enter the name your accounts show gifts from, such as Donations, in 200 characters or fewer.',
   accountsReason: 'Say why this is left out, in 1,000 characters or fewer.',
   fileStart: 'Choose what you import the file into.',
   fileRecords: 'Choose from 1 to 500 records.',
@@ -106,6 +112,11 @@ export const financeMessages = {
   fileCategories: 'Have six categories at most.',
   fileCategoryName: 'Enter a name for the category, in 100 characters or fewer.',
   fileCategoryTwice: 'Another category has this name.',
+  bankDays: 'Choose a first day on or before the last, and no more than 500 days apart.',
+  bankLeftOn: 'Enter the day the money left the bank, today or earlier.',
+  bankAmount: 'Enter the amount that left the bank, more than nothing.',
+  bankMatches: 'Choose from 1 to 200 bank lines, for 1,000 payments at most.',
+  bankTwice: 'Match each payment to one bank line.',
 } as const;
 
 export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessages];
@@ -178,6 +189,12 @@ export const financeRefusals = {
     'The link has stopped, so nothing can be sent. Put the problem right, then try again.',
   accountsNotRefreshed:
     'Your accounts have not been read yet. Wait a moment, then reload the page.',
+  accountsNoSignIn: 'This accounts package needs no sign-in of its own.',
+  accountsNotSignedIn: 'Sign in to your accounts package first.',
+  accountsSignInOld:
+    'That sign-in was used already, took too long, or was begun by someone else. If your accounts page asks you to sign in, start it again there.',
+  accountsOtherCompany:
+    'That is a different company from the one this link is for. Use the same one, or end this link and set up another.',
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
   accountsGone:
     'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',
@@ -191,6 +208,13 @@ export const financeRefusals = {
   accountsFileNotMade: 'This file has been marked as imported or taken back. Reload to see it.',
   accountsFileNotImported: 'This file is not marked as imported. Reload to see it.',
   accountsNotDifferent: 'Fairfold and your accounts already agree on this. Reload to see it.',
+  bankNotPaid:
+    'One of these payments is not recorded as paid. Record its payment run as paid first, then match it.',
+  bankMatched:
+    'One of these payments was matched to a bank line just now, so nothing was matched. Choose the file again to see what is left.',
+  bankAmountDiffers:
+    'The amount on a bank line is not what its payments come to, so nothing was matched. Say that you have checked the difference, or choose other payments.',
+  bankLeftLater: 'A bank line is dated after today. Check the dates in the file.',
   accountsNotLeftOut: 'Only a record that was left out can be put back. Reload to see it.',
 } as const;
 

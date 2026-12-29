@@ -29,6 +29,9 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.payment_run.released',
   'finance.payment_run.paid',
   'finance.payment_run.cancelled',
+  // Payments matched to a line of the bank's export, and a match undone (ADR 0122).
+  'finance.bank_line.matched',
+  'finance.bank_line.unmatched',
   // A finance system reference set, changed or taken away (migration 0302).
   'finance.reference.changed',
   'finance.ledger_layout.changed',
@@ -55,6 +58,7 @@ export const financeAuditActions = defineAuditActions('finance', [
   // The link to the accounts package (issue 389).
   'finance.accounts_link.created',
   'finance.accounts_link.credentials_changed',
+  'finance.accounts_link.signed_in',
   'finance.accounts_link.changed',
   'finance.accounts_link.codes_changed',
   'finance.accounts_link.ended',
@@ -66,7 +70,7 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.accounts_record.put_back',
   'finance.accounts_record.sent',
   'finance.accounts_record.refused',
-  // Any of the above for a payment to someone erased since, whom the record cannot name.
+  // Any of the above for income, or for someone erased since, where the record names nobody.
   'finance.accounts_record.unnamed_changed',
   // The package now says something else about a record it was sent.
   'finance.accounts_record.status_read',

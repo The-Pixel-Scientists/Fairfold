@@ -28,6 +28,15 @@ export type {
 } from './context.ts';
 export { fundraisingErasure } from './erasure.ts';
 export { sendLetter, type LetterJobDependencies, type SendOutcome } from './letters.ts';
+export {
+  fundIncome,
+  moneyIn,
+  type FundIncome,
+  type MoneyIn,
+  type MoneyInLine,
+  type MoneyInLineKind,
+  type MoneyInSource,
+} from './income.ts';
 export { fundraisingRepoint } from './repoint.ts';
 export { fundraisingSearch } from './search.ts';
 export { fundraisingSubjectData } from './subject-data.ts';

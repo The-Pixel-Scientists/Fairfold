@@ -235,6 +235,8 @@ export interface AccountsAward {
   readonly currency: string;
   /** What is owed on it whatever happens: its amount, less what waits on a condition. */
   readonly liabilityMinor: number;
+  /** The part that waits on a condition, which the accounts are not told of until it is met. */
+  readonly contingentMinor: number;
   /** The ids of its instalments, which its payments name as their source. */
   readonly instalmentIds: readonly string[];
   /** The repayments recorded on it. */
@@ -255,6 +257,30 @@ export interface AccountsProject {
   readonly paymentIds: readonly string[];
 }
 
+/**
+ * A sum that reached the bank for gifts or Gift Aid, as the accounts package
+ * is told of it (ADR 0102). Its lines in, less its lines out, are
+ * `netMinor`, which is below zero where money left the bank.
+ */
+export interface AccountsIncome {
+  readonly id: string;
+  /** What it is, such as `Stripe payout`. */
+  readonly label: string;
+  /** Who paid it in, such as a payment service; null where donors did. */
+  readonly payer: string | null;
+  readonly reference: string | null;
+  readonly arrivedOn: string;
+  readonly currency: string;
+  readonly netMinor: number;
+  readonly path: string;
+  readonly lines: readonly {
+    readonly kind: 'gift' | 'gift_aid' | 'refund' | 'dispute' | 'fee' | 'other';
+    readonly amountMinor: number;
+    readonly out: boolean;
+    readonly fundId: string | null;
+  }[];
+}
+
 /** The funds, and the parts of awards and payments that draw on them, by the award's or payment's id. */
 export interface AccountsFunds {
   readonly funds: readonly {
@@ -266,6 +292,8 @@ export interface AccountsFunds {
     string,
     readonly { readonly fundId: string; readonly amountMinor: number }[]
   >;
+  /** Where income goes that nobody chose a fund for, if the organisation says. */
+  readonly incomeFundId: string | null;
 }
 
 /** One piece of work for the worker on a link. */
@@ -282,6 +310,8 @@ export interface AccountsParts {
   readonly awards: (tx: Tx) => Promise<readonly AccountsAward[]>;
   /** Every project with any money to it; none where Activities is off. */
   readonly projects: (tx: Tx) => Promise<readonly AccountsProject[]>;
+  /** Every sum that reached the bank from a day on; null where Fundraising is off. */
+  readonly income: (tx: Tx, from: string) => Promise<readonly AccountsIncome[] | null>;
   /** Every programme; none where the grant tool is off. */
   readonly programmes: (
     tx: Tx,
@@ -291,12 +321,39 @@ export interface AccountsParts {
   /** Seals a package's credentials; undefined where the server has no key for them. */
   readonly seal:
     | ((
-        place: { readonly tenantId: string; readonly linkId: string },
+        place: AccountsPlace,
         secret: string,
       ) => { readonly sealed: Buffer; readonly keyVersion: number })
     | undefined;
+  /** Seals a member's sign-in to the package, and the note they come back with; undefined as `seal` is. */
+  readonly signIn: AccountsSignInParts | undefined;
+  /** Where in the console a package sends a member back after they sign in to it. */
+  readonly returnTo: (tx: Tx) => Promise<string>;
   /** Queues the work, done by the worker once this request commits. */
   readonly queue: (tx: Tx, context: FinanceContext, work: AccountsWork) => Promise<void>;
+}
+
+/** The link a sealed value is kept for, and for no other. */
+export interface AccountsPlace {
+  readonly tenantId: string;
+  readonly linkId: string;
+}
+
+export interface AccountsSignInParts {
+  readonly seal: (
+    place: AccountsPlace,
+    words: string,
+  ) => { readonly sealed: Buffer; readonly keyVersion: number };
+  /** What a member's browser takes to the package and brings back, so no one else's answer is taken. */
+  readonly note: (place: AccountsPlace, by: AccountsSignInBy) => string;
+  /** Whether a note was made for this member and this link, a few minutes ago at most, and no one has signed in since. */
+  readonly isNote: (place: AccountsPlace, by: AccountsSignInBy, note: string) => boolean;
+}
+
+/** Who begins or finishes a sign-in, and when anyone last finished one, so that each works once. */
+export interface AccountsSignInBy {
+  readonly memberId: string;
+  readonly lastAt: Date | null;
 }
 
 /** What the platform passes in. */

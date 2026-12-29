@@ -71,14 +71,18 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
   and the demo sends to neither. An equality monitoring report counts one
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
-- **Payments.** The link to Xero was tested against a stand-in, not a live
-  organisation, and other accounts packages are linked by a file
-  to import, whose layouts were not tried in a live copy of each. Money owed
+- **Payments.** The links to Xero, QuickBooks Online and Sage Intacct were
+  tested against stand-ins, not the packages themselves. Other accounts packages
+  are linked by a file to import, whose layouts were not tried in a live copy of
+  each. Gifts and Gift Aid sent to the accounts have not been tried in a live
+  copy of any package. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, until seven years after the last payment. No funder can change
   that period.
-- **Fund Accounting** (first version). It holds no income and no fund balances.
+- **Fund Accounting** (first version). What is left in a fund starts from a
+  balance someone copies from the accounts, because no package is asked for it,
+  and counts only what Fairfold knows of. No accountant has reviewed it.
   The funds an award or a project draws on choose its accounts in the accounts
   package, but moves between budgets are not sent. A fund has one currency.
 - **Activities** (first version). It keeps no invoices and no timesheets, and a

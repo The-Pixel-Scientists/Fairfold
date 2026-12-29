@@ -25,6 +25,7 @@ import {
   type FundsDependencies,
   type SourceUse,
 } from '@pixel-scientists/funds/server';
+import { fundIncome } from '@pixel-scientists/fundraising/server';
 import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
 
 import { recordHistory } from '../platform/audit-log/index.ts';
@@ -75,6 +76,7 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
     partyNames: partyLabels,
     programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),
     uses: async (tx, id) => [...(await awards(tx, id)), ...(await ofProjects(tx, id))],
+    income: async (tx) => ((await switchedOn(tx, 'fundraising')) ? fundIncome(tx) : []),
     memberNames,
     today: funderToday,
   });
@@ -115,6 +117,9 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.getFundMonths, handlers.getFundMonths),
       route(fundsRoutes.getFundBudgets, handlers.getFundBudgets),
       route(fundsRoutes.setFundBudget, handlers.setFundBudget),
+      route(fundsRoutes.listAccountsFigures, handlers.listAccountsFigures),
+      route(fundsRoutes.addAccountsFigure, handlers.addAccountsFigure),
+      route(fundsRoutes.removeAccountsFigure, handlers.removeAccountsFigure),
       route(fundsRoutes.listFundUses, handlers.listFundUses),
       route(fundsRoutes.listAwardFunds, handlers.listAwardFunds),
       route(fundsRoutes.getAwardFunds, handlers.getAwardFunds),

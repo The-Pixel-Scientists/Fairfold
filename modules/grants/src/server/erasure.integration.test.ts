@@ -7,6 +7,8 @@
 // form version, with everything else kept, nothing of another person, and
 // nothing across tenants. It runs the same with the module switched off.
 
+import { randomBytes } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../../../../packages/db/src/database.ts';
@@ -17,6 +19,7 @@ import {
   addFile,
   addParts,
   applicationRow,
+  submit,
 } from '../../../../packages/db/test/grants/application-fixtures.ts';
 import {
   addThread,
@@ -33,10 +36,14 @@ import {
 } from '../../../../packages/db/test/reminders/fixtures.ts';
 import {
   asMigratorIn,
+  asRoleIn,
   createTestTenant,
   insertRow,
+  insertStatement,
+  outcome,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
+import { signaturesOf } from './award/signatures.ts';
 import { grantsErasure } from './erasure.ts';
 import type { Tx } from './programme/tables.ts';
 
@@ -69,7 +76,10 @@ const ANSWERS = {
 };
 
 interface Fixture {
+  /** The applicant's signature on an agreement. */
+  signature: string;
   readonly tenant: TestTenant;
+  readonly member: string;
   readonly person: string;
   readonly bystander: string;
   readonly applications: readonly string[];
@@ -93,6 +103,11 @@ interface Fixture {
   /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
   readonly review: string;
   readonly otherReview: string;
+  readonly rated: string;
+  readonly otherRated: string;
+  /** What staff wrote for the person about a decision, and for the bystander. */
+  readonly feedback: string;
+  readonly otherFeedback: string;
 }
 
 /** A report form with a public answer and a personal one. */
@@ -250,9 +265,92 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    const rate = (application: string) =>
+      insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: application,
+        rating: 'red',
+        explanation: NOTE_TEXT,
+        until_on: '2027-06-01',
+        created_by: parts.member,
+      });
+    const rated = await rate(applications[0] ?? '');
+    const otherRated = await rate(other);
+    const told = async (application: string) => {
+      await submit(client, application, parts.stages[1]);
+      const decision = await insertRow(client, 'grants.decision', {
+        tenant_id: tenant.id,
+        application_id: application,
+        outcome: 'declined',
+        recorded_by: parts.member,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      return insertRow(client, 'grants.decision_feedback', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        reasons: ['need_unclear'],
+        feedback: NOTE_TEXT,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+    };
+    /** Someone the applicant named, who was asked and has answered. */
+    const spokenFor = async (application: string) => {
+      const referee = { name: 'Rowan Referee', email: 'rowan@example.org', capacity: 'A partner' };
+      const row = { tenant_id: tenant.id, application_id: application, ...referee };
+      await insertRow(client, 'grants.named_referee', {
+        ...row,
+        ask_first: false,
+        created_by: parts.member,
+      });
+      const reference = await insertRow(client, 'grants.reference', {
+        ...row,
+        token_hash: randomBytes(32),
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      await insertRow(client, 'grants.reference_answer', {
+        tenant_id: tenant.id,
+        reference_id: reference,
+        position: 0,
+        question: 'How do you know them?',
+        answer: NOTE_TEXT,
+      });
+      await client.query(
+        "UPDATE grants.reference SET status = 'given', token_hash = NULL, answered_at = now() WHERE id = $1",
+        [reference],
+      );
+    };
+    await spokenFor(applications[1] ?? '');
+    await spokenFor(other);
+    const feedback = await told(applications[1] ?? '');
+    const otherFeedback = await told(other);
+    // They signed the agreement of their first application (migration 0540).
+    const agreement = await insertRow(client, 'grants.agreement', {
+      tenant_id: tenant.id,
+      application_id: applications[0] ?? '',
+      terms: 'Synthetic terms.',
+      created_by: parts.member,
+      updated_by: parts.member,
+    });
+    await client.query(
+      `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+        WHERE id = $1`,
+      [agreement, parts.member],
+    );
+    await client.query(`UPDATE party.person SET given_name = 'Ada' WHERE id = $1`, [parts.person]);
+    const signature = await insertRow(client, 'grants.agreement_signature', {
+      tenant_id: tenant.id,
+      agreement_id: agreement,
+      person_id: parts.person,
+      role: 'Chair of trustees',
+    });
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
+      signature,
       tenant,
+      member: parts.member,
       person: parts.person,
       bystander,
       applications,
@@ -270,6 +368,10 @@ async function addFixture(): Promise<Fixture> {
       otherReport,
       review,
       otherReview,
+      rated,
+      otherRated,
+      feedback,
+      otherFeedback,
     };
   });
 }
@@ -284,6 +386,37 @@ const reportAnswersOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0]?.answers;
+  });
+
+/** What a decision says: its reasons, and the applicant's feedback. */
+const feedbackOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ reasons: string[]; feedback: string }>(
+      'SELECT reasons, feedback FROM grants.decision_feedback WHERE id = $1',
+      [id],
+    );
+    return rows[0];
+  });
+
+/** How many people are named on an application, and how many have been asked. */
+const referencesOn = (fixture: Fixture, application: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ named: number; references: number }>(
+      `SELECT (SELECT count(*)::int FROM grants.named_referee WHERE application_id = $1) AS named,
+              (SELECT count(*)::int FROM grants.reference WHERE application_id = $1) AS references`,
+      [application],
+    );
+    return rows[0];
+  });
+
+/** A rating set by hand, and why. */
+const ratingOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ rating: string; explanation: string }>(
+      'SELECT rating, explanation FROM grants.rating_by_hand WHERE id = $1',
+      [id],
+    );
+    return rows[0];
   });
 
 /** Staff's note on a fellowship review, and how the review went. */
@@ -397,6 +530,12 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
+      'grants.agreement_signature': 0,
+      'grants.rating_by_hand': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -417,6 +556,12 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
+      'grants.decision_feedback': 1,
+      'grants.reference_answer': 1,
+      'grants.reference': 1,
+      'grants.named_referee': 1,
+      'grants.agreement_signature': 1,
+      'grants.rating_by_hand': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -443,6 +588,28 @@ describe('grantsErasure', () => {
     expect(await reviewOf(a, a.review)).toEqual({ note: '', outcome: 'on_track' });
     expect(await reviewOf(a, a.otherReview)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
     expect(await reviewOf(b, b.review)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
+    expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', explanation: '' });
+    expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+    expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+  });
+
+  it('lets nobody write another reason on a grant of theirs', async () => {
+    await asRoleIn('app_api', a.tenant.id, async (client) => {
+      const rate = (application: string) => {
+        const { text, values } = insertStatement(client, 'grants.rating_by_hand', {
+          tenant_id: a.tenant.id,
+          application_id: application,
+          rating: 'amber',
+          explanation: NOTE_TEXT,
+          until_on: '2027-06-01',
+          created_by: a.member,
+        });
+        return outcome(client, text, values);
+      };
+      expect(await rate(a.applications[1] ?? '')).toBe('55000');
+      // The bystander's gets as far as the rule that a grant has one at a time.
+      expect(await rate(a.other)).toBe('23505');
+    });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
@@ -483,6 +650,67 @@ describe('grantsErasure', () => {
     expect((await recipientOf(b, b.reminder)).recipient).toBe(b.person);
   });
 
+  it('takes away the feedback on the person’s decision, keeps the reasons, and leaves a bystander’s', async () => {
+    expect(await feedbackOf(a, a.feedback)).toEqual({ reasons: ['need_unclear'], feedback: '' });
+    expect((await feedbackOf(a, a.otherFeedback))?.feedback).toBe(NOTE_TEXT);
+    expect((await feedbackOf(b, b.feedback))?.feedback).toBe(NOTE_TEXT);
+  });
+
+  it('deletes who the person named and what was written about them, and leaves a bystander’s', async () => {
+    expect(await referencesOn(a, a.applications[1] ?? '')).toEqual({ named: 0, references: 0 });
+    expect(await referencesOn(a, a.other)).toEqual({ named: 1, references: 1 });
+    expect(await referencesOn(b, b.applications[1] ?? '')).toEqual({ named: 1, references: 1 });
+  });
+
+  it('clears the name and role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
+    const signerOf = (fixture: Fixture) =>
+      asMigratorIn(fixture.tenant.id, async (client) => {
+        const { rows } = await client.query<{ role: string; named: boolean; person_id: string }>(
+          "SELECT role, signer_name <> '' AS named, person_id FROM grants.agreement_signature WHERE id = $1",
+          [fixture.signature],
+        );
+        return rows[0];
+      });
+    expect(await signerOf(a)).toEqual({ role: '', named: false, person_id: a.person });
+    expect(await signerOf(b)).toEqual({
+      role: 'Chair of trustees',
+      named: true,
+      person_id: b.person,
+    });
+  });
+
+  it('shows no name for an erased signer, and not the address erasure leaves', async () => {
+    const settings = databaseSettings('app_api', 1);
+    const api = createDatabase<unknown>({
+      host: settings.host,
+      port: settings.port,
+      database: settings.database,
+      password: settings.password,
+      role: 'app_api',
+      maxConnections: 1,
+      applicationName: 'tps-db-tests',
+    });
+    const shown = async (fixture: Fixture) => {
+      const agreement = await asMigratorIn(fixture.tenant.id, async (client) => {
+        const { rows } = await client.query<{ id: string; offer: number }>(
+          'SELECT agreement_id AS id, offer FROM grants.agreement_signature WHERE id = $1',
+          [fixture.signature],
+        );
+        return rows[0] ?? { id: '', offer: 0 };
+      });
+      const signatures = await withTenant(api, trustedTenantId(fixture.tenant.id), (tx: Tx) =>
+        signaturesOf(tx, { ...agreement, state: 'offered' }),
+      );
+      return signatures.map(({ name }) => name);
+    };
+    try {
+      expect(await shown(a)).toEqual([null]);
+      expect(await shown(b)).toEqual([expect.stringContaining('Ada')]);
+    } finally {
+      await api.destroy();
+    }
+  });
+
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
@@ -490,6 +718,12 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
+      'grants.agreement_signature': 0,
+      'grants.rating_by_hand': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,

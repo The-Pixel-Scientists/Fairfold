@@ -25,6 +25,7 @@ import {
   useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 
@@ -143,7 +144,7 @@ function FileStep({
                 onChange={(event) => {
                   const picked = event.currentTarget.files?.[0];
                   if (picked === undefined) return;
-                  void picked.text().then((text) => {
+                  void fileWords(picked).then((text) => {
                     const read = readHistoryFile(text);
                     if ('refusal' in read) {
                       setProblem(read.refusal);
@@ -253,7 +254,8 @@ function RowsTable({
   const key = `${importId}|${state}|${String(version)}`;
   const { state: loaded, retry } = useLoad(loadRowsByKey, key);
   const columns: readonly Column<HistoryRow>[] = [
-    { key: 'row', header: 'Row', align: 'end', cell: (row) => count(row.row) },
+    // The headings are the file's first row, so its first row of history is the spreadsheet's row 2.
+    { key: 'row', header: 'Row', align: 'end', cell: (row) => count(row.row + 1) },
     {
       key: 'reference',
       header: 'Reference',

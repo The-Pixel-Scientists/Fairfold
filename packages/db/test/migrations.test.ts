@@ -212,7 +212,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
-                         funds.fund_task`.execute(trx);
+                         funds.fund_task, funds.accounts_figure`.execute(trx);
       // And 0444's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
@@ -235,7 +235,8 @@ describe('migrations', { timeout: 300_000 }, () => {
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
-                         grants.programme_case,
+                         grants.reference_setting, grants.named_referee, grants.reference,
+                         grants.reference_answer, grants.programme_area, grants.programme_case,
                          governance.meeting_task, governance.meeting_attendance
                 CASCADE`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which

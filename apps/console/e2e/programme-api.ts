@@ -265,6 +265,7 @@ export async function stubProgrammes(
                 weight: item.weight ?? 1,
                 scaleMin: item.scaleMin ?? 1,
                 scaleMax: item.scaleMax ?? 5,
+                ...(item.scoreWords === undefined ? {} : { scoreWords: item.scoreWords }),
               })),
               questions: asked.map((item): ReviewQuestion => ({
                 id: item.id ?? nextId(),
@@ -385,6 +386,8 @@ export async function stubProgrammes(
       }
       return ok(setUp.templates);
     },
+    [`GET ${programmeBase}/area`]: () =>
+      ok({ words: 'The North East', postcodes: ['NE', 'DH'], updatedAt: programme.updatedAt }),
     [`GET ${programmeBase}/history`]: () => ok({ versions: setUp.programmeVersions }),
     [`GET ${roundBase}/history`]: () => ok({ versions: setUp.roundVersions }),
     ...more,

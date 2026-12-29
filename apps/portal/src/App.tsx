@@ -28,10 +28,12 @@ import SignInPage from './auth/SignInPage.tsx';
 import SignUpPage from './auth/SignUpPage.tsx';
 import OpenGrantPage from './browse/OpenGrantPage.tsx';
 import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
+import WhichGrantPage from './browse/WhichGrantPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
 import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
 import { hasId } from './params.ts';
+import NoFunderPage from './pages/NoFunderPage.tsx';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
 import StartPage from './pages/StartPage.tsx';
 import UnknownFunderPage from './pages/UnknownFunderPage.tsx';
@@ -56,6 +58,7 @@ import {
   MEMBERSHIP_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
+  WHICH_GRANT_PATH,
   ORGANISATIONS_PATH,
   ORGANISATION_PATH,
   PASSWORD_RESET_SENT_PATH,
@@ -68,6 +71,7 @@ import {
   VOLUNTEER_ROLES_PATH,
   VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
+import { FitDraftProvider } from './browse/fitDraft.tsx';
 import JobPage from './jobs/JobPage.tsx';
 import JobsPage from './jobs/JobsPage.tsx';
 import { jobRoutes } from './jobs/routes.ts';
@@ -102,7 +106,8 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
   {
     path: HOME_PATH,
     title: "Use your funder's link",
-    load: () => import('./pages/NoFunderPage.tsx'),
+    // In the main bundle: a demo's visitors start here, and a page asked for later costs them a wait.
+    component: NoFunderPage,
   },
   {
     path: HOW_APPLYING_WORKS_PATH,
@@ -125,6 +130,7 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: hasId('roundId'),
     component: OpenGrantPage,
   },
+  { path: WHICH_GRANT_PATH, title: 'Check which grants fit you', component: WhichGrantPage },
   { path: VOLUNTEER_ROLES_PATH, title: 'Volunteer', component: OpenRolesPage },
   {
     path: VOLUNTEER_ROLE_PATH,
@@ -232,7 +238,11 @@ const sharedProps = (slug: string) => ({
 function TenantRouter({ slug }: { slug: string }) {
   const { state } = useSession();
   const routes = useMemo(() => routesFor(state, ownRoutes, tools), [state]);
-  return <Router routes={routes} notFound={tenantNotFound} {...sharedProps(slug)} />;
+  return (
+    <FitDraftProvider>
+      <Router routes={routes} notFound={tenantNotFound} {...sharedProps(slug)} />
+    </FitDraftProvider>
+  );
 }
 
 /** The funder's pages, or the one page that says the funder cannot be found. */

@@ -59,48 +59,70 @@ export const roundValues = (
   countriesRequest: round.countriesRequest,
 });
 
+/** What each score means as one text, a line for each: "1: Little evidence". One nobody described has no line. */
+const describedScores = (lowest: number, words: readonly string[]): string =>
+  words
+    .flatMap((text, index) => (text === '' ? [] : [`${String(lowest + index)}: ${text}`]))
+    .join('\n');
+
 /** Stages and criteria by id, as a round's history records them. */
 export const stageValues = (stages: readonly Stage[]): ConfigObject => ({
   stages: Object.fromEntries(
-    stages.map(({ id, name, position, reviewKind, reviewsDueOn, criteria, questions = [] }) => [
-      id,
-      {
+    stages.map(
+      ({
+        id,
         name,
         position,
         reviewKind,
         reviewsDueOn,
-        criteria: Object.fromEntries(
-          criteria.map((criterion, index) => [
-            criterion.id,
-            {
-              label: criterion.label,
-              guidance: criterion.guidance,
-              weight: criterion.weight,
-              scaleMin: criterion.scaleMin,
-              scaleMax: criterion.scaleMax,
-              position: index + 1,
-            },
-          ]),
-        ),
-        // Left out when there are none, so a round's history before
-        // questions existed reads the same.
-        ...(questions.length === 0
-          ? {}
-          : {
-              questions: Object.fromEntries(
-                questions.map((question, index) => [
-                  question.id,
-                  {
-                    label: question.label,
-                    guidance: question.guidance,
-                    required: question.required,
-                    position: index + 1,
-                  },
-                ]),
-              ),
-            }),
-      },
-    ]),
+        adjustScores,
+        criteria,
+        questions = [],
+      }) => [
+        id,
+        {
+          name,
+          position,
+          reviewKind,
+          reviewsDueOn,
+          // Left out while off, as the history reads from before it existed.
+          ...(adjustScores === true ? { adjustScores } : {}),
+          criteria: Object.fromEntries(
+            criteria.map((criterion, index) => [
+              criterion.id,
+              {
+                label: criterion.label,
+                guidance: criterion.guidance,
+                weight: criterion.weight,
+                scaleMin: criterion.scaleMin,
+                scaleMax: criterion.scaleMax,
+                ...(criterion.scoreWords === undefined
+                  ? {}
+                  : { scoreWords: describedScores(criterion.scaleMin, criterion.scoreWords) }),
+                position: index + 1,
+              },
+            ]),
+          ),
+          // Left out when there are none, so a round's history before
+          // questions existed reads the same.
+          ...(questions.length === 0
+            ? {}
+            : {
+                questions: Object.fromEntries(
+                  questions.map((question, index) => [
+                    question.id,
+                    {
+                      label: question.label,
+                      guidance: question.guidance,
+                      required: question.required,
+                      position: index + 1,
+                    },
+                  ]),
+                ),
+              }),
+        },
+      ],
+    ),
   ),
 });
 

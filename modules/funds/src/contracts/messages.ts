@@ -32,6 +32,10 @@ export const fundsMessages = {
   programmes: 'Choose programmes from the list.',
   spendBy: 'Enter a last day to spend that is on or after the first day.',
   budgetAmount: 'Enter an amount from 0 to 1,000,000,000.',
+  figureAmount: 'Enter an amount from 0 to 1,000,000,000.',
+  figureOverdrawn: 'Enter how much the fund is overspent by.',
+  figureDay: 'Enter a day that is not in the future.',
+  incomeFund: 'Choose a fund that is open, or none.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
   fund: 'Choose a fund that is open and in the same currency.',
   fundOnce: 'Choose each fund once.',
@@ -69,4 +73,9 @@ export const fundsRefusals = {
   budgetMissing: 'The fund you are moving money from has no budget in that period.',
   budgetShort: 'The budget you are moving money from is smaller than the move.',
   moveSettled: 'This move has already been settled.',
+  figureTaken:
+    'This fund already has a figure for that day. Take it out first, or enter another day.',
+  figureRemoved: 'This figure has already been taken out.',
+  incomeFund:
+    'Income with no fund of its own goes to this fund. Choose another one for it under Types and periods first.',
 } as const;

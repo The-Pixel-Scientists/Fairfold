@@ -7,6 +7,7 @@
 import type { Id } from '@pixel-scientists/domain';
 
 import type { Consent, ContactDetails, PersonName } from '../contracts/index.ts';
+import { nameKeyOf, namesFound, namesWanted } from './name-key.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
 
 export async function personIdForUser(tx: Tx, userId: string): Promise<Id | null> {
@@ -208,41 +209,36 @@ export async function peopleByEmail(
 }
 
 /**
- * People by full name, matched without regard to case or spacing at either
- * end: each name to everyone current who has it, so a caller can tell one
- * from many. For Fundraising's import, which never picks one of two.
+ * People by full name, matched as `nameKey` folds a name: each name, as it
+ * was asked for in lower case, to everyone current who has it, so a caller
+ * can tell one from many. For Fundraising's import, which never picks one of
+ * two.
  */
 export async function peopleByName(
   tx: Tx,
   names: readonly string[],
 ): Promise<ReadonlyMap<string, readonly Id[]>> {
-  const wanted = [...new Set(names.map((name) => name.trim().toLowerCase()))].filter(Boolean);
-  if (wanted.length === 0) return new Map();
+  const wanted = namesWanted(names);
+  if (wanted.size === 0) return new Map();
   const rows = await partyDb(tx)
     .selectFrom('party.person as o')
     .innerJoin('party.party as p', 'p.id', 'o.id')
     .select((eb) => [
       'o.id',
-      eb
-        .fn<string>('lower', [
-          eb.fn('btrim', [eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])]),
-        ])
-        .as('name'),
+      nameKeyOf(eb, eb.fn<string>('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])).as(
+        'name',
+      ),
     ])
     .where(
       (eb) =>
-        eb.fn('lower', [
-          eb.fn('btrim', [eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])]),
-        ]),
+        nameKeyOf(eb, eb.fn<string>('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])),
       'in',
-      wanted,
+      [...wanted.keys()],
     )
     .where('p.status', 'not in', ['merged', 'erased'])
     .orderBy('o.id')
     .execute();
-  const found = new Map<string, Id[]>();
-  for (const { id, name } of rows) found.set(name, [...(found.get(name) ?? []), id]);
-  return found;
+  return namesFound(wanted, rows);
 }
 
 /** The first name each person has given, for the start of a letter. One with none is left out. */

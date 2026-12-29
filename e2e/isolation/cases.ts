@@ -272,6 +272,11 @@ export const cases: Record<string, Case> = {
     params: { stageId: f.reviewStageId },
     json: { criteria: [{ label: 'Probe', weight: 1 }] },
   })),
+  'GET /console/rubrics': list(() => ({})),
+  'PUT /console/stages/:stageId/adjusted-scores': record((f) => ({
+    params: { stageId: f.reviewStageId },
+    json: { on: false },
+  })),
   'GET /console/review-kinds': list(() => ({})),
   'PUT /console/review-kinds': own(OWN_FUNDER),
   'GET /console/rounds/:roundId/form-versions': record((f) => ({ params: { roundId: f.roundId } })),
@@ -679,6 +684,9 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId },
   })),
   'GET /console/rounds/:roundId/score-spread': record((f) => ({ params: { roundId: f.roundId } })),
+  'GET /console/rounds/:roundId/score-patterns': record((f) => ({
+    params: { roundId: f.roundId },
+  })),
   'GET /console/reviews': list(() => ({})),
   'GET /console/reviews/:assignmentId': record((f) => ({
     params: { assignmentId: f.assignmentId },

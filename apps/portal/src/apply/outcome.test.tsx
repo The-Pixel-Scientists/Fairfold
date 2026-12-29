@@ -62,6 +62,28 @@ const OUTCOME_WORDS =
   /awarded|waiting list|not funded|could not (fund|offer)|successful|congratulations|£\d/i;
 const INSIDE_WORDS = /score|stage|reviewer|shortlist|rank|panel/i;
 
+describe('feedback on the application', () => {
+  it.each([
+    ['an award', awarded, 'Your application was successful'],
+    ['a place on the waiting list', waitlisted, 'You are on our waiting list'],
+    ['a decline', declined, 'We could not fund your application'],
+  ])('shows with %s where the funder wrote any, and not otherwise', async (_, start, title) => {
+    const outcome = { ...start.outcome, feedback: 'Tell us who will use the hall.' };
+    open(`${home}/outcome`, { ...start, outcome } as Application);
+    expect(await h1(title)).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Feedback on your application' }),
+    ).toBeTruthy();
+    expect(mainText()).toContain('Tell us who will use the hall.');
+  });
+
+  it('is left out where there is none', async () => {
+    open(`${home}/outcome`, declined);
+    expect(await h1('We could not fund your application')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Feedback on your application' })).toBeNull();
+  });
+});
+
 describe('the outcome of an award', () => {
   it('says how much was awarded, who it is for and what happens next', async () => {
     open(`${home}/outcome`, awarded);

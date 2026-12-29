@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What came attached to an email, for the jobs that read one (ADR 0062,
-// ADR 0096): each is scanned and stored as an upload is, and every one is
-// listed, with the reason where it was not kept. It runs as app_mail_log.
+// ADR 0096) and the routes that take one a member dropped (ADR 0110): each is
+// scanned and stored as an upload is, and every one is listed, with the
+// reason where it was not kept.
 
 import type { Transaction } from '@pixel-scientists/db';
 import type { RunningJob } from '@pixel-scientists/db/jobs';
 import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 
 import { recordAudit } from '../../audit/writer.ts';
-import type { FileService } from '../../platform/files/index.ts';
+import type { FileService, RequestFiles } from '../../platform/files/index.ts';
 import { ApiError } from '../../problems.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ParsedMessage } from './mime.ts';
@@ -27,7 +28,9 @@ export interface ListedAttachment {
 
 /** One line of plain text the database's text checks take: no control or format characters, trimmed. */
 export function plainLine(value: string, max: number): string {
+  // Cut first, so a very long value costs no more than the most that could be kept of it.
   const line = value
+    .slice(0, max * 8)
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim();
@@ -35,32 +38,35 @@ export function plainLine(value: string, max: number): string {
   return Array.from(line).slice(0, max).join('').trim();
 }
 
-/**
- * Stores each attachment as an upload is stored, scanned first, and lists every one. The email's
- * own list of files links each, by its trigger.
- */
-export async function storeAttachments(
+/** The file service as a job uses it, for the member each file counts as the upload of. */
+export const jobFiles = (
   trx: Transaction<unknown>,
   job: RunningJob<unknown>,
   service: FileService,
   tenant: string,
-  /** The member whose upload each file counts as. With none, no file is kept and each is listed. */
-  member: string | null,
+  member: string,
+): Pick<RequestFiles, 'store'> =>
+  service({
+    tx: trx,
+    tenant,
+    membershipId: member,
+    audit: {
+      record: (event) => recordAudit(trx, jobActor(job), event),
+      read: (event) => recordAudit(trx, jobActor(job), event),
+    },
+    afterCommit: () => undefined,
+  });
+
+/**
+ * Stores each attachment as an upload is stored, scanned first, and lists every one. The email's
+ * own list of files links each, by its trigger. A scanner that is away or busy fails the whole of
+ * it, so the email is filed later with its attachments, not now without them.
+ */
+export async function storeAttachments(
+  /** Null when no file can count as anybody's upload: none is kept, and each is listed. */
+  files: Pick<RequestFiles, 'store'> | null,
   parsed: Pick<ParsedMessage, 'attachments'>,
 ): Promise<ListedAttachment[]> {
-  const files =
-    member === null
-      ? null
-      : service({
-          tx: trx,
-          tenant,
-          membershipId: member,
-          audit: {
-            record: (event) => recordAudit(trx, jobActor(job), event),
-            read: (event) => recordAudit(trx, jobActor(job), event),
-          },
-          afterCommit: () => undefined,
-        });
   const rows: ListedAttachment[] = [];
   for (const [position, attachment] of parsed.attachments.entries()) {
     const name = plainLine(attachment.name, 255) || `attachment-${position + 1}`;

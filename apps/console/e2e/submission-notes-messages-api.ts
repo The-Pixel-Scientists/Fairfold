@@ -25,6 +25,7 @@ export const message = (n: number, change: Record<string, unknown> = {}) => ({
   automatic: false,
   authorName: 'Amara Okafor',
   fromAddress: null,
+  dropped: null,
   files: [],
   emailedTo: [],
   changes: [],

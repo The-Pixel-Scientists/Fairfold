@@ -8,11 +8,12 @@ import {
   Tag,
   useCan,
   useListView,
+  useTenantTimeZone,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { formatNumber } from '@pixel-scientists/domain/platform';
+import { csvMoment, formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { StorySummary } from '../contracts/index.ts';
 import { loadStories } from './loaders.ts';
@@ -67,6 +68,7 @@ function consentOf(row: StorySummary): 'all' | 'some' | 'none' {
 }
 
 function StoryList({ stories }: { stories: readonly StorySummary[] }) {
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'stories',
     noun: { one: 'story', other: 'stories' },
@@ -101,9 +103,15 @@ function StoryList({ stories }: { stories: readonly StorySummary[] }) {
       { header: 'Status', value: (row) => storyStateWords[row.state].label },
       { header: 'People recorded', value: (row) => row.people },
       { header: 'People who agree now', value: (row) => row.consenting },
-      { header: 'Published', value: (row) => row.publishedAt ?? '' },
-      { header: 'Taken down', value: (row) => row.withdrawnAt ?? '' },
-      { header: 'Last changed', value: (row) => row.updatedAt },
+      {
+        header: 'Published',
+        value: (row) => (row.publishedAt === null ? '' : csvMoment(row.publishedAt, timeZone)),
+      },
+      {
+        header: 'Taken down',
+        value: (row) => (row.withdrawnAt === null ? '' : csvMoment(row.withdrawnAt, timeZone)),
+      },
+      { header: 'Last changed', value: (row) => csvMoment(row.updatedAt, timeZone) },
     ],
   });
   return (

@@ -8,7 +8,7 @@
 // worker's jobs run as app_worker with a recorder for a mail server, and
 // every name and address is invented.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import type { FormResponse, ResponseExport } from '@pixel-scientists/forms/contracts';
@@ -530,7 +530,10 @@ describe('naming referees on the portal', () => {
     askFirst: false,
     ...change,
   });
-  type References = { named: { id: string; name: string; askFirst: boolean }[] };
+  type References = {
+    references: { id: string }[];
+    named: { id: string; name: string; askFirst: boolean }[];
+  };
 
   it('asks for as many as the job wants, emails nobody, and shows staff who they are', async () => {
     const vacancy = await anOpenJob({}, { blind: false, refereesWanted: 2 });
@@ -579,7 +582,8 @@ describe('naming referees on the portal', () => {
         candidate_id: mine.id,
         name: 'Rowan Referee',
         email: 'Rowan.Referee@example.org',
-        token_hash: Buffer.alloc(32, 7),
+        // A new one each run: the column is unique, and a test database is used more than once.
+        token_hash: randomBytes(32),
         created_by: recruiter.membershipId,
         updated_by: recruiter.membershipId,
       }),
@@ -594,6 +598,10 @@ describe('naming referees on the portal', () => {
     );
     expect(left.referees).toMatchObject([{ id: first?.id, asked: true }]);
     expect(left.toDo).toEqual(['referees']);
+    // Taking the reference out takes out the name the candidate gave with it.
+    const { references } = await get<References>(list);
+    const emptied = await answer<References>(send('DELETE', `${list}/${references[0]?.id ?? ''}`));
+    expect(emptied).toMatchObject({ references: [], named: [] });
     for (const action of ['people.named_referee.added', 'people.named_referee.removed']) {
       const logged = await events(t.tenantA, action);
       expect(logged.map((event) => event.entity_id)).toContain(second?.id);

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { manifestDate, parseManifest } from './manifest.ts';
 
 describe('a historic file manifest', () => {
-  it('numbers good rows in order and lists the lines with problems', () => {
+  it('numbers every row as a spreadsheet shows it, and lists the ones with problems', () => {
     const parsed = parseManifest(
       [
         'File,Reference,Label,Date',
@@ -18,15 +18,26 @@ describe('a historic file manifest', () => {
     expect(parsed.refusal).toBeNull();
     expect(parsed.rows).toEqual([
       {
-        row: 1,
+        row: 2,
         fileName: 'report.pdf',
         reference: 'GB-CHC-1234567',
         label: 'Annual report',
         documentOn: '2019-06-30',
       },
-      { row: 2, fileName: 'letter.pdf', reference: 'OLD-43', label: null, documentOn: null },
+      { row: 5, fileName: 'letter.pdf', reference: 'OLD-43', label: null, documentOn: null },
     ]);
     expect(parsed.problems.map((problem) => problem.line)).toEqual([3, 4]);
+  });
+
+  it('counts blank lines, so a row keeps the number its spreadsheet gives it', () => {
+    const parsed = parseManifest(
+      'File,Reference\r\n\r\na.pdf,OLD-1\r\n,,\r\nb/c.pdf,OLD-2\r\nd.pdf,OLD-3\r\n',
+    );
+    expect(parsed.rows.map(({ row, fileName }) => [row, fileName])).toEqual([
+      [3, 'a.pdf'],
+      [6, 'd.pdf'],
+    ]);
+    expect(parsed.problems.map(({ line }) => line)).toEqual([5]);
   });
 
   it('refuses a file without the columns it needs', () => {

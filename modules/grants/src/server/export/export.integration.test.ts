@@ -22,6 +22,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import { aVariationRequest } from '../../../../../packages/db/test/grants/variation-fixtures.ts';
 import type { Tx } from '../programme/tables.ts';
 import { exportHandlers } from './handlers.ts';
 
@@ -176,5 +177,78 @@ describe('360Giving export identifiers', { timeout: 60_000 }, () => {
 
   it("answers 404 for another tenant's programme", async () => {
     await expect(download(a, b.programme)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('a 360Giving export of an award changed since it was made', { timeout: 60_000 }, () => {
+  it('publishes the award as the grants register shows it, after the variation', async () => {
+    const tenant = await createTestTenant();
+    const approval = await aVariationRequest(tenant);
+    const funder = await asMigratorIn(tenant.id, async (client) => {
+      const released = await addReleased(client, tenant);
+      await insertRow(client, 'grants.publisher_setting', publisherRow(tenant));
+      const member = await addMember(client, tenant, ['programme_manager']);
+      const variation = await insertRow(client, 'grants.variation', {
+        tenant_id: tenant.id,
+        application_id: released.application,
+        reason: 'The project grew.',
+        award_before_minor: 1_500_000,
+        award_after_minor: 1_750_000,
+        payments: JSON.stringify([]),
+        approval_request_id: approval,
+        created_by: member,
+      });
+      await client.query(
+        "UPDATE grants.variation SET status = 'applied', settled_by = $2 WHERE id = $1",
+        [variation, member],
+      );
+      return {
+        tenant,
+        member,
+        programme: released.programme,
+        organisation: released.parts.organisation,
+      };
+    });
+
+    const { file } = await download(funder);
+
+    expect(file.grants.map((grant) => grant.amountAwarded)).toEqual([17500]);
+  });
+});
+
+describe('a 360Giving export after an offer was taken back', { timeout: 60_000 }, () => {
+  it('leaves the award out, as the public funding page does', async () => {
+    const tenant = await createTestTenant();
+    const made = await asMigratorIn(tenant.id, async (client) => {
+      const released = await addReleased(client, tenant);
+      await insertRow(client, 'grants.publisher_setting', publisherRow(tenant));
+      return {
+        tenant,
+        member: await addMember(client, tenant, ['programme_manager']),
+        programme: released.programme,
+        organisation: released.parts.organisation,
+        application: released.application,
+      };
+    });
+    const status = (name: string, effectiveOn: string) =>
+      asMigratorIn(tenant.id, (client) =>
+        insertRow(client, 'grants.grant_status', {
+          tenant_id: tenant.id,
+          application_id: made.application,
+          status: name,
+          effective_on: effectiveOn,
+          recorded_by: made.member,
+        }),
+      );
+
+    await status('under_offer', '2026-11-01');
+    expect((await download(made)).summary.grants).toBe(1);
+
+    await status('offer_withdrawn', '2026-12-01');
+    const { file, summary, events } = await download(made);
+
+    expect(file.grants).toEqual([]);
+    expect(summary.grants).toBe(0);
+    expect(events).toHaveLength(1);
   });
 });

@@ -21,7 +21,7 @@ import type { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import type { MeetingPack, PackSection } from '@pixel-scientists/governance/server';
 import { organisationNames } from '@pixel-scientists/party/server';
 
-import type { DocumentModel } from '../platform/documents/generate/model.ts';
+import type { DocumentBlock, DocumentModel } from '../platform/documents/generate/model.ts';
 import { renderPdfBytes } from '../platform/documents/generate/pdf.ts';
 import type { Handler } from '../routes/register.ts';
 
@@ -141,6 +141,48 @@ async function figuresSection(
   };
 }
 
+const MAX_TITLE = 200;
+const MAX_TEXT = 20_000;
+
+/**
+ * Text as the document model takes it: a control or format character becomes a
+ * space, and text too long for its place is cut with an ellipsis. Names come
+ * from other tools and from imports, which may hold a character the model refuses.
+ */
+function plain(value: string, max = MAX_TEXT): string {
+  const text = value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim();
+  if (text.length <= max) return text;
+  // Cut on a whole character, never between the two halves of one.
+  const cut = text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/u, '');
+  return `${cut.trimEnd()}…`;
+}
+
+/** The pack as the renderer takes it, whatever its names and titles hold. */
+export function packModel(title: string, sections: readonly PackSection[]): DocumentModel {
+  return {
+    title: plain(title, MAX_TITLE) || 'Board pack',
+    sections: sections.map((section) => ({
+      heading: plain(section.heading, MAX_TITLE),
+      blocks: section.blocks.map((block): DocumentBlock => {
+        switch (block.type) {
+          case 'heading':
+            return { ...block, text: plain(block.text) || 'Untitled' };
+          case 'paragraph':
+            return { ...block, text: plain(block.text) };
+          case 'list':
+            return { ...block, items: block.items.map((item) => plain(item)) };
+          case 'table':
+            return {
+              ...block,
+              header: block.header.map((cell) => plain(cell)),
+              rows: block.rows.map((row) => row.map((cell) => plain(cell))),
+            };
+        }
+      }),
+    })),
+  };
+}
+
 /** The download name: fixed words and the meeting's date, nothing about anyone. */
 export const meetingPackFileName = (heldOn: string) => `board-pack-${heldOn}.pdf`;
 
@@ -162,15 +204,7 @@ export function meetingPackHandler(
         if (figures !== null) sections.push(figures);
       }
     }
-    const model: DocumentModel = {
-      title: pack.title,
-      sections: sections.map((section) => ({
-        heading: section.heading,
-        blocks: section.blocks.map((block) =>
-          block.type === 'list' ? { ...block, items: [...block.items] } : { ...block },
-        ),
-      })) as DocumentModel['sections'],
-    };
+    const model = packModel(pack.title, sections);
     const body = await renderPdfBytes(model, now());
     await context.audit.read({
       action: 'governance.meeting.pack_downloaded',

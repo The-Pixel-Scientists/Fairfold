@@ -59,6 +59,7 @@ type Tables = {
     tenant_id: string;
     id: string;
     logged_by: string;
+    source: string;
     direction: string;
     subject: string;
     sent_at: Date;
@@ -388,13 +389,14 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
       tx,
       records.map((record) => record.entity_id),
     );
-    const order = { from: 0, to: 1, cc: 2, organisation: 3 } as Record<string, number>;
+    const order = { from: 0, to: 1, cc: 2, chosen: 3, organisation: 4 } as Record<string, number>;
     return {
       ...toSummary(row, files.filter((file) => file.file_id !== null).length),
       to: row.to_addresses,
       cc: row.cc_addresses,
       body: row.body,
       bodyCut: row.body_cut,
+      source: row.source as LoggedEmail['source'],
       loggedBy: { id: row.logged_by, name: await mail.memberName(tx, row.logged_by) },
       loggedAt: iso(row.created_at),
       files: files.map((file) => ({
@@ -529,6 +531,8 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
   }
 
   return {
+    readEmail,
+    auditView,
     getMailLog,
     changeMailLog,
     listPartyEmails,

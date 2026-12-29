@@ -364,6 +364,20 @@ describe('parse job', () => {
     });
   });
 
+  it('leaves out the empty rows a spreadsheet saves as commas, and keeps the numbers of the rest', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const id = await start(
+      `${PEOPLE_HEADER},,,\r\nAda,Blank${mark},ada.${mark}@example.test,\r\n\r\n , ,,\r\nBo,Blank${mark},bo.${mark}@example.test,\r\n${',,,\r\n'.repeat(500)}`,
+    );
+    expect(await parseAsWorker(a, id)).toBe('parsed');
+    const rows = await query<{ row_number: number }>(
+      a,
+      'SELECT row_number FROM crm.import_row WHERE job_id = $1 ORDER BY row_number',
+      [id],
+    );
+    expect(rows.map(({ row_number }) => row_number)).toEqual([3, 6]);
+  });
+
   it('does nothing when it runs again, and survives rows that are already there', async () => {
     const id = await start(peopleFile());
     expect(await parseAsWorker(a, id)).toBe('parsed');

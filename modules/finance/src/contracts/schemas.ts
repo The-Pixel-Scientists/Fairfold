@@ -286,7 +286,7 @@ export const paymentRequestStatuses = {
 
 export type PaymentRequestStatus = keyof typeof paymentRequestStatuses;
 
-const sourceSchema = z.object({
+export const sourceSchema = z.object({
   /** The tool that asked, such as `grants`. */
   module: z.string(),
   /** What the payment is for there, such as `award_payment`. */

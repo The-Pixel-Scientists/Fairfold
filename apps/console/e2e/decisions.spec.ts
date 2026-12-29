@@ -129,9 +129,9 @@ test.describe('a programme manager recording and releasing decisions', () => {
     await startRelease(page);
     await confirmItsYou(page, 'correct horse battery', '123456');
     await expect(
-      page
-        .getByRole('status')
-        .filter({ hasText: '4 decisions released. 2 emails sent. 2 waiting to send.' }),
+      page.getByRole('status').filter({
+        hasText: '4 decisions released. 2 emails sent. 0 waiting to send. 2 could not be sent.',
+      }),
     ).toBeFocused();
 
     await page.getByRole('button', { name: 'Send unsent emails' }).click();

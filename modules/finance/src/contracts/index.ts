@@ -19,6 +19,7 @@ export * from './accounts-layout.ts';
 export * from './accounts-link.ts';
 export * from './accounts-file.ts';
 export * from './accounts-file-text.ts';
+export * from './bank.ts';
 export * from './ledger.ts';
 export * from './owed.ts';
 export * from './owed-position.ts';
