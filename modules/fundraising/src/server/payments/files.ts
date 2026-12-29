@@ -3,18 +3,22 @@
 // A giving site's file, read in the browser (ADR 0103). Each row becomes a
 // payment to check, unless it is here already. Where the file names the
 // payout a row was in, the payout is made up of its rows, and what they come
-// to after fees is what the bank statement shows.
+// to after fees is what the bank statement shows. Where a file holds only
+// part of a payout, a later one adds the rest until it is matched.
 
 import {
   entryIdOf,
   fundraisingMessages,
   fundraisingRefusals,
+  paidInByHand,
+  payoutIsSettled,
   type FilePlatform,
   type PaymentFile,
-  type PaymentFileKind,
   type PaymentFileList,
   type PaymentFileRow,
   type PaymentFileTaken,
+  type PaymentKind,
+  wentOut,
 } from '../../contracts/index.ts';
 import {
   fieldProblem,
@@ -32,7 +36,7 @@ const FILES_SHOWN = 20;
 
 interface Entry {
   readonly id: string;
-  readonly kind: PaymentFileKind;
+  readonly kind: PaymentKind;
   readonly about: string;
   readonly takenOn: string;
   /** Below zero for money that went back. */
@@ -42,6 +46,8 @@ interface Entry {
   readonly payerEmail: string;
   readonly detail: string;
   readonly payout: PaymentFileRow['payout'];
+  /** Whether the site leaves its Gift Aid to the charity. */
+  readonly left: boolean;
 }
 
 /** What a row says happened: the payment, and any Gift Aid that came with it. */
@@ -49,15 +55,16 @@ export function entriesOf(platform: FilePlatform, row: PaymentFileRow): Entry[] 
   const named = row.kind === 'payment';
   const one: Entry = {
     id: entryIdOf(platform, row.kind, row),
-    kind: row.kind,
+    kind: row.kind === 'other_in' || row.kind === 'other_out' ? 'other' : row.kind,
     about: row.about ?? row.reference,
     takenOn: row.takenOn,
-    amountMinor: row.kind === 'refund' ? -row.amountMinor : row.amountMinor,
+    amountMinor: wentOut(row.kind) ? -row.amountMinor : row.amountMinor,
     feeMinor: row.feeMinor,
     payerName: named ? row.payerName : '',
     payerEmail: named ? row.payerEmail : '',
     detail: named ? row.detail : '',
     payout: row.payout,
+    left: row.giftAidLeft,
   };
   if (row.giftAidMinor === 0 || !named) return [one];
   return [
@@ -124,7 +131,7 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
       (
         await db
           .selectFrom('fundraising.payment')
-          .select(['id', 'external_id', 'import_id', 'deposit_id', 'amount_minor'])
+          .select(['id', 'external_id', 'import_id', 'deposit_id', 'amount_minor', 'gift_id'])
           .where('platform', '=', platform)
           .where(
             'external_id',
@@ -151,40 +158,50 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
     const taken = fresh.length + paidOut.length;
     if (taken === 0) throw refuse('fileTaken');
 
+    await refuseWhatWasPaidIn(
+      tx,
+      paidOut.flatMap(({ id }) => here.get(id)?.gift_id ?? []),
+    );
     const payouts = payoutsOf([...fresh, ...paidOut]);
-    const known =
-      payouts.length === 0
-        ? undefined
-        : await db
-            .selectFrom('fundraising.deposit')
-            .select('id')
-            .where('platform', '=', platform)
-            .where(
-              'external_id',
-              'in',
-              payouts.map(({ id }) => id),
-            )
-            .limit(1)
-            .executeTakeFirst();
-    if (known !== undefined) throw refuse('filePayoutTaken');
+    const addTo = await openPayouts(tx, body, payouts);
 
-    const { id } = await db
-      .insertInto('fundraising.gift_import')
-      .values((eb) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        file_name: body.fileName,
-        gifts: Math.min(taken, body.rows.length),
-        platform,
-        method_key: body.methodKey,
-        campaign_id: body.campaignId,
-        fund_id: body.fundId,
-        claims_gift_aid: body.claimsGiftAid,
-        receipts: body.receipts,
-        created_by: context.membership.id,
-      }))
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    const depositIds = await addPayouts(tx, context.membership.id, body, payouts);
+    const importOf = async (rows: readonly Entry[], claims: boolean): Promise<string> => {
+      const { id } = await db
+        .insertInto('fundraising.gift_import')
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          file_name: body.fileName,
+          gifts: Math.min(rows.length, body.rows.length),
+          platform,
+          method_key: body.methodKey,
+          campaign_id: body.campaignId,
+          fund_id: body.fundId,
+          claims_gift_aid: claims,
+          receipts: body.receipts,
+          created_by: context.membership.id,
+        }))
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return id;
+    };
+    // Those whose Gift Aid the site left to the charity are kept apart, because the file says who claims.
+    const left = body.claimsGiftAid ? fresh.filter((entry) => entry.left) : [];
+    const claimed = [...fresh.filter((entry) => !left.includes(entry)), ...paidOut];
+    const id = await importOf(
+      claimed.length === 0 ? left : claimed,
+      claimed.length === 0 ? false : body.claimsGiftAid,
+    );
+    const leftId = left.length > 0 && claimed.length > 0 ? await importOf(left, false) : id;
+
+    const depositIds = new Map([
+      ...addTo,
+      ...(await addPayouts(
+        tx,
+        context.membership.id,
+        body,
+        payouts.filter((payout) => !addTo.has(payout.id)),
+      )),
+    ]);
     const depositOf = ({ payout }: Entry): string | null =>
       payout === null ? null : (depositIds.get(payout.reference) ?? null);
     if (fresh.length > 0) {
@@ -194,7 +211,7 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
           fresh.map((entry) => ({
             tenant_id: eb.fn<string>('app.current_tenant_id', []),
             platform,
-            import_id: id,
+            import_id: left.includes(entry) ? leftId : id,
             kind: entry.kind,
             external_id: entry.id,
             payment_ref: entry.about,
@@ -205,7 +222,7 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
             payer_name: entry.payerName,
             payer_email: entry.payerEmail,
             detail: entry.detail,
-            status: entry.kind === 'gift_aid' ? 'none' : 'waiting',
+            status: entry.kind === 'gift_aid' || entry.kind === 'other' ? 'none' : 'waiting',
             deposit_id: depositOf(entry),
           })),
         )
@@ -228,7 +245,84 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
         'fundraising.gift_import.gifts': { after: Math.min(taken, body.rows.length) },
       },
     });
-    return readPaymentFile(tx, id);
+    return { ...(await readPaymentFile(tx, id)), taken: Math.min(taken, body.rows.length) };
+  }
+
+  /**
+   * A gift that somebody paid in by hand has reached the bank already. A
+   * payout with it in too would bring it there twice.
+   */
+  async function refuseWhatWasPaidIn(tx: Tx, giftIds: readonly string[]): Promise<void> {
+    let look = giftIds;
+    while (look.length > 0) {
+      const gifts = await fundraisingDb(tx)
+        .selectFrom('fundraising.gift as g')
+        .leftJoin('fundraising.deposit as d', 'd.id', 'g.deposit_id')
+        .select((eb) => [
+          'g.replaces_id',
+          'd.reference',
+          eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
+        ])
+        .where('g.id', 'in', [...look])
+        .orderBy('d.arrived_on')
+        .execute();
+      const paidIn = gifts.find((gift) => gift.arrived_on !== null);
+      if (paidIn !== undefined) {
+        throw deps.refuse(409, paidInByHand(paidIn.reference ?? '', paidIn.arrived_on ?? ''));
+      }
+      // What is left of one that was given back in part stands in place of the one paid in.
+      look = gifts.flatMap((gift) => gift.replaces_id ?? []);
+    }
+  }
+
+  /** Adds to the payouts that an earlier file had only part of, and says which they are. */
+  async function openPayouts(
+    tx: Tx,
+    { platform, currency }: PaymentFile,
+    payouts: ReturnType<typeof payoutsOf>,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (payouts.length === 0) return new Map();
+    const db = fundraisingDb(tx);
+    const known = await db
+      .selectFrom('fundraising.deposit')
+      .select((eb) => [
+        'id',
+        'external_id',
+        'source_id',
+        'matched_at',
+        'currency',
+        'amount_minor',
+        eb.cast<string>('arrived_on', 'text').as('arrived_on'),
+      ])
+      .where('platform', '=', platform)
+      .where(
+        'external_id',
+        'in',
+        payouts.map(({ id }) => id),
+      )
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    for (const deposit of known) {
+      const more = payouts.find(({ id }) => id === deposit.external_id);
+      if (more === undefined) continue;
+      if (
+        deposit.source_id !== null ||
+        deposit.matched_at !== null ||
+        deposit.currency !== currency
+      ) {
+        throw deps.refuse(409, payoutIsSettled(more.id));
+      }
+      await db
+        .updateTable('fundraising.deposit')
+        .set({
+          amount_minor: Number(deposit.amount_minor) + more.amountMinor,
+          arrived_on: more.arrivedOn > deposit.arrived_on ? more.arrivedOn : deposit.arrived_on,
+        })
+        .where('id', '=', deposit.id)
+        .execute();
+    }
+    return new Map(known.map(({ id, external_id: payout }) => [payout ?? '', id]));
   }
 
   async function addPayouts(

@@ -6,7 +6,7 @@
 // matched to the bank in the same way.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { columnsNamed, currencySchema } from '@pixel-scientists/domain/platform';
+import { currencySchema, formatDay } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { MAX_IMPORT_ROWS, readAmount } from './imports.ts';
@@ -21,7 +21,9 @@ export const paymentFileFields = [
   'net',
   'fee',
   'giftAid',
+  'giftAidStatus',
   'type',
+  'category',
   'status',
   'currency',
   'name',
@@ -43,7 +45,9 @@ export const paymentFileFieldLabels: Readonly<Record<PaymentFileField, string>> 
   net: 'Amount after fees',
   fee: 'Fee',
   giftAid: 'Gift Aid the site claimed',
+  giftAidStatus: 'Whether the site claimed it',
   type: 'Type of payment',
+  category: 'What was paid for',
   status: 'Status',
   currency: 'Currency',
   name: 'Donor’s name',
@@ -56,8 +60,13 @@ export const paymentFileFieldLabels: Readonly<Record<PaymentFileField, string>> 
   payoutOn: 'Day of the payout',
 };
 
-/** Words a heading is known by. They are guesses, which a person sees and can change. */
-const headings: Readonly<Record<PaymentFileField, readonly string[]>> = {
+type Headings = Readonly<Record<PaymentFileField, readonly string[]>>;
+
+/**
+ * Words a heading is known by, the best first. They are guesses, which a
+ * person sees and can change.
+ */
+const headings: Headings = {
   reference: [
     'donation reference',
     'donation ref',
@@ -87,7 +96,9 @@ const headings: Readonly<Record<PaymentFileField, readonly string[]>> = {
     'gift aid reclaim',
     'estimated gift aid',
   ],
+  giftAidStatus: ['gift aid status'],
   type: ['type', 'transaction type', 'payment type', 'donation type'],
+  category: ['payment category'],
   status: ['status', 'payment status', 'donation status'],
   currency: ['currency', 'currency code', 'donation currency'],
   name: ['name', 'donor name', 'donor', 'donor full name', 'supporter name', 'full name'],
@@ -125,10 +136,84 @@ const headings: Readonly<Record<PaymentFileField, readonly string[]>> = {
   payoutOn: ['payment date', 'payout date', 'disbursement date', 'date paid', 'paid on'],
 };
 
+/** JustGiving's own headings, from the lists of columns it publishes. */
+const justGiving: Headings = {
+  ...headings,
+  amount: ['donation amount', 'donation auth amount', ...headings.amount],
+  // What reached the bank. The other differs where a sponsor paid the fees.
+  net: ['net donation amount paid', ...headings.net],
+  fee: ['net total charges by justgiving', ...headings.fee],
+  // Its Payment Type is the kind of card.
+  type: ['type', 'transaction type', 'donation type'],
+  status: ['transaction status', ...headings.status],
+  currency: ['donation auth currency code', ...headings.currency],
+  email: ['donor e-mail', ...headings.email],
+  payout: ['donation payment reference', ...headings.payout],
+  payoutOn: ['donation payment reference date', ...headings.payoutOn],
+};
+
+/** JustGiving pays Gift Aid by itself, with a report of its own that names the donations again. */
+const justGivingAid: Headings = {
+  ...justGiving,
+  amount: ['gross gift aid payable', 'gross gift aid and transitional relief payable'],
+  net: ['net gift aid amount paid'],
+  fee: ['net total charges by justgiving'],
+  giftAid: [],
+  payout: ['gift aid payment reference'],
+  payoutOn: ['gift aid payment reference date'],
+};
+
+/** Enthuse's own headings: its payments report, then its older one. */
+const enthuse: Headings = {
+  ...headings,
+  reference: ['payment id', 'transaction reference', ...headings.reference],
+  // The day the donor paid, and not the day of the payout.
+  takenOn: ['payment date', ...headings.takenOn],
+  amount: ['payment amount', ...headings.amount],
+  net: ['payout net amount', 'net payment amount', ...headings.net],
+  // Its Payment Type is a card or a Direct Debit.
+  type: ['payment transaction type', 'transaction type', 'type'],
+  currency: ['payment currency', ...headings.currency],
+  firstName: ['supporter first name', ...headings.firstName],
+  lastName: ['supporter last name', ...headings.lastName],
+  email: ['supporter email', ...headings.email],
+  payout: ['payout id', 'payout reference', 'payout external id', 'disbursement reference'],
+  payoutOn: ['payout paid on', 'payout date', 'disbursement date', 'date paid', 'paid on'],
+};
+
+const plain = (heading: string): string =>
+  heading
+    .trim()
+    .toLowerCase()
+    .replaceAll(/[_\s]+/g, ' ');
+
+/** Whether a file is JustGiving's report of the Gift Aid it paid, whose rows are Gift Aid and no gift. */
+export const isGiftAidReport = (platform: FilePlatform, row: readonly string[]): boolean =>
+  platform === 'justgiving' &&
+  row.some((heading) =>
+    [...justGivingAid.amount, ...justGivingAid.net, ...justGivingAid.payout].includes(
+      plain(heading),
+    ),
+  );
+
 /** Which column each part of a payment is probably in, by its heading. */
-export const guessPaymentColumns = (
+export function guessPaymentColumns(
   row: readonly string[],
-): Partial<Record<PaymentFileField, number>> => columnsNamed(row, headings);
+  platform: FilePlatform,
+): Partial<Record<PaymentFileField, number>> {
+  const words = row.map(plain);
+  const known = isGiftAidReport(platform, row)
+    ? justGivingAid
+    : { justgiving: justGiving, enthuse, paypal: headings }[platform];
+  const found: Partial<Record<PaymentFileField, number>> = {};
+  for (const field of paymentFileFields) {
+    const at = known[field].map((heading) => words.indexOf(heading)).find((each) => each !== -1);
+    if (at !== undefined) found[field] = at;
+  }
+  // JustGiving's donation report says what Gift Aid is still to be claimed, not what came.
+  if (platform === 'justgiving' && words.includes('donation auth amount')) delete found.giftAid;
+  return found;
+}
 
 /** An amount that may be below zero, as `-5.00`, `5.00-` or `(5.00)`; null where it is not one. */
 export function readSignedAmount(value: string, digits: number): number | null {
@@ -138,35 +223,71 @@ export function readSignedAmount(value: string, digits: number): number | null {
   return size === null ? null : below && size !== 0 ? -size : size;
 }
 
-export const paymentFileKinds = ['payment', 'refund', 'gift_aid'] as const;
+/** The two others are money in a payout that was no gift, such as a ticket. */
+export const paymentFileKinds = [
+  'payment',
+  'refund',
+  'dispute',
+  'dispute_won',
+  'gift_aid',
+  'other_in',
+  'other_out',
+] as const;
 
 export type PaymentFileKind = (typeof paymentFileKinds)[number];
 
+/** Whether a row is money that went out. Its amount is above zero either way. */
+export const wentOut = (kind: PaymentFileKind): boolean =>
+  kind === 'refund' || kind === 'dispute' || kind === 'other_out';
+
 const GIFT_AID = /\bgift ?aid\b|\btax reclaim\b/i;
-const BACK = /refund|reversal|reversed|charge ?back/i;
+const DISPUTE = /dispute|charge ?back/i;
+const BACK = /refund|reversal|reversed/i;
 /** Movements in PayPal's own file that are about its balance and not about a donor. */
 const PAYPAL_OWN =
   /withdrawal|transfer|conversion|\bhold\b|release|authori[sz]ation|\bfee\b|deposit|reserve/i;
 /** A file can list payments that never went through. */
 const NOT_DONE = /fail|cancel|declin|pending|denied|expired|unpaid|incomplete/i;
+/** What Enthuse sells beside taking donations. */
+const SOLD = /ticket|merchandise|product|shop|registration|\bentry\b|auction|raffle/i;
 
 /** What a row is, or null for one that is nothing to do with a donor or never went through. */
 export function paymentFileKind(
   platform: FilePlatform,
-  { type, status, amountMinor }: { type: string; status: string; amountMinor: number },
+  {
+    type,
+    status,
+    category = '',
+    amountMinor,
+  }: { type: string; status: string; category?: string; amountMinor: number },
 ): PaymentFileKind | null {
   if (NOT_DONE.test(status)) return null;
-  if (platform !== 'paypal' && GIFT_AID.test(type)) return amountMinor > 0 ? 'gift_aid' : null;
   if (platform === 'paypal') {
+    // Its fee for a chargeback, and its own holds, are no donor's money.
+    if (/\bfee\b|\bhold\b/i.test(type)) return null;
+    if (DISPUTE.test(type)) return amountMinor < 0 ? 'dispute' : 'dispute_won';
     // A payment later given back says so in its status. The refund has a row of its own.
-    if (BACK.test(type)) return amountMinor < 0 ? 'refund' : null;
+    if (BACK.test(type)) {
+      return amountMinor < 0 ? 'refund' : /revers/i.test(type) ? 'dispute_won' : null;
+    }
     return amountMinor < 0 || PAYPAL_OWN.test(type) ? null : 'payment';
   }
-  return amountMinor < 0 || BACK.test(type) || BACK.test(status) ? 'refund' : 'payment';
+  // A refund that failed is the donor's money back with the charity.
+  const returned = /fail\w* refund|refund fail/i.test(type);
+  if (!returned && NOT_DONE.test(type)) return null;
+  if (GIFT_AID.test(type)) return amountMinor > 0 ? 'gift_aid' : 'other_out';
+  const kind = returned
+    ? 'dispute_won'
+    : DISPUTE.test(type)
+      ? 'dispute'
+      : amountMinor < 0 || BACK.test(type) || BACK.test(status)
+        ? 'refund'
+        : 'payment';
+  return SOLD.test(category) ? (wentOut(kind) ? 'other_out' : 'other_in') : kind;
 }
 
 /** Leaves room for what is added to tell a refund or Gift Aid from the payment it is about. */
-export const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,79}$/;
+export const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,59}$/;
 
 const reference = shaped(PAYMENT_REFERENCE_PATTERN, fundraisingMessages.fileReference);
 
@@ -182,6 +303,8 @@ export const paymentFileRowSchema = z.strictObject({
   feeMinor: z.int().min(-100_000_000_000).max(100_000_000_000),
   /** Gift Aid paid with it, where that has no row of its own. */
   giftAidMinor: amount(fundraisingMessages.amount, 0),
+  /** Whether the site says it has not claimed Gift Aid on this one, so that the charity still can. */
+  giftAidLeft: z.boolean(),
   payerName: optionalLine(200),
   payerEmail: optionalLine(254),
   detail: optionalLine(300),
@@ -191,13 +314,21 @@ export const paymentFileRowSchema = z.strictObject({
 export type PaymentFileRow = z.infer<typeof paymentFileRowSchema>;
 
 /** What each entry is kept under, so that the same row is never taken in twice. */
-export const entryIdOf = (
+export function entryIdOf(
   platform: FilePlatform,
   kind: PaymentFileKind,
-  { reference: ref }: Pick<PaymentFileRow, 'reference'>,
-): string =>
+  {
+    reference: ref,
+    takenOn,
+    amountMinor,
+  }: Pick<PaymentFileRow, 'reference' | 'takenOn' | 'amountMinor'>,
+): string {
   // PayPal gives a refund a reference of its own. The sites use the donation's.
-  kind === 'payment' || platform === 'paypal' ? ref : `${ref}/${kind.replace('_', '-')}`;
+  if (kind === 'payment' || platform === 'paypal') return ref;
+  const id = `${ref}/${kind.replace('_', '-')}`;
+  // A gift can be given back a part at a time, so the reference alone does not tell two apart.
+  return kind === 'gift_aid' ? id : `${id}/${takenOn.replaceAll('-', '')}/${String(amountMinor)}`;
+}
 
 export const paymentFileSchema = z
   .strictObject({
@@ -220,6 +351,11 @@ export const paymentFileSchema = z
     ({ platform, rows }) =>
       new Set(rows.map((row) => entryIdOf(platform, row.kind, row))).size === rows.length,
     { path: ['rows'], ...says(fundraisingMessages.fileRepeats) },
+  )
+  .refine(
+    ({ claimsGiftAid, rows }) =>
+      claimsGiftAid || rows.every((row) => row.giftAidMinor === 0 && row.kind !== 'gift_aid'),
+    { path: ['rows'], ...says(fundraisingMessages.fileGiftAid) },
   );
 
 export type PaymentFile = z.infer<typeof paymentFileSchema>;
@@ -238,3 +374,13 @@ export type PaymentFileTaken = z.infer<typeof paymentFileTakenSchema>;
 export const paymentFileListSchema = z.object({ files: z.array(paymentFileTakenSchema) });
 
 export type PaymentFileList = z.infer<typeof paymentFileListSchema>;
+
+/** Why a file is refused that puts a gift in a payout and it has reached the bank already. */
+export const paidInByHand = (reference: string, arrivedOn: string): string =>
+  `This file says which payout some gifts were in, and you have already paid them in by hand${
+    reference === '' ? '' : ` as ${reference}`
+  }, which reached the bank on ${formatDay(arrivedOn)}. Undo that paying-in first, then take the file in again.`;
+
+/** Why a file is refused that adds to a payout whose sums are fixed. */
+export const payoutIsSettled = (reference: string): string =>
+  `Payout ${reference} is matched already, so nothing more can go in it. Leave its rows out of the file. If they are gifts you do not have yet, take them in as a file with no payout column.`;

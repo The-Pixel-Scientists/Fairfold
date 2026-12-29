@@ -204,7 +204,7 @@ CREATE TRIGGER check_deposit_change BEFORE UPDATE OR DELETE ON fundraising.depos
 GRANT SELECT, DELETE,
       INSERT (tenant_id, kind, platform, external_id, arrived_on, amount_minor, fee_minor, currency,
               reference, status, listed_at, matched_at, created_by),
-      UPDATE (matched_at)
+      UPDATE (matched_at, amount_minor, arrived_on)
    ON fundraising.deposit TO app_api;
 GRANT SELECT,
       INSERT (tenant_id, kind, platform, source_id, external_id, made_at, arrived_on, amount_minor,
