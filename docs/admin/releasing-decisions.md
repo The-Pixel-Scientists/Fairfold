@@ -29,14 +29,21 @@ release decisions".
 3. Choose the **Outcome**: Accepted, Waitlisted or Declined.
 4. For Accepted, enter the **Amount to award**. The form shows the range the
    round allows.
-5. Choose **Record decision**.
+5. For Waitlisted or Declined, tick any **Reasons**. Only staff see them.
+6. Write any **Feedback for the applicant**. They read it in the portal, with
+   their outcome, once you release the decision.
+7. Choose **Record decision**.
+
+Reasons and feedback are both optional.
 
 The page says "Decision recorded for" the organisation's name, "Only staff can
 see it." The row shows **Not released**.
 
 To record the same outcome for several submissions, tick them and choose
 **Record decisions**. You can do up to 200 at once. They all succeed or none
-do.
+do. Reasons and feedback you give there go on every one of them. Leave either
+blank and what is already written stays, unless the outcome changes. Feedback
+written for the old outcome is then removed, and the box says how many that is.
 
 The page shows a summary and **Awarded against budget**. If your awards add up
 to more than the round's budget, it warns you. It is a warning. You decide what
@@ -47,6 +54,18 @@ recorded or changed decision is in the [audit log](audit-log.md).
 
 A notice at the top reads "Applicants see nothing until you release decisions."
 
+## Name your own reasons
+
+Open **Programmes** and choose **Reasons for decisions**. The first part counts
+how often each reason has been given, in every programme or in one, and how many
+decisions give none.
+
+Under **Your list** you can rename a reason, move it, add one, or untick **Offer
+this reason** to stop offering it. A reason that a decision already gives cannot
+be taken out. A new name shows wherever the reason was given.
+
+This needs the **Programme manager** role.
+
 ## Release decisions
 
 1. On the **Decisions** page, choose **Release decisions**.
@@ -54,7 +73,8 @@ A notice at the top reads "Applicants see nothing until you release decisions."
    applicants, and how many emails.
 3. Read **Checks**. They tell you whether the awards are within budget and
    whether every submission has a decision. Submissions with no decision are
-   left out. Their applicants are told nothing.
+   left out. Their applicants are told nothing. Choose **Read the feedback** to
+   see every word that is about to go out, because none of it can change after.
 4. Use **Preview the email for** to read the email each outcome sends.
 5. Tick "I have checked the summary and the email..." to confirm.
 6. Choose **Release decisions**.
@@ -69,7 +89,8 @@ in a moment ago. If you cancel the box, nothing is released.
 
 ### After you release
 
-A released decision cannot be changed. Check before you confirm.
+A released decision cannot be changed, and nor can its reasons or feedback.
+Check before you confirm.
 
 Releasing writes an event in the [audit log](audit-log.md) for the release.
 

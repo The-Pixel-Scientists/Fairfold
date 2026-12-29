@@ -67,6 +67,17 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.export.downloaded',
   'grants.publisher_setting.changed',
   'grants.change_setting.changed',
+  'grants.decision_reason_setting.changed',
+  // References for applicants (ADR 0117): that somebody was named, asked or
+  // answered, never who they are or what they wrote.
+  'grants.reference_setting.changed',
+  'grants.named_referee.added',
+  'grants.named_referee.removed',
+  'grants.reference.asked',
+  'grants.reference.asked_again',
+  'grants.reference.given',
+  'grants.reference.declined',
+  'grants.reference.removed',
   'grants.agreement_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
@@ -178,6 +189,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.partner_removed',
   // A programme's case (#208). Ids, the activity, budget and who sponsors
   // and holds it, never the words of the case.
+  'grants.programme.area_changed',
   'grants.programme.case_saved',
   'grants.programme.case_submitted',
   'grants.programme.case_approved',

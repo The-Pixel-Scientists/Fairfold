@@ -20,6 +20,7 @@ import {
   type ApplicationSummary,
 } from '../../contracts/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
+import { refereesOf } from '../references/tables.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.ts';
 import { definitionOf } from '../forms/read.ts';
@@ -92,10 +93,11 @@ async function releasedDecisions(
 ): Promise<ReadonlyMap<string, ApplicantDecision>> {
   if (applicationIds.length === 0) return new Map();
   const rows = await applicationsDb(tx)
-    .selectFrom('grants.decision')
-    .select(['application_id', 'outcome', 'amount_minor', 'currency'])
-    .where('application_id', 'in', applicationIds)
-    .where('released_at', 'is not', null)
+    .selectFrom('grants.decision as d')
+    .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
+    .select(['d.application_id', 'd.outcome', 'd.amount_minor', 'd.currency', 'f.feedback'])
+    .where('d.application_id', 'in', applicationIds)
+    .where('d.released_at', 'is not', null)
     .execute();
   const closed = new Set(
     (
@@ -120,6 +122,7 @@ async function releasedDecisions(
               },
         released: true,
         closed: closed.has(row.application_id),
+        feedback: row.feedback ?? '',
       },
     ]),
   );
@@ -281,6 +284,7 @@ export async function readApplication(
       lines: await budgetLineCount(tx, row.id),
     },
     countries: await countriesSummary(tx, row.round_id, row.id),
+    referees: await refereesOf(tx, row.round_id, row.id),
     optionalQuestions: await roundHasMonitoring(tx, row.round_id),
     revision:
       row.status === 'submitted' && row.revision_requested_at !== null

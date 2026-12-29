@@ -27,6 +27,14 @@ release brought is on the
 - Notes for staff, and conversations with an applicant about an application or a
   grant: any number, with everyone who works on it or one of them, sent as email
   and answered by email or in the portal (ADR 0096).
+- Reasons for declining or waitlisting an application, from the organisation's
+  own list and counted by programme and round, and feedback the applicant reads
+  once the decision is released (ADR 0115).
+- Where a programme funds, and a page in the portal that checks the open rounds
+  against what a visitor says before they sign in (ADR 0116).
+- References for applicants: how many referees a round asks each to name, the
+  organisation's own questions, and an emailed link that a referee answers once
+  without an account (ADR 0117).
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

@@ -15,9 +15,13 @@
 // it is approved again. A change to an award waiting for approval withdraws
 // the request where the person changing it asked for it, and is refused
 // where someone else did.
+//
+// The reasons and the feedback (ADR 0115) are no part of the award, so they
+// may change while it waits, and changing them asks for nothing again.
 
-import { funderFormats } from '@pixel-scientists/db';
+import { funderFormats, type AuditChanges } from '@pixel-scientists/db';
 import { formatMoney, messages, type FieldProblem } from '@pixel-scientists/domain/platform';
+import { partiesGone } from '@pixel-scientists/party/server';
 
 import type {
   BulkDecisionInput,
@@ -29,6 +33,7 @@ import { readRound } from '../programme/read.ts';
 import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { toDecision } from './read.ts';
+import { nothingSaid, readReasons, saidOf, sayNext, saysTheSame, writeSaid } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 const refusals = {
@@ -37,6 +42,9 @@ const refusals = {
     'This submission was withdrawn, so it cannot be given a decision. Remove it and try again.',
   released: 'This decision has been released, so it can no longer change.',
   none: 'No decisions were recorded. Fix the ones listed and try again.',
+  reason: 'Choose reasons from the list. This one is not offered.',
+  erased:
+    'This applicant’s details have been erased, so no reasons or feedback can be written about them. Leave both blank, or remove it and try again.',
   waiting:
     'Someone else asked for approval of this award, so it cannot change while it waits. Ask them to withdraw the request, or wait for the decision.',
 } as const;
@@ -47,6 +55,8 @@ interface Item {
   /** The path of the decision in the request, for the problems it causes. */
   readonly field: string;
 }
+
+const REASONS = 'grants.decision_feedback.reasons';
 
 const column = (name: string) => `grants.decision.${name}`;
 
@@ -68,7 +78,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       (
         await db
           .selectFrom('grants.application')
-          .select(['id', 'round_id', 'status'])
+          .select(['id', 'round_id', 'status', 'applicant_person_id'])
           .where('id', 'in', ids)
           .orderBy('id')
           .forUpdate()
@@ -106,6 +116,23 @@ export function recordHandlers(deps: DecisionDependencies) {
         ? { requestId, requestedBy: request.requestedBy }
         : undefined;
     };
+    const saidBefore = await saidOf(
+      tx,
+      [...before.values()].map((row) => row.id),
+    );
+    const said = (submissionId: string) =>
+      saidBefore.get(before.get(submissionId)?.id ?? '') ?? nothingSaid;
+    const offered = new Set(
+      items.some(({ decision }) => decision.outcome !== 'accepted' && decision.reasons?.length)
+        ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)
+        : [],
+    );
+    /** Nothing more is written about someone whose details were erased (migration 0530). */
+    const erased = await partiesGone(
+      tx,
+      [...applications.values()].map((row) => row.applicant_person_id),
+    );
+    /** The outcome and amount are as they were, whatever is said about them. */
     const unchanged = (submissionId: string, decision: DecisionInput) => {
       const previous = before.get(submissionId);
       return (
@@ -152,6 +179,25 @@ export function recordHandlers(deps: DecisionDependencies) {
           decision.amount.amountMinor > round.awardMaximum.amountMinor)
       ) {
         outOfRange.push({ field: `${field}.amount`, message: range });
+      } else if (
+        erased.has(application?.applicant_person_id ?? '') &&
+        !saysTheSame(
+          said(submissionId),
+          sayNext(decision, said(submissionId), before.get(submissionId)?.outcome),
+        )
+      ) {
+        unfit.push({ field, message: refusals.erased });
+      } else if (decision.outcome !== 'accepted') {
+        // One switched off since stays on a decision that already gives it.
+        const kept = said(submissionId).reasons;
+        (decision.reasons ?? []).forEach((reason, index) => {
+          if (!offered.has(reason) && !kept.includes(reason)) {
+            outOfRange.push({
+              field: `${field}.reasons.${String(index)}`,
+              message: refusals.reason,
+            });
+          }
+        });
       }
     }
     const problems = outOfRange.length > 0 ? outOfRange : unfit;
@@ -171,7 +217,25 @@ export function recordHandlers(deps: DecisionDependencies) {
     for (const { submissionId, decision } of items) {
       const amountMinor = decision.outcome === 'accepted' ? decision.amount.amountMinor : null;
       const previous = before.get(submissionId);
-      if (unchanged(submissionId, decision)) continue;
+      const saidThen = said(submissionId);
+      const saidNow = sayNext(decision, saidThen, previous?.outcome);
+      const saysNew = !saysTheSame(saidThen, saidNow);
+      // Which reasons changed, and never the feedback's words.
+      const reasonsChange: AuditChanges =
+        saidThen.reasons.length === 0 && saidNow.reasons.length === 0
+          ? {}
+          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } };
+      if (previous !== undefined && unchanged(submissionId, decision)) {
+        if (!saysNew) continue;
+        await writeSaid(tx, previous.id, saidNow, actor);
+        await context.audit.record({
+          action: 'grants.decision.changed',
+          entityId: previous.id,
+          changes: reasonsChange,
+        });
+        written++;
+        continue;
+      }
       const waiting = waitingOn(submissionId);
       if (waiting !== undefined) {
         await context.workflow.withdraw(waiting.requestId, 'changes_needed');
@@ -208,6 +272,7 @@ export function recordHandlers(deps: DecisionDependencies) {
         // A release that committed first leaves no unreleased row to update.
         if (id === undefined) throw deps.refuse(409, refusals.released);
       }
+      if (saysNew) await writeSaid(tx, id, saidNow, actor);
       let requestId: string | null = null;
       if (decision.outcome === 'accepted') {
         const answer = await ask(decision.amount.amountMinor, decision.amount.currency);
@@ -240,6 +305,7 @@ export function recordHandlers(deps: DecisionDependencies) {
           ...(boardBefore === null
             ? {}
             : { [column('board_decision_id')]: { before: boardBefore, after: null } }),
+          ...reasonsChange,
         },
       });
       written++;
@@ -265,10 +331,18 @@ export function recordHandlers(deps: DecisionDependencies) {
     ]);
     const row = await decisionsDb(tx)
       .selectFrom('grants.decision')
-      .select(['outcome', 'amount_minor', 'currency', 'recorded_at', 'released_at'])
+      .select([
+        'id',
+        'outcome',
+        'amount_minor',
+        'currency',
+        'recorded_at',
+        'released_at',
+        'updated_at',
+      ])
       .where('application_id', '=', submissionId)
       .executeTakeFirstOrThrow();
-    return toDecision(row);
+    return toDecision(row, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);
   }
 
   async function recordDecisions({

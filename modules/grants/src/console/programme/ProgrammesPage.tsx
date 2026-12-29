@@ -25,6 +25,8 @@ import { useState } from 'react';
 import { formatLocalDay } from './format.ts';
 import { loadProgrammeFigures, loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
+import { DECISION_REASONS_PATH } from '../decisions/paths.ts';
+import { REFERENCE_QUESTIONS_PATH } from '../references/paths.ts';
 import { AGREEMENT_SIGNING_PATH } from '../agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from '../variation-requests/paths.ts';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
@@ -188,6 +190,8 @@ function Programmes() {
                 if (made !== null) retry();
               }}
             />
+            <LinkButton to={DECISION_REASONS_PATH}>Reasons for decisions</LinkButton>
+            <LinkButton to={REFERENCE_QUESTIONS_PATH}>Reference questions</LinkButton>
             <LinkButton to={AGREEMENT_SIGNING_PATH}>Signing agreements</LinkButton>
             <LinkButton to={CHANGE_KINDS_PATH}>Kinds of change</LinkButton>
             <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">

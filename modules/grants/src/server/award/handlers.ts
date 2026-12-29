@@ -74,6 +74,7 @@ import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
 import {
   agreementReads,
+  conditionsSigned,
   isIndividual,
   isNamed,
   readSigningSetting,

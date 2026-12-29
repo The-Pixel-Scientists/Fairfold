@@ -249,6 +249,18 @@ export const subjectTables: Readonly<
       'decided_at',
     ),
   },
+  // Who they named to speak for them (ADR 0117), as they typed it.
+  'grants.named_referee': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal('tenant_id', 'id', 'application_id'),
+      ['name', 'personal'],
+      ['email', 'personal'],
+      ['capacity', 'personal'],
+      ...internal('ask_first', 'created_at', 'created_by'),
+    ],
+  },
   'grants.variation_request': {
     column: 'application_id',
     parent: 'grants.application',
@@ -430,6 +442,23 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  'grants.decision_feedback': {
+    column: 'decision_id',
+    parent: 'grants.decision',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'decision_id',
+        'reasons',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'updated_by',
+      ),
+      ['feedback', 'personal'],
+    ],
+  },
 };
 
 /**
@@ -499,6 +528,10 @@ export const withheld = {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
     'grants.review_answer':
       "Reviewers' answers in words stay private until a check before release exists.",
+    'grants.reference':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
+    'grants.reference_answer':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
     'grants.reply_inbox':
       'An emailed reply as it arrived, held only until the job that reads it a moment later. What it said is in the conversation.',
     'grants.assignment':
@@ -595,7 +628,8 @@ export const withheld = {
       'A conversation the funder has with one person is given to that person alone.',
     'grants.reminder_email':
       'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
-    'grants.decision': 'A decision is included only once it has been released.',
+    'grants.decision':
+      'A decision is included only once it has been released, with its reasons and feedback.',
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',
   },

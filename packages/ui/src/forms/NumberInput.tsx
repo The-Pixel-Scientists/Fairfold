@@ -57,7 +57,8 @@ export function CurrencyInput({
   onChange,
   className,
   currency: code = 'GBP',
-}: InputProps & { readonly currency?: string }) {
+  onBlur,
+}: InputProps & { readonly currency?: string; readonly onBlur?: () => void }) {
   const currency = isCurrency(code) ? code : 'GBP';
   const [text, setDraft] = useDraft(value, amountText);
   const generatedId = useId();
@@ -75,6 +76,7 @@ export function CurrencyInput({
         spellCheck={false}
         aria-describedby={unitId}
         className={cx('max-w-48', className)}
+        onBlur={onBlur}
         onChange={(event) => {
           const typed = event.currentTarget.value;
           const answer = amountAnswer(typed, currency);

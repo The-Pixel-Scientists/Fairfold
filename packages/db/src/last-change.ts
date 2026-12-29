@@ -98,6 +98,8 @@ const SETTINGS = {
   'fundraising.settings': sql.table('fundraising.settings'),
   'funds.settings': sql.table('funds.settings'),
   'grants.change_setting': sql.table('grants.change_setting'),
+  'grants.reference_setting': sql.table('grants.reference_setting'),
+  'grants.decision_reason_setting': sql.table('grants.decision_reason_setting'),
   'grants.agreement_setting': sql.table('grants.agreement_setting'),
   'governance.register_setting': sql.table('governance.register_setting'),
   'membership.setting': sql.table('membership.setting'),

@@ -161,6 +161,7 @@ atlas.theme | atlas | programme_administration | legitimate_interests | internal
 grants.agreement_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.change_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.decision_reason_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_host | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_link | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.document_link.organisation_id
 grants.email_template_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -172,8 +173,10 @@ grants.history_import | grants | programme_administration | contract | internal 
 grants.history_row | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.history_row.application_id
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.programme_area | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.reference_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_kind | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_question | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -209,6 +212,9 @@ grants.message_email | grants | grant_applications | contract | personal | tenan
 grants.message_email_file | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | grants.message_email_file.email_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
+grants.named_referee | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | grants.named_referee.application_id
+grants.reference | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | grants.reference.application_id
+grants.reference_answer | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | other | grants.reference_answer.reference_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
 grants.reply_inbox | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | -
 party.organisation_snapshot | party | grant_applications | contract | personal | tenant_lifetime - | contact | party.organisation_snapshot.organisation_id
@@ -233,6 +239,7 @@ grants.agreement_signature | grants | decisions | contract | personal | tenant_l
 grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
+grants.decision_feedback | grants | decisions | contract | personal | tenant_lifetime - | other | grants.decision_feedback.decision_id
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.original_terms | grants | decisions | contract | internal | tenant_lifetime - | other | grants.original_terms.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id

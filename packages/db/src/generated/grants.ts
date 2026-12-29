@@ -43,6 +43,7 @@ export interface GrantsAdjustment {
 
 export interface GrantsAgreement {
   accepted_at: Timestamp | null;
+  agreed: Json | null;
   application_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -74,6 +75,7 @@ export interface GrantsAgreementSignature {
   person_id: string;
   role: Generated<string>;
   signed_at: Generated<Timestamp>;
+  signer_name: Generated<string>;
   tenant_id: string;
 }
 
@@ -361,6 +363,26 @@ export interface GrantsDecisionEmail {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsDecisionFeedback {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  decision_id: string;
+  feedback: Generated<string>;
+  id: Generated<string>;
+  reasons: Generated<string[]>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsDecisionReasonSetting {
+  id: Generated<string>;
+  reasons: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsDocumentHost {
@@ -684,6 +706,18 @@ export interface GrantsMonitoringResponse {
   tenant_id: string;
 }
 
+export interface GrantsNamedReferee {
+  application_id: string;
+  ask_first: boolean;
+  capacity: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  id: Generated<string>;
+  name: string;
+  tenant_id: string;
+}
+
 export interface GrantsOriginalTerms {
   application_id: string;
   because: string;
@@ -727,6 +761,18 @@ export interface GrantsProgramme {
   title: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsProgrammeArea {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  postcodes: Generated<string[]>;
+  programme_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  words: Generated<string>;
 }
 
 export interface GrantsProgrammeCase {
@@ -785,6 +831,44 @@ export interface GrantsPublisherSetting {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsReference {
+  answered_at: Timestamp | null;
+  application_id: string;
+  asked_at: Generated<Timestamp>;
+  asks: Generated<number>;
+  capacity: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  name: string;
+  status: Generated<string>;
+  tenant_id: string;
+  token_hash: Buffer | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsReferenceAnswer {
+  answer: Generated<string>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  position: number;
+  question: string;
+  reference_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface GrantsReferenceSetting {
+  id: Generated<string>;
+  questions: string[];
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsReminderEmail {
@@ -985,6 +1069,7 @@ export interface GrantsRoundEntry {
   id: Generated<string>;
   interest_round_id: string | null;
   reapply_after_months: number | null;
+  referees_wanted: Generated<number>;
   round_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -1291,6 +1376,8 @@ export interface DB {
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
+  'grants.decision_feedback': GrantsDecisionFeedback;
+  'grants.decision_reason_setting': GrantsDecisionReasonSetting;
   'grants.document_host': GrantsDocumentHost;
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
@@ -1316,12 +1403,17 @@ export interface DB {
   'grants.message_email_file': GrantsMessageEmailFile;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
+  'grants.named_referee': GrantsNamedReferee;
   'grants.original_terms': GrantsOriginalTerms;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.programme_area': GrantsProgrammeArea;
   'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
+  'grants.reference': GrantsReference;
+  'grants.reference_answer': GrantsReferenceAnswer;
+  'grants.reference_setting': GrantsReferenceSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
   'grants.repayment': GrantsRepayment;

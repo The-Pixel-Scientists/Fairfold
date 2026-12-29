@@ -4,9 +4,12 @@
 // reads again only when a page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   askAwardApproval,
+  getDecisionReasons,
+  getReasonFigures,
   linkAwardBoardDecision,
   listAwardBoardDecisions,
   listDecisions,
@@ -16,8 +19,9 @@ import {
   recordDecisions,
   releaseDecisions,
   sendDecisionEmails,
+  setDecisionReasons,
 } from '../../contracts/index.ts';
-import type { DecisionInput } from '../../contracts/index.ts';
+import type { DecisionInput, DecisionReasonsInput } from '../../contracts/index.ts';
 import { loadRoundNames } from '../assessment/loaders.ts';
 
 export const loadDecisions = (roundId: string) => call(listDecisions, { params: { roundId } });
@@ -30,8 +34,8 @@ export async function loadDecisionPage(roundId: string) {
 
 export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 
-export const record = (submissionId: string, body: DecisionInput) =>
-  call(recordDecision, { params: { submissionId }, body });
+export const record = (submissionId: string, body: DecisionInput, options: OpenedAt) =>
+  call(recordDecision, { params: { submissionId }, body }, options);
 
 export const recordMany = (
   roundId: string,
@@ -67,3 +71,12 @@ export const loadBoardChoices = (submissionId: string) =>
 /** Names the board's decision that approves an award, or none. */
 export const linkBoardDecision = (submissionId: string, boardDecisionId: string | null) =>
   call(linkAwardBoardDecision, { params: { submissionId }, body: { boardDecisionId } });
+
+export const loadReasons = () => call(getDecisionReasons, {});
+
+export const saveReasons = (body: DecisionReasonsInput, options: { readonly openedAt?: string }) =>
+  call(setDecisionReasons, { body }, options);
+
+/** What the reasons add up to: in every round, or in one programme where its id is given. */
+export const loadReasonFigures = (programmeId: string) =>
+  call(getReasonFigures, { query: programmeId === '' ? {} : { programmeId } });

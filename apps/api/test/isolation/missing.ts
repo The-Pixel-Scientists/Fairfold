@@ -364,6 +364,34 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     reason_code: 'access_needs',
     granted_by: member,
   });
+  // References: one waiting on a submission, and someone an applicant named.
+  const askedReferee = await make('grants.reference', {
+    application_id: (
+      await one(
+        "SELECT id FROM grants.application WHERE status = 'submitted'",
+        'grants.application',
+      )
+    )['id'],
+    name: 'Synthetic Referee',
+    email: 'referee@example.org',
+    token_hash: randomBytes(32),
+    created_by: member,
+    updated_by: member,
+  });
+  await insertRow(client, 'grants.reference_answer', {
+    tenant_id: tenant.id,
+    reference_id: askedReferee,
+    position: 0,
+    question: 'How do you know them?',
+  });
+  await make('grants.named_referee', {
+    application_id: application['id'],
+    created_by: member,
+    name: 'Synthetic Referee',
+    email: 'referee@example.org',
+    capacity: 'A partner',
+    ask_first: false,
+  });
   const colleague = await one(
     'SELECT id, application_id FROM grants.application_colleague',
     'grants.application_colleague',

@@ -76,6 +76,51 @@ or worded the same. They see the answers first. Files are never copied, and
 neither are the answers that decide who can apply, or anything they confirm or
 agree to.
 
+## 6. Help people find the right grant
+
+The portal's **Check which grants fit you** page asks a visitor who is
+applying, how much they need, where the work is and your eligibility questions,
+then says which open grants fit. They need no account, and what they type stays
+in their browser. You have nothing to switch on.
+
+To check the place as well, say where the programme funds:
+
+1. On the programme's page, find **Where it funds** and choose
+   **Say where it funds**.
+2. Write it **In words, for applicants**, such as "Northumberland and Tyne and
+   Wear".
+3. Add the start of each postcode it covers, with commas between them: `NE`
+   covers all of NE, and `DH1` covers DH1 but not DH10. Leave this empty for no
+   check on place.
+4. Choose **Save where it funds**.
+
+The page shows visitors which answers to your eligibility questions stop an
+application. If you would rather keep one private, ask it as an ordinary
+question instead. The page never stops anyone from applying.
+
+## 7. Ask for references
+
+A round can ask each applicant to name people who can speak for them. They do
+this in the portal before they send their application. Naming someone emails
+nobody.
+
+1. On the round's **Who can apply** tab, set **Referees each applicant names**
+   to 1, 2 or 3, and save. It is none until you change it. An application
+   already sent is not held up by a later change.
+2. On **Programmes**, choose **Reference questions** and check what a referee is
+   asked. Four questions are there to start with.
+3. When you want a reference, open the application, then its **References** tab,
+   and ask someone the applicant named or type in someone else.
+
+The referee gets an email with a link that works for 21 days. They need no
+account. The email does not say who the reference is about; the page it opens
+does. What they send cannot be changed, by them or by you.
+
+Only people who can process applications see the tab. Reviewers do not. If an
+applicant asks for the data you hold about them, their references are left out
+of the file Fairfold makes and you decide whether to add them. For a grant, do
+not promise a referee that the applicant will never read it.
+
 ## Check it as an applicant
 
 Open the portal address (`apply.` before your console address, unless your

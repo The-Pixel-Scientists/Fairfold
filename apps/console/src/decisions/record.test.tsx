@@ -101,6 +101,39 @@ describe('recording one decision', () => {
     });
   });
 
+  it('gives a decline its reasons and feedback, and never asks an award for reasons', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...pageReads(),
+      [api.record(cafe.submissionId)]: ok(decision('declined')),
+    });
+    await openPage();
+
+    await user.click(
+      screen.getByRole('button', { name: action('Record decision', 'Riverside Repair Cafe') }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Record decision' });
+    await user.click(within(dialog).getByRole('radio', { name: /^Accepted/ }));
+    expect(within(dialog).queryByRole('group', { name: 'Reasons (optional)' })).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    const reasons = within(dialog).getByRole('group', { name: 'Reasons (optional)' });
+    expect(reasons.textContent).toContain('Only staff see these.');
+    await user.click(within(reasons).getByRole('checkbox', { name: /^The need was not clear/ }));
+    await user.type(
+      within(dialog).getByLabelText(/^Feedback for the applicant/),
+      'Tell us who will use it.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.record(cafe.submissionId))?.body).toEqual({
+        outcome: 'declined',
+        reasons: ['need_unclear'],
+        feedback: 'Tell us who will use it.',
+      });
+    });
+  });
+
   it('starts from the decision already recorded, and names the change', async () => {
     const user = userEvent.setup();
     stubApi(pageReads());
@@ -246,6 +279,59 @@ describe('recording decisions for several submissions', () => {
     await waitFor(() => {
       expect(sent.find(({ key }) => key === api.recordMany)?.body).toMatchObject({
         decisions: [{ decision: { outcome: 'declined' } }, { decision: { outcome: 'declined' } }],
+      });
+    });
+  });
+
+  it('gives several the same reasons, and leaves feedback already written alone', async () => {
+    const user = userEvent.setup();
+    const written = row(4, { decision: decision('declined', { feedback: 'Written before.' }) });
+    const sent = stubApi({
+      ...pageReads(list([written, music])),
+      [api.recordMany]: ok({ recorded: 2 }),
+    });
+    await openPage();
+
+    const dialog = await choose(user);
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: /^Not enough money/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Record 2 decisions' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.recordMany)?.body).toEqual({
+        decisions: [cafe, music].map(({ submissionId }) => ({
+          submissionId,
+          decision: { outcome: 'declined', reasons: ['money_ran_out'] },
+        })),
+      });
+    });
+  });
+
+  it('takes away feedback written for another outcome, after saying how many have some', async () => {
+    const user = userEvent.setup();
+    const written = row(4, { decision: decision('waitlisted', { feedback: 'On our list.' }) });
+    const sent = stubApi({
+      ...pageReads(list([written, music])),
+      [api.recordMany]: ok({ recorded: 2 }),
+    });
+    await openPage();
+
+    const dialog = await choose(user);
+    await user.click(within(dialog).getByRole('radio', { name: 'Waitlisted' }));
+    expect(within(dialog).queryByText('Feedback written for another outcome')).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    expect(within(dialog).getByText(/^One of these has feedback written for/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Record 2 decisions' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.recordMany)?.body).toEqual({
+        decisions: [
+          {
+            submissionId: written.submissionId,
+            decision: { outcome: 'declined', feedback: '' },
+          },
+          { submissionId: music.submissionId, decision: { outcome: 'declined' } },
+        ],
       });
     });
   });

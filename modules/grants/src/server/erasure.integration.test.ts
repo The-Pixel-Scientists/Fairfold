@@ -7,6 +7,8 @@
 // form version, with everything else kept, nothing of another person, and
 // nothing across tenants. It runs the same with the module switched off.
 
+import { randomBytes } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../../../../packages/db/src/database.ts';
@@ -17,6 +19,7 @@ import {
   addFile,
   addParts,
   applicationRow,
+  submit,
 } from '../../../../packages/db/test/grants/application-fixtures.ts';
 import {
   addThread,
@@ -95,6 +98,9 @@ interface Fixture {
   /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
   readonly review: string;
   readonly otherReview: string;
+  /** What staff wrote for the person about a decision, and for the bystander. */
+  readonly feedback: string;
+  readonly otherFeedback: string;
 }
 
 /** A report form with a public answer and a personal one. */
@@ -252,6 +258,56 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    const told = async (application: string) => {
+      await submit(client, application, parts.stages[1]);
+      const decision = await insertRow(client, 'grants.decision', {
+        tenant_id: tenant.id,
+        application_id: application,
+        outcome: 'declined',
+        recorded_by: parts.member,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      return insertRow(client, 'grants.decision_feedback', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        reasons: ['need_unclear'],
+        feedback: NOTE_TEXT,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+    };
+    /** Someone the applicant named, who was asked and has answered. */
+    const spokenFor = async (application: string) => {
+      const referee = { name: 'Rowan Referee', email: 'rowan@example.org', capacity: 'A partner' };
+      const row = { tenant_id: tenant.id, application_id: application, ...referee };
+      await insertRow(client, 'grants.named_referee', {
+        ...row,
+        ask_first: false,
+        created_by: parts.member,
+      });
+      const reference = await insertRow(client, 'grants.reference', {
+        ...row,
+        token_hash: randomBytes(32),
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      await insertRow(client, 'grants.reference_answer', {
+        tenant_id: tenant.id,
+        reference_id: reference,
+        position: 0,
+        question: 'How do you know them?',
+        answer: NOTE_TEXT,
+      });
+      await client.query(
+        "UPDATE grants.reference SET status = 'given', token_hash = NULL, answered_at = now() WHERE id = $1",
+        [reference],
+      );
+    };
+    await spokenFor(applications[1] ?? '');
+    await spokenFor(other);
+    const feedback = await told(applications[1] ?? '');
+    const otherFeedback = await told(other);
     // They signed the agreement of their first application (migration 0540).
     const agreement = await insertRow(client, 'grants.agreement', {
       tenant_id: tenant.id,
@@ -265,6 +321,7 @@ async function addFixture(): Promise<Fixture> {
         WHERE id = $1`,
       [agreement, parts.member],
     );
+    await client.query(`UPDATE party.person SET given_name = 'Ada' WHERE id = $1`, [parts.person]);
     const signature = await insertRow(client, 'grants.agreement_signature', {
       tenant_id: tenant.id,
       agreement_id: agreement,
@@ -292,6 +349,8 @@ async function addFixture(): Promise<Fixture> {
       otherReport,
       review,
       otherReview,
+      feedback,
+      otherFeedback,
     };
   });
 }
@@ -306,6 +365,27 @@ const reportAnswersOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0]?.answers;
+  });
+
+/** What a decision says: its reasons, and the applicant's feedback. */
+const feedbackOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ reasons: string[]; feedback: string }>(
+      'SELECT reasons, feedback FROM grants.decision_feedback WHERE id = $1',
+      [id],
+    );
+    return rows[0];
+  });
+
+/** How many people are named on an application, and how many have been asked. */
+const referencesOn = (fixture: Fixture, application: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ named: number; references: number }>(
+      `SELECT (SELECT count(*)::int FROM grants.named_referee WHERE application_id = $1) AS named,
+              (SELECT count(*)::int FROM grants.reference WHERE application_id = $1) AS references`,
+      [application],
+    );
+    return rows[0];
   });
 
 /** Staff's note on a fellowship review, and how the review went. */
@@ -419,6 +499,10 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
       'grants.agreement_signature': 0,
       'grants.reminder_email': 0,
     });
@@ -440,6 +524,10 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
+      'grants.decision_feedback': 1,
+      'grants.reference_answer': 1,
+      'grants.reference': 1,
+      'grants.named_referee': 1,
       'grants.agreement_signature': 1,
       'app.note': 2,
       'app.message': 2,
@@ -507,6 +595,18 @@ describe('grantsErasure', () => {
     expect((await recipientOf(b, b.reminder)).recipient).toBe(b.person);
   });
 
+  it('takes away the feedback on the person’s decision, keeps the reasons, and leaves a bystander’s', async () => {
+    expect(await feedbackOf(a, a.feedback)).toEqual({ reasons: ['need_unclear'], feedback: '' });
+    expect((await feedbackOf(a, a.otherFeedback))?.feedback).toBe(NOTE_TEXT);
+    expect((await feedbackOf(b, b.feedback))?.feedback).toBe(NOTE_TEXT);
+  });
+
+  it('deletes who the person named and what was written about them, and leaves a bystander’s', async () => {
+    expect(await referencesOn(a, a.applications[1] ?? '')).toEqual({ named: 0, references: 0 });
+    expect(await referencesOn(a, a.other)).toEqual({ named: 1, references: 1 });
+    expect(await referencesOn(b, b.applications[1] ?? '')).toEqual({ named: 1, references: 1 });
+  });
+
   it('clears the name and role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
     const signerOf = (fixture: Fixture) =>
       asMigratorIn(fixture.tenant.id, async (client) => {
@@ -531,6 +631,10 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
       'grants.agreement_signature': 0,
       'app.note': 0,
       'app.message': 0,
