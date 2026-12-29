@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   Tag,
+  useAnnounce,
   useLoad,
   useSubmit,
   WhenLoaded,
@@ -93,8 +94,12 @@ function Interests({ initial }: { initial: OwnInterests }) {
     setStatus(said);
     close();
   };
+  const announce = useAnnounce();
+  // The notice below turns green and says "Confirmed on" the day, so a second green notice
+  // above it would say the same thing twice. A screen reader is told instead.
   const confirm = useSubmit([], async () => {
-    saved(await call(confirmOwnInterests, {}), 'Confirmed. Thank you.');
+    saved(await call(confirmOwnInterests, {}), '');
+    announce('Confirmed. Thank you.');
   });
   const due = held.dueOn === null || held.dueOn <= held.today;
   const current = held.interests.filter((row) => row.endedOn === null || row.endedOn > held.today);
