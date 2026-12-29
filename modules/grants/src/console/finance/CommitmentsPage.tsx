@@ -17,6 +17,7 @@ import {
   useAnnounceResult,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
@@ -382,13 +383,13 @@ function Schedule({
   );
 }
 
-const thisMonthHere = () => new Date().toISOString().slice(0, 7);
-
 function Commitments() {
+  // This month where the organisation is: in UTC the new month starts an hour late all summer.
+  const thisMonth = useTenantDay()(new Date()).slice(0, 7);
   const [period, setPeriod] = useState<Period>('next12');
   const [programme, setProgramme] = useState('');
   const programmes = useLoad(loadProgrammes);
-  const { state, retry } = useLoad(loadSchedule, scheduleKey(thisMonthHere(), period, programme));
+  const { state, retry } = useLoad(loadSchedule, scheduleKey(thisMonth, period, programme));
   const schedule = state.status === 'ready' ? state.value : null;
   const chosen =
     programmes.state.status === 'ready'
@@ -455,7 +456,7 @@ function Commitments() {
 /** The commitment schedule for the finance team. */
 export default function CommitmentsPage() {
   return (
-    <ReadPage title="Commitments">
+    <ReadPage title="Commitments" what="commitments">
       <Commitments />
     </ReadPage>
   );

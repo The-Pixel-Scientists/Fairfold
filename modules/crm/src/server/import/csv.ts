@@ -24,8 +24,17 @@ export class CsvFailure extends Error {
   }
 }
 
+/**
+ * Empty rows are not counted as rows, since a spreadsheet saves any number of
+ * them under its records. They are still held, so that each record keeps its
+ * row number: this many records in all for each row a file may have.
+ */
+const RECORDS_HELD_PER_ROW = 4;
+
 class Records {
   readonly rows: string[][] = [];
+  /** Records with anything in them. */
+  private filled = 0;
   private record: string[] = [];
   private field = '';
   private quoted = false;
@@ -85,15 +94,22 @@ class Records {
 
   private endRecord(): void {
     this.endField();
+    if (this.record.some((cell) => cell.trim() !== '')) this.filled += 1;
     this.rows.push(this.record);
-    if (this.rows.length > this.maxRecords) throw new CsvFailure('too_many_rows');
+    if (
+      this.filled > this.maxRecords ||
+      this.rows.length > this.maxRecords * RECORDS_HELD_PER_ROW
+    ) {
+      throw new CsvFailure('too_many_rows');
+    }
     this.record = [];
   }
 }
 
 /**
  * Every record of the file, a blank line as `['']`. `maxRecords` counts a
- * header row. A source that fails to read is `file_unreadable`.
+ * header row and no empty row. A source that fails to read is
+ * `file_unreadable`.
  */
 export async function readCsv(
   source: AsyncIterable<Uint8Array>,

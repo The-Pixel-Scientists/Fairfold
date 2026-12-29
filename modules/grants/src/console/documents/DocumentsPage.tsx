@@ -23,6 +23,7 @@ import {
   useLoad,
   useNavigate,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -119,6 +120,7 @@ function StartImport({ onCancel }: { onCancel: () => void }) {
 }
 
 function ImportsTable({ imports }: { imports: readonly HistoricImport[] }) {
+  const tenantDay = useTenantDay();
   const columns: readonly Column<HistoricImport>[] = [
     {
       key: 'title',
@@ -128,7 +130,7 @@ function ImportsTable({ imports }: { imports: readonly HistoricImport[] }) {
         <span className="block min-w-40 whitespace-normal">
           <Link to={historicImportPath(item.id)}>{item.title}</Link>
           <span className="block text-sm text-muted">
-            {matchWords[item.matchOn]}, started {formatDate(item.createdAt.slice(0, 10))}
+            {matchWords[item.matchOn]}, started {formatDate(tenantDay(item.createdAt))}
             {item.createdBy.name !== null && ` by ${item.createdBy.name}`}
           </span>
         </span>

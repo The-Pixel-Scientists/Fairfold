@@ -9,6 +9,7 @@ import {
   ErrorSummary,
   FormField,
   Link,
+  Notice,
   PageHeader,
   RecordTasksPanel,
   Panel,
@@ -29,6 +30,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   financeRoutes,
+  MAX_RUN_ITEMS,
   paymentRunGroups,
   paymentRunStatuses,
   returnReasons,
@@ -37,12 +39,13 @@ import type {
   AccountsOverview,
   OwedOverview,
   PaymentRequest,
+  PaymentRequestTotals,
   PaymentRunGroup,
   PaymentRunList,
   PaymentRunStatus,
   PaymentRunSummary,
 } from '../contracts/index.ts';
-import { cancelRequest, loadPayments, loadRuns, makeRun } from './loaders.ts';
+import { cancelRequest, loadPayments, loadRuns, loadWaiting, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
 import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
@@ -87,23 +90,37 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
 ];
 
 /** Makes a run of the waiting payments, all of them or those due by a date, and opens it. */
-function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
+function MakeRun({
+  waiting,
+  totals,
+}: {
+  waiting: readonly PaymentRequest[];
+  /** Every payment waiting, counted by the server, where `waiting` is only the ones due soonest. */
+  totals: PaymentRequestTotals | null;
+}) {
   const [dueBy, setDueBy] = useState<string | null>(null);
   const navigate = useNavigate();
   const form = useSubmit(['due-by'], async () => {
     const run = await makeRun(dueBy === null ? {} : { dueBy });
     navigate(runPath(run.id));
   });
-  const ready = waiting.filter((request) => request.payable).length;
+  // Counted from the list where it is whole, and by the server where it is cut short.
+  const all = totals?.payments ?? waiting.length;
+  const ready =
+    totals === null
+      ? waiting.filter((request) => request.payable).length
+      : totals.payments - totals.notPayable.payments;
   const again = waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         <p className="text-body text-muted">
-          A run takes the waiting payments whose payees have bank details in use: {ready} of{' '}
-          {waiting.length} now. Someone else then approves the run before its payment file can be
-          released.
+          A run takes the waiting payments whose payees have bank details in use:{' '}
+          {formatNumber(ready)} of {formatNumber(all)} now. Someone else then approves the run
+          before its payment file can be released.
+          {ready > MAX_RUN_ITEMS &&
+            ` One run holds ${formatNumber(MAX_RUN_ITEMS)} payments, those due soonest first; make another for the rest.`}
           {again > 0 &&
             ` ${String(again)} of those ${again === 1 ? 'goes' : 'go'} to the same details ${again === 1 ? 'it' : 'they'} came back from.`}
         </p>
@@ -223,11 +240,14 @@ function Payments({
     open: PaymentRunSummary[];
     paid: PaymentRunList['totals'];
     requests: PaymentRequest[];
+    /** Every payment waiting, counted by the server, where the list is cut short. */
+    totals: PaymentRequestTotals | null;
     owed: OwedOverview | null;
     accounts: AccountsOverview | null;
   };
 }) {
-  const [requests, setRequests] = useState(loaded.requests);
+  const [waiting, setWaiting] = useState({ requests: loaded.requests, totals: loaded.totals });
+  const { requests, totals } = waiting;
   const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
   const stepUp = useStepUp();
@@ -303,7 +323,12 @@ function Payments({
                   void action.run(
                     () => cancelRequest(request.id),
                     (cancelled) => {
-                      setRequests((all) => all.filter(({ id }) => id !== cancelled.id));
+                      setWaiting((now) => ({
+                        ...now,
+                        requests: now.requests.filter(({ id }) => id !== cancelled.id),
+                      }));
+                      // The next payment due moves up into a list cut short, and its figures change.
+                      if (totals !== null) void loadWaiting().then(setWaiting, () => undefined);
                       return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
                     },
                   )
@@ -376,11 +401,19 @@ function Payments({
       <Said action={action} />
       <PaymentsOverview
         requests={requests}
+        totals={totals}
         runs={loaded.open}
         paid={loaded.paid}
         owed={loaded.owed}
         accounts={loaded.accounts}
       />
+      {totals !== null && (
+        <Notice tone="warning" title="Only the payments due soonest are listed">
+          {formatNumber(totals.payments)} payments are waiting. The figures above count every one;
+          the list below and its download hold the {formatNumber(requests.length)} due soonest. The
+          rest appear here as these go into payment runs.
+        </Notice>
+      )}
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (
@@ -413,7 +446,7 @@ function Payments({
           title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
         />
       )}
-      {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
+      {canPrepare && requests.length > 0 && <MakeRun waiting={requests} totals={totals} />}
       <RunsPanel first={loaded.runs} />
       {stepUp.dialog}
     </>

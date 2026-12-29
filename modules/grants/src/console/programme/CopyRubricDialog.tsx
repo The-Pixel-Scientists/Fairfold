@@ -22,11 +22,14 @@ const countOf = (count: number, one: string, many: string) =>
 
 function Choice({
   rubrics,
+  more,
   replaces,
   onUse,
   onClose,
 }: {
   rubrics: readonly UsedRubric[];
+  /** Whether there are older rubrics than those listed. */
+  more: boolean;
   replaces: boolean;
   onUse: (rubric: UsedRubric) => void;
   onClose: () => void;
@@ -51,7 +54,14 @@ function Choice({
   }
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="Rubric to start from">
+      <FormField
+        label="Rubric to start from"
+        hint={
+          more
+            ? `The latest ${String(rubrics.length)} are listed. For an older one, open its round and copy it by hand.`
+            : undefined
+        }
+      >
         <Select
           data-autofocus
           value={chosen}
@@ -118,12 +128,16 @@ function Choice({
 function Rubrics({
   stageId,
   ...choice
-}: { stageId: string } & Omit<Parameters<typeof Choice>[0], 'rubrics'>) {
+}: { stageId: string } & Omit<Parameters<typeof Choice>[0], 'rubrics' | 'more'>) {
   const { state, retry } = useLoad(loadRubrics);
   return (
     <WhenLoaded state={state} label="Loading rubrics" retry={retry}>
-      {({ rubrics }) => (
-        <Choice rubrics={rubrics.filter(({ stage }) => stage.id !== stageId)} {...choice} />
+      {({ rubrics, more }) => (
+        <Choice
+          rubrics={rubrics.filter(({ stage }) => stage.id !== stageId)}
+          more={more}
+          {...choice}
+        />
       )}
     </WhenLoaded>
   );

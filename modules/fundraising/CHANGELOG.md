@@ -4,8 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## v1.2
+## v1.2.0
 
+### Added
+
+- Fund Accounting shows what came in for each fund, and the link to the accounts
+  package can send gifts and Gift Aid without naming a donor.
 - Stripe, PayPal and GoCardless accounts read each morning with a key that can only
   read, and files from JustGiving, Enthuse and PayPal. Each payment waits for
   somebody to say whose it is. None of these has met a real account or file yet.
@@ -20,10 +24,14 @@ release brought is on the
 - Claims on small cash and contactless donations with no declaration, with the
   working for each tax year.
 
+### Fixed
+
+- A gift written 12,50 in a file was read as 1,250.00. It is now shown as a row
+  that could not be read.
+- The same file of gifts sent twice no longer records its unnamed gifts again.
+
 ## Up to v1.1.2
 
-- Fund Accounting shows what came in for each fund, and the link to the accounts
-  package can send gifts and Gift Aid without naming a donor.
 - First version: supporters from the shared record, gifts recorded by hand or
   imported from a CSV file, regular gifts, pledges and legacies.
 - Campaigns with appeals inside them, and a pipeline of asks to trusts,

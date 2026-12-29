@@ -82,6 +82,22 @@ export function fillTemplate(
   );
 }
 
+/** A sentence that says how much is late, up to its full stop or the end of its line. */
+const LATE_SENTENCE = /[^.!?\n]*\{\{\s*late\s*\}\}[^.!?\n]*(?:[.!?]+[ \t]*|(?=\n|$))/g;
+
+/**
+ * A reminder's words for money that is not late yet. A sentence that says
+ * how much is late is left out, because "£0 is late" is true of nothing.
+ * Words that say nothing else are left as they are.
+ */
+export function withoutLate(text: string): string {
+  const rest = text
+    .replaceAll(LATE_SENTENCE, '')
+    .replaceAll(/[ \t]+$/gm, '')
+    .replaceAll(/\n{3,}/g, '\n\n');
+  return rest.trim() === '' ? text : rest;
+}
+
 const kind = (key: string, label: string, about: string): OwedKind => ({
   key,
   label,

@@ -4,6 +4,10 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- Removing a reference also removes the referee's details that the candidate gave.
+
 ## Up to v1.1.2
 
 - The first version of Recruitment (migrations 0425 to 0428,

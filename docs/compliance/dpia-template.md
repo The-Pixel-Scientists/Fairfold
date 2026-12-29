@@ -50,7 +50,7 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It describes v1.1.2 and every tool in it: 498 tables. Take out the rows for
+It describes v1.2.0 and every tool in it: 512 tables. Take out the rows for
 tools you do not switch on. If you run a later release, read this page at that
 release's tag, because it may add tables.
 
@@ -64,16 +64,16 @@ in section 6.
 | Running the organisation (members, invitations, settings; governance, bids, organisation profiles, API clients) | Personal | Applicants, applicant contacts, reviewers, staff | Contract; legitimate interests | Hosting, backup, email |
 | Shared record of organisations and people, with CRM (relationships, consent, interactions) | Personal | Applicants, applicant contacts, reviewers, staff | Legal obligation; legitimate interests | Hosting, backup, email |
 | Programme administration (programmes, rounds, forms, stages; the Funding Map) | Internal | None directly | Contract; legitimate interests | Hosting, backup |
-| Grant applications (answers, files, messages, notes, adjustments, monitoring answers) | Special category (explicit consent; substantial public interest) | Applicants, applicant contacts, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
+| Grant applications (answers, files, messages, notes, references, adjustments, monitoring answers) | Special category (explicit consent; substantial public interest) | Applicants, applicant contacts, referees, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
 | Assessment (scores, assignments, conflicts, eligibility) | Personal | Applicants, reviewers | Contract; legitimate interests | Hosting, backup |
-| Decisions (outcomes, decision emails, community votes) | Personal | Applicants, applicant contacts, visitors | Contract; legitimate interests | Hosting, backup, email |
+| Decisions (outcomes, reasons, feedback, decision emails, agreements and who signed them, community votes) | Personal | Applicants, applicant contacts, visitors | Contract; legitimate interests | Hosting, backup, email |
 | File storage | Personal | Applicants, reviewers, staff | Contract | Hosting, backup, malware scanning |
 | Audit (who did what, and when) | Personal | Applicants, applicant contacts, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
 | Background jobs | Personal | Applicants, applicant contacts, reviewers, staff | Legitimate interests | Hosting, backup |
 | Service reliability (rate limits, repeat-request keys) | Personal | Applicants, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
 | Due diligence (checklists, registry lookups, ratings) | Personal | Applicants, applicant contacts, organisation officers | Legitimate interests | Hosting, backup |
 | Sanctions screening | Personal | Applicants, applicant contacts, listed persons, organisation officers | Legal obligation | Hosting, backup |
-| Grant monitoring (visits, progress reports, outcomes, reports) | Special category (explicit consent) | Applicants, applicant contacts, staff | Contract; legal obligation; legitimate interests | Hosting, backup |
+| Grant monitoring (visits, progress reports, outcomes, reports, ratings) | Special category (explicit consent) | Applicants, applicant contacts, staff | Contract; legal obligation; legitimate interests | Hosting, backup |
 | Form responses | Special category (explicit consent) | Applicants, visitors | Legitimate interests | Hosting, backup |
 | Data protection (rights requests, breaches, legal holds) | Special category (legal claims) | Applicants, applicant contacts, reviewers, staff | Legal obligation | Hosting, backup, malware scanning |
 | Payments | Personal | Applicants | Contract | Hosting, backup |

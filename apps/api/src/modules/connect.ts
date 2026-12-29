@@ -51,6 +51,7 @@ import { z } from 'zod';
 import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
 import { auditFor, type MemberContext } from '../context.ts';
+import { couldConnectTo } from '../outbound/connect.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { asMember, withTenantScope } from '../policy/index.ts';
 import { ApiError } from '../problems.ts';
@@ -124,6 +125,10 @@ export const connectComposition: ModuleFactory = ({
         : (place: { tenantId: string; webhookId: string }) => makeSigningSecret(signing, place),
     memberNames,
     events,
+    couldDeliverTo: (url: string) => {
+      const host = URL.parse(url)?.hostname;
+      return host !== undefined && couldConnectTo(host);
+    },
     queueSend: async (tx, context, deliveryId) => {
       await sendJob(
         tx,

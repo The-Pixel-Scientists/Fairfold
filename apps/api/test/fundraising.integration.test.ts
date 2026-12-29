@@ -853,6 +853,24 @@ describe('a file of gifts', () => {
       ['name', known.id],
     ]);
 
+    // An accent the file has and the record has not, or the other way about, is the same name.
+    const jose = await aPerson({ given_name: 'José', family_name: `Núñez${mark}` });
+    const zoe = await aPerson({ given_name: 'Zoe', family_name: `Angstrom${mark}` });
+    const accents = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        row({ name: `Jose Nunez${mark}`, email: '' }),
+        row({ name: `ZOË Ångström${mark}`, email: '' }),
+        // The acute accent some keyboards give for an apostrophe is still an apostrophe.
+        row({ name: `Siobhan O´Brien-Shaw${mark}`, email: '' }),
+      ],
+    });
+    expect(accents.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
+      ['name', jose.id],
+      ['name', zoe.id],
+      ['name', known.id],
+    ]);
+
     // Their address with their name typed the other way is still theirs, not somebody else's.
     const typedDonor = {
       firstName: 'Siobhan',
@@ -906,6 +924,28 @@ describe('a file of gifts', () => {
       ],
     });
     expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, false, false]);
+  });
+
+  it('takes a second gift of the same day and sum for another gift when neither has a name or a note', async () => {
+    // Two collectors' sheets for one day, each with a gift of the same sum from nobody known.
+    const sheet = () => row({ name: '', note: '', email: '', amountMinor: 1_013 });
+    const first = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
+    expect(first.rows).toMatchObject([{ duplicate: false, donor: null }]);
+    await post<GiftImported>(
+      '/gift-imports',
+      {
+        ...shared,
+        fileName: 'monday-first-collector.csv',
+        rows: [
+          row({ note: '', amountMinor: 1_013, donorId: null, newDonor: null, promiseId: null }),
+        ],
+      },
+      201,
+    );
+
+    const second = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
+
+    expect(second.rows).toMatchObject([{ duplicate: false, donor: null }]);
   });
 
   it('takes a thousand gifts at once', async () => {

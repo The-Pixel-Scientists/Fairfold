@@ -4,6 +4,11 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- The files of coming events, past events and who came are named for what is in
+  them, and give times where the organisation is.
+
 ## Up to v1.1.2
 
 - The way between mailings, events, stories, templates and the public page is a

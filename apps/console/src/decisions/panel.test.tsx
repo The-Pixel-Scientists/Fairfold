@@ -73,6 +73,7 @@ describe("a submission's decision", () => {
     expect(sent.find(({ key }) => key === api.record(one.id))?.body).toEqual({
       outcome: 'accepted',
       amount: { amountMinor: 1_500_000, currency: 'GBP' },
+      first: true,
     });
     expect(
       within(region)

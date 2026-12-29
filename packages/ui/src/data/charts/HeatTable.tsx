@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { Button } from '../../Button.tsx';
 import { cx } from '../../cx.ts';
 import { Link } from '../../router/Link.tsx';
 
@@ -63,6 +65,9 @@ export interface HeatTableProps {
 }
 
 const STEPS = 7;
+
+/** The most rows drawn at once. Past this a table is slow to draw and to read, so it is in pages. */
+const PAGE = 100;
 
 // Whole class names, so Tailwind finds them.
 const one = [
@@ -159,7 +164,7 @@ function CellText({ cell, marked }: { cell: HeatCell; marked: string | undefined
  * A heat map that is a real table: row and column headings, and the number in
  * every cell, so the colour only ever backs up what the cell says. It scrolls
  * inside its own named, focusable box with its headings staying put, and on
- * paper it prints whole, in colour.
+ * paper it prints in colour. Over a hundred rows are in pages.
  */
 export function HeatTable({
   caption,
@@ -171,6 +176,9 @@ export function HeatTable({
   marked,
 }: HeatTableProps) {
   const steps = scale.kind === 'one' ? one : two;
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const at = Math.min(page, pages);
   const anyMarked = rows.some((row) => row.cells.some((cell) => cell.marked));
   return (
     <div className="flex flex-col gap-3">
@@ -206,7 +214,7 @@ export function HeatTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.slice((at - 1) * PAGE, at * PAGE).map((row) => (
               <tr key={row.key}>
                 <th
                   scope="row"
@@ -242,6 +250,29 @@ export function HeatTable({
           </tbody>
         </table>
       </div>
+      {pages > 1 && (
+        <nav aria-label={`Pages of ${caption}`} className="flex flex-wrap items-center gap-4">
+          <Button
+            aria-disabled={at === 1 || undefined}
+            onClick={() => {
+              if (at > 1) setPage(at - 1);
+            }}
+          >
+            Previous page
+          </Button>
+          <span role="status" className="text-body text-muted">
+            Page {at} of {pages}
+          </span>
+          <Button
+            aria-disabled={at === pages || undefined}
+            onClick={() => {
+              if (at < pages) setPage(at + 1);
+            }}
+          >
+            Next page
+          </Button>
+        </nav>
+      )}
     </div>
   );
 }

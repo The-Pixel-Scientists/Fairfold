@@ -86,6 +86,7 @@ describe('a history file', () => {
     const long: HistoryFile = {
       headings: file.headings,
       rows: Array.from({ length: HISTORY_PAGE * 2 + 1 }, (_, index) => [`A-${String(index)}`]),
+      lines: Array.from({ length: HISTORY_PAGE * 2 + 1 }, (_, index) => index + 2),
     };
     expect([...historyPages(long, mapping)].map((item) => item.rows.length)).toEqual([
       HISTORY_PAGE,
@@ -100,6 +101,50 @@ describe('a history file', () => {
       ['Approved', 'Rejected', 'Withdrawn', 'Reserve list', 'Pending', 'Banana'].map(guessOutcome),
     ).toEqual(['accepted', 'declined', 'withdrawn', 'waitlisted', 'undecided', null]);
     expect(guessOutcome('Not funded')).toBe('declined');
+  });
+});
+
+describe('where each row is in the spreadsheet', () => {
+  it('counts the blank lines above a row, and a value over two lines as one row', () => {
+    const read = readHistoryFile('Ref,Note\nA-1,x\n\n,,\nA-2,"two\nlines"\n\nA-3,y\n');
+    expect(read).toMatchObject({
+      rows: [
+        ['A-1', 'x'],
+        ['A-2', 'two\nlines'],
+        ['A-3', 'y'],
+      ],
+      lines: [2, 5, 7],
+    });
+  });
+});
+
+describe('a file a spreadsheet saved another way', () => {
+  it('is read with semicolons or tabs between its columns', () => {
+    expect(
+      readHistoryFile('Reference;Organisation;Awarded\r\nOLD-1;"Mill; Lane";12,50\r\n'),
+    ).toEqual({
+      headings: ['Reference', 'Organisation', 'Awarded'],
+      rows: [['OLD-1', 'Mill; Lane', '12,50']],
+      lines: [2],
+    });
+    expect(readHistoryFile('Reference\tOrganisation\nOLD-1\tMill, Lane\n')).toEqual({
+      headings: ['Reference', 'Organisation'],
+      rows: [['OLD-1', 'Mill, Lane']],
+      lines: [2],
+    });
+  });
+
+  it('keeps a quotation mark in the middle of a value, and the rows after it', () => {
+    expect(readHistoryFile('Reference,Organisation\nOLD-1,Imp 5" Pipe Club\nOLD-2,Next\n')).toEqual(
+      {
+        headings: ['Reference', 'Organisation'],
+        rows: [
+          ['OLD-1', 'Imp 5" Pipe Club'],
+          ['OLD-2', 'Next'],
+        ],
+        lines: [2, 3],
+      },
+    );
   });
 });
 
@@ -119,6 +164,11 @@ describe('reading cells', () => {
     expect(readAmount('12500.5', 'GBP')).toBe(1_250_050);
     expect(readAmount('EUR 1,200.00', 'EUR')).toBe(120_000);
     expect(readAmount('1200', 'JPY')).toBe(1200);
+    // One in another currency is not read as this one's (#795).
+    expect(readAmount('EUR 1,200.00', 'GBP')).toBeNull();
+    expect(readAmount('€1,200.00', 'GBP')).toBeNull();
+    expect(readAmount('£1,200.00', 'EUR')).toBeNull();
+    expect(readAmount('$1,200.00', 'CAD')).toBe(120_000);
     expect(readAmount('12.345', 'GBP')).toBeNull();
     expect(readAmount('12.340', 'GBP')).toBe(1234);
     expect(readAmount('1 200,00', 'EUR')).toBeNull();

@@ -69,11 +69,35 @@ function lacks(doc: Doc, face: Face, text: string): number {
 }
 
 /** The face to set the text in: the console's own, unless Noto Sans has a letter of it that lacks. */
-function faceFor(doc: Doc, weight: 'body' | 'bold', text: string): Face {
+function faceOf(doc: Doc, weight: 'body' | 'bold', text: string): Face {
   const lacking = lacks(doc, weight, text);
   if (lacking === 0) return weight;
   const wide = `${weight}Wide` as const;
   return lacks(doc, wide, text) < lacking ? wide : weight;
+}
+
+/**
+ * Noto Sans draws a few letters as a plain letter and a mark: ị, ọ, ẹ, ụ and ṣ
+ * among them. pdfkit keeps what a shape says from the first time it is used,
+ * so after one of those the plain letter would be read back as the marked one
+ * for the rest of the file ("Mixed" as "Mịxed") by a screen reader, a search
+ * or a copy. Setting each part once on its own first gives every shape its own
+ * letter. Nothing on the page changes.
+ */
+function ownLetters(doc: Doc, face: Face, text: string): void {
+  const embedded = doc.font(face)._font;
+  for (const letter of new Set(text)) {
+    const parts = letter.normalize('NFD');
+    if (parts === letter || embedded.layout(letter).glyphs.length < 2) continue;
+    for (const part of parts) embedded.encode(part);
+  }
+}
+
+/** The face to set the text in, ready for it. */
+function faceFor(doc: Doc, weight: 'body' | 'bold', text: string): Face {
+  const face = faceOf(doc, weight, text);
+  ownLetters(doc, face, text);
+  return face;
 }
 
 const setFace = (doc: Doc, weight: 'body' | 'bold', text: string): Doc =>
