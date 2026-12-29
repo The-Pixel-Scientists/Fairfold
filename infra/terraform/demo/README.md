@@ -183,9 +183,13 @@ failure code: `auth_failed` means the account or app password is wrong, and
 
 ### A sanctions list for screening
 
-Due Diligence screens names against the UK Sanctions List, which the worker
-downloads each morning from the address it is given. Without one, every
-screening run on the demo says it had no list. Copy the CSV link from
+The demo's data has a sanctions list of its own
+([ADR 0100](../../../docs/adr/0100-a-made-up-sanctions-list-for-the-demo.md)):
+made-up names, under a regime called "not a real regime", with matches waiting
+for Hannah to review. Nothing needs setting up, and it is there again after
+each reset.
+
+To screen against the real UK Sanctions List instead, copy the CSV link from
 GOV.UK's [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
 page, then before the services step:
 
@@ -193,10 +197,10 @@ page, then before the services step:
 export TPS_DEMO_SANCTIONS_LIST_URL='<the CSV link>'
 ```
 
-The demo's worker runs only while someone is using the console, so the
-first download comes on the first morning it is awake; until then a run
-says it had no list. The list is about 50 MB and the worker holds it while it
-reads it, so watch the console service's memory after the first download.
+The worker downloads it on the first morning it is awake, and it takes the
+place of the made-up one until the next reset. The list is about 50 MB and the
+worker holds it while it reads it, so watch the console service's memory after
+the first download.
 
 ### The Scottish and Northern Irish charity registers
 
@@ -208,7 +212,7 @@ says where the regulators publish them. Before the services step:
 export TPS_DEMO_CHARITY_REGISTER_URLS='{"oscr":"<link>","oscr_former":"<link>","ccni":"<link>"}'
 ```
 
-Leave out any you do not want. As with the sanctions list, the first download
+Leave out any you do not want. The first download
 comes on the first morning the worker is awake.
 
 ### On your own domain

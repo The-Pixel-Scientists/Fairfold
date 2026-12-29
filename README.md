@@ -26,8 +26,8 @@ down), a grant manager, an assessor, a funder administrator, a due
 diligence officer, an analyst, a trustee, the manager of a charity it funds, or
 three people who run its casework.
 Everything in it is made up, and it is wiped every night. If you run a charity
-that applies for grants, choose Priya, who runs one: she has Bid Manager,
-Organisation Profile and Funding Map.
+that applies for grants, choose Priya, who runs one: she has Volunteers,
+Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
 [v1.1.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.1),
