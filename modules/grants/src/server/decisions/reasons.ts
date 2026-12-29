@@ -75,6 +75,12 @@ export async function readReasons(
     : { reasons: row.reasons, updatedAt: row.updated_at.toISOString() };
 }
 
+/** The names a list gives to reasons kept by their keys. */
+export function namesOf(list: readonly DecisionReason[]): (keys: readonly string[]) => string[] {
+  const labels = new Map(list.map(({ key, label }) => [key, label]));
+  return (keys) => keys.map((key) => labels.get(key) ?? key);
+}
+
 async function savedReasons(tx: Tx): Promise<SavedDecisionReasons> {
   const { reasons, updatedAt } = await readReasons(tx);
   const given = await givenCounts(tx);

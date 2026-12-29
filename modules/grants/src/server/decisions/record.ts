@@ -36,6 +36,7 @@ import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { lastChanged, toDecision } from './read.ts';
 import {
   holdReasons,
+  namesOf,
   nothingSaid,
   readReasons,
   saidOf,
@@ -143,11 +144,10 @@ export function recordHandlers(deps: DecisionDependencies) {
       return row === undefined ? null : lastChanged(row.updated_at, said(submissionId));
     };
     await holdReasons(tx, 'shared');
-    const offered = new Set(
-      items.some(({ decision }) => decision.outcome !== 'accepted' && decision.reasons?.length)
-        ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)
-        : [],
-    );
+    const { reasons: list } = await readReasons(tx);
+    const offered = new Set(list.filter(({ used }) => used).map(({ key }) => key));
+    /** The reasons as the list names them today, since a key says nothing once the list changes. */
+    const named = namesOf(list);
     /** Nothing more is written about someone whose details were erased (migration 0530). */
     const erased = await partiesGone(
       tx,
@@ -244,7 +244,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       const saidChange: AuditChanges = {
         ...(saidThen.reasons.length === 0 && saidNow.reasons.length === 0
           ? {}
-          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } }),
+          : { [REASONS]: { before: named(saidThen.reasons), after: named(saidNow.reasons) } }),
         ...(saidThen.feedback === saidNow.feedback ? {} : { [FEEDBACK]: {} }),
       };
       if (previous !== undefined && unchanged(submissionId, decision)) {

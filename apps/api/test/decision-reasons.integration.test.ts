@@ -4,7 +4,7 @@
 // 0530), through the whole API against the test database, as app_api. A
 // member gives reasons from the organisation's own list and writes feedback.
 // The applicant reads the feedback once the decision is released, and never
-// the reasons. The audit holds the reasons' keys and none of the feedback.
+// the reasons. The audit holds the reasons' names and none of the feedback.
 
 import { randomUUID } from 'node:crypto';
 
@@ -106,7 +106,10 @@ describe('reasons and feedback on a decision', () => {
     expect(recorded).toHaveLength(1);
     expect(changed).toHaveLength(2);
     expect(changed[1]?.changes).toEqual({
-      'grants.decision_feedback.reasons': { before: ['other'], after: ['need_unclear'] },
+      'grants.decision_feedback.reasons': {
+        before: ['Something else'],
+        after: ['The need was not clear'],
+      },
     });
     // That the feedback changed, and nothing of what it says.
     expect(changed[0]?.changes).toHaveProperty(['grants.decision_feedback.feedback'], {});

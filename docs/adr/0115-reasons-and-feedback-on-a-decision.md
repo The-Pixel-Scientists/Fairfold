@@ -69,14 +69,14 @@ Option 3 (migration 0530).
   database refuses it.
 - Changing them does not touch the outcome or the amount, so an award that is
   waiting for approval stays where it was.
-- The audit log says which reasons changed, and that the feedback did. It never
-  holds the feedback's words.
+- The audit log says which reasons changed, by the names they had that day, and
+  that the feedback did. It never holds the feedback's words.
 
 ### Personal data
 
 - Feedback is about the applicant. It is in a subject access export with the
   released decision, and is taken away when the applicant is erased.
-- The reasons are in the export too. "For staff" is what the portal shows. It
+- The reasons are in the export too, by name (migration 0533). "For staff" is what the portal shows. It
   does not take away a person's right to ask.
 
 ## Consequences
