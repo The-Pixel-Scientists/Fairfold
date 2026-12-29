@@ -67,6 +67,23 @@ const states: State[] = [
     },
   },
   {
+    name: 'the questions a referee is asked',
+    stub: (page) =>
+      stubProgrammes(page, configured(), {
+        'GET /console/reference-questions': {
+          status: 200,
+          body: { questions: ['How do you know them, and for how long?'], updatedAt: null },
+        },
+      }),
+    open: async (page) => {
+      await page.goto('/northfield/reference-questions');
+      await expect(page.getByRole('textbox', { name: 'Question 1' })).toBeVisible();
+      await page.getByRole('button', { name: 'Add a question' }).click();
+      await page.getByRole('button', { name: 'Save the questions' }).click();
+      await expect(summary(page)).toBeVisible();
+    },
+  },
+  {
     name: 'the programmes list with no programmes',
     open: async (page) => {
       await page.goto('/northfield/programmes');

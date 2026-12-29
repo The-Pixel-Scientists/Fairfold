@@ -13,6 +13,7 @@ import {
   type DecisionInput,
   type DecisionReason,
   type DecisionReasonsInput,
+  type Outcome,
   type ReasonFigures,
   type SavedDecisionReasons,
 } from '../../contracts/index.ts';
@@ -63,6 +64,8 @@ async function savedReasons(tx: Tx): Promise<SavedDecisionReasons> {
 export interface Said {
   readonly reasons: readonly string[];
   readonly feedback: string;
+  /** When it was last changed, once anything has been said. */
+  readonly changedAt?: Date;
 }
 
 export const nothingSaid: Said = { reasons: [], feedback: '' };
@@ -75,16 +78,29 @@ export async function saidOf(
   if (decisionIds.length === 0) return new Map();
   const rows = await decisionsDb(tx)
     .selectFrom('grants.decision_feedback')
-    .select(['decision_id', 'reasons', 'feedback'])
+    .select(['decision_id', 'reasons', 'feedback', 'updated_at'])
     .where('decision_id', 'in', decisionIds)
     .execute();
-  return new Map(rows.map(({ decision_id: id, reasons, feedback }) => [id, { reasons, feedback }]));
+  return new Map(
+    rows.map(({ decision_id: id, reasons, feedback, updated_at: changedAt }) => [
+      id,
+      { reasons, feedback, changedAt },
+    ]),
+  );
 }
 
-/** What a decision will say: a part left out stays as it was, and an award gives no reasons. */
-export const sayNext = (decision: DecisionInput, before: Said): Said => ({
+/**
+ * What a decision will say. A part left out stays as it was, except that an
+ * award gives no reasons, and feedback written for one outcome never goes
+ * out with another: it is kept only when it is sent again.
+ */
+export const sayNext = (
+  decision: DecisionInput,
+  before: Said,
+  outcomeBefore: Outcome | undefined,
+): Said => ({
   reasons: decision.outcome === 'accepted' ? [] : (decision.reasons ?? before.reasons),
-  feedback: decision.feedback ?? before.feedback,
+  feedback: decision.feedback ?? (decision.outcome === outcomeBefore ? before.feedback : ''),
 });
 
 export const saysTheSame = (a: Said, b: Said) =>

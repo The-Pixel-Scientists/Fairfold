@@ -51,6 +51,7 @@ import {
   termsRoutes,
   noteRoutes,
   riskRoutes,
+  applicantReferenceRoutes as referenceRoutes,
   auditSampleRoutes,
   partnerRoutes,
   programmeAreaRoutes,
@@ -144,6 +145,7 @@ import type { ModuleSettings, Secret } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
 import { queueVoteLinks } from './vote-emails.ts';
+import { applicantReferencePublicRoutes } from './public/applicant-references.ts';
 import { votePublicRoutes } from './public/votes.ts';
 import { publishGrantsEvent } from './grant-events.ts';
 import { queueMessageNotification } from './message-notifications.ts';
@@ -225,6 +227,7 @@ import { engageComposition } from './modules/engage.ts';
 import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
 import { fundraisingComposition } from './modules/fundraising.ts';
+import { refereeLinks } from './modules/referee-links.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
@@ -235,6 +238,7 @@ import {
   grantDatesChange,
   programmeAreaChange,
   programmeCaseChange,
+  decisionChange,
   settingsChange,
 } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -731,6 +735,7 @@ export function composeModules(
     takeReportFigures,
     indicatorsHere,
     // The context is the request's own, as the settings route gets it.
+    referees: refereeLinks(deps.mail, 'applicantReference', 'applicant-reference'),
     addCustomFields: (tx, context, fields) =>
       addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
@@ -1262,6 +1267,7 @@ export function composeModules(
       route(voteRoutes.countVote, grants.countVote),
       route(voteRoutes.confirmVote, grants.confirmVote),
       route(voteRoutes.publishVote, grants.publishVote),
+      ...applicantReferencePublicRoutes(deps),
       ...votePublicRoutes(deps, inputs.limitKey),
       route(reportRoutes.listReports, grants.listReports),
       route(reportRoutes.scheduleReport, grants.scheduleReport, {
@@ -1379,7 +1385,7 @@ export function composeModules(
       route(reviewRoutes.saveReviewScores, grants.saveReviewScores),
       route(reviewRoutes.submitReview, grants.submitReview),
       route(decisionRoutes.listDecisions, grants.listDecisions),
-      route(decisionRoutes.recordDecision, grants.recordDecision),
+      route(decisionRoutes.recordDecision, grants.recordDecision, decisionChange),
       route(decisionRoutes.recordDecisions, grants.recordDecisions),
       route(decisionRoutes.previewDecisionEmail, grants.previewDecisionEmail),
       route(decisionRoutes.releaseDecisions, grants.releaseDecisions),
@@ -1394,6 +1400,21 @@ export function composeModules(
         settingsChange('grants.decision_reason_setting'),
       ),
       route(decisionRoutes.getReasonFigures, grants.getReasonFigures),
+      route(referenceRoutes.listApplicantReferences, grants.listApplicantReferences),
+      route(referenceRoutes.askReferee, grants.askReferee, {
+        replay: ({ tx, context, input }) => grants.listApplicantReferences({ tx, context, input }),
+      }),
+      route(referenceRoutes.askRefereeAgain, grants.askRefereeAgain),
+      route(referenceRoutes.removeApplicantReference, grants.removeApplicantReference),
+      route(referenceRoutes.getReferenceQuestions, grants.getReferenceQuestions),
+      route(
+        referenceRoutes.setReferenceQuestions,
+        grants.setReferenceQuestions,
+        settingsChange('grants.reference_setting'),
+      ),
+      route(referenceRoutes.getMyReferees, grants.getMyReferees),
+      route(referenceRoutes.nameReferee, grants.nameReferee),
+      route(referenceRoutes.removeReferee, grants.removeReferee),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
       // The same list as the programme pages, for a member who exports but does not manage programmes.

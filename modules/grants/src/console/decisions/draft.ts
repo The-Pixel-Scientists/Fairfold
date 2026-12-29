@@ -67,7 +67,8 @@ const outOfRange = ({ awardMinimum, awardMaximum }: AwardRange) =>
 /**
  * The decision to send, or what is wrong with the draft. Reasons and feedback
  * are sent only where they differ from the decision already recorded, `before`:
- * the server keeps what is left out.
+ * the server keeps what is left out. Feedback is sent with a new outcome too,
+ * since the server clears what was written for the old one.
  */
 export function checkDraft(
   { outcome, amount, reasons, feedback }: Draft,
@@ -83,7 +84,8 @@ export function checkDraft(
       ? { feedback: decisionReasonMessages.feedbackTooLong }
       : {}),
   };
-  const said = feedback.trim() === (before?.feedback ?? '') ? {} : { feedback };
+  const kept = feedback.trim() === (before?.feedback ?? '');
+  const said = kept && (feedback === '' || outcome === before?.outcome) ? {} : { feedback };
   if (outcome !== 'accepted') {
     if (Object.keys(wrong).length > 0) return { problems: wrong };
     const why = sameReasons(reasons, before?.reasons ?? []) ? {} : { reasons: [...reasons] };

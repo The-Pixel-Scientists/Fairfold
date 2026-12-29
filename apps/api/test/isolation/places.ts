@@ -234,6 +234,16 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.application_revision',
     'revisionId',
   ),
+  '/console/submissions/:submissionId/references': of(
+    'grants.reference',
+    { submissionId: 'application_id' },
+    "status = 'asked'",
+  ),
+  '/console/submissions/:submissionId/references/:referenceId': of(
+    'grants.reference',
+    { submissionId: 'application_id', referenceId: 'id' },
+    "status = 'asked'",
+  ),
   '/console/submissions/:submissionId/risks/:riskId': onSubmission('grants.risk', 'riskId'),
   '/console/submissions/:submissionId/stage-moves/:moveId': onSubmission(
     'grants.stage_move',
@@ -1128,6 +1138,11 @@ export const places: Readonly<Record<string, Place>> = {
   '/portal/applications/:applicationId/progress-reports/:reportId': onApplication(
     'grants.progress_report',
     'reportId',
+  ),
+  '/portal/applications/:applicationId/referees': ofApplication('grants.named_referee'),
+  '/portal/applications/:applicationId/referees/:refereeId': onApplication(
+    'grants.named_referee',
+    'refereeId',
   ),
   '/portal/applications/:applicationId/variation-requests/:requestId': onApplication(
     'grants.variation_request',

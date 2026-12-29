@@ -78,6 +78,8 @@ export type SubmissionTables = {
     recorded_at: Date;
     released_at: Date | null;
   };
+  /** What the applicant was told with a decision (migration 0530). */
+  'grants.decision_feedback': { decision_id: string; feedback: string };
   'grants.eligibility_result': {
     id: string;
     application_id: string;

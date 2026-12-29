@@ -1498,3 +1498,4 @@ export {
   type SignUpToVoteBody,
 } from './votes/public.ts';
 export * from './programme/area.ts';
+export * from './references/references.ts';

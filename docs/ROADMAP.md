@@ -225,11 +225,15 @@ Being built now, and on `main` as each part is finished:
   is waiting for you, and what the grantee answered in their latest report
   ([guide](admin/keeping-track.md)).
 - **Applications under way.** How many are being written in each open round, and
-  how many were worked on this week. Counts only: never what is in one, or who is
+  how many changed this week. Counts only: never what is in one, or who is
   writing it ([guide](admin/keeping-track.md#applications-under-way)).
 - **How long decisions take.** From sent to decided and told, for each round and
   programme, with how many still wait and for how long
   ([guide](admin/keeping-track.md#how-long-decisions-take)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
 
 ## What comes later
 
