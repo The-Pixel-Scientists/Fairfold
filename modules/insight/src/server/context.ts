@@ -6,7 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/insight';
-import type { Wording } from '@pixel-scientists/domain/platform';
+import type { ModuleId, Wording } from '@pixel-scientists/domain/platform';
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
 import type { InsightAuditAction, ReportDefinitionChange } from '../contracts/index.ts';
@@ -138,6 +138,8 @@ export interface InsightDependencies {
   readonly tenantWords: (tx: Tx) => Promise<Wording>;
   /** The warehouse's rows of one table, read in the request's transaction. */
   readonly warehouseRows: (tx: Tx, table: WarehouseTableName) => Promise<WarehouseRead>;
+  /** The tools the organisation has on, those that cannot be switched off included. */
+  readonly toolsOn: (tx: Tx) => Promise<ReadonlySet<ModuleId>>;
 }
 
 export interface Args<I> {

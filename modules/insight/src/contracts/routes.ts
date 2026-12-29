@@ -17,6 +17,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { jobOutputTypes } from '@pixel-scientists/domain/files';
+import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
 import { z } from 'zod';
 
 import {
@@ -42,6 +43,12 @@ import {
   publicationRunListSchema,
   publicationRunSchema,
 } from './publications.ts';
+import {
+  columnValuesSchema,
+  readyMadeDashboardSchema,
+  readyMadeListSchema,
+  toolInputSchema,
+} from './ready-made.ts';
 import { reportResultSchema, reportRunSchema } from './runs.ts';
 import { reportScheduleInputSchema, reportScheduleStateSchema } from './schedules.ts';
 
@@ -284,6 +291,45 @@ export const removeDashboard = defineRoute({
   responses: { 204: null },
 });
 
+export const listReadyMadeDashboards = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/ready-made-dashboards',
+  summary: 'List the ready-made dashboards of the tools that are on',
+  responses: { 200: readyMadeListSchema },
+});
+
+export const openReadyMadeDashboard = defineRoute({
+  ...read,
+  method: 'POST',
+  path: '/console/ready-made-runs',
+  summary: "Work out a ready-made dashboard's figures and answer them once",
+  body: toolInputSchema,
+  responses: { 200: readyMadeDashboardSchema },
+});
+
+export const copyReadyMadeDashboard = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/ready-made-copies',
+  summary: 'Copy a ready-made dashboard into reports and a dashboard the member can change',
+  body: toolInputSchema,
+  responses: { 201: dashboardSchema },
+});
+
+export const listColumnValues = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/report-values',
+  summary: 'List what a column holds now, for a report to filter by',
+  query: z.strictObject({
+    source: z.enum(warehouseTableNames),
+    column: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/),
+  }),
+  responses: { 200: columnValuesSchema },
+});
+
 // A member's own email of a report: anyone who reads reports may have one
 // sent to themselves, or to a team they are in.
 export const getReportSchedule = defineRoute({
@@ -340,6 +386,10 @@ export const insightRoutes = {
   createDashboard,
   updateDashboard,
   removeDashboard,
+  listReadyMadeDashboards,
+  openReadyMadeDashboard,
+  copyReadyMadeDashboard,
+  listColumnValues,
   getReportSchedule,
   saveReportSchedule,
   removeReportSchedule,

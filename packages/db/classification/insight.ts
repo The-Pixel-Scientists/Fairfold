@@ -62,6 +62,9 @@ export const insight = {
     dashboard_id: internal,
     report_id: internal,
     chart: internal,
+    target_value: internal,
+    target_better: internal,
+    target_within: internal,
     position: internal,
   },
   // A schedule is configuration: when a member's report is emailed, and to whom.

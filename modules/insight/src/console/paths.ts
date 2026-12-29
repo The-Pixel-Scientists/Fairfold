@@ -4,7 +4,7 @@
 // named in its search string.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { moduleIds } from '@pixel-scientists/domain/platform';
+import { moduleIds, type ModuleId } from '@pixel-scientists/domain/platform';
 import type { SearchSchema } from '@pixel-scientists/ui';
 
 export const INSIGHT_PATH = '/insight';
@@ -18,6 +18,7 @@ export const views = [
   'dashboard',
   'dashboard-new',
   'dashboard-edit',
+  'ready-made',
   'publication',
   'publication-new',
   'publication-run',
@@ -31,7 +32,7 @@ export type View = (typeof views)[number];
 export interface Address {
   view: View;
   id?: string;
-  module?: string;
+  module?: ModuleId;
 }
 
 /** Reads the search string. An address someone edited by hand that names nothing real falls back to the list of reports. */
@@ -40,14 +41,13 @@ export const addressSchema: SearchSchema<Address> = {
     const { view, id, module } = input as Record<string, unknown>;
     const known = views.find((name) => name === view);
     const validId = idSchema.safeParse(id);
+    const tool = moduleIds.find((name) => name === module);
     return {
       success: true,
       data: {
         view: known ?? 'reports',
         ...(validId.success ? { id: validId.data } : {}),
-        ...(typeof module === 'string' && moduleIds.some((name) => name === module)
-          ? { module }
-          : {}),
+        ...(tool === undefined ? {} : { module: tool }),
       },
     };
   },

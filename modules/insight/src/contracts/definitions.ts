@@ -20,6 +20,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { warehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
 import { z } from 'zod';
 
+import { filterDayOf, isFilterDayValue } from './filter-days.ts';
 import { insightMessages, says } from './messages.ts';
 import {
   monitoringBreakdowns,
@@ -137,7 +138,16 @@ const warehouseInputSchema = z
       const { column, bucket } = groupOf(group);
       return bucket === null || timeColumnTypes.includes(columns[column]?.type ?? '');
     });
-  }, says(insightMessages.timeGroup));
+  }, says(insightMessages.timeGroup))
+  .refine(({ source, filters }) => {
+    const columns: Readonly<Record<string, { type: string }>> = warehouseTables[source].columns;
+    return Object.values(filters).every(
+      ({ field, value }) =>
+        !isFilterDayValue(value) ||
+        !timeColumnTypes.includes(columns[field]?.type ?? '') ||
+        filterDayOf(value) !== null,
+    );
+  }, says(insightMessages.filterDay));
 
 /** Making or changing a report. The kind of an existing report cannot change. */
 export const reportDefinitionInputSchema = z.discriminatedUnion('kind', [
@@ -170,6 +180,8 @@ export const reportDefinitionListSchema = z.object({
       kind: z.enum(reportKinds),
       name: z.string(),
       description: z.string().nullable(),
+      /** The ways a dashboard can draw it, none for an equality monitoring report. */
+      charts: z.array(z.enum(['figure', 'bar', 'heat', 'table'])),
       version: z.int().min(1),
       archivedAt: z.iso.datetime().nullable(),
       updatedAt: z.iso.datetime(),

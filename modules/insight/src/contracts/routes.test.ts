@@ -58,6 +58,8 @@ describe('insight routes', () => {
         'GET /console/dashboards',
         'GET /console/dashboard-teams',
         'GET /console/dashboards/:dashboardId',
+        'GET /console/ready-made-dashboards',
+        'POST /console/ready-made-runs',
         'GET /console/reports/:reportId/schedule',
         'PUT /console/reports/:reportId/schedule',
         'DELETE /console/reports/:reportId/schedule',
@@ -69,6 +71,8 @@ describe('insight routes', () => {
         'POST /console/dashboards',
         'PUT /console/dashboards/:dashboardId',
         'DELETE /console/dashboards/:dashboardId',
+        'POST /console/ready-made-copies',
+        'GET /console/report-values',
       ],
       'insight.monitoring.report': [
         'POST /console/reports/:reportId/monitoring-runs',
@@ -95,9 +99,14 @@ describe('insight routes', () => {
       routes.createReportDefinition,
       routes.preparePublicationRun,
       routes.createDashboard,
+      routes.copyReadyMadeDashboard,
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
-    for (const route of [routes.runReport, routes.runMonitoringReport]) {
+    for (const route of [
+      routes.runReport,
+      routes.runMonitoringReport,
+      routes.openReadyMadeDashboard,
+    ]) {
       expect(route.method).toBe('POST');
       expect(Object.keys(route.responses)).toEqual(['200']);
       expect(route).not.toHaveProperty('idempotent');

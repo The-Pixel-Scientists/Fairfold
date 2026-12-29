@@ -20,6 +20,7 @@ it('defines insight’s audit actions, every one insight.*', () => {
     'insight.dashboard.created',
     'insight.dashboard.changed',
     'insight.dashboard.removed',
+    'insight.ready_made.opened',
     'insight.report_schedule.saved',
     'insight.report_schedule.removed',
   ]);

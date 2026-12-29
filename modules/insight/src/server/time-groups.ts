@@ -8,7 +8,7 @@
 // `2026-Q1`, `2026` and `2025-04/2026-03`.
 
 import { wallClock } from '@pixel-scientists/domain/platform';
-import type { TimeBucket } from '../contracts/index.ts';
+import { financialYear, type TimeBucket } from '../contracts/index.ts';
 
 type Value = string | number | boolean | null;
 
@@ -24,13 +24,12 @@ function yearMonth(value: string, timeZone: string): [number, number] | null {
   return [Number(year), Number(month)];
 }
 
-const pad = (value: number, width: number) => String(value).padStart(width, '0');
-
-/** The financial year that starts in `startYear`, as `2025-04/2026-03` for an April start. */
-function financialYear(startYear: number, startMonth: number): string {
-  const endMonth = startMonth === 1 ? 12 : startMonth - 1;
-  const endYear = startMonth === 1 ? startYear : startYear + 1;
-  return `${pad(startYear, 4)}-${pad(startMonth, 2)}/${pad(endYear, 4)}-${pad(endMonth, 2)}`;
+/** The day a date, or a time in `timeZone`, falls on: `2026-03-31`. Null where it holds neither. */
+export function dayOf(value: Value, timeZone: string): string | null {
+  if (typeof value !== 'string') return null;
+  if (DAY.test(value)) return value;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : wallClock(at, timeZone).slice(0, 10);
 }
 
 /**
@@ -54,41 +53,4 @@ export function bucketOf(
   if (bucket === 'year') return y;
   if (bucket === 'quarter') return `${y}-Q${String(Math.ceil(month / 3))}`;
   return `${y}-${String(month).padStart(2, '0')}`;
-}
-
-/** The period after `period`. */
-function next(period: string, bucket: TimeBucket): string {
-  const year = Number(period.slice(0, 4));
-  if (bucket === 'financial_year') return financialYear(year + 1, Number(period.slice(5, 7)));
-  if (bucket === 'year') return String(year + 1).padStart(4, '0');
-  if (bucket === 'quarter') {
-    const quarter = Number(period.slice(6));
-    return quarter === 4
-      ? `${String(year + 1).padStart(4, '0')}-Q1`
-      : `${String(year).padStart(4, '0')}-Q${String(quarter + 1)}`;
-  }
-  const month = Number(period.slice(5));
-  return month === 12
-    ? `${String(year + 1).padStart(4, '0')}-01`
-    : `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}`;
-}
-
-/**
- * Every period from the first of `periods` to the last, in order, so a figure
- * over time has a place for the months nothing happened in. At most `max`.
- */
-export function periodsBetween(
-  periods: readonly string[],
-  bucket: TimeBucket,
-  max: number,
-): string[] {
-  const sorted = [...periods].sort();
-  const first = sorted[0];
-  const last = sorted.at(-1);
-  if (first === undefined || last === undefined) return [];
-  const all: string[] = [];
-  for (let period = first; period <= last && all.length < max; period = next(period, bucket)) {
-    all.push(period);
-  }
-  return all;
 }

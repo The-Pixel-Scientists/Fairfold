@@ -15,6 +15,8 @@ import type {
   ReportDefinitionInput,
   ReportKind,
 } from '../../contracts/index.ts';
+import { draftFilterOf, filterOf } from './filters.ts';
+import type { DraftFilter } from './filters.ts';
 
 export interface Draft {
   kind: ReportKind;
@@ -26,6 +28,8 @@ export interface Draft {
   measures: string[];
   /** Warehouse: columns. */
   groupBy: string[];
+  /** Warehouse: which rows count. */
+  filters: DraftFilter[];
   /** Monitoring: the round it counts, which is the one filter the server runs today. */
   round: string;
   /** Monitoring: what the answers are split by, or nothing. */
@@ -41,6 +45,7 @@ export const emptyDraft = (kind: ReportKind): Draft => ({
   source: kind === 'warehouse' ? 'programme' : '',
   measures: ['count'],
   groupBy: [],
+  filters: [],
   round: '',
   breakdown: '',
 });
@@ -58,6 +63,12 @@ export function draftOf(report: ReportDefinition): Draft {
     source: report.source,
     measures: report.kind === 'warehouse' ? values(report.measures) : [],
     groupBy: report.kind === 'warehouse' ? values(report.groupBy) : [],
+    filters:
+      report.kind === 'warehouse'
+        ? Object.entries(report.filters).map(([id, filter]) =>
+            draftFilterOf(report.source, id, filter),
+          )
+        : [],
     round: round !== undefined && typeof round.value === 'string' ? round.value : '',
     breakdown:
       report.kind === 'monitoring'
@@ -84,8 +95,7 @@ function keyed(before: Items, chosen: readonly string[]): Record<string, string>
 }
 
 /**
- * The body to send. A warehouse report keeps its filters as they were. A
- * monitoring report counts one question for one round, as the server runs it
+ * The body to send. A monitoring report counts one question for one round, as the server runs it
  * today: saving keeps the round filter's id and drops any other filter an
  * older version held. What the server will not accept is refused by the
  * contract's checks in call().
@@ -97,14 +107,18 @@ export function inputOf(draft: Draft, before: ReportDefinition | null): ReportDe
     source: draft.source,
   };
   if (draft.kind === 'warehouse') {
-    const filters = before?.kind === 'warehouse' ? before.filters : {};
     return {
       kind: 'warehouse',
       ...common,
       source: draft.source as WarehouseTableName,
       measures: keyed(before?.kind === 'warehouse' ? before.measures : {}, draft.measures),
       groupBy: keyed(before?.groupBy ?? {}, draft.groupBy),
-      filters,
+      filters: Object.fromEntries(
+        draft.filters.map((filter, index) => [
+          filter.id,
+          filterOf(draft.source, filter, index + 1),
+        ]),
+      ),
     };
   }
   const roundId = Object.entries(before?.kind === 'monitoring' ? before.filters : {}).find(

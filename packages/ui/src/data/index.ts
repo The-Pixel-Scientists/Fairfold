@@ -31,6 +31,8 @@ export { HorizontalBars } from './charts/HorizontalBars.tsx';
 export { MonthColumns, roundTop } from './charts/MonthColumns.tsx';
 export type { MonthColumn, MonthColumnsProps, MonthSeries } from './charts/MonthColumns.tsx';
 export type { BarRow, BarSeries, BarValue, HorizontalBarsProps } from './charts/HorizontalBars.tsx';
+export { RatingMark } from './charts/RatingMark.tsx';
+export type { RatingShape } from './charts/RatingMark.tsx';
 export { HeatTable, heatStep } from './charts/HeatTable.tsx';
 export type {
   HeatCell,

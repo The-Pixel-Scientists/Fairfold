@@ -21,6 +21,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface InsightDashboard {
@@ -42,6 +44,9 @@ export interface InsightDashboardTile {
   id: Generated<string>;
   position: number;
   report_id: string;
+  target_better: string | null;
+  target_value: Numeric | null;
+  target_within: number | null;
   tenant_id: string;
 }
 

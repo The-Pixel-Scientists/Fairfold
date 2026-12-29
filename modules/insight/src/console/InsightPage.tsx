@@ -19,9 +19,10 @@ import ContractsPage from './data-contracts/ContractsPage.tsx';
 import DashboardFormPage from './dashboards/DashboardFormPage.tsx';
 import DashboardListPage from './dashboards/DashboardListPage.tsx';
 import DashboardPage from './dashboards/DashboardPage.tsx';
+import ReadyMadePage from './dashboards/ReadyMadePage.tsx';
 import DisclosurePage from './disclosure/DisclosurePage.tsx';
 import { addressSchema, insightPath } from './paths.ts';
-import type { View } from './paths.ts';
+import type { Address, View } from './paths.ts';
 import PrepareRunPage from './publication/PrepareRunPage.tsx';
 import RunListPage from './publication/RunListPage.tsx';
 import RunPage from './publication/RunPage.tsx';
@@ -40,6 +41,7 @@ const sections: Record<View, Section> = {
   dashboard: 'dashboards',
   'dashboard-new': 'dashboards',
   'dashboard-edit': 'dashboards',
+  'ready-made': 'dashboards',
   publication: 'publication',
   'publication-new': 'publication',
   'publication-run': 'publication',
@@ -57,7 +59,7 @@ const landings: Record<Section, View> = {
   contracts: 'contracts',
 };
 
-function Screen({ view, id, module }: { view: View; id?: string; module?: string }): ReactNode {
+function Screen({ view, id, module }: Address): ReactNode {
   switch (view) {
     case 'reports':
       return <ReportListPage />;
@@ -75,6 +77,8 @@ function Screen({ view, id, module }: { view: View; id?: string; module?: string
       return <DashboardFormPage />;
     case 'dashboard-edit':
       return id === undefined ? <DashboardListPage /> : <DashboardFormPage dashboardId={id} />;
+    case 'ready-made':
+      return module === undefined ? <DashboardListPage /> : <ReadyMadePage tool={module} />;
     case 'publication':
       return <RunListPage />;
     case 'publication-new':
@@ -92,7 +96,8 @@ function Screen({ view, id, module }: { view: View; id?: string; module?: string
 
 /**
  * Where the menu link opens Reporting (#243): the dashboard shared with
- * everyone that was changed last, or the list of reports where there is none.
+ * everyone that was changed last, or the dashboards where there is none, which
+ * always has the ready-made ones.
  * It goes there in place, so Back leaves Reporting.
  */
 function Opening() {
@@ -111,7 +116,9 @@ function Opening() {
             )[0]
         : undefined;
     navigate(
-      shared === undefined ? insightPath('reports') : insightPath('dashboard', { id: shared.id }),
+      shared === undefined
+        ? insightPath('dashboards')
+        : insightPath('dashboard', { id: shared.id }),
       { replace: true },
     );
   }, [navigate, state]);

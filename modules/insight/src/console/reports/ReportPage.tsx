@@ -36,6 +36,8 @@ import {
 import { MonitoringTable } from '../monitoring/MonitoringTable.tsx';
 import { insightPath } from '../paths.ts';
 import { LinkButton, Section } from '../parts.tsx';
+import { useMonth } from '../tiles/Tile.tsx';
+import { FilterWords } from './FilterWords.tsx';
 import { WarehouseResult } from './ReportResult.tsx';
 import { ReportScheduleSection } from './ReportSchedule.tsx';
 
@@ -57,7 +59,12 @@ function Details({ report }: { report: ReportDefinition }) {
         { term: 'Version', value: report.version },
         { term: 'Last changed', value: formatDate(report.updatedAt) },
         ...(report.kind === 'warehouse'
-          ? [{ term: 'Reads', value: tableWords(report.source) }]
+          ? [
+              { term: 'Reads', value: tableWords(report.source) },
+              ...(Object.keys(report.filters).length === 0
+                ? []
+                : [{ term: 'Only rows where', value: <FilterWords report={report} /> }]),
+            ]
           : [
               { term: 'Question', value: questionWords(report.source) },
               {
@@ -142,6 +149,7 @@ function Content({ initial }: { initial: ReportDefinition }) {
   const running = useRef(false);
   const canManage = useCan('insight.reports.manage');
   const canRunMonitoring = useCan('insight.monitoring.report');
+  const month = useMonth();
   const archived = report.archivedAt !== null;
   const canRun = !archived && (report.kind === 'warehouse' || canRunMonitoring);
 
@@ -239,7 +247,7 @@ function Content({ initial }: { initial: ReportDefinition }) {
       )}
       {outcome.status === 'warehouse' && (
         <Section title="Figures">
-          <WarehouseResult report={report} result={outcome.result} />
+          <WarehouseResult report={report} result={outcome.result} month={month} />
         </Section>
       )}
       {outcome.status === 'monitoring' && (

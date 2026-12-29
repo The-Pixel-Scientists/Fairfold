@@ -41,6 +41,7 @@ import {
   tableWords,
 } from '../format.ts';
 import { insightPath } from '../paths.ts';
+import { FiltersField } from './FiltersField.tsx';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
 
@@ -140,7 +141,12 @@ function Form({ before }: { before: ReportDefinition | null }) {
               name="source"
               value={draft.source}
               onChange={(event) => {
-                set({ source: event.target.value, measures: ['count'], groupBy: [] });
+                set({
+                  source: event.target.value,
+                  measures: ['count'],
+                  groupBy: [],
+                  filters: [],
+                });
               }}
             >
               {tablesByTool.map(([module, names]) => (
@@ -195,11 +201,15 @@ function Form({ before }: { before: ReportDefinition | null }) {
                 : []),
             ])}
           />
-          {before !== null && (
-            <Notice tone="neutral" title="Filters stay as they are">
-              Saving keeps this report's filters unchanged.
-            </Notice>
-          )}
+          <FiltersField
+            source={draft.source}
+            columns={columns.map(([name]) => name).filter((name) => name !== 'id')}
+            filters={draft.filters}
+            error={form.errorFor('filters')}
+            onChange={(filters) => {
+              set({ filters });
+            }}
+          />
         </>
       ) : (
         <>
