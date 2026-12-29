@@ -228,7 +228,14 @@ function Service({ loaded }: { loaded: PaymentSource }) {
               term: 'Payments from donors we know',
               value: source.recordsKnown ? 'Recorded by themselves' : 'Wait to be checked',
             },
-            { term: 'Receipts', value: source.receipts ? 'Emailed to donors' : 'Not sent' },
+            {
+              term: 'Receipts',
+              value: !source.receipts
+                ? 'Not sent'
+                : source.practice
+                  ? 'Switched on, though none go out for practice payments'
+                  : 'Emailed to donors',
+            },
           ]}
         />
       </Panel>

@@ -9,8 +9,9 @@
 //
 // The tax year is HMRC's, from 6 April, whatever year the charity keeps.
 //
-// The rules are HMRC's, checked on 29 December 2026:
-// - https://www.gov.uk/guidance/claiming-a-top-up-payment-on-small-charitable-donations
+// The rules are HMRC's. We could not open its page when this was written, on
+// 29 December 2026, and took them from summaries of it, so check them there:
+// - https://www.gov.uk/claim-gift-aid/small-donations-scheme
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';

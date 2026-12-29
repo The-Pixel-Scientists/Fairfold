@@ -781,9 +781,8 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const small = (await smallOnClaims(tx, row.id)).get(row.id);
     const { first = null, last = null } = figures ?? {};
     const claimed = (small?.donationsMinor ?? 0) > 0 ? small : undefined;
-    const latest = [last, claimed?.last].reduce<string>(
-      (day, other) => (other != null && other > day ? other : day),
-      '',
+    const latest = [last ?? '', claimed?.last ?? ''].reduce((day, other) =>
+      other > day ? other : day,
     );
     if (latest === '') throw deps.refuse(409, fundraisingRefusals.claimEmpty);
     if (body.sentOn > (await deps.today(tx)) || body.sentOn < latest) {

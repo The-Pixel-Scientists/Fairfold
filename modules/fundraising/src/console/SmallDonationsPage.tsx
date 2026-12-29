@@ -252,14 +252,16 @@ export default function SmallDonationsPage() {
           </li>
           <li>You have {SMALL_CLAIM_YEARS} years from the end of the tax year.</li>
           <li>
+            You cannot claim for a year if HMRC charged you a penalty on a Gift Aid claim in that
+            year or the one before.
+          </li>
+          <li>
             Donations collected in a community building have a limit of their own. Fairfold does not
             work that out.
           </li>
         </ul>
         <p className="text-body text-muted">
-          <a href="https://www.gov.uk/guidance/claiming-a-top-up-payment-on-small-charitable-donations">
-            Read HMRC’s rules
-          </a>
+          <a href="https://www.gov.uk/claim-gift-aid/small-donations-scheme">Read HMRC’s rules</a>
         </p>
       </Panel>
     </FundraisingScreen>
