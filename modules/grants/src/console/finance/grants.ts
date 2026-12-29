@@ -273,7 +273,19 @@ export function stepsFor(grant: Grant, today: string): Step[] {
     });
   }
 
-  if (award.released && award.closeBlockers.length === 0 && next === undefined && !unplanned) {
+  const endedOn = grant.terms.dates.endsOn.agreed;
+  const canClose = award.closeBlockers.length === 0 && next === undefined && !unplanned;
+  if (award.released && !canClose && endedOn !== null && endedOn < today) {
+    steps.push({
+      tone: 'warning',
+      title: 'The grant is past its end date',
+      detail: `It was to end on ${formatDate(endedOn)}. Finish what is left and close it, or agree new dates.`,
+      place: 'finance',
+      action: 'See what is left',
+    });
+  }
+
+  if (award.released && canClose) {
     steps.push({
       tone: 'success',
       title: 'Ready to close',

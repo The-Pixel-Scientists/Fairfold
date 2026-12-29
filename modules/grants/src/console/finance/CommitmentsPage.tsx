@@ -455,7 +455,7 @@ function Commitments() {
 /** The commitment schedule for the finance team. */
 export default function CommitmentsPage() {
   return (
-    <ReadPage title="Commitments">
+    <ReadPage title="Commitments" what="commitments">
       <Commitments />
     </ReadPage>
   );

@@ -713,7 +713,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
 export default function GrantPage() {
   const submissionId = useParam('submissionId');
   return (
-    <ReadPage title="Grant">
+    <ReadPage title="Grant" what="grants">
       <GrantDetail submissionId={submissionId} />
     </ReadPage>
   );

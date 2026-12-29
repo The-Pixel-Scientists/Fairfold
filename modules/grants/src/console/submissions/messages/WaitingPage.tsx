@@ -186,7 +186,7 @@ function Waiting() {
 /** The conversations waiting across every submission and grant. */
 export default function WaitingPage() {
   return (
-    <ReadPage title={TITLE}>
+    <ReadPage title={TITLE} what="submissions">
       <Waiting />
     </ReadPage>
   );
