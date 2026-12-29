@@ -150,6 +150,29 @@ describe('recording one decision', () => {
     expect(within(dialog).getByLabelText('Amount to award')).toHaveProperty('value', '12500');
   });
 
+  it('shows the score, and warns about feedback written for another outcome', async () => {
+    const user = userEvent.setup();
+    const written = row(4, { decision: decision('waitlisted', { feedback: 'On our list.' }) });
+    stubApi(
+      pageReads(
+        list(rows.map((item) => (item.submissionId === cafe.submissionId ? written : item))),
+      ),
+    );
+    await openPage();
+
+    await user.click(
+      screen.getByRole('button', { name: action('Change decision', 'Riverside Repair Cafe') }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change decision' });
+    expect(within(dialog).getByText(/^Mean score \d+\.\d\d, from \d+ reviews?\.$/)).toBeTruthy();
+    const warning = 'Feedback written for another outcome';
+    expect(within(dialog).queryByText(warning)).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    expect(within(dialog).getByText(warning)).toBeTruthy();
+    await user.type(within(dialog).getByLabelText(/^Feedback for the applicant/), ' Sorry.');
+    expect(within(dialog).queryByText(warning)).toBeNull();
+  });
+
   it('says what to fix before sending anything', async () => {
     const user = userEvent.setup();
     const sent = stubApi(pageReads());

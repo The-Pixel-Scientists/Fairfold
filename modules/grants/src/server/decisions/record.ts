@@ -57,6 +57,7 @@ interface Item {
 }
 
 const REASONS = 'grants.decision_feedback.reasons';
+const FEEDBACK = 'grants.decision_feedback.feedback';
 
 const column = (name: string) => `grants.decision.${name}`;
 
@@ -220,18 +221,29 @@ export function recordHandlers(deps: DecisionDependencies) {
       const saidThen = said(submissionId);
       const saidNow = sayNext(decision, saidThen, previous?.outcome);
       const saysNew = !saysTheSame(saidThen, saidNow);
-      // Which reasons changed, and never the feedback's words.
-      const reasonsChange: AuditChanges =
-        saidThen.reasons.length === 0 && saidNow.reasons.length === 0
+      // Which reasons changed, and that the feedback did, but never its words.
+      const saidChange: AuditChanges = {
+        ...(saidThen.reasons.length === 0 && saidNow.reasons.length === 0
           ? {}
-          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } };
+          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } }),
+        ...(saidThen.feedback === saidNow.feedback ? {} : { [FEEDBACK]: {} }),
+      };
       if (previous !== undefined && unchanged(submissionId, decision)) {
         if (!saysNew) continue;
+        // Held until this commits, so a release waits; one that committed first is refused in words.
+        const held = await db
+          .selectFrom('grants.decision')
+          .select('id')
+          .where('id', '=', previous.id)
+          .where('released_at', 'is', null)
+          .forUpdate()
+          .executeTakeFirst();
+        if (held === undefined) throw deps.refuse(409, refusals.released);
         await writeSaid(tx, previous.id, saidNow, actor);
         await context.audit.record({
           action: 'grants.decision.changed',
           entityId: previous.id,
-          changes: reasonsChange,
+          changes: saidChange,
         });
         written++;
         continue;
@@ -305,7 +317,7 @@ export function recordHandlers(deps: DecisionDependencies) {
           ...(boardBefore === null
             ? {}
             : { [column('board_decision_id')]: { before: boardBefore, after: null } }),
-          ...reasonsChange,
+          ...saidChange,
         },
       });
       written++;
