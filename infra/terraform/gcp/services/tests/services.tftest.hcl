@@ -274,8 +274,12 @@ run "a_demo_runs_the_api_beside_each_web_server" {
   }
 
   assert {
-    condition     = google_cloud_run_v2_service.service["console"].template[0].containers[0].resources[0].cpu_idle == false && google_cloud_run_v2_service.service["portal"].template[0].containers[0].resources[0].cpu_idle == true
-    error_message = "Only the console, which runs the worker, keeps its CPU between requests."
+    condition = alltrue(flatten([
+      for service in google_cloud_run_v2_service.service : [
+        for container in service.template[0].containers : container.resources[0].cpu_idle
+      ]
+    ]))
+    error_message = "A demo must be billed only while it answers, or keeping it awake would cost money."
   }
 
   assert {
@@ -382,7 +386,7 @@ run "a_demo_with_everything_switched_on" {
     portal_origin   = null
     api_trust_proxy = null
     always_on       = ["console"]
-    keep_awake      = { portal = "*/5 * * * *" }
+    keep_awake      = { console = "*/5 * * * *", portal = "*/5 * * * *" }
   }
 
   assert {
@@ -395,7 +399,7 @@ run "a_demo_with_everything_switched_on" {
 
   assert {
     condition = (
-      join(",", keys(google_cloud_scheduler_job.keep_awake)) == "portal" &&
+      join(",", keys(google_cloud_scheduler_job.keep_awake)) == "console,portal" &&
       google_cloud_scheduler_job.keep_awake["portal"].http_target[0].uri == "https://tps-staging-uk-portal-123456789012.europe-west2.run.app/"
     )
     error_message = "keep_awake must ask for the first page of the services it names, and of no other."

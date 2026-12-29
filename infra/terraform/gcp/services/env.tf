@@ -142,8 +142,8 @@ locals {
   )
   # The containers beside each demo service's web server: the API in both,
   # and the worker in the console's, all running as the API's account
-  # (secrets.tf). The worker has no port; it runs while the console has an
-  # instance, whose CPU stays on for it between requests.
+  # (secrets.tf). The worker has no port; it works while the console answers
+  # requests, and waits between them.
   sidecar = {
     api    = { args = null, memory = "768Mi" }
     worker = { args = ["node", "apps/api/src/worker.ts"], memory = var.worker_memory }
