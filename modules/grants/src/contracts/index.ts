@@ -636,8 +636,12 @@ export {
 export {
   applicationsUnderWaySchema,
   getApplicationsUnderWay,
+  ENOUGH_TO_COUNT,
   ENOUGH_UNSENT,
   LATELY_DAYS,
+  latelyOf,
+  roughly,
+  type Lately,
   underWaySchema,
   type ApplicationsUnderWay,
   type UnderWay,

@@ -4,7 +4,7 @@
 // The database counts them, so no application's answers, applicant or
 // organisation is ever read here.
 
-import { ENOUGH_UNSENT, LATELY_DAYS } from '../../contracts/index.ts';
+import { LATELY_DAYS, latelyOf } from '../../contracts/index.ts';
 import type { ApplicationsUnderWay } from '../../contracts/index.ts';
 import { openRounds } from '../applications/rounds.ts';
 import { applicationsDb } from '../applications/tables.ts';
@@ -70,8 +70,7 @@ export async function getApplicationsUnderWay({
     rounds: rounds.map((round) => {
       const count = countOf.get(round.id);
       const unsent = Number(count?.unsent ?? 0);
-      const lately = (counted: string | undefined) =>
-        unsent > 0 && unsent < ENOUGH_UNSENT ? null : Number(counted ?? 0);
+      const lately = (counted: string | undefined) => latelyOf(Number(counted ?? 0), unsent);
       return {
         id: round.id,
         title: round.title,

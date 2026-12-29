@@ -54,9 +54,12 @@ last seven days, and those sent. The round closing soonest comes first, so you
 can see where a reminder would help.
 
 You see how many there are, and never what is in one or who is writing it. An
-application belongs to the applicant until they send it. So a round with fewer
-than five being written shows no figures for the week, which could give away who
-is behind.
+application belongs to the applicant until they send it. The figures for the week
+could give away who is behind in a small round, so:
+
+- with fewer than 20 being written, each one is a word: **Few or none**, **Some**
+  or **Most or all**
+- with fewer than five, there are none
 
 ## How long decisions take
 

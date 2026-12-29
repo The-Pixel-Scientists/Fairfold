@@ -6,8 +6,8 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
-import { getApplicationsUnderWay } from '../../contracts/index.ts';
-import type { ApplicationsUnderWay } from '../../contracts/index.ts';
+import { ENOUGH_TO_COUNT, getApplicationsUnderWay, roughly } from '../../contracts/index.ts';
+import type { ApplicationsUnderWay, Lately } from '../../contracts/index.ts';
 import { dayIn } from './dashboards.ts';
 import { daysBetween } from './grants.ts';
 
@@ -15,16 +15,24 @@ export const loadUnderWay = () => call(getApplicationsUnderWay, {});
 
 export type RoundUnderWay = ApplicationsUnderWay['rounds'][number];
 
-/** A round's figure for this week, or words where the API holds it back. */
-export const latelyWords = (figure: number | null): string =>
-  figure === null ? 'Too few to say' : formatNumber(figure);
+/** A round's figure for this week, or words where the API holds the number back. */
+export function latelyWords(figure: Lately): string {
+  if (figure === null) return 'Too few to say';
+  return typeof figure === 'number' ? formatNumber(figure) : roughly[figure];
+}
 
-/** This week's figures over the rounds that give them, or null where none does. */
+/** Said after a total that leaves out the rounds whose figures are held back. */
+export const countedWords = (rounds: readonly RoundUnderWay[]): string =>
+  rounds.some(({ startedLately }) => typeof startedLately !== 'number')
+    ? `, in rounds with ${String(ENOUGH_TO_COUNT)} or more`
+    : '';
+
+/** This week's figures over the rounds that give them as numbers, or null where none does. */
 export function latelyIn(
   rounds: readonly RoundUnderWay[],
 ): { unsent: number; started: number; changed: number } | null {
   const given = rounds.flatMap(({ unsent, startedLately, changedLately }) =>
-    unsent === 0 || startedLately === null || changedLately === null
+    unsent === 0 || typeof startedLately !== 'number' || typeof changedLately !== 'number'
       ? []
       : [{ unsent, started: startedLately, changed: changedLately }],
   );

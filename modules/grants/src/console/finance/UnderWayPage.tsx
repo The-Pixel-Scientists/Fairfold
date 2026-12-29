@@ -19,7 +19,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { ENOUGH_UNSENT } from '../../contracts/index.ts';
+import { ENOUGH_TO_COUNT, ENOUGH_UNSENT } from '../../contracts/index.ts';
 import type { ApplicationsUnderWay } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { SUBMISSIONS_PATH } from '../submissions/paths.ts';
@@ -29,6 +29,7 @@ import { dashboardPath } from './paths.ts';
 import {
   closesWords,
   daysLeft,
+  countedWords,
   latelyIn,
   latelyWords,
   loadUnderWay,
@@ -115,7 +116,9 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
             label: 'Being written',
             value: formatNumber(unsent),
             detail:
-              lately === null ? undefined : `${formatNumber(lately.started)} started this week`,
+              lately === null
+                ? undefined
+                : `${formatNumber(lately.started)} started this week${countedWords(rounds)}`,
           },
           {
             label: 'Changed this week',
@@ -125,7 +128,7 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
                 ? 'Nothing waiting'
                 : lately === null
                   ? 'Too few to say'
-                  : `${percent(lately.changed, lately.unsent)} of ${formatNumber(lately.unsent)} being written`,
+                  : `${percent(lately.changed, lately.unsent)} of ${formatNumber(lately.unsent)} being written${countedWords(rounds)}`,
           },
           {
             label: 'Sent',
@@ -169,8 +172,9 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
       <p className="max-w-prose text-sm text-muted">
         This week means the last seven days. You see how many applications are being written, and
         never what is in one or who is writing it: an application belongs to the applicant until
-        they send it. So a round with fewer than {ENOUGH_UNSENT} being written shows no figures for
-        this week, which could give away who is behind.
+        they send it. This week&rsquo;s figures could give away who is behind in a small round, so
+        one with fewer than {ENOUGH_TO_COUNT} being written shows a word in place of each number,
+        and one with fewer than {ENOUGH_UNSENT} shows nothing for the week.
       </p>
     </div>
   );
