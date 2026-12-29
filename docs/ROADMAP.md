@@ -160,9 +160,9 @@ What v1.0 adds to v0.12.3, beside the fixes:
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
-  grants, and links to the organisation's accounts package, starting with
-  Xero, or by a file any package can import. The Xero link and the layouts of
-  the file still need checking against live organisations.
+  grants, and links to the organisation's accounts package: Xero, QuickBooks
+  Online or Sage Intacct, or a file any package can import. The three links and
+  the layouts of the file still need checking against live organisations.
 - **Activities** has its first version: a charity's own projects with their
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that
@@ -215,6 +215,10 @@ Being built now, and on `main` as each part is finished:
   funder's own list, with a count of each. The applicant reads the feedback
   written for them once the decision is released
   ([guide](admin/releasing-decisions.md)).
+- **Fairer scoring.** A rubric can say what each score means, shown to reviewers
+  as they choose, and start from one used before. Heat maps show where reviewers
+  disagree. Scores can allow for reviewers who mark high or low, with the
+  originals always beside them ([guide](admin/scoring.md)).
 - **Which grant fits.** Anyone can check the open grants against who they are,
   where they work and how much they need, before they sign up. Nothing they
   type leaves their browser
@@ -236,6 +240,22 @@ Being built now, and on `main` as each part is finished:
   payment is recorded, and a Gift Aid claim can take in small cash and
   contactless donations that have no declaration
   ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
+- **More to ask on a form.** Questions that run from agree to disagree, in your
+  own words, and an earliest and a latest date on a date question, in every form
+  ([guide](admin/first-round.md)).
+- **How every grant is doing.** Each live grant on one page: what is late, what
+  is waiting for you, and what the grantee answered in their latest report
+  ([guide](admin/keeping-track.md)).
+- **Applications under way.** How many are being written in each open round, and
+  how many changed this week. Counts only: never what is in one, or who is
+  writing it ([guide](admin/keeping-track.md#applications-under-way)).
+- **How long decisions take.** From sent to decided and told, for each round and
+  programme, with how many still wait and for how long
+  ([guide](admin/keeping-track.md#how-long-decisions-take)).
 
 ## What comes later
 

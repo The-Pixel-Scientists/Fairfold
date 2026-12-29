@@ -19,6 +19,8 @@ type SubjectTables = {
   'grants.decision': { id: string; application_id: string };
   'grants.decision_email': { id: string; recipient_person_id: string };
   'grants.adjustment': { id: string; organisation_id: string };
+  'grants.named_referee': { id: string; application_id: string };
+  'grants.reference': { id: string; application_id: string };
 };
 
 const subjectDb = (tx: Tx) => tx.$extendTables<SubjectTables>();
@@ -66,6 +68,23 @@ const decision: SubjectRule = {
     return row === undefined ? null : applicantOf(tx, row.application_id);
   },
 };
+
+/**
+ * A referee somebody named, or a reference: about the applicant, and never about the referee. A
+ * removal is recorded before the row goes, so its applicant is still found.
+ */
+const refereeOf = (table: 'grants.named_referee' | 'grants.reference'): SubjectRule => ({
+  subject: async (tx, { entityId }) => {
+    const row = await subjectDb(tx)
+      .selectFrom(table)
+      .select('application_id')
+      .where('id', '=', entityId)
+      .executeTakeFirst();
+    return row === undefined ? null : applicantOf(tx, row.application_id);
+  },
+});
+const namedReferee = refereeOf('grants.named_referee');
+const reference = refereeOf('grants.reference');
 
 const decisionEmail: SubjectRule = {
   subject: async (tx, { entityId }) =>
@@ -116,6 +135,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.round.task_templates_changed': configuration,
   'grants.round.flow_changed': configuration,
   'grants.stage.rubric_changed': configuration,
+  'grants.stage.adjusted_scores_changed': configuration,
   'grants.review_kind.named': configuration,
   'grants.form_version.created': configuration,
   'grants.form_version.updated': configuration,
@@ -148,6 +168,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.agreement_saved': application,
   'grants.application.agreement_offered': application,
   'grants.application.agreement_taken_back': application,
+  'grants.application.agreement_signed': application,
   'grants.application.agreement_accepted': application,
   'grants.application.conditions_changed': application,
   'grants.application.condition_decided': application,
@@ -192,6 +213,15 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.publisher_setting.changed': configuration,
   'grants.change_setting.changed': configuration,
   'grants.decision_reason_setting.changed': configuration,
+  'grants.reference_setting.changed': configuration,
+  'grants.named_referee.added': namedReferee,
+  'grants.named_referee.removed': namedReferee,
+  'grants.reference.asked': reference,
+  'grants.reference.asked_again': reference,
+  'grants.reference.given': reference,
+  'grants.reference.declined': reference,
+  'grants.reference.removed': reference,
+  'grants.agreement_setting.changed': configuration,
   'grants.adjustment.granted': adjustment,
   'grants.adjustment.revoked': adjustment,
   // The entity is the application, since a withdrawal deletes the response;

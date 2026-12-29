@@ -44,7 +44,8 @@ A round is one time window for applications, such as Spring 2027.
 
 The round starts with three stages (Intake, Review and Decision). Change
 them under **Stages and rubrics** on the round's page if your process
-differs.
+differs. [Scoring and comparing reviewers](scoring.md) covers what each score
+means, and starting from a rubric you already have.
 
 ## 4. Build and publish the application form
 
@@ -53,6 +54,9 @@ differs.
 2. Choose **Add question** for each question. A file question lets
    applicants upload documents; each upload is scanned before it is kept. It
    takes files of up to 10 MB until you choose a larger size, up to 100 MB.
+   An **Agree to disagree** question starts with five choices from Strongly
+   agree to Strongly disagree, which you can change. A date question can have an
+   earliest date, a latest date or both, which applicants see before they answer.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants
@@ -81,7 +85,8 @@ agree to.
 The portal's **Check which grants fit you** page asks a visitor who is
 applying, how much they need, where the work is and your eligibility questions,
 then says which open grants fit. They need no account, and what they type stays
-in their browser. You have nothing to switch on.
+in their browser. A grant that fits has a button to apply. You have nothing to
+switch on.
 
 To check the place as well, say where the programme funds:
 
@@ -97,6 +102,29 @@ To check the place as well, say where the programme funds:
 The page shows visitors which answers to your eligibility questions stop an
 application. If you would rather keep one private, ask it as an ordinary
 question instead. The page never stops anyone from applying.
+
+## 7. Ask for references
+
+A round can ask each applicant to name people who can speak for them. They do
+this in the portal before they send their application. Naming someone emails
+nobody.
+
+1. On the round's **Who can apply** tab, set **Referees each applicant names**
+   to 1, 2 or 3, and save. It is none until you change it. An application
+   already sent is not held up by a later change.
+2. On **Programmes**, choose **Reference questions** and check what a referee is
+   asked. Four questions are there to start with.
+3. When you want a reference, open the application, then its **References** tab,
+   and ask someone the applicant named or type in someone else.
+
+The referee gets an email with a link that works for 21 days. They need no
+account. The email does not say who the reference is about; the page it opens
+does. What they send cannot be changed, by them or by you.
+
+Only people who can process applications see the tab. Reviewers do not. If an
+applicant asks for the data you hold about them, their references are left out
+of the file Fairfold makes and you decide whether to add them. For a grant, do
+not promise a referee that the applicant will never read it.
 
 ## Check it as an applicant
 

@@ -67,6 +67,19 @@ describe('the rows of a file', () => {
     ]);
   });
 
+  it('are read where a cell is wrapped over two lines or holds marks nobody can see', () => {
+    const { read: gifts, unread } = read([
+      ['1/12/2026', '5', 'Ada\u200B Lovelace\u200E', 'GP-2', 'ada@example.org\u00A0'],
+      ['1/12/2026', '', 'No amount'],
+      ['', '5', 'No day'],
+    ]);
+    expect(gifts).toMatchObject([{ name: 'Ada Lovelace', email: 'ada@example.org' }]);
+    expect(unread).toEqual([
+      { line: 2, why: 'It has no amount.' },
+      { line: 3, why: 'It does not say which day it came in.' },
+    ]);
+  });
+
   it('keep the name the file gave where the gift will not', () => {
     expect(noteNaming({ note: 'For the hall', name: 'A Friend' })).toBe(
       'For the hall The file named A Friend.',

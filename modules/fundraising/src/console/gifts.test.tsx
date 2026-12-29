@@ -311,6 +311,12 @@ describe('importing gifts', () => {
     const check = await screen.findByRole('button', { name: 'Check the file' });
     await userEvent.click(check);
     expect((await screen.findAllByText('Choose the file to import.')).length).toBeGreaterThan(0);
+    const empty = new File(['\r\n\r\n'], 'empty.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('CSV file'), empty);
+    await userEvent.click(check);
+    expect(
+      (await screen.findAllByText('This file is empty. Choose another.')).length,
+    ).toBeGreaterThan(0);
     const file = new File(['When,Amount\nsoon,5'], 'page.csv', { type: 'text/csv' });
     await userEvent.upload(screen.getByLabelText('CSV file'), file);
     await userEvent.click(check);

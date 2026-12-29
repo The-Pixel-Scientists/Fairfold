@@ -313,6 +313,15 @@ describe('a file of gifts', () => {
       expect(readAmount(amount)).toBeNull();
     }
   });
+
+  it('reads a comma as thousands only, never as a decimal point', () => {
+    expect(readAmount('1,234.50')).toBe(123_450);
+    expect(readAmount('£12,345,678')).toBe(1_234_567_800);
+    // "12,50" is twelve and a half where a comma is the decimal point: not 1,250.
+    for (const amount of ['12,50', '1,5', '1.234,50', '1 234,50', '1,2,3', '12,3456', ',500']) {
+      expect(readAmount(amount)).toBeNull();
+    }
+  });
 });
 
 describe('a thank-you', () => {

@@ -234,6 +234,16 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.application_revision',
     'revisionId',
   ),
+  '/console/submissions/:submissionId/references': of(
+    'grants.reference',
+    { submissionId: 'application_id' },
+    "status = 'asked'",
+  ),
+  '/console/submissions/:submissionId/references/:referenceId': of(
+    'grants.reference',
+    { submissionId: 'application_id', referenceId: 'id' },
+    "status = 'asked'",
+  ),
   '/console/submissions/:submissionId/risks/:riskId': onSubmission('grants.risk', 'riskId'),
   '/console/submissions/:submissionId/stage-moves/:moveId': onSubmission(
     'grants.stage_move',
@@ -407,6 +417,7 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
   '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
   '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+  '/console/payments/bank/lines/:lineId': of('finance.bank_line', { lineId: 'id' }),
   '/console/payments/owed/:owedId': of('finance.owed', { owedId: 'id' }),
   '/console/payments/owed/:owedId/receipts/:receiptId': of('finance.owed_receipt', {
     owedId: 'owed_id',
@@ -1137,6 +1148,11 @@ export const places: Readonly<Record<string, Place>> = {
   '/portal/applications/:applicationId/progress-reports/:reportId': onApplication(
     'grants.progress_report',
     'reportId',
+  ),
+  '/portal/applications/:applicationId/referees': ofApplication('grants.named_referee'),
+  '/portal/applications/:applicationId/referees/:refereeId': onApplication(
+    'grants.named_referee',
+    'refereeId',
   ),
   '/portal/applications/:applicationId/variation-requests/:requestId': onApplication(
     'grants.variation_request',

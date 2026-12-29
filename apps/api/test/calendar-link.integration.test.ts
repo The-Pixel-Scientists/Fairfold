@@ -300,6 +300,28 @@ describe('a calendar link', () => {
     });
   });
 
+  it('writes a members’ event with a time as the moment it is in the organisation’s zone', async () => {
+    // Next July, when a clock in the United Kingdom is an hour ahead of UTC.
+    const year = new Date().getUTCFullYear() + 1;
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query(
+        `UPDATE engage.event SET starts_on = $2 WHERE tenant_id = $1 AND title = 'Synthetic workshop'`,
+        [tenant.id, `${String(year)}-07-14`],
+      );
+      await client.query(
+        `UPDATE membership.event SET starts_time = '10:00', ends_time = '12:30' WHERE tenant_id = $1`,
+        [tenant.id],
+      );
+    });
+    const workshop = (await entriesOf(person)).find(
+      (entry) => entry['SUMMARY'] === 'Synthetic workshop',
+    );
+    expect(workshop).toMatchObject({
+      DTSTART: `${String(year)}0714T090000Z`,
+      DTEND: `${String(year)}0714T113000Z`,
+    });
+  });
+
   it('follows a change: a shift that moves, and a tool that is switched off', async () => {
     await asMigratorIn(tenant.id, (client) =>
       client.query(

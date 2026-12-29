@@ -8,7 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import type { FunnelStep } from '@pixel-scientists/ui';
 
 import { getProgrammeDashboard, getRoundDashboard } from '../../contracts/index.ts';
-import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
+import type { DecisionTimes, ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
 
 export const loadRoundDashboard = (roundId: string) =>
   call(getRoundDashboard, { params: { roundId } });
@@ -100,4 +100,34 @@ export function roundRows(dashboard: ProgrammeDashboard) {
         ? `${formatNumber(round.askedMinor / round.budgetMinor, ONE_PLACE)} times`
         : '–',
   }));
+}
+
+/** "1 day", "42 days", or a dash where there is nothing to count. */
+export const daysWords = (days: number | null): string =>
+  days === null ? '–' : `${formatNumber(days)} ${days === 1 ? 'day' : 'days'}`;
+
+/** Each band in words, up to the last that has a decision in it. */
+export function bandRows({ bands }: DecisionTimes): { label: string; decided: number }[] {
+  const rows = bands.map(({ weeks, decided }, index) => {
+    const from = bands[index - 1]?.weeks ?? 0;
+    const label =
+      weeks === null
+        ? `Over ${String(from)} weeks`
+        : from === 0
+          ? `Up to ${String(weeks)} weeks`
+          : `${String(from)} to ${String(weeks)} weeks`;
+    return { label, decided };
+  });
+  return rows.slice(0, rows.findLastIndex(({ decided }) => decided > 0) + 1);
+}
+
+/** What to notice: how long half took, and whether somebody still waiting has waited longer than that. */
+export function decisionTakeaway(times: DecisionTimes): string {
+  if (times.medianDays === null) {
+    return `Nothing is decided yet. The longest wait so far is ${daysWords(times.longestWaitDays)}.`;
+  }
+  const half = `Half the applications were decided within ${daysWords(times.medianDays)} of being sent.`;
+  return times.longestWaitDays !== null && times.longestWaitDays > times.medianDays
+    ? `${half} One still waiting has waited ${daysWords(times.longestWaitDays)}.`
+    : half;
 }

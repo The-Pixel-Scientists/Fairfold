@@ -201,6 +201,57 @@ const states = [
     },
   },
   {
+    name: "the lines of a bank's file, with the payments found for them (ADR 0122)",
+    open: async (page: Page) => {
+      const payment = (n: number, payeeName: string, amountMinor: number) => ({
+        requestId: uuid(n),
+        reference: `FF${String(n).padStart(10, '0')}`,
+        payeePartyId: uuid(n + 100),
+        payeeName,
+        amountMinor,
+        currency: 'GBP',
+        source: { module: 'grants', kind: 'award_payment', id: uuid(n + 200) },
+        runId: uuid(n + 300),
+        paidOn: '2026-03-04',
+        cameBackOn: null,
+        lineId: null,
+      });
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/bank': {
+          status: 200,
+          body: {
+            currency: 'GBP',
+            currencies: ['GBP', 'EUR'],
+            from: '2026-01-01',
+            to: '2026-05-05',
+            payments: [
+              payment(1, 'Larkspur Community Hall', 425_000),
+              payment(2, 'Mill Lane Arts', 90_000),
+              payment(3, 'Harbour Food Bank', 70_000),
+            ],
+            lines: [],
+            truncated: false,
+          },
+        },
+      });
+      await page.goto('/northfield/payments/bank');
+      await page.getByLabel('CSV file').setInputFiles({
+        name: 'march.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+          [
+            'Date,Description,Paid out,Paid in',
+            '04/03/2026,LARKSPUR FF0000000001,4250.00,',
+            '05/03/2026,LARKSPUR FF0000000001,4250.00,',
+            '05/03/2026,MILL FF0000000002,905.00,',
+          ].join('\n'),
+        ),
+      });
+      await page.getByRole('button', { name: 'Find the payments' }).click();
+      await expect(page.getByText('May have been paid twice')).toBeVisible();
+    },
+  },
+  {
     name: 'the payees',
     open: async (page: Page) => {
       await stubSignedIn(page, everything, {

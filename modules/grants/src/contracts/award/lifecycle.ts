@@ -16,6 +16,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { enteredDay } from '@pixel-scientists/domain/platform';
 import {
   auditEventPageSchema,
   recordHistoryQuerySchema,
@@ -87,7 +88,7 @@ export type Lifecycle = z.infer<typeof lifecycleSchema>;
 
 export const statusInputSchema = z.strictObject({
   status: lifecycleStatusSchema,
-  effectiveOn: day,
+  effectiveOn: enteredDay(),
 });
 
 export type StatusInput = z.infer<typeof statusInputSchema>;
@@ -95,12 +96,12 @@ export type StatusInput = z.infer<typeof statusInputSchema>;
 export const roleInputSchema = z.strictObject({
   role: grantRoleSchema,
   membershipId: idSchema,
-  startsOn: day,
+  startsOn: enteredDay(),
 });
 
 export type RoleInput = z.infer<typeof roleInputSchema>;
 
-export const roleEndInputSchema = z.strictObject({ endsOn: day });
+export const roleEndInputSchema = z.strictObject({ endsOn: enteredDay() });
 
 const read = {
   audience: 'console',

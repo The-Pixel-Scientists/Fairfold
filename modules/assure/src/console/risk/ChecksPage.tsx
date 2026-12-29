@@ -6,6 +6,7 @@
 // finished one stays good for so many months; saving its answers again
 // renews it.
 
+import { csvDay } from '@pixel-scientists/domain/platform';
 import {
   DataTable,
   EmptyState,
@@ -16,6 +17,7 @@ import {
   WhenLoaded,
   useLoad,
   useListView,
+  useTenantTimeZone,
   useWording,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -88,6 +90,7 @@ function Queue({ queue }: { queue: CheckQueue }) {
     },
   ];
 
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'due_diligence_checks',
     noun: { one: 'check', other: 'checks' },
@@ -132,7 +135,7 @@ function Queue({ queue }: { queue: CheckQueue }) {
       { header: 'Organisation', value: (check) => check.organisationName },
       { header: 'Checklist', value: (check) => check.checklistName },
       { header: 'Where it stands', value: (check) => checkStatusWords[check.status].text },
-      { header: 'Last saved', value: (check) => check.savedAt.slice(0, 10) },
+      { header: 'Last saved', value: (check) => csvDay(check.savedAt, timeZone) },
       { header: 'Runs out', value: (check) => check.expiresOn ?? '' },
       {
         header: 'Rating',

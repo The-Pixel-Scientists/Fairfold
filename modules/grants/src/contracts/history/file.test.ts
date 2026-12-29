@@ -37,6 +37,12 @@ describe('a history file', () => {
     expect(readHistoryFile('A,B')).toHaveProperty('refusal');
   });
 
+  it('reads a heading wrapped over two lines as one heading on one line', () => {
+    expect(readHistoryFile('"Amount\nawarded",\tRef \n10,A-1')).toMatchObject({
+      headings: ['Amount awarded', 'Ref'],
+    });
+  });
+
   it('guesses a mapping from the headings, and keeps an earlier one where it fits', () => {
     const mapping = guessMapping('applications', file.headings);
     if (mapping.kind !== 'applications') throw new Error('An applications mapping was expected.');
@@ -58,6 +64,11 @@ describe('a history file', () => {
     });
     expect(again.kind === 'applications' && again.columns.answers).toEqual(['Project summary']);
     expect(again.kind === 'applications' && again.outcomes).toHaveLength(1);
+  });
+
+  it('takes the NUL characters out of a cell, which no record can hold', () => {
+    const page = { headings: ['Ref', 'Org'], rows: [{ row: 1, cells: ['A\u0000-1', '\u0000'] }] };
+    expect(rowsOfPage(page)).toEqual([{ row: 1, cells: { Ref: 'A-1', Org: '' } }]);
   });
 
   it('sends only the mapped columns, in pages the API takes', () => {

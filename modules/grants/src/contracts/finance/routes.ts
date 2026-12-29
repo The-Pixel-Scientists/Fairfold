@@ -34,7 +34,12 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { LANGUAGE, catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  catalogueParams,
+  currencySchema,
+  enteredDay,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -47,6 +52,8 @@ import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
 import { getProgrammeDashboard, getRoundDashboard } from './dashboards.ts';
+import { getGrantProgress } from './progress.ts';
+import { getApplicationsUnderWay } from './under-way.ts';
 import { getGrantOverview, getGrantYears, getProgrammeFigures, listGrants } from './register.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
@@ -217,11 +224,11 @@ const paymentInputSchema = z
   .strictObject({
     /** The instalment this row already is. Left out, the row is a new instalment. */
     id: idSchema.optional(),
-    dueOn: z.iso.date(says(financeMessages.dueOn)),
+    dueOn: enteredDay(financeMessages.dueOn),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
     condition: text(200).default(''),
-    paidOn: z.iso.date(says(financeMessages.paidOn)).nullable(),
+    paidOn: enteredDay(financeMessages.paidOn).nullable(),
   })
   .superRefine((payment, context) => {
     if (payment.basis === 'contingent' && payment.condition === '') {
@@ -514,6 +521,8 @@ export const financeRoutes = {
   getProgrammeFigures,
   getGrantYears,
   getGrantOverview,
+  getGrantProgress,
+  getApplicationsUnderWay,
   getRoundDashboard,
   getProgrammeDashboard,
   getApplicantBudget,

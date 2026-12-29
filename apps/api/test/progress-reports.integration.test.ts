@@ -262,8 +262,24 @@ describe('a progress report', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json<Problem>().errors).toEqual([
       { field: 'body.title', message: reportMessages.title },
-      { field: 'body.dueOn', message: 'Enter a valid date.' },
+      { field: 'body.dueOn', message: reportMessages.dueOn },
     ]);
+    // A browser's date box makes the year 26 of a year typed short. Nothing is due then.
+    for (const dueOn of ['0026-03-31', '0000-01-01', '2226-03-31']) {
+      const slip = await t.send(
+        t.managerA,
+        'POST',
+        staffPath(id),
+        { title: 'Synthetic slip', dueOn },
+        'console',
+        null,
+        randomUUID(),
+      );
+      expect(slip.statusCode, dueOn).toBe(400);
+      expect(slip.json<Problem>().errors, dueOn).toEqual([
+        { field: 'body.dueOn', message: reportMessages.dueOn },
+      ]);
+    }
     const report = await schedule(id, 'Year 1 report', fromToday(5));
     const empty = await submit(id, report.id, '   ');
     expect(empty.statusCode).toBe(400);

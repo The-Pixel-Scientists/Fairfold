@@ -48,7 +48,12 @@ import type {
   ViewInput,
   VoteBody,
 } from '../../contracts/index.ts';
-import type { Flow, FormDraftInput, RoundMonitoringFormInput } from '../../contracts/index.ts';
+import type {
+  Criterion,
+  Flow,
+  FormDraftInput,
+  RoundMonitoringFormInput,
+} from '../../contracts/index.ts';
 import type {
   EmailTemplates,
   EmailTemplatesInput,
@@ -169,6 +174,23 @@ async function storedViews(tx: Tx) {
 }
 
 /** Every indicator a form asks for. */
+/** A criterion without its id, which means nothing outside its own rubric. */
+const withoutId = ({
+  label,
+  guidance,
+  weight,
+  scaleMin,
+  scaleMax,
+  scoreWords,
+}: Omit<Criterion, 'id'>): Omit<Criterion, 'id'> => ({
+  label,
+  guidance,
+  weight,
+  scaleMin,
+  scaleMax,
+  ...(scoreWords === undefined ? {} : { scoreWords }),
+});
+
 const measuredBy = (form: FormDefinition) =>
   form.sections.flatMap(({ fields }) =>
     fields.flatMap((field) => {
@@ -336,13 +358,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         stages: stages.map((stage) => ({
           name: stage.name,
           reviewKind: stage.reviewKind,
-          criteria: stage.criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
-            label,
-            guidance,
-            weight,
-            scaleMin,
-            scaleMax,
-          })),
+          criteria: stage.criteria.map(withoutId),
           ...((stage.questions ?? []).length === 0
             ? {}
             : {
@@ -498,13 +514,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
           params: { stageId: stage.id },
           body: {
             reviewKind,
-            criteria: criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
-              label,
-              guidance,
-              weight,
-              scaleMin,
-              scaleMax,
-            })),
+            criteria: criteria.map(withoutId),
             questions,
           },
         });

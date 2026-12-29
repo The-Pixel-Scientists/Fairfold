@@ -26,7 +26,10 @@ import type {
   AccountsLinkSettings,
   AccountsMappingInput,
   AccountsPick,
+  AccountsSignInAnswer,
   BankDetailsInput,
+  BankMatches,
+  BankQuery,
   CloseReason,
   FileLayout,
   PaymentLedgerQuery,
@@ -73,6 +76,14 @@ export async function loadPayments(now = new Date()) {
 }
 
 export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });
+
+export const loadBank = (query: BankQuery) => call(routes.getBank, { query });
+/** The last 90 days, which the page opens with. */
+export const loadRecentBank = () => loadBank({});
+export const matchBankLines = (body: BankMatches, options: { readonly idempotencyKey: string }) =>
+  call(routes.matchBankLines, { body }, options);
+export const undoBankLine = (lineId: string) =>
+  call(routes.unmatchBankLine, { params: { lineId } });
 
 export const loadRun = (runId: string) => call(routes.getPaymentRun, { params: { runId } });
 export const loadPayees = () => call(routes.listPayees, {});
@@ -207,6 +218,9 @@ export const loadAccounts = () => call(routes.getAccountsOverview, {});
 export const linkAccounts = (body: AccountsLinkInput) => call(routes.createAccountsLink, { body });
 export const saveCredentials = (body: AccountsCredentials) =>
   call(routes.setAccountsCredentials, { body });
+export const startSignIn = () => call(routes.startAccountsSignIn, {});
+export const finishSignIn = (body: AccountsSignInAnswer) =>
+  call(routes.finishAccountsSignIn, { body });
 export const saveAccountsSettings = (body: AccountsLinkSettings) =>
   call(routes.setAccountsSettings, { body });
 export const endAccounts = () => call(routes.endAccountsLink, {});

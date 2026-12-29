@@ -67,6 +67,7 @@ export function sendReleaseEmail(deps: ReleaseEmailDependencies) {
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
       .innerJoin('grants.email_template_version as t', 't.id', 'e.template_version_id')
+      .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
       .select([
         'e.status',
         'e.error_code',
@@ -82,6 +83,7 @@ export function sendReleaseEmail(deps: ReleaseEmailDependencies) {
         'r.title as round_title',
         't.subject',
         't.body',
+        'f.feedback',
       ])
       .where('e.id', '=', job.decisionEmailId)
       .forUpdate('e')

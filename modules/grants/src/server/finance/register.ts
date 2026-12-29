@@ -22,6 +22,9 @@ import { applicantNames } from '../applicants.ts';
 import type {
   GrantQuery,
   GrantRegister,
+  GrantCheckCounts,
+  GrantProgress,
+  GrantProgressQuery,
   GrantRow,
   GrantSort,
   GrantOverview,
@@ -36,6 +39,7 @@ import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import { yearEndOf } from './commitments.ts';
 import { officersOf } from './officers.ts';
+import { checksOf, checksRaised, latestReports } from './progress.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -145,6 +149,14 @@ interface Built {
     amountMinor: number;
     basis: 'liability' | 'contingent';
   }[];
+  /** Each instalment neither paid nor sent to Payments; none once the grant is closed. */
+  readonly unsent: readonly { id: string; dueOn: string }[];
+}
+
+/** A live grant, with what needs somebody on it. */
+export interface LiveGrant {
+  readonly row: GrantRow;
+  readonly checks: GrantCheckCounts;
 }
 
 const STATUS_ORDER = Object.keys(grantStatuses);
@@ -445,6 +457,12 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
               amountMinor: Number(row.amount_minor),
               basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
             })),
+        unsent: isClosed
+          ? []
+          : unpaid
+              // One that Payments cancelled, or the bank sent back, is not on its way either.
+              .filter((row) => row.requested_at === null || !states.has(row.id))
+              .map((row) => ({ id: row.id, dueOn: row.due_on })),
         dueSoonMinor: isClosed
           ? 0
           : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
@@ -666,7 +684,63 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  return { listGrants, getProgrammeFigures, getGrantYears, getGrantOverview, grantMakingYear };
+  /** Every live grant, as the register counts them, with its checks (progress.ts). */
+  async function liveGrants(tx: Tx): Promise<readonly LiveGrant[]> {
+    const grants = (await allGrants(tx, [])).filter(({ row }) => row.status === 'live');
+    const checks = await checksOf(tx, grants, await today(tx));
+    return grants.flatMap(({ row }) => {
+      const own = checks.get(row.id);
+      return own === undefined ? [] : [{ row, checks: own }];
+    });
+  }
+
+  /** How every live grant is doing, those with the most to act on first. */
+  async function getGrantProgress({
+    tx,
+    input,
+  }: Args<{ query: GrantProgressQuery }>): Promise<GrantProgress> {
+    const live = await liveGrants(tx);
+    const { reports, questions } = await latestReports(
+      tx,
+      live.map(({ row }) => row.id),
+      input.query.question,
+    );
+    return {
+      today: await today(tx),
+      questions,
+      grants: [...live]
+        .sort(
+          (a, b) =>
+            checksRaised(b.checks) - checksRaised(a.checks) ||
+            a.row.organisation.name.localeCompare(b.row.organisation.name, LANGUAGE) ||
+            a.row.id.localeCompare(b.row.id),
+        )
+        .map(({ row, checks }) => ({
+          id: row.id,
+          organisation: row.organisation,
+          programme: row.programme,
+          round: row.round,
+          officer: row.officer,
+          currency: row.currency,
+          awardMinor: row.awardMinor,
+          paidMinor: row.paidMinor,
+          startsOn: row.terms?.startsOn ?? null,
+          endsOn: row.terms?.endsOn ?? null,
+          checks,
+          latestReport: reports.get(row.id) ?? null,
+        })),
+    };
+  }
+
+  return {
+    listGrants,
+    getProgrammeFigures,
+    getGrantYears,
+    getGrantOverview,
+    getGrantProgress,
+    grantMakingYear,
+    liveGrants,
+  };
 }
 
 /** One programme's line in the year's grant-making (#347), in the base currency. */

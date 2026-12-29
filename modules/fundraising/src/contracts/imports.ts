@@ -64,19 +64,34 @@ const headings: Readonly<Record<ImportField, readonly string[]>> = {
 export const guessColumns = (row: readonly string[]): Partial<Record<ImportField, number>> =>
   columnsNamed(row, headings);
 
-/** `12,50` and `1.250,00`: a comma where the pence start, which would read as a hundred times as much. */
-const DECIMAL_COMMA = /\..*,|,\d{1,2}(?!\d)[^,]*$/;
-
-/** An amount as a file writes it, in minor units, or null. `digits` is the currency's own. */
+/**
+ * An amount as a file writes it, in minor units, or null. `digits` is the
+ * currency's own. A comma only ever sets off thousands: "12,50" is how some
+ * countries write twelve and a half, and is not read as 1,250.
+ */
 export function readAmount(value: string, digits = 2): number | null {
-  if (DECIMAL_COMMA.test(value)) return null;
-  const text = value.trim().replaceAll(/[£$€,\s]|[A-Z]{3}/g, '');
-  const found = /^\+?(\d{1,10})(?:\.(\d{1,6}))?$/.exec(text);
+  const text = value.trim().replaceAll(/[£$€\s]|[A-Z]{3}/g, '');
+  const found = /^\+?(\d{1,10}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,6}))?$/.exec(text);
   if (found === null) return null;
-  const [, whole = '', rest = ''] = found;
+  const [, grouped = '', rest = ''] = found;
+  const whole = grouped.replaceAll(',', '');
   if (/[1-9]/.test(rest.slice(digits))) return null;
   return Number(whole) * 10 ** digits + Number(rest.slice(0, digits).padEnd(digits, '0') || '0');
 }
+
+/**
+ * The words a gift keeps where the file named somebody and the gift will not.
+ * The service works them out again, to know such a gift when its file comes
+ * a second time.
+ */
+export const noteNaming = ({
+  note,
+  name,
+}: {
+  readonly note: string;
+  readonly name: string;
+}): string =>
+  (name === '' ? note : [note, `The file named ${name}.`].filter(Boolean).join(' ')).slice(0, 500);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

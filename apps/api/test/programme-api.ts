@@ -196,6 +196,8 @@ export async function startProgrammeApi(
   const auth = testAuth();
   const jobs = await database.startJobs(() => undefined);
   const api = await buildApp({
+    // A release tag, as a deployed image has: an agent is told it (connect-agents.integration.test.ts).
+    release: 'v9.8.7',
     logger,
     checkDatabase: () => database.check(),
     inTenant: database.inTenant,

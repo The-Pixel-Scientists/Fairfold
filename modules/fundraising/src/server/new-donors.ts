@@ -3,11 +3,14 @@
 // Donors added to the shared record while gifts are recorded, from a file
 // or from a payment service.
 
+import { searchKey } from '@pixel-scientists/domain/platform';
+
 import { fundraisingRefusals, type NewDonor } from '../contracts/index.ts';
 import type { FundraisingContext, FundraisingDependencies, Tx } from './context.ts';
 
+/** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
 const fullName = ({ firstName, lastName }: NewDonor): string =>
-  `${firstName} ${lastName}`.toLowerCase();
+  searchKey(`${firstName} ${lastName}`);
 
 /** What tells one new donor of a file from another. */
 export const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
@@ -44,7 +47,7 @@ export async function addDonors(
   for (const [key, person] of people) {
     const holder = ids.get(key);
     if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-    else if (names.get(holder)?.name.toLowerCase() !== fullName(person)) {
+    else if (searchKey(names.get(holder)?.name ?? '') !== fullName(person)) {
       throw deps.refuse(409, fundraisingRefusals.addressHeld);
     }
   }

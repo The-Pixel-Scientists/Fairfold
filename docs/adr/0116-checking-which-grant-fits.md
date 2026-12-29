@@ -69,10 +69,16 @@ is left out, and is asked when they apply.
 
 Nothing about applicants, staff, budgets, scores or closed rounds is in it.
 
+It has the same owner in the database as `grants.public_open_rounds()`, which it
+starts from. [ADR 0023](0023-function-owner-memberships.md) gives each function
+an owner of its own. These two read for the same purpose, and the rights check
+still refuses an owner anything that is not listed for it.
+
 ### What is typed
 
-It is compared in the browser. It is not sent, put in the address, saved on the
-device or counted. So a funder cannot see how many people were told no.
+It is compared in the browser. It is held in memory while the page is open, so
+reading about a grant and coming back keeps it, and is dropped on signing out.
+It is not sent, put in the address, saved on the device or counted. So a funder cannot see how many people were told no.
 
 ## Consequences
 

@@ -14,5 +14,7 @@ export const reviewersPath = (roundId: string) => `/rounds/${roundId}/reviewers`
 
 export const spreadPath = (roundId: string) => `/rounds/${roundId}/score-spread`;
 
+export const patternsPath = (roundId: string) => `/rounds/${roundId}/score-patterns`;
+
 /** Every reviewer's load across rounds, for staff who assign reviews. */
 export const REVIEW_WORKLOAD_PATH = '/review-workload';

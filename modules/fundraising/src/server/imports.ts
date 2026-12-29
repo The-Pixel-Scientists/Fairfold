@@ -5,11 +5,12 @@
 // pledge it belongs to. A second records what the person kept. The file
 // itself never reaches the server, and only its name is kept.
 
-import { toLookFor, whoIs } from '@pixel-scientists/domain/platform';
+import { searchKey, toLookFor, whoIs } from '@pixel-scientists/domain/platform';
 
 import {
   fundraisingMessages,
   fundraisingRefusals,
+  noteNaming,
   type GiftImport,
   type GiftImported,
   type GiftImportList,
@@ -37,6 +38,8 @@ interface Known {
   readonly receivedOn: string;
   readonly amountMinor: number;
   readonly reference: string | null;
+  /** Its note, as names are compared, where it came from a file and names nobody. */
+  readonly unnamed: string | null;
 }
 
 /** The gifts already here on the days a file covers, or with its references. */
@@ -54,6 +57,8 @@ async function known(
       eb.cast<string>('received_on', 'text').as('received_day'),
       'amount_minor',
       'reference',
+      'note',
+      'import_id',
     ])
     .where('status', '=', 'recorded')
     .where('currency', '=', currency)
@@ -70,6 +75,10 @@ async function known(
     receivedOn: row.received_day,
     amountMinor: Number(row.amount_minor),
     reference: row.reference,
+    unnamed:
+      row.import_id !== null && row.donor_party_id === null && row.reference === null
+        ? searchKey(row.note)
+        : null,
   }));
 }
 
@@ -126,7 +135,11 @@ export function importHandlers(deps: FundraisingDependencies) {
             gift.receivedOn === row.receivedOn &&
             gift.amountMinor === row.amountMinor &&
             ((row.reference !== null && gift.reference === row.reference) ||
-              (donorId !== null && gift.donorId === donorId)),
+              (donorId !== null && gift.donorId === donorId) ||
+              // A gift from nobody we know, with no reference: the same words in an earlier file.
+              (row.reference === null &&
+                donorId === null &&
+                gift.unnamed === searchKey(noteNaming(row)))),
         );
         return {
           donor: donor ?? null,

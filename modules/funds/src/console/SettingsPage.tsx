@@ -380,9 +380,9 @@ function IncomeFund({
                 you already sent to your accounts stays as it was sent.
               </p>
               <p>
-                If the money should stay where it was, add a balance from your accounts to{' '}
-                {next === undefined ? 'that fund' : 'both funds'} afterwards. What is left is worked
-                out from the latest balance.
+                Balances copied from your accounts stay as they are, so a gift can be in the balance
+                of one fund and in what came into the other. Add a new balance to{' '}
+                {next === undefined ? 'that fund' : 'both funds'} afterwards to put that right.
               </p>
             </Notice>
           )}

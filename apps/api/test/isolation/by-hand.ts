@@ -204,6 +204,9 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/payments/owed': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'POST /console/payments/accounts-link/sign-in/finish': () => ({
+    body: { code: 'AB1', state: '1.bm90ZQ', companyId: '46' },
+  }),
   'PUT /console/payments/accounts-link/settings': body({
     programmeCategoryId: null,
     fundCategoryId: null,

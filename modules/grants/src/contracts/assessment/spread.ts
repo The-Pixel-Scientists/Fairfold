@@ -32,6 +32,8 @@ export const spreadRowSchema = z.object({
   highest: z.number().nullable(),
   range: z.number().nullable(),
   mean: z.number().nullable(),
+  /** True when the reader has still to submit their own review of it here, so its scores are left out. */
+  withheld: z.boolean().optional(),
 });
 
 export type SpreadRow = z.infer<typeof spreadRowSchema>;
@@ -61,6 +63,8 @@ export const submissionScoresSchema = z.object({
       ),
     }),
   ),
+  /** The stages left out because the reader has still to submit their own review there. */
+  withheld: z.array(idSchema).optional(),
 });
 
 export type SubmissionScores = z.infer<typeof submissionScoresSchema>;

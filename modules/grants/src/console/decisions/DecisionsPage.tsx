@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DecisionList, DecisionRow } from '../../contracts/index.ts';
 import { FilterTabs } from '../assessment/FilterTabs.tsx';
 import { useParam } from '../assessment/Page.tsx';
+import { patternsPath } from '../assessment/paths.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { PROGRAMMES_PATH, programmePath, roundPath } from '../programme/paths.ts';
 import { SUBMISSIONS_PATH } from '../submissions/paths.ts';
@@ -32,7 +33,7 @@ import { EmailDialog } from './EmailDialog.tsx';
 import { loadDecisionPage, loadDecisions } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { releasePath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, overBudget, tally } from './totals.ts';
+import { budgetWords, countOf, deliveryWords, onTheWay, overBudget, tally } from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 
 type Filter = 'all' | 'undecided' | 'accepted' | 'waitlisted' | 'declined';
@@ -69,12 +70,15 @@ function Decisions({
   onHelp: () => void;
 }) {
   const [list, setList] = useState(initial);
+  // When the page was opened: an email queued moments before then is on its way, not unsent.
+  const [opened] = useState(() => Date.now());
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Open>(null);
   const [notice, setNotice] = useState('');
   const [announced, setAnnounced] = useState(0);
   const status = useRef<HTMLDivElement>(null);
+  const canSeePatterns = useCan('grants.reviews.assign');
   const counts = tally(list.submissions);
   const over = overBudget(list);
   const total = list.submissions.length;
@@ -133,9 +137,31 @@ function Decisions({
       <div ref={status} role="status" tabIndex={-1} className="empty:hidden">
         {notice !== '' && <Notice tone="success" title={notice} />}
       </div>
+      {list.adjustedScores !== undefined && (
+        <Notice
+          tone={list.adjustedScores === 'in_use' ? 'neutral' : 'warning'}
+          title={
+            list.adjustedScores === 'in_use'
+              ? 'Scores are adjusted for reviewers who mark high or low'
+              : 'There are too few scores to adjust, so they count as given'
+          }
+          action={
+            canSeePatterns ? (
+              <Link to={patternsPath(roundId)} className={buttonClassName()}>
+                Score patterns
+              </Link>
+            ) : undefined
+          }
+        >
+          {list.adjustedScores === 'in_use'
+            ? 'Submissions are listed by their adjusted score, with what reviewers gave beside it. The score is there to help: people make every decision.'
+            : 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.'}
+        </Notice>
+      )}
       <UnsentEmails
         roundId={roundId}
         count={list.unsentEmails}
+        onTheWay={onTheWay(list.submissions, opened)}
         onSent={(delivery) => {
           void refreshed(deliveryWords(delivery), true);
         }}
@@ -203,6 +229,7 @@ function Decisions({
         </BulkActionBar>
         <DecisionsTable
           rows={list.submissions.filter((row) => matches(row, filter))}
+          adjusted={list.adjustedScores === 'in_use'}
           selection={{
             selected,
             onSelectedChange: setSelected,

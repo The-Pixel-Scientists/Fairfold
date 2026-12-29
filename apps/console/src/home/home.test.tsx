@@ -167,6 +167,31 @@ describe('the console home', () => {
     expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
   });
 
+  it('writes its totals to the penny, as the Grants register does', async () => {
+    const totals = {
+      ...overview().totals,
+      awardedMinor: 476_680_050,
+      paidMinor: 456_345_000,
+      remainingMinor: 20_335_050,
+      dueSoonMinor: 700_050,
+    };
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/progress-reports': problem(403, 'Not yours.'),
+      'GET /console/grant-overview': ok({ ...overview(), totals }),
+    });
+    openConsole('/northfield/');
+
+    const figures = await screen.findByRole('group', { name: 'Grants at a glance' });
+    expect(figures.textContent).toContain('Awarded£4,766,800.50');
+    expect(figures.textContent).toContain('Paid£4,563,450');
+    expect(figures.textContent).toContain('£203,350.50');
+    expect(figures.textContent).toContain('£7,000.50 due in the next 90 days');
+    expect(figures.textContent).not.toContain('£4,766,801');
+  });
+
   it('says which form responses are the member’s to follow up, and which nobody has', async () => {
     const formId = '8c1f3a52-6f0e-4d2b-9a77-2f6f0c9d1e01';
     stubApi({

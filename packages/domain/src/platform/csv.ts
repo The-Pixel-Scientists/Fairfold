@@ -63,25 +63,47 @@ export function distinctCells(
   return [...words];
 }
 
+/**
+ * A cell's words on one line, as a record keeps them: a line break or a tab
+ * inside the cell is a space, and marks nobody can see are left out, such as
+ * the zero-width space a web page leaves in a copied name. So one cell that a
+ * spreadsheet wrapped over two lines does not stop a whole file being read.
+ */
+export const cellWords = (cell: string): string =>
+  cell
+    .replaceAll(/[\p{Cf}\p{Cs}]/gu, '')
+    .replaceAll(/[\p{Cc}\p{Z}]+/gu, ' ')
+    .trim();
+
 /** One row of a file, by its number as a spreadsheet shows it. */
 export interface CsvRow {
   readonly row: number;
   readonly cells: readonly string[];
 }
 
+/** A file with more stray quotation marks than this is read as a spreadsheet would read it. */
+const STRAY_QUOTES = 20;
+
 /**
  * The rows of a file with values separated by commas, semicolons or tabs, less
- * any that are blank, which still count towards the numbers of the rest.
+ * any that are blank, which still count towards the numbers of the rest. A
+ * quotation mark that opens a value and is never closed, or is closed only
+ * lines later in the middle of another value, is read as the mark itself, so
+ * the rows after it are not lost inside one value.
  */
 export function readCsvRows(file: string): CsvRow[] {
   const text = file.replace(/^\uFEFF/, '');
-  const first = text.slice(0, Math.max(0, text.search(/\r|\n/)) || undefined);
+  const first = text
+    .slice(0, Math.max(0, text.search(/\r|\n/)) || undefined)
+    .replaceAll(/"[^"]*"/g, '');
   const counts = [',', ';', '\t'].map((mark) => [mark, first.split(mark).length] as const);
   const [separator = ','] = counts.toSorted((a, b) => b[1] - a[1])[0] ?? [];
   const rows: CsvRow[] = [];
   let row: string[] = [];
   let value = '';
   let quoted = false;
+  let opened = 0;
+  let strays = 0;
   let number = 0;
   const endRow = () => {
     row.push(value);
@@ -89,27 +111,61 @@ export function readCsvRows(file: string): CsvRow[] {
     if (row.some((cell) => cell.trim() !== '')) rows.push({ row: number, cells: row });
     [row, value] = [[], ''];
   };
+  /** Whether a value can end here: at a separator, the end of a line or of the file. */
+  const endsAt = (at: number) =>
+    at >= text.length || [separator, '\n', '\r'].includes(text.charAt(at));
   for (let at = 0; at < text.length; at += 1) {
     const letter = text.charAt(at);
+    let stray = false;
     if (quoted) {
       if (letter !== '"') value += letter;
       else if (text.charAt(at + 1) === '"') {
         value += '"';
         at += 1;
-      } else quoted = false;
-    } else if (letter === '"' && value === '') quoted = true;
-    else if (letter === separator) {
+      } else {
+        quoted = false;
+        // Closed lines later and in the middle of a value: it was never a pair.
+        stray = /[\r\n]/.test(value) && !endsAt(at + 1);
+      }
+      stray ||= quoted && at >= text.length - 1;
+    } else if (letter === '"' && value === '') {
+      quoted = true;
+      opened = at;
+      stray = at === text.length - 1;
+    } else if (letter === separator) {
       row.push(value);
       value = '';
     } else if (letter === '\n') endRow();
     else if (letter !== '\r') value += letter;
     else if (text.charAt(at + 1) !== '\n') endRow();
+    // Nothing has ended since that mark, so go back and read it as itself.
+    if (stray && strays < STRAY_QUOTES) {
+      strays += 1;
+      [quoted, value, at] = [false, '"', opened];
+    }
   }
   if (value !== '' || row.length > 0) endRow();
   return rows;
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+
+/** The number of a month by its name or the start of it, such as "Sept", or 0. */
+const monthNamed = (word: string): number =>
+  word.length < 3 ? 0 : MONTHS.findIndex((month) => month.startsWith(word.toLowerCase())) + 1;
 
 /**
  * A day as a file writes it, or null. A day written with slashes is read
@@ -126,11 +182,7 @@ export function readDay(value: string): string | null {
       : uk !== null
         ? [uk[3], uk[2], uk[1]]
         : named !== null
-          ? [
-              named[3],
-              String(MONTHS.indexOf((named[2] ?? '').slice(0, 3).toLowerCase()) + 1),
-              named[1],
-            ]
+          ? [named[3], String(monthNamed(named[2] ?? '')), named[1]]
           : null;
   if (parts === null) return null;
   const [year = '', month = '', on = ''] = parts;
