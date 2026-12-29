@@ -64,6 +64,7 @@ The run, in order:
 | `TPS_BACKUP_SOURCE_CREDENTIALS_FILE`                                              | Shared-credentials file with read access to the clean prefix only              |
 | `TPS_BACKUP_RECIPIENTS_FILE`                                                      | `age` public recipients, one per line                                          |
 | `TPS_BACKUP_KEY_ID`                                                               | Id of the key version those recipients belong to                               |
+| `TPS_BACKUP_TIERS`                                                                | `all` (the default), or `daily` to keep nothing past 35 days                   |
 | `TPS_BACKUP_SCRATCH_DIR`                                                          | Parent of the job's temporary directory, wiped on exit                         |
 
 Credentials come only from files named by `_FILE` variables. A credential set

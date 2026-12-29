@@ -9,12 +9,19 @@ import { BackupError } from './codes.ts';
 
 export type Tier = 'daily' | 'monthly' | 'yearly';
 
+/**
+ * Which tiers a store keeps. `daily` is for an install several clients share:
+ * its keys cannot be destroyed for one that leaves, so nothing of a client
+ * may outlast the daily tier.
+ */
+export type KeptTiers = 'all' | 'daily';
+
 const DAY_MS = 86_400_000;
 const DAILY_DAYS = 35;
 const MONTHS: Readonly<Record<Exclude<Tier, 'daily'>, number>> = { monthly: 12, yearly: 84 };
 
-export function tierFor(start: Date): Tier {
-  if (start.getUTCDate() !== 1) return 'daily';
+export function tierFor(start: Date, kept: KeptTiers = 'all'): Tier {
+  if (kept === 'daily' || start.getUTCDate() !== 1) return 'daily';
   return start.getUTCMonth() === 0 ? 'yearly' : 'monthly';
 }
 
