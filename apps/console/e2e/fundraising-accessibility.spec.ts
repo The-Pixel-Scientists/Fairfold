@@ -301,6 +301,7 @@ const service = {
   kind: 'stripe',
   accountName: null,
   practice: true,
+  madeUp: false,
   status: 'stopped',
   problem: 'key_refused',
   startOn: '2026-10-01',
@@ -544,6 +545,7 @@ const services = {
   }),
   'GET /console/gifts-to-pay-in': ok({
     gifts: [giftRow, { ...giftRow, id: uuid(106), donor: null, amountMinor: 900 }],
+    fromSites: [{ giftId: giftRow.id, platform: 'enthuse', feeMinor: 95, giftAidMinor: 1_250 }],
     more: true,
     since: '2026-06-25',
     smallSince: '2024-04-06',
@@ -736,6 +738,7 @@ const states = [
       ],
       payments: [paymentRow, { ...paymentRow, id: uuid(107), status: 'recorded', gift: giftBrief }],
       handed: [giftRow],
+      stays: 'A payout is the service’s own record, so it stays.',
     },
     '1 payment in it to check',
   ),

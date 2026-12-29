@@ -99,7 +99,14 @@ Options 3, 5 and 7 (migration 0505).
   a smaller one stands in its place, linked both ways.
 - If Gift Aid was claimed on it, the next claim gives that tax back, as ADR
   0075 has it. A gift on a claim still being made up has to come off it first.
-- Money won back in a dispute is a payment again, from the same donor.
+- Money won back in a dispute is a payment again, from the same donor. So is a
+  refund that the service could not send. A refund that was only asked for, or was
+  cancelled before it went, never comes in.
+- A refund has the day it left. Where a file gives only the day of the donation,
+  that is the day of the payout it was taken out of.
+- Saying that a payment was not a gift takes out the gift it was recorded as only
+  when that is asked for. Where somebody recorded it a moment ago, it is refused,
+  so that one person's work is never undone by another's older page.
 
 ### Payouts
 
@@ -109,7 +116,9 @@ Options 3, 5 and 7 (migration 0505).
 - Stripe and GoCardless say what is in each payout. PayPal does not, so
   everything since the last withdrawal is taken to be in the next.
 - A payout is **matched** once it has arrived and nothing in it waits. What is
-  in it is then fixed, except which fund a gift is for. The accounts link shows a
+  in it is then fixed, except which fund a gift is for. A payout from a file is
+  open again when a later file has more of it, because a report downloaded early
+  has only part, but not once the accounts have it. The accounts link shows a
   payout that was sent before its fund changed. Only a matched payout goes to the accounts, as one sum
   with a line for each fund, the fees, and what went back.
 - Cash, cheques and anything else that reaches the bank with other gifts is
@@ -127,7 +136,11 @@ Options 3, 5 and 7 (migration 0505).
   guessed from their headings and a person puts them right. Payments then wait
   to be checked, like any other.
 - Where the **site claims the Gift Aid**, its gifts are kept off the charity's
-  own claims, and the Gift Aid it sent on is a line of its own in the payout.
+  own claims, and the Gift Aid it sent on is a line of its own in the payout. Gift
+  Aid it takes back after a refund is one below zero.
+- Where the charity had **already claimed** on such a gift, HMRC has paid twice.
+  The gift is marked as claimed by the site and stands, and the charity's next
+  claim gives its own part back.
 
 ### The demo
 

@@ -63,6 +63,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
         's.name',
         's.account_name',
         's.practice',
+        's.made_up',
         's.status',
         's.problem',
         eb.cast<string>('s.start_on', 'text').as('start_on'),
@@ -103,6 +104,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
       name: row.name,
       accountName: row.account_name,
       practice: row.practice,
+      madeUp: row.made_up,
       status: row.status as PaymentSource['status'],
       problem: row.problem as PaymentSource['problem'],
       startOn: row.start_on,
@@ -344,6 +346,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
   }: Args<SourceParams>): Promise<PaymentSource> {
     const id = params.paymentSourceId;
     const before = await locked(tx, id);
+    if ((await readSource(tx, id)).madeUp) throw refuse('sourceExample');
     if (before.status === 'stopped') {
       // One that refused the key, or whose key cannot be opened, needs another first. What a key
       // may read can be changed in the service, so that is worth asking about again.

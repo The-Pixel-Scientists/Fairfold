@@ -181,6 +181,8 @@ export const paymentSourceSchema = z.object({
   name: z.string(),
   accountName: z.string().nullable(),
   practice: z.boolean(),
+  /** An example on a demo, with no account behind it to read. */
+  madeUp: z.boolean(),
   status: z.enum(paymentSourceStatuses),
   problem: z.enum(paymentProblems).nullable(),
   startOn: dateSchema,
@@ -397,6 +399,14 @@ export const somePaymentsSchema = z.strictObject({ paymentIds });
 
 export type SomePayments = z.infer<typeof somePaymentsSchema>;
 
+export const leavePaymentsOutSchema = z.strictObject({
+  paymentIds,
+  /** Whether to take out the gifts some were recorded as. Without it, one recorded since is refused. */
+  takeOut: z.boolean().optional(),
+});
+
+export type LeavePaymentsOut = z.infer<typeof leavePaymentsOutSchema>;
+
 /** A gift that was recorded by hand before the payment was read. */
 export const matchPaymentSchema = z.strictObject({ giftId: idSchema });
 
@@ -490,6 +500,8 @@ export const depositSchema = depositRowSchema.extend({
   payments: z.array(paymentRowSchema),
   /** The gifts recorded by hand that were paid in together. */
   handed: z.array(giftRowSchema),
+  /** Why a paying-in cannot be undone, or null where it can. */
+  stays: z.string().nullable(),
 });
 
 export type Deposit = z.infer<typeof depositSchema>;
@@ -527,6 +539,15 @@ export type ToPayInFilter = z.output<typeof toPayInQuerySchema>;
 /** The gifts not yet in a deposit whose way of giving arrives with others. */
 export const toPayInSchema = z.object({
   gifts: z.array(giftRowSchema),
+  /** Those that came from a giving site's file, with what the site took and claimed on them. */
+  fromSites: z.array(
+    z.object({
+      giftId: idSchema,
+      platform: z.enum(paymentPlatforms),
+      feeMinor: z.int(),
+      giftAidMinor: z.int(),
+    }),
+  ),
   /** The first day looked at. It is further back where small donations can still be claimed. */
   since: dateSchema,
   /** An earlier day, for the ways of giving that small donations are claimed on. */

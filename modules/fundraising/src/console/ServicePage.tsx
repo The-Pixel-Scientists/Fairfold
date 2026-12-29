@@ -120,8 +120,9 @@ function Service({ loaded }: { loaded: PaymentSource }) {
   useRecordTitle(source.name);
   // A key the service refused has to be changed before there is any use in asking again.
   const canAsk =
-    source.status !== 'stopped' ||
-    (source.problem !== 'key_refused' && source.problem !== 'no_secret');
+    !source.madeUp &&
+    (source.status !== 'stopped' ||
+      (source.problem !== 'key_refused' && source.problem !== 'no_secret'));
   const dialog = {
     source,
     stepUp,
@@ -181,6 +182,12 @@ function Service({ loaded }: { loaded: PaymentSource }) {
       {source.problem !== null && (
         <Notice tone="danger" title="No payments are coming in from it">
           {paymentProblemLabels[source.problem]}
+        </Notice>
+      )}
+      {source.madeUp && (
+        <Notice tone="info" title="This connection is an example">
+          It shows what a connection looks like. There is no account behind it, so nothing is read
+          from it.
         </Notice>
       )}
       {source.practice && (

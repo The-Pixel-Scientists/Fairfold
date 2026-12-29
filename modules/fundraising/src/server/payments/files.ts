@@ -13,6 +13,7 @@ import {
   fundraisingRefusals,
   isUnnamedPayout,
   paidInByHand,
+  payoutIsAnother,
   payoutIsSettled,
   type FilePlatform,
   type PaymentFile,
@@ -26,6 +27,7 @@ import {
 import {
   fieldProblem,
   fundraisingDb,
+  oneAtATime,
   iso,
   type Args,
   type FundraisingDependencies,
@@ -130,6 +132,8 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
   }: Args<{ body: PaymentFile }>): Promise<PaymentFileTaken> {
     const db = fundraisingDb(tx);
     const { platform } = body;
+    // The same file taken in from two windows is here already for the second.
+    await oneAtATime(tx, `payment_file.${platform}`);
     if (!mayUse(await readSettings(tx), 'methods', body.methodKey)) {
       throw field('methodKey', fundraisingMessages.method);
     }
@@ -430,12 +434,19 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
     for (const deposit of known) {
       const more = payouts.find(({ id }) => id === deposit.external_id);
       if (more === undefined) continue;
-      if (
-        deposit.source_id !== null ||
-        deposit.matched_at !== null ||
-        deposit.currency !== currency
-      ) {
-        throw deps.refuse(409, payoutIsSettled(more.id));
+      if (deposit.source_id !== null || deposit.currency !== currency) {
+        throw deps.refuse(409, payoutIsAnother(more.id));
+      }
+      if (deposit.matched_at !== null) {
+        // An earlier file had only part of it, so what it came to then was never the whole.
+        if (await deps.sentToAccounts(tx, deposit.id)) {
+          throw deps.refuse(409, payoutIsSettled(more.id));
+        }
+        await db
+          .updateTable('fundraising.deposit')
+          .set({ matched_at: null })
+          .where('id', '=', deposit.id)
+          .execute();
       }
       await db
         .updateTable('fundraising.deposit')

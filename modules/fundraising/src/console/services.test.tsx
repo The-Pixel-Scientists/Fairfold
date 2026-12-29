@@ -37,6 +37,7 @@ const source = (change: Partial<PaymentSource> = {}): PaymentSource => ({
   name: 'Website donations',
   accountName: null,
   practice: false,
+  madeUp: false,
   status: 'working',
   problem: null,
   startOn: '2026-10-01',

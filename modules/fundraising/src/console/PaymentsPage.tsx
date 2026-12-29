@@ -35,6 +35,7 @@ import {
   bringPaymentBack,
   givePaymentsBack,
   leavePaymentsOut,
+  takeGiftOut,
   loadPayments,
   loadSameAmount,
   matchPayment,
@@ -458,7 +459,7 @@ function List({
             variant="quiet"
             onClick={() =>
               void action.run(
-                () => leavePaymentsOut([row.id]),
+                () => takeGiftOut(row.id),
                 () => {
                   onDone();
                   return 'The gift was taken out, and the payment is marked as not a gift.';

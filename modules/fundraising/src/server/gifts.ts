@@ -35,6 +35,7 @@ import {
   isoOrNull,
   onlyChanged,
   pattern,
+  oneAtATime,
   present,
   readTenant,
   refusing,
@@ -583,12 +584,44 @@ export function giftHandlers(deps: FundraisingDependencies) {
     }
   }
 
+  /**
+   * Whether a gift like this one is recorded already: the same amount on the
+   * same day, from the same donor or with the same reference, and nothing
+   * else about the two that tells them apart.
+   */
+  async function isAlike(
+    tx: Tx,
+    { donorId, reference, receivedOn, amountMinor, currency }: GiftInput,
+  ): Promise<boolean> {
+    if (donorId === null && reference === null) return false;
+    const gifts = await fundraisingDb(tx)
+      .selectFrom('fundraising.gift')
+      .select(['donor_party_id', 'reference'])
+      .where('status', '=', 'recorded')
+      .where('received_on', '=', receivedOn)
+      .where('amount_minor', '=', String(amountMinor))
+      .where('currency', '=', currency)
+      .execute();
+    return gifts.some((gift) => {
+      const both = [
+        [donorId, gift.donor_party_id],
+        [reference?.toLowerCase() ?? null, gift.reference?.toLowerCase() ?? null],
+      ].filter(([one, other]) => one !== null && other !== null);
+      return both.length > 0 && both.every(([one, other]) => one === other);
+    });
+  }
+
   async function recordGift({
     tx,
     context,
     input: { body },
   }: Args<{ body: GiftInput }>): Promise<Gift> {
     await check(tx, body, null);
+    // Two people with the same paying-in slip can press the button in the same moment.
+    await oneAtATime(tx, `gift.${body.receivedOn}.${String(body.amountMinor)}`);
+    if (body.another !== true && (await isAlike(tx, body))) {
+      throw field('another', fundraisingMessages.giftAlike);
+    }
     const row = giftValues(body);
     const { id } = await fundraisingDb(tx)
       .insertInto('fundraising.gift')

@@ -434,4 +434,8 @@ export const claimingThere = (references: readonly string[]): string =>
 
 /** Why a file is refused that adds to a payout whose sums are fixed. */
 export const payoutIsSettled = (reference: string): string =>
-  `Payout ${reference} is matched already, so nothing more can go in it. Leave its rows out of the file. If they are gifts you do not have yet, take them in as a file with no payout column.`;
+  `Payout ${reference} has gone to your accounts package already, so nothing more can go in it. Void it there first. Fairfold looks once a day, and takes the file in once it has seen that.`;
+
+/** Why a file is refused that has rows for a payout it cannot add to. */
+export const payoutIsAnother = (reference: string): string =>
+  `Payout ${reference} came through a connected service, or is in another currency, so nothing in this file can go in it. Leave its rows out of the file.`;

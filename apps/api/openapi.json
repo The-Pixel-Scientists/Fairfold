@@ -906489,7 +906489,8 @@
                     ]
                   },
                   "thanksWanted": { "type": "boolean" },
-                  "note": { "type": "string", "maxLength": 2000 }
+                  "note": { "type": "string", "maxLength": 2000 },
+                  "another": { "type": "boolean" }
                 },
                 "required": [
                   "donorId",
@@ -908206,7 +908207,8 @@
                     ]
                   },
                   "thanksWanted": { "type": "boolean" },
-                  "note": { "type": "string", "maxLength": 2000 }
+                  "note": { "type": "string", "maxLength": 2000 },
+                  "another": { "type": "boolean" }
                 },
                 "required": [
                   "donorId",
@@ -911996,6 +911998,7 @@
                           "name": { "type": "string" },
                           "accountName": { "type": ["string", "null"] },
                           "practice": { "type": "boolean" },
+                          "madeUp": { "type": "boolean" },
                           "status": {
                             "type": "string",
                             "enum": ["new", "working", "stopped", "ended"]
@@ -912104,6 +912107,7 @@
                           "name",
                           "accountName",
                           "practice",
+                          "madeUp",
                           "status",
                           "problem",
                           "startOn",
@@ -912411,6 +912415,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -912513,6 +912518,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -912807,6 +912813,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -912909,6 +912916,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -913209,6 +913217,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -913311,6 +913320,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -913624,6 +913634,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -913726,6 +913737,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -913972,6 +913984,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -914074,6 +914087,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -914320,6 +914334,7 @@
                     "name": { "type": "string" },
                     "accountName": { "type": ["string", "null"] },
                     "practice": { "type": "boolean" },
+                    "madeUp": { "type": "boolean" },
                     "status": { "type": "string", "enum": ["new", "working", "stopped", "ended"] },
                     "problem": {
                       "anyOf": [
@@ -914422,6 +914437,7 @@
                     "name",
                     "accountName",
                     "practice",
+                    "madeUp",
                     "status",
                     "problem",
                     "startOn",
@@ -916292,7 +916308,8 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
-                  }
+                  },
+                  "takeOut": { "type": "boolean" }
                 },
                 "required": ["paymentIds"],
                 "additionalProperties": false
@@ -919897,7 +919914,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "stays": { "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -919914,7 +919932,8 @@
                     "listed",
                     "parts",
                     "payments",
-                    "handed"
+                    "handed",
+                    "stays"
                   ],
                   "additionalProperties": false
                 }
@@ -921194,7 +921213,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "stays": { "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -921211,7 +921231,8 @@
                     "listed",
                     "parts",
                     "payments",
-                    "handed"
+                    "handed",
+                    "stays"
                   ],
                   "additionalProperties": false
                 }
@@ -921851,6 +921872,35 @@
                         "additionalProperties": false
                       }
                     },
+                    "fromSites": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "giftId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": ["stripe", "paypal", "gocardless", "justgiving", "enthuse"]
+                          },
+                          "feeMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "giftAidMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["giftId", "platform", "feeMinor", "giftAidMinor"],
+                        "additionalProperties": false
+                      }
+                    },
                     "since": {
                       "type": "string",
                       "format": "date",
@@ -921873,7 +921923,7 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["gifts", "since", "smallSince", "more", "older"],
+                  "required": ["gifts", "fromSites", "since", "smallSince", "more", "older"],
                   "additionalProperties": false
                 }
               }

@@ -13,7 +13,6 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import {
   fundraisingRefusals,
   paidInByHand,
-  payoutIsSettled,
   type Deposit,
   type DepositList,
   type FundraisingOverview,
@@ -757,7 +756,9 @@ describe('a receipt', () => {
   it('goes once for a payment, though it is recorded again or won back later', async () => {
     const first = await giftOf(9800);
     const { id } = await paymentOf(9800);
-    await answer(call(fundraiser, 'POST', '/gift-payments/leave-out', { paymentIds: [id] }));
+    await answer(
+      call(fundraiser, 'POST', '/gift-payments/leave-out', { paymentIds: [id], takeOut: true }),
+    );
     await answer(call(fundraiser, 'POST', `/gift-payments/${id}/bring-back`));
     await record(await paymentOf(9800), { donorId: ada.id });
     const again = (await payments('?show=all')).find((each) => each.id === id);
@@ -997,7 +998,7 @@ describe('a giving site’s file', () => {
   const payoutOf = async (reference: string) =>
     (await deposits()).find((each) => each.reference === reference);
 
-  it('adds the rest of a payout that an earlier file had only part of, until it is matched', async () => {
+  it('adds the rest of a payout that an earlier file had only part of', async () => {
     const part = (reference: string, amountMinor: number) =>
       row({
         reference,
@@ -1013,7 +1014,10 @@ describe('a giving site’s file', () => {
     await record(await paymentOf(9001), { donorId: null });
     await record(await paymentOf(9102), { donorId: null });
     expect(await payoutOf('P-9')).toMatchObject({ state: 'matched' });
-    await refused(take([part('D-92', 9203)]), payoutIsSettled('P-9'));
+    await answer(take([part('D-92', 9203)]), 201);
+    expect(await payoutOf('P-9')).toMatchObject({ amountMinor: 9001 + 9102 + 9203, state: 'open' });
+    await record(await paymentOf(9203), { donorId: null });
+    expect(await payoutOf('P-9')).toMatchObject({ state: 'matched' });
   });
 
   it('refuses a payout with a gift in it that somebody has already paid in by hand', async () => {

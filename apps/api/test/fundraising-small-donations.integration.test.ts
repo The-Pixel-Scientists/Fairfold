@@ -430,7 +430,7 @@ describe('small donations in cash', () => {
       });
 
     it('stay on a claim nobody has sent, and are given back on the next as it is made up', async () => {
-      await aGift(100_000, 'transfer', { donorId: donor });
+      await aGift(100_000, 'transfer', { donorId: donor, another: true });
       await take(row('C-1', { amountMinor: 2_001 }), row('C-2', { amountMinor: 5_000 }));
       await record(2_001);
       await record(5_000);

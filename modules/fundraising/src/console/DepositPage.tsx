@@ -27,7 +27,13 @@ import {
 import type { Deposit, DepositPart } from '../contracts/index.ts';
 import { loadDeposit, undoPayIn } from './loaders.ts';
 import { FundraisingScreen, useParam } from './parts.tsx';
-import { BANK_PATH, FUNDRAISING_PATH, PAYMENTS_PATH, withQuery } from './paths.ts';
+import {
+  BANK_PATH,
+  FUNDRAISING_PATH,
+  PAYMENT_FILE_PATH,
+  PAYMENTS_PATH,
+  withQuery,
+} from './paths.ts';
 import { paymentColumns, paymentStateColumn } from './payments/columns.tsx';
 import { giftColumns } from './tables.tsx';
 import { count, formatDate, money } from './words.ts';
@@ -118,7 +124,7 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
         ]}
         actions={
           canGive &&
-          deposit.kind === 'paid_in' && (
+          deposit.stays === null && (
             <Button
               variant="dangerOutline"
               onClick={() => {
@@ -144,7 +150,13 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
       )}
       {deposit.waiting > 0 && (
         <Notice tone="warning" title={`${count(deposit.waiting, 'payment')} in it to check`}>
-          <Link to={withQuery(PAYMENTS_PATH, { payout: deposit.id })}>Say what they are</Link>.
+          {canGive ? (
+            <>
+              <Link to={withQuery(PAYMENTS_PATH, { payout: deposit.id })}>Say what they are</Link>.
+            </>
+          ) : (
+            'Somebody who records gifts has to say what they are.'
+          )}{' '}
           Until then this is not sent to your accounts.
         </Notice>
       )}
@@ -161,6 +173,16 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
           { label: 'Where it stands', value: depositStateLabels[deposit.state] },
         ]}
       />
+      {canGive && deposit.kind === 'paid_in' && deposit.stays !== null && (
+        <p className="max-w-prose text-body text-muted">{deposit.stays}</p>
+      )}
+      {canGive && deposit.kind === 'payout' && deposit.source === null && (
+        <p className="max-w-prose text-body text-muted">
+          This is what the files you took in had in this payout. If your statement shows another
+          amount, the site’s report was not finished when it was downloaded.{' '}
+          <Link to={PAYMENT_FILE_PATH}>Take in a later one</Link>, and the rest joins this payout.
+        </p>
+      )}
       {deposit.listed ? (
         <AddsUp deposit={deposit} />
       ) : (

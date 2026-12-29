@@ -189,6 +189,9 @@ export async function loadPayments(key: string) {
 export const recordPayments = (body: RecordPayments) => call(routes.recordPayments, { body });
 export const leavePaymentsOut = (paymentIds: string[]) =>
   call(routes.leavePaymentsOut, { body: { paymentIds } });
+/** Says that a payment was never a gift, and takes out the gift it was recorded as. */
+export const takeGiftOut = (paymentId: string) =>
+  call(routes.leavePaymentsOut, { body: { paymentIds: [paymentId], takeOut: true } });
 export const givePaymentsBack = (paymentIds: string[]) =>
   call(routes.givePaymentsBack, { body: { paymentIds } });
 export const matchPayment = (paymentId: string, giftId: string) =>

@@ -35,6 +35,8 @@ export const fundraisingMessages = {
   askCurrency: 'This ask is in another currency. Choose one in the same currency.',
   donor: 'Choose a person or an organisation from the search results.',
   receivedOn: 'Enter the day it came in, which cannot be after today.',
+  giftAlike:
+    'A gift like this is recorded already, with the same amount and day. If this is another one, say so below and record it again.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
   benefit: 'Enter what the donor got back, from zero up to the size of the gift.',
   currency: 'Choose a currency your organisation uses.',
@@ -190,6 +192,7 @@ export const fundraisingRefusals = {
   sourceOtherPlace:
     'A connection stays with real payments or with practice ones. Set up another connection instead.',
   sourceStopped: 'Put the connection right before asking it for payments.',
+  sourceExample: 'This connection is an example, so there is no account behind it to read.',
   paymentGone: 'One of these payments is no longer here. Open the list again.',
   paymentDone:
     'Somebody has already dealt with one of these payments. Open the list again to see what is left.',

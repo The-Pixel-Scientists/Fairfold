@@ -244,6 +244,25 @@ export const present = (ids: readonly (string | null | undefined)[]): string[] =
   ...new Set(ids.filter((id) => typeof id === 'string')),
 ];
 
+/** Holds back anyone else doing the same in this organisation until this request is done. */
+export async function oneAtATime(tx: Tx, doing: string): Promise<void> {
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn('pg_advisory_xact_lock', [
+          eb.fn('hashtextextended', [
+            eb.fn('concat', [
+              eb.cast(eb.fn('app.current_tenant_id', []), 'text'),
+              eb.cast(eb.val(`:fundraising.${doing}`), 'text'),
+            ]),
+            eb.cast(eb.val(0), 'bigint'),
+          ]),
+        ])
+        .as('locked'),
+    )
+    .execute();
+}
+
 /** Whether a party is erased, as the database's own guards ask it. */
 export async function isErased(tx: Tx, partyId: string): Promise<boolean> {
   const { erased } = await tx

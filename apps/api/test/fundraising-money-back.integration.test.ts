@@ -19,7 +19,9 @@ import {
   type PaymentFileRow,
   type PaymentFileTaken,
   type PaymentList,
+  payoutIsSettled,
   type PaymentRow,
+  type PaymentSource,
   type ToPayIn,
 } from '@pixel-scientists/fundraising/contracts';
 import { openedAtHeader } from '@pixel-scientists/domain/api';
@@ -63,6 +65,7 @@ let t: ProgrammeApi;
 let fundraiser: Member & { readonly membershipId: string };
 let ada: { id: string; email: string };
 let hall: string;
+let accountsLink: string | undefined;
 
 const call = (
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
@@ -138,23 +141,23 @@ const row = (reference: string, change: Partial<PaymentFileRow> = {}): PaymentFi
 });
 const back = (reference: string, about: string, amountMinor: number, change = {}) =>
   row(reference, { kind: 'refund', about, amountMinor, takenOn: on(6), ...change });
-const take = (...rows: PaymentFileRow[]) =>
-  answer<PaymentFileTaken>(
-    call('POST', '/payment-files', {
-      fileName: 'december.csv',
-      platform: 'justgiving',
-      currency: 'GBP',
-      methodKey: 'platform',
-      campaignId: null,
-      fundId: null,
-      claimsGiftAid: rows.some(
-        ({ kind, giftAidMinor }) => giftAidMinor > 0 || kind.startsWith('gift_aid'),
-      ),
-      receipts: false,
-      rows,
-    }),
-    201,
-  );
+const takeFile = (rows: PaymentFileRow[]) =>
+  call('POST', '/payment-files', {
+    fileName: 'december.csv',
+    platform: 'justgiving',
+    currency: 'GBP',
+    methodKey: 'platform',
+    campaignId: null,
+    fundId: null,
+    claimsGiftAid: rows.some(
+      ({ kind, giftAidMinor }) => giftAidMinor > 0 || kind.startsWith('gift_aid'),
+    ),
+    receipts: false,
+    rows,
+  });
+const take = (...rows: PaymentFileRow[]) => answer<PaymentFileTaken>(takeFile(rows), 201);
+const deposits = async () =>
+  (await answer<DepositList>(call('GET', '/deposits?show=all'))).deposits;
 const payments = async (query = '?show=all') =>
   (await answer<PaymentList>(call('GET', `/gift-payments${query}`))).payments;
 const payment = async (reference: string): Promise<PaymentRow> => {
@@ -188,9 +191,33 @@ const record = async (reference: string, change: object = {}): Promise<Gift> => 
 const giveBack = async (reference: string) =>
   call('POST', '/gift-payments/give-back', { paymentIds: [(await payment(reference)).id] });
 const leaveOut = async (reference: string) =>
-  call('POST', '/gift-payments/leave-out', { paymentIds: [(await payment(reference)).id] });
+  call('POST', '/gift-payments/leave-out', {
+    paymentIds: [(await payment(reference)).id],
+    takeOut: true,
+  });
 const bringBack = async (reference: string) =>
   call('POST', `/gift-payments/${(await payment(reference)).id}/bring-back`);
+
+const deposit = (id: string) => answer<Deposit>(call('GET', `/deposits/${id}`));
+
+/** Puts a sum in the accounts package, and answers with the record of it. */
+const sendToAccounts = (sumId: string, amountMinor: number) =>
+  asMigratorIn(t.tenantA.id, async (client) => {
+    const by = fundraiser.membershipId;
+    accountsLink ??= await insertRow(client, 'finance.accounts_link', linkRow(t.tenantA, by));
+    return insertRow(
+      client,
+      'finance.accounts_record',
+      recordRow(t.tenantA, by, accountsLink, sumId, {
+        kind: 'income',
+        payer_name: 'Donors',
+        amount_minor: amountMinor,
+        status: 'sent',
+        external_id: `INV-${sumId.slice(0, 8)}`,
+        sent_at: new Date(),
+      }),
+    );
+  });
 
 const asWorker = <T>(work: Parameters<typeof withTenant<unknown, T>>[2]) =>
   withTenant(worker, trustedTenantId(t.tenantA.id), work);
@@ -279,6 +306,77 @@ describe('a gift taken out by hand', () => {
 });
 
 describe('a payout that was matched', () => {
+  it('takes the rest of itself from a later file, until the accounts have it', async () => {
+    const payout = { reference: 'PQ5', on: on(3) };
+    const rows = [
+      row('Q1', { amountMinor: 4000, payout }),
+      row('Q2', { amountMinor: 5000, payout }),
+      row('Q3', { amountMinor: 6000, feeMinor: 100, payout: { ...payout, on: on(2) } }),
+    ];
+    await take(...rows.slice(0, 1));
+    await record('Q1');
+    const first = (await deposits()).find(({ reference }) => reference === 'PQ5');
+    expect(first).toMatchObject({ state: 'matched', amountMinor: 4000 });
+    const id = first?.id ?? '';
+
+    await take(...rows.slice(0, 2));
+    expect(await deposit(id)).toMatchObject({ state: 'open', amountMinor: 9000, waiting: 1 });
+    // It is not told to the accounts at the sum it had, or at one with something unsaid in it.
+    expect((await sums()).some((sum) => sum.id === id)).toBe(false);
+    await record('Q2');
+    expect(await deposit(id)).toMatchObject({ state: 'matched', gifts: 2, amountMinor: 9000 });
+    expect((await sums()).find((sum) => sum.id === id)?.netMinor).toBe(9000);
+
+    const sent = await sendToAccounts(id, 9000);
+    await refused(takeFile(rows), payoutIsSettled('PQ5'));
+    expect(await deposit(id)).toMatchObject({ state: 'matched', amountMinor: 9000 });
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE finance.accounts_record SET ledger_status = 'voided' WHERE id = $1", [
+        sent,
+      ]),
+    );
+    await take(...rows);
+    await record('Q3');
+    expect(await deposit(id)).toMatchObject({
+      state: 'matched',
+      amountMinor: 14_900,
+      arrivedOn: on(2),
+    });
+  });
+
+  it('is there once when one file is taken in from two windows at once', async () => {
+    const rows = [row('W1', { amountMinor: 1200, payout: { reference: 'PW1', on: on(3) } })];
+    const both = await Promise.all([takeFile(rows), takeFile(rows)]);
+    expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([201, 409]);
+    expect(both.find(({ statusCode }) => statusCode === 409)?.json<Problem>().detail).toBe(
+      fundraisingRefusals.fileTaken,
+    );
+    expect((await deposits()).filter(({ reference }) => reference === 'PW1')).toMatchObject([
+      { amountMinor: 1200 },
+    ]);
+  });
+
+  it('is read by someone who may only look, with nobody named who is still to be checked', async () => {
+    const analyst = await addActor(t.tenantA, ['analyst']);
+    const payout = { reference: 'PV1', on: on(11) };
+    await take(
+      row('V1', { payerName: 'Ada Morgan', payerEmail: ada.email, detail: 'For Ada', payout }),
+    );
+    const { id } = (await deposits()).find(({ reference }) => reference === 'PV1') ?? { id: '' };
+    expect((await deposit(id)).payments).toMatchObject([
+      { payerEmail: ada.email, match: { donor: { id: ada.id } } },
+    ]);
+    const seen = await answer<Deposit>(
+      t.send(
+        { ...analyst, membershipId: analyst.id, app: 'console' },
+        'GET',
+        `/console/deposits/${id}`,
+      ),
+    );
+    expect(seen).toMatchObject({ amountMinor: 5000, waiting: 1, payments: [{ match: null }] });
+    expect(JSON.stringify(seen)).not.toMatch(/Ada|example\.test/);
+  });
+
   it('keeps what was said about the payments in it', async () => {
     const payout = { reference: 'PM1', on: on(4) };
     await take(row('M1', { payout }), row('M2', { amountMinor: 700, payout }));
@@ -314,7 +412,7 @@ describe('a payout that was matched', () => {
     const open = await record('M3');
     expect((await changeGift(open, { fundId: hall })).statusCode).toBe(200);
     const listed = (await answer<DepositList>(call('GET', '/deposits'))).deposits;
-    const id = listed.find(({ arrivedOn }) => arrivedOn === on(3))?.id ?? '';
+    const id = listed.find(({ reference }) => reference === 'PM2')?.id ?? '';
     expect((await payments(`?payout=${id}`)).map(({ reference }) => reference)).toEqual([
       expect.stringContaining('M4'),
     ]);
@@ -403,23 +501,9 @@ describe('a paying-in', () => {
     const slip = await answer<Deposit>(payIn([one.id]), 201);
     const change = (sql: string, id: string) =>
       asMigratorIn(t.tenantA.id, (client) => client.query(sql, [id]));
-    const id = await asMigratorIn(t.tenantA.id, async (client) => {
-      const by = fundraiser.membershipId;
-      const link = await insertRow(client, 'finance.accounts_link', linkRow(t.tenantA, by));
-      return insertRow(
-        client,
-        'finance.accounts_record',
-        recordRow(t.tenantA, by, link, slip.id, {
-          kind: 'income',
-          payer_name: 'Donors',
-          amount_minor: 1000,
-          status: 'sent',
-          external_id: 'INV-1',
-          sent_at: new Date(),
-        }),
-      );
-    });
+    const id = await sendToAccounts(slip.id, 1000);
     await refused(undo(slip.id), fundraisingRefusals.paidInSent);
+    expect((await deposit(slip.id)).stays).toBe(fundraisingRefusals.paidInSent);
     await change("UPDATE finance.accounts_record SET ledger_status = 'voided' WHERE id = $1", id);
     expect((await undo(slip.id)).statusCode).toBe(204);
   });
@@ -448,6 +532,22 @@ describe('a paying-in', () => {
     await refused(undo(slip.id), fundraisingRefusals.paidInClaimed);
   });
 
+  it('knows what a giving site took and claimed on a gift no payout has', async () => {
+    await take(
+      row('F1', { amountMinor: 10_000, feeMinor: 465, giftAidMinor: 1750 }),
+      row('F2', { amountMinor: 700 }),
+    );
+    const one = await record('F1');
+    const other = await record('F2');
+    const { fromSites } = await toPayIn();
+    expect(fromSites.filter(({ giftId }) => [one.id, other.id].includes(giftId))).toEqual(
+      expect.arrayContaining([
+        { giftId: one.id, platform: 'justgiving', feeMinor: 465, giftAidMinor: 1750 },
+        { giftId: other.id, platform: 'justgiving', feeMinor: 0, giftAidMinor: 0 },
+      ]),
+    );
+  });
+
   it('never takes what is left of a gift that was paid in whole', async () => {
     await take(row('L1'));
     const whole = await record('L1');
@@ -472,6 +572,20 @@ describe('a paying-in', () => {
 });
 
 describe('a payment to check', () => {
+  it('is not taken from the gift somebody has just recorded it as', async () => {
+    await take(row('T1', { amountMinor: 3300 }));
+    const seen = await payment('T1');
+    const made = await record('T1');
+    // From a page opened before the gift was recorded.
+    await refused(
+      call('POST', '/gift-payments/leave-out', { paymentIds: [seen.id] }),
+      fundraisingRefusals.paymentDone,
+    );
+    expect((await gift(made.id)).voidReason).toBeNull();
+    await answer(leaveOut('T1'));
+    expect((await gift(made.id)).voidReason).toBe('mistake');
+  });
+
   it('is offered the gift recorded by hand, though that was paid in already', async () => {
     const byHand = await give({ donorId: ada.id, receivedOn: on(12), amountMinor: 6200 });
     const slip = await answer<Deposit>(payIn([byHand.id]), 201);
@@ -597,5 +711,20 @@ describe('a donor who was erased', () => {
       client.query('SELECT payer_ref FROM fundraising.payment WHERE id = $1', [waiting.id]),
     );
     expect(kept.rows).toEqual([{ payer_ref: null }]);
+  });
+});
+
+describe('an example connection on a demo', () => {
+  it('says so, and is never asked for payments', async () => {
+    const id = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(
+        client,
+        'fundraising.payment_source',
+        paymentSourceRow(t.tenantA, fundraiser.membershipId, { made_up: true }),
+      ),
+    );
+    const path = `/payment-sources/${id}`;
+    expect(await answer<PaymentSource>(call('GET', path))).toMatchObject({ madeUp: true });
+    await refused(call('POST', `${path}/read`), fundraisingRefusals.sourceExample);
   });
 });

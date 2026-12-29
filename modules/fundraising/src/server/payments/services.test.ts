@@ -166,10 +166,13 @@ describe('Stripe', () => {
     });
   });
 
-  it('is read without its customers where the key may not see them', async () => {
+  it.each([
+    [403, 'the key may not see them'],
+    [400, 'Stripe will not list them with everything else'],
+  ])('is read without its customers after a %i, where %s', async (status) => {
     const { send, sent } = standIn(({ url }) =>
       url.searchParams.getAll('expand[]').includes('data.source.customer')
-        ? new Response('', { status: 403 })
+        ? new Response('{}', { status })
         : { data: [charge], has_more: false },
     );
     const client = stripeClient({ key, fetch: send });

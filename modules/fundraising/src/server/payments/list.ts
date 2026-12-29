@@ -69,9 +69,13 @@ export async function describePayments(
   deps: FundraisingDependencies,
   tx: Tx,
   rows: readonly Listed[],
+  /** Whether to say who paid, which is for those who record gifts. */
+  named = true,
 ): Promise<PaymentRow[]> {
   if (rows.length === 0) return [];
-  const waiting = rows.filter(({ status }) => status === 'waiting').map((row) => asWork(row));
+  const waiting = named
+    ? rows.filter(({ status }) => status === 'waiting').map((row) => asWork(row))
+    : [];
   const matches = await matchPayments(deps, tx, waiting);
   const returns = await readReturns(
     tx,
@@ -104,9 +108,9 @@ export async function describePayments(
       amountMinor: Number(row.amount_minor),
       feeMinor: Number(row.fee_minor),
       currency: currencyOf(row.currency),
-      payerName: row.payer_name,
-      payerEmail: row.payer_email,
-      detail: row.detail,
+      payerName: named ? row.payer_name : '',
+      payerEmail: named ? row.payer_email : '',
+      detail: named ? row.detail : '',
       reference: row.external_id,
       gift: giftOf(row.gift_id),
       payout:
@@ -140,6 +144,7 @@ export async function paymentsIn(
   deps: FundraisingDependencies,
   tx: Tx,
   depositId: string,
+  named: boolean,
 ): Promise<PaymentRow[]> {
   return describePayments(
     deps,
@@ -149,6 +154,7 @@ export async function paymentsIn(
       .orderBy('p.taken_on', 'desc')
       .orderBy('p.id')
       .execute(),
+    named,
   );
 }
 

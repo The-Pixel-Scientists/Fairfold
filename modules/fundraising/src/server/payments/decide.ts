@@ -17,6 +17,7 @@ import {
   type PaymentKind,
   type PaymentsDone,
   type RecordPayments,
+  type LeavePaymentsOut,
   type SomePayments,
   type VoidReason,
 } from '../../contracts/index.ts';
@@ -627,7 +628,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
     tx,
     context,
     input: { body },
-  }: Args<{ body: SomePayments }>): Promise<PaymentsDone> {
+  }: Args<{ body: LeavePaymentsOut }>): Promise<PaymentsDone> {
     const payments = await locked(tx, body.paymentIds);
     const back = await readReturns(
       tx,
@@ -665,6 +666,8 @@ export function decideHandlers(deps: FundraisingDependencies) {
         }
       }
       if (payment.gift_id !== null) {
+        // Somebody recorded it after this list was opened, and their gift is not undone unseen.
+        if (body.takeOut !== true) throw refuse('paymentDone');
         await checkOpen(tx, payment);
         // Locks the gift, so that what is read of its claims next still holds.
         if ((await giftOf(tx, payment.gift_id)).deposit_id !== null) throw refuse('giftPaidIn');

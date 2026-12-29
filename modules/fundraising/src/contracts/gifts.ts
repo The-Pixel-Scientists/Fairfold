@@ -80,6 +80,8 @@ export const giftInputSchema = z
     giftAidBar: choice(giftAidBars, fundraisingMessages.giftAidBar).nullable(),
     thanksWanted: z.boolean(),
     note: paragraphs(2000),
+    /** Record it although one just like it is there already. */
+    another: z.boolean().optional(),
   })
   .refine(
     ({ promiseId, legacyId, askId }) =>

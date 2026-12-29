@@ -23,6 +23,7 @@ import {
   giftRow,
   id,
   ok,
+  refused,
   open,
   page,
   promise,
@@ -170,6 +171,35 @@ describe('a gift', () => {
         thanksWanted: true,
       },
     ]);
+  });
+
+  it('like one that is there already is recorded once somebody says it is another', async () => {
+    const reads = {
+      ...formReads,
+      ...history,
+      'GET /legacies?show=open': ok({ ...page, legacies: [], toCome: [] }),
+      [`GET /gifts/${GIFT}`]: ok(gift({ donor: trust })),
+    };
+    stubFetch({
+      ...reads,
+      'POST /gifts': refused(fundraisingMessages.giftAlike, [
+        { field: 'another', message: fundraisingMessages.giftAlike },
+      ]),
+    });
+    open('/fundraising/gifts/new', fundraiser);
+    const record = await screen.findByRole('button', { name: 'Record gift' });
+    expect(screen.queryByRole('checkbox', { name: /^This is another gift/ })).toBeNull();
+    await userEvent.type(screen.getAllByLabelText('Amount')[0] ?? document.body, '20');
+    await userEvent.selectOptions(screen.getByLabelText('How it was paid'), 'Bank transfer');
+    await userEvent.click(record);
+    const another = await screen.findByRole('checkbox', { name: /^This is another gift/ });
+    expect(screen.getAllByText(fundraisingMessages.giftAlike)).toHaveLength(1);
+
+    const sent = stubFetch({ ...reads, 'POST /gifts': ok(gift({ donor: trust }), 201) });
+    await userEvent.click(another);
+    await userEvent.click(record);
+    expect(await screen.findByRole('heading', { level: 1, name: /The Marram Trust/ })).toBeTruthy();
+    expect(sent.to('POST /gifts')).toMatchObject([{ amountMinor: 2000, another: true }]);
   });
 
   it('from somebody since erased says so, with no link to a page that is not there', async () => {

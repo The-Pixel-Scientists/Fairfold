@@ -316,7 +316,17 @@ describe('fundraisingRepoint', { timeout: 60_000 }, () => {
     const [left, own] = await asMigratorIn(tenant.id, async (client) => {
       const add = (change: Parameters<typeof giftRow>[3]) =>
         insertRow(client, 'fundraising.gift', giftRow(tenant, member, survivorId, change));
-      return [await add({ replaces_id: await add({ replaces_id: gift }) }), await add({})];
+      // Part of it went back twice, and each time what was left took its place.
+      const leftOf = async (whole: string, amountMinor: number) => {
+        await client.query(
+          `UPDATE fundraising.gift
+              SET status = 'voided', void_reason = 'refunded', voided_at = now(), voided_by = $2
+            WHERE id = $1`,
+          [whole, member],
+        );
+        return add({ replaces_id: whole, amount_minor: amountMinor });
+      };
+      return [await leftOf(await leftOf(gift, 4_000), 3_000), await add({})];
     });
     const restored = await inApi(b, (tx) =>
       fundraisingRepoint.restore(tx, { ...parties, rows: moved.rows }),

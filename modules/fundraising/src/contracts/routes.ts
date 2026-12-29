@@ -94,6 +94,7 @@ import {
   paymentSourceListSchema,
   paymentSourceSchema,
   recordPaymentsSchema,
+  leavePaymentsOutSchema,
   somePaymentsSchema,
   toPayInQuerySchema,
   toPayInSchema,
@@ -389,7 +390,7 @@ const leavePaymentsOut = defineRoute({
   method: 'POST',
   path: '/console/gift-payments/leave-out',
   summary: 'Say that payments are not gifts, or that nothing more is to be done with them',
-  body: somePaymentsSchema,
+  body: leavePaymentsOutSchema,
   responses: { 200: paymentsDoneSchema },
 });
 
@@ -431,7 +432,7 @@ const listDeposits = defineRoute({
 });
 
 const getDeposit = defineRoute({
-  ...give,
+  ...read,
   ...deposit,
   method: 'GET',
   path: '/console/deposits/:depositId',

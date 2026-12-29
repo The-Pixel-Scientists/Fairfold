@@ -100,9 +100,9 @@ export function readPaymentRows(
     const payout = cell('payout');
     const inPayout = payout !== '' && !NO_PAYOUT.test(payout);
     const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
-    if (amount !== null && amount !== 0 && kind === null && inPayout && net !== 0 && net != null) {
+    if (amount !== null && amount !== 0 && kind === null && inPayout && (net ?? 0) !== 0) {
       // Whatever the site calls it, the payout has less in it for a row below zero.
-      if (net > 0) {
+      if ((net ?? 0) > 0) {
         wrong(
           `It is marked “${cell('type') || cell('status')}” and is in a payout, so we cannot tell what it was.`,
         );

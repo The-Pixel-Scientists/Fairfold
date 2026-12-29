@@ -110,7 +110,7 @@ END
 $function$;
 CREATE TRIGGER check_payment_source_change BEFORE UPDATE ON fundraising.payment_source
   FOR EACH ROW EXECUTE FUNCTION fundraising.check_payment_source_change();
-GRANT SELECT (tenant_id, id, kind, name, account_name, key_version, practice, status, problem,
+GRANT SELECT (tenant_id, id, kind, name, account_name, key_version, practice, made_up, status, problem,
               start_on, method_key, campaign_id, fund_id, records_known, read_to, checked_at,
               created_at, created_by, updated_at, updated_by, ended_at, ended_by),
       INSERT (tenant_id, id, kind, name, account_name, sealed_secret, key_version, practice,
@@ -175,7 +175,8 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON fundraising.deposit
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 
 -- A payout is the service's own record. Only a paying-in made up by mistake goes.
--- What was matched is fixed, unless the bank sends the money back to the service.
+-- What was matched is fixed, unless the bank sends the money back to the service,
+-- or a later file from a giving site has more of the same payout in it.
 CREATE FUNCTION fundraising.check_deposit_change()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -194,7 +195,10 @@ BEGIN
      AND (NEW.arrived_on, NEW.amount_minor, NEW.currency, NEW.matched_at)
          IS DISTINCT FROM (OLD.arrived_on, OLD.amount_minor, OLD.currency, OLD.matched_at)
      AND NOT (OLD.kind = 'payout' AND NEW.status = 'failed' AND NEW.matched_at IS NULL
-              AND (NEW.amount_minor, NEW.currency) = (OLD.amount_minor, OLD.currency)) THEN
+              AND (NEW.amount_minor, NEW.currency) = (OLD.amount_minor, OLD.currency))
+     AND NOT (OLD.kind = 'payout' AND OLD.source_id IS NULL AND NEW.matched_at IS NULL
+              AND (NEW.arrived_on, NEW.amount_minor, NEW.currency)
+                  = (OLD.arrived_on, OLD.amount_minor, OLD.currency)) THEN
     RAISE EXCEPTION 'A payout that was matched keeps what is in it.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'deposit_is_matched';
   END IF;

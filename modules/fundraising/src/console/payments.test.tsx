@@ -318,7 +318,9 @@ describe('payments to check', () => {
     expect(
       await screen.findByText('The gift was taken out, and the payment is marked as not a gift.'),
     ).toBeTruthy();
-    expect(sent.to('POST /gift-payments/leave-out')).toEqual([{ paymentIds: [id(201)] }]);
+    expect(sent.to('POST /gift-payments/leave-out')).toEqual([
+      { paymentIds: [id(201)], takeOut: true },
+    ]);
     expect(screen.queryByRole('button', { name: /^Record/ })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Check it again' }));
     expect(await screen.findByText('It is back on the list to check.')).toBeTruthy();
@@ -347,6 +349,7 @@ describe('payments to check', () => {
           kind: 'stripe',
           accountName: null,
           practice: false,
+          madeUp: false,
           status: 'working',
           problem: null,
           startOn: '2026-01-01',
@@ -413,6 +416,7 @@ const deposit = (change: Partial<Deposit> = {}): Deposit => ({
   ],
   payments: [payment(1, { status: 'recorded', match: null, gift: brief })],
   handed: [],
+  stays: 'A payout stays.',
   ...change,
 });
 
@@ -525,11 +529,13 @@ describe('paying gifts in together', () => {
     reference: 'Slip 41',
     payments: [],
     handed: [cheque, cash],
+    stays: null,
   });
   const asked = (gifts = [cheque, cash]) => ({
     'GET /fundraising-choices': ok(choices),
     'GET /gifts-to-pay-in': ok({
       gifts,
+      fromSites: [],
       more: false,
       since: '2026-06-22',
       smallSince: null,
@@ -575,6 +581,42 @@ describe('paying gifts in together', () => {
     expect(sent.to(`DELETE /deposits/${DEPOSIT}`)).toHaveLength(1);
   });
 
+  it('fills in what a giving site took, and says what cannot be paid in here', async () => {
+    stubFetch({
+      ...asked(),
+      'GET /gifts-to-pay-in': ok({
+        gifts: [cheque, cash],
+        fromSites: [{ giftId: id(12), platform: 'justgiving', feeMinor: 165, giftAidMinor: 750 }],
+        more: false,
+        since: '2026-06-22',
+        smallSince: null,
+        older: 0,
+      }),
+    });
+    open('/fundraising/bank/pay-in', recorder);
+    await userEvent.click(await screen.findByRole('checkbox', { name: /^Choose £50/ }));
+    const fee = screen.getByLabelText<HTMLInputElement>(/^Taken off first/);
+    expect(fee.value).toBe('');
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Choose £30/ }));
+    expect(fee.value).toBe('1.65');
+    expect(screen.getByText('Your statement should show £78.35.')).toBeTruthy();
+    expect(screen.getByText('JustGiving claimed £7.50 of Gift Aid on these gifts')).toBeTruthy();
+    await userEvent.clear(fee);
+    await userEvent.type(fee, '3');
+    expect(screen.getByText('Your statement should show £77.')).toBeTruthy();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Choose £30/ }));
+    expect(fee.value).toBe('3');
+    expect(screen.queryByText(/of Gift Aid on these gifts/)).toBeNull();
+  });
+
+  it('that can never be undone says why, and offers nothing', async () => {
+    const stays = fundraisingRefusals.paidInSent;
+    stubFetch({ [`GET /deposits/${DEPOSIT}`]: ok({ ...slip, stays }) });
+    open(`/fundraising/bank/${DEPOSIT}`, recorder);
+    expect(await screen.findByText(stays)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo this paying-in' })).toBeNull();
+  });
+
   it('shows what the server refuses beside the field', async () => {
     stubFetch({
       ...asked(),
@@ -599,6 +641,7 @@ describe('paying gifts in together', () => {
       ...asked(),
       'GET /gifts-to-pay-in': ok({
         gifts: [],
+        fromSites: [],
         more: false,
         since: '2026-06-22',
         smallSince: null,
@@ -606,6 +649,7 @@ describe('paying gifts in together', () => {
       }),
       'GET /gifts-to-pay-in?all=yes': ok({
         gifts: [cheque, cash],
+        fromSites: [],
         more: false,
         since: '2026-06-22',
         smallSince: null,

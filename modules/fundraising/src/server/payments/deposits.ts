@@ -189,12 +189,40 @@ export function depositHandlers(deps: FundraisingDependencies) {
     return { deposits: rows.map(rowOf), total: Number(total), page, pageSize: GIFTS_PAGE_SIZE };
   }
 
-  async function readDeposit(tx: Tx, depositId: string): Promise<Deposit> {
+  /** Why a paying-in stays as it is, or null where it can be undone. */
+  async function whyItStays(
+    tx: Tx,
+    depositId: string,
+  ): Promise<'paidInBack' | 'paidInClaimed' | 'paidInSent' | null> {
+    const gifts = await fundraisingDb(tx)
+      .selectFrom('fundraising.gift')
+      .select(['id', 'status'])
+      .where('deposit_id', '=', depositId)
+      .execute();
+    // It came in and went back, and without the paying-in it would only have gone back.
+    if (gifts.some(({ status }) => status !== 'recorded')) return 'paidInBack';
+    const claimed = await fundraisingDb(tx)
+      .selectFrom('fundraising.small_line')
+      .select('id')
+      .where(
+        'gift_id',
+        'in',
+        gifts.map(({ id }) => id),
+      )
+      .limit(1)
+      .executeTakeFirst();
+    // Small donations are claimed only on money that was banked.
+    if (claimed !== undefined) return 'paidInClaimed';
+    return (await deps.sentToAccounts(tx, depositId)) ? 'paidInSent' : null;
+  }
+
+  /** `named` is whether to say who paid what is still waiting, which is for those who record gifts. */
+  async function readDeposit(tx: Tx, depositId: string, named = true): Promise<Deposit> {
     const row = await columns(deposits(tx)).where('d.id', '=', depositId).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const described = rowOf(row);
     if (described.kind === 'payout') {
-      const payments = await paymentsIn(deps, tx, depositId);
+      const payments = await paymentsIn(deps, tx, depositId, named);
       return {
         ...described,
         listed: row.listed_at !== null,
@@ -202,6 +230,7 @@ export function depositHandlers(deps: FundraisingDependencies) {
         parts: row.listed_at === null ? [] : partsOf(described.amountMinor, payments),
         payments,
         handed: [],
+        stays: fundraisingRefusals.paidInMistake,
       };
     }
     const gifts = giftsStanding(tx, await readAidFacts(deps, tx)).where(
@@ -211,6 +240,7 @@ export function depositHandlers(deps: FundraisingDependencies) {
     );
     const handed = await latestGifts(deps, tx, gifts, MAX_PAID_IN);
     const fee = Number(row.fee_minor);
+    const why = await whyItStays(tx, depositId);
     return {
       ...described,
       listed: true,
@@ -220,11 +250,55 @@ export function depositHandlers(deps: FundraisingDependencies) {
       ],
       payments: [],
       handed,
+      stays: why === null ? null : fundraisingRefusals[why],
     };
   }
 
-  const getDeposit = ({ tx, input }: Args<DepositParams>): Promise<Deposit> =>
-    readDeposit(tx, input.params.depositId);
+  const getDeposit = ({ tx, context, input }: Args<DepositParams>): Promise<Deposit> =>
+    readDeposit(
+      tx,
+      input.params.depositId,
+      context.membership.permissions.has('fundraising.gifts.manage'),
+    );
+
+  /** What a giving site's file says of some gifts it brought in, where no payout has them yet. */
+  async function broughtBySites(tx: Tx, giftIds: readonly string[]): Promise<ToPayIn['fromSites']> {
+    if (giftIds.length === 0) return [];
+    const rows = await fundraisingDb(tx)
+      .selectFrom('fundraising.payment as p')
+      .leftJoin('fundraising.payment as aid', (join) =>
+        join
+          .onRef('aid.platform', '=', 'p.platform')
+          .onRef('aid.payment_ref', '=', 'p.external_id')
+          .on('aid.kind', '=', 'gift_aid')
+          .on('aid.deposit_id', 'is', null),
+      )
+      .select((eb) => [
+        'p.gift_id',
+        'p.platform',
+        'p.fee_minor',
+        eb.fn.sum<string | null>('aid.amount_minor').as('gift_aid'),
+      ])
+      .where('p.gift_id', 'in', [...giftIds])
+      .where('p.kind', '=', 'payment')
+      .where('p.source_id', 'is', null)
+      .where('p.deposit_id', 'is', null)
+      .groupBy(['p.id', 'p.gift_id', 'p.platform', 'p.fee_minor'])
+      .orderBy('p.id')
+      .execute();
+    return rows.flatMap((row) =>
+      row.gift_id === null
+        ? []
+        : [
+            {
+              giftId: row.gift_id,
+              platform: row.platform as PaymentPlatform,
+              feeMinor: Number(row.fee_minor),
+              giftAidMinor: Number(row.gift_aid ?? 0),
+            },
+          ],
+    );
+  }
 
   async function listToPayIn({
     tx,
@@ -241,7 +315,8 @@ export function depositHandlers(deps: FundraisingDependencies) {
         : null;
     const smallSince = small?.since ?? null;
     const methods = await togetherMethods(tx);
-    if (methods.length === 0) return { gifts: [], since, smallSince, more: false, older: 0 };
+    if (methods.length === 0)
+      return { gifts: [], fromSites: [], since, smallSince, more: false, older: 0 };
     const leftOver = await leftOfPaidIn(tx);
     let gifts = giftsStanding(tx, await readAidFacts(deps, tx))
       .where('gift.status', '=', 'recorded')
@@ -277,8 +352,13 @@ export function depositHandlers(deps: FundraisingDependencies) {
       older = Number(n);
     }
     const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
+    const shown = rows.slice(0, MAX_PAID_IN);
     return {
-      gifts: rows.slice(0, MAX_PAID_IN),
+      gifts: shown,
+      fromSites: await broughtBySites(
+        tx,
+        shown.map(({ id }) => id),
+      ),
       since,
       smallSince,
       more: rows.length > MAX_PAID_IN,
@@ -361,28 +441,16 @@ export function depositHandlers(deps: FundraisingDependencies) {
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     if (row.kind !== 'paid_in') throw refuse('paidInMistake');
-    const gifts = await db
+    // Nobody takes one out, or claims on it, between looking and undoing.
+    await db
       .selectFrom('fundraising.gift')
-      .select(['id', 'status'])
+      .select('id')
       .where('deposit_id', '=', depositId)
       .orderBy('id')
       .forUpdate()
       .execute();
-    // It came in and went back, and without the paying-in it would only have gone back.
-    if (gifts.some(({ status }) => status !== 'recorded')) throw refuse('paidInBack');
-    const claimed = await db
-      .selectFrom('fundraising.small_line')
-      .select('id')
-      .where(
-        'gift_id',
-        'in',
-        gifts.map(({ id }) => id),
-      )
-      .limit(1)
-      .executeTakeFirst();
-    // Small donations are claimed only on money that was banked.
-    if (claimed !== undefined) throw refuse('paidInClaimed');
-    if (await deps.sentToAccounts(tx, depositId)) throw refuse('paidInSent');
+    const why = await whyItStays(tx, depositId);
+    if (why !== null) throw refuse(why);
     await db
       .updateTable('fundraising.gift')
       .set({ deposit_id: null, updated_by: context.membership.id })

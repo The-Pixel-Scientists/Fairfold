@@ -60,6 +60,11 @@ nobody you can name.
 - If they got something back, such as a dinner, enter what it was worth. Too
   much, and Gift Aid cannot be claimed.
 
+If a gift like it is recorded already, Fairfold asks before it saves another. That
+is one of the same amount on the same day, with the same donor or the same
+reference. If yours really is another one, tick **This is another gift, so record it
+as well** and save it again.
+
 A gift recorded by mistake, paid back or bounced is **taken out**, never
 deleted. It stays in the list, marked, and counts for nothing. Unless it was a
 mistake, say which day the money went back, as your bank statement shows it. Your
@@ -204,6 +209,8 @@ choose **Put 1 gift right**.
   back is counted against the same fund.
 - If more went back than the gift was for, or it was in another currency, Fairfold
   cannot say what is left. Take the gift out by hand first, then put it right.
+- If the service then could not send a refund, and kept the money or gave it back to
+  you, that comes in again as **Money returned to you**.
 
 You cannot mark money that went back as **Not gifts** while its gift still counts
 it. If the donor has been erased, what is left of a gift names nobody.
@@ -246,8 +253,10 @@ For JustGiving and Enthuse, and for PayPal if you have not connected it.
 You can take in the same file twice. Payments that are here already are left as
 they are. A file has one currency, which must be one your organisation uses.
 
-A file can hold part of a payout. A later one adds the rest, until everything in the
-payout is matched. If you have already paid some of its gifts in by hand, Fairfold
+A file can hold part of a payout, because a report downloaded halfway through a
+payout has only what was in it by then. Take in a later report and the rest joins the
+payout, even one that was matched, until it has gone to your accounts package. If you
+have already paid some of its gifts in by hand, Fairfold
 refuses the file and says which paying-in to undo.
 
 A day such as 03/04/2027 is read as 3 April. If any day can only be written month
@@ -262,6 +271,13 @@ payout, so that it matches your bank, and never become a donation.
 JustGiving usually claims Gift Aid for the charity and sends it on. HMRC pays only
 once, so gifts from a file marked this way say **The giving site claims it for
 you** and never join your own claims.
+
+If you had already claimed Gift Aid on a gift when a file says the site claimed it
+too, HMRC has paid twice. Fairfold gives your part back on your next claim, and the
+gift stays. If the gift is on a claim you are making up, take it off the claim first.
+
+When a donation is refunded, the site can take back the Gift Aid it had paid. That
+shows in the payout as Gift Aid below zero, and comes off the same fund.
 
 JustGiving pays Gift Aid by itself, some time after the donation, and gives it a
 report of its own. Take that in as well. Fairfold ticks **This is JustGiving's report
@@ -289,7 +305,14 @@ up**: the gifts, less fees and refunds.
 | **Did not arrive**    | The service could not pay it in. Look at your account there         |
 
 Where something still waits, **Say what they are** on its page lists only the
-payments in that payout.
+payments in that payout. Somebody who may only look sees the payout and how it adds
+up, but not who paid what is still waiting.
+
+If a payout from a site's file comes to less than your statement shows, the report was
+downloaded before the payout was finished. Take in a later one.
+
+JustGiving gives a refund the day of the donation. Fairfold gives it the day of the
+payout it was taken out of, because that is when the money left.
 
 You can still change the fund of a gift in a matched payout. If the payout has gone
 to your accounts package, the link then shows it as different, so that you can put
@@ -309,6 +332,7 @@ amount** wait to be paid in.
 2. Tick each gift that was on the paying-in slip.
 3. Enter the day it reached the bank, the slip's number, and anything taken off
    first, such as a card reader's fee.
+   For gifts from a site's file, Fairfold fills in the fees the site took.
 4. Check the total against your statement, and choose **Pay them in**.
 
 Gifts are listed here for six months, or for as long as you can still claim on them

@@ -2,14 +2,17 @@
 
 import {
   AmountField,
+  amountOf,
   Button,
   DataTable,
   DateField,
   EmptyState,
   ErrorSummary,
   FormButtons,
+  Link,
   LinkButton,
   minorOf,
+  Notice,
   PageHeader,
   Panel,
   refuse,
@@ -23,11 +26,22 @@ import {
 import { useRequestKey } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
-import { fundraisingMessages, fundraisingRefusals } from '../contracts/index.ts';
+import {
+  fundraisingMessages,
+  fundraisingRefusals,
+  paymentPlatformLabels,
+} from '../contracts/index.ts';
 import type { GiftRow, PaidInInput } from '../contracts/index.ts';
 import { loadToPayIn, payIn } from './loaders.ts';
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
-import { BANK_PATH, depositPath, FUNDRAISING_PATH, NEW_GIFT_PATH, SETTINGS_PATH } from './paths.ts';
+import {
+  BANK_PATH,
+  depositPath,
+  FUNDRAISING_PATH,
+  NEW_GIFT_PATH,
+  PAYMENT_FILE_PATH,
+  SETTINGS_PATH,
+} from './paths.ts';
 import { giftColumns } from './tables.tsx';
 import { count, formatDate, money } from './words.ts';
 
@@ -52,15 +66,23 @@ function Older({ loaded: { older }, onAll }: { loaded: Loaded; onAll: () => void
 }
 
 function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: () => void }) {
-  const { gifts, more, since, smallSince, choices } = loaded;
+  const { gifts, fromSites, more, since, smallSince, choices } = loaded;
   const navigate = useNavigate();
   const requestKey = useRequestKey();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [arrivedOn, setArrivedOn] = useState<string | null>(choices.today);
   const [reference, setReference] = useState('');
-  const [fee, setFee] = useState<unknown>(null);
+  // Undefined until somebody types one, and then theirs stays.
+  const [typedFee, setTypedFee] = useState<unknown>();
   const chosen = gifts.filter(({ id }) => selected.has(id));
   const currency = chosen[0]?.currency ?? choices.base;
+  const sites = fromSites.filter(({ giftId }) => selected.has(giftId));
+  const taken = sites.reduce((sum, { feeMinor }) => sum + feeMinor, 0);
+  const fee = typedFee === undefined ? amountOf(taken || null, currency) : typedFee;
+  const siteAid = sites.reduce((sum, { giftAidMinor }) => sum + giftAidMinor, 0);
+  const siteNames = [...new Set(sites.map(({ platform }) => paymentPlatformLabels[platform]))].join(
+    ' and ',
+  );
   const inAll = chosen.reduce((sum, gift) => sum + gift.amountMinor, 0);
   const net = inAll - (minorOf(fee) ?? 0);
 
@@ -172,11 +194,25 @@ function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: ()
             form={form}
             id="feeMinor"
             label="Taken off first (optional)"
-            hint="Such as a card reader’s fee, or the bank’s charge for counting coins."
+            hint={
+              taken > 0
+                ? `${siteNames} took ${money(taken, currency)} from these gifts. Change it if the bank or a card reader took more.`
+                : 'Such as a card reader’s fee, or the bank’s charge for counting coins.'
+            }
             value={fee}
-            onChange={setFee}
+            onChange={setTypedFee}
             currency={currency}
           />
+          {siteAid > 0 && (
+            <Notice
+              tone="warning"
+              title={`${siteNames} claimed ${money(siteAid, currency)} of Gift Aid on these gifts`}
+            >
+              It cannot be paid in here. If it reached the bank in this amount too,{' '}
+              <Link to={PAYMENT_FILE_PATH}>take in the site’s payout report</Link> instead, and the
+              payout is matched with the Gift Aid in it.
+            </Notice>
+          )}
           {chosen.length > 0 && (
             <p className="text-body font-semibold text-ink">
               Your statement should show {money(net, currency)}.
