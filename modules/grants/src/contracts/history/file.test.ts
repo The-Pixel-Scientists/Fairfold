@@ -86,6 +86,7 @@ describe('a history file', () => {
     const long: HistoryFile = {
       headings: file.headings,
       rows: Array.from({ length: HISTORY_PAGE * 2 + 1 }, (_, index) => [`A-${String(index)}`]),
+      lines: Array.from({ length: HISTORY_PAGE * 2 + 1 }, (_, index) => index + 2),
     };
     expect([...historyPages(long, mapping)].map((item) => item.rows.length)).toEqual([
       HISTORY_PAGE,
@@ -103,6 +104,20 @@ describe('a history file', () => {
   });
 });
 
+describe('where each row is in the spreadsheet', () => {
+  it('counts the blank lines above a row, and a value over two lines as one row', () => {
+    const read = readHistoryFile('Ref,Note\nA-1,x\n\n,,\nA-2,"two\nlines"\n\nA-3,y\n');
+    expect(read).toMatchObject({
+      rows: [
+        ['A-1', 'x'],
+        ['A-2', 'two\nlines'],
+        ['A-3', 'y'],
+      ],
+      lines: [2, 5, 7],
+    });
+  });
+});
+
 describe('a file a spreadsheet saved another way', () => {
   it('is read with semicolons or tabs between its columns', () => {
     expect(
@@ -110,10 +125,12 @@ describe('a file a spreadsheet saved another way', () => {
     ).toEqual({
       headings: ['Reference', 'Organisation', 'Awarded'],
       rows: [['OLD-1', 'Mill; Lane', '12,50']],
+      lines: [2],
     });
     expect(readHistoryFile('Reference\tOrganisation\nOLD-1\tMill, Lane\n')).toEqual({
       headings: ['Reference', 'Organisation'],
       rows: [['OLD-1', 'Mill, Lane']],
+      lines: [2],
     });
   });
 
@@ -125,6 +142,7 @@ describe('a file a spreadsheet saved another way', () => {
           ['OLD-1', 'Imp 5" Pipe Club'],
           ['OLD-2', 'Next'],
         ],
+        lines: [2, 3],
       },
     );
   });
