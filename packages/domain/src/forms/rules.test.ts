@@ -48,6 +48,55 @@ describe('parseDefinition', () => {
     });
   });
 
+  it('takes date limits either alone or in order, and refuses the rest', () => {
+    const dated = (limits: object) =>
+      refusals({
+        sections: [
+          {
+            id: 's_one',
+            title: 'One',
+            fields: [{ id: 'f_when', type: 'date', label: 'When?', ...limits }],
+          },
+        ],
+      });
+    const at = (key: string, message: string) => [{ path: `sections.0.fields.0.${key}`, message }];
+
+    for (const limits of [
+      {},
+      { earliest: '2027-04-01' },
+      { latest: '2027-04-01' },
+      { earliest: '2027-04-01', latest: '2027-04-01' },
+    ]) {
+      expect(dated(limits), JSON.stringify(limits)).toEqual([]);
+    }
+    expect(dated({ earliest: '2027-04-02', latest: '2027-04-01' })).toEqual(
+      at('earliest', m.dateOrder),
+    );
+    expect(dated({ earliest: '2027-02-30' })).toEqual(at('earliest', m.realDate));
+    expect(dated({ latest: 'today' })).toEqual(at('latest', m.realDate));
+  });
+
+  it('takes a scale on a choice of one, and writes nothing on a choice that is not one', () => {
+    const options = [
+      { value: 'agree', label: 'Agree' },
+      { value: 'disagree', label: 'Disagree' },
+    ];
+    const chosen = (extra: object) =>
+      parseDefinition({
+        sections: [
+          {
+            id: 's_one',
+            title: 'One',
+            fields: [{ id: 'f_a', type: 'single_choice', label: 'A', options, ...extra }],
+          },
+        ],
+      });
+
+    expect(chosen({ scale: true }).data?.sections[0]?.fields[0]).toMatchObject({ scale: true });
+    expect(chosen({}).data?.sections[0]?.fields[0]).not.toHaveProperty('scale');
+    expect(chosen({ scale: false }).success).toBe(false);
+  });
+
   it('refuses a field type it does not know, such as a signature', () => {
     const input = variant((form) => {
       (form.sections[0]?.fields as object[]).push({

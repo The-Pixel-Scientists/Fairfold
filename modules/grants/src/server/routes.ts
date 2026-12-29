@@ -31,6 +31,7 @@ import { lifecycleHandlers } from './award/lifecycle.ts';
 import { commitmentHandlers } from './finance/commitments.ts';
 import { dashboardHandlers } from './finance/dashboards.ts';
 import { registerHandlers } from './finance/register.ts';
+import { getApplicationsUnderWay } from './finance/under-way.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
 import { riskHandlers } from './risks/handlers.ts';
@@ -112,6 +113,7 @@ export function grantsHandlers(
     ...taskHandlers(deps),
     ...finance,
     ...registerHandlers(deps),
+    getApplicationsUnderWay,
     ...dashboardHandlers(deps),
     ...commitmentHandlers(deps),
     ...lifecycleHandlers(deps),

@@ -105,6 +105,9 @@ yourself, that is whoever looks after your server.
     grantees, and turn what they ask for into changes to the grant.
 39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
+40. [See how grants and applications are going](keeping-track.md): every live
+    grant on one page, what needs attention, applications under way, and how
+    long decisions take.
 
 ## What is not available yet
 
