@@ -114,6 +114,14 @@ describe('TenantLogo', () => {
     expect(screen.getByRole('img')).not.toBe(before);
   });
 
+  it('keeps its light chip on a dark page in forced colours, where backgrounds are not painted', () => {
+    render(<TenantLogo slug="northfield" name="Northfield Foundation" hasLogo />);
+
+    const logo = screen.getByRole('img', { name: 'Northfield Foundation' });
+    expect(logo.className.split(' ')).toContain('dark:bg-ink');
+    expect(logo.className.split(' ')).toContain('dark:forced-color-adjust-none');
+  });
+
   it('shows the name alone when the funder has no logo', () => {
     render(<TenantLogo slug="northfield" name="Northfield Foundation" hasLogo={false} />);
 
