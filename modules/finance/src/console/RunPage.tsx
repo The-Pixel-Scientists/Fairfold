@@ -405,22 +405,28 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
     return (
       <>
         {canPrepare && run.createdBy === me ? (
-          <div>
-            <Button
-              variant="primary"
-              onClick={() =>
-                void action.run(
-                  () => submitRun(run.id),
-                  (sent) => {
-                    setRun(sent);
-                    return 'Payment run sent for approval.';
-                  },
-                )
-              }
-            >
-              Send for approval
-            </Button>
-          </div>
+          <>
+            <p className="text-body text-ink">
+              Check the payments in this run, then send it for approval. Someone else approves it
+              before its payment file can be released.
+            </p>
+            <div>
+              <Button
+                variant="primary"
+                onClick={() =>
+                  void action.run(
+                    () => submitRun(run.id),
+                    (sent) => {
+                      setRun(sent);
+                      return 'Payment run sent for approval.';
+                    },
+                  )
+                }
+              >
+                Send for approval
+              </Button>
+            </div>
+          </>
         ) : (
           <p className="text-body text-muted">
             The person who made this run sends it for approval.

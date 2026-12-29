@@ -290,8 +290,14 @@ describe('a payment run', () => {
     });
     open(`/payments/runs/${RUN}`, preparer);
     expect(await screen.findByText('First payment to this account')).toBeTruthy();
+    expect(
+      screen.getByText(/^Check the payments in this run, then send it for approval\./),
+    ).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Send for approval' }));
-    expect(await screen.findByText('Payment run sent for approval.')).toBeTruthy();
+    // What the action did shows as a notice with a tick, inside the live region that reads it out.
+    const said = await screen.findByText('Payment run sent for approval.');
+    expect(said.closest('[data-part="notice"]')?.getAttribute('data-tone')).toBe('success');
+    expect(said.closest('[role="status"]')).toBeTruthy();
     expect(screen.getByText('0 of 2')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
     expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/submit`);
