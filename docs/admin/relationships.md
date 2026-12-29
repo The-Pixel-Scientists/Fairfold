@@ -22,15 +22,17 @@ table of links by kind. The page names organisations and never a person.
 - **Never funded, but linked to somebody you have** lists organisations never
   awarded a grant that are linked to one that was.
 
-Without Grants switched on there is one row for every organisation, and nothing
-about funding.
+Only somebody whose role can read applications sees who was funded and who
+applied. Anyone else, and everyone while Grants is switched off, sees one row for
+every organisation and nothing about funding.
 
 ## What counts as speaking to somebody
 
 - A call, a meeting or an email recorded in CRM counts. A note does not, and nor
   does a message about a grant.
 - It counts for the organisation it was recorded with. One recorded with a person
-  counts for each organisation they are a contact for, or are linked to, today.
+  counts for each organisation they are a contact for, or are linked to, today, so
+  the last contact shown for an organisation may be a call with one of its people.
 - **No contact recorded** means just that. Somebody may have phoned and not
   written it down.
 
