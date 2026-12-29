@@ -98,10 +98,13 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
   project has one currency. The headings of its report on charitable
   activities have not been checked by an accountant.
-- **Fundraising** (first version). It takes no card or Direct Debit payments and
+- **Fundraising** (first version). It takes no card or Direct Debit payments. From
+  v1.2 it reads them from Stripe, PayPal, GoCardless and giving sites' files,
+  tested against stand-ins and never a real account or file. It
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
-  and that has not been tried with a real one. The Gift Aid Small Donations
-  Scheme is not covered.
+  and that has not been tried with a real one. Small
+  donations with no declaration can be claimed on from v1.2, apart from those
+  collected in a community building.
   Its front page takes about a second with 45,000 gifts.
 - **Impact.** A form's answers, or a casework service's numbers, become a
   result only when somebody records them; there is no schedule that does it.

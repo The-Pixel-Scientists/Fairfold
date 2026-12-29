@@ -538,6 +538,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     embedOrigin: inputs.embedOrigin ?? null,
     auth: inputs.auth ?? noAuth,
     portalCss: inputs.portalCss ?? true,
+    demo: inputs.demo ?? false,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
