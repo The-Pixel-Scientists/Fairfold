@@ -413,7 +413,8 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
     }
     // What the grantee reported it had spent over time, ending where the
     // lines stand now: about a third, then two thirds, then all of it, a
-    // few weeks apart, as the portal's spending page keeps each save.
+    // week apart since the first payment 24 days ago, as the portal's
+    // spending page keeps each save.
     if (contracted !== null && plan?.spent !== undefined) {
       const { rows: grantee } = await client.query<{ membership: string }>(
         `SELECT m.id AS membership
@@ -432,8 +433,8 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
           ],
           async () => {
             for (const [days, share] of [
-              [-50, 0.35],
-              [-28, 0.7],
+              [-21, 0.35],
+              [-15, 0.7],
               [-8, 1],
             ] as const) {
               const spent = spentBy(share);
