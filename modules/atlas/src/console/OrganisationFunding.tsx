@@ -30,7 +30,7 @@ const listed = (words: readonly string[]): string =>
 
 const yearOf = (day: string) => day.slice(0, 4);
 const years = (first: string, last: string) =>
-  yearOf(first) === yearOf(last) ? `${yearOf(last)}` : `${yearOf(first)} to ${yearOf(last)}`;
+  yearOf(first) === yearOf(last) ? yearOf(last) : `${yearOf(first)} to ${yearOf(last)}`;
 
 /** "£11,000 in 4 grants from 2 other funders, 2023 to 2026." */
 export function sumUp(funding: OrganisationFunding): string {
