@@ -20,8 +20,9 @@ agreement lists as sub-processors:
 | Off-site backups | Scaleway Object Storage         | France (Paris, `fr-par`) |
 | Outgoing mail    | Postmark, one server per client | United States            |
 
-Small funders can share one install instead of having a server each: see
-[A shared install for small funders](#a-shared-install-for-small-funders).
+We do not offer a shared install at the moment: every client gets its own
+server. [A shared install for small funders](#a-shared-install-for-small-funders)
+keeps the steps for when we do.
 
 ### The pilot for small charities
 
@@ -211,6 +212,9 @@ Bash, on the server, in the kit folder:
   --admin-email alex@harbourtrust.org.uk --modules grants,crm
 ```
 
+That example is a funder. For a charity in the pilot, use
+`--modules finder,passport,atlas` instead.
+
 The administrator gets the invitation. Tell them, outside the email, to
 expect it, and send them [Your first round](../admin/first-round.md) and the
 [administrator guide](../admin/README.md).
@@ -228,6 +232,9 @@ the server, its host names, the release, the bucket, which escrow entries
 hold its keys and secrets, and the first drill's time.
 
 ## A shared install for small funders
+
+Not offered at the moment. The data processing agreement promises each client
+its own server, so change the agreement before using these steps.
 
 Funders too small for a server of their own share one install: one server,
 one database, one backup bucket and one Postmark server, with each funder as
