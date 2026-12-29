@@ -29,7 +29,7 @@ import { lastField, naming } from '../forms.ts';
 import { FormDialog, SelectBox } from '../Page.tsx';
 import { casePath, crmPersonPath } from '../paths.ts';
 import { referralBody, ReferralFields, referralFields } from '../ReferralFields.tsx';
-import { ageOn, formatDay, labelOf, resultWords, stateWords } from '../words.ts';
+import { ageOn, agreementWords, formatDay, labelOf, resultWords, stateWords } from '../words.ts';
 import type { PartProps } from './CasePage.tsx';
 
 function ClientDialog({
@@ -218,6 +218,10 @@ function ClientPanel({ client, ...part }: PartProps & { client: CaseClient }) {
           ],
           ['Phone', client.phone],
           ['Email', client.email],
+          [
+            'Appointment reminders',
+            agreementWords(client.emailReminders, part.record.reminderDays),
+          ],
           [
             'Address',
             client.address && <span className="whitespace-pre-line">{client.address}</span>,

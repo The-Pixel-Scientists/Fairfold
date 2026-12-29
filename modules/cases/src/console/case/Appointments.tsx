@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Appointments, those ahead first. Nothing is sent to the person: whoever
-// books it tells them, in the way the case says is safe.
+// Appointments, those ahead first. Whoever books one tells the person, in the
+// way the case says is safe. All Fairfold ever sends is a reminder, and only
+// where the service sends them and the person agreed.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -9,6 +10,7 @@ import {
   Button,
   DataTable,
   EmptyState,
+  Notice,
   Tag,
   useSession,
   useSubmit,
@@ -39,7 +41,15 @@ import {
 } from '../Page.tsx';
 import { calendarEntry, CALENDAR_HINT } from '../calendar.ts';
 import { instantIn, localAt } from '../times.ts';
-import { appointmentWords, counted, formatMoment, labelOf, offered } from '../words.ts';
+import {
+  appointmentWords,
+  counted,
+  daysBefore,
+  formatMoment,
+  labelOf,
+  offered,
+  reminderWords,
+} from '../words.ts';
 import type { PartProps } from './CasePage.tsx';
 
 /** The signed-in member's own name in the list of people, so a new appointment starts with them. */
@@ -100,18 +110,35 @@ function AppointmentDialog({
     value: id,
     label: name ?? 'Not named yet',
   }));
+  const remindsAt = record.client?.emailReminders === true ? record.reminderDays : null;
+  const reminded =
+    appointment?.state === 'booked' && appointment.reminder?.state === 'sent'
+      ? appointment.reminder.startsAt
+      : null;
   const gone =
     appointment !== null && !members.some(({ value }) => value === appointment.member.id);
   return (
     <FormDialog
       title={appointment === null ? 'Book an appointment' : 'Change this appointment'}
       {...(appointment === null
-        ? { description: 'They are not told by Fairfold. Let them know yourself.' }
+        ? {
+            description:
+              remindsAt !== null
+                ? `Let them know yourself. Fairfold only emails them a reminder, ${daysBefore(remindsAt)}.`
+                : 'They are not told by Fairfold. Let them know yourself.',
+          }
         : {})}
       submit={appointment === null ? 'Book it' : 'Save appointment'}
       form={form}
       onClose={onClose}
     >
+      {reminded !== null && (
+        <Notice tone="info" title="They have been sent a reminder">
+          <p>
+            {`It was for ${formatMoment(reminded, zone)}. If you move or cancel the appointment, tell them yourself.`}
+          </p>
+        </Notice>
+      )}
       {appointment !== null && (
         <SelectBox
           id="state"
@@ -233,12 +260,21 @@ export function Appointments(part: PartProps) {
     {
       key: 'state',
       header: 'Status',
-      cell: (row) =>
-        row.state === 'booked' && Date.parse(row.startsAt) < now ? (
-          <Tag tone="warning">Say if they came</Tag>
-        ) : (
-          <Tag tone={appointmentWords[row.state].tone}>{appointmentWords[row.state].label}</Tag>
-        ),
+      cell: (row) => {
+        const reminder = reminderWords(row, zone);
+        return (
+          <span className="flex flex-col items-start gap-1">
+            {row.state === 'booked' && Date.parse(row.startsAt) < now ? (
+              <Tag tone="warning">Say if they came</Tag>
+            ) : (
+              <Tag tone={appointmentWords[row.state].tone}>{appointmentWords[row.state].label}</Tag>
+            )}
+            {reminder !== null && (
+              <span className="min-w-32 text-sm whitespace-normal text-muted">{reminder}</span>
+            )}
+          </span>
+        );
+      },
     },
     ...(may
       ? [

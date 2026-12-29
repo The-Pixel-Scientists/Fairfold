@@ -20,6 +20,7 @@ import {
   type LookUp,
   type LookUpInput,
   type AppointmentState,
+  type CaseAppointment,
   type NotePage,
   type OutcomeResult,
   type Person,
@@ -53,6 +54,19 @@ import {
 
 /** The case's own page never lists more than this of any one thing. */
 const MOST = 500;
+
+const REMINDER_STATES = { pending: 'waiting', sent: 'sent', failed: 'failed' } as const;
+
+function toReminder(
+  row: { readonly starts_at: Date; readonly status: string; readonly updated_at: Date } | undefined,
+): CaseAppointment['reminder'] {
+  if (row === undefined) return null;
+  return {
+    state: REMINDER_STATES[row.status as keyof typeof REMINDER_STATES],
+    startsAt: iso(row.starts_at),
+    at: iso(row.updated_at),
+  };
+}
 
 export function readHandlers<Context extends CaseContext>(deps: CaseDependencies<Context>) {
   const { notFound } = deps;
@@ -94,6 +108,11 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
           .whereRef('n.case_id', '=', 'cases.case.id')
           .select((n) => n.cast<number>(n.fn.countAll(), 'integer').as('n'))
           .as('notes'),
+        eb
+          .selectFrom('cases.service as s')
+          .whereRef('s.id', '=', 'cases.case.service_id')
+          .select('s.reminder_days')
+          .as('reminder_days'),
       ])
       .where('id', '=', caseId)
       .executeTakeFirstOrThrow();
@@ -156,6 +175,19 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .orderBy('id')
       .limit(MOST)
       .execute();
+    const reminders = new Map(
+      (
+        await db
+          .selectFrom('cases.appointment_reminder')
+          .select(['appointment_id', 'starts_at', 'status', 'updated_at'])
+          .where('case_id', '=', caseId)
+          // One no longer wanted by the time it would have gone told them nothing.
+          .where('status', '<>', 'skipped')
+          .orderBy('created_at')
+          .orderBy('id')
+          .execute()
+      ).map((one) => [one.appointment_id, one]),
+    );
     const flags = await db
       .selectFrom('cases.flag')
       .select((eb) => [
@@ -262,6 +294,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
             pronouns: client.pronouns,
             bornOn: client.born,
             email: client.email,
+            emailReminders: client.email_reminders,
             phone: client.phone,
             address: client.address,
             language: client.language,
@@ -279,6 +312,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
             })),
           },
       updatedAt: iso(more.updated_at),
+      reminderDays: more.reminder_days,
       reason: erased ? '' : more.referral_reason,
       source: more.referral_source,
       referrer: more.referrer,
@@ -335,6 +369,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         member: named(one.membership_id),
         note: one.note,
         state: one.state as AppointmentState,
+        reminder: toReminder(reminders.get(one.id)),
       })),
       flags: flags.map((flag) => ({
         id: flag.id,

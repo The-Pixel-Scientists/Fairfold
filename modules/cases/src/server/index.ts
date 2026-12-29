@@ -30,6 +30,7 @@ export {
   casesWarehouse,
   eraseCases,
 } from './platform.ts';
+export { scanAppointments, sendReminder } from './reminders.ts';
 
 export function caseHandlers<Context extends CaseContext>(deps: CaseDependencies<Context>) {
   const read = readHandlers(deps);

@@ -150,6 +150,8 @@ export const clientSchema = z.strictObject({
   pronouns: z.string(),
   bornOn: dateSchema.nullable(),
   email: z.string(),
+  /** Whether they agreed to be emailed reminders of their appointments at that address. */
+  emailReminders: z.boolean(),
   phone: z.string(),
   address: z.string(),
   language: z.string(),
@@ -240,6 +242,14 @@ export const appointmentSchema = z.strictObject({
   member: personSchema,
   note: z.string(),
   state: z.enum(appointmentStates),
+  /** The last reminder emailed to them, or still being sent. `startsAt` is the time it gave them. */
+  reminder: z
+    .strictObject({
+      state: z.enum(['waiting', 'sent', 'failed']),
+      startsAt: timestampSchema,
+      at: timestampSchema,
+    })
+    .nullable(),
 });
 
 export type CaseAppointment = z.infer<typeof appointmentSchema>;
@@ -308,6 +318,8 @@ export const caseSchema = caseSummarySchema.extend({
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: timestampSchema,
   client: clientSchema.nullable(),
+  /** How many days before an appointment the service emails a client who agreed, or null for never. */
+  reminderDays: z.int().nullable(),
   reason: z.string(),
   source: codeSchema,
   referrer: z.string(),
@@ -345,7 +357,7 @@ export type Case = z.infer<typeof caseSchema>;
 
 const pastDate = (message: Parameters<typeof day>[0]) => day(message);
 
-export const clientInputSchema = z.strictObject({
+const clientBoxes = z.strictObject({
   givenName: line(100, caseMessages.givenName),
   familyName: optionalLine(100),
   knownAs: optionalLine(100),
@@ -355,6 +367,7 @@ export const clientInputSchema = z.strictObject({
     (value) => value === '' || z.email().safeParse(value).success,
     says(caseMessages.email),
   ),
+  emailReminders: z.boolean(),
   phone: optionalLine(40),
   address: paragraphs(500),
   language: optionalLine(100),
@@ -363,6 +376,11 @@ export const clientInputSchema = z.strictObject({
   /** Left out to keep what is there: a member who cannot read CRM cannot see the link. */
   personId: idSchema.nullable().optional(),
 });
+
+export const clientInputSchema = clientBoxes.refine(
+  ({ email, emailReminders }) => !emailReminders || email !== '',
+  { ...says(caseMessages.remindersEmail), path: ['email'] },
+);
 
 export type ClientInput = z.infer<typeof clientInputSchema>;
 

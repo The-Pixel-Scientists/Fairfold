@@ -3,7 +3,8 @@
 // The demo funder's Case Management (ADR 0081): two services it runs itself.
 // One-to-one support is restricted to the people on each case, and takes
 // referrals from a form on its website. Digital coaching is open to everyone
-// who works on cases. Fifteen months of referrals give the figures something
+// who works on cases, and emails reminders of appointments to those who
+// agreed. Fifteen months of referrals give the figures something
 // to show, and a few cases are written in full: one just begun, one well on,
 // one restricted with a serious concern, one waiting too long, one late.
 //
@@ -242,6 +243,8 @@ interface Told {
   readonly knownAs?: string;
   readonly pronouns?: string;
   readonly born: string;
+  /** Where to email them, and only for someone who agreed to reminders. */
+  readonly email?: string;
   readonly language?: string;
   readonly advice?: string;
   readonly emergency?: string;
@@ -609,6 +612,7 @@ const told: readonly Told[] = [
     given: 'Gloria',
     family: 'Adeyemi',
     born: '1978-08-05',
+    email: 'gloria.adeyemi@post.hollinsea.example',
     service: 'coaching',
     worker: 'ellie',
     priority: 'normal',
@@ -629,7 +633,10 @@ const told: readonly Told[] = [
         actions: [['Set up reminders for late payers', 'client', 8]],
       },
     ],
-    appointments: [[8, 14, 'group', 'Brantmoor Enterprise Hub', 'booked']],
+    appointments: [
+      [3, 10, 'support', 'Brantmoor Enterprise Hub', 'booked'],
+      [8, 14, 'group', 'Brantmoor Enterprise Hub', 'booked'],
+    ],
   },
 ];
 
@@ -810,6 +817,8 @@ export async function writeCases(writer: PartWriter): Promise<void> {
       contact_days: 28,
       review_days: 60,
       keep_months: 36,
+      // One-to-one support sends none: its name on a screen could put someone at risk.
+      reminder_days: 2,
       framework_id: framework,
       position: 1,
       ...byAdmin,
@@ -881,6 +890,8 @@ export async function writeCases(writer: PartWriter): Promise<void> {
       known_as: person.knownAs ?? '',
       pronouns: person.pronouns ?? '',
       born_on: person.born,
+      email: person.email ?? '',
+      email_reminders: person.email !== undefined,
       phone,
       address: person.address ?? '',
       language: person.language ?? '',

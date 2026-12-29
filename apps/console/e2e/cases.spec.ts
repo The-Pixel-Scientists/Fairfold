@@ -15,6 +15,7 @@ import {
   grantId,
   outcomeId,
   responseId,
+  SERVICE,
   stubCases,
 } from './cases-api.ts';
 
@@ -88,6 +89,46 @@ test('writes a note, and closes a case only with an answer for each outcome', as
     outcomes: [{ outcomeId, result: 'reached' }],
   });
   await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible();
+});
+
+test('emails reminders only once the service is set to and the person has agreed', async ({
+  page,
+}) => {
+  const cases = await stubCases(page);
+  const last = (method: string) =>
+    cases.sent.findLast(({ key }) => key.startsWith(method))?.body as Record<string, unknown>;
+
+  // Whoever turns them on reads the email first, and is told what else to check.
+  await page.goto('/northfield/cases/settings/services');
+  await page.getByRole('button', { name: `Change ${SERVICE.name}` }).click();
+  const settings = page.getByRole('dialog');
+  const days = settings.getByLabel('Appointment reminders by email');
+  await days.selectOption({ label: 'Send none' });
+  await expect(settings.getByText('What they are sent')).toBeHidden();
+  await days.selectOption({ label: 'Send 3 days before' });
+  await expect(settings.getByText('Subject: Appointment reminder')).toBeVisible();
+  await settings.getByRole('button', { name: 'Save service' }).click();
+  await expect(settings).toBeHidden();
+  expect(last('PUT')).toMatchObject({ reminderDays: 3 });
+
+  await page.goto(CASE_PAGE);
+  await expect(page.getByText('Agreed, emailed the day before')).toBeVisible();
+  await page.getByRole('button', { name: 'Change their details' }).click();
+  const details = page.getByRole('dialog');
+  const agreed = details.getByLabel('They agreed to be emailed reminders');
+  await expect(agreed).toBeChecked();
+  // An agreement with nowhere to send to is refused beside the address.
+  await details.getByLabel('Email', { exact: false }).first().fill('');
+  await details.getByRole('button', { name: 'Save details' }).click();
+  await expect(details.getByRole('alert')).toContainText('or untick reminders');
+  await agreed.uncheck();
+  await details.getByRole('button', { name: 'Save details' }).click();
+  await expect(details).toBeHidden();
+  expect(last('PUT')).toMatchObject({ email: '', emailReminders: false });
+  await expect(page.getByText('Not agreed, so none are sent')).toBeVisible();
+
+  await page.getByRole('tab', { name: /^Appointments/ }).click();
+  await expect(page.getByText(/^Reminder sent /)).toBeVisible();
 });
 
 test('finishes an assessment once its questions are answered, and goes back to the case', async ({

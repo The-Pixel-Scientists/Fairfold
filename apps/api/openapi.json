@@ -739076,6 +739076,7 @@
                           "pronouns": { "type": "string", "maxLength": 40 },
                           "bornOn": { "type": ["string", "null"] },
                           "email": { "type": "string", "maxLength": 254 },
+                          "emailReminders": { "type": "boolean" },
                           "phone": { "type": "string", "maxLength": 40 },
                           "address": { "type": "string", "maxLength": 500 },
                           "language": { "type": "string", "maxLength": 100 },
@@ -739099,6 +739100,7 @@
                           "pronouns",
                           "bornOn",
                           "email",
+                          "emailReminders",
                           "phone",
                           "address",
                           "language",
@@ -739280,6 +739282,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -739334,6 +739337,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -739343,6 +739347,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -739642,6 +739656,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -739653,7 +739693,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -740003,6 +740044,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -740904,6 +740946,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -740958,6 +741001,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -740967,6 +741011,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -741266,6 +741320,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -741277,7 +741357,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -741627,6 +741708,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -749886,6 +749968,7 @@
                                   ]
                                 },
                                 "email": { "type": "string" },
+                                "emailReminders": { "type": "boolean" },
                                 "phone": { "type": "string" },
                                 "address": { "type": "string" },
                                 "language": { "type": "string" },
@@ -749946,6 +750029,7 @@
                                 "pronouns",
                                 "bornOn",
                                 "email",
+                                "emailReminders",
                                 "phone",
                                 "address",
                                 "language",
@@ -749955,6 +750039,16 @@
                                 "otherCases"
                               ],
                               "additionalProperties": false
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "reminderDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
                             },
                             { "type": "null" }
                           ]
@@ -750257,6 +750351,32 @@
                               "state": {
                                 "type": "string",
                                 "enum": ["booked", "attended", "missed", "cancelled"]
+                              },
+                              "reminder": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["waiting", "sent", "failed"]
+                                      },
+                                      "startsAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      }
+                                    },
+                                    "required": ["state", "startsAt", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  { "type": "null" }
+                                ]
                               }
                             },
                             "required": [
@@ -750268,7 +750388,8 @@
                               "place",
                               "member",
                               "note",
-                              "state"
+                              "state",
+                              "reminder"
                             ],
                             "additionalProperties": false
                           }
@@ -750629,6 +750750,7 @@
                         "erased",
                         "updatedAt",
                         "client",
+                        "reminderDays",
                         "reason",
                         "source",
                         "referrer",
@@ -754109,6 +754231,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -754163,6 +754286,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -754172,6 +754296,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -754471,6 +754605,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -754482,7 +754642,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -754832,6 +754993,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -755120,6 +755282,7 @@
                   "pronouns": { "type": "string", "maxLength": 40 },
                   "bornOn": { "type": ["string", "null"] },
                   "email": { "type": "string", "maxLength": 254 },
+                  "emailReminders": { "type": "boolean" },
                   "phone": { "type": "string", "maxLength": 40 },
                   "address": { "type": "string", "maxLength": 500 },
                   "language": { "type": "string", "maxLength": 100 },
@@ -755143,6 +755306,7 @@
                   "pronouns",
                   "bornOn",
                   "email",
+                  "emailReminders",
                   "phone",
                   "address",
                   "language",
@@ -755290,6 +755454,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -755344,6 +755509,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -755353,6 +755519,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -755652,6 +755828,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -755663,7 +755865,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -756013,6 +756216,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -756435,6 +756639,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -756489,6 +756694,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -756498,6 +756704,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -756797,6 +757013,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -756808,7 +757050,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -757158,6 +757401,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -757545,6 +757789,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -757599,6 +757844,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -757608,6 +757854,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -757907,6 +758163,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -757918,7 +758200,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -758268,6 +758551,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -758633,6 +758917,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -758687,6 +758972,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -758696,6 +758982,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -758995,6 +759291,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -759006,7 +759328,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -759356,6 +759679,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -759743,6 +760067,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -759797,6 +760122,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -759806,6 +760132,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -760105,6 +760441,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -760116,7 +760478,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -760466,6 +760829,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -761057,6 +761421,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -761111,6 +761476,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -761120,6 +761486,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -761419,6 +761795,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -761430,7 +761832,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -761780,6 +762183,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -762145,6 +762549,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -762199,6 +762604,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -762208,6 +762614,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -762507,6 +762923,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -762518,7 +762960,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -762868,6 +763311,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -763246,6 +763690,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -763300,6 +763745,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -763309,6 +763755,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -763608,6 +764064,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -763619,7 +764101,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -763969,6 +764452,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -764339,6 +764823,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -764393,6 +764878,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -764402,6 +764888,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -764701,6 +765197,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -764712,7 +765234,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -765062,6 +765585,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -765453,6 +765977,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -765507,6 +766032,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -765516,6 +766042,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -765815,6 +766351,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -765826,7 +766388,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -766176,6 +766739,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -766615,6 +767179,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -766669,6 +767234,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -766678,6 +767244,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -766977,6 +767553,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -766988,7 +767590,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -767338,6 +767941,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -767740,6 +768344,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -767794,6 +768399,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -767803,6 +768409,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -768102,6 +768718,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -768113,7 +768755,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -768463,6 +769106,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -768887,6 +769531,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -768941,6 +769586,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -768950,6 +769596,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -769249,6 +769905,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -769260,7 +769942,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -769610,6 +770293,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -770007,6 +770691,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -770061,6 +770746,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -770070,6 +770756,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -770369,6 +771065,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -770380,7 +771102,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -770730,6 +771453,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -771148,6 +771872,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -771202,6 +771927,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -771211,6 +771937,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -771510,6 +772246,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -771521,7 +772283,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -771871,6 +772634,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -772262,6 +773026,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -772316,6 +773081,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -772325,6 +773091,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -772624,6 +773400,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -772635,7 +773437,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -772985,6 +773788,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -773408,6 +774212,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -773462,6 +774267,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -773471,6 +774277,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -773770,6 +774586,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -773781,7 +774623,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -774131,6 +774974,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -778022,6 +778866,7 @@
                               ]
                             },
                             "email": { "type": "string" },
+                            "emailReminders": { "type": "boolean" },
                             "phone": { "type": "string" },
                             "address": { "type": "string" },
                             "language": { "type": "string" },
@@ -778076,6 +778921,7 @@
                             "pronouns",
                             "bornOn",
                             "email",
+                            "emailReminders",
                             "phone",
                             "address",
                             "language",
@@ -778085,6 +778931,16 @@
                             "otherCases"
                           ],
                           "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         { "type": "null" }
                       ]
@@ -778384,6 +779240,32 @@
                           "state": {
                             "type": "string",
                             "enum": ["booked", "attended", "missed", "cancelled"]
+                          },
+                          "reminder": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["waiting", "sent", "failed"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["state", "startsAt", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -778395,7 +779277,8 @@
                           "place",
                           "member",
                           "note",
-                          "state"
+                          "state",
+                          "reminder"
                         ],
                         "additionalProperties": false
                       }
@@ -778745,6 +779628,7 @@
                     "erased",
                     "updatedAt",
                     "client",
+                    "reminderDays",
                     "reason",
                     "source",
                     "referrer",
@@ -781884,6 +782768,16 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "reminderDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "framework": {
                             "anyOf": [
                               {
@@ -781983,6 +782877,7 @@
                           "contactDays",
                           "reviewDays",
                           "keepMonths",
+                          "reminderDays",
                           "framework",
                           "form",
                           "formFields",
@@ -782219,6 +783114,7 @@
                   "contactDays": { "type": "number" },
                   "reviewDays": { "type": "number" },
                   "keepMonths": { "type": "number" },
+                  "reminderDays": { "type": ["number", "null"] },
                   "frameworkId": {
                     "anyOf": [
                       {
@@ -782293,6 +783189,7 @@
                   "contactDays",
                   "reviewDays",
                   "keepMonths",
+                  "reminderDays",
                   "frameworkId",
                   "formId",
                   "formFields",
@@ -782369,6 +783266,16 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
                     },
                     "framework": {
                       "anyOf": [
@@ -782469,6 +783376,7 @@
                     "contactDays",
                     "reviewDays",
                     "keepMonths",
+                    "reminderDays",
                     "framework",
                     "form",
                     "formFields",
@@ -783025,6 +783933,7 @@
                   "contactDays": { "type": "number" },
                   "reviewDays": { "type": "number" },
                   "keepMonths": { "type": "number" },
+                  "reminderDays": { "type": ["number", "null"] },
                   "frameworkId": {
                     "anyOf": [
                       {
@@ -783099,6 +784008,7 @@
                   "contactDays",
                   "reviewDays",
                   "keepMonths",
+                  "reminderDays",
                   "frameworkId",
                   "formId",
                   "formFields",
@@ -783175,6 +784085,16 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "reminderDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
                     },
                     "framework": {
                       "anyOf": [
@@ -783275,6 +784195,7 @@
                     "contactDays",
                     "reviewDays",
                     "keepMonths",
+                    "reminderDays",
                     "framework",
                     "form",
                     "formFields",

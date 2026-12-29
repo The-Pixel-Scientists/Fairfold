@@ -68,6 +68,14 @@ const states: { name: string; open: (page: Page) => Promise<unknown> }[] = [
   { name: 'its assessments', open: tab(/^Assessments/) },
   { name: 'its documents', open: tab(/^Documents/) },
   { name: 'who can open it', open: tab(/^Who can open it/) },
+  {
+    name: 'changing the person’s details',
+    open: async (page) => {
+      await theCase(page);
+      await page.getByRole('button', { name: 'Change their details' }).click();
+      await expect(page.getByRole('dialog').getByLabel('First name')).toBeVisible();
+    },
+  },
   { name: 'a note with its problems', open: dialog(/^Notes/, 'Add a note', 'Save note') },
   { name: 'a goal with its problems', open: dialog(/^Plan/, 'Add a goal', 'Add goal') },
   { name: 'a concern with its problems', open: dialog(/^Concerns/, 'Raise a concern', 'Raise it') },
@@ -97,6 +105,14 @@ const states: { name: string; open: (page: Page) => Promise<unknown> }[] = [
     },
   },
   { name: 'the services', open: at('/cases/settings/services', 'Services') },
+  {
+    name: 'a service that emails reminders',
+    open: async (page) => {
+      await at('/cases/settings/services', 'Services')(page);
+      await page.getByRole('button', { name: `Change ${SERVICE.name}` }).click();
+      await expect(page.getByRole('dialog').getByText('What they are sent')).toBeVisible();
+    },
+  },
   { name: 'the assessments', open: at('/cases/settings/assessments', 'Assessments') },
   {
     name: 'the questions of an assessment',

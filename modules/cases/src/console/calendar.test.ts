@@ -15,6 +15,7 @@ const appointment: CaseAppointment = {
   member: { id: '00000000-0000-4000-8000-000000000002', name: 'Owen Charlton' },
   note: 'Use the side door',
   state: 'booked',
+  reminder: null,
 };
 
 describe('calendarEntry', () => {

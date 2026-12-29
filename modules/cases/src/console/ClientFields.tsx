@@ -4,17 +4,18 @@
 // their details change. Only a first name is asked for: a person can be
 // helped before they have said who they are.
 
-import { DateInput, useCan } from '@pixel-scientists/ui';
+import { Checkbox, DateInput, useCan } from '@pixel-scientists/ui';
 
 import type { CaseClient, ClientInput } from '../contracts/index.ts';
 import { findPeople, Finder } from './Finder.tsx';
 import type { Found } from './Finder.tsx';
 import { LongBox, TextBox } from './Page.tsx';
 
-type Text = Omit<ClientInput, 'bornOn' | 'personId'>;
+type Text = Omit<ClientInput, 'bornOn' | 'emailReminders' | 'personId'>;
 
 export interface ClientDraft extends Text {
   bornOn: string | null;
+  emailReminders: boolean;
   person: Found | null;
 }
 
@@ -25,6 +26,7 @@ export const emptyClient: ClientDraft = {
   pronouns: '',
   bornOn: null,
   email: '',
+  emailReminders: false,
   phone: '',
   address: '',
   language: '',
@@ -40,6 +42,7 @@ export const draftOf = ({ person, ...client }: CaseClient): ClientDraft => ({
   pronouns: client.pronouns,
   bornOn: client.bornOn,
   email: client.email,
+  emailReminders: client.emailReminders,
   phone: client.phone,
   address: client.address,
   language: client.language,
@@ -64,6 +67,7 @@ export const clientFields = [
   'bornOn',
   'phone',
   'email',
+  'emailReminders',
   'address',
   'language',
   'contactAdvice',
@@ -112,6 +116,21 @@ export function ClientFields({
       <div className="grid items-end gap-4 sm:grid-cols-2">
         <TextBox {...box('phone', 'Phone')} type="tel" inputMode="tel" />
         <TextBox {...box('email', 'Email')} type="email" inputMode="email" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Checkbox
+          id="emailReminders"
+          label="They agreed to be emailed reminders of appointments at this address"
+          aria-describedby="emailReminders-hint"
+          checked={draft.emailReminders}
+          onCheckedChange={(emailReminders) => {
+            onChange({ ...draft, emailReminders });
+          }}
+        />
+        <p id="emailReminders-hint" className="text-sm text-muted">
+          Ask who else reads their email first. The reminder gives the day and time, never the
+          service, the place or who it is with. Only a service set to send reminders sends any.
+        </p>
       </div>
       <LongBox {...box('address', 'Address')} rows={3} />
       <TextBox

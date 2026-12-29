@@ -157,6 +157,7 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
     pronouns: '',
     bornOn: '1984-03-27',
     email: 'joan@sample.test',
+    emailReminders: true,
     phone: '07700 900001',
     address: '1 Harbour Road',
     language: 'English',
@@ -166,6 +167,7 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
     person: null,
     otherCases: [],
   },
+  reminderDays: 1,
   reason: 'Joan is planning a move and wants help with it.',
   source: 'council',
   referrer: 'Council housing team',
@@ -189,7 +191,9 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
     },
   ],
   goals: [goal],
-  appointments: [appointment],
+  appointments: [
+    { ...appointment, reminder: { state: 'sent', startsAt: appointment.startsAt, at: LATER } },
+  ],
   flags: [flag],
   documents: [
     {
@@ -250,6 +254,7 @@ const service = {
   contactDays: 21,
   reviewDays: 90,
   keepMonths: 72,
+  reminderDays: 1,
   framework: null,
   form: null,
   formFields: {
@@ -463,6 +468,8 @@ export async function stubCases(
         moreResults: 0,
       }),
       'GET /console/case-services': ok({ services: [service] }),
+      [`PUT /console/case-services/${SERVICE.id}`]: (body) =>
+        ok({ ...service, reminderDays: (body as typeof service).reminderDays }),
       'GET /console/case-set-up-choices': ok({
         teams: [{ ...TEAM, count: 2 }],
         frameworks: [{ id: uuid(23), name: 'What we want to change' }],
@@ -471,6 +478,12 @@ export async function stubCases(
       'GET /console/case-assessment-forms': ok({ forms: [design] }),
       [`GET /console/case-assessment-forms/${formId}`]: ok({ ...design, definition }),
       [`GET ${one}`]: now,
+      [`PUT ${one}/client`]: (body) => {
+        const { email, emailReminders } = body as { email: string; emailReminders: boolean };
+        const client = { ...(stub.open['client'] as object), email, emailReminders };
+        stub.open = { ...stub.open, client };
+        return now();
+      },
       [`GET ${one}/notes`]: () => ok({ notes, nextCursor: null }),
       [`POST ${one}/notes`]: (body) => {
         const made = { ...note((body as { body: string }).body), id: uuid(24) };

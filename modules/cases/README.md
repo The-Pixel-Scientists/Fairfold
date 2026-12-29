@@ -26,6 +26,9 @@ administrators is [Case Management](../../docs/admin/case-management.md).
   appointments, documents, and assessments the organisation designs itself.
 - **Risk.** Concerns at three levels, with the serious ones at the top of the
   case and on every list, and advice on how it is safe to make contact.
+- **Reminders.** An email before an appointment, only where the service sends
+  them and the person agreed. It gives the day and time, and nothing that says
+  who they are seeing or why ([ADR 0099](../../docs/adr/0099-reminding-clients-of-appointments.md)).
 - **Closing.** Why, a summary, and what was reached against each outcome of the
   service's Impact framework.
 - **Emergencies.** A safeguarding lead can ask whether someone has a restricted
@@ -47,7 +50,7 @@ from one service, under the same rule.
 
 ## What it does not do yet
 
-- Clients have no sign-in of their own, and no reminders are sent.
+- Clients have no sign-in of their own. A reminder goes by email only.
 - Partners refer through a form, and cannot see what came of it.
 - A copy of a case is read and handed over by a person. Other people's names are
   not blacked out for them.

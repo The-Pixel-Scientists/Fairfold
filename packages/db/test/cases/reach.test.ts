@@ -577,7 +577,12 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
 
   it('clears what a case says when the person is erased, and keeps what the totals need', async () => {
     const person = await asMigratorIn(on.tenant.id, (client) => addPerson(client, on.tenant));
-    const made = await newCase({ person_id: person, contact_advice: 'Ring after six.' });
+    const made = await newCase({
+      person_id: person,
+      contact_advice: 'Ring after six.',
+      email: 'someone@synthetic.test',
+      email_reminders: true,
+    });
     const erase = (client: pg.ClientBase) =>
       client.query<{ done: { clients: number; cases: string[] } }>(
         "SELECT cases.erase('person', $1, NULL) AS done",
@@ -603,7 +608,7 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
       const { rows } = await client.query(
         `SELECT c.referral_reason, c.state, c.end_reason, c.closed_on IS NOT NULL AS ended,
                 c.referred_on::text, p.given_name, p.family_name,
-                p.contact_advice, n.body, g.title, f.detail
+                p.contact_advice, p.email, p.email_reminders, n.body, g.title, f.detail
            FROM cases."case" c JOIN cases.client p ON p.id = c.client_id
            JOIN cases.contact n ON n.case_id = c.id JOIN cases.goal g ON g.case_id = c.id
            JOIN cases.flag f ON f.case_id = c.id
@@ -621,6 +626,8 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
           given_name: 'erased',
           family_name: '',
           contact_advice: '',
+          email: '',
+          email_reminders: false,
           body: 'erased',
           title: 'erased',
           detail: 'erased',
@@ -923,6 +930,7 @@ describe('reading a long list', { timeout: 60_000 }, () => {
         ...[
           'action',
           'appointment',
+          'appointment_reminder',
           'assessment',
           'case_access',
           'case_event',

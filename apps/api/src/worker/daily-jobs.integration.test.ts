@@ -108,6 +108,7 @@ describe('scheduled scans', () => {
   it('include the tools with a scan of their own', () => {
     expect(scans.map(({ queue }) => queue.name)).toEqual(
       expect.arrayContaining([
+        'cases.reminder_scan',
         'finance.accounts_scan',
         'finder.reminder_scan',
         'membership.daily_scan',

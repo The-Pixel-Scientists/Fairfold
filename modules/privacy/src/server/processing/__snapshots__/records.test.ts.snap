@@ -452,6 +452,7 @@ membership.setting | membership | membership | legitimate_interests | internal |
 membership.term | membership | membership | contract | internal | tenant_lifetime - | other | membership.term.member_id
 cases.action | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.action.case_id
 cases.appointment | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.appointment.case_id
+cases.appointment_reminder | cases | casework | legitimate_interests | internal | tenant_lifetime - | other | cases.appointment_reminder.case_id
 cases.assessment | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.assessment.case_id
 cases.assessment_form | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -
 cases.assessment_version | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -

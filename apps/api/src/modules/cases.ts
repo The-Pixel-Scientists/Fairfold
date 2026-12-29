@@ -14,7 +14,7 @@ import { lockLastChange, type Transaction } from '@pixel-scientists/db';
 import type { DB as CasesTables } from '@pixel-scientists/db/generated/cases';
 import type { DB as FormsTables } from '@pixel-scientists/db/generated/forms';
 import type { DB as ImpactTables } from '@pixel-scientists/db/generated/impact';
-import { defineQueue, JobError } from '@pixel-scientists/db/jobs';
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import {
@@ -39,6 +39,8 @@ import {
   casesSubjectRules,
   casesWarehouse,
   eraseCases,
+  scanAppointments,
+  sendReminder,
   type FormResponse,
 } from '@pixel-scientists/cases/server';
 import { organisationNames, peopleByIds } from '@pixel-scientists/party/server';
@@ -54,9 +56,12 @@ import { memberNames } from '../platform/members/names.ts';
 import { reachDescriptor, reachFilter } from '../policy/reach.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
+import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { partOf, settingsChange } from './last-changes.ts';
-import type { ModuleFactory } from './types.ts';
+import { TRANSIENT } from './person-email.ts';
+import { switchedOn } from './switched-on.ts';
+import type { Mail, ModuleFactory } from './types.ts';
 
 /** What a goal, an appointment and the like are part of. */
 const CASE = ['cases.case', 'caseId'] as const;
@@ -94,6 +99,19 @@ export const caseEraseDueQueue = defineQueue(
   'cases.erase_due',
   'tenant',
   z.strictObject({ slot: idSchema }),
+);
+
+/** Migration 0494's queues: the daily scan holds a slot, the send one reminder row's id. */
+export const caseReminderScanQueue = defineQueue(
+  'cases.reminder_scan',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+export const caseReminderQueue = defineQueue(
+  'cases.reminder_send',
+  'tenant',
+  z.strictObject({ reminderId: idSchema }),
 );
 
 /** `cases.erase` clears this many in a call. */
@@ -387,7 +405,7 @@ async function files(tx: Transaction<unknown>, ids: readonly string[]) {
   );
 }
 
-export const casesComposition: ModuleFactory = ({ platform }) => {
+export const casesComposition: ModuleFactory = ({ platform, mail }) => {
   const handlers = caseHandlers<MemberContext>({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -580,7 +598,7 @@ export const casesComposition: ModuleFactory = ({ platform }) => {
   return {
     routes,
     restricted: [caseRecord],
-    jobs: [eraseDueJob],
+    jobs: [eraseDueJob, reminderScanJob, reminderSendJob(mail)],
     erasure: [casesErasure],
     warehouse: [casesWarehouse],
     subjectData: [casesSubjectData],
@@ -615,6 +633,46 @@ export const eraseDueJob: ModuleJob = {
     } while (cases.length === ERASED_A_CALL);
   },
 };
+
+/** Finds the appointments whose clients are to be reminded today (ADR 0099). */
+const reminderScanJob: ModuleJob = {
+  queue: caseReminderScanQueue,
+  handler: async (trx, job) => {
+    if (!caseReminderScanQueue.data.safeParse(job.data).success) {
+      throw new JobError('invalid_payload');
+    }
+    if (!(await switchedOn(trx, 'cases'))) return;
+    await scanAppointments(trx, new Date(), async (tx, reminderId) => {
+      await sendJob(tx, caseReminderQueue, { reminderId }, job.context, {
+        singletonOn: ['reminderId'],
+      });
+    });
+  },
+};
+
+/**
+ * Emails one client. Their address is in Case Management alone, so it goes
+ * straight to the mail server and not through the person record.
+ */
+const reminderSendJob = (mail: Mail): ModuleJob => ({
+  queue: caseReminderQueue,
+  handler: async (trx, job) => {
+    const payload = caseReminderQueue.data.safeParse(job.data);
+    if (!payload.success) throw new JobError('invalid_payload');
+    const outcome = await sendReminder(trx, payload.data.reminderId, new Date(), {
+      on: (tx) => switchedOn(tx, 'cases'),
+      async send(email) {
+        const sent = await mail.sender.send({ ...email, requestId: job.context.requestId });
+        if (sent.sent) return 'sent';
+        return TRANSIENT.has(sent.code) ? 'retry' : 'failed';
+      },
+      record: (tx, caseId) =>
+        recordAudit(tx, jobActor(job), { action: 'cases.case.reminder_sent', entityId: caseId }),
+    });
+    if (outcome === 'missing') throw new JobError('not_found');
+    if (outcome === 'retry') throw new JobError('internal');
+  },
+});
 
 /** A file the member uploaded, as the upload answered it, for a replay of the upload. */
 async function uploadedFile(tx: TenantTransaction, fileId: string, membershipId: string) {
