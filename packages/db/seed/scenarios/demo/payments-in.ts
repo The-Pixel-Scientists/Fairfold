@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // How the demo funder's gifts reached its bank (ADR 0103). Its website takes
-// cards through Stripe, its friends pay by Direct Debit through GoCardless,
-// it takes in a file from JustGiving, and somebody walks to the bank with
-// the cheques, the cash and the tins every fortnight.
+// cards through Stripe and PayPal, its friends pay by Direct Debit through
+// GoCardless, it takes in a file from JustGiving and one from Enthuse, and
+// somebody walks to the bank with the cheques, the cash and the tins every
+// fortnight.
 //
 // It leaves work to do: payments nobody has checked, one of them for
 // something that was no gift, a Direct Debit that bounced, a card payment
 // the bank is arguing about, a payout that cannot be matched until those are
 // dealt with, one still on its way, and a fortnight's cheques to pay in.
 //
-// There is no account behind either connection. Each has a key that opens
+// There is no account behind any connection. Each has a key that opens
 // with nothing, and is marked as made up, so that the worker never asks a
 // service about it.
 
@@ -64,6 +65,7 @@ interface Entry {
 /** What each service takes from a payment. */
 const stripeFee = (minor: number) => Math.round(minor * 0.012) + 20;
 const directDebitFee = (minor: number) => Math.min(400, Math.round(minor * 0.01) + 20);
+const payPalFee = (minor: number) => Math.round(minor * 0.014) + 20;
 const pageFee = (minor: number) => Math.round(minor * 0.029);
 
 export async function writePaymentsIn(
@@ -72,6 +74,7 @@ export async function writePaymentsIn(
   {
     gifts,
     justGiving,
+    enthuse,
     refunded,
     known,
     general,
@@ -81,6 +84,8 @@ export async function writePaymentsIn(
     readonly gifts: readonly PaidGift[];
     /** The file from JustGiving, and the gifts it had in it. */
     readonly justGiving: { readonly id: string; readonly gifts: readonly PaidGift[] };
+    /** And the one from Enthuse. */
+    readonly enthuse: { readonly id: string; readonly gifts: readonly PaidGift[] };
     /** The card gift that somebody asked to have back. */
     readonly refunded: string;
     /** Three supporters who are here already. */
@@ -124,6 +129,7 @@ export async function writePaymentsIn(
       updated_by: fundraiser,
     });
   const stripe = await connect('stripe', 'Website donations', CARD, null);
+  const payPal = await connect('paypal', 'PayPal on the website', CARD, null);
   const directDebit = await connect(
     'gocardless',
     'Friends by Direct Debit',
@@ -251,6 +257,10 @@ export async function writePaymentsIn(
   if (back === undefined || paidBack === undefined || argued === undefined) {
     throw new Error('No card gift was there to give back.');
   }
+  // Some who give on the website choose PayPal, whose payments have names of their own.
+  const byPayPal = new Set(
+    cards.filter((entry, index) => index % 4 === 2 && entry !== paidBack && entry !== argued),
+  );
   const waiting = (payer: Payer, days: number, minor: number, detail: string): Entry => ({
     kind: 'payment',
     days,
@@ -267,7 +277,7 @@ export async function writePaymentsIn(
     'STRIPE',
     ['txn_3', 'po_1'],
     [
-      ...cards,
+      ...cards.filter((entry) => !byPayPal.has(entry)),
       {
         kind: 'refund',
         days: back.voided?.[0] ?? -20,
@@ -301,6 +311,31 @@ export async function writePaymentsIn(
         'Harbour open evening: 3 tickets',
       ),
       waiting({ name: known[2].name, email: known[2].email }, -2, 5_000, 'Warm Winter'),
+    ],
+  );
+
+  await payOut(
+    'paypal',
+    payPal,
+    'PAYPAL',
+    ['8AB', '5WD'],
+    [
+      ...[...byPayPal].map((entry): Entry => ({
+        ...entry,
+        fee: payPalFee(entry.minor),
+        about: code('8AB'),
+        payerRef: code('PP'),
+      })),
+      {
+        ...waiting(
+          { name: 'Rowena Achebe', email: 'rowena@post.example' },
+          -3,
+          2_000,
+          'Warm Winter',
+        ),
+        fee: payPalFee(2_000),
+        about: code('8AB'),
+      },
     ],
   );
 
@@ -344,32 +379,58 @@ export async function writePaymentsIn(
     ],
   );
 
-  // JustGiving claims the Gift Aid itself and sends it on with the gifts.
-  const page = justGiving.gifts.map((gift, index) => ({
-    gift,
-    id: `D-${String(730_114 + index * 37)}`,
-    aid: index % 3 === 2 ? 0 : Math.round(gift.minor / 4),
-  }));
-  const pageDeposit = await deposit({
-    arrives: -101,
-    minor: page.reduce((sum, { gift, aid }) => sum + gift.minor + aid - pageFee(gift.minor), 0),
-    reference: 'JUSTGIVING',
-    payout: ['justgiving', null, 'JG-20887416'],
-  });
-  for (const { gift, id, aid } of page) {
-    const about = { days: daysTo(gift.day), about: id };
-    const origin = { import_id: justGiving.id };
-    const { minor } = gift;
-    pay(
-      'justgiving',
-      origin,
-      id,
-      { ...about, kind: 'payment', minor, fee: pageFee(minor), status: 'recorded', gift: gift.id },
-      pageDeposit,
-    );
-    if (aid > 0) {
-      const line = { ...about, kind: 'gift_aid', minor: aid, fee: 0, status: 'none' } as const;
-      pay('justgiving', origin, `${id}/gift-aid`, line, pageDeposit);
+  // JustGiving and Enthuse claim the Gift Aid themselves and send it on with the gifts.
+  for (const { platform, file, arrives, reference, payout, first } of [
+    {
+      platform: 'justgiving',
+      file: justGiving,
+      arrives: -101,
+      reference: 'JUSTGIVING',
+      payout: 'JG-20887416',
+      first: ['D-', 730_114],
+    },
+    {
+      platform: 'enthuse',
+      file: enthuse,
+      arrives: -27,
+      reference: 'ENTHUSE',
+      payout: 'ENT-4410927',
+      first: ['EN', 5_120_336],
+    },
+  ] as const) {
+    const page = file.gifts.map((gift, index) => ({
+      gift,
+      id: `${first[0]}${String(first[1] + index * 37)}`,
+      aid: index % 3 === 2 ? 0 : Math.round(gift.minor / 4),
+    }));
+    const pageDeposit = await deposit({
+      arrives,
+      minor: page.reduce((sum, { gift, aid }) => sum + gift.minor + aid - pageFee(gift.minor), 0),
+      reference,
+      payout: [platform, null, payout],
+    });
+    for (const { gift, id, aid } of page) {
+      const about = { days: daysTo(gift.day), about: id };
+      const origin = { import_id: file.id };
+      const { minor } = gift;
+      pay(
+        platform,
+        origin,
+        id,
+        {
+          ...about,
+          kind: 'payment',
+          minor,
+          fee: pageFee(minor),
+          status: 'recorded',
+          gift: gift.id,
+        },
+        pageDeposit,
+      );
+      if (aid > 0) {
+        const line = { ...about, kind: 'gift_aid', minor: aid, fee: 0, status: 'none' } as const;
+        pay(platform, origin, `${id}/gift-aid`, line, pageDeposit);
+      }
     }
   }
   await bulk('fundraising.payment', payments);
@@ -408,7 +469,7 @@ export async function writePaymentsIn(
   );
   for (const [file, inside] of files) {
     const last = Math.max(...inside.map(({ day }) => daysTo(day)));
-    if (file === justGiving.id || last > -12) continue;
+    if (file === justGiving.id || file === enthuse.id || last > -12) continue;
     const taken = inside.reduce((sum, { minor }) => sum + pageFee(minor), 0);
     await together(inside, last + 9, 'GIVING PAGE', taken);
   }

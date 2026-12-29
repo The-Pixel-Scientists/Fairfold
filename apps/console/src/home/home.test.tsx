@@ -553,6 +553,8 @@ describe('the console home', () => {
         unconfirmed: 0,
         undeclared: 40,
         lettersFailed: 0,
+        paymentsToCheck: 0,
+        sourcesStopped: 0,
       },
       coming: [
         {
