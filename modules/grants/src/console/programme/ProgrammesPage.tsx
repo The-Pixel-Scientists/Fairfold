@@ -47,10 +47,12 @@ const liveWords = (live: number) =>
   live === 0 ? 'None live' : `${String(live)} live ${live === 1 ? 'grant' : 'grants'}`;
 
 /** What a programme has awarded and paid, in the funder's base currency. */
+// These two are for every round the programme has run, and the budget beside them is one
+// round's. The headers say which, so that nobody reads a round as spent fifteen times over.
 const figureColumns = (currency: ProgrammeFigures['currency']): readonly Column<Row>[] => [
   {
     key: 'awarded',
-    header: 'Awarded',
+    header: 'Awarded, all rounds',
     align: 'end',
     sortable: true,
     cell: (row) =>
@@ -65,7 +67,7 @@ const figureColumns = (currency: ProgrammeFigures['currency']): readonly Column<
   },
   {
     key: 'paid',
-    header: 'Paid',
+    header: 'Paid, all rounds',
     align: 'end',
     sortable: true,
     cell: (row) =>
@@ -119,7 +121,7 @@ const columns: readonly Column<Row>[] = [
   },
   {
     key: 'budget',
-    header: 'Round budget',
+    header: 'Latest round’s budget',
     align: 'end',
     sortable: true,
     cell: (row) => {
