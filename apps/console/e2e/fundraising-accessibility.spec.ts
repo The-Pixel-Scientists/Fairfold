@@ -713,6 +713,7 @@ const states = [
         mimeType: 'text/csv',
         buffer: Buffer.from(lines.join('\n')),
       });
+      await page.getByLabel('How they were paid').selectOption('Bank transfer');
       await page.getByRole('button', { name: 'Read the file' }).click();
       await expect(page.getByRole('button', { name: 'Take in 1 row' })).toBeVisible();
     },
