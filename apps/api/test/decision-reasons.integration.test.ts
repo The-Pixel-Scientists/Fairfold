@@ -106,6 +106,8 @@ describe('reasons and feedback on a decision', () => {
     expect(changed[1]?.changes).toEqual({
       'grants.decision_feedback.reasons': { before: ['other'], after: ['need_unclear'] },
     });
+    // That the feedback changed, and nothing of what it says.
+    expect(changed[0]?.changes).toHaveProperty(['grants.decision_feedback.feedback'], {});
     expect(JSON.stringify([...recorded, ...changed])).not.toContain('Synthetic feedback');
   });
 
