@@ -34,6 +34,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import { countOf } from '../assessment/words.ts';
 import { pounds } from '../finance/drafts.ts';
+import { ConfirmDialog } from '../forms/ConfirmDialog.tsx';
 import { refuse } from '../programme/problems.ts';
 import { submissionPath } from '../submissions/paths.ts';
 import { box, FormFrame, useVoteForm } from './parts.tsx';
@@ -281,6 +282,8 @@ function Moves({
 export function BallotPanel(props: PartProps) {
   const { vote, open, setOpen, canManage, run, busy } = props;
   const editable = canManage && vote.state === 'draft';
+  /** The submission staff asked to take off the ballot, until they confirm or keep it. */
+  const [removing, setRemoving] = useState<VoteOption | null>(null);
   return (
     <Panel
       title="On the ballot"
@@ -355,15 +358,10 @@ export function BallotPanel(props: PartProps) {
                           </Button>
                           <Moves {...props} option={option} index={index} />
                           <Button
+                            variant="dangerOutline"
                             aria-disabled={busy || undefined}
                             onClick={() => {
-                              if (busy) return;
-                              run(
-                                call(removeVoteOption, {
-                                  params: { voteId: vote.id, voteOptionId: option.id },
-                                }),
-                                `${option.title} is off the ballot.`,
-                              );
+                              if (!busy) setRemoving(option);
                             }}
                           >
                             Remove<span className="sr-only"> {option.title}</span>
@@ -378,6 +376,25 @@ export function BallotPanel(props: PartProps) {
           </>
         )}
       </div>
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Take ${removing?.title ?? 'this submission'} off the ballot?`}
+        description="The words voters would read, its cost and whether the applicant agreed the wording go with it. To put it back you add the submission and enter them again."
+        confirm="Take it off the ballot"
+        cancel="Keep it on the ballot"
+        danger
+        onConfirm={() => {
+          if (removing === null) return;
+          setRemoving(null);
+          run(
+            call(removeVoteOption, { params: { voteId: vote.id, voteOptionId: removing.id } }),
+            `${removing.title} is off the ballot.`,
+          );
+        }}
+        onClose={() => {
+          setRemoving(null);
+        }}
+      />
     </Panel>
   );
 }
