@@ -112,6 +112,7 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
       'position',
       'review_kind',
       'adjust_scores',
+      'updated_at',
       eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
     ])
     .where('round_id', '=', roundId)
@@ -121,10 +122,11 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const criteria = await readCriteria(tx, ids);
   const questions = await readQuestions(tx, ids);
   const names = await reviewKindNames(tx);
-  const submitted = await submittedReviews(tx, ids);
-  return stages.map(({ review_kind, reviews_due_on, adjust_scores, ...stage }) => ({
+  const scored = await scoredReviews(tx, ids);
+  return stages.map(({ review_kind, reviews_due_on, adjust_scores, updated_at, ...stage }) => ({
     ...stage,
-    ...(submitted.has(stage.id) ? { submittedReviews: submitted.get(stage.id) } : {}),
+    updatedAt: updated_at.toISOString(),
+    ...(scored.has(stage.id) ? { scoredReviews: scored.get(stage.id) } : {}),
     ...(adjust_scores ? { adjustScores: true } : {}),
     reviewKind: review_kind,
     reviewKindName: names.get(review_kind) ?? null,
@@ -134,20 +136,27 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   }));
 }
 
-/** How many reviews are submitted at each of the stages that has any. */
-export async function submittedReviews(
-  tx: Tx,
-  stageIds: readonly string[],
-): Promise<Map<string, number>> {
+/** How many reviews have a score saved, submitted or not, at each of the stages that has any. */
+async function scoredReviews(tx: Tx, stageIds: readonly string[]): Promise<Map<string, number>> {
   if (stageIds.length === 0) return new Map();
   const rows = await grantsDb(tx)
-    .selectFrom('grants.assignment')
-    .select(['stage_id', (eb) => eb.fn.countAll<string>().as('submitted')])
-    .where('stage_id', 'in', stageIds)
-    .where('status', '=', 'submitted')
-    .groupBy('stage_id')
+    .selectFrom('grants.assignment as a')
+    .select(['a.stage_id', (eb) => eb.fn.countAll<string>().as('scored')])
+    .where('a.stage_id', 'in', stageIds)
+    .where((eb) =>
+      eb.or([
+        eb('a.status', '=', 'submitted'),
+        eb.exists(
+          eb
+            .selectFrom('grants.score as s')
+            .select('s.id')
+            .whereRef('s.assignment_id', '=', 'a.id'),
+        ),
+      ]),
+    )
+    .groupBy('a.stage_id')
     .execute();
-  return new Map(rows.map((row) => [row.stage_id, Number(row.submitted)]));
+  return new Map(rows.map((row) => [row.stage_id, Number(row.scored)]));
 }
 
 /** The questions answered in words of the stages, in order, by stage. */

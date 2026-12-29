@@ -39,6 +39,19 @@ export const fundraisingAuditActions = defineAuditActions('fundraising', [
   'fundraising.letter.written',
   'fundraising.letter.sent',
   'fundraising.letter.not_sent',
+  'fundraising.payment_source.connected',
+  'fundraising.payment_source.changed',
+  'fundraising.payment_source.key_changed',
+  'fundraising.payment_source.stopped',
+  'fundraising.payment_source.ended',
+  'fundraising.payments.imported',
+  'fundraising.payment.recorded',
+  'fundraising.payment.matched',
+  'fundraising.payment.left_out',
+  'fundraising.payment.brought_back',
+  'fundraising.payment.given_back',
+  'fundraising.deposit.paid_in',
+  'fundraising.deposit.undone',
 ]);
 
 export type FundraisingAuditAction = (typeof fundraisingAuditActions)[number];

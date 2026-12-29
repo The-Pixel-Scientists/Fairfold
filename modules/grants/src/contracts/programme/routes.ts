@@ -153,6 +153,7 @@ export const setRubric = defineRoute({
   summary: "Replace a stage's rubric criteria, keeping those with an id",
   params: z.strictObject({ stageId: idSchema }),
   body: rubricInputSchema,
+  refusesStale: true,
   responses: { 200: stageSchema },
 });
 

@@ -10,7 +10,7 @@
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
   bulkDecisionInputSchema,
-  decisionInputSchema,
+  oneDecisionInputSchema,
   decisionListSchema,
   defaultEmailTemplates,
   releaseInputSchema,
@@ -219,7 +219,7 @@ export async function stubDecisions(
         if (one && method === 'GET' && one[2]) return preview(one[1] ?? '');
         if (one && method === 'PUT') {
           const id = one[1] ?? '';
-          const input = decisionInputSchema.parse(body);
+          const input = oneDecisionInputSchema.parse(body);
           const wrong =
             input.outcome === 'accepted' ? rangeProblem(input.amount.amountMinor) : undefined;
           if (wrong) return problem(400, wrong, [{ field: 'body.amount', message: wrong }]);

@@ -21,6 +21,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -98,8 +99,9 @@ function RubricEditor({
   const [done, setDone] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [copying, setCopying] = useState(false);
-  const submitted = stage.submittedReviews ?? 0;
-  const locked = submitted > 0;
+  const scored = stage.scoredReviews ?? 0;
+  const locked = scored > 0;
+  const opened = useOpened({ updatedAt: stage.updatedAt ?? null });
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
 
@@ -133,7 +135,9 @@ function RubricEditor({
         const named = await call(nameReviewKind, { body: { key: body.reviewKind, name } });
         setNames((current) => new Map([...current, [named.key, named.name]]));
       }
-      const result = await call(setRubric, { params: { stageId: stage.id }, body });
+      const result = await opened((options) =>
+        call(setRubric, { params: { stageId: stage.id }, body }, options),
+      );
       setSaved(itemsOf(result.criteria));
       setItems(itemsOf(result.criteria));
       setSavedQuestions(questionItemsOf(result.questions));
@@ -383,14 +387,15 @@ function RubricEditor({
       {locked && (
         <Notice
           title={
-            submitted === 1
-              ? 'One review is submitted, so the scoring is fixed'
-              : `${String(submitted)} reviews are submitted, so the scoring is fixed`
+            scored === 1
+              ? 'One review has scores saved, so the scoring is fixed'
+              : `${String(scored)} reviews have scores saved, so the scoring is fixed`
           }
         >
-          Weights, scales and what each score means stay as they are, so that no score already given
-          changes. You can still correct a criterion&apos;s name or guidance, and the order. To
-          score on something different, add another stage to the round.
+          The criteria, their weights, their scales and what each score means stay as they are, so
+          that no score already given changes. That includes scores in a review still under way. You
+          can still correct a criterion&apos;s name or guidance, and the order. To score on
+          something different, add another stage to the round.
         </Notice>
       )}
       {items.length > 0 && (

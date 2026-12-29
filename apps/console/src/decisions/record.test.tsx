@@ -72,6 +72,7 @@ describe('recording one decision', () => {
     expect(sent.find(({ key }) => key === api.record(cafe.submissionId))?.body).toEqual({
       outcome: 'accepted',
       amount: award(12_500),
+      first: true,
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     const line = screen.getByRole('row', { name: /Riverside Repair Cafe/ });
@@ -97,6 +98,7 @@ describe('recording one decision', () => {
     await waitFor(() => {
       expect(sent.find(({ key }) => key === api.record(cafe.submissionId))?.body).toEqual({
         outcome: 'waitlisted',
+        first: true,
       });
     });
   });
@@ -117,7 +119,7 @@ describe('recording one decision', () => {
     expect(within(dialog).queryByRole('group', { name: 'Reasons (optional)' })).toBeNull();
     await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
     const reasons = within(dialog).getByRole('group', { name: 'Reasons (optional)' });
-    expect(reasons.textContent).toContain('Only staff see these.');
+    expect(reasons.textContent).toContain('Applicants do not see these in the portal');
     await user.click(within(reasons).getByRole('checkbox', { name: /^The need was not clear/ }));
     await user.type(
       within(dialog).getByLabelText(/^Feedback for the applicant/),
@@ -130,6 +132,7 @@ describe('recording one decision', () => {
         outcome: 'declined',
         reasons: ['need_unclear'],
         feedback: 'Tell us who will use it.',
+        first: true,
       });
     });
   });
@@ -229,6 +232,34 @@ describe('recording one decision', () => {
         'This decision has been released, so it can no longer change.',
       ),
     ).toBeTruthy();
+  });
+
+  it('says someone else decided first, once, and then lets them change it', async () => {
+    const user = userEvent.setup();
+    const words = 'Someone else has changed this decision since you opened the page.';
+    const sent = stubApi({
+      ...pageReads(),
+      [api.record(cafe.submissionId)]: (body) =>
+        'first' in (body as object) ? problem(409, words) : ok(decision('declined')),
+    });
+    await openPage();
+    await user.click(
+      screen.getByRole('button', { name: action('Record decision', 'Riverside Repair Cafe') }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Record decision' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    const save = within(dialog).getByRole('button', { name: 'Record decision' });
+    await user.click(save);
+    expect(await within(dialog).findByText(words)).toBeTruthy();
+    await user.click(save);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    const bodies = sent.filter(({ key }) => key === api.record(cafe.submissionId));
+    expect(bodies.map(({ body }) => body)).toEqual([
+      { outcome: 'declined', first: true },
+      { outcome: 'declined' },
+    ]);
   });
 
   it('returns focus to the button that opened it when cancelled', async () => {

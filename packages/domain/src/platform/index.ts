@@ -76,6 +76,7 @@ export {
   headingAt,
   meaningOf,
   meaningOfBlank,
+  otherCurrencyIn,
   readAmount,
   readDate,
   readNumber,
@@ -205,7 +206,8 @@ export {
   LATEST_DAY,
   restatedDay,
 } from './entered-day.ts';
-export { holdsWords, likeContaining, searchKey } from './search-words.ts';
+export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
   CALENDAR_TYPE,

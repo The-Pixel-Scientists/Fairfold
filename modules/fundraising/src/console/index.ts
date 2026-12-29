@@ -11,6 +11,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 
 import {
   ASKS_PATH,
+  BANK_PATH,
   CAMPAIGNS_PATH,
   GIFT_AID_PATH,
   GIFTS_PATH,
@@ -18,8 +19,14 @@ import {
   LEGACIES_PATH,
   LETTERS_PATH,
   NEW_DECLARATION_PATH,
+  NEW_SERVICE_PATH,
+  PAY_IN_PATH,
+  PAYMENT_FILE_PATH,
+  PAYMENTS_PATH,
   PROMISES_PATH,
+  SERVICES_PATH,
   SETTINGS_PATH,
+  SMALL_DONATIONS_PATH,
   SUPPORTERS_PATH,
   THANKS_PATH,
 } from './paths.ts';
@@ -66,6 +73,38 @@ export const fundraisingConsoleRoutes: readonly RouteDefinition[] = [
       one: () => import('./GiftPage.tsx'),
     },
   ),
+  { path: PAYMENTS_PATH, title: 'Payments', load: () => import('./PaymentsPage.tsx') },
+  {
+    path: PAYMENT_FILE_PATH,
+    title: 'Take in a giving site’s file',
+    load: () => import('./PaymentFilePage.tsx'),
+  },
+  { path: BANK_PATH, title: 'Money in the bank', load: () => import('./BankPage.tsx') },
+  { path: PAY_IN_PATH, title: 'Pay gifts in together', load: () => import('./PayInPage.tsx') },
+  {
+    path: `${BANK_PATH}/:depositId`,
+    title: 'Money that reached the bank',
+    params: ids,
+    load: () => import('./DepositPage.tsx'),
+  },
+  { path: SERVICES_PATH, title: 'Payment services', load: () => import('./ServicesPage.tsx') },
+  {
+    path: NEW_SERVICE_PATH,
+    title: 'Connect a payment service',
+    load: () => import('./ServiceFormPage.tsx'),
+  },
+  {
+    path: `${SERVICES_PATH}/:paymentSourceId`,
+    title: 'Payment service',
+    params: ids,
+    load: () => import('./ServicePage.tsx'),
+  },
+  {
+    path: `${SERVICES_PATH}/:paymentSourceId/change`,
+    title: 'Change a payment service',
+    params: ids,
+    load: () => import('./ServiceFormPage.tsx'),
+  },
   ...recordRoutes(
     PROMISES_PATH,
     'promiseId',
@@ -120,6 +159,11 @@ export const fundraisingConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./LetterPage.tsx'),
   },
   { path: GIFT_AID_PATH, title: 'Gift Aid', load: () => import('./GiftAidPage.tsx') },
+  {
+    path: SMALL_DONATIONS_PATH,
+    title: 'Small cash donations',
+    load: () => import('./SmallDonationsPage.tsx'),
+  },
   {
     path: NEW_DECLARATION_PATH,
     title: 'Record a declaration',

@@ -243,6 +243,7 @@ import {
   programmeAreaChange,
   programmeCaseChange,
   decisionChange,
+  rubricChange,
   settingsChange,
 } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -537,6 +538,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     embedOrigin: inputs.embedOrigin ?? null,
     auth: inputs.auth ?? noAuth,
     portalCss: inputs.portalCss ?? true,
+    demo: inputs.demo ?? false,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -943,7 +945,7 @@ export function composeModules(
       route(programmeRoutes.updateRound, grants.updateRound, changeOf('grants.round', 'roundId')),
       route(programmeRoutes.listStages, grants.listStages),
       route(programmeRoutes.setStages, grants.setStages),
-      route(programmeRoutes.setRubric, grants.setRubric),
+      route(programmeRoutes.setRubric, grants.setRubric, rubricChange),
       route(programmeRoutes.listRubrics, grants.listRubrics),
       route(programmeRoutes.setAdjustedScores, grants.setAdjustedScores),
       route(programmeRoutes.listReviewKindNames, grants.listReviewKindNames),
@@ -1427,7 +1429,8 @@ export function composeModules(
       route(decisionRoutes.recordDecision, grants.recordDecision, decisionChange),
       route(decisionRoutes.recordDecisions, grants.recordDecisions),
       route(decisionRoutes.previewDecisionEmail, grants.previewDecisionEmail),
-      route(decisionRoutes.releaseDecisions, grants.releaseDecisions),
+      // A release names the time each decision was read, for every one in the round.
+      route(decisionRoutes.releaseDecisions, grants.releaseDecisions, { bodyLimit: 1_000_000 }),
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
@@ -1445,6 +1448,7 @@ export function composeModules(
       }),
       route(referenceRoutes.askRefereeAgain, grants.askRefereeAgain),
       route(referenceRoutes.removeApplicantReference, grants.removeApplicantReference),
+      route(referenceRoutes.removeNamedReferee, grants.removeNamedReferee),
       route(referenceRoutes.getReferenceQuestions, grants.getReferenceQuestions),
       route(
         referenceRoutes.setReferenceQuestions,
