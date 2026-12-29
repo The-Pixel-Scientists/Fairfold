@@ -158,9 +158,9 @@ What v1.0 adds to v0.12.3, beside the fixes:
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
-  grants, and links to the organisation's accounts package, starting with
-  Xero, or by a file any package can import. The Xero link and the layouts of
-  the file still need checking against live organisations.
+  grants, and links to the organisation's accounts package: Xero, QuickBooks
+  Online or Sage Intacct, or a file any package can import. The three links and
+  the layouts of the file still need checking against live organisations.
 - **Activities** has its first version: a charity's own projects with their
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that

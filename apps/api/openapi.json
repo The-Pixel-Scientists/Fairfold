@@ -502327,8 +502327,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -502351,6 +502357,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -502435,7 +502443,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -502445,7 +502454,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -502532,6 +502542,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -502616,16 +502629,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -502693,6 +502709,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -502918,6 +502935,97 @@
                   {
                     "type": "object",
                     "properties": {
+                      "package": { "type": "string", "enum": ["quickbooks"] },
+                      "accountName": { "type": "string" },
+                      "secret": { "type": "string" },
+                      "testCompany": { "type": "boolean" },
+                      "startOn": { "type": "string", "format": "date" }
+                    },
+                    "required": ["package", "accountName", "secret", "testCompany", "startOn"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "package": { "type": "string", "enum": ["intacct"] },
+                      "accountName": { "type": "string" },
+                      "secret": { "type": "string" },
+                      "signInAs": { "type": "string" },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "GBP",
+                          "EUR",
+                          "USD",
+                          "CAD",
+                          "AUD",
+                          "NZD",
+                          "CHF",
+                          "SEK",
+                          "NOK",
+                          "DKK",
+                          "PLN",
+                          "CZK",
+                          "HUF",
+                          "RON",
+                          "JPY",
+                          "KRW",
+                          "CNY",
+                          "HKD",
+                          "SGD",
+                          "TWD",
+                          "INR",
+                          "PKR",
+                          "BDT",
+                          "LKR",
+                          "NPR",
+                          "MYR",
+                          "IDR",
+                          "PHP",
+                          "THB",
+                          "VND",
+                          "AED",
+                          "SAR",
+                          "QAR",
+                          "ILS",
+                          "TRY",
+                          "EGP",
+                          "MAD",
+                          "NGN",
+                          "GHS",
+                          "KES",
+                          "UGX",
+                          "TZS",
+                          "RWF",
+                          "ETB",
+                          "ZAR",
+                          "ZMW",
+                          "MWK",
+                          "XOF",
+                          "XAF",
+                          "BRL",
+                          "MXN",
+                          "ARS",
+                          "CLP",
+                          "COP",
+                          "PEN"
+                        ]
+                      },
+                      "startOn": { "type": "string", "format": "date" }
+                    },
+                    "required": [
+                      "package",
+                      "accountName",
+                      "secret",
+                      "signInAs",
+                      "currency",
+                      "startOn"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
                       "package": { "type": "string", "enum": ["file"] },
                       "currency": {
                         "type": "string",
@@ -503032,8 +503140,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -503056,6 +503170,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -503140,7 +503256,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -503150,7 +503267,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -503237,6 +503355,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -503321,16 +503442,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -503398,6 +503522,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -503661,7 +503786,8 @@
                 "type": "object",
                 "properties": {
                   "accountName": { "type": "string" },
-                  "secret": { "type": "string" }
+                  "secret": { "type": "string" },
+                  "signInAs": { "default": null, "type": ["string", "null"] }
                 },
                 "required": ["accountName", "secret"],
                 "additionalProperties": false
@@ -503687,8 +503813,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -503711,6 +503843,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -503795,7 +503929,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -503805,7 +503940,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -503892,6 +504028,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -503976,16 +504115,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -504053,6 +504195,845 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
+                    "counts",
+                    "unmapped"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/payments/accounts-link/sign-in": {
+      "post": {
+        "summary": "Begin signing in to an accounts package that asks a person to",
+        "tags": ["Payments"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "address": { "type": "string", "format": "uri" } },
+                  "required": ["address"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/payments/accounts-link/sign-in/finish": {
+      "post": {
+        "summary": "Take what the accounts package sent the member back with",
+        "tags": ["Payments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string" },
+                  "state": { "type": "string" },
+                  "companyId": { "type": "string" }
+                },
+                "required": ["code", "state", "companyId"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
+                            "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
+                            "organisationName": { "type": ["string", "null"] },
+                            "organisationCurrency": { "type": ["string", "null"] },
+                            "status": {
+                              "type": "string",
+                              "enum": ["new", "working", "stopped", "ended"]
+                            },
+                            "problem": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "signed_out",
+                                    "not_allowed",
+                                    "unreachable",
+                                    "busy",
+                                    "package_failed",
+                                    "no_secret",
+                                    "refused",
+                                    "waits_for_approval",
+                                    "settled_gone",
+                                    "no_payee",
+                                    "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
+                                    "other"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "refreshedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "checkedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "startOn": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "sends": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
+                                  }
+                                },
+                                "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
+                                "arriveAs": { "type": "string", "enum": ["draft", "approved"] },
+                                "accounts": {
+                                  "type": "object",
+                                  "properties": {
+                                    "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] },
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
+                                  },
+                                  "required": [
+                                    "grants",
+                                    "work",
+                                    "payable",
+                                    "bank",
+                                    "returned",
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "donorsName": { "type": "string", "maxLength": 200 },
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
+                              },
+                              "required": [
+                                "startOn",
+                                "sends",
+                                "paymentsAs",
+                                "arriveAs",
+                                "accounts",
+                                "donorsName",
+                                "programmeCategoryId",
+                                "fundCategoryId",
+                                "journalId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "layout": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 40,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "holds": {
+                                            "type": "string",
+                                            "enum": [
+                                              "number",
+                                              "date",
+                                              "due_on",
+                                              "what",
+                                              "detail",
+                                              "payee",
+                                              "payee_reference",
+                                              "description",
+                                              "numbered",
+                                              "currency",
+                                              "text",
+                                              "line_number",
+                                              "account_code",
+                                              "account_name",
+                                              "debit",
+                                              "credit",
+                                              "amount",
+                                              "size",
+                                              "side",
+                                              "option_code",
+                                              "option_name",
+                                              "category_name"
+                                            ]
+                                          },
+                                          "heading": { "type": "string", "maxLength": 100 },
+                                          "text": { "type": "string", "maxLength": 100 },
+                                          "categoryId": { "type": ["string", "null"] },
+                                          "most": { "type": ["number", "null"] },
+                                          "first": { "type": "boolean" }
+                                        },
+                                        "required": [
+                                          "holds",
+                                          "heading",
+                                          "text",
+                                          "categoryId",
+                                          "most",
+                                          "first"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "header": { "type": "boolean" },
+                                    "dates": { "type": "string", "enum": ["uk", "iso", "us"] },
+                                    "separator": {
+                                      "type": "string",
+                                      "enum": ["comma", "semicolon", "tab"]
+                                    },
+                                    "debitWord": { "type": "string", "maxLength": 20 },
+                                    "creditWord": { "type": "string", "maxLength": 20 }
+                                  },
+                                  "required": [
+                                    "columns",
+                                    "header",
+                                    "dates",
+                                    "separator",
+                                    "debitWord",
+                                    "creditWord"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "package",
+                            "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
+                            "organisationName",
+                            "organisationCurrency",
+                            "status",
+                            "problem",
+                            "refreshedAt",
+                            "checkedAt",
+                            "createdAt",
+                            "settings",
+                            "layout"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "canKeepCredentials": { "type": "boolean" },
+                    "currencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "GBP",
+                          "EUR",
+                          "USD",
+                          "CAD",
+                          "AUD",
+                          "NZD",
+                          "CHF",
+                          "SEK",
+                          "NOK",
+                          "DKK",
+                          "PLN",
+                          "CZK",
+                          "HUF",
+                          "RON",
+                          "JPY",
+                          "KRW",
+                          "CNY",
+                          "HKD",
+                          "SGD",
+                          "TWD",
+                          "INR",
+                          "PKR",
+                          "BDT",
+                          "LKR",
+                          "NPR",
+                          "MYR",
+                          "IDR",
+                          "PHP",
+                          "THB",
+                          "VND",
+                          "AED",
+                          "SAR",
+                          "QAR",
+                          "ILS",
+                          "TRY",
+                          "EGP",
+                          "MAD",
+                          "NGN",
+                          "GHS",
+                          "KES",
+                          "UGX",
+                          "TZS",
+                          "RWF",
+                          "ETB",
+                          "ZAR",
+                          "ZMW",
+                          "MWK",
+                          "XOF",
+                          "XAF",
+                          "BRL",
+                          "MXN",
+                          "ARS",
+                          "CLP",
+                          "COP",
+                          "PEN"
+                        ]
+                      }
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sign_in",
+                          "codes",
+                          "grants_account",
+                          "payable_account",
+                          "bank_account",
+                          "receivable_account",
+                          "journal",
+                          "donations_account",
+                          "sends"
+                        ]
+                      }
+                    },
+                    "returnTo": { "type": "string", "format": "uri" },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "ready": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "held": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waiting": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sent": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "leftOut": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "differs": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "files": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "ready",
+                        "held",
+                        "waiting",
+                        "failed",
+                        "sent",
+                        "leftOut",
+                        "differs",
+                        "files"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "unmapped": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "link",
+                    "canKeepCredentials",
+                    "currencies",
+                    "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -504306,7 +505287,8 @@
                   },
                   "donorsName": { "type": "string", "maxLength": 200 },
                   "programmeCategoryId": { "type": ["string", "null"] },
-                  "fundCategoryId": { "type": ["string", "null"] }
+                  "fundCategoryId": { "type": ["string", "null"] },
+                  "journalId": { "default": null, "type": ["string", "null"] }
                 },
                 "required": [
                   "startOn",
@@ -504341,8 +505323,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -504365,6 +505353,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -504449,7 +505439,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -504459,7 +505450,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -504546,6 +505538,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -504630,16 +505625,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -504707,6 +505705,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -504932,8 +505931,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -504956,6 +505961,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -505040,7 +506047,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -505050,7 +506058,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -505137,6 +506146,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -505221,16 +506233,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -505298,6 +506313,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -505523,8 +506539,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -505547,6 +506569,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -505631,7 +506655,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -505641,7 +506666,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -505728,6 +506754,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -505812,16 +506841,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -505889,6 +506921,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -506132,6 +507165,20 @@
                         "additionalProperties": false
                       }
                     },
+                    "journals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "class": { "type": ["string", "null"] },
+                          "code": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name", "class", "code"],
+                        "additionalProperties": false
+                      }
+                    },
                     "categories": {
                       "type": "array",
                       "items": {
@@ -506189,7 +507236,7 @@
                       }
                     }
                   },
-                  "required": ["accounts", "banks", "categories", "mappings"],
+                  "required": ["accounts", "banks", "journals", "categories", "mappings"],
                   "additionalProperties": false
                 }
               }
@@ -506449,6 +507496,20 @@
                         "additionalProperties": false
                       }
                     },
+                    "journals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "class": { "type": ["string", "null"] },
+                          "code": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name", "class", "code"],
+                        "additionalProperties": false
+                      }
+                    },
                     "categories": {
                       "type": "array",
                       "items": {
@@ -506506,7 +507567,7 @@
                       }
                     }
                   },
-                  "required": ["accounts", "banks", "categories", "mappings"],
+                  "required": ["accounts", "banks", "journals", "categories", "mappings"],
                   "additionalProperties": false
                 }
               }
@@ -506885,6 +507946,7 @@
                                 "no_donations",
                                 "no_fees",
                                 "gone_account",
+                                "no_journal",
                                 "other_currency",
                                 "bill_first",
                                 "invoice_first"
@@ -507906,6 +508968,8 @@
                                   "settled_gone",
                                   "no_payee",
                                   "no_bank",
+                                  "no_journal",
+                                  "sign_in_again",
                                   "other"
                                 ]
                               },
@@ -508421,6 +509485,8 @@
                             "settled_gone",
                             "no_payee",
                             "no_bank",
+                            "no_journal",
+                            "sign_in_again",
                             "other"
                           ]
                         },
@@ -508528,7 +509594,10 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
-                    "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                    "package": {
+                      "type": "string",
+                      "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                    },
                     "lines": {
                       "type": "array",
                       "items": {
@@ -509401,6 +510470,8 @@
                             "settled_gone",
                             "no_payee",
                             "no_bank",
+                            "no_journal",
+                            "sign_in_again",
                             "other"
                           ]
                         },
@@ -509508,7 +510579,10 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
-                    "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                    "package": {
+                      "type": "string",
+                      "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                    },
                     "lines": {
                       "type": "array",
                       "items": {
@@ -509853,8 +510927,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -509877,6 +510957,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -509961,7 +511043,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -509971,7 +511054,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -510058,6 +511142,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -510142,16 +511229,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -510219,6 +511309,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],
@@ -510582,6 +511673,8 @@
                             "settled_gone",
                             "no_payee",
                             "no_bank",
+                            "no_journal",
+                            "sign_in_again",
                             "other"
                           ]
                         },
@@ -510689,7 +511782,10 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
-                    "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                    "package": {
+                      "type": "string",
+                      "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                    },
                     "lines": {
                       "type": "array",
                       "items": {
@@ -511167,6 +512263,20 @@
                         "additionalProperties": false
                       }
                     },
+                    "journals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "class": { "type": ["string", "null"] },
+                          "code": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name", "class", "code"],
+                        "additionalProperties": false
+                      }
+                    },
                     "categories": {
                       "type": "array",
                       "items": {
@@ -511224,7 +512334,7 @@
                       }
                     }
                   },
-                  "required": ["accounts", "banks", "categories", "mappings"],
+                  "required": ["accounts", "banks", "journals", "categories", "mappings"],
                   "additionalProperties": false
                 }
               }
@@ -511510,8 +512620,14 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
-                            "package": { "type": "string", "enum": ["xero", "file", "practice"] },
+                            "package": {
+                              "type": "string",
+                              "enum": ["xero", "quickbooks", "intacct", "file", "practice"]
+                            },
                             "accountName": { "type": ["string", "null"] },
+                            "signInAs": { "type": ["string", "null"] },
+                            "testCompany": { "type": "boolean" },
+                            "signedIn": { "type": "boolean" },
                             "organisationName": { "type": ["string", "null"] },
                             "organisationCurrency": { "type": ["string", "null"] },
                             "status": {
@@ -511534,6 +512650,8 @@
                                     "settled_gone",
                                     "no_payee",
                                     "no_bank",
+                                    "no_journal",
+                                    "sign_in_again",
                                     "other"
                                   ]
                                 },
@@ -511618,7 +512736,8 @@
                                 },
                                 "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
-                                "fundCategoryId": { "type": ["string", "null"] }
+                                "fundCategoryId": { "type": ["string", "null"] },
+                                "journalId": { "default": null, "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -511628,7 +512747,8 @@
                                 "accounts",
                                 "donorsName",
                                 "programmeCategoryId",
-                                "fundCategoryId"
+                                "fundCategoryId",
+                                "journalId"
                               ],
                               "additionalProperties": false
                             },
@@ -511715,6 +512835,9 @@
                             "id",
                             "package",
                             "accountName",
+                            "signInAs",
+                            "testCompany",
+                            "signedIn",
                             "organisationName",
                             "organisationCurrency",
                             "status",
@@ -511799,16 +512922,19 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "sign_in",
                           "codes",
                           "grants_account",
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "journal",
                           "donations_account",
                           "sends"
                         ]
                       }
                     },
+                    "returnTo": { "type": "string", "format": "uri" },
                     "counts": {
                       "type": "object",
                       "properties": {
@@ -511876,6 +513002,7 @@
                     "canKeepCredentials",
                     "currencies",
                     "steps",
+                    "returnTo",
                     "counts",
                     "unmapped"
                   ],

@@ -177,6 +177,8 @@ export const financeComposition: ModuleFactory = (deps) => {
         replay: ({ tx, context }) => handlers.getAccountsOverview({ tx, context, input: {} }),
       }),
       route(financeRoutes.setAccountsCredentials, handlers.setAccountsCredentials),
+      route(financeRoutes.startAccountsSignIn, handlers.startAccountsSignIn),
+      route(financeRoutes.finishAccountsSignIn, handlers.finishAccountsSignIn),
       route(financeRoutes.setAccountsSettings, handlers.setAccountsSettings),
       route(financeRoutes.endAccountsLink, handlers.endAccountsLink),
       route(financeRoutes.refreshAccountsLink, handlers.refreshAccountsLink),

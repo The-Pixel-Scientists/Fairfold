@@ -13,6 +13,10 @@
   what is not in your accounts yet, send up to 200 records at a time, and see
   where each stands there. Programmes, funds and kinds of money owed can go to
   accounts and tracking categories of their own.
+- **Your accounts package** links straight to QuickBooks Online and Sage Intacct
+  too. In QuickBooks a member signs in and picks the company. Sage Intacct gets
+  journal entries, as drafts or posted. Neither has been tried with the package
+  itself yet.
 - Payments under a contract in Activities can be asked for, approved and
   released like a grant payment. In the accounts they go to an account of their
   own, never to grants.

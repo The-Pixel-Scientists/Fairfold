@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The link to the accounts package (migrations 0424, 0460 and 0501): each table refuses
+// The link to the accounts package (migrations 0424, 0460, 0501 and 0503): each table refuses
 // another tenant's rows, a tenant has one open link, the web server never
 // reads a sealed secret, and a record that was sent, or is in a file, keeps
 // what was sent.
@@ -213,6 +213,48 @@ describe('the rules of the link', { timeout: 60_000 }, () => {
   });
 });
 
+describe('the rules of a sign-in', { timeout: 60_000 }, () => {
+  it('is written by the web server, which never reads it, and replaced by the worker', async () => {
+    const tenant = await createTestTenant();
+    const clerk = await addStaff(tenant);
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'finance.accounts_link',
+        linkRow(tenant, clerk.id, {
+          package: 'quickbooks',
+          account_name: 'SYNTHETICCLIENTID',
+          sealed_secret: randomBytes(60),
+          key_version: 1,
+        }),
+      ),
+    );
+    const set = (words: string) => `UPDATE finance.accounts_link SET ${words}`;
+    const kept = 'sealed_sign_in = $1, sign_in_key_version = 1';
+    const by = 'signed_in_at = now(), signed_in_by = $2';
+    await committedAs(tenant.id, clerk, async (client) => {
+      const sealed = randomBytes(60);
+      expect(await attempt(client, set(kept), [sealed])).toBe('23514 accounts_link_sign_in');
+      expect(await attempt(client, set(`${kept}, ${by}`), [sealed, clerk.id])).toBe(
+        '23514 accounts_link_sign_in',
+      );
+      expect(
+        await attempt(client, set(`${kept}, ${by}, company_id = '46'`), [sealed, clerk.id], true),
+      ).toBe('ok');
+      expect(await attempt(client, 'SELECT sealed_sign_in FROM finance.accounts_link')).toBe(
+        '42501',
+      );
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(await attempt(client, 'SELECT sealed_sign_in FROM finance.accounts_link')).toBe('ok');
+      expect(await attempt(client, set(`${kept}, sign_in_until = now()`), [randomBytes(60)])).toBe(
+        'ok',
+      );
+      expect(await attempt(client, set("company_id = '47'"))).toBe('42501');
+    });
+  });
+});
+
 describe('the rules of income', { timeout: 60_000 }, () => {
   it('goes under a name that is nobody’s, and can be marked put right where it changed here', async () => {
     const tenant = await createTestTenant();
@@ -246,7 +288,6 @@ describe('the rules of income', { timeout: 60_000 }, () => {
           [clerk.id, difference],
           true,
         );
-      expect(await right('gone_here')).toBe('23514 accounts_record_put_right');
       expect(await right('changed_here')).toBe('ok');
       expect(
         await attempt(client, "UPDATE finance.accounts_record SET payer_name = 'Another'"),

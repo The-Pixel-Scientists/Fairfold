@@ -71,9 +71,10 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
   and the demo sends to neither. An equality monitoring report counts one
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
-- **Payments.** The link to Xero was tested against a stand-in, not a live
-  organisation, and other accounts packages are linked by a file
-  to import, whose layouts were not tried in a live copy of each. Money owed
+- **Payments.** The links to Xero, QuickBooks Online and Sage Intacct were
+  tested against stand-ins, not the packages themselves. Other accounts packages
+  are linked by a file to import, whose layouts were not tried in a live copy of
+  each. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, until seven years after the last payment. No funder can change

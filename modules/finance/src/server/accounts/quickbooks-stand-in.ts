@@ -87,6 +87,8 @@ export class QuickbooksStandIn {
   readonly next: (() => Response | Promise<Response>)[] = [];
   company: Json = { Id: '1', CompanyName: 'Synthetic Giving', Country: 'GB' };
   classes = true;
+  /** Where its app says a member may be sent back to. */
+  returnTo = quickbooksReturn;
   /** How long it says each token lasts. */
   seconds = 3600;
   readonly host: string;
@@ -159,7 +161,7 @@ export class QuickbooksStandIn {
     if (headers.get('authorization') !== basic) return json({ error: 'invalid_client' }, 401);
     const given =
       form.get('grant_type') === 'authorization_code'
-        ? form.get('redirect_uri') === quickbooksReturn && form.get('code')
+        ? form.get('redirect_uri') === this.returnTo && form.get('code')
         : form.get('refresh_token');
     if (!given || !this.#open.delete(given)) return json({ error: 'invalid_grant' }, 400);
     this.expire();

@@ -195,6 +195,9 @@ const accounts = {
     id: uuid(401),
     package: 'xero',
     accountName: 'ABC123',
+    signInAs: null as unknown,
+    testCompany: false,
+    signedIn: false,
     organisationName: 'Northfield Foundation',
     organisationCurrency: 'GBP',
     status: 'working',
@@ -221,9 +224,11 @@ const accounts = {
       donorsName: 'Donations',
       programmeCategoryId: 'programme',
       fundCategoryId: 'fund',
+      journalId: null,
     },
     layout: null as unknown,
   },
+  returnTo: 'https://console.example.org/northfield/payments/accounts/connected',
   canKeepCredentials: true,
   currencies: ['GBP', 'EUR'],
   steps: [],
@@ -301,6 +306,7 @@ const choices = {
     { id: '840', name: 'Grants payable', class: 'liability', code: null },
   ],
   banks: [{ id: 'bank-1', name: 'Grants account', class: 'bank', code: null }],
+  journals: [{ id: 'GJ', name: 'General journal', class: null, code: null }],
   categories: [options('Programme', 'Communities'), options('Fund', 'Restricted')],
   mappings: [
     {
@@ -429,6 +435,18 @@ const fileDetail = {
 const linkedByFile = {
   'GET /console/payments/accounts-link': ok(byFile),
   'GET /console/payments/accounts-link/choices': ok(choices),
+};
+
+const signInFirst = {
+  ...accounts,
+  link: {
+    ...accounts.link,
+    package: 'quickbooks',
+    status: 'stopped',
+    problem: 'sign_in_again',
+    testCompany: true,
+  },
+  steps: ['sign_in'],
 };
 
 const oneOwed = {
@@ -605,6 +623,50 @@ const states = [
       });
       await page.goto('/northfield/payments/accounts/settings');
       await expect(page.getByText('Programmes, funds and kinds')).toBeVisible();
+    },
+  },
+  {
+    name: 'linking QuickBooks Online',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/accounts-link': ok({ ...accounts, link: null }),
+      });
+      await page.goto('/northfield/payments/accounts');
+      await page.getByText('QuickBooks Online', { exact: true }).click();
+      await expect(page.getByText(accounts.returnTo)).toBeVisible();
+    },
+  },
+  {
+    name: 'an accounts link that someone has to sign in to again',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/accounts-link': ok(signInFirst),
+        'GET /console/payments/accounts-link/choices': ok(choices),
+      });
+      await page.goto('/northfield/payments/accounts/settings');
+      await expect(
+        page.getByRole('button', { name: 'Sign in to QuickBooks Online' }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'coming back from signing in to the accounts package',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {});
+      await page.goto('/northfield/payments/accounts/connected?code=AB1&state=1.bm90ZQ&realmId=46');
+      await expect(page.getByRole('button', { name: 'Finish linking' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the settings of a link to Sage Intacct',
+    open: async (page: Page) => {
+      const link = { ...accounts.link, package: 'intacct', signInAs: 'fairfold@northfield' };
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/accounts-link': ok({ ...accounts, link, steps: ['journal'] }),
+        'GET /console/payments/accounts-link/choices': ok(choices),
+      });
+      await page.goto('/northfield/payments/accounts/settings');
+      await expect(page.getByLabel('Journal', { exact: true })).toBeVisible();
     },
   },
   {
