@@ -19,8 +19,8 @@ Constraints:
 - An email about a grant may be private to the team, or may be something the
   grantee said to the funder. Only the member knows which.
 - A web page gets only what the mail program hands it, as at December 2026.
-  Thunderbird on Linux was tried. The rest is from the programs' help pages,
-  forums and bug reports:
+  Thunderbird 140 on Linux was tried, with Chromium. The rest is from the
+  programs' help pages, forums and bug reports:
 
 | Mail program                            | What dropping an email gives the page |
 | --------------------------------------- | ------------------------------------- |

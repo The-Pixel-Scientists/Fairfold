@@ -135,7 +135,7 @@ describe('an email dropped on a record', () => {
     expect(within(dialog).queryByRole('checkbox', { name: /Ada Lovelace|Bo Reed/ })).toBeNull();
     expect(
       within(dialog).getByText(
-        /Ada Lovelace wrote it, so it goes on their timeline too\. .*Bo Reed, so it is listed/,
+        /Ada Lovelace wrote it, so it goes on their timeline too\. Also in the email: Bo Reed\./,
       ),
     ).toBeTruthy();
     expect(within(dialog).getByRole('checkbox', { name: /Hill Farm Trust/ })).toHaveProperty(

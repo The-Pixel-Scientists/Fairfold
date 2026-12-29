@@ -74,7 +74,7 @@ function PeopleInIt({ preview, of }: { preview: EmailPreview; of: Of }) {
       {main !== '' &&
         `${main} ${preview.direction === 'sent' ? 'was sent it' : 'wrote it'}, so it goes on their timeline too. `}
       {others !== '' &&
-        `It is also between or about ${others}, so it is listed with their emails but is not on their timeline.`}
+        `Also in the email: ${others}. It is listed with their emails, but is not on their timeline.`}
     </p>
   );
 }
