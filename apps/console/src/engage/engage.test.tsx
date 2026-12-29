@@ -280,6 +280,8 @@ describe('a draft', () => {
     await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
     const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
     expect(dialog.textContent).toContain('Newsletter readers');
+    // The count on the page behind is said in the question too.
+    expect(dialog.textContent).toContain(`Sent now, that is ${String(estimate.allowed)} people.`);
     await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
 
     expect(await screen.findByText('This mailing is going out')).toBeTruthy();
