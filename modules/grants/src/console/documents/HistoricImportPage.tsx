@@ -174,7 +174,7 @@ function ManifestStep({
                     void send(parsed.rows);
                   }}
                 >
-                  Send {count(parsed.rows.length)} rows
+                  Send {count(parsed.rows.length)} {parsed.rows.length === 1 ? 'row' : 'rows'}
                 </Button>
               </div>
             </div>
