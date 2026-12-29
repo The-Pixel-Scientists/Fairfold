@@ -106,7 +106,10 @@ Open `fairfold.env` and set at least:
 | `TPS_SMTP_FROM`    | `grants@example.org`                               |
 | `TPS_SMTP_USER`    | The relay's login, if it needs one, or leave empty |
 
-If the relay needs a login, put its password in a file of its own.
+Some relays let a server in by its IP address and have no login. Register the
+server's address with the relay, leave `TPS_SMTP_USER` empty and make no
+password file. If the relay needs a login, put its password in a file of its
+own.
 
 Bash, on the server:
 
