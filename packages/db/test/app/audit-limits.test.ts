@@ -242,12 +242,17 @@ describe('grants.rubric_criterion, once scored (P3-03)', { timeout: 60_000 }, ()
     );
   });
 
-  it('refuses a new weight or scale once a submitted review has scored it', async () => {
+  it('refuses a new weight or scale once any review of its stage is submitted', async () => {
     const review = await asMigratorIn(tenant.id, async (client) => {
       const { id, review: added } = await addAssignment(client, tenant);
       await insertRow(client, 'grants.score', scoreRow(tenant, added, id));
       await client.query("UPDATE grants.assignment SET status = 'submitted' WHERE id = $1", [id]);
       return added;
+    });
+    // Its review is not submitted, so its stage may still change.
+    const open = await asMigratorIn(tenant.id, async (client) => {
+      const { review: added } = await addAssignment(client, tenant);
+      return added.criteria[0];
     });
     const [scored, unscored] = review.criteria;
     const change = (set: string) =>
@@ -255,7 +260,8 @@ describe('grants.rubric_criterion, once scored (P3-03)', { timeout: 60_000 }, ()
     await asRoleIn('app_api', tenant.id, async (client) => {
       for (const set of ['weight = weight + 1', 'scale_min = 0', 'scale_max = 10']) {
         expect(await outcome(client, change(set), [scored, staff]), set).toBe('55000');
-        expect(await outcome(client, change(set), [unscored, staff]), set).toBe('ok');
+        expect(await outcome(client, change(set), [unscored, staff]), set).toBe('55000');
+        expect(await outcome(client, change(set), [open, staff]), set).toBe('ok');
       }
       for (const set of ["label = 'Need, revised'", 'weight = weight']) {
         expect(await outcome(client, change(set), [scored, staff]), set).toBe('ok');
