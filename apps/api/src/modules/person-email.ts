@@ -12,7 +12,7 @@ import type { TenantTransaction } from '../database.ts';
 import type { Mail } from './types.ts';
 
 /** Mail server failures worth another try. */
-const TRANSIENT: ReadonlySet<string> = new Set(['connection_failed', 'timeout']);
+export const TRANSIENT: ReadonlySet<string> = new Set(['connection_failed', 'timeout']);
 
 /** The address party gives an erased person. */
 const ERASED_ADDRESS = /@erased\.invalid$/;

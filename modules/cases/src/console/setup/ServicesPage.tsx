@@ -20,10 +20,12 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
+  appointmentReminderEmail,
   createCaseService,
   formBoxes,
   getCaseSetUpChoices,
   listCaseServices,
+  MAX_REMINDER_DAYS,
   noFormFields,
   updateCaseService,
 } from '../../contracts/index.ts';
@@ -37,7 +39,7 @@ import type {
 import { lastField, naming, wholeOrNull } from '../forms.ts';
 import { FormDialog, LongBox, None, RowButton, SelectBox, TextBox } from '../Page.tsx';
 import { SERVICES_PATH } from '../paths.ts';
-import { counted } from '../words.ts';
+import { counted, daysBefore } from '../words.ts';
 import { SetUp } from './SetUp.tsx';
 
 async function loadServices() {
@@ -86,10 +88,32 @@ const FIELDS = [
   'opensTo',
   'intakeTeamId',
   ...days.map(({ id }) => id),
+  'reminderDays',
   'frameworkId',
   'formId',
   ...formBoxes,
 ];
+
+/** The email itself, so that whoever turns it on has read it. */
+function ReminderPreview() {
+  const { subject, text } = appointmentReminderEmail({
+    day: 'Tuesday 2 March 2027',
+    time: '2pm',
+  });
+  return (
+    <div className="flex flex-col gap-3 border-l-2 border-divider pl-4">
+      <p className="font-medium text-ink">What they are sent</p>
+      <div className="flex flex-col gap-2 text-ink">
+        <p>{`Subject: ${subject}`}</p>
+        <p className="whitespace-pre-line">{text}</p>
+      </div>
+      <p className="text-sm text-muted">
+        The words cannot be changed, because somebody else may read them. Check the name and address
+        your emails come from too: if they give the service away, leave reminders off.
+      </p>
+    </div>
+  );
+}
 
 const withKept = (
   options: readonly { id: string; name: string | null }[],
@@ -120,6 +144,7 @@ function ServiceDialog({
     reviewDays: String(service?.reviewDays ?? 90),
     keepMonths: String(service?.keepMonths ?? 84),
   });
+  const [reminderDays, setReminderDays] = useState(String(service?.reminderDays ?? ''));
   const [frameworkId, setFrameworkId] = useState(service?.framework?.id ?? '');
   const [formId, setFormId] = useState(service?.form?.id ?? '');
   const [fields, setFields] = useState<FormFields>(service?.formFields ?? noFormFields);
@@ -137,6 +162,7 @@ function ServiceDialog({
         contactDays: wholeOrNull(numbers.contactDays) ?? Number.NaN,
         reviewDays: wholeOrNull(numbers.reviewDays) ?? Number.NaN,
         keepMonths: wholeOrNull(numbers.keepMonths) ?? Number.NaN,
+        reminderDays: reminderDays === '' ? null : Number(reminderDays),
         frameworkId: frameworkId === '' ? null : frameworkId,
         formId: formId === '' ? null : formId,
         formFields: formId === '' ? noFormFields : fields,
@@ -229,6 +255,20 @@ function ServiceDialog({
         ))}
       </div>
       <SelectBox
+        id="reminderDays"
+        label="Appointment reminders by email"
+        hint="Sent only to people who agreed, which staff record with their email address."
+        value={reminderDays}
+        none="Send none"
+        options={Array.from({ length: MAX_REMINDER_DAYS }, (_, index) => ({
+          value: String(index + 1),
+          label: `Send ${daysBefore(index + 1)}`,
+        }))}
+        error={form.errorFor('reminderDays')}
+        onChange={setReminderDays}
+      />
+      {reminderDays !== '' && <ReminderPreview />}
+      <SelectBox
         id="frameworkId"
         label="Outcomes to close against"
         hint="From Impact. Whoever closes a case says how far each one was reached."
@@ -302,6 +342,11 @@ function Services() {
           {row.form !== null && (
             <span className="basis-full text-sm font-normal text-muted">
               {`Referrals from “${row.form.name ?? 'a form that has gone'}”`}
+            </span>
+          )}
+          {row.reminderDays !== null && (
+            <span className="basis-full text-sm font-normal text-muted">
+              {`Emails reminders ${daysBefore(row.reminderDays)}`}
             </span>
           )}
         </span>

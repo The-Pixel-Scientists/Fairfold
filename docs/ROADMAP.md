@@ -191,6 +191,9 @@ These are built and on the main branch, and come out with v1.1. No date is set.
   calendar, by a file or a private link.
 - **Bringing people in.** Members and volunteers come in from a spreadsheet, and
   a person can be kept with no email address.
+- **Appointment reminders** in Case Management, by email, only where the service
+  and the person have both said yes
+  ([guide](admin/case-management.md#remind-people-of-appointments)).
 - **Recruitment** collects references by email, and **Forms** keeps a waiting
   list.
 - **Money** follows the organisation's own currency in Grants, Payments, Impact

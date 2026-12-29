@@ -2,6 +2,7 @@
 
 - **Status:** proposed
 - **Date:** 2026-12-22, amended by [ADR 0092](0092-casework-counts-as-results.md)
+  and [ADR 0099](0099-reminding-clients-of-appointments.md)
 - **Deciders:** Aaron Gardner
 
 ## Context

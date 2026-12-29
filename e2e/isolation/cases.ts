@@ -116,6 +116,7 @@ const caseClient = {
   pronouns: '',
   bornOn: null,
   email: '',
+  emailReminders: false,
   phone: '',
   address: '',
   language: '',
@@ -150,6 +151,7 @@ const caseService = {
   contactDays: 28,
   reviewDays: 90,
   keepMonths: 72,
+  reminderDays: null,
   frameworkId: null,
   formId: null,
   formFields: {

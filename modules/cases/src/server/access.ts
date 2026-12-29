@@ -208,6 +208,7 @@ export function accessHandlers<Context extends CaseContext>(
     pronouns: client.pronouns,
     born_on: client.bornOn,
     email: client.email,
+    email_reminders: client.emailReminders,
     phone: client.phone,
     address: client.address,
     language: client.language,
@@ -385,7 +386,7 @@ export function accessHandlers<Context extends CaseContext>(
       .forUpdate()
       .executeTakeFirst();
     if (before === undefined) throw notFound();
-    const values: Record<string, string | null> = clientValues(body);
+    const values: Record<string, string | boolean | null> = clientValues(body);
     if (body.personId !== undefined && body.personId !== before.person_id) {
       values['person_id'] = await linked(tx, context, 'people', body.personId);
     }

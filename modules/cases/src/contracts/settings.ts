@@ -10,6 +10,7 @@ import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
 import { caseMessages, says } from './messages.ts';
+import { MAX_REMINDER_DAYS } from './reminders.ts';
 import {
   choice,
   codeSchema,
@@ -209,6 +210,8 @@ export const serviceSchema = z.strictObject({
   contactDays: z.int(),
   reviewDays: z.int(),
   keepMonths: z.int(),
+  /** How many days before an appointment it emails the clients who agreed, or null for never. */
+  reminderDays: z.int().nullable(),
   framework: personSchema.nullable(),
   form: personSchema.nullable(),
   formFields: formFieldsSchema,
@@ -231,6 +234,7 @@ export const serviceInputSchema = z
     reviewDays: whole(1, 730, caseMessages.reviewDays),
     /** How long after closing a case is kept before it is erased. */
     keepMonths: whole(1, 1200, caseMessages.keepMonths),
+    reminderDays: whole(1, MAX_REMINDER_DAYS, caseMessages.reminderDays).nullable(),
     frameworkId: idSchema.nullable(),
     formId: idSchema.nullable(),
     formFields: formFieldsSchema,

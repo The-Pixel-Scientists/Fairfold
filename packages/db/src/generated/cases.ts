@@ -59,6 +59,18 @@ export interface CasesAppointment {
   updated_by: string;
 }
 
+export interface CasesAppointmentReminder {
+  appointment_id: string;
+  case_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  outcome_code: string | null;
+  starts_at: Timestamp;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface CasesAssessment {
   answers: Generated<Json>;
   case_id: string;
@@ -164,6 +176,7 @@ export interface CasesClient {
   created_at: Generated<Timestamp>;
   created_by: string;
   email: Generated<string>;
+  email_reminders: Generated<boolean>;
   emergency_contact: Generated<string>;
   erased_at: Timestamp | null;
   family_name: Generated<string>;
@@ -279,6 +292,7 @@ export interface CasesService {
   name: string;
   opens_to: Generated<string>;
   position: Generated<number>;
+  reminder_days: number | null;
   review_days: Generated<number>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -305,6 +319,7 @@ export interface CasesTakenResponse {
 export interface DB {
   'cases.action': CasesAction;
   'cases.appointment': CasesAppointment;
+  'cases.appointment_reminder': CasesAppointmentReminder;
   'cases.assessment': CasesAssessment;
   'cases.assessment_form': CasesAssessmentForm;
   'cases.assessment_version': CasesAssessmentVersion;

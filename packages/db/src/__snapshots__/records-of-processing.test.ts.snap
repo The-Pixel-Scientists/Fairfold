@@ -10874,6 +10874,103 @@ exports[`the shipped map > matches the committed register 1`] = `
     "table": "cases.appointment",
   },
   {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "appointment_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "case_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "outcome_code",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "starts_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "status",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [
+      "other",
+    ],
+    "dataSubjects": [
+      "client",
+    ],
+    "highestSensitivity": "internal",
+    "legalBasis": "legitimate_interests",
+    "processors": [
+      "hosting",
+      "backup",
+      "email",
+    ],
+    "purpose": "casework",
+    "subjectPath": {
+      "column": "case_id",
+      "kind": "join",
+      "table": "cases.case",
+    },
+    "table": "cases.appointment_reminder",
+  },
+  {
     "article9Condition": "substantial_public_interest",
     "columns": [
       {
@@ -11703,6 +11800,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "personal",
       },
       {
+        "column": "email_reminders",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "emergency_contact",
         "perField": false,
         "retention": {
@@ -11830,6 +11935,7 @@ exports[`the shipped map > matches the committed register 1`] = `
     "processors": [
       "hosting",
       "backup",
+      "email",
     ],
     "purpose": "casework",
     "subjectPath": {
@@ -12631,6 +12737,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "position",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "reminder_days",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

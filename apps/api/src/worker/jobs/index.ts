@@ -90,9 +90,13 @@ export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
 /** Migration 0426's daily fan-out, which sends each tenant the scan for candidates whose records are due for deletion. */
 export const peopleFanOutQueue = defineFanOut('platform.people_fan_out', ['people.clear_scan']);
 
-/** Migration 0449's daily fan-out, which sends each tenant the scan for renewals and reminders. */
+/**
+ * Migration 0449's daily fan-out, which sends each tenant the scan for renewals and reminders,
+ * and the one for appointments to remind clients of (ADR 0099).
+ */
 export const membershipFanOutQueue = defineFanOut('platform.membership_fan_out', [
   'membership.daily_scan',
+  'cases.reminder_scan',
 ]);
 
 /** Migration 0461's daily fan-out, which sends each tenant the scan for bids and reports coming due. */

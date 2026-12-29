@@ -11,6 +11,7 @@ export * from './calendar.ts';
 export * from './cases.ts';
 export { caseMessages, caseRefusals, type CaseMessage, type CaseRefusal } from './messages.ts';
 export * from './overview.ts';
+export * from './reminders.ts';
 export * from './routes.ts';
 export { personSchema, type Person } from './schemas.ts';
 export * from './settings.ts';

@@ -61,7 +61,8 @@ Open **Case Management**. The last three tabs are its settings.
   contact, and go without a review. A case past one of them is marked late. A
   service also says how many months a closed case is kept, which starts at 84.
   Choose an Impact framework to close cases against its outcomes, and a form
-  to bring in referrals.
+  to bring in referrals. [Reminders](#remind-people-of-appointments) are chosen
+  here too.
 - **Assessments.** Design the questions in the same editor as any other form.
   Publishing a new version changes new assessments only: a finished one keeps
   the questions it was answered with.
@@ -101,6 +102,33 @@ Your team does that.
 - **How to contact them safely** shows at the top of every tab.
 - **Close the case** asks why, for a short summary, and what was reached
   against each outcome. It says what is still unfinished first.
+
+## Remind people of appointments
+
+Fairfold can email someone before an appointment. No email goes unless both of
+these are true:
+
+- **The service sends reminders.** Under **Services**, choose how many days
+  before, from 1 to 7. Every service starts with none. The email is shown there
+  before you save.
+- **The person agreed.** Staff tick a box under their email address, on a new
+  referral or under **Change** on the case. Ask who else reads that email first.
+  Untick it at any time. Taking the address away unticks it too.
+
+The email says "You have an appointment on" with the day and time. It leaves out
+their name, the service, your organisation, who they are seeing, where and why,
+because somebody else may read it. You cannot change its words.
+
+**Check who your emails come from before you turn this on.** Every email
+Fairfold sends has the same name and address, which whoever hosts Fairfold sets.
+If that name would tell a partner or parent too much, leave reminders off.
+
+Reminders go at about 8:15 each morning. An appointment booked later than the
+day you chose is reminded of the next morning, but never on the day itself. If
+one moves after its reminder went, a new reminder gives the new time, as long as
+there is a day to spare. If one is cancelled, nothing is sent, so tell them
+yourself. The case's **Appointments** tab says when each reminder went, and if
+one could not be sent.
 
 ## Open a restricted case in an emergency
 
@@ -184,7 +212,7 @@ recorded there either. See
 
 ## Not yet available
 
-- Clients have no sign-in of their own, and no appointment reminders are sent.
+- Clients have no sign-in of their own. Reminders go by email, not by text.
 - Partners refer through a form. They cannot see what happened to a referral.
 - Nothing here can be taken out on a phone with [Field App](field-app.md).
 - No API client or AI agent can reach a case, whatever it is given.

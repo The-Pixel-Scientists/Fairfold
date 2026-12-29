@@ -94,6 +94,8 @@ const TENANT = [
   'volunteers.notice_send',
   'volunteers.reminder_scan',
   'volunteers.reminder_send',
+  'cases.reminder_scan',
+  'cases.reminder_send',
   'membership.daily_scan',
   'membership.notice_send',
   'people.clear_scan',

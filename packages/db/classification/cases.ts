@@ -63,6 +63,7 @@ export const cases = {
     contact_days: internal,
     review_days: internal,
     keep_months: internal,
+    reminder_days: internal,
     framework_id: internal,
     form_id: internal,
     form_fields: internal,
@@ -95,6 +96,7 @@ export const cases = {
     pronouns: personal,
     born_on: personal,
     email: personal,
+    email_reminders: internal,
     phone: personal,
     address: personal,
     language: personal,
@@ -216,6 +218,17 @@ export const cases = {
     state: internal,
     ...changed,
   },
+  // One email to the client about one appointment: when, and what became of it.
+  'cases.appointment_reminder': {
+    ...key,
+    case_id: internal,
+    appointment_id: internal,
+    starts_at: internal,
+    status: internal,
+    outcome_code: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   'cases.document': {
     ...key,
     case_id: internal,
@@ -276,6 +289,7 @@ export const casesSubjects: SubjectPathRegistry = {
   'cases.action': ofTheCase,
   'cases.contact': ofTheCase,
   'cases.appointment': ofTheCase,
+  'cases.appointment_reminder': ofTheCase,
   'cases.document': ofTheCase,
   'cases.flag': ofTheCase,
   'cases.outcome': ofTheCase,
@@ -308,6 +322,8 @@ export const casesProcessing: ProcessingRegistry<typeof cases> = {
   'cases.assessment_version': setUp,
   'cases.client': {
     ...inConfidence,
+    // The email server is given the address of whoever agreed to reminders.
+    processors: ['hosting', 'backup', 'email'],
     dataSubjects: ['client', 'client_contact', 'staff_member'],
     dataCategories: ['identity', 'contact', 'other'],
   },
@@ -324,6 +340,12 @@ export const casesProcessing: ProcessingRegistry<typeof cases> = {
   'cases.action': inConfidence,
   'cases.contact': inConfidence,
   'cases.appointment': inConfidence,
+  'cases.appointment_reminder': {
+    ...aboutClient,
+    processors: ['hosting', 'backup', 'email'],
+    dataSubjects: ['client'],
+    dataCategories: ['other'],
+  },
   'cases.document': inConfidence,
   'cases.flag': inConfidence,
   'cases.outcome': inConfidence,
