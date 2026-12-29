@@ -6,6 +6,10 @@ release brought is on the
 
 ## v1.2.0
 
+- A link to the funder's own Mailchimp account. Lists and segments go there as
+  tags, for the people who agreed to one purpose, and unsubscribes and erasures
+  cross both ways. A practice service tries it out with nothing sent (migration
+  0565, ADR 0131, #879, [guide](../../docs/admin/mailing-service.md)).
 - The files of coming events, past events and who came are named for what is in
   them, and give times where the organisation is.
 

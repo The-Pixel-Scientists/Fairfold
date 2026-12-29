@@ -77,7 +77,7 @@ in section 6.
 | Form responses | Special category (explicit consent) | Applicants, visitors | Legitimate interests | Hosting, backup |
 | Data protection (rights requests, breaches, legal holds) | Special category (legal claims) | Applicants, applicant contacts, reviewers, staff | Legal obligation | Hosting, backup, malware scanning |
 | Payments | Personal | Applicants | Contract | Hosting, backup |
-| Communications (mailings, events, stories) | Internal | Applicants, applicant contacts | Consent; legitimate interests | Hosting, backup, email |
+| Communications (mailings, events, stories, the link to a mailing service) | Personal | Applicants, applicant contacts | Consent; legitimate interests | Hosting, backup, email, mailing service |
 | Fund accounting | Internal | Donors | Legal obligation | Hosting, backup |
 | Volunteering | Personal | Volunteers | Legitimate interests | Hosting, backup, email, malware scanning |
 | Recruitment | Special category (explicit consent) | Candidates, referees | Consent; legitimate interests | Hosting, backup, email, malware scanning |
@@ -88,6 +88,10 @@ in section 6.
 
 Notes on the table:
 
+- A mailing service is a processor only if you
+  [link your own](../admin/mailing-service.md). Mailchimp keeps the email
+  addresses, names and tags it is sent in the United States. **[Complete]** If
+  you link it, record the transfer, what it rests on and who agreed it.
 - The lawful bases are proposals in the software's map. Confirm or change
   each one for your organisation. **[Complete]**
 - Special category data sits in the rows marked so, with the condition the map

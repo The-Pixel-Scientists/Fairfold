@@ -119,6 +119,8 @@ yourself, that is whoever looks after your server.
     program onto a person, an organisation, a grant or an application.
 45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
+46. [Your mailing service](mailing-service.md): send the people who agreed to
+    Mailchimp, and bring back who unsubscribes.
 
 ## What is not available yet
 
