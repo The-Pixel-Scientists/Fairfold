@@ -21,6 +21,7 @@ import {
   type OrganisationSummary,
   type PortalOrganisation,
 } from '../contracts/index.ts';
+import { nameKeyOf, namesFound, namesWanted } from './name-key.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
 
 const PAGE_SIZE = 25;
@@ -654,25 +655,23 @@ export async function partiesGone(tx: Tx, ids: readonly string[]): Promise<Reado
 }
 
 /**
- * Organisations by exact name, matched without regard to case or spacing at
- * either end: each name to every live organisation that has it, so a caller
- * can tell one from many. For grants' history import (#215).
+ * Organisations by name, matched as `nameKey` folds a name: each name, as it
+ * was asked for in lower case, to every live organisation that has it, so a
+ * caller can tell one from many. For grants' history import (#215).
  */
 export async function organisationsByName(
   tx: Tx,
   names: readonly string[],
 ): Promise<ReadonlyMap<string, readonly string[]>> {
-  const wanted = [...new Set(names.map((name) => name.trim().toLowerCase()))].filter(Boolean);
-  if (wanted.length === 0) return new Map();
+  const wanted = namesWanted(names);
+  if (wanted.size === 0) return new Map();
   const rows = await partyDb(tx)
     .selectFrom('party.organisation as o')
     .innerJoin('party.party as p', 'p.id', 'o.id')
-    .select((eb) => ['o.id', eb.fn<string>('lower', [eb.fn('btrim', ['o.name'])]).as('name')])
-    .where((eb) => eb.fn('lower', [eb.fn('btrim', ['o.name'])]), 'in', wanted)
+    .select((eb) => ['o.id', nameKeyOf(eb, eb.ref('o.name')).as('name')])
+    .where((eb) => nameKeyOf(eb, eb.ref('o.name')), 'in', [...wanted.keys()])
     .where('p.status', 'not in', ['merged', 'erased'])
     .orderBy('o.id')
     .execute();
-  const found = new Map<string, string[]>();
-  for (const { id, name } of rows) found.set(name, [...(found.get(name) ?? []), id]);
-  return found;
+  return namesFound(wanted, rows);
 }

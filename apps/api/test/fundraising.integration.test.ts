@@ -820,6 +820,45 @@ describe('a file of gifts', () => {
     expect(again.rows).toMatchObject([{ by: 'name', donor: { id: supporters[0]?.supporter.id } }]);
   });
 
+  it('finds a donor whichever apostrophe, dash or spacing the file writes the name with', async () => {
+    const mark = randomUUID().slice(0, 6);
+    const family = `O’Brien-Shaw${mark}`;
+    const known = await aPerson({ given_name: 'Siobhan', family_name: family });
+    const typed = `SIOBHAN  O'Brien\u2013Shaw${mark}`;
+    const checked = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [row({ name: typed, email: '' }), row({ name: `Siobhan ${family}`, email: '' })],
+    });
+    expect(checked.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
+      ['name', known.id],
+      ['name', known.id],
+    ]);
+
+    // Their address with their name typed the other way is still theirs, not somebody else's.
+    const typedDonor = {
+      firstName: 'Siobhan',
+      lastName: `O'Brien-Shaw${mark}`,
+      email: known.email,
+    };
+    const curly = { firstName: 'Zoë', lastName: `D’Arcy${mark}`, email: '' };
+    const straight = { ...curly, lastName: `D'Arcy${mark}` };
+    await post<GiftImported>(
+      '/gift-imports',
+      {
+        ...shared,
+        fileName: 'apostrophes.csv',
+        rows: [typedDonor, curly, straight].map((newDonor) =>
+          row({ donorId: null, newDonor, promiseId: null }),
+        ),
+      },
+      201,
+    );
+    const { supporters } = await get<SupporterList>(`/supporters?q=Arcy${mark}`);
+    expect(supporters).toMatchObject([{ gifts: 2 }]);
+    const theirs = await get<SupporterList>(`/supporters?q=Shaw${mark}`);
+    expect(theirs.supporters).toMatchObject([{ supporter: { id: known.id }, gifts: 1 }]);
+  });
+
   it('takes a thousand gifts at once', async () => {
     const many = Array.from({ length: 1_000 }, (_, index) =>
       row({ note: `Row ${String(index)} ${'of a long file '.repeat(20)}` }),

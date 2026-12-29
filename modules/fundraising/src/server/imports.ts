@@ -5,7 +5,7 @@
 // pledge it belongs to. A second records what the person kept. The file
 // itself never reaches the server, and only its name is kept.
 
-import { toLookFor, whoIs } from '@pixel-scientists/domain/platform';
+import { searchKey, toLookFor, whoIs } from '@pixel-scientists/domain/platform';
 
 import {
   fundraisingMessages,
@@ -75,8 +75,9 @@ async function known(
   }));
 }
 
-const fullName = ({ firstName, lastName }: NewDonor): string =>
-  `${firstName} ${lastName}`.toLowerCase();
+/** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
+const fullName = ({ firstName, lastName }: Pick<NewDonor, 'firstName' | 'lastName'>): string =>
+  searchKey(`${firstName} ${lastName}`);
 
 /** What tells one new donor of a file from another. */
 const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
@@ -196,7 +197,7 @@ export function importHandlers(deps: FundraisingDependencies) {
     for (const [key, person] of people) {
       const holder = ids.get(key);
       if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-      else if (names.get(holder)?.name.toLowerCase() !== fullName(person)) {
+      else if (searchKey(names.get(holder)?.name ?? '') !== fullName(person)) {
         throw deps.refuse(409, fundraisingRefusals.addressHeld);
       }
     }

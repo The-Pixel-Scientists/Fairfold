@@ -5,7 +5,7 @@
 // as in the address book: under the same permission, with the same checks
 // and the same audit event.
 
-import { toLookFor } from '@pixel-scientists/domain/platform';
+import { searchKey, toLookFor } from '@pixel-scientists/domain/platform';
 import { partyNewRecords, peopleByEmail, peopleByIds } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
@@ -38,8 +38,9 @@ interface PartyCaller {
 
 const nameOf = ({ firstName, lastName }: NewPerson): string =>
   `${firstName.trim()} ${lastName.trim()}`;
+/** O’Brien in a file is the O'Brien on record, whichever apostrophe each was typed with. */
 const sameName = (person: NewPerson, name: string | null | undefined): boolean =>
-  nameOf(person).toLowerCase() === name?.trim().toLowerCase();
+  name !== null && name !== undefined && searchKey(nameOf(person)) === searchKey(name);
 
 export function newPeople(platform: ModuleDependencies['platform']) {
   const records = partyNewRecords({
