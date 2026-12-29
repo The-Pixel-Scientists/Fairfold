@@ -230,10 +230,11 @@ host names and the sender address.
 - Set `TPS_BACKUP_TIERS=daily` in `fairfold.env` before the first backup.
   Every snapshot then goes after 35 days, which is what the agreement's
   Shared hosting schedule promises. A lock already set cannot be shortened.
-- Do not add a second funder until there is a tested command that removes one
-  organisation. While there is only one, leaving is
+- While there is only one funder, leaving is
   [When a client leaves](#when-a-client-leaves), and moving to a server of its
-  own is [a change of host names](#moving-a-client-to-its-own-domain).
+  own is [a change of host names](#moving-a-client-to-its-own-domain). Once
+  others have joined, follow our written plan for removing one: rehearse it on
+  a restored backup first, since there is no command for it yet.
 - Set it up once, as an own-server client named `shared`, with host names
   such as `funders.fairfold.org.uk` and `apply.funders.fairfold.org.uk`, and
   a sender such as `no-reply@funders.fairfold.org.uk`. Each funder's pages
