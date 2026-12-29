@@ -170,9 +170,25 @@ describe('reading cells', () => {
     expect(readAmount('£1,200.00', 'EUR')).toBeNull();
     expect(readAmount('$1,200.00', 'CAD')).toBe(120_000);
     expect(readAmount('12.345', 'GBP')).toBeNull();
-    expect(readAmount('12.340', 'GBP')).toBe(1234);
+    expect(readAmount('12.3400', 'GBP')).toBe(1234);
     expect(readAmount('1 200,00', 'EUR')).toBeNull();
     expect(readAmount('0', 'GBP')).toBeNull();
     expect(readAmount('-5', 'GBP')).toBeNull();
+  });
+
+  // #864: a file with semicolons between its columns comes from a program
+  // that writes twenty-five thousand as "25.000". Read as pounds and pence it
+  // would be kept as twenty-five, a thousand times too small, with nothing said.
+  it('refuses an amount whose full stop could be setting off thousands', () => {
+    for (const amount of ['25.000', '£25.000', '1.250.000', '12.340', 'EUR 250.000']) {
+      expect(readAmount(amount, 'GBP')).toBeNull();
+      expect(readAmount(amount, 'EUR')).toBeNull();
+    }
+    expect(readAmount('25.000', 'JPY')).toBeNull();
+    // The amount is plainly under one, or has no group of three.
+    expect(readAmount('0.500', 'GBP')).toBe(50);
+    expect(readAmount('25.00', 'GBP')).toBe(2500);
+    expect(readAmount('25,000.000', 'GBP')).toBe(2_500_000);
+    expect(readAmount('2500.000', 'GBP')).toBe(250_000);
   });
 });
