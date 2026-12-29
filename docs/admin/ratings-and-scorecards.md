@@ -11,6 +11,8 @@ why.
 - A programme's own scorecard is on its page, under **Scorecard**.
 - **Grants** has a **Rating** column with the reason under it. Filter by
   **Rating**, or sort by it to put the reddest first.
+- **How grants are doing** shows the rating beside what is late or waiting on
+  each grant.
 - Each grant's page has a **Rating** panel, with what each check found.
 
 Every figure on the scorecard is a link to the grants behind it.

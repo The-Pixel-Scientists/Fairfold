@@ -39,8 +39,8 @@ import { pounds } from './drafts.ts';
 import { grantPath, GRANT_PROGRESS_PATH, GRANTS_PATH } from './paths.ts';
 import { answerOrder, answerText, checkTones, loadProgress, needsOf, tallyOf } from './progress.ts';
 
-const wrap = 'block min-w-40 max-w-64 whitespace-normal';
-const narrow = 'block min-w-32 max-w-56 whitespace-normal';
+const wrap = 'block min-w-32 max-w-44 whitespace-normal';
+const narrow = 'block min-w-32 max-w-44 whitespace-normal';
 
 const nameOf = (row: GrantProgressRow) =>
   row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name;
@@ -181,7 +181,20 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
         key: 'rating',
         header: 'Rating',
         sortable: true,
-        cell: ({ rating }) => <RatingTag rating={rating.rating} byHand={rating.byHand} />,
+        cell: ({ rating }) => (
+          <span className="block max-w-44 min-w-28 whitespace-normal">
+            <RatingTag rating={rating.rating} byHand={rating.byHand} />
+            {rating.reasons.length > 0 && rating.rating !== 'green' && (
+              <span className="mt-0.5 block text-sm text-muted">
+                {rating.reasons.map((reason) => (
+                  <span key={reason} className="block">
+                    {reason}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        ),
       },
       {
         key: 'needs',
@@ -192,7 +205,7 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
           return needs.length === 0 ? (
             <span className="text-muted">Nothing</span>
           ) : (
-            <ul role="list" className="flex min-w-40 flex-col items-start gap-1">
+            <ul role="list" className="flex min-w-32 flex-col items-start gap-1">
               {needs.map(({ key, text }) => (
                 <li key={key}>
                   <Tag tone={checkTones[key]}>{text}</Tag>
@@ -246,7 +259,7 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
           <span className="block whitespace-nowrap">
             {percent(row.paidMinor, row.awardMinor)}
             <span className="block text-sm text-muted">
-              {pounds(row.paidMinor, row.currency)} of {pounds(row.awardMinor, row.currency)}
+              of {pounds(row.awardMinor, row.currency)}
             </span>
           </span>
         ),
@@ -267,7 +280,11 @@ function useColumns(question: string): readonly Column<GrantProgressRow>[] {
         header: officer,
         sortable: true,
         cell: (row) =>
-          officerOf(row) === '' ? <span className="text-muted">Nobody yet</span> : officerOf(row),
+          officerOf(row) === '' ? (
+            <span className="text-muted">Nobody yet</span>
+          ) : (
+            <span className="block min-w-20 max-w-24 whitespace-normal">{officerOf(row)}</span>
+          ),
       },
     ],
     [officer, question],
