@@ -2,9 +2,8 @@
 //
 // A small RFC 4180 reader for an uploaded import (ADR 0025): quoted fields
 // with commas, doubled quotes and line breaks inside, CRLF, LF or CR between
-// records, in UTF-8 with or without a byte order mark or as a spreadsheet on
-// Windows saves it. The size cap is checked as the bytes stream in, so a file
-// over it is never held whole. A failure is
+// records, UTF-8 with or without a byte order mark. The caps are checked as
+// the bytes stream in, so a file over them is never held whole. A failure is
 // one of the contract's fixed codes and carries no cell, header or file name.
 
 import {
@@ -93,24 +92,6 @@ class Records {
 }
 
 /**
- * The file's words. A spreadsheet on Windows saves "CSV" in Windows-1252 and
- * "Unicode text" in UTF-16, so a file that is not UTF-8 is read as the one it
- * is. Bytes that are no kind of text are `not_csv`.
- */
-function wordsOf(bytes: Uint8Array): string {
-  const [first, second] = bytes;
-  if (first === 0xff && second === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
-  if (first === 0xfe && second === 0xff) return new TextDecoder('utf-16be').decode(bytes);
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    // A workbook or a picture named ".csv" has bytes no text file holds.
-    if (bytes.includes(0)) throw new CsvFailure('not_csv');
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
-}
-
-/**
  * Every record of the file, a blank line as `['']`. `maxRecords` counts a
  * header row. A source that fails to read is `file_unreadable`.
  */
@@ -118,22 +99,23 @@ export async function readCsv(
   source: AsyncIterable<Uint8Array>,
   maxRecords: number,
 ): Promise<string[][]> {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
   const records = new Records(maxRecords);
-  const chunks: Uint8Array[] = [];
   let bytes = 0;
+  const decode = (chunk?: Uint8Array): string => {
+    try {
+      return chunk === undefined ? decoder.decode() : decoder.decode(chunk, { stream: true });
+    } catch {
+      throw new CsvFailure('not_csv');
+    }
+  };
   try {
     for await (const chunk of source) {
       bytes += chunk.byteLength;
       if (bytes > IMPORT_MAX_BYTES) throw new CsvFailure('too_large');
-      chunks.push(chunk);
+      records.write(decode(chunk));
     }
-    const whole = new Uint8Array(bytes);
-    let at = 0;
-    for (const chunk of chunks) {
-      whole.set(chunk, at);
-      at += chunk.byteLength;
-    }
-    records.write(wordsOf(whole));
+    records.write(decode());
     return records.finish();
   } catch (error) {
     throw error instanceof CsvFailure ? error : new CsvFailure('file_unreadable');

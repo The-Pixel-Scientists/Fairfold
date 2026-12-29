@@ -2,7 +2,7 @@
 
 import { expect, it } from 'vitest';
 
-import { fileWords } from './file-words.ts';
+import { fileInUtf8, fileWords } from './file-words.ts';
 
 const WORDS = 'Name,Gift\r\nZoë O’Brien at Café Nero,£12.50\r\n';
 
@@ -35,4 +35,21 @@ it('reads a file a spreadsheet on Windows saved as CSV, which is not UTF-8', asy
 it('reads a file saved as Unicode text, in either byte order', async () => {
   expect(await fileWords(new Blob([utf16(WORDS, false)]))).toBe(WORDS);
   expect(await fileWords(new Blob([utf16(WORDS, true)]))).toBe(WORDS);
+});
+
+it('hands on a file saved another way as the same words in UTF-8, under its own name', async () => {
+  const saved = new File([Uint8Array.of(0x43, 0x61, 0x66, 0xe9, 0x2c, 0xa3, 0x35)], 'gifts.csv');
+  const { words, file } = await fileInUtf8(saved);
+  expect(words).toBe('Café,£5');
+  expect(file.name).toBe('gifts.csv');
+  expect(Array.from(new Uint8Array(await file.arrayBuffer()))).toEqual(
+    Array.from(new TextEncoder().encode('Café,£5')),
+  );
+});
+
+it('hands on a UTF-8 file, and one that is no kind of text, as it is', async () => {
+  const plain = new File(['Café,£5'], 'gifts.csv', { type: 'text/csv' });
+  expect((await fileInUtf8(plain)).file).toBe(plain);
+  const workbook = new File([Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x00, 0xe9, 0xff)], 'a.csv');
+  expect((await fileInUtf8(workbook)).file).toBe(workbook);
 });

@@ -405,8 +405,8 @@ describe('parse job', () => {
 
   it.each([
     [
-      'a file that is no kind of text',
-      Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x00, 0x0a, 0xe9, 0x0a),
+      'a file that is not UTF-8',
+      Uint8Array.of(0x47, 0x69, 0x76, 0x65, 0x6e, 0x0a, 0xe9, 0x0a),
       'not_csv',
     ],
     ['a malformed file', '"Given\r\nAda,Quillfeather\r\n', 'not_csv'],

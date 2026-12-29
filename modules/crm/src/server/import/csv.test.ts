@@ -67,28 +67,11 @@ describe('readCsv', () => {
     expect(await failure(read(text))).toBe('not_csv');
   });
 
-  it('reads a file a spreadsheet on Windows saved, which is not UTF-8', async () => {
-    // Windows-1252: é is E9, £ is A3 and ’ is 92.
-    const saved = Uint8Array.from([...bytes('name,gift\r\nCaf'), 0xe9, ...bytes(' O'), 0x92]);
-    const rest = Uint8Array.from([...bytes('Brien,'), 0xa3, ...bytes('12\r\n')]);
-    expect(await readCsv(chunks(saved, rest), 10)).toEqual([
-      ['name', 'gift'],
-      ['Café O’Brien', '£12'],
-    ]);
-  });
-
-  it('reads a file saved as Unicode text', async () => {
-    const saved = Uint8Array.from([
-      0xff,
-      0xfe,
-      ...Array.from('name\nZoë\n', (letter) => [letter.charCodeAt(0), 0]).flat(),
-    ]);
-    expect(await readCsv(chunks(saved), 10)).toEqual([['name'], ['Zoë']]);
-  });
-
-  it('refuses bytes that are no kind of text', async () => {
-    const workbook = Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00, 0xe9, 0xff);
-    expect(await failure(readCsv(chunks(workbook), 10))).toBe('not_csv');
+  it('refuses a file that is not UTF-8', async () => {
+    expect(await failure(readCsv(chunks(Uint8Array.of(0x6e, 0xe9, 0x65, 0x0a)), 10))).toBe(
+      'not_csv',
+    );
+    expect(await failure(readCsv(chunks(Uint8Array.of(0x61, 0xc3)), 10))).toBe('not_csv');
   });
 
   it('stops at the byte cap as the bytes stream in', async () => {
