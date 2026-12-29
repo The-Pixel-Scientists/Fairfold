@@ -27,9 +27,13 @@ function read(bytes: Uint8Array): Read {
   }
 }
 
-/** A file's words, whichever of the usual ways a spreadsheet saved them. */
+/**
+ * A file's words, whichever of the usual ways a spreadsheet saved them. They
+ * hold no NUL character: text has none, a file in UTF-16 that does not say so
+ * has one beside every letter, and no record can keep one.
+ */
 export async function fileWords(file: Blob): Promise<string> {
-  return read(new Uint8Array(await file.arrayBuffer())).words;
+  return read(new Uint8Array(await file.arrayBuffer())).words.replaceAll('\u0000', '');
 }
 
 /**

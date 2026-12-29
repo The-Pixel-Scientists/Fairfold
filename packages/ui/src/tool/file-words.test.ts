@@ -53,3 +53,10 @@ it('hands on a UTF-8 file, and one that is no kind of text, as it is', async () 
   const workbook = new File([Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x00, 0xe9, 0xff)], 'a.csv');
   expect((await fileInUtf8(workbook)).file).toBe(workbook);
 });
+
+it('leaves out the NUL characters of a file in UTF-16 that does not say it is', async () => {
+  const bytes = Uint8Array.from(
+    Array.from('Name,Gift\nAda,5\n', (letter) => [letter.charCodeAt(0), 0]).flat(),
+  );
+  expect(await fileWords(new Blob([bytes]))).toBe('Name,Gift\nAda,5\n');
+});

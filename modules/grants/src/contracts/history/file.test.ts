@@ -66,6 +66,11 @@ describe('a history file', () => {
     expect(again.kind === 'applications' && again.outcomes).toHaveLength(1);
   });
 
+  it('takes the NUL characters out of a cell, which no record can hold', () => {
+    const page = { headings: ['Ref', 'Org'], rows: [{ row: 1, cells: ['A\u0000-1', '\u0000'] }] };
+    expect(rowsOfPage(page)).toEqual([{ row: 1, cells: { Ref: 'A-1', Org: '' } }]);
+  });
+
   it('sends only the mapped columns, in pages the API takes', () => {
     const mapping = guessMapping('applications', file.headings);
     expect(mappedHeadings(mapping)).not.toContain('Notes');
