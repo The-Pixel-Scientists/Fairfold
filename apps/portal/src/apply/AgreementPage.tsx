@@ -30,6 +30,7 @@ import {
   Tag,
   buttonLook,
   useParams,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
@@ -73,6 +74,7 @@ function WhoSigns({
   applicationId: string;
   loaded: ApplicantAgreement;
 }) {
+  const tenantDay = useTenantDay();
   const { agreement, maySign, you } = loaded;
   if (agreement === null || agreement.signaturesNeeded === 1) return null;
   const { signaturesNeeded, signatures, state } = agreement;
@@ -94,7 +96,7 @@ function WhoSigns({
               <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
                   {name ?? 'Somebody whose record has been erased'}
-                  {role === '' ? '' : `, ${role}`}, signed {formatDate(signedAt)}
+                  {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
                 </span>
                 {!counts && <Tag tone="warning">Needs to sign again</Tag>}
               </li>
@@ -245,6 +247,7 @@ function Accept({
 }
 
 function Agreement({ application, agreement: first }: Loaded) {
+  const tenantDay = useTenantDay();
   const [loaded, setLoaded] = useState(first);
   const [notice, setNotice] = useState('');
   const { agreement, conditions, dates, payments } = loaded;
@@ -265,7 +268,7 @@ function Agreement({ application, agreement: first }: Loaded) {
           <div className="flex flex-col gap-4">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
               {agreement.state === 'accepted' && agreement.acceptedAt !== null
-                ? `Accepted on ${formatDate(agreement.acceptedAt)}`
+                ? `Accepted on ${formatDate(tenantDay(agreement.acceptedAt))}`
                 : `Offered with a grant of ${pounds(loaded.awardMinor, loaded.currency)}`}
               <Tag tone={agreement.state === 'accepted' ? 'success' : 'warning'}>
                 {agreement.state !== 'offered'
