@@ -236,13 +236,57 @@ export function referenceHandlers(deps: PeopleDependencies) {
     );
   }
 
+  async function removeNamed(tx: Tx, context: PeopleContext, refereeId: string): Promise<void> {
+    // Recorded first, so the event finds whose it was.
+    await context.audit.record({ action: 'people.named_referee.removed', entityId: refereeId });
+    await peopleDb(tx).deleteFrom('people.named_referee').where('id', '=', refereeId).execute();
+  }
+
+  /**
+   * Keeps who the candidate named in step with an address staff corrected, so
+   * the name reads as asked and goes with the reference. Nobody may update
+   * one, so it is written again.
+   */
+  async function correctNamed(
+    tx: Tx,
+    context: PeopleContext,
+    candidateId: string,
+    refereeId: string,
+    address: string,
+  ): Promise<void> {
+    const found = await peopleDb(tx)
+      .selectFrom('people.named_referee')
+      .select(['name', 'email', 'capacity', 'ask_first', 'created_by'])
+      .where('id', '=', refereeId)
+      .where('candidate_id', '=', candidateId)
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    if (found.email.toLowerCase() === address.toLowerCase()) return;
+    await removeNamed(tx, context, refereeId);
+    const written = await peopleDb(tx)
+      .insertInto('people.named_referee')
+      .values((eb) => ({
+        tenant_id: tenant(eb),
+        candidate_id: candidateId,
+        ...found,
+        email: address,
+      }))
+      // The candidate may have named them by the right address too.
+      .onConflict((conflict) => conflict.doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    if (written !== undefined) {
+      await context.audit.record({ action: 'people.named_referee.added', entityId: written.id });
+    }
+  }
+
   async function askForReference({
     tx,
     context,
     input,
   }: Args<CandidateParams & { body: ReferenceInput }>): Promise<ReferenceList> {
     const { candidateId } = input.params;
-    const { name, email: address, capacity } = input.body;
+    const { name, email: address, capacity, candidateRefereeId } = input.body;
     const db = peopleDb(tx);
     if (!canAsk(await holdNamed(tx, context, candidateId))) throw refuse('ended');
     const questions = inUse(await readLists(tx), 'reference');
@@ -253,6 +297,9 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .where('candidate_id', '=', candidateId)
       .executeTakeFirstOrThrow();
     if (Number(asked) >= MAX_REFERENCES) throw refuse('referencesFull');
+    if (candidateRefereeId !== undefined) {
+      await correctNamed(tx, context, candidateId, candidateRefereeId, address);
+    }
     const by = context.membership.id;
     const link = await deps.referees.newLink(tx);
     let made: { id: string; expires_at: Date };
@@ -364,20 +411,36 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .execute();
     await db.deleteFrom('people.reference').where('id', '=', params.referenceId).execute();
     // The same name and address, as the candidate gave them.
-    const named = await db
-      .selectFrom('people.named_referee')
-      .select('id')
-      .where('candidate_id', '=', params.candidateId)
-      .where((eb) => eb(eb.fn('lower', ['email']), '=', found.email.toLowerCase()))
-      .executeTakeFirst();
-    if (named !== undefined) {
-      await context.audit.record({ action: 'people.named_referee.removed', entityId: named.id });
-      await db.deleteFrom('people.named_referee').where('id', '=', named.id).execute();
-    }
+    const named = (await namedReferees(tx, [params.candidateId])).get(params.candidateId);
+    const same = named?.find(({ email }) => email.toLowerCase() === found.email.toLowerCase());
+    if (same !== undefined) await removeNamed(tx, context, same.id);
     return toList(tx, params.candidateId);
   }
 
-  return { listReferences, askForReference, askForReferenceAgain, removeReference };
+  /** For someone who asks to be left out, whether or not the candidate is still in it. */
+  async function removeNamedReferee({
+    tx,
+    context,
+    input: {
+      params: { candidateId, refereeId },
+    },
+  }: Args<{ params: { candidateId: string; refereeId: string } }>): Promise<ReferenceList> {
+    await holdNamed(tx, context, candidateId);
+    const named = (await namedReferees(tx, [candidateId])).get(candidateId);
+    const found = named?.find(({ id }) => id === refereeId);
+    if (found === undefined) throw deps.notFound();
+    if (found.asked) throw refuse('refereeAsked');
+    await removeNamed(tx, context, refereeId);
+    return toList(tx, candidateId);
+  }
+
+  return {
+    listReferences,
+    askForReference,
+    askForReferenceAgain,
+    removeReference,
+    removeNamedReferee,
+  };
 }
 
 /** What a referee's own page does, in the tenant their key names and with nobody signed in. */
