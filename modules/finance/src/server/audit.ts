@@ -130,6 +130,7 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.owed_settings.changed': { none: "The tenant's own kinds and wording, about no one." },
   'finance.accounts_link.created': link,
   'finance.accounts_link.credentials_changed': link,
+  'finance.accounts_link.signed_in': link,
   'finance.accounts_link.changed': link,
   'finance.accounts_link.codes_changed': link,
   'finance.accounts_link.ended': link,

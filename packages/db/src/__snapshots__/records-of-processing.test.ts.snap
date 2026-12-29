@@ -20440,6 +20440,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "side",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "tenant_id",
         "perField": false,
         "retention": {
@@ -20723,6 +20731,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "company_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -20780,6 +20796,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "journal_id",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -20859,7 +20883,55 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "sealed_sign_in",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "sends",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "sign_in_as",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "sign_in_key_version",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "sign_in_until",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "signed_in_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "signed_in_by",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -20884,6 +20956,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "test_company",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -32464,6 +32544,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "agreed",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "application_id",
         "perField": false,
         "retention": {
@@ -32702,6 +32790,14 @@ exports[`the shipped map > matches the committed register 1`] = `
           "kind": "tenant_lifetime",
         },
         "sensitivity": "internal",
+      },
+      {
+        "column": "signer_name",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "personal",
       },
       {
         "column": "tenant_id",
@@ -40879,6 +40975,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "score_words",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "stage_id",
         "perField": false,
         "retention": {
@@ -41247,6 +41351,14 @@ exports[`the shipped map > matches the committed register 1`] = `
   {
     "article9Condition": null,
     "columns": [
+      {
+        "column": "adjust_scores",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
       {
         "column": "created_at",
         "perField": false,

@@ -170,7 +170,8 @@ export function quotedMailboxes(text: string): { from: Mailbox[]; others: Mailbo
   for (const match of text.slice(0, MAX_BODY).matchAll(QUOTED_HEADER)) {
     const [, field = '', value = ''] = match;
     // Outlook writes "From: Name <a@b>" and also "From: Name [mailto:a@b]".
-    const found = readMailboxes(value.replace(/\[mailto:([^\]\s]+)\]/gi, '<$1>'));
+    // The text has been read already, so only its encoded words are left to decode.
+    const found = readMailboxes(value.replace(/\[mailto:([^\]\s]+)\]/gi, '<$1>'), false);
     (field.toLowerCase() === 'from' ? from : others).push(...found);
   }
   return { from, others };

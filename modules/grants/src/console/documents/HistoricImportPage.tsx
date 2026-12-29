@@ -27,6 +27,7 @@ import {
   useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -130,7 +131,7 @@ function ManifestStep({
               const file = event.currentTarget.files?.[0];
               if (file === undefined) return;
               setProgress(null);
-              void file.text().then((text) => {
+              void fileWords(file).then((text) => {
                 setParsed({ ...parseManifest(text), name: file.name });
               });
             }}
@@ -173,7 +174,7 @@ function ManifestStep({
                     void send(parsed.rows);
                   }}
                 >
-                  Send {count(parsed.rows.length)} rows
+                  Send {count(parsed.rows.length)} {parsed.rows.length === 1 ? 'row' : 'rows'}
                 </Button>
               </div>
             </div>

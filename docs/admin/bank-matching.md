@@ -15,7 +15,8 @@ it, and you check each line before it is matched.
 | Match lines and undo a match | Make payment runs | Prepare payments |
 
 Each match and each undo is in the [audit log](audit-log.md) with the day, the
-amount and the payments.
+amount and the payments. For a line that paid more than 20 payments, the log names
+the payment runs they were in.
 
 ## What happens to the file
 
@@ -44,12 +45,13 @@ If you use more than one currency, say which one the account is in.
 
 - **It shows our reference.** The payment file gives each payment a reference
   that starts with FF. If your bank shows it on the line, that is the payment.
-- **It is the total of the run.** Some banks take a whole payment run as one
-  sum. That one line is matched to every payment in the run.
 - **Same payee and amount.** The line names the payee and the amount is right,
   within 10 days of the day recorded.
-- **Same amount only, so check.** Nothing on the line names the payee, but
-  only one payment has that amount around that day.
+- **It is the total of the run.** Some banks take a whole payment run as one
+  sum. That one line is matched to every payment in the run.
+- **Same amount only.** Nothing on the line names the payee, but only one payment
+  has that amount around that day. Fairfold says which, and leaves you to choose
+  it.
 
 ## What to look into
 
@@ -63,8 +65,10 @@ If you use more than one currency, say which one the account is in.
 
 ## Undo a match
 
-**Matched in the last 90 days** lists each line with an **Undo** button. Undoing
-a match leaves the payment as it was and lets you match it again.
+**Matched in the last 90 days** lists each line with an **Undo** button. For one
+matched longer ago, choose the bank's file again, find the line and choose
+**Undo the match**. Undoing a match leaves the payment as it was and lets you
+match it again.
 
 Matching never changes a payment, a payment run, the date you recorded or a
 fund. If the date recorded for a run was wrong, the match still shows the day

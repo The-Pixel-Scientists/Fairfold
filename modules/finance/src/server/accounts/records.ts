@@ -12,6 +12,7 @@ import {
   accountsHolds,
   accountsPackages,
   financeRefusals,
+  type AccountsDifference,
   type AccountsOverview,
   type AccountsPick,
   type AccountsRecordDetail,
@@ -46,6 +47,14 @@ import {
 } from './state.ts';
 
 const RECORD = 'finance.accounts_record';
+
+/** What a member puts right in the accounts, and can say so. The rest is settled here. */
+const PUT_RIGHT: readonly AccountsDifference[] = [
+  'gone_here',
+  'written_off_here',
+  'back_here',
+  'changed_here',
+];
 
 type RecordArgs = Args<{ params: { recordId: string } }>;
 
@@ -178,7 +187,7 @@ export function recordHandlers(
     input: { body },
   }: Args<{ body: SendInput }>): Promise<SendAnswer> {
     const link = await linked(tx, true);
-    if (accountsPackages[link.package].journals) throw refuse('accountsIsFile');
+    if (accountsPackages[link.package].file) throw refuse('accountsIsFile');
     if (link.status === 'stopped') throw refuse('accountsStopped');
     if (link.refreshedAt === null) throw refuse('accountsNotRefreshed');
     const state = await readState(deps, tx, link);
@@ -273,7 +282,7 @@ export function recordHandlers(
       link:
         record.externalId === null
           ? null
-          : packageLink(link.package, record.kind, record.externalId, record.settlesId !== null),
+          : packageLink(link, record.kind, record.externalId, record.settlesId !== null),
       settles: settles === undefined ? null : { id: settles.id, number: settles.number },
       settledBy: state.records
         .filter(({ settlesId }) => settlesId === record.id)
@@ -362,9 +371,9 @@ export function recordHandlers(
   }
 
   /**
-   * Nothing can be read back from a package that takes a file, so a member
-   * says it was put right. No package says what a record of its own now
-   * comes to, so the same goes for one that changed here.
+   * A journal says nothing of how its reversal was entered, and no package
+   * says what a record of its own now comes to, so a member says those were
+   * put right.
    */
   async function putRightAccountsRecord({
     tx,
@@ -378,7 +387,12 @@ export function recordHandlers(
     const record = recordIn(state, recordId);
     const difference = state.differenceOf(record);
     const unread = difference === 'changed_here' || difference === 'back_here';
-    if (difference === null || (record.fileId === null && !unread)) {
+    // Any other record is put right in the package, and read back from there.
+    if (
+      difference === null ||
+      !PUT_RIGHT.includes(difference) ||
+      (!accountsPackages[link.package].journals && !unread)
+    ) {
       throw refuse('accountsNotDifferent');
     }
     await financeDb(tx)

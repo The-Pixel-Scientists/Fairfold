@@ -2,7 +2,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { closesWords, daysLeft, nearestWords, type RoundUnderWay } from './under-way.ts';
+import {
+  closesWords,
+  daysLeft,
+  latelyIn,
+  latelyWords,
+  nearestWords,
+  type RoundUnderWay,
+} from './under-way.ts';
 
 const NOW = new Date('2027-02-01T09:00:00.000Z');
 
@@ -14,7 +21,7 @@ const round = (change: Partial<RoundUnderWay> = {}): RoundUnderWay => ({
   timezone: 'Europe/London',
   unsent: 14,
   startedLately: 3,
-  savedLately: 6,
+  changedLately: 6,
   sent: 20,
   sentLately: 5,
   ...change,
@@ -27,6 +34,17 @@ describe('applications under way, in words', () => {
     const auckland = round({ timezone: 'Pacific/Auckland' });
     expect(daysLeft(auckland, new Date('2027-02-01T12:00:00.000Z'))).toBe(3);
     expect([0, 1, 12].map(closesWords)).toEqual(['today', 'tomorrow', 'in 12 days']);
+  });
+
+  it("leaves a round too small to say out of this week's figures", () => {
+    const small = round({ unsent: 2, startedLately: null, changedLately: null });
+    expect(latelyWords(small.changedLately)).toBe('Too few to say');
+    expect(latelyIn([round(), small, round({ unsent: 0, startedLately: 0 })])).toEqual({
+      unsent: 14,
+      started: 3,
+      changed: 6,
+    });
+    expect(latelyIn([small])).toBeNull();
   });
 
   it('points at the round closing soonest with some still to send', () => {

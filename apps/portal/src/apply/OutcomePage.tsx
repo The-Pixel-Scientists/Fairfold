@@ -12,7 +12,7 @@ import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonLook, cx, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import { APPLICATIONS_PATH, PROGRAMMES_PATH } from '../paths.ts';
+import { APPLICATIONS_PATH, PROGRAMMES_PATH, WHICH_GRANT_PATH } from '../paths.ts';
 import { GrantLink } from './grantLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
@@ -78,9 +78,14 @@ function Choices({ items }: { items: readonly string[] }) {
 }
 
 const toProgrammes = (
-  <Link to={PROGRAMMES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
-    See programmes you can apply to
-  </Link>
+  <>
+    <Link to={PROGRAMMES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
+      See programmes you can apply to
+    </Link>
+    <Link to={WHICH_GRANT_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
+      Check which grants fit you
+    </Link>
+  </>
 );
 
 /** The ways on from any outcome, at the foot of the page. */

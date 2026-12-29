@@ -46,6 +46,11 @@ Option 3.
   are asked again. The portal sends back the hash of the page it showed, so
   nobody signs a version they have not seen.
 - Taking an offer back ends the signatures given to it.
+- **What was signed is kept.** The signature holds the signer's name as it was that
+  day, because people can change their name later. When the last person signs, the
+  agreement keeps what the hash was made from. Staff can still change a condition
+  after that, as they could before, so both sides are shown that the conditions
+  changed and which ones were signed.
 - The database does the counting. It refuses to accept an agreement that needs
   more than one signature without them, whoever asks.
 - One signature is kept too, but an agreement that needs one can be accepted
@@ -59,7 +64,9 @@ Option 3.
   The guide says so.
 - Every signer needs an account. A trustee who will not have one signs outside
   Fairfold, and staff ask for one fewer signature.
-- Erasing a person clears the role they gave and keeps the signature. Merging two
+- Two signers are two accounts with two confirmed email addresses. The applicant
+  chooses them, and nothing checks the role they give.
+- Erasing a person clears their name and role and keeps the signature. Merging two
   people is refused where both signed the same agreement, because it would leave
   the agreement a signature short.
 - A page for people with no account, and a place to file a signed paper copy, can

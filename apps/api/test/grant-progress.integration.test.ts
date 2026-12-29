@@ -116,6 +116,13 @@ describe('how every grant is doing', () => {
       checks: nothing,
       latestReport: null,
     });
+    // Sent to Payments, which has since cancelled it or had it sent back: still not on its way.
+    await t.rows(
+      `UPDATE grants.payment SET requested_at = now(), requested_by = $3
+        WHERE application_id = $1 AND due_on = $2`,
+      [id, fromToday(-20), t.managerA.membershipId],
+    );
+    expect(rowOf(await read(), id)?.checks).toEqual(nothing);
 
     // The same rating as the register gives it.
     const register = await answer<GrantRegister>(

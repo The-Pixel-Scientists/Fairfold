@@ -35,9 +35,11 @@ export function inUnits(check: RatingCheck, value: number): string {
   }
 }
 
-/** "Amber from 7 days, red from 30 days". */
+/** "Amber from 7 days, red from 30 days", with what the days are after where that is not plain. */
 export const checkRule = (check: RatingCheck, { amber, red }: CheckThresholds): string =>
-  `Amber from ${inUnits(check, amber)}, red from ${inUnits(check, red)}`;
+  check === 'end_date'
+    ? `Amber ${inUnits(check, amber)} after it ends, red ${inUnits(check, red)} after`
+    : `Amber from ${inUnits(check, amber)}, red from ${inUnits(check, red)}`;
 
 /** "Amber below 85%, red below 70%", or "from" where a high figure is the worse one. */
 export function measureRule(measure: ScorecardMeasure, { amber, red }: CheckThresholds): string {

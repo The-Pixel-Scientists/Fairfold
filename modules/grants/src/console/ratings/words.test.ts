@@ -83,6 +83,9 @@ describe('the words beside the figures', () => {
     expect(checkRule('reports', { on: true, amber: 1, red: 28 })).toBe(
       'Amber from 1 day, red from 28 days',
     );
+    expect(checkRule('end_date', { on: true, amber: 30, red: 90 })).toBe(
+      'Amber 30 days after it ends, red 90 days after',
+    );
     expect(checkRule('risks', { on: true, amber: 10, red: 15 })).toBe(
       'Amber from 10 of 25, red from 15 of 25',
     );

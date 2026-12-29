@@ -43,6 +43,7 @@ export interface GrantsAdjustment {
 
 export interface GrantsAgreement {
   accepted_at: Timestamp | null;
+  agreed: Json | null;
   application_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -74,6 +75,7 @@ export interface GrantsAgreementSignature {
   person_id: string;
   role: Generated<string>;
   signed_at: Generated<Timestamp>;
+  signer_name: Generated<string>;
   tenant_id: string;
 }
 
@@ -1118,6 +1120,7 @@ export interface GrantsRubricCriterion {
   position: number;
   scale_max: Generated<number>;
   scale_min: Generated<number>;
+  score_words: Generated<string[]>;
   stage_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -1166,6 +1169,7 @@ export interface GrantsSpendReport {
 }
 
 export interface GrantsStage {
+  adjust_scores: Generated<boolean>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;

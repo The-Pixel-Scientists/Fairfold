@@ -66,6 +66,8 @@ type AwardTables = {
     accepted_at: Date | null;
     signatures_needed: Generated<number>;
     offer: Generated<number>;
+    /** What it said when it was accepted. */
+    agreed: Generated<{ readonly conditions: readonly string[] | null } | null>;
     created_by: string;
     updated_by: string;
   };
@@ -75,6 +77,7 @@ type AwardTables = {
     agreement_id: string;
     offer: Generated<number>;
     person_id: string;
+    signer_name: Generated<string>;
     role: string;
     agreed_sha256: Generated<Buffer>;
     signed_at: Generated<Date>;

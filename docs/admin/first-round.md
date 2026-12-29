@@ -44,7 +44,8 @@ A round is one time window for applications, such as Spring 2027.
 
 The round starts with three stages (Intake, Review and Decision). Change
 them under **Stages and rubrics** on the round's page if your process
-differs.
+differs. [Scoring and comparing reviewers](scoring.md) covers what each score
+means, and starting from a rubric you already have.
 
 ## 4. Build and publish the application form
 
@@ -84,7 +85,8 @@ agree to.
 The portal's **Check which grants fit you** page asks a visitor who is
 applying, how much they need, where the work is and your eligibility questions,
 then says which open grants fit. They need no account, and what they type stays
-in their browser. You have nothing to switch on.
+in their browser. A grant that fits has a button to apply. You have nothing to
+switch on.
 
 To check the place as well, say where the programme funds:
 

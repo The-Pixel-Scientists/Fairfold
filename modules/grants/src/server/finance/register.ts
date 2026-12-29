@@ -507,7 +507,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         unsent: isClosed
           ? []
           : unpaid
-              .filter((row) => row.requested_at === null)
+              // One that Payments cancelled, or the bank sent back, is not on its way either.
+              .filter((row) => row.requested_at === null || !states.has(row.id))
               .map((row) => ({ id: row.id, dueOn: row.due_on })),
         dueSoonMinor: isClosed
           ? 0

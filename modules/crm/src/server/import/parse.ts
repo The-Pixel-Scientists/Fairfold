@@ -94,8 +94,9 @@ export function importParser(deps: ImportDependencies) {
     const mapping = job.column_mapping as Record<string, ImportColumnField>;
     const target = job.target_kind;
     const rules = await importRules(tx, job);
+    // A spreadsheet saves the empty rows under its records as rows of commas: nothing to import.
     const raw = records.flatMap((record, index) =>
-      (index === 0 && job.header_row) || (record.length === 1 && record[0] === '')
+      (index === 0 && job.header_row) || record.every((cell) => cell.trim() === '')
         ? []
         : [{ number: index + 1, cells: cellsOf(mapping, record) }],
     );

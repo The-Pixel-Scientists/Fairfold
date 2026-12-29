@@ -25,7 +25,7 @@ describe('applications under way', () => {
             timezone: 'Europe/London',
             unsent: 8,
             startedLately: 3,
-            savedLately: 6,
+            changedLately: 6,
             sent: 20,
             sentLately: 5,
           },
@@ -44,7 +44,7 @@ describe('applications under way', () => {
     ).toEqual(['8', '3', '6', '20', '5']);
     expect(
       screen.getByRole('group', { name: 'Applications in open rounds' }).textContent,
-    ).toContain('Worked on this week675% of those being written');
+    ).toContain('Changed this week675% of 8 being written');
     expect(screen.getByText(/never what is in one or who is writing it/)).toBeTruthy();
   });
 

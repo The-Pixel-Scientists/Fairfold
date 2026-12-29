@@ -64,7 +64,8 @@ Option 3 (migration 0530).
   database refuses it.
 - Changing them does not touch the outcome or the amount, so an award that is
   waiting for approval stays where it was.
-- The audit log says which reasons changed. It never holds the feedback's words.
+- The audit log says which reasons changed, and that the feedback did. It never
+  holds the feedback's words.
 
 ### Personal data
 

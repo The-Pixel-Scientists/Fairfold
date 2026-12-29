@@ -39,12 +39,14 @@ The page counts the answers and shows each one beside its grant.
 ## Applications under way
 
 Open **Submissions** and choose **Applications under way**. For each round open
-now, it counts the applications being written, those started or worked on in the
+now, it counts the applications being written, those started or changed in the
 last seven days, and those sent. The round closing soonest comes first, so you
 can see where a reminder would help.
 
 You see how many there are, and never what is in one or who is writing it. An
-application belongs to the applicant until they send it.
+application belongs to the applicant until they send it. So a round with fewer
+than five being written shows no figures for the week, which could give away who
+is behind.
 
 ## How long decisions take
 

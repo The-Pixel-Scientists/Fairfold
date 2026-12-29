@@ -336,6 +336,8 @@ function PeopleTable({
   const view = useListView({
     list: 'event_people',
     noun: { one: 'person', other: 'people' },
+    // Named for the event, so the files of two events can be told apart.
+    fileName: `people ${event.title} ${event.startsOn}`,
     rows: event.attendees,
     search: {
       label: 'Person or organisation',

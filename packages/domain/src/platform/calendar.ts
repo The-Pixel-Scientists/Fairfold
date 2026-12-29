@@ -10,6 +10,7 @@
 // never names somebody a record is about: it says what and when, and links to
 // the page that says who.
 
+import { wallClock } from './formats.ts';
 import { addDays } from './today.ts';
 
 /** When it is: two instants, or days on the wall calendar with the times if there are any. */
@@ -44,6 +45,12 @@ export interface CalendarFeed {
   readonly name: string;
   /** How often to read it again, which each app takes as a suggestion. */
   readonly everyHours: number;
+  /**
+   * The organisation's time zone. A calendar that reads a link by itself may
+   * take a time with no zone as UTC, an hour out all summer, so with this each
+   * time on the wall clock is written as the moment it is there.
+   */
+  readonly timeZone?: string;
 }
 
 export const CALENDAR_TYPE = 'text/calendar;charset=utf-8';
@@ -95,7 +102,16 @@ const day = (on: string): string => on.replaceAll('-', '');
 const wallTime = (on: string, time: string): string =>
   `${day(on)}T${time.slice(0, 5).replace(':', '')}00`;
 
-function whenLines(when: CalendarWhen): string[] {
+/** The moment the wall clock of `timeZone` shows that day and time, or null where they are not a day and a time. */
+function momentIn(timeZone: string, on: string, time: string): Date | null {
+  const wall = Date.parse(`${on}T${time.slice(0, 5)}:00Z`);
+  if (Number.isNaN(wall)) return null;
+  const ahead = (at: number) => Date.parse(`${wallClock(at, timeZone)}Z`) - at;
+  // Twice, because the clocks may change between the first guess and the answer.
+  return new Date(wall - ahead(wall - ahead(wall)));
+}
+
+function whenLines(when: CalendarWhen, timeZone?: string): string[] {
   if ('startsAt' in when) {
     return [
       `DTSTART:${instant(new Date(when.startsAt))}`,
@@ -110,6 +126,14 @@ function whenLines(when: CalendarWhen): string[] {
       `DTSTART;VALUE=DATE:${day(startsOn)}`,
       `DTEND;VALUE=DATE:${day(addDays(endsOn, 1))}`,
       'TRANSP:TRANSPARENT',
+    ];
+  }
+  const from = timeZone === undefined ? null : momentIn(timeZone, startsOn, startsTime);
+  if (from !== null && timeZone !== undefined) {
+    const to = endsTime === null ? null : momentIn(timeZone, endsOn, endsTime);
+    return [
+      `DTSTART:${instant(from)}`,
+      ...(to === null || to.getTime() <= from.getTime() ? [] : [`DTEND:${instant(to)}`]),
     ];
   }
   const start = wallTime(startsOn, startsTime);
@@ -146,7 +170,7 @@ export function calendarFile(
       `DTSTAMP:${instant(now)}`,
       // Later files win over earlier ones, so an entry added again takes its new time.
       `SEQUENCE:${String(Math.floor(now.getTime() / 60_000) - FIRST_MINUTE)}`,
-      ...whenLines(when),
+      ...whenLines(when, feed?.timeZone),
       `SUMMARY:${escaped(title)}`,
       ...(place === '' ? [] : [`LOCATION:${escaped(place)}`]),
       ...(notes === '' ? [] : [`DESCRIPTION:${escaped(notes)}`]),

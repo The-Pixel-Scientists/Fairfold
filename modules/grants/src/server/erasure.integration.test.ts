@@ -334,6 +334,7 @@ async function addFixture(): Promise<Fixture> {
         WHERE id = $1`,
       [agreement, parts.member],
     );
+    await client.query(`UPDATE party.person SET given_name = 'Ada' WHERE id = $1`, [parts.person]);
     const signature = await insertRow(client, 'grants.agreement_signature', {
       tenant_id: tenant.id,
       agreement_id: agreement,
@@ -636,17 +637,21 @@ describe('grantsErasure', () => {
     expect(await referencesOn(b, b.applications[1] ?? '')).toEqual({ named: 1, references: 1 });
   });
 
-  it('clears the role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
-    const roleOf = (fixture: Fixture) =>
+  it('clears the name and role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
+    const signerOf = (fixture: Fixture) =>
       asMigratorIn(fixture.tenant.id, async (client) => {
-        const { rows } = await client.query<{ role: string; person_id: string }>(
-          'SELECT role, person_id FROM grants.agreement_signature WHERE id = $1',
+        const { rows } = await client.query<{ role: string; named: boolean; person_id: string }>(
+          "SELECT role, signer_name <> '' AS named, person_id FROM grants.agreement_signature WHERE id = $1",
           [fixture.signature],
         );
         return rows[0];
       });
-    expect(await roleOf(a)).toEqual({ role: '', person_id: a.person });
-    expect(await roleOf(b)).toEqual({ role: 'Chair of trustees', person_id: b.person });
+    expect(await signerOf(a)).toEqual({ role: '', named: false, person_id: a.person });
+    expect(await signerOf(b)).toEqual({
+      role: 'Chair of trustees',
+      named: true,
+      person_id: b.person,
+    });
   });
 
   it('changes nothing the second time', async () => {

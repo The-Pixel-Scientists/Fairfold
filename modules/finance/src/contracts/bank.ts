@@ -103,7 +103,10 @@ export const bankSchema = z.object({
   to: date,
   /** Payments recorded as paid between the two days, and those in a run released and not yet paid. */
   payments: z.array(bankPaymentSchema),
-  /** The lines matched whose money left between the two days, newest first. */
+  /**
+   * The lines matched whose money left between the two days, newest first. With
+   * no days asked for, those matched in the last 90 days, whenever the money left.
+   */
   lines: z.array(bankLineSchema),
   /** Whether there were more payments than are listed. */
   truncated: z.boolean(),

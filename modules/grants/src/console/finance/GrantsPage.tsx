@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  csvDay,
   formatNumber,
   recordListDownload,
   type CustomField,
@@ -25,6 +26,7 @@ import {
   useLoad,
   useNavigate,
   useSearch,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
@@ -135,6 +137,7 @@ const chosenFilters = (query: GrantQuery) =>
 
 function DownloadRegister({ query, total }: { query: GrantQuery; total: number }) {
   const allowed = useCan('platform.lists.download');
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || total === 0) return null;
   return (
@@ -162,8 +165,11 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             .then(() => loadGrants(every))
             .then(
               (register) => {
-                const stamp = new Date().toISOString().slice(0, 10);
-                saveText(`grants-${stamp}.csv`, registerCsv(register), 'text/csv;charset=utf-8');
+                saveText(
+                  `grants-${csvDay(new Date(), timeZone)}.csv`,
+                  registerCsv(register, timeZone),
+                  'text/csv;charset=utf-8',
+                );
                 setState('idle');
               },
               () => {
@@ -172,7 +178,10 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             );
         }}
       >
-        Download CSV <span className="sr-only">of {formatNumber(total)} grants</span>
+        Download CSV{' '}
+        <span className="sr-only">
+          of {formatNumber(total)} {total === 1 ? 'grant' : 'grants'}
+        </span>
       </Button>
     </div>
   );

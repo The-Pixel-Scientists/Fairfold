@@ -20,7 +20,7 @@ export interface HeatCell {
   value: number | null;
   /** What the cell says, such as "3.5" or "3 of 12". A cell with no value says why, such as "Not checked". */
   text: string;
-  /** A fuller reading for a screen reader and a link's name. It must contain `text`. */
+  /** A fuller reading for a screen reader and a link's name. On a link it must contain `text`. */
   name?: string;
   /** A second line of small text, such as "2 to 5". */
   detail?: string;

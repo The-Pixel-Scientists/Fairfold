@@ -3,7 +3,7 @@
 // A file's rows read into volunteers, in the browser, before anything is
 // sent. Someone in two roles has a row for each.
 
-import { readFullDay, splitName } from '@pixel-scientists/domain/platform';
+import { cellWords, readFullDay, splitName } from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import type { VolunteerImportField } from '../../contracts/index.ts';
@@ -79,12 +79,13 @@ export function readVolunteers(
     if (headings && index === 0) return;
     const cell = (field: VolunteerImportField) => {
       const at = columns[field];
-      return at === undefined ? '' : (cells[at] ?? '').trim();
+      return at === undefined ? '' : cellWords(cells[at] ?? '');
     };
     const given = { firstName: cell('firstName'), lastName: cell('lastName') };
     const name = cell('name') || `${given.firstName} ${given.lastName}`.trim();
     const email = cell('email').slice(0, 254);
-    const word = cell('role');
+    // As the page lists the file's words, so that each is found by the one chosen for it.
+    const word = (cells[columns.role ?? -1] ?? '').trim();
     const role = roleOf(word);
     if (name === '' && email === '') {
       unread.push({ line, why: 'It has nobody in it.' });

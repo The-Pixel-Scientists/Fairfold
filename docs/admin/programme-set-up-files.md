@@ -16,7 +16,7 @@ holds:
   emails;
 - its rounds, with their dates, budgets and stages. A file holds the newest ten,
   and the page says so when it is full;
-- each stage's criteria and questions for reviewers;
+- each stage's criteria, what each score means, and questions for reviewers;
 - the application form, the equality monitoring form and the progress report
   form;
 - the flow: paths, sign-offs, rules for new submissions, and what happens when
