@@ -1058,6 +1058,67 @@ describe('an instalment of an award', () => {
     expect(months.at(-1)?.contingentMinor).toBe(250_000);
   });
 
+  it('checks an instalment again when it is sent after Payments cancelled its request', async () => {
+    const id = await awarded(tenantA, trust);
+    const made = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-06-01', 120_000)] }, id),
+    );
+    const [only] = made.payments;
+    if (only === undefined) throw new Error('The schedule was not saved.');
+    await ok(schedule(lead, 'POST', `/${only.id}/send`, undefined, id));
+    const cancelInPayments = async () => {
+      const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+      const asked = requests.find(({ source }) => source.id === only.id);
+      await ok(call(clerk, 'POST', `/requests/${asked?.id ?? ''}/cancel`));
+    };
+    await cancelInPayments();
+
+    // An agreement offered since then holds it, as it would one never sent.
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
+        [tenantA.id, id, lead.id],
+      );
+      await client.query(
+        `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+          WHERE application_id = $1`,
+        [id, lead.id],
+      );
+    });
+    await says(
+      schedule(lead, 'POST', `/${only.id}/send`, undefined, id),
+      awardMessages.notAccepted,
+    );
+    const waiting = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests.filter(({ source }) => source.id === only.id)).toEqual([]);
+
+    // Accepted, it goes afresh, against whoever sends it now.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `UPDATE grants.agreement SET state = 'accepted', accepted_at = now() WHERE application_id = $1`,
+        [id],
+      ),
+    );
+    const other = await addActor(tenantA, ['programme_manager']);
+    const again = await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(again.payments[0]?.sent).toMatchObject({ status: 'waiting' });
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent'))
+        .filter((event) => event.entity_id === id)
+        .map((event) => event.actor_id),
+    ).toEqual([lead.id, other.id]);
+    // Sent again while Payments holds it, nothing more is recorded.
+    await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent')).filter(
+        (event) => event.entity_id === id,
+      ),
+    ).toHaveLength(2);
+    // Left cancelled, so the tests that follow find nothing of this one waiting.
+    await cancelInPayments();
+  });
+
   it('shows a request that Payments cancelled, to be taken back', async () => {
     await ok(schedule(lead, 'POST', `/${second.id}/send`));
     const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
