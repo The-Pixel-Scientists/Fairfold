@@ -4,7 +4,7 @@
 // applicant. The count is a courtesy: a page that cannot read it still shows
 // the link.
 
-import { getApplicantThread } from '@pixel-scientists/grants/contracts';
+import { listApplicantConversations } from '@pixel-scientists/grants/contracts';
 import { Link, Tag, buttonLook } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -22,7 +22,9 @@ export interface MessagesLinkProps {
 export function MessagesLink({ applicationId, of, className }: MessagesLinkProps) {
   const read = useCallback(async () => {
     try {
-      const { unreadCount } = await callApi(getApplicantThread, { params: { applicationId } });
+      const { unreadCount } = await callApi(listApplicantConversations, {
+        params: { applicationId },
+      });
       return unreadCount;
     } catch {
       return 0;

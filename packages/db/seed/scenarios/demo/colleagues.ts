@@ -6,7 +6,8 @@
 // colleague working on it with them, Priya Ramsden, who can write but not
 // send; a second invitation, to the group's volunteer coordinator, is still
 // waiting. Jordan has asked for more time to finish, which waits for the
-// grants team on the grant page, with the ask on the application's thread.
+// grants team on the grant page, with the ask in a conversation of its own. Staff have
+// asked Priya something on her own, and her emailed answer waits for them.
 
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 import type { PartWriter } from '../wave1/write.ts';
@@ -14,7 +15,8 @@ import { addPerson, personEmail } from '../wave1/write.ts';
 
 const DAY = 86_400_000;
 const dateFromNow = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
-const longDay = (date: string) =>
+/** A date in words, as an email writes it. */
+export const longDay = (date: string) =>
   dateFormatOf({
     day: 'numeric',
     month: 'long',
@@ -32,11 +34,8 @@ export async function writeColleagues(writer: PartWriter): Promise<void> {
     organisation: string;
     person: string;
     membership: string;
-    thread: string | null;
   }>(
-    `SELECT a.id AS application, o.id AS organisation, pe.id AS person, m.id AS membership,
-            (SELECT l.thread_id FROM grants.application_message l
-              WHERE l.tenant_id = a.tenant_id AND l.application_id = a.id) AS thread
+    `SELECT a.id AS application, o.id AS organisation, pe.id AS person, m.id AS membership
        FROM grants.application a
        JOIN grants.decision d ON d.tenant_id = a.tenant_id AND d.application_id = a.id
        JOIN party.organisation o ON o.tenant_id = a.tenant_id AND o.id = a.organisation_id
@@ -77,20 +76,46 @@ export async function writeColleagues(writer: PartWriter): Promise<void> {
     invited_by: found.membership,
   });
 
-  // Jordan asks for more time, on the application's thread.
-  let thread = found.thread;
-  if (thread === null) {
-    thread = await insert('app.message_thread', { tenant_id: tenantId });
+  const conversation = async (subject: string, audience: string | null = null) => {
+    const thread = await insert('app.message_thread', { tenant_id: tenantId, subject });
     await insert('grants.application_message', {
       tenant_id: tenantId,
       application_id: found.application,
       thread_id: thread,
+      audience_person_id: audience,
     });
-  }
+    return thread;
+  };
+
+  // Staff write to Priya alone, whom Jordan does not see there. Her answer came from an address
+  // the Den's grant does not know, so it waits for staff to say whether it is hers.
+  const alone = await conversation('Who will run the lessons?', priya);
+  await insert('app.message', {
+    tenant_id: tenantId,
+    thread_id: alone,
+    side: 'staff',
+    body:
+      'Hello Priya. Jordan tells us you now run the lessons. Could you tell us which days they ' +
+      'are on, so that we can visit one?',
+    author_membership_id: writer.member('programme_manager'),
+  });
+  await insert('grants.message_email', {
+    tenant_id: tenantId,
+    thread_id: alone,
+    person_id: priya,
+    from_name: COLLEAGUE.join(' '),
+    from_address: 'priya.at.home@example.net',
+    state: 'waiting',
+    held_for: 'other_sender',
+    body: 'Tuesdays and Thursdays, four until six. Come to any of them, we would love to see you.',
+    received_at: new Date(),
+  });
+
+  // Jordan asks for more time.
   const endOn = dateFromNow(285);
   const message = await insert('app.message', {
     tenant_id: tenantId,
-    thread_id: thread,
+    thread_id: await conversation('Change to the grant: more time'),
     side: 'applicant',
     body:
       `Asked to change the grant: more time, to finish by ${longDay(endOn)}.\n\n` +

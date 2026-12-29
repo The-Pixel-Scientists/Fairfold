@@ -2,8 +2,10 @@
 
 import {
   MAX_MESSAGE_LENGTH,
+  MAX_MESSAGE_SUBJECT_LENGTH,
   MAX_NOTE_LENGTH,
   messageBodySchema,
+  messageSubjectSchema,
   noteBodySchema,
 } from '@pixel-scientists/domain/notes';
 
@@ -27,6 +29,8 @@ function checker(schema: Check, max: number) {
 export const checkNote = checker(noteBodySchema, MAX_NOTE_LENGTH);
 
 export const checkMessage = checker(messageBodySchema, MAX_MESSAGE_LENGTH);
+
+export const checkSubject = checker(messageSubjectSchema, MAX_MESSAGE_SUBJECT_LENGTH);
 
 export { MAX_MESSAGE_LENGTH, MAX_NOTE_LENGTH };
 

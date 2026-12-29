@@ -4,6 +4,12 @@ import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import {
+  sendMessageInputSchema,
+  sendStaffMessageInputSchema,
+  startApplicantConversationInputSchema,
+  startStaffConversationInputSchema,
+} from './conversations.ts';
 import * as messages from './routes.ts';
 
 const routes = Object.values(messages.messageRoutes);
@@ -18,56 +24,81 @@ describe('message routes', () => {
     expect(new Set(exported)).toEqual(new Set(routes));
   });
 
-  it("let the applicant reach their own application's thread, and staff a submission's", () => {
-    expect(routes.map((route) => [`${route.method} ${route.path}`, route.scope])).toEqual([
-      ['GET /portal/applications/:applicationId/messages', 'own_application'],
-      ['POST /portal/applications/:applicationId/messages', 'own_application'],
-      ['POST /portal/applications/:applicationId/messages/read', 'own_application'],
-      ['GET /console/submissions/:submissionId/messages', 'tenant'],
-      ['POST /console/submissions/:submissionId/messages', 'tenant'],
-      ['POST /console/submissions/:submissionId/messages/read', 'tenant'],
+  it("let a person reach conversations on applications they work on, and staff a submission's", () => {
+    const mine = '/portal/applications/:applicationId/conversations';
+    const theirs = '/console/submissions/:submissionId/conversations';
+    expect(routes.map((route) => `${route.method} ${route.path}`)).toEqual([
+      `GET ${mine}`,
+      `POST ${mine}`,
+      `GET ${mine}/:conversationId`,
+      `POST ${mine}/:conversationId/messages`,
+      `POST ${mine}/:conversationId/read`,
+      `GET ${mine}/:conversationId/files/:fileId`,
+      `GET ${theirs}`,
+      `POST ${theirs}`,
+      `GET ${theirs}/:conversationId`,
+      `POST ${theirs}/:conversationId/messages`,
+      `POST ${theirs}/:conversationId/read`,
+      `GET ${theirs}/:conversationId/files/:fileId`,
+      `PUT ${theirs}/:conversationId/emails/:emailId`,
     ]);
     for (const route of routes) {
       expect(route, route.path).toMatchObject(
         route.audience === 'portal'
-          ? { module: 'grants', permission: 'grants.applications.apply' }
-          : { audience: 'console', module: 'grants', permission: 'grants.applications.read' },
+          ? { module: 'grants', permission: 'grants.applications.apply', scope: 'own_application' }
+          : {
+              audience: 'console',
+              module: 'grants',
+              permission: 'grants.applications.read',
+              scope: 'tenant',
+            },
       );
     }
   });
 
-  it('send idempotently, and mark read with no body or answer', () => {
-    expect(messages.sendApplicantMessage.idempotent).toBe(true);
-    expect(messages.sendStaffMessage.idempotent).toBe(true);
-    for (const route of [messages.markApplicantThreadRead, messages.markStaffThreadRead]) {
+  it('start and send idempotently, and mark read with no body or answer', () => {
+    for (const route of [
+      messages.startApplicantConversation,
+      messages.sendApplicantMessage,
+      messages.startStaffConversation,
+      messages.sendStaffMessage,
+    ]) {
+      expect(route.idempotent, route.path).toBe(true);
+    }
+    for (const route of [
+      messages.markApplicantConversationRead,
+      messages.markStaffConversationRead,
+    ]) {
       expect(route).not.toHaveProperty('body');
       expect(route.responses).toEqual({ 204: null });
     }
   });
 
-  it('take a body only: the side comes from the audience and the author from the session', () => {
-    const { sendMessageInputSchema } = messages;
-    expect(sendMessageInputSchema.parse({ body: ' When do you decide? ' })).toEqual({
-      body: 'When do you decide?',
-    });
-    for (const extra of ['side', 'authorId', 'author', 'tenantId', 'threadId', 'applicationId']) {
-      expect(sendMessageInputSchema.safeParse({ body: 'Hi', [extra]: ID }).success, extra).toBe(
-        false,
-      );
+  it('take no side and no author: they come from the audience and the session', () => {
+    const inputs = [
+      [sendMessageInputSchema, { body: 'Hi' }],
+      [startApplicantConversationInputSchema, { subject: 'A date', body: 'Hi' }],
+      [sendStaffMessageInputSchema, { body: 'Hi', wordsInEmail: true }],
+      [
+        startStaffConversationInputSchema,
+        { subject: 'A date', personId: null, body: 'Hi', wordsInEmail: false },
+      ],
+    ] as const;
+    for (const [schema, input] of inputs) {
+      expect(schema.parse({ ...input, body: ' Hi ' })).toEqual(input);
+      for (const extra of ['side', 'authorId', 'tenantId', 'threadId', 'applicationId']) {
+        expect(schema.safeParse({ ...input, [extra]: ID }).success, extra).toBe(false);
+      }
     }
   });
 
-  it("answer each audience in its own strict shape, the applicant's with no staff name", () => {
-    const keys = (route: RouteContract, status: number) =>
-      Object.keys(
-        (z.toJSONSchema(route.responses[status] as z.ZodType) as { properties: object }).properties,
-      );
-    expect(keys(messages.sendApplicantMessage, 201)).not.toContain('authorName');
-    expect(keys(messages.sendStaffMessage, 201)).toContain('authorName');
-    expect(keys(messages.getApplicantThread, 200)).toEqual(['messages', 'unreadCount']);
-    expect(messages.getApplicantThread.responses[200]).not.toBe(
-      messages.getStaffThread.responses[200],
-    );
+  it("tell the applicant's side nothing of who was emailed, a sender's address or a held email", () => {
+    const schemaOf = (route: RouteContract) =>
+      JSON.stringify(z.toJSONSchema(route.responses[200] as z.ZodType));
+    const theirs = /"(?:emailedTo|fromAddress|held|heldCount|with|people)"/;
+    expect(schemaOf(messages.getStaffConversation)).toMatch(theirs);
+    expect(schemaOf(messages.getApplicantConversation)).not.toMatch(theirs);
+    expect(schemaOf(messages.listApplicantConversations)).not.toMatch(theirs);
   });
 });
 
@@ -83,7 +114,7 @@ describe('grants contracts', () => {
     );
     expect(reviewer.length).toBeGreaterThan(0);
     for (const route of reviewer) {
-      expect(route.path, route.path).not.toMatch(/notes|messages|mention/);
+      expect(route.path, route.path).not.toMatch(/notes|messages|conversations|mention/);
       for (const body of Object.values(route.responses)) {
         if (body === null || 'raw' in body) continue;
         const schema = JSON.stringify(
@@ -93,9 +124,9 @@ describe('grants contracts', () => {
       }
     }
     const carrying = all.filter((route) =>
-      /\/(?:notes|messages|mentionable-members)/.test(route.path),
+      /\/(?:notes|conversations|mentionable-members)/.test(route.path),
     );
-    expect(carrying).toHaveLength(9);
+    expect(carrying).toHaveLength(16);
     for (const route of carrying) expect(route.scope, route.path).not.toBe('assigned_review');
   });
 });

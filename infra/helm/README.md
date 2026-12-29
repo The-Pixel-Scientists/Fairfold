@@ -124,7 +124,7 @@ one.
 | `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md))            |
 | `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker                         |
 | `warehouseSecret`   | Scheduled feeds to your own BigQuery or PostgreSQL ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), in the API and worker              |
-| `mailLogSecret`     | Emails logged against records ([ADR 0062](../../docs/adr/0062-logged-email.md)), with `mailLog.domain` and `mailLog.authservId`, in the API |
+| `mailLogSecret`     | Emails logged against records ([ADR 0062](../../docs/adr/0062-logged-email.md)) and replies by email, with `mailLog.domain` and `mailLog.authservId`, in the API |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. `openGrants.sources` names where the Funding Map's

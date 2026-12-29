@@ -58,6 +58,15 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .Values.secrets.mailLogSecret }}
+            # Replies to the emails it sends (ADR 0096): the relay's domain and name, never its secret.
+            - name: TPS_MAIL_LOG_DOMAIN
+              value: {{ required "Set mailLog.domain with secrets.mailLogSecret" .Values.mailLog.domain | quote }}
+            - name: TPS_MAIL_LOG_AUTHSERV_ID
+              value: {{ required "Set mailLog.authservId with secrets.mailLogSecret" .Values.mailLog.authservId | quote }}
+            - name: TPS_MAIL_LOG_LOCAL_PART
+              value: {{ .Values.mailLog.localPart | quote }}
+            {{- end }}
             {{- with .Values.openGrants.sources }}
             - name: TPS_OPEN_GRANTS_SOURCES
               value: {{ toJson . | quote }}

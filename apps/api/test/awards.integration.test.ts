@@ -130,7 +130,7 @@ describe('an award after it is made', () => {
     await answer(t.release(round.open.round.id));
     const offered = await answer<Award>(post(id, '/agreement/offer'));
     expect(offered.agreement?.state).toBe('offered');
-    expect((await t.applicantThread(id)).messages.at(-1)?.body).toContain('Grant agreement');
+    expect((await t.applicantMessages(id)).at(-1)?.body).toContain('Grant agreement');
 
     // An offered agreement keeps its terms.
     const changed = await t.send(t.managerA, 'PUT', staff(id, '/agreement'), { terms: 'Other.' });

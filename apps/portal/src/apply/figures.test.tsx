@@ -65,7 +65,10 @@ function open(path: string, answer: object, extra = {}) {
   const sent = stubApi({
     ...signedIn,
     ...applicationServer(submitted).handlers,
-    [`GET /portal/applications/${APPLICATION_ID}/messages`]: ok({ messages: [], unreadCount: 0 }),
+    [`GET /portal/applications/${APPLICATION_ID}/conversations`]: ok({
+      conversations: [],
+      unreadCount: 0,
+    }),
     [`GET /portal/applications/${APPLICATION_ID}/progress-reports`]: ok({ reports: [] }),
     [`GET ${route}`]: ok(answer),
     ...extra,

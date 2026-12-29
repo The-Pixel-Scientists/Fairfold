@@ -56,6 +56,9 @@ export const grantsPartyKeys = [
   { table: 'grants.application_colleague', column: 'person_id', kind: 'person' },
   { table: 'grants.fellowship', column: 'host_organisation_id', kind: 'organisation' },
   { table: 'grants.fellowship_person', column: 'person_id', kind: 'person' },
+  { table: 'grants.application_message', column: 'audience_person_id', kind: 'person' },
+  { table: 'grants.message_address', column: 'person_id', kind: 'person' },
+  { table: 'grants.message_email', column: 'person_id', kind: 'person' },
 ] as const satisfies readonly PartyKey[];
 
 /** Columns that name a party record but are never re-pointed, each with why. */

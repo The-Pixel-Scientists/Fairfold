@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Telling an applicant a message is waiting (ADR 0009, ADR 0033): a funder
-// message queues one outbox row and one job in its own transaction, and the
-// worker sends a fixed email with no message text, as app_worker in the
-// payload's tenant. Rows hold ids only, a failure is only a code, and delivery
+// Emailing a funder's message (ADR 0009, ADR 0033, ADR 0096): it queues one
+// outbox row and one job for each person it is with, in its own transaction,
+// and the worker sends the email, with a reply address of that person's own
+// and the words unless a member kept them out, as app_worker in the payload's
+// tenant. Rows hold ids only, a failure is only a code, and delivery
 // is at least once.
 
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { startWorker, stopWorker, type WorkerRunner } from '@pixel-scientists/db/jobs';
-import { sendStaffMessage } from '@pixel-scientists/grants/contracts';
+import { REPLY_MARKER, startStaffConversation } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
@@ -20,8 +21,9 @@ import { jobLogger } from '../src/worker/job-logger.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { handlerRegistry } from '../src/worker/registry.ts';
 import { switchModule } from './modules-on.ts';
+import { answer } from './programme-api.ts';
 import { addMember, type Member } from './settings-api.ts';
-import { MESSAGE, REPLY, startMessagesApi, type MessagesApi } from './messages-api.ts';
+import { MESSAGE, REPLY, startMessagesApi, SUBJECT, type MessagesApi } from './messages-api.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -60,9 +62,12 @@ const leaves = (value: unknown): unknown[] =>
   typeof value === 'object' && value !== null ? Object.values(value).flatMap(leaves) : [value];
 
 /** A funder message and the one notification it queued. */
-async function sentWithNotification(applicant?: Member) {
+async function sentWithNotification(
+  applicant?: Member,
+  change?: Parameters<typeof t.staffStarted>[1],
+) {
   const { id, email: address } = await t.submitted(applicant);
-  await t.staffSent(id);
+  await t.staffStarted(id, change);
   const [notification] = await t.notifications([id]);
   if (notification === undefined) throw new Error('No notification was queued.');
   return { id, address, notification };
@@ -99,7 +104,7 @@ describe('queueing the notification', () => {
 
   it('queues nothing for an applicant’s message', async () => {
     const { id } = await t.submitted();
-    await t.applicantSent(id, REPLY);
+    await t.applicantStarted(id, { body: REPLY });
 
     expect(await t.notifications([id])).toEqual([]);
     expect(await t.waiting([id])).toEqual([]);
@@ -108,9 +113,9 @@ describe('queueing the notification', () => {
   it('queues one for each funder message, none for a replay, and the row holds no address or text', async () => {
     const { id } = await t.submitted();
     const key = randomUUID();
-    await t.sendStaff(id, MESSAGE, t.managerA, key);
-    await t.sendStaff(id, MESSAGE, t.managerA, key);
-    await t.staffSent(id, `${MESSAGE} again`);
+    const { id: conversation } = await t.staffStarted(id);
+    await t.sendStaff(id, conversation, `${MESSAGE} again`, t.managerA, key);
+    await t.sendStaff(id, conversation, `${MESSAGE} again`, t.managerA, key);
 
     expect(await t.notifications([id])).toHaveLength(2);
     expect(await t.waiting([id])).toHaveLength(2);
@@ -135,7 +140,7 @@ describe('queueing the notification', () => {
       },
       jobs: t.jobs,
     });
-    const send = routes.find(({ contract }) => contract === sendStaffMessage)?.handler;
+    const send = routes.find(({ contract }) => contract === startStaffConversation)?.handler;
     const context = {
       requestId: randomUUID(),
       session: { userId: t.managerA.userId },
@@ -148,7 +153,10 @@ describe('queueing the notification', () => {
         await send?.({
           tx,
           context,
-          input: { params: { submissionId: id }, body: { body: MESSAGE } },
+          input: {
+            params: { submissionId: id },
+            body: { subject: SUBJECT, personId: null, body: MESSAGE, wordsInEmail: true },
+          },
         } as never);
         expect(
           await tx
@@ -169,23 +177,77 @@ describe('queueing the notification', () => {
 });
 
 describe('the job', () => {
-  it('sends one fixed email to the applicant, with none of the message in it, and marks the row sent', async () => {
+  it('emails the words with a reply address of the person’s own, and marks the row sent', async () => {
     const { notification, address, id } = await sentWithNotification();
+    const [conversation] = (await t.staffList(id)).conversations;
 
     await t.runNotification(t.tenantA.id, { notificationId: notification.id });
 
     const [email] = emailsTo(address);
     expect(emailsTo(address)).toHaveLength(1);
+    expect(email?.subject).toBe(SUBJECT);
+    expect(email?.text.startsWith(`${REPLY_MARKER}\n\n${MESSAGE}`)).toBe(true);
+    expect(email?.text).toContain(
+      `https://portal.example.org/${t.tenantA.slug}/applications/${id}/messages/${conversation?.id}`,
+    );
+    expect(email?.conversation).toMatchObject({ id: conversation?.id, automatic: false });
+    expect(email?.conversation?.replyTo).toMatch(/^records\+[a-z2-7]{32}@log\.example\.org$/);
+    expect(JSON.stringify(email)).not.toMatch(/Lovelace/);
+    expect(await t.notifications([id])).toMatchObject([
+      { status: 'sent', error_code: null, carries_text: true },
+    ]);
+    expect((await t.notifications([id]))[0]?.sent_at).toBeInstanceOf(Date);
+  });
+
+  it('says only that a message is waiting, with nowhere to reply, where its words were kept out', async () => {
+    const { notification, address, id } = await sentWithNotification(undefined, {
+      wordsInEmail: false,
+    });
+
+    await t.runNotification(t.tenantA.id, { notificationId: notification.id });
+
+    const [email] = emailsTo(address);
     expect(email?.subject).toBe('You have a new message about your application');
     expect(email?.text).toContain('Dear Ada,');
-    expect(email?.text).toContain(
-      `https://portal.example.org/${t.tenantA.slug}/applications/${id}/messages`,
-    );
-    for (const part of [email?.subject, email?.text, email?.to, email?.requestId]) {
-      expect(part).not.toMatch(/Synthetic|roof survey|Lovelace/);
+    expect(email?.text).toContain(`/applications/${id}/messages/`);
+    expect(email?.conversation?.replyTo).toBeUndefined();
+    expect(JSON.stringify(email)).not.toMatch(/Synthetic|roof|Lovelace/);
+  });
+
+  it('emails everyone on the application, each with an address of their own that stays theirs', async () => {
+    const { id, email: address } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    await answer(t.sendStaff(id, conversation, `${MESSAGE} again`), 201);
+    for (const row of await t.notifications([id])) {
+      await t.runNotification(t.tenantA.id, { notificationId: row.id });
     }
-    expect(await t.notifications([id])).toMatchObject([{ status: 'sent', error_code: null }]);
-    expect((await t.notifications([id]))[0]?.sent_at).toBeInstanceOf(Date);
+
+    const replies = (to: string) => emailsTo(to).map((email) => email.conversation?.replyTo);
+    const [anns, toms] = [replies(address), replies(tom.email)];
+    expect(anns).toHaveLength(2);
+    expect(toms).toHaveLength(2);
+    expect(new Set(anns).size).toBe(1);
+    expect(new Set(toms).size).toBe(1);
+    expect(anns[0]).not.toBe(toms[0]);
+  });
+
+  it('emails one person alone in a conversation with them, and nobody who has left', async () => {
+    const { id, email: address } = await t.submitted();
+    const tom = await t.colleague(id);
+    await t.staffStarted(id, { personId: tom.personId });
+    const [row, ...others] = await t.notifications([id]);
+    expect(others).toEqual([]);
+    expect(row?.recipient_person_id).toBe(tom.personId);
+
+    await t.leaves(tom.personId);
+    await t.runNotification(t.tenantA.id, { notificationId: row?.id ?? '' });
+
+    expect(emailsTo(address)).toEqual([]);
+    expect(emailsTo(tom.email)).toEqual([]);
+    expect(await t.notifications([id])).toMatchObject([
+      { status: 'failed', error_code: 'no_address' },
+    ]);
   });
 
   it('sends nothing again for a row already sent', async () => {

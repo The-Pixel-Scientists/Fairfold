@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Stands in for the notes and messages routes of one submission, on top of
-// stubGrants() (grants-adjustments-api.ts), which answers the rest of the
-// page. It keeps the notes and the thread, counts the thread's reads, and
-// can refuse the next note's mention, as the real API does when a member
-// lost access. All text is invented.
+// Stands in for the notes and conversations routes of one submission, on top
+// of stubGrants() (grants-adjustments-api.ts), which answers the rest of the
+// page. It keeps the notes and one conversation, counts the times it was
+// opened, and can refuse the next note's mention, as the real API does when a
+// member lost access. All text is invented.
 
 import type { Page } from '@playwright/test';
 
@@ -22,20 +22,45 @@ export const message = (n: number, change: Record<string, unknown> = {}) => ({
   body: `Synthetic message ${String(n)}`,
   sentAt: '2026-10-22T10:00:00.000Z',
   unread: false,
-  authorName: null,
+  automatic: false,
+  authorName: 'Amara Okafor',
+  fromAddress: null,
+  files: [],
+  emailedTo: [],
   ...change,
 });
+
+/** An email that waits for staff, from an address nobody in the conversation uses. */
+export const heldEmail = {
+  id: uuid(8201),
+  receivedAt: '2026-10-23T08:00:00.000Z',
+  fromName: 'A Okafor',
+  fromAddress: 'a-very-long-address-that-has-to-wrap@home.example.net',
+  repliesFor: 'Amara Okafor',
+  reason: 'other_sender',
+  body: 'From my other address.',
+  files: [{ name: 'bank-letter.pdf', file: null, refusal: 'not_checked' }],
+};
+
+/** The one conversation there is, or the one that is started. */
+export const conversationId = uuid(8301);
+const amara = { personId: uuid(8401), name: 'Amara Okafor', part: 'applicant', hasEmail: true };
+const kit = { personId: uuid(8402), name: 'Kit Marlow', part: 'colleague', hasEmail: true };
 
 export interface NotesStubOptions {
   notes?: Record<string, unknown>[];
   messages?: Record<string, unknown>[];
+  held?: Record<string, unknown>[];
 }
 
 export async function stubNotesAndMessages(page: Page, options: NotesStubOptions = {}) {
   const state = {
     notes: options.notes ?? [],
     messages: options.messages ?? [],
-    threadReads: 0,
+    held: options.held ?? [],
+    subject: 'Your accounts',
+    with: null as { personId: string; name: string } | null,
+    opened: 0,
     markedRead: 0,
     /** Refuse the next note's mention at this position. */
     refuseMention: null as number | null,
@@ -43,11 +68,35 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
   };
   await stubGrants(page);
   const base = `/api/console/submissions/${submission.id}`;
+  const one = `/conversations/${conversationId}`;
+  const summary = () => ({
+    id: conversationId,
+    subject: state.subject,
+    about: null,
+    startedAt: '2026-10-22T09:00:00.000Z',
+    lastMessageAt: '2026-10-22T10:00:00.000Z',
+    messageCount: state.messages.length,
+    unreadCount: state.messages.filter((item) => item['unread'] === true).length,
+    with: state.with,
+    heldCount: state.held.length,
+  });
+  const detail = () => ({ ...summary(), messages: state.messages, held: state.held });
+  const send = (body: unknown) => {
+    state.messages = [
+      ...state.messages,
+      message(state.messages.length + 1, {
+        side: 'staff',
+        authorName: ada.name,
+        body,
+        emailedTo: [{ name: amara.name, status: 'queued' }],
+      }),
+    ];
+  };
 
   await page.route(
     (url) =>
       url.pathname.startsWith(`${base}/`) &&
-      /\/(notes|mentionable-members|messages(\/read)?)$/.test(url.pathname),
+      /\/(notes|mentionable-members|conversations(\/.*)?)$/.test(url.pathname),
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname.slice(base.length);
@@ -95,24 +144,39 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
         state.notes = [note, ...state.notes];
         return json(201, note);
       }
-      if (key === 'GET /messages') {
-        state.threadReads += 1;
-        const unread = state.messages.filter((item) => item['unread'] === true).length;
-        return json(200, { messages: state.messages, unreadCount: unread });
+      if (key === 'GET /conversations') {
+        const conversations = state.messages.length === 0 ? [] : [summary()];
+        return json(200, {
+          applicant: 'Low Fellgate Young Carers',
+          awarded: false,
+          conversations,
+          unreadCount: conversations.reduce((sum, { unreadCount }) => sum + unreadCount, 0),
+          heldCount: state.held.length,
+          people: [amara, kit],
+          repliesByEmail: true,
+        });
       }
-      if (key === 'POST /messages/read') {
+      if (key === 'POST /conversations') {
+        state.posted.push(body);
+        state.subject = String(body?.['subject']);
+        const only = [amara, kit].find(({ personId }) => personId === body?.['personId']);
+        state.with = only === undefined ? null : { personId: only.personId, name: only.name };
+        send(body?.['body']);
+        return json(201, detail());
+      }
+      if (key === `GET ${one}`) {
+        state.opened += 1;
+        return json(200, detail());
+      }
+      if (key === `POST ${one}/read`) {
         state.markedRead += 1;
         state.messages = state.messages.map((item) => ({ ...item, unread: false }));
         return json(204);
       }
-      if (key === 'POST /messages') {
-        const sent = message(state.messages.length + 1, {
-          side: 'staff',
-          authorName: ada.name,
-          body: body?.['body'],
-        });
-        state.messages = [...state.messages, sent];
-        return json(201, sent);
+      if (key === `POST ${one}/messages`) {
+        state.posted.push(body);
+        send(body?.['body']);
+        return json(201, detail());
       }
       return route.fallback();
     },

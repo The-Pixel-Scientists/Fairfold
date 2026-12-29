@@ -15,6 +15,7 @@ import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { releaseEmailJob } from '../src/decision-emails.ts';
 import type { Email, SendResult } from '../src/email/sender.ts';
 import type { Mail } from '../src/modules.ts';
+import { notesPlatform } from '../src/platform/notes/index.ts';
 import { startAssessmentApi } from './assessment-api.ts';
 import { answer, type Money } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
@@ -32,6 +33,7 @@ type Send = (email: Email) => Promise<SendResult>;
 export async function startDecisionsApi(
   port: string,
   modules?: Parameters<typeof startAssessmentApi>[2],
+  files?: Parameters<typeof startAssessmentApi>[3],
 ) {
   const sent: Email[] = [];
   const recording: Send = (email) => {
@@ -40,7 +42,7 @@ export async function startDecisionsApi(
   };
   let behaviour: Send = recording;
   const mail: Mail = { sender: { send: (email) => behaviour(email) }, portalOrigin: PORTAL };
-  const t = await startAssessmentApi(port, mail, modules);
+  const t = await startAssessmentApi(port, mail, modules, files);
   const settings = databaseSettings('app_worker', 4);
   const worker = createDatabase<unknown>({
     host: settings.host,
@@ -51,7 +53,11 @@ export async function startDecisionsApi(
     maxConnections: 4,
     applicationName: 'tps-db-tests',
   });
-  const { handler } = releaseEmailJob({ sender: mail.sender, portalOrigin: PORTAL });
+  const { handler } = releaseEmailJob({
+    sender: mail.sender,
+    portalOrigin: PORTAL,
+    notes: notesPlatform,
+  });
 
   /** Changes what sending does until `restore()`: a real or failing sender, say. */
   const sendWith = (send: Send) => {

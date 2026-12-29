@@ -24,20 +24,14 @@ import {
   type ReminderKind,
   type ReminderReason,
 } from '../../contracts/index.ts';
-import type { MailSender } from '../decisions/context.ts';
+import { sendRecorded, TRANSIENT, type RecordedMail } from '../messages/outgoing.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
 import { escalationDue, openDue, reportDue, reviewDue, zonedDate } from './due.ts';
 import { renderReminder, type ReminderValues } from './render.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
-/** The failures worth another try: the mail server was not reached, or did not answer in time. */
-const TRANSIENT = new Set(['connection_failed', 'timeout']);
-
-export interface ReminderSendDependencies {
-  readonly sender: MailSender;
-  /** The applicant portal's origin, which a draft reminder links to. */
-  readonly portalOrigin: string;
+export interface ReminderSendDependencies extends RecordedMail {
   /** The console's address, which a reminder to staff links to; null where the worker is not told it. */
   readonly consoleAddress?: string | null | undefined;
 }
@@ -67,7 +61,24 @@ interface Row {
 
 type Ready =
   | { readonly skip: ReminderReason }
-  | { readonly values: ReminderValues; readonly recipient: string };
+  | {
+      readonly values: ReminderValues;
+      readonly recipient: string;
+      readonly about?: ReportAbout | undefined;
+    };
+
+/** The report a grantee's reminder is about, whose conversation keeps it (ADR 0096). */
+interface ReportAbout {
+  readonly applicationId: string;
+  readonly personId: string;
+  readonly report: { readonly id: string; readonly title: string };
+}
+
+/** What a kind of reminder needs filled in; a grantee's about a report also names it. */
+interface Facts {
+  readonly values: Record<string, string>;
+  readonly about?: ReportAbout;
+}
 
 async function draftValues(
   tx: Tx,
@@ -230,7 +241,7 @@ async function reportValues(
   row: Row,
   now: Date,
   { portalOrigin, consoleAddress }: ReminderSendDependencies,
-): Promise<{ skip: ReminderReason } | { values: Record<string, string> }> {
+): Promise<{ skip: ReminderReason } | Facts> {
   // A report removed since keeps its reminders, naming none.
   if (row.progress_report_id === null) return { skip: 'not_needed' };
   const found = await db
@@ -310,18 +321,26 @@ async function reportValues(
     report_title: found.title,
     due_date: formatDay(found.due_on, undefined, await funderFormats(tx)),
   };
+  if (!grantee) {
+    return {
+      values: {
+        ...shared,
+        days_late: late === 1 ? '1 day' : `${String(late)} days`,
+        console_link: consoleLink(
+          consoleAddress,
+          `/submissions/${found.application_id}#reports`,
+          'Sign in to the console and choose Progress reports.',
+        ),
+      },
+    };
+  }
   return {
-    values: grantee
-      ? { ...shared, portal_link: await applicationsLink(tx, portalOrigin) }
-      : {
-          ...shared,
-          days_late: late === 1 ? '1 day' : `${String(late)} days`,
-          console_link: consoleLink(
-            consoleAddress,
-            `/submissions/${found.application_id}#reports`,
-            'Sign in to the console and choose Progress reports.',
-          ),
-        },
+    values: { ...shared, portal_link: await applicationsLink(tx, portalOrigin) },
+    about: {
+      applicationId: found.application_id,
+      personId: found.applicant_person_id,
+      report: { id: row.progress_report_id, title: found.title },
+    },
   };
 }
 
@@ -339,7 +358,7 @@ async function prepare(
     .executeTakeFirst();
   if (grants?.enabled !== true) return { skip: 'switched_off' };
 
-  const facts =
+  const facts: { skip: ReminderReason } | Facts =
     row.kind === 'draft_closing'
       ? await draftValues(tx, db, row, now, deps.portalOrigin)
       : row.kind === 'review_overdue'
@@ -355,6 +374,7 @@ async function prepare(
   return {
     recipient: contact.email,
     values: { ...facts.values, given_name: contact.givenName ?? 'there' },
+    about: facts.about,
   };
 }
 
@@ -401,12 +421,24 @@ export function sendReminder(deps: ReminderSendDependencies) {
       await finish('failed', 'delivery_failed');
       return 'done';
     }
-    const sent = await deps.sender.send({
+    const sending = {
       to: ready.recipient,
       subject: email.subject,
       text: email.body,
       requestId: job.requestId,
-    });
+    };
+    // A grantee's reminder about a report is a message in the report's conversation (ADR 0096).
+    // The others go to staff, or are about a draft, which has no conversations.
+    const { about } = ready;
+    const sent =
+      about === undefined
+        ? await deps.sender.send(sending)
+        : await sendRecorded(tx, deps, {
+            ...sending,
+            applicationId: about.applicationId,
+            topic: { about: 'report', report: about.report },
+            personId: about.personId,
+          });
     if (!sent.sent && TRANSIENT.has(sent.code)) return 'retry';
     await (sent.sent ? finish('sent', null) : finish('failed', 'delivery_failed'));
     return 'done';

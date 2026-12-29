@@ -15,6 +15,13 @@ import { paced, sendRoute } from '../platform/modules/routes.ts';
 export const NOTE = 'qzx-note: ring the chair before the panel meets';
 export const MESSAGE = 'qzx-message: the roof survey is overdue';
 export const REPLY = 'qzx-reply: the survey is booked for May';
+/** A new conversation with everyone on an application, its message in the email. */
+export const conversationWith = (body: string) => ({
+  subject: 'The roof survey',
+  personId: null,
+  body,
+  wordsInEmail: true,
+});
 
 /** The specs read what the journey left; without it they have nothing to work on. */
 export function needsJourney(): void {

@@ -2,11 +2,11 @@
 //
 // The demo funder's desk work on its applications (ADR 0051), written after
 // its grants rows in the same transaction: labels and who owns each
-// application, notes staff left on them, and message threads with a few
+// application, notes staff left on them, and conversations with a few
 // applicants. Every time is counted from the day the seed runs, as in
 // hollinsea.ts. These tables stamp their own times on insert, as the API
 // writes them; the seed turns those triggers off for its own transaction
-// (backdated()), so a thread reads in the order it happened. It also gives
+// (backdated()), so a conversation reads in the order it happened. It also gives
 // the funder its logo (an invented mark, hollinsea-logo.png) and the
 // publisher details its 360Giving data would go out under, with an
 // identifier in no real register.
@@ -136,11 +136,12 @@ const notes: Readonly<
   ],
 };
 
-/** Message threads, by group: each message's side, days from seeding, hour and text. */
+/** Conversations, by group: what each is about, and each message's side, days from seeding, hour and text. */
 const threads: Readonly<
   Record<
     string,
     {
+      readonly subject: string;
       readonly messages: readonly (readonly [
         side: 'applicant' | 'staff',
         days: number,
@@ -153,6 +154,7 @@ const threads: Readonly<
   >
 > = {
   'Brantmoor Digital Den': {
+    subject: 'Your first progress report',
     messages: [
       [
         'staff',
@@ -188,6 +190,7 @@ const threads: Readonly<
     staffRead: false,
   },
   'Edderby Colliery Welfare Hall': {
+    subject: 'Our late application',
     messages: [
       [
         'applicant',
@@ -206,6 +209,7 @@ const threads: Readonly<
     staffRead: true,
   },
   'Brantmoor Enterprise Hub': {
+    subject: 'A question about your budget',
     messages: [
       [
         'staff',
@@ -223,6 +227,7 @@ const threads: Readonly<
     staffRead: false,
   },
   'Coldwell Staithes Gaming Collective': {
+    subject: 'Feedback on your application',
     messages: [
       [
         'staff',
@@ -246,6 +251,7 @@ const threads: Readonly<
     staffRead: true,
   },
   'Low Fellgate Youth Project': {
+    subject: 'Transport costs in the budget',
     messages: [
       [
         'applicant',
@@ -411,7 +417,7 @@ export async function writeDesk(writer: PartWriter): Promise<void> {
         }
       }
 
-      for (const [group, { messages, staffRead }] of Object.entries(threads)) {
+      for (const [group, { subject, messages, staffRead }] of Object.entries(threads)) {
         const { id, applicant_person_id } = application(group);
         const times = messages.map(([, days, hour]) => at(days, hour));
         const first = times[0] ?? at(0, 9);
@@ -423,6 +429,7 @@ export async function writeDesk(writer: PartWriter): Promise<void> {
           .at(-1);
         const threadId = await insert('app.message_thread', {
           tenant_id: tenantId,
+          subject,
           // Each side has read everything up to its own last message, staff
           // the applicant's too where staffRead says so.
           applicant_read_at:

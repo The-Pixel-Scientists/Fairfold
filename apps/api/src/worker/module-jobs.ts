@@ -23,7 +23,10 @@ import { feedKeys } from '../platform/warehouse/feeds/seal.ts';
 import { METADATA_TOKEN_URL } from '../platform/warehouse/feeds/bigquery.ts';
 import { pinnedFetch } from '../outbound/pinned.ts';
 import { mailLogJob } from '../email/inbound/job.ts';
+import { tokenAddress } from '../email/inbound/receive.ts';
+import { replyMailJob } from '../email/inbound/replies.ts';
 import { erasureJob, heldBy } from '../platform/erasure/index.ts';
+import { notesPlatform } from '../platform/notes/index.ts';
 import { subjectAccessJob } from '../platform/subject-access/index.ts';
 import {
   collectModuleJobs,
@@ -39,13 +42,21 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
   const composed = composedFor({ ...inputs, mail });
   const { jobOutputs: outputs, files } = moduleDependencies(inputs);
   const warehouse = inputs.settings?.warehouse;
+  const mailLog = inputs.settings?.mailLog;
+  // What an applicant is emailed is part of a conversation, and takes replies where mail comes in.
+  const conversationMail = {
+    ...mail,
+    notes: notesPlatform,
+    replyAddress:
+      mailLog === undefined ? undefined : (token: string) => tokenAddress(mailLog, token),
+  };
   return collectModuleJobs([
     {
       jobs: [
-        releaseEmailJob(mail),
-        messageNotificationJob(mail),
+        releaseEmailJob(conversationMail),
+        messageNotificationJob(conversationMail),
         reminderScanJob(),
-        reminderSendJob(mail),
+        reminderSendJob(conversationMail),
         voteLinksJob(),
         voteLinkJob(mail),
         erasureJob({
@@ -55,7 +66,8 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         }),
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),
-        mailLogJob({ files, domain: inputs.settings?.mailLog?.domain }),
+        mailLogJob({ files, domain: mailLog?.domain }),
+        replyMailJob({ files, authservId: mailLog?.authservId }),
         ...accessAlertJobs({ records: composed.restricted, mail }),
         csvExportJob({ outputs, tenantTimeZone }),
         boardPackJob({ outputs, tenantTimeZone }),

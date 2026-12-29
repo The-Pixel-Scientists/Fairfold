@@ -4,6 +4,7 @@
 // tenants: who may be mentioned, what a note and a thread hold, that marking
 // read changes one side only, and that nothing reaches across tenants.
 
+import type { ThreadRecord } from '@pixel-scientists/domain/notes';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { addPerson } from '../../../../../packages/db/test/party/fixtures.ts';
@@ -31,6 +32,13 @@ let managerB: string;
 
 const inA = <T>(work: Parameters<ApiDatabase['inTenant']>[1]) =>
   database.inTenant(tenantId(tenantA.id), work) as Promise<T>;
+/** The thread, or a failure when the tenant has none. */
+async function one(tx: Parameters<typeof notes.readThreads>[0], threadId: string) {
+  const thread = (await notes.readThreads(tx, [threadId])).get(threadId);
+  if (thread === undefined) throw new Error('No such thread.');
+  return thread;
+}
+
 const inB = <T>(work: Parameters<ApiDatabase['inTenant']>[1]) =>
   database.inTenant(tenantId(tenantB.id), work) as Promise<T>;
 
@@ -125,7 +133,7 @@ describe('notes', () => {
 
 describe('threads', () => {
   it('reads messages oldest first, and marking read sets one side’s time only', async () => {
-    const thread = await inA<string>((tx) => notes.addThread(tx));
+    const thread = await inA<string>((tx) => notes.addThread(tx, 'Synthetic subject'));
     await inA((tx) =>
       notes.addMessage(tx, { threadId: thread, side: 'staff', body: 'First', authorId: manager }),
     );
@@ -133,9 +141,7 @@ describe('threads', () => {
       notes.addMessage(tx, { threadId: thread, side: 'staff', body: 'Second', authorId: manager }),
     );
 
-    const before = await inA<Awaited<ReturnType<typeof notes.readThread>>>((tx) =>
-      notes.readThread(tx, thread),
-    );
+    const before = await inA<ThreadRecord>((tx) => one(tx, thread));
     expect(before.messages.map((message) => message.body)).toEqual(['First', 'Second']);
     expect(before.messages[0]).toMatchObject({
       side: 'staff',
@@ -145,15 +151,13 @@ describe('threads', () => {
     expect([before.applicantReadAt, before.staffReadAt]).toEqual([null, null]);
 
     await inA((tx) => notes.markRead(tx, thread, 'applicant'));
-    const after = await inA<Awaited<ReturnType<typeof notes.readThread>>>((tx) =>
-      notes.readThread(tx, thread),
-    );
+    const after = await inA<ThreadRecord>((tx) => one(tx, thread));
     expect(after.applicantReadAt).toBeInstanceOf(Date);
     expect(after.staffReadAt).toBeNull();
   });
 
   it('refuses an applicant message on a thread that no application owns', async () => {
-    const thread = await inA<string>((tx) => notes.addThread(tx));
+    const thread = await inA<string>((tx) => notes.addThread(tx, 'Synthetic subject'));
     const person = await asMigratorIn(tenantA.id, (client) => addPerson(client, tenantA));
 
     await expect(
@@ -169,12 +173,12 @@ describe('threads', () => {
   });
 
   it('shows another tenant nothing of a thread, and takes no message for it', async () => {
-    const thread = await inA<string>((tx) => notes.addThread(tx));
+    const thread = await inA<string>((tx) => notes.addThread(tx, 'Synthetic subject'));
     await inA((tx) =>
       notes.addMessage(tx, { threadId: thread, side: 'staff', body: 'Private', authorId: manager }),
     );
 
-    await expect(inB((tx) => notes.readThread(tx, thread))).rejects.toThrow();
+    await expect(inB((tx) => one(tx, thread))).rejects.toThrow();
     await expect(
       inB((tx) =>
         notes.addMessage(tx, {
@@ -186,9 +190,7 @@ describe('threads', () => {
       ),
     ).rejects.toThrow();
     await inB((tx) => notes.markRead(tx, thread, 'staff'));
-    const read = await inA<Awaited<ReturnType<typeof notes.readThread>>>((tx) =>
-      notes.readThread(tx, thread),
-    );
+    const read = await inA<ThreadRecord>((tx) => one(tx, thread));
     expect(read.staffReadAt).toBeNull();
   });
 });

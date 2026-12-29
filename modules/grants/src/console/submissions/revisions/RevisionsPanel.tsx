@@ -142,7 +142,7 @@ function SendBackForm({
       <FormField
         id="revisionReason"
         label="What needs to change?"
-        hint="The applicant reads this as a message from you, and gets an email saying it is there."
+        hint="The applicant gets this as a message from you, by email."
         error={error}
       >
         <Textarea

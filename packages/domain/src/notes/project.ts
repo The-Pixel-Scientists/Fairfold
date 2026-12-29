@@ -5,10 +5,11 @@
 // record later never reaches a response by accident.
 //
 // - Notes are for staff alone. Every other audience gets nothing.
-// - The applicant sees their own messages and the funder's, never which
-//   member wrote one: no staff name or id.
-// - Staff see the member who wrote each funder message. The applicant's
-//   name comes only from the application's own projection.
+// - The applicant's side sees who among them wrote each message, and the
+//   funder's messages as the funder's, never which member wrote one: no
+//   staff name or id.
+// - Staff see who wrote each message on either side.
+// - Either side sees which messages no person wrote (ADR 0096).
 // - Reviewers, blind or not, and any other audience get nothing: a message
 //   or note can name the applicant, so blind review cannot show either.
 
@@ -20,6 +21,7 @@ import {
   messageSides,
   type MemberName,
   type MessageRecord,
+  type MessageSide,
   type NoteRecord,
   type ThreadRecord,
 } from './records.ts';
@@ -39,10 +41,17 @@ export const noteViewSchema = z.strictObject({
 
 export type NoteView = z.infer<typeof noteViewSchema>;
 
-/** `unread` marks a message from the other side since the caller's side last read the thread. */
+/**
+ * `unread` marks a message from the other side since the caller's side last read the thread, and
+ * `automatic` one that no person wrote. `authorName` is set on their own side's messages only.
+ */
 export const applicantMessageSchema = z.strictObject({
   id: idSchema,
   side: z.enum(messageSides),
+  automatic: z.boolean(),
+  /** Whether the caller wrote it. */
+  mine: z.boolean(),
+  authorName: z.string().nullable(),
   body: z.string(),
   sentAt: z.iso.datetime(),
   unread: z.boolean(),
@@ -50,27 +59,10 @@ export const applicantMessageSchema = z.strictObject({
 
 export type ApplicantMessage = z.infer<typeof applicantMessageSchema>;
 
-/** `authorName` is set on funder messages only. */
-export const staffMessageSchema = applicantMessageSchema.extend({
-  authorName: z.string().nullable(),
-});
+/** `authorName` is the member or person who wrote it, or null when they have no name. */
+export const staffMessageSchema = applicantMessageSchema.omit({ mine: true });
 
 export type StaffMessage = z.infer<typeof staffMessageSchema>;
-
-/** Oldest first, with the count of messages unread on the caller's side only. */
-export const applicantThreadSchema = z.strictObject({
-  messages: z.array(applicantMessageSchema),
-  unreadCount: z.int().min(0),
-});
-
-export type ApplicantThread = z.infer<typeof applicantThreadSchema>;
-
-export const staffThreadSchema = z.strictObject({
-  messages: z.array(staffMessageSchema),
-  unreadCount: z.int().min(0),
-});
-
-export type StaffThread = z.infer<typeof staffThreadSchema>;
 
 function member({ membershipId, name }: MemberName): MemberName {
   return { membershipId, name };
@@ -88,63 +80,41 @@ export function projectNote(note: NoteRecord, audience: ProjectionAudience): Not
   };
 }
 
-/** A message as `audience` sees it, given when that audience's side last read the thread. */
+type Reader =
+  | { readonly audience: 'applicant'; readonly readAt: Date | null; readonly personId: string }
+  | { readonly audience: 'staff'; readonly readAt: Date | null };
+
+/** A message as `reader` sees it, given when their side last read the thread. */
 export function projectMessage(
   message: MessageRecord,
-  audience: 'applicant',
-  readAt: Date | null,
+  reader: Extract<Reader, { audience: 'applicant' }>,
 ): ApplicantMessage;
 export function projectMessage(
   message: MessageRecord,
-  audience: 'staff',
-  readAt: Date | null,
+  reader: Extract<Reader, { audience: 'staff' }>,
 ): StaffMessage;
 export function projectMessage(
   message: MessageRecord,
-  audience: ProjectionAudience,
-  readAt: Date | null,
-): ApplicantMessage | StaffMessage | null;
-export function projectMessage(
-  message: MessageRecord,
-  audience: ProjectionAudience,
-  readAt: Date | null,
-): ApplicantMessage | StaffMessage | null {
-  if (audience !== 'applicant' && audience !== 'staff') return null;
-  const view: ApplicantMessage = {
+  reader: Reader,
+): ApplicantMessage | StaffMessage {
+  const { audience, readAt } = reader;
+  const view: StaffMessage = {
     id: message.id,
     side: message.side,
+    automatic: message.authorId === null,
+    authorName: audience === 'staff' || message.side === 'applicant' ? message.authorName : null,
     body: message.body,
     sentAt: message.createdAt.toISOString(),
     unread: message.side !== audience && (readAt === null || message.createdAt > readAt),
   };
-  if (audience === 'applicant') return view;
-  return { ...view, authorName: message.side === 'staff' ? message.authorName : null };
+  if (audience === 'staff') return view;
+  return { ...view, mine: message.side === 'applicant' && message.authorId === reader.personId };
 }
 
-/** A thread as `audience` sees it, read against its own side's last-read time. */
-export function projectThread(thread: ThreadRecord, audience: 'applicant'): ApplicantThread;
-export function projectThread(thread: ThreadRecord, audience: 'staff'): StaffThread;
-export function projectThread(
-  thread: ThreadRecord,
-  audience: ProjectionAudience,
-): ApplicantThread | StaffThread | null;
-export function projectThread(
-  thread: ThreadRecord,
-  audience: ProjectionAudience,
-): ApplicantThread | StaffThread | null {
-  if (audience === 'applicant') {
-    const messages = thread.messages.map((m) =>
-      projectMessage(m, audience, thread.applicantReadAt),
-    );
-    return { messages, unreadCount: unread(messages) };
-  }
-  if (audience === 'staff') {
-    const messages = thread.messages.map((m) => projectMessage(m, audience, thread.staffReadAt));
-    return { messages, unreadCount: unread(messages) };
-  }
-  return null;
-}
-
-function unread(messages: readonly ApplicantMessage[]): number {
-  return messages.filter((message) => message.unread).length;
+/** How many of a thread's messages are unread on one side, against its own last-read time. */
+export function unreadCount(thread: ThreadRecord, audience: MessageSide): number {
+  const readAt = audience === 'staff' ? thread.staffReadAt : thread.applicantReadAt;
+  return thread.messages.filter(
+    (message) => message.side !== audience && (readAt === null || message.createdAt > readAt),
+  ).length;
 }

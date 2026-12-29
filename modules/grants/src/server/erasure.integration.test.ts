@@ -419,7 +419,9 @@ describe('grantsErasure', () => {
       'grants.fellowship_review': 1,
       'app.note': 2,
       'app.message': 2,
+      'app.message_thread': 1,
       'grants.message_notification': 0,
+      'grants.message_email': 0,
       'grants.reminder_email': 1,
     });
     expect(await answersOf(a, a.applications[0] ?? '')).toEqual({
@@ -490,7 +492,9 @@ describe('grantsErasure', () => {
       'grants.fellowship_review': 0,
       'app.note': 0,
       'app.message': 0,
+      'app.message_thread': 0,
       'grants.message_notification': 0,
+      'grants.message_email': 0,
       'grants.reminder_email': 0,
     });
   });

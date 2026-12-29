@@ -5,7 +5,8 @@
 // here, in the job's own tenant transaction. This locks the row; leaves a
 // sent email alone; checks in the database that the decision is still
 // released and its release event exists; fills the template version fixed at
-// release with the allowlisted values; sends; and marks the row sent or
+// release with the allowlisted values; sends it, keeping it as a message in
+// the conversation about the decision (ADR 0096); and marks the row sent or
 // failed with a code, never a message. A connection that fails or times out
 // is left for the job to try again, and the row stays waiting. Delivery is
 // at least once: a crash between the mail server accepting an email and the
@@ -19,19 +20,12 @@ import {
   type DecisionEmailErrorCode,
   type GrantsAuditAction,
 } from '../../contracts/index.ts';
+import { sendRecorded, TRANSIENT, type RecordedMail } from '../messages/outgoing.ts';
 import type { Tx } from '../programme/tables.ts';
-import type { MailSender } from './context.ts';
 import { mergeValuesFor } from './email.ts';
 import { decisionsDb } from './tables.ts';
 
-/** The failures worth another try: the mail server was not reached, or did not answer in time. */
-const TRANSIENT: ReadonlySet<DecisionEmailErrorCode> = new Set(['connection_failed', 'timeout']);
-
-export interface ReleaseEmailDependencies {
-  readonly sender: MailSender;
-  /** The applicant portal's origin, which the emails link to. */
-  readonly portalOrigin: string;
-}
+export type ReleaseEmailDependencies = RecordedMail;
 
 export interface ReleaseEmailJob {
   readonly decisionEmailId: string;
@@ -78,6 +72,7 @@ export function sendReleaseEmail(deps: ReleaseEmailDependencies) {
         'e.error_code',
         'e.recipient_person_id',
         'd.id as decision_id',
+        'a.id as application_id',
         'd.outcome',
         'd.amount_minor',
         'd.currency',
@@ -118,7 +113,10 @@ export function sendReleaseEmail(deps: ReleaseEmailDependencies) {
           code = 'invalid_message';
         }
         if (email !== undefined) {
-          const sent = await deps.sender.send({
+          const sent = await sendRecorded(tx, deps, {
+            applicationId: row.application_id,
+            topic: { about: 'decision', subject: 'The decision on your application' },
+            personId: row.recipient_person_id,
             to: address,
             subject: email.subject,
             text: email.body,

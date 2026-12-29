@@ -91,6 +91,12 @@ const SMTP = [
   'TPS_SMTP_PASSWORD',
   'TPS_SMTP_FROM',
 ] as const;
+/** The mail relay's domain and name (ADR 0062, ADR 0096). Its secret is the API's alone. */
+const MAIL_LOG = [
+  'TPS_MAIL_LOG_DOMAIN',
+  'TPS_MAIL_LOG_AUTHSERV_ID',
+  'TPS_MAIL_LOG_LOCAL_PART',
+] as const;
 /** Storage and scanner settings for the file service (ADR 0047). */
 const FILES = [
   'TPS_STORAGE_ENDPOINT',
@@ -141,6 +147,8 @@ export const PROFILES = {
   // clamd. It has every module's secrets: the worker has the ones it uses.
   // TPS_DEMO=1 turns on persona sign-in, after `pnpm db:seed demo` (ADR 0051).
   // TPS_SCANNER=off runs as the hosted demo does, with no scanner (ADR 0094).
+  // Logged email and replies by email are off unless the TPS_MAIL_LOG_ settings
+  // are set (docs/self-hosting/logged-email.md): post each email yourself.
   api: [
     ...CONNECTION,
     'TPS_DB_NAME',
@@ -156,6 +164,8 @@ export const PROFILES = {
     ...FILES,
     'TPS_SCANNER',
     'TPS_DEMO',
+    'TPS_MAIL_LOG_SECRET',
+    ...MAIL_LOG,
   ],
   // The worker in `pnpm dev`: app_worker and pg-boss's role, Mailpit, and the
   // file service with the removal key.
@@ -177,6 +187,7 @@ export const PROFILES = {
     ...SMTP,
     ...FILES,
     'TPS_SCANNER',
+    ...MAIL_LOG,
     'TPS_STORAGE_REMOVAL_ACCESS_KEY_ID',
     'TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY',
   ],

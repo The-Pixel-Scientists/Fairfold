@@ -39,6 +39,7 @@ import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Award, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
+import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
 import { submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
@@ -590,6 +591,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
           {/* The wide column holds what needs width: the tables, the budget bars and the risk grid. */}
+          <ConversationsPanel submissionId={grant.submission.id} />
           <PaymentsPanel grant={grant} today={today} />
           <EarlierPaymentsPanel submissionId={grant.submission.id} />
           <BudgetPanel grant={grant} />

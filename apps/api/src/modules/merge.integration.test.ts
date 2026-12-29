@@ -342,9 +342,12 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       counts: {
         grants: {
           'grants.application': 1,
+          'grants.application_message': 1,
           'grants.application_partner': 1,
           'grants.decision_email': 1,
           'grants.fellowship_person': 1,
+          'grants.message_address': 1,
+          'grants.message_email': 1,
           'grants.message_notification': 1,
           'grants.reminder_email': 1,
         },
@@ -356,6 +359,9 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
     for (const back of [
       key(c, 'grants.application', 'applicant_person_id'),
       key(c, 'grants.decision_email', 'recipient_person_id'),
+      key(c, 'grants.application_message', 'audience_person_id'),
+      key(c, 'grants.message_address', 'person_id'),
+      key(c, 'grants.message_email', 'person_id'),
       key(c, 'grants.message_notification', 'recipient_person_id'),
       key(c, 'grants.reminder_email', 'recipient_person_id'),
       key(c, 'assure.visit_attendee', 'person_id'),

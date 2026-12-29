@@ -76,8 +76,9 @@ export async function startAssessmentApi(
   port: string,
   mail?: Mail,
   modules?: Parameters<typeof startApplicationsApi>[3],
+  files?: Parameters<typeof startApplicationsApi>[2],
 ) {
-  const t = await startApplicationsApi(port, mail, undefined, modules);
+  const t = await startApplicationsApi(port, mail, files, modules);
   const [grace, alan, edsger] = await Promise.all([
     addMember(t.tenantA, 'console', 'reviewer'),
     addMember(t.tenantA, 'console', 'reviewer'),

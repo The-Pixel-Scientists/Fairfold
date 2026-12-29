@@ -141,9 +141,12 @@ export interface GrantsApplicationLabel {
 }
 
 export interface GrantsApplicationMessage {
+  about: string | null;
   application_id: string;
+  audience_person_id: string | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
+  progress_report_id: string | null;
   tenant_id: string;
   thread_id: string;
 }
@@ -590,7 +593,45 @@ export interface GrantsLabel {
   updated_by: string;
 }
 
+export interface GrantsMessageAddress {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  person_id: string;
+  tenant_id: string;
+  thread_id: string;
+  token: string;
+}
+
+export interface GrantsMessageEmail {
+  body: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  from_address: string;
+  from_name: string | null;
+  header_message_id: string | null;
+  held_for: string | null;
+  id: Generated<string>;
+  message_id: string | null;
+  person_id: string;
+  received_at: Timestamp;
+  state: string;
+  tenant_id: string;
+  thread_id: string;
+}
+
+export interface GrantsMessageEmailFile {
+  email_id: string;
+  file_id: string | null;
+  id: Generated<string>;
+  name: string;
+  position: number;
+  refusal: string | null;
+  tenant_id: string;
+}
+
 export interface GrantsMessageNotification {
+  carries_text: Generated<boolean>;
   created_at: Generated<Timestamp>;
   error_code: string | null;
   id: Generated<string>;
@@ -781,6 +822,18 @@ export interface GrantsRepayment {
   tenant_id: string;
   voided_at: Timestamp | null;
   voided_by: string | null;
+}
+
+export interface GrantsReplyInbox {
+  address_id: string;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  message: Buffer | null;
+  problem: string | null;
+  received_at: Generated<Timestamp>;
+  request_id: string;
+  status: Generated<string>;
+  tenant_id: string;
 }
 
 export interface GrantsReportDateChange {
@@ -1219,6 +1272,9 @@ export interface DB {
   'grants.history_payment': GrantsHistoryPayment;
   'grants.history_row': GrantsHistoryRow;
   'grants.label': GrantsLabel;
+  'grants.message_address': GrantsMessageAddress;
+  'grants.message_email': GrantsMessageEmail;
+  'grants.message_email_file': GrantsMessageEmailFile;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.original_terms': GrantsOriginalTerms;
@@ -1230,6 +1286,7 @@ export interface DB {
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
   'grants.repayment': GrantsRepayment;
+  'grants.reply_inbox': GrantsReplyInbox;
   'grants.report_date_change': GrantsReportDateChange;
   'grants.review_answer': GrantsReviewAnswer;
   'grants.review_kind': GrantsReviewKind;

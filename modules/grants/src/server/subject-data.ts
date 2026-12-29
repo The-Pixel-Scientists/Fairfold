@@ -48,7 +48,20 @@ const keyAndActors = [...created, ...internal('updated_at', 'updated_by')];
  * column that joins to it, and a filter on the rows read.
  */
 export const subjectTables: Readonly<
-  Record<string, { column: string; parent?: string; columns: Columns; only?: RowFilter }>
+  Record<
+    string,
+    {
+      column: string;
+      parent?: string;
+      columns: Columns;
+      only?: RowFilter;
+      /**
+       * A column that names the one person a row is for, or null for everyone's: rows for somebody
+       * else are left out, and the person's own are read whoever the parent is about.
+       */
+      alone?: string;
+    }
+  >
 > = {
   'grants.application': {
     column: 'applicant_person_id',
@@ -93,13 +106,36 @@ export const subjectTables: Readonly<
     columns: [
       ...internal('tenant_id', 'id', 'message_id'),
       ['recipient_person_id', 'personal'],
-      ...internal('template_version_id', 'status', 'error_code', 'sent_at', 'created_at'),
+      ...internal(
+        'template_version_id',
+        'status',
+        'error_code',
+        'sent_at',
+        'created_at',
+        'carries_text',
+      ),
     ],
   },
+  // The conversations on their applications (ADR 0096), but for those with one other person, and
+  // the ones with them alone on somebody else's.
   'grants.application_message': {
     column: 'application_id',
     parent: 'grants.application',
-    columns: internal('tenant_id', 'id', 'application_id', 'thread_id', 'created_at'),
+    alone: 'audience_person_id',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'thread_id',
+      'created_at',
+      'audience_person_id',
+      'about',
+      'progress_report_id',
+    ),
+  },
+  'grants.message_address': {
+    column: 'person_id',
+    columns: internal('tenant_id', 'id', 'thread_id', 'person_id', 'created_at'),
   },
   'grants.reminder_email': {
     column: 'recipient_person_id',
@@ -381,20 +417,57 @@ export const subjectTables: Readonly<
 
 /**
  * The platform's messages (ADR 0030), read by the thread ids an application's join table holds,
- * since their own rows name no applicant: the `from` column of each `through` row is the
- * record's `column`.
+ * since their own rows name no applicant, and the emails that brought some of them: the `from`
+ * column of each `through` row is the record's `column`. With `own`, the rows that name the person
+ * there are read as well, such as what they wrote as a colleague on somebody else's application.
  */
 export const linkedTables: Readonly<
-  Record<string, { through: string; from: string; column: string; columns: Columns }>
+  Record<string, { through: string; from: string; column: string; own?: string; columns: Columns }>
 > = {
+  'app.message_thread': {
+    through: 'grants.application_message',
+    from: 'thread_id',
+    column: 'id',
+    columns: [
+      ...internal('tenant_id', 'id'),
+      ['subject', 'personal'],
+      ...internal('applicant_read_at', 'staff_read_at', 'created_at'),
+    ],
+  },
   'app.message': {
     through: 'grants.application_message',
     from: 'thread_id',
     column: 'thread_id',
+    own: 'author_person_id',
     columns: [
       ...internal('tenant_id', 'id', 'thread_id', 'side'),
       ['body', 'personal'],
       ...internal('author_membership_id', 'author_person_id', 'created_at'),
+    ],
+  },
+  'grants.message_email': {
+    through: 'grants.application_message',
+    from: 'thread_id',
+    column: 'thread_id',
+    own: 'person_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'thread_id', 'person_id', 'message_id'),
+      ['header_message_id', 'personal'],
+      ['from_name', 'personal'],
+      ['from_address', 'personal'],
+      ...internal('state', 'held_for'),
+      ['body', 'personal'],
+      ...internal('received_at', 'decided_by', 'decided_at', 'created_at'),
+    ],
+  },
+  'grants.message_email_file': {
+    through: 'grants.message_email',
+    from: 'id',
+    column: 'email_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'email_id', 'position'),
+      ['name', 'personal'],
+      ...internal('file_id', 'refusal'),
     ],
   },
 };
@@ -409,6 +482,8 @@ export const withheld = {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
     'grants.review_answer':
       "Reviewers' answers in words stay private until a check before release exists.",
+    'grants.reply_inbox':
+      'An emailed reply as it arrived, held only until the job that reads it a moment later. What it said is in the conversation.',
     'grants.assignment':
       'Who reviews an application, and how far their reviews have gone, stays private. The row can name the reviewer and show how far the application has moved.',
     'grants.application_note':
@@ -473,6 +548,8 @@ export const withheld = {
       "A repayment is money the organisation returned on its grant, the funder's own record and not about the person.",
   },
   columns: {
+    'grants.message_address.token':
+      'It is part of the address replies are sent to. Whoever holds it can write to the conversation.',
     'grants.reminder_email.assignment_id':
       'It names a review assignment, which shows who reviews an application.',
     'grants.application.submitted_by':
@@ -495,6 +572,8 @@ export const withheld = {
       "The report's form is the funder's own questions; the answers to them are included.",
   },
   rows: {
+    'grants.application_message':
+      'A conversation the funder has with one person is given to that person alone.',
     'grants.reminder_email':
       'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
     'grants.decision': 'A decision is included only once it has been released.',
@@ -537,6 +616,11 @@ function rowsOf(
   return (only === undefined ? query : query.where(only[0], only[1], null)).orderBy('id').execute();
 }
 
+/** Both lists' rows, each once, by id. */
+const together = (first: readonly StoredRow[], second: readonly StoredRow[]): StoredRow[] => [
+  ...new Map([...first, ...second].map((row) => [row['id'], row])).values(),
+];
+
 const toRow = (table: string, columns: Columns, row: StoredRow): SubjectDataRow =>
   Object.fromEntries(
     columns.map(([column, sensitivity]) => [
@@ -578,8 +662,8 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
   async subjectData(tx, subjectPartyId) {
     const data: SubjectData = {};
     const read: Record<string, StoredRow[]> = {};
-    for (const [table, { column, parent, columns, only }] of Object.entries(subjectTables)) {
-      const rows = await rowsOf(
+    for (const [table, { column, parent, columns, only, alone }] of Object.entries(subjectTables)) {
+      const found = await rowsOf(
         tx,
         table,
         column,
@@ -589,6 +673,13 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
           : (read[parent] ?? []).map((row) => String(row['id'])),
         only,
       );
+      const rows =
+        alone === undefined
+          ? found
+          : together(
+              found.filter((row) => row[alone] === null),
+              await rowsOf(tx, table, alone, columns, [subjectPartyId]),
+            );
       read[table] = rows;
       data[table] =
         table === 'grants.application'
@@ -597,14 +688,19 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
               table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
             );
     }
-    for (const [table, { through, from, column, columns }] of Object.entries(linkedTables)) {
-      const rows = await rowsOf(
+    for (const [table, { through, from, column, own, columns }] of Object.entries(linkedTables)) {
+      const found = await rowsOf(
         tx,
         table,
         column,
         columns,
         (read[through] ?? []).map((row) => String(row[from])),
       );
+      const rows =
+        own === undefined
+          ? found
+          : together(found, await rowsOf(tx, table, own, columns, [subjectPartyId]));
+      read[table] = rows;
       data[table] = rows.map((row) => toRow(table, columns, row));
     }
     return data;

@@ -52,7 +52,8 @@ export const app: SchemaCatalogue = {
     ['app.reapply_erasure_ledger()', ['app_worker']],
     // A join table's triggers link and release a file (ADR 0030); the
     // worker links a signed file and its evidence (ADR 0040).
-    ['app.link_file(uuid)', ['app_api', 'app_worker']],
+    // The mail log's role links what came with an email it reads (migration 0491).
+    ['app.link_file(uuid)', ['app_api', 'app_mail_log', 'app_worker']],
     ['app.release_file(uuid)', ['app_api']],
     // The file sweep and file erasure (ADR 0030).
     ['app.delete_swept_file(uuid)', ['app_worker']],
@@ -698,6 +699,16 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'subject_person_id'].map(
             (column) => `SELECT on column privacy.rights_request.${column}`,
           ),
+          // A file that came with a reply to a conversation (migration 0491).
+          ...['tenant_id', 'email_id', 'file_id'].map(
+            (column) => `SELECT on column grants.message_email_file.${column}`,
+          ),
+          ...['tenant_id', 'id', 'thread_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_email.${column}`,
+          ),
+          ...['tenant_id', 'thread_id', 'application_id', 'audience_person_id'].map(
+            (column) => `SELECT on column grants.application_message.${column}`,
+          ),
         ],
         policies: ['app.restore_mode policy restore_mode_select'],
       },
@@ -722,12 +733,12 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'note_id', 'application_id'].map(
             (column) => `SELECT on column grants.application_note.${column}`,
           ),
-          ...['tenant_id', 'thread_id', 'application_id'].map(
+          ...['tenant_id', 'thread_id', 'application_id', 'audience_person_id'].map(
             (column) => `SELECT on column grants.application_message.${column}`,
           ),
           ...['tenant_id', 'id', 'body'].map((column) => `SELECT on column app.note.${column}`),
           'UPDATE on column app.note.body',
-          ...['tenant_id', 'thread_id', 'body'].map(
+          ...['tenant_id', 'thread_id', 'body', 'author_person_id'].map(
             (column) => `SELECT on column app.message.${column}`,
           ),
           'UPDATE on column app.message.body',
@@ -736,6 +747,37 @@ export const app: SchemaCatalogue = {
           ),
           ...['recipient_person_id', 'status', 'error_code'].map(
             (column) => `UPDATE on column grants.message_notification.${column}`,
+          ),
+          // Conversations, and the emails that came to them (migration 0491).
+          ...['tenant_id', 'id', 'subject'].map(
+            (column) => `SELECT on column app.message_thread.${column}`,
+          ),
+          'UPDATE on column app.message_thread.subject',
+          ...['tenant_id', 'id', 'thread_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_address.${column}`,
+          ),
+          ...[
+            'tenant_id',
+            'id',
+            'thread_id',
+            'person_id',
+            'header_message_id',
+            'from_name',
+            'from_address',
+            'body',
+          ].map((column) => `SELECT on column grants.message_email.${column}`),
+          ...['header_message_id', 'from_name', 'from_address', 'body'].map(
+            (column) => `UPDATE on column grants.message_email.${column}`,
+          ),
+          ...['tenant_id', 'email_id', 'name'].map(
+            (column) => `SELECT on column grants.message_email_file.${column}`,
+          ),
+          'UPDATE on column grants.message_email_file.name',
+          ...['tenant_id', 'address_id', 'status'].map(
+            (column) => `SELECT on column grants.reply_inbox.${column}`,
+          ),
+          ...['message', 'status', 'problem', 'finished_at'].map(
+            (column) => `UPDATE on column grants.reply_inbox.${column}`,
           ),
         ],
         policies: [],

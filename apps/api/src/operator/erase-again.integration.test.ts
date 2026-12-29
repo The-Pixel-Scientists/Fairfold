@@ -132,7 +132,10 @@ async function addPersonEverywhere(tenant: TestTenant): Promise<Held> {
       name: 'passport.pdf',
       file_id: attachment,
     });
-    const thread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+    const thread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
     await insertRow(client, 'grants.application_message', {
       tenant_id: tenant.id,
       application_id: application,

@@ -4,7 +4,7 @@
 // with their contracts in apps/api/src/modules.ts. A report asks the form
 // copied from its round when it was scheduled (migration 0231); the
 // grantee's answers are kept on the report, saved as a draft as they go,
-// and sending it leaves a message on the application's thread (ADR 0030)
+// and sending it leaves a message in the report's conversation (ADR 0096)
 // saying so. Reports sent before 0231 were their message's text. The reason
 // one was sent back is a message, and queues the email that tells the
 // applicant a message is waiting (ADR 0033). Accepting a report meets the
@@ -61,8 +61,8 @@ import {
 } from '../../contracts/index.ts';
 import { saveFormAnswers } from '../award/fields.ts';
 import type { MessageDependencies } from '../messages/context.ts';
-import { queueNotification } from '../messages/send.ts';
-import { ensureThread, threadOf } from '../messages/thread.ts';
+import { conversationAbout } from '../messages/conversations.ts';
+import { sendMessage } from '../messages/send.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import { recordConfig } from '../programme/change.ts';
@@ -206,15 +206,15 @@ export function reportHandlers(
     return row;
   }
 
-  /** The text each sent report went with, from the application's thread. */
-  async function bodies(tx: Tx, applicationId: string): Promise<Map<string, string>> {
-    const threadId = await threadOf(tx, applicationId);
-    if (threadId === undefined) return new Map();
-    const thread = await deps.notes.readThread(tx, threadId);
-    return new Map(thread.messages.map((message) => [message.id, message.body]));
+  /** The text each sent report went with, by its message's id. */
+  async function bodies(tx: Tx, rows: readonly Row[]): Promise<ReadonlyMap<string, string>> {
+    return deps.notes.readBodies(
+      tx,
+      rows.flatMap((row) => (row.submitted_message_id === null ? [] : [row.submitted_message_id])),
+    );
   }
 
-  function staffView(row: Row, day: string, texts: Map<string, string>): Report {
+  function staffView(row: Row, day: string, texts: ReadonlyMap<string, string>): Report {
     // Answers show once sent; a report sent as text before 0231 has none, and its text is its message.
     const answered = row.state !== 'due' && Object.keys(row.answers).length > 0;
     const definition = definitionOf(row);
@@ -235,30 +235,24 @@ export function reportHandlers(
     };
   }
 
-  /** One report as staff see it, its text read from the thread. */
+  /** One report as staff see it, its text read from its message. */
   async function oneReport(tx: Tx, applicationId: string, reportId: string): Promise<Report> {
-    return staffView(
-      await rowOf(tx, applicationId, reportId),
-      await today(tx),
-      await bodies(tx, applicationId),
-    );
+    const row = await rowOf(tx, applicationId, reportId);
+    return staffView(row, await today(tx), await bodies(tx, [row]));
   }
 
-  /** Writes a message on the application's thread and records it, as the messages routes do. */
+  /** Writes a message in the report's own conversation, as the messages routes do. */
   async function writeMessage(
-    args: NoteArgs<unknown>,
+    { tx, context }: NoteArgs<unknown>,
     applicationId: string,
+    report: { readonly id: string; readonly title: string },
     message: { side: 'applicant' | 'staff'; body: string; authorId: string },
   ): Promise<string> {
-    const { tx, context } = args;
-    const threadId = await ensureThread(tx, deps.notes, applicationId);
-    const id = await deps.notes.addMessage(tx, { threadId, ...message });
-    await context.audit.record({
-      action: 'grants.application.message_sent',
-      entityId: applicationId,
-      changes: { 'app.message.id': { after: id }, 'app.message.side': { after: message.side } },
+    const conversationId = await conversationAbout(tx, deps.notes, applicationId, {
+      about: 'report',
+      report,
     });
-    return id;
+    return sendMessage(tx, deps, context, { applicationId, conversationId, ...message });
   }
 
   async function listReports(args: NoteArgs<Submission>): Promise<ReportList> {
@@ -274,7 +268,7 @@ export function reportHandlers(
       });
     }
     const day = await today(tx);
-    const texts = sent ? await bodies(tx, application.id) : new Map<string, string>();
+    const texts = await bodies(tx, rows);
     return {
       awarded: await isAwarded(tx, application.id),
       reports: rows.map((row) => staffView(row, day, texts)),
@@ -445,15 +439,10 @@ export function reportHandlers(
       sections.length === 0
         ? ''
         : `\n\nThere ${sections.length === 1 ? 'is a note' : 'are notes'} on ${sectionsWords(sections.length)} of the report, shown beside ${sections.length === 1 ? 'it' : 'each'} when you open the report in the portal.`;
-    const messageId = await writeMessage(args, application.id, {
+    await writeMessage(args, application.id, row, {
       side: 'staff',
       body: `We have sent back your progress report, ${row.title}, for you to change and send again.\n\n${reason}${perSection}`,
       authorId: context.membership.id,
-    });
-    await queueNotification(tx, deps, context, {
-      messageId,
-      applicationId: application.id,
-      recipientPersonId: application.applicantPersonId,
     });
     await review(args, application.id, row.id, 'returned');
     await reportDb(tx)
@@ -487,15 +476,10 @@ export function reportHandlers(
     const day = await today(tx);
     const due = formatDay(row.due_on, undefined, await funderFormats(tx));
     const when = daysBetween(row.due_on, day) > 0 ? `was due on ${due}` : `is due on ${due}`;
-    const messageId = await writeMessage(args, application.id, {
+    await writeMessage(args, application.id, row, {
       side: 'staff',
       body: `A reminder about your progress report, ${row.title}: it ${when}. Write and send it from Progress reports on your grant in the portal.`,
       authorId: context.membership.id,
-    });
-    await queueNotification(tx, deps, context, {
-      messageId,
-      applicationId: application.id,
-      recipientPersonId: application.applicantPersonId,
     });
     await reportDb(tx)
       .updateTable('grants.progress_report')
@@ -633,7 +617,7 @@ export function reportHandlers(
     const { application, personId, row } = await openReport(args);
     await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const answers = checked(row, args.input.body.answers, 'submit');
-    const messageId = await writeMessage(args, application.id, {
+    const messageId = await writeMessage(args, application.id, row, {
       side: 'applicant',
       body: `Progress report sent: ${row.title}. The funder reads it under Progress reports.`,
       authorId: personId,

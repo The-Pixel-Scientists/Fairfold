@@ -10,8 +10,8 @@
 // 0283) move too, and a person's places as a colleague on an application
 // (migration 0381), unless both people work on one application. A
 // fellowship's host and the people who support its fellow move (migration
-// 0403). Only the
-// party key moves: nothing here changes a status, outcome, amount or send
+// 0403), and so do a person's conversations with the funder, their reply
+// addresses and what they emailed (migration 0491). Only the party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
 // of the contract are checked before anything is written, so a refusal leaves
@@ -118,6 +118,24 @@ async function repointPerson(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  const conversations = await db
+    .updateTable('grants.application_message')
+    .set({ audience_person_id: survivorId })
+    .where('audience_person_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const addresses = await db
+    .updateTable('grants.message_address')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const replies = await db
+    .updateTable('grants.message_email')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -128,6 +146,9 @@ async function repointPerson(
       ...moved('grants.application_partner', partners),
       ...moved('grants.application_colleague', colleagues),
       ...moved('grants.fellowship_person', supporting),
+      ...moved('grants.application_message', conversations),
+      ...moved('grants.message_address', addresses),
+      ...moved('grants.message_email', replies),
     ],
   };
 }
@@ -246,6 +267,9 @@ async function restorePerson(
     'grants.application_partner',
     'grants.application_colleague',
     'grants.fellowship_person',
+    'grants.application_message',
+    'grants.message_address',
+    'grants.message_email',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -300,6 +324,27 @@ async function restorePerson(
     .where('person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const conversations = await db
+    .updateTable('grants.application_message')
+    .set({ audience_person_id: loserId })
+    .where('id', 'in', some(ids['grants.application_message']))
+    .where('audience_person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  const addresses = await db
+    .updateTable('grants.message_address')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.message_address']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  const replies = await db
+    .updateTable('grants.message_email')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.message_email']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   return restoreResult(
     rows,
     applications.length +
@@ -308,7 +353,10 @@ async function restorePerson(
       reminders.length +
       partners.length +
       colleagues.length +
-      supporting.length,
+      supporting.length +
+      conversations.length +
+      addresses.length +
+      replies.length,
   );
 }
 

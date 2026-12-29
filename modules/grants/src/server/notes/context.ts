@@ -32,12 +32,17 @@ export interface NotesPlatform {
   ): Promise<string>;
   /** These notes, newest first. */
   readNotes(tx: Tx, noteIds: readonly string[]): Promise<NoteRecord[]>;
-  addThread(tx: Tx): Promise<string>;
+  /** Starts a conversation with this subject, and answers its thread's id. */
+  addThread(tx: Tx, subject: string): Promise<string>;
+  /** Writes a message; a staff one with a null author is one no person wrote. */
   addMessage(
     tx: Tx,
-    message: { threadId: string; side: MessageSide; body: string; authorId: string },
+    message: { threadId: string; side: MessageSide; body: string; authorId: string | null },
   ): Promise<string>;
-  readThread(tx: Tx, threadId: string): Promise<ThreadRecord>;
+  /** These threads by id, each with its messages, oldest first. */
+  readThreads(tx: Tx, threadIds: readonly string[]): Promise<ReadonlyMap<string, ThreadRecord>>;
+  /** What each of these messages says, by id. */
+  readBodies(tx: Tx, messageIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   markRead(tx: Tx, threadId: string, side: MessageSide): Promise<void>;
 }
 

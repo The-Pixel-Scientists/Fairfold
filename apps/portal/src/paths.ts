@@ -81,6 +81,8 @@ export const OUTCOME_PATH = '/applications/:applicationId/outcome';
 export const SENT_PATH = '/applications/:applicationId/sent';
 export const MONITORING_PATH = '/applications/:applicationId/monitoring';
 export const MESSAGES_PATH = '/applications/:applicationId/messages';
+export const NEW_CONVERSATION_PATH = '/applications/:applicationId/messages/new';
+export const CONVERSATION_PATH = '/applications/:applicationId/messages/:conversationId';
 export const REPORTS_PATH = '/applications/:applicationId/progress-reports';
 export const REPORT_PATH = '/applications/:applicationId/progress-reports/:reportId';
 export const AGREEMENT_PATH = '/applications/:applicationId/agreement';
@@ -207,9 +209,18 @@ export function monitoringPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/monitoring`;
 }
 
-/** The messages between the applicant and the funder about one application. */
+/** The conversations between the applicant and the funder about one application. */
 export function messagesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/messages`;
+}
+
+export function newConversationPath(applicationId: string): string {
+  return `${messagesPath(applicationId)}/new`;
+}
+
+/** One conversation. The funder's emails link here. */
+export function conversationPath(applicationId: string, conversationId: string): string {
+  return `${messagesPath(applicationId)}/${conversationId}`;
 }
 
 /** The project budget an applicant gives, where the round asks for one. */

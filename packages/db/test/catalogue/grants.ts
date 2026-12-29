@@ -36,7 +36,7 @@ export const grants: SchemaCatalogue = {
     ['grants.application_in_revision(uuid, uuid)', ['app_api', 'app_worker']],
     // Whether a person works on an application, as its applicant or an accepted colleague
     // (migration 0381), read by the check on applicant messages as the role that writes them.
-    ['grants.works_on_application(uuid, uuid, uuid)', ['app_api', 'app_worker']],
+    ['grants.works_on_application(uuid, uuid, uuid)', ['app_api', 'app_mail_log', 'app_worker']],
   ],
   definerFunctions: [
     [

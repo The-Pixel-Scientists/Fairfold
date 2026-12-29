@@ -11,7 +11,9 @@ describe('sending mail', () => {
       (name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
     );
     const sends = files.filter((name) =>
-      /\.send\(|\bafterCommit\b/.test(readFileSync(join(import.meta.dirname, name), 'utf8')),
+      /\.send\(|\bsendRecorded\(|\bafterCommit\b/.test(
+        readFileSync(join(import.meta.dirname, name), 'utf8'),
+      ),
     );
     expect(sends).toEqual(['job.ts']);
   });

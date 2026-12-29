@@ -59,8 +59,8 @@ import {
 } from '../../contracts/index.ts';
 import { refuseFuturePaid } from '../finance/handlers.ts';
 import type { MessageDependencies } from '../messages/context.ts';
-import { queueNotification } from '../messages/send.ts';
-import { ensureThread } from '../messages/thread.ts';
+import { conversationAbout } from '../messages/conversations.ts';
+import { sendMessage } from '../messages/send.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -496,23 +496,17 @@ export function awardHandlers(
       }))
       .where('id', '=', existing.id)
       .execute();
-    // The grantee hears of it as they hear of any funder message: by email, pointing to the portal.
-    const threadId = await ensureThread(tx, deps.notes, application.id);
-    const messageId = await deps.notes.addMessage(tx, {
-      threadId,
+    // The grantee hears of it as they hear of any funder message: by email and in the portal.
+    const conversationId = await conversationAbout(tx, deps.notes, application.id, {
+      about: 'agreement',
+      subject: 'Your grant agreement',
+    });
+    await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId,
       side: 'staff',
       body: 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.',
       authorId: context.membership.id,
-    });
-    await context.audit.record({
-      action: 'grants.application.message_sent',
-      entityId: application.id,
-      changes: { 'app.message.id': { after: messageId }, 'app.message.side': { after: 'staff' } },
-    });
-    await queueNotification(tx, deps, context, {
-      messageId,
-      applicationId: application.id,
-      recipientPersonId: application.applicantPersonId,
     });
     await context.audit.record({
       action: 'grants.application.agreement_offered',

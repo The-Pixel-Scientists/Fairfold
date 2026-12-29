@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import { releaseEmailJob, releaseEmailQueue } from './decision-emails.ts';
+import { notesPlatform } from './platform/notes/index.ts';
 
 describe('the release email queue', () => {
   it('is a tenant queue whose job holds one outbox row id and nothing else', () => {
@@ -23,6 +24,7 @@ describe('the release email queue', () => {
     const job = releaseEmailJob({
       sender: { send: () => Promise.resolve({ sent: true }) },
       portalOrigin: 'https://portal.example.org',
+      notes: notesPlatform,
     });
 
     expect(job.queue).toBe(releaseEmailQueue);

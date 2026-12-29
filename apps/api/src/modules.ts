@@ -720,6 +720,7 @@ export function composeModules(
     reviewerInterests: reviewerInterests(tenantToday),
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
+    repliesByEmail: deps.settings.mailLog !== undefined,
     queueVoteLinks: queueVoteLinks(deps.jobs),
     notes: notesPlatform,
     tasks: tasksPlatform,
@@ -1143,21 +1144,40 @@ export function composeModules(
       }),
       route(grantsTaskRoutes.getTaskTemplates, grants.getTaskTemplates),
       route(grantsTaskRoutes.setTaskTemplates, grants.setTaskTemplates),
-      route(messageRoutes.getApplicantThread, grants.getApplicantThread),
+      route(messageRoutes.listApplicantConversations, grants.listApplicantConversations),
+      route(messageRoutes.startApplicantConversation, grants.startApplicantConversation, {
+        replay: ({ tx, context, input, id }) =>
+          grants.getApplicantConversation({
+            tx,
+            context,
+            input: { params: { ...input.params, conversationId: created(id) } },
+          }),
+      }),
+      route(messageRoutes.getApplicantConversation, grants.getApplicantConversation),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
-        replay: async ({ tx, context, input, id }) =>
-          (await grants.getApplicantThread({ tx, context, input })).messages.find(
-            (m) => m.id === id,
-          ) ?? missing(),
+        replay: ({ tx, context, input }) => grants.getApplicantConversation({ tx, context, input }),
       }),
-      route(messageRoutes.markApplicantThreadRead, grants.markApplicantThreadRead),
-      route(messageRoutes.getStaffThread, grants.getStaffThread),
+      route(messageRoutes.markApplicantConversationRead, grants.markApplicantConversationRead),
+      route(
+        messageRoutes.downloadApplicantConversationFile,
+        grants.downloadApplicantConversationFile,
+      ),
+      route(messageRoutes.listStaffConversations, grants.listStaffConversations),
+      route(messageRoutes.startStaffConversation, grants.startStaffConversation, {
+        replay: ({ tx, context, input, id }) =>
+          grants.getStaffConversation({
+            tx,
+            context,
+            input: { params: { ...input.params, conversationId: created(id) } },
+          }),
+      }),
+      route(messageRoutes.getStaffConversation, grants.getStaffConversation),
       route(messageRoutes.sendStaffMessage, grants.sendStaffMessage, {
-        replay: async ({ tx, context, input, id }) =>
-          (await grants.getStaffThread({ tx, context, input })).messages.find((m) => m.id === id) ??
-          missing(),
+        replay: ({ tx, context, input }) => grants.getStaffConversation({ tx, context, input }),
       }),
-      route(messageRoutes.markStaffThreadRead, grants.markStaffThreadRead),
+      route(messageRoutes.markStaffConversationRead, grants.markStaffConversationRead),
+      route(messageRoutes.downloadStaffConversationFile, grants.downloadStaffConversationFile),
+      route(messageRoutes.decideHeldEmail, grants.decideHeldEmail),
       route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
       route(colleagueRoutes.inviteColleague, grants.inviteColleague),
       route(colleagueRoutes.changeColleague, grants.changeColleague),

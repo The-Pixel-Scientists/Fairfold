@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Messages with the funder about one application: who sent each one without
-// naming staff, what is new, reading before marking read, plain-text bodies,
+// Conversations with the funder about one application: the list of them, who
+// sent each message without naming staff, what is new, reading before marking read, plain-text bodies,
 // one message per press of "Send message", the errors, and that a draft reply
 // never leaves the page except through a send.
 
@@ -11,7 +11,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { problem, stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
-import { message, messageServer, noThread } from '../testing/messages.ts';
+import {
+  CONVERSATION_ID,
+  message,
+  messageServer,
+  noConversations,
+  STARTED_ID,
+} from '../testing/messages.ts';
 import type { MessageServer } from '../testing/messages.ts';
 import { signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -19,10 +25,12 @@ import { openPortal, setUpPortalTests } from '../testing/render.tsx';
 setUpPortalTests();
 
 const home = `/northfield/applications/${APPLICATION_ID}`;
-const route = `/portal/applications/${APPLICATION_ID}/messages`;
+const list = `/portal/applications/${APPLICATION_ID}/conversations`;
+const route = `${list}/${CONVERSATION_ID}/messages`;
+const opened = `${home}/messages/${CONVERSATION_ID}`;
 const submitted = application({ status: 'submitted', submittedAt: '2026-10-21T12:00:00.000Z' });
 const h1 = (name: string) => screen.findByRole('heading', { level: 1, name });
-const box = () => screen.getByRole('textbox', { name: /Send a message to the funder/ });
+const box = () => screen.getByRole('textbox', { name: /Reply to the funder/ });
 const sendButton = () => screen.getByRole('button', { name: 'Send message' });
 
 function open(path: string, thread: MessageServer, extra = {}) {
@@ -43,58 +51,163 @@ function sender(thread: MessageServer) {
 }
 
 const twoNew = () =>
-  messageServer(
-    APPLICATION_ID,
+  messageServer(APPLICATION_ID, [
     message({ side: 'applicant', body: 'Can we change the start date?' }),
     message({ body: 'Yes, that is fine.', unread: true, sentAt: '2026-11-03T14:30:00.000Z' }),
     message({ body: 'Please send a bank letter.', unread: true }),
-  );
+  ]);
 
-describe('the thread', () => {
-  it('shows each message from "You" or "The funder", oldest first, in UK time', async () => {
-    open(`${home}/messages`, twoNew());
+const oneSeen = () => messageServer(APPLICATION_ID, [message({ body: 'Seen already.' })]);
 
-    expect(await h1('Messages')).toBeTruthy();
+describe('the list of conversations', () => {
+  it('links to each one, with how many messages are new and who else can read it', async () => {
+    open(
+      `${home}/messages`,
+      messageServer(APPLICATION_ID, [message({ unread: true }), message({ unread: true })], {
+        subject: 'Your bank details',
+        justYou: true,
+      }),
+    );
+
+    expect(await screen.findByText(/You have 2 new messages\./)).toBeTruthy();
+    const card = screen.getByRole('link', { name: 'Your bank details' });
+    expect(card).toHaveProperty('pathname', opened);
+    const item = card.closest('li');
+    expect(item?.textContent).toContain('2 new');
+    expect(item?.textContent).toContain('Only between you and the funder.');
+  });
+
+  it('says so plainly when there are none, and offers to write', async () => {
+    open(`${home}/messages`, messageServer(APPLICATION_ID));
+
+    expect(await screen.findByText('There are no messages yet.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Write to the funder' })).toHaveProperty(
+      'pathname',
+      `${home}/messages/new`,
+    );
+    expect(screen.queryByText(/new message/)).toBeNull();
+  });
+
+  it('shows the not found screen for another applicant application', async () => {
+    stubApi({
+      ...signedIn,
+      ...applicationServer(submitted).handlers,
+      ...noConversations(APPLICATION_ID),
+    });
+    openPortal(`${home}/messages`);
+
+    expect(await screen.findByText(/We cannot find this application/)).toBeTruthy();
+  });
+});
+
+describe('starting a conversation', () => {
+  const subject = () => screen.getByRole('textbox', { name: /Subject/ });
+  const words = () => screen.getByRole('textbox', { name: /Message/ });
+
+  it('sends a subject and a message, then opens the conversation', async () => {
+    const user = userEvent.setup();
+    const server = messageServer(APPLICATION_ID);
+    open(`${home}/messages/new`, server);
+    await h1('Write to the funder');
+    await screen.findByText(/Everyone who works on this application with you can read/);
+
+    await user.type(subject(), 'A later start');
+    await user.type(words(), 'Could we start in May?');
+    await user.click(sendButton());
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`${home}/messages/${STARTED_ID}`);
+    });
+    expect(server.starts).toEqual([{ subject: 'A later start', body: 'Could we start in May?' }]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks for both, in the error summary, and sends nothing', async () => {
+    const user = userEvent.setup();
+    const server = messageServer(APPLICATION_ID);
+    open(`${home}/messages/new`, server);
+    await screen.findByText(/Everyone who works on this application with you can read/);
+
+    await user.click(sendButton());
+
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getByRole('link', { name: 'Enter a subject.' })).toBeTruthy();
+    expect(within(summary).getByRole('link', { name: 'Enter a message.' })).toBeTruthy();
+    expect(server.starts).toEqual([]);
+  });
+});
+
+describe('a conversation', () => {
+  it('shows each message from "You", a colleague or "The funder", oldest first, in UK time', async () => {
+    const server = twoNew();
+    server.messages.push(
+      message({ side: 'applicant', mine: false, authorName: 'Tom Reid', byEmail: true }),
+      message({ automatic: true, body: 'Your report is due.' }),
+    );
+    open(opened, server);
+
+    expect(await h1('Your start date')).toBeTruthy();
     await screen.findByText('Please send a bank letter.');
     const headings = screen.getAllByRole('heading', { level: 3 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
       'You',
       'The funder',
       'The funder',
+      'Tom Reid',
+      'The funder',
     ]);
-    const items = headings.map((heading) => heading.closest('li'));
-    expect(items[0]?.textContent).toContain('Can we change the start date?');
-    expect(items[1]?.textContent).toContain('3 November 2026 at 2:30pm, UK time');
+    const items = headings.map((heading) => heading.closest('li')?.textContent);
+    expect(items[0]).toContain('Can we change the start date?');
+    expect(items[1]).toContain('3 November 2026 at 2:30pm, UK time');
+    expect(items[3]).toContain('by email');
+    expect(items[4]).toContain('sent automatically');
   });
 
-  it('marks new messages in words, and says how many in the heading area', async () => {
-    open(`${home}/messages`, twoNew());
+  it('says who can read it', async () => {
+    open(opened, messageServer(APPLICATION_ID, [message()], { justYou: true }));
 
-    expect(await screen.findByText(/You have 2 new messages\./)).toBeTruthy();
-    expect(screen.getAllByText('New')).toHaveLength(2);
+    expect(await screen.findByText(/Only you and the funder can read this\./)).toBeTruthy();
   });
 
-  it('says so plainly when there are no messages, and offers the reply form', async () => {
-    open(`${home}/messages`, messageServer(APPLICATION_ID));
+  it('links to a file that came by email, and names one that was not kept', async () => {
+    const file = {
+      id: '00000000-0000-4000-8000-00000000f001',
+      type: 'application/pdf' as const,
+      bytes: 2048,
+    };
+    open(
+      opened,
+      messageServer(APPLICATION_ID, [
+        message({
+          side: 'applicant',
+          byEmail: true,
+          files: [
+            { name: 'accounts.pdf', file, refusal: null },
+            { name: 'macro.exe', file: null, refusal: 'type_not_allowed' },
+          ],
+        }),
+      ]),
+    );
 
-    expect(await screen.findByText(/There are no messages yet/)).toBeTruthy();
-    expect(box()).toBeTruthy();
-    expect(screen.queryByText(/new message/)).toBeNull();
+    const link = await screen.findByRole('link', { name: 'accounts.pdf' });
+    expect(link.getAttribute('href')).toContain(`${list}/${CONVERSATION_ID}/files/${file.id}`);
+    expect(screen.queryByRole('link', { name: 'macro.exe' })).toBeNull();
+    expect(screen.getByText('could not be kept')).toBeTruthy();
   });
 
-  it('marks the thread read once, after it is shown, and not when nothing is new', async () => {
-    const thread = twoNew();
-    open(`${home}/messages`, thread);
+  it('marks new messages in words and marks them read once, after they are shown', async () => {
+    const server = twoNew();
+    open(opened, server);
     await screen.findByText('Please send a bank letter.');
     await waitFor(() => {
-      expect(thread.marked()).toBe(1);
+      expect(server.marked()).toBe(1);
     });
     expect(screen.getAllByText('New')).toHaveLength(2);
   });
 
   it('does not mark read when nothing is new', async () => {
-    const none = messageServer(APPLICATION_ID, message({ body: 'Seen already.' }));
-    open(`${home}/messages`, none);
+    const none = oneSeen();
+    open(opened, none);
 
     await screen.findByText('Seen already.');
     expect(none.marked()).toBe(0);
@@ -102,7 +215,7 @@ describe('the thread', () => {
 
   it('shows a body as plain text: no markup, no links', async () => {
     const body = 'See <b>this</b>\nhttps://example.org/x\n**bold**';
-    open(`${home}/messages`, messageServer(APPLICATION_ID, message({ body })));
+    open(opened, messageServer(APPLICATION_ID, [message({ body })]));
 
     const text = await screen.findByText(/See <b>this<\/b>/);
     expect(text.textContent).toBe(body);
@@ -112,25 +225,26 @@ describe('the thread', () => {
     ).toBeNull();
   });
 
-  it('shows the not found screen for another applicant application, and marks nothing', async () => {
-    const sent = stubApi({
-      ...signedIn,
-      ...applicationServer(submitted).handlers,
-      ...noThread(APPLICATION_ID),
+  it('shows the not found screen for one the applicant is not in, and marks nothing', async () => {
+    const sent = open(opened, oneSeen(), {
+      [`GET ${list}/${CONVERSATION_ID}`]: problem(404, 'Not found.'),
     });
-    openPortal(`${home}/messages`);
 
-    expect(await screen.findByText(/We cannot find this application/)).toBeTruthy();
-    expect(sent.some(({ key }) => key.endsWith('/messages/read'))).toBe(false);
+    expect(await screen.findByText(/We cannot find this conversation/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to your messages' })).toHaveProperty(
+      'pathname',
+      `${home}/messages`,
+    );
+    expect(sent.some(({ key }) => key.endsWith('/read'))).toBe(false);
   });
 });
 
 describe('sending a reply', () => {
   it('adds the message to the thread, clears the box and says "Message sent"', async () => {
     const user = userEvent.setup();
-    const thread = messageServer(APPLICATION_ID);
-    open(`${home}/messages`, thread);
-    await screen.findByText(/There are no messages yet/);
+    const thread = oneSeen();
+    open(opened, thread);
+    await screen.findByText('Seen already.');
 
     await user.type(box(), 'Thank you.');
     await user.click(sendButton());
@@ -144,16 +258,16 @@ describe('sending a reply', () => {
 
   it('sends the same idempotency key on a retry, and a new one for a new message', async () => {
     const user = userEvent.setup();
-    const thread = messageServer(APPLICATION_ID);
+    const thread = oneSeen();
     const post = sender(thread);
     let tries = 0;
-    open(`${home}/messages`, thread, {
+    open(opened, thread, {
       [`POST ${route}`]: (body: unknown) => {
         tries += 1;
         return tries === 1 ? problem(500, 'Failed.') : post(body);
       },
     });
-    await screen.findByText(/There are no messages yet/);
+    await screen.findByText('Seen already.');
     const keys = () =>
       vi
         .mocked(fetch)
@@ -184,16 +298,16 @@ describe('sending a reply', () => {
 
   it('makes one message when the button is pressed twice', async () => {
     const user = userEvent.setup();
-    const thread = messageServer(APPLICATION_ID);
+    const thread = oneSeen();
     const post = sender(thread);
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    open(`${home}/messages`, thread, {
+    open(opened, thread, {
       [`POST ${route}`]: (body: unknown) => held.then(() => post(body)),
     });
-    await screen.findByText(/There are no messages yet/);
+    await screen.findByText('Seen already.');
 
     await user.type(box(), 'Once.');
     await user.click(sendButton());
@@ -206,8 +320,8 @@ describe('sending a reply', () => {
 
   it('refuses a blank message with the error summary, and sends nothing', async () => {
     const user = userEvent.setup();
-    const sent = open(`${home}/messages`, messageServer(APPLICATION_ID));
-    await screen.findByText(/There are no messages yet/);
+    const sent = open(opened, oneSeen());
+    await screen.findByText('Seen already.');
 
     await user.type(box(), '   ');
     await user.click(sendButton());
@@ -220,26 +334,26 @@ describe('sending a reply', () => {
 
   it('refuses a message that is too long, in words', async () => {
     const user = userEvent.setup();
-    open(`${home}/messages`, messageServer(APPLICATION_ID));
-    await screen.findByText(/There are no messages yet/);
+    open(opened, oneSeen());
+    await screen.findByText('Seen already.');
 
     await user.click(box());
-    await user.paste('a'.repeat(2001));
+    await user.paste('a'.repeat(10_001));
     await user.click(sendButton());
 
     expect(
       await within(await screen.findByRole('alert')).findByText(
-        /Your message must be 2,000 characters or fewer/,
+        /Your message must be 10,000 characters or fewer/,
       ),
     ).toBeTruthy();
   });
 
   it('shows the problem the server gives when it refuses, and keeps the text', async () => {
     const user = userEvent.setup();
-    open(`${home}/messages`, messageServer(APPLICATION_ID), {
+    open(opened, oneSeen(), {
       [`POST ${route}`]: problem(422, 'You cannot send messages about this application.'),
     });
-    await screen.findByText(/There are no messages yet/);
+    await screen.findByText('Seen already.');
 
     await user.type(box(), 'Hello');
     await user.click(sendButton());
@@ -256,34 +370,34 @@ describe('sending a reply', () => {
 describe('a reply that is not sent', () => {
   it('asks before the applicant leaves with words typed', async () => {
     const user = userEvent.setup();
-    open(`${home}/messages`, messageServer(APPLICATION_ID));
-    await screen.findByText(/There are no messages yet/);
+    open(opened, oneSeen());
+    await screen.findByText('Seen already.');
 
     await user.type(box(), 'Not finished');
-    await user.click(screen.getByRole('link', { name: 'Back to your application' }));
+    await user.click(screen.getByRole('link', { name: 'Back to your messages' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/You have not sent your message/)).toBeTruthy();
-    expect(window.location.pathname).toBe(`${home}/messages`);
+    expect(window.location.pathname).toBe(opened);
   });
 
   it('does not ask when nothing is typed', async () => {
     const user = userEvent.setup();
-    open(`${home}/messages`, messageServer(APPLICATION_ID));
-    await screen.findByText(/There are no messages yet/);
+    open(opened, oneSeen());
+    await screen.findByText('Seen already.');
 
-    await user.click(screen.getByRole('link', { name: 'Back to your application' }));
+    await user.click(screen.getByRole('link', { name: 'Back to your messages' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => {
-      expect(window.location.pathname).toBe(home);
+      expect(window.location.pathname).toBe(`${home}/messages`);
     });
   });
 
   it('is kept in no storage, address or page title', async () => {
     const user = userEvent.setup();
-    open(`${home}/messages`, messageServer(APPLICATION_ID));
-    await screen.findByText(/There are no messages yet/);
+    open(opened, oneSeen());
+    await screen.findByText('Seen already.');
 
     await user.type(box(), 'Private words');
 
@@ -305,7 +419,7 @@ describe('the link to the messages', () => {
   });
 
   it('shows no count when none are new', async () => {
-    open(home, messageServer(APPLICATION_ID, message()));
+    open(home, messageServer(APPLICATION_ID, [message()]));
 
     expect(await screen.findByRole('link', { name: 'Messages' })).toBeTruthy();
   });

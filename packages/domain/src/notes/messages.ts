@@ -9,6 +9,8 @@ import { inOurWords } from '../platform/messages.ts';
 export const notesMessages = {
   enterNote: 'Enter a note.',
   enterMessage: 'Enter a message.',
+  enterSubject: 'Enter a subject.',
+  subjectLine: 'Write the subject on one line, without hidden characters.',
   enterLabel: 'Enter a label.',
   hiddenCharacters: 'Remove hidden characters, such as text direction marks, then try again.',
   hiddenCharactersLabel: 'Remove line breaks and hidden characters from the label.',

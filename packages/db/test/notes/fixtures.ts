@@ -64,7 +64,7 @@ export async function addNote(client: pg.ClientBase, tenant: TestTenant) {
 }
 
 export const addThread = (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
-  insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+  insertRow(client, 'app.message_thread', { tenant_id: tenant.id, subject: 'Synthetic' });
 
 /** A new thread joined to a new application, as migrator. */
 export async function addLinkedThread(client: pg.ClientBase, tenant: TestTenant) {

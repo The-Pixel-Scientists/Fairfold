@@ -18,6 +18,7 @@ import {
   asMigratorIn,
   createTestTenant,
   insertRow,
+  insertStatement,
   outcome,
   type Row,
   type TestTenant,
@@ -96,8 +97,14 @@ beforeAll(async () => {
       });
     }
 
-    thread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
-    const keptThread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+    thread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
+    const keptThread = await insertRow(client, 'app.message_thread', {
+      tenant_id: tenant.id,
+      subject: 'Synthetic',
+    });
     for (const [appId, threadId] of [
       [application, thread],
       [keptApplication, keptThread],
@@ -177,7 +184,9 @@ describe('app.erase_subject_notes', { timeout: 60_000 }, () => {
     expect(row?.['counts']).toEqual({
       'app.note': 2,
       'app.message': 2,
+      'app.message_thread': 1,
       'grants.message_notification': 1,
+      'grants.message_email': 0,
     });
     expect(await bodies('app.note', [note, staffNote, keptNote])).toEqual({
       [note]: 'erased',
@@ -210,7 +219,9 @@ describe('app.erase_subject_notes', { timeout: 60_000 }, () => {
     expect((await clearNotes(person)).row?.['counts']).toEqual({
       'app.note': 0,
       'app.message': 0,
+      'app.message_thread': 0,
       'grants.message_notification': 0,
+      'grants.message_email': 0,
     });
   });
 
@@ -231,12 +242,29 @@ describe('app.erase_subject_notes', { timeout: 60_000 }, () => {
         template_version_id: template,
       }),
     ).toBe('55000');
+    // Nor an email, whoever's address it came to: the conversation is about them.
+    const email = (about: string) =>
+      asMigratorIn(tenant.id, (client) => {
+        const { text, values } = insertStatement(client, 'grants.message_email', {
+          tenant_id: tenant.id,
+          thread_id: thread,
+          person_id: about,
+          from_address: 'sender@example.org',
+          state: 'waiting',
+          held_for: 'other_sender',
+          body: MESSAGE_TEXT,
+          received_at: new Date(),
+        });
+        return outcome(client, text, values);
+      });
+    expect(await email(person)).toBe('55000');
+    expect(await email(live)).toBe('55000');
   });
 
   it('attaches nothing new to an erased applicant, in any order or from either side', async () => {
     const [looseNote, looseThread] = await asMigratorIn(tenant.id, async (client) => [
       await insertRow(client, 'app.note', noteRow(tenant, staff)),
-      await insertRow(client, 'app.message_thread', { tenant_id: tenant.id }),
+      await insertRow(client, 'app.message_thread', { tenant_id: tenant.id, subject: 'Synthetic' }),
     ]);
     expect(
       await insertOutcome('app_api', tenant, 'grants.application_note', {
@@ -281,7 +309,10 @@ describe('app.erase_subject_notes', { timeout: 60_000 }, () => {
     expect((await clearNotes(person)).row?.['counts']).toEqual({
       'app.note': 2,
       'app.message': 2,
+      // The restore here put back no subject and no email.
+      'app.message_thread': 0,
       'grants.message_notification': 1,
+      'grants.message_email': 0,
     });
     expect(await bodies('app.note', [note, staffNote])).toEqual({
       [note]: 'erased',

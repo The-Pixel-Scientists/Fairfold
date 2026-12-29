@@ -249,6 +249,7 @@ services:
       TPS_MAIL_LOG_SECRET: ${TPS_MAIL_LOG_SECRET:-}
       TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}
       TPS_MAIL_LOG_AUTHSERV_ID: ${TPS_MAIL_LOG_AUTHSERV_ID:-}
+      TPS_MAIL_LOG_LOCAL_PART: ${TPS_MAIL_LOG_LOCAL_PART:-}
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }
@@ -312,6 +313,11 @@ services:
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
       TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
       TPS_OPEN_GRANTS_SOURCES: ${TPS_OPEN_GRANTS_SOURCES:-}
+      # Replies to the emails it sends (ADR 0096): the relay's domain and
+      # name, never its secret.
+      TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}
+      TPS_MAIL_LOG_AUTHSERV_ID: ${TPS_MAIL_LOG_AUTHSERV_ID:-}
+      TPS_MAIL_LOG_LOCAL_PART: ${TPS_MAIL_LOG_LOCAL_PART:-}
     secrets:
       - { source: app_worker_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }

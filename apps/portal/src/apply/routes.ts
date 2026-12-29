@@ -18,6 +18,8 @@ import {
   COPY_ANSWERS_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
+  NEW_CONVERSATION_PATH,
+  CONVERSATION_PATH,
   REPORTS_PATH,
   REPORT_PATH,
   AGREEMENT_PATH,
@@ -56,6 +58,7 @@ function validParams(checks: Record<string, Checks>): SearchSchema<Params> {
 const round = validParams({ roundId: idSchema });
 const application = validParams({ applicationId: idSchema });
 const section = validParams({ applicationId: idSchema, sectionId: sectionIdSchema });
+const conversation = validParams({ applicationId: idSchema, conversationId: idSchema });
 const applicationReport = validParams({ applicationId: idSchema, reportId: idSchema });
 
 export const applyRoutes: readonly RouteDefinition[] = [
@@ -158,6 +161,18 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Messages',
     params: application,
     load: () => import('./MessagesPage.tsx'),
+  },
+  {
+    path: NEW_CONVERSATION_PATH,
+    title: 'Write to the funder',
+    params: application,
+    load: () => import('./NewConversationPage.tsx'),
+  },
+  {
+    path: CONVERSATION_PATH,
+    title: 'Conversation',
+    params: conversation,
+    load: () => import('./ConversationPage.tsx'),
   },
   {
     path: REPORTS_PATH,

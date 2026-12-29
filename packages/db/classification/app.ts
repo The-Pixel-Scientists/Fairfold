@@ -89,6 +89,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.subject_key.wrapped_key',
   'app.note.body',
   'app.message.body',
+  'app.message_thread.subject',
   'app.tag.label',
   'app.workflow_definition_version.document',
   'app.approval_request.authority',
@@ -485,6 +486,7 @@ export const app = {
   'app.message_thread': {
     tenant_id: internal,
     id: internal,
+    subject: personal,
     applicant_read_at: internal,
     staff_read_at: internal,
     created_at: internal,
@@ -837,6 +839,11 @@ export const appSubjects: SubjectPathRegistry = {
   // it concerns is reached through grants.application_note. An applicant's
   // message names them directly.
   'app.note': { kind: 'join', column: 'author_id', table: 'app.membership' },
+  'app.message_thread': {
+    kind: 'none',
+    reason:
+      'It names nobody. Its subject is reached through the application it is on, and given and erased there.',
+  },
   'app.message': { kind: 'party', column: 'author_person_id' },
   // An approval is about the member who asked or decided; its subject is
   // reached through the module's link table.
@@ -883,6 +890,13 @@ const noteRecord: ProcessingEntry = {
   processors: stored,
   dataSubjects: [],
   dataCategories: [],
+};
+/** A conversation's words, which its emails carry to the mail provider (ADR 0096). */
+const emailedMessage: ProcessingEntry = {
+  ...noteRecord,
+  processors: [...stored, 'email'],
+  dataSubjects: ['applicant', 'staff_member'],
+  dataCategories: ['other'],
 };
 /** A job's platform record, holding no person's data. */
 const jobRecord: ProcessingEntry = {
@@ -1029,12 +1043,8 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     dataCategories: ['other'],
   },
   'app.note_mention': noteRecord,
-  'app.message_thread': noteRecord,
-  'app.message': {
-    ...noteRecord,
-    dataSubjects: ['applicant', 'staff_member'],
-    dataCategories: ['other'],
-  },
+  'app.message_thread': emailedMessage,
+  'app.message': emailedMessage,
   'app.tag': setUp,
   'app.embed_origin': setUp,
   'app.import_source': setUp,

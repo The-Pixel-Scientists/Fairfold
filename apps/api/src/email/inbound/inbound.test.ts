@@ -6,8 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { plainLine } from './attachments.ts';
 import { readResults, senderVouched } from './authentication.ts';
-import { plainLine, quotedMailboxes } from './job.ts';
+import { quotedMailboxes } from './job.ts';
 import {
   decodeWords,
   htmlToText,

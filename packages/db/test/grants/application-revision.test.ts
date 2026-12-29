@@ -26,7 +26,10 @@ let tenant: TestTenant;
 async function aSubmitted(client: pg.ClientBase, owner: TestTenant) {
   const { id, parts } = await addApplication(client, owner);
   await submit(client, id, parts.stages[0]);
-  const thread = await insertRow(client, 'app.message_thread', { tenant_id: owner.id });
+  const thread = await insertRow(client, 'app.message_thread', {
+    tenant_id: owner.id,
+    subject: 'Synthetic',
+  });
   const message = await insertRow(client, 'app.message', staffMessage(owner, thread, parts.member));
   return { id, member: parts.member, message, stage: parts.stages[0] };
 }
@@ -118,7 +121,10 @@ describe('grants.application_revision', { timeout: 60_000 }, () => {
   it('refuses to send back a draft', async () => {
     const draft = await asMigratorIn(tenant.id, async (client) => {
       const { id, parts } = await addApplication(client, tenant);
-      const thread = await insertRow(client, 'app.message_thread', { tenant_id: tenant.id });
+      const thread = await insertRow(client, 'app.message_thread', {
+        tenant_id: tenant.id,
+        subject: 'Synthetic',
+      });
       const message = await insertRow(
         client,
         'app.message',

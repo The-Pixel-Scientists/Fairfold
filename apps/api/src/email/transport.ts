@@ -121,17 +121,19 @@ export function createSmtpTransport(
     async deliver(message: MailMessage): Promise<void> {
       try {
         // The envelope names the one recipient, whatever the headers hold.
-        const { unsubscribeUrl, ...content } = message;
+        const { unsubscribeUrl, references, automatic, ...content } = message;
         await (unsubscribeUrl === undefined ? transporter : mailings).sendMail({
           ...content,
-          ...(unsubscribeUrl === undefined
-            ? {}
-            : {
-                headers: {
+          ...(references === undefined ? {} : { references: `<${references}>` }),
+          headers: {
+            ...(unsubscribeUrl === undefined
+              ? {}
+              : {
                   'List-Unsubscribe': `<${unsubscribeUrl}>`,
                   'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-                },
-              }),
+                }),
+            ...(automatic === true ? { 'Auto-Submitted': 'auto-generated' } : {}),
+          },
           envelope: { from: message.from, to: [message.to] },
         });
       } catch (error) {

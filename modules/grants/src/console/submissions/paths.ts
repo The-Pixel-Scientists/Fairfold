@@ -14,3 +14,13 @@ export const submissionPath = (submissionId: string, search = '') =>
 
 /** An application a member fills in for an applicant, by the application's id. */
 export const assistedPath = (applicationId: string) => `/assisted-applications/${applicationId}`;
+
+/** Every conversation on a submission or grant, on a page of its own. */
+export const conversationsPath = (submissionId: string) =>
+  `${SUBMISSIONS_PATH}/${submissionId}/conversations`;
+
+export const newConversationPath = (submissionId: string) =>
+  `${conversationsPath(submissionId)}/new`;
+
+export const conversationPath = (submissionId: string, conversationId: string) =>
+  `${conversationsPath(submissionId)}/${conversationId}`;

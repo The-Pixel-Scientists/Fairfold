@@ -172,6 +172,8 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.fields_changed': application,
   'grants.application.message_sent': application,
   'grants.application.messages_viewed': application,
+  'grants.application.email_held': application,
+  'grants.application.held_email_decided': application,
   'grants.reviewer.added': reviewerPool,
   'grants.reviewer.removed': reviewerPool,
   'grants.assignment.created': assignment,

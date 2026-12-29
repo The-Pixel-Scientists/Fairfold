@@ -195,6 +195,7 @@ import {
 import { connectComposition } from './modules/connect.ts';
 import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
+import { notesPlatform } from './platform/notes/index.ts';
 import { volunteersComposition } from './modules/volunteers.ts';
 import { formsComposition } from './modules/forms.ts';
 import type { ModuleComposition, ModuleFactory } from './modules/types.ts';
@@ -453,6 +454,7 @@ describe('collectModuleJobs', () => {
           releaseEmailJob({
             sender: { send: () => Promise.resolve({ sent: true }) },
             portalOrigin: 'https://portal.example.org',
+            notes: notesPlatform,
           }),
         ],
       },
@@ -625,6 +627,7 @@ describe('the module compositions', () => {
       'platform.subject_access_export',
       'platform.audit_log_export',
       'crm.mail_log',
+      'grants.reply_mail',
       'platform.access_alert_scan',
       'platform.access_alert_send',
       'platform.view_csv_export',

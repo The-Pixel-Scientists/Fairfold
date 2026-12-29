@@ -23,7 +23,6 @@
 
 import { attempt, asMailLogger, type Transaction } from '@pixel-scientists/db';
 import { JobError, sendJob, type RunningJob } from '@pixel-scientists/db/jobs';
-import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { shippedConsoleRoleSchema } from '@pixel-scientists/domain/platform/team';
 import { randomUUID } from 'node:crypto';
 
@@ -32,6 +31,7 @@ import type { FileService } from '../../platform/files/index.ts';
 import { ApiError } from '../../problems.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
+import { plainLine, storeAttachments } from './attachments.ts';
 import {
   parseMessage,
   readMailboxes,
@@ -43,8 +43,6 @@ import { mailLogQueue } from './receive.ts';
 
 /** Messages one run logs; a fuller inbox sends the next run. */
 const BATCH = 20;
-/** Attachments stored from one email; the rest are listed as too many. */
-const MAX_STORED = 20;
 const MAX_ADDRESSES = 200;
 const MAX_BODY = 200_000;
 const MAX_SUBJECT = 998;
@@ -62,7 +60,6 @@ type Tables = {
     roles: string[];
     status: string;
   };
-  'app.file': { id: string; linked_at: Date | null };
   'party.party': { tenant_id: string; id: string; kind: string; status: string };
   'party.person': { tenant_id: string; id: string; email: string | null; user_id: string | null };
   'party.relationship': {
@@ -156,16 +153,6 @@ const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g
 const FORWARD_SUBJECT = /^\s*(?:fwd?|fw)\s*:/i;
 /** "From:", "To:" and "Cc:" lines a mail program writes above a message it forwards or quotes. */
 const QUOTED_HEADER = /^[ \t>]*(from|to|cc)[ \t]*:[ \t]*(.+)$/gim;
-
-/** One line of plain text the database's text checks take: no control or format characters, trimmed. */
-export function plainLine(value: string, max: number): string {
-  const line = value
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim();
-  // Code points, as the database's length checks count them.
-  return Array.from(line).slice(0, max).join('').trim();
-}
 
 /** Text the database keeps: no NUL, cut to `max` characters. */
 function storable(value: string, max: number): { text: string; cut: boolean } {
@@ -448,7 +435,13 @@ async function logOne(
   await matchGrants(db, tenant.tenant_id, emailId, `${parsed.subject}\n${parsed.text}`, [
     ...parties.keys(),
   ]);
-  await storeAttachments(trx, job, deps, tenant.tenant_id, member, emailId, parsed);
+  const files = await storeAttachments(trx, job, deps.files, tenant.tenant_id, member, parsed);
+  if (files.length > 0) {
+    await db
+      .insertInto('crm.logged_email_file')
+      .values(files.map((file) => ({ tenant_id: tenant.tenant_id, email_id: emailId, ...file })))
+      .execute();
+  }
   await recordAudit(trx, jobActor(job), {
     action: 'crm.logged_email.logged',
     entityId: emailId,
@@ -525,66 +518,4 @@ async function matchGrants(
       })),
     )
     .execute();
-}
-
-/** Stores each attachment as an upload is stored, scanned first, and lists every one. */
-async function storeAttachments(
-  trx: Transaction<unknown>,
-  job: RunningJob<unknown>,
-  deps: MailLogJobDependencies,
-  tenant: string,
-  member: string,
-  emailId: string,
-  parsed: ParsedMessage,
-): Promise<void> {
-  const db = tablesOf(trx);
-  const files = deps.files({
-    tx: trx,
-    tenant,
-    membershipId: member,
-    audit: {
-      record: (event) => recordAudit(trx, jobActor(job), event),
-      read: (event) => recordAudit(trx, jobActor(job), event),
-    },
-    afterCommit: () => undefined,
-  });
-  const rows: Tables['crm.logged_email_file'][] = [];
-  for (const [position, attachment] of parsed.attachments.entries()) {
-    const name = plainLine(attachment.name, 255) || `attachment-${position + 1}`;
-    const listed = { tenant_id: tenant, email_id: emailId, position, name };
-    if (position >= MAX_STORED) {
-      rows.push({ ...listed, file_id: null, refusal: 'too_many' });
-      continue;
-    }
-    let stored;
-    try {
-      stored = await files.store({
-        name,
-        bytes: attachment.bytes,
-        allowedTypes: fileTypes,
-        maxBytes: MAX_FILE_BYTES,
-      });
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) {
-        // With no scanner (ADR 0094) the email is still filed, and lists what came with it.
-        const refusal = error.reason === 'scanner_off' ? 'not_checked' : 'bad_file_name';
-        rows.push({ ...listed, file_id: null, refusal });
-        continue;
-      }
-      throw error;
-    }
-    if ('refusal' in stored) {
-      // A busy scanner is a scan that did not happen.
-      const refusal = stored.refusal === 'scanner_busy' ? 'not_checked' : stored.refusal;
-      rows.push({ ...listed, file_id: null, refusal });
-      continue;
-    }
-    await db
-      .updateTable('app.file')
-      .set({ linked_at: new Date() })
-      .where('id', '=', stored.file.id)
-      .execute();
-    rows.push({ ...listed, file_id: stored.file.id, refusal: null });
-  }
-  if (rows.length > 0) await db.insertInto('crm.logged_email_file').values(rows).execute();
 }

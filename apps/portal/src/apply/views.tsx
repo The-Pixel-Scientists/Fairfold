@@ -8,7 +8,14 @@ import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonLook } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
-import { APPLICATIONS_PATH, applicationPath, outcomePath, peoplePath, sentPath } from '../paths.ts';
+import {
+  APPLICATIONS_PATH,
+  applicationPath,
+  messagesPath,
+  outcomePath,
+  peoplePath,
+  sentPath,
+} from '../paths.ts';
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
@@ -47,6 +54,17 @@ export function crumbs(application: Application, page?: string): BreadcrumbItem[
 /** Where a page about an application sits, and which application it is. */
 export const placeOf = (application: Application, page?: string) => ({
   breadcrumbs: crumbs(application, page),
+  about: nameOf(application),
+});
+
+/** Where a conversation about an application sits: under its messages. */
+export const placeUnderMessages = (application: Application, page: string) => ({
+  breadcrumbs: [
+    ...crumbs(application).slice(0, 1),
+    { label: nameOf(application), to: applicationPath(application.id) },
+    { label: 'Messages', to: messagesPath(application.id) },
+    { label: page },
+  ],
   about: nameOf(application),
 });
 
