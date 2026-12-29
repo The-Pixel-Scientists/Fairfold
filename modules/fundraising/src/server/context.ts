@@ -61,6 +61,7 @@ type FundraisingTables = Omit<
     base_currency: string;
     award_currencies: string[];
     fiscal_year_start_month: number;
+    timezone: string;
   };
 };
 

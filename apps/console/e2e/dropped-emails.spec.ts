@@ -109,7 +109,7 @@ async function openPerson(page: Page): Promise<SentRequest[]> {
             loggedBy: { id: uuid(12), name: 'Priya Shah' },
             loggedAt: '2026-12-02T10:00:00.000Z',
             files: [{ position: 0, name: preview.files[0]?.name, fileId: uuid(90), refusal: null }],
-            parties: preview.parties.map(({ about: _, ...party }) => party),
+            parties: preview.parties.map(({ id, kind, name, role }) => ({ id, kind, name, role })),
             grants: [],
           },
         };

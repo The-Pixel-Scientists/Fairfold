@@ -160,6 +160,7 @@ atlas.source_load | atlas | programme_administration | legitimate_interests | pu
 atlas.theme | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.change_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.decision_reason_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_host | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_link | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.document_link.organisation_id
 grants.email_template_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -171,6 +172,7 @@ grants.history_import | grants | programme_administration | contract | internal 
 grants.history_row | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.history_row.application_id
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.programme_area | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -231,6 +233,7 @@ grants.agreement | grants | decisions | contract | internal | tenant_lifetime - 
 grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
+grants.decision_feedback | grants | decisions | contract | personal | tenant_lifetime - | other | grants.decision_feedback.decision_id
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.original_terms | grants | decisions | contract | internal | tenant_lifetime - | other | grants.original_terms.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
@@ -382,6 +385,7 @@ engage.story_consent | engage | communications | consent | internal | tenant_lif
 engage.story_picture | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story_picture_person | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_picture_person.consent_id
 engage.unlisted_award | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+funds.accounts_figure | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.allocation | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget_move | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -

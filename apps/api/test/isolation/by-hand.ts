@@ -11,7 +11,7 @@ import { shippedOwedSettings, startingLayout } from '@pixel-scientists/finance/c
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
-import { shippedChangeKinds } from '@pixel-scientists/grants/contracts';
+import { shippedChangeKinds, shippedDecisionReasons } from '@pixel-scientists/grants/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
@@ -152,6 +152,8 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/submissions/:submissionId/messages/:messageId/changes': body({
     changes: [{ kind: 'other', summary: 'Synthetic' }],
   }),
+  'PUT /console/programmes/:programmeId/area': body({ words: 'Probe', postcodes: ['NE'] }),
+  'PUT /console/decision-reasons': body({ reasons: shippedDecisionReasons }),
   'PUT /console/change-kinds': body({ kinds: shippedChangeKinds }),
   'POST /console/submission-labels': labels,
   'PATCH /console/submissions/:submissionId/labels': labels,

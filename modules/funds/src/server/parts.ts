@@ -5,6 +5,7 @@
 // Payments codes what it sends to the accounts package by it.
 
 import { fundsDb, type Tx } from './context.ts';
+import { readSettings } from './settings.ts';
 
 /** One fund's part of an award or a payment. */
 export interface FundPart {
@@ -20,6 +21,8 @@ export async function fundParts(tx: Tx): Promise<{
     readonly code: string | null;
   }[];
   readonly parts: ReadonlyMap<string, readonly FundPart[]>;
+  /** Where income goes that nobody chose a fund for, if the organisation says. */
+  readonly incomeFundId: string | null;
 }> {
   const db = fundsDb(tx);
   const funds = await db
@@ -42,5 +45,5 @@ export async function fundParts(tx: Tx): Promise<{
     some.push({ fundId: row.fund_id, amountMinor: Number(row.amount_minor) });
     parts.set(row.source_id, some);
   }
-  return { funds, parts };
+  return { funds, parts, incomeFundId: (await readSettings(tx)).incomeFundId };
 }

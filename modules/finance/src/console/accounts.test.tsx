@@ -27,7 +27,11 @@ const linkSettings = {
     bank: 'practice-grants',
     returned: null,
     receivable: null,
+    donations: null,
+    gift_aid: null,
+    fees: null,
   },
+  donorsName: 'Donations',
   programmeCategoryId: 'programme',
   fundCategoryId: null,
 };
@@ -152,6 +156,7 @@ const choices = {
       name: 'Warm Rooms',
       code: null,
       accountCode: null,
+      incomeAccountCode: null,
       optionId: null,
     },
   ],
@@ -273,8 +278,63 @@ describe('the accounts package', () => {
       subject: 'programme',
       key: PROGRAMME,
       accountCode: '310',
+      incomeAccountCode: null,
       optionId: 'programme-1',
     });
+  });
+
+  it('sends income to accounts of its own, a fund’s among them, under a name for donors', async () => {
+    const fund = { subject: 'fund', key: id(431), name: 'Hall fund', code: 'R-1' };
+    const none = { accountCode: null, incomeAccountCode: null, optionId: null };
+    const page = { ...choices, mappings: [{ ...fund, ...none }] };
+    const sent = stubFetch({
+      'GET /accounts-link': ok(overview()),
+      'GET /accounts-link/choices': ok(page),
+      'PUT /accounts-link/settings': ok(overview()),
+      'PUT /accounts-link/mappings': ok(page),
+    });
+    open('/payments/accounts/settings', manager);
+    expect(await screen.findByLabelText('Grants awarded')).toBeTruthy();
+    expect(screen.queryByLabelText('Donations')).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Donations and Gift Aid/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Donations'), '310');
+    const name = screen.getByLabelText('Name for donors');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Our donors');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the settings' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === 'PUT /accounts-link/settings')?.body).toMatchObject({
+        sends: ['awards', 'payments', 'income'],
+        accounts: { donations: '310', gift_aid: null },
+        donorsName: 'Our donors',
+      });
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^Change.*Hall fund/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.selectOptions(dialog.getByLabelText('Account for gifts and Gift Aid'), '310');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === 'PUT /accounts-link/mappings')?.body).toMatchObject({
+        accountCode: null,
+        incomeAccountCode: '310',
+      });
+    });
+  });
+
+  it('lets a member say some income that changed was put right, whatever the package', async () => {
+    const changed = { kind: 'income', status: 'sent', problem: null, problemDetail: null };
+    stubFetch({
+      [`GET /accounts-link/records/${RECORD}`]: ok(
+        sentDetail({ ...changed, difference: 'changed_here' }),
+      ),
+      [`POST /accounts-link/records/${RECORD}/put-right`]: ok(
+        sentDetail({ ...changed, putRightAt: '2026-12-23T09:00:00.000Z' }),
+      ),
+    });
+    open(`/payments/accounts/records/${RECORD}`, sender);
+    expect(await screen.findByText(/changed in Fairfold after this was sent/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'It has been put right' }));
+    expect(await screen.findByText('Marked as put right.')).toBeTruthy();
   });
 });
 

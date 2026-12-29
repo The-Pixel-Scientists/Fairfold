@@ -17,6 +17,7 @@ import {
   addFile,
   addParts,
   applicationRow,
+  submit,
 } from '../../../../packages/db/test/grants/application-fixtures.ts';
 import {
   addThread,
@@ -93,6 +94,9 @@ interface Fixture {
   /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
   readonly review: string;
   readonly otherReview: string;
+  /** What staff wrote for the person about a decision, and for the bystander. */
+  readonly feedback: string;
+  readonly otherFeedback: string;
 }
 
 /** A report form with a public answer and a personal one. */
@@ -250,6 +254,27 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    const told = async (application: string) => {
+      await submit(client, application, parts.stages[1]);
+      const decision = await insertRow(client, 'grants.decision', {
+        tenant_id: tenant.id,
+        application_id: application,
+        outcome: 'declined',
+        recorded_by: parts.member,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      return insertRow(client, 'grants.decision_feedback', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        reasons: ['need_unclear'],
+        feedback: NOTE_TEXT,
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+    };
+    const feedback = await told(applications[1] ?? '');
+    const otherFeedback = await told(other);
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
       tenant,
@@ -270,6 +295,8 @@ async function addFixture(): Promise<Fixture> {
       otherReport,
       review,
       otherReview,
+      feedback,
+      otherFeedback,
     };
   });
 }
@@ -284,6 +311,16 @@ const reportAnswersOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0]?.answers;
+  });
+
+/** What a decision says: its reasons, and the applicant's feedback. */
+const feedbackOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ reasons: string[]; feedback: string }>(
+      'SELECT reasons, feedback FROM grants.decision_feedback WHERE id = $1',
+      [id],
+    );
+    return rows[0];
   });
 
 /** Staff's note on a fellowship review, and how the review went. */
@@ -397,6 +434,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -417,6 +455,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
+      'grants.decision_feedback': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -483,6 +522,12 @@ describe('grantsErasure', () => {
     expect((await recipientOf(b, b.reminder)).recipient).toBe(b.person);
   });
 
+  it('takes away the feedback on the person’s decision, keeps the reasons, and leaves a bystander’s', async () => {
+    expect(await feedbackOf(a, a.feedback)).toEqual({ reasons: ['need_unclear'], feedback: '' });
+    expect((await feedbackOf(a, a.otherFeedback))?.feedback).toBe(NOTE_TEXT);
+    expect((await feedbackOf(b, b.feedback))?.feedback).toBe(NOTE_TEXT);
+  });
+
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
@@ -490,6 +535,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.decision_feedback': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,

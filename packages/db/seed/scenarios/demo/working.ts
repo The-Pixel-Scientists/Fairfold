@@ -261,6 +261,36 @@ async function writeProgrammeCases(writer: PartWriter, programmes: ReadonlyMap<s
   }
 }
 
+/** Where the funder's programmes fund, for the check in the portal. ZZ is every invented organisation's. */
+const AREAS = [
+  {
+    programme: 'Digital Inclusion Fund',
+    words: 'The North East coast, from Berwick to Whitby',
+    postcodes: ['NE', 'SR', 'TS', 'YO21', 'YO22', 'ZZ'],
+  },
+  {
+    programme: 'Young Makers Fund',
+    words: 'Northumberland, Tyne and Wear and County Durham',
+    postcodes: ['NE', 'SR', 'DH', 'DL', 'ZZ'],
+  },
+] as const;
+
+async function writeProgrammeAreas(writer: PartWriter, programmes: ReadonlyMap<string, string>) {
+  const manager = writer.member('programme_manager');
+  for (const { programme, words, postcodes } of AREAS) {
+    const id = programmes.get(programme);
+    if (id === undefined) continue;
+    await writer.insert('grants.programme_area', {
+      tenant_id: writer.tenantId,
+      programme_id: id,
+      words,
+      postcodes,
+      created_by: manager,
+      updated_by: manager,
+    });
+  }
+}
+
 const RATINGS = [
   { name: 'Staithes Tidal Energy Club', rating: 'high', signals: ['size'] },
   { name: 'Coldwell Staithes Mission Hall Trust', rating: 'medium', signals: ['reports'] },
@@ -390,6 +420,7 @@ export async function writeWorking(
   await writePublicPage(writer);
   await writeChangeRequest(writer);
   await writeProgrammeCases(writer, ids.programme);
+  await writeProgrammeAreas(writer, ids.programme);
   await writeRiskRatings(writer, ids.organisation);
   await writeIdentifiers(writer);
 }

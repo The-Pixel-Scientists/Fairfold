@@ -336,6 +336,9 @@ describe('practice accounts', () => {
           bank: 'practice-current',
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         programmeCategoryId: 'programme',
       },
@@ -367,6 +370,9 @@ describe('practice accounts', () => {
           bank: 'practice-current',
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
       },
       link,
@@ -376,6 +382,7 @@ describe('practice accounts', () => {
         subject: 'programme',
         key: grant.programme,
         accountCode: '310',
+        incomeAccountCode: null,
         optionId: 'programme-2',
       }),
     );
@@ -494,6 +501,9 @@ describe('Xero', () => {
           bank: standInBank,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         fundCategoryId: standInCategories.fund,
       },
@@ -629,6 +639,9 @@ describe('Xero', () => {
           bank: null,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
       },
       link,
@@ -652,6 +665,9 @@ describe('Xero', () => {
           bank: standInBank,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         fundCategoryId: null,
       },
@@ -723,6 +739,9 @@ describe('Xero', () => {
       bank: standInBank,
       returned: null,
       receivable: null,
+      donations: null,
+      gift_aid: null,
+      fees: null,
     };
     const sends = { sends: ['payments'], paymentsAs: 'spend' } as const;
     await save({ ...sends, sends: ['payments'], accounts: { ...accounts, work: null } }, link);
@@ -763,6 +782,9 @@ describe('a file to import', () => {
     bank: '1200',
     returned: null,
     receivable: null,
+    donations: null,
+    gift_aid: null,
+    fees: null,
   };
   const make = (upTo: string) =>
     ok<AccountsFileDetail>(call(clerk, 'POST', FILES, { upTo, records: null }), 201);
@@ -826,6 +848,7 @@ describe('a file to import', () => {
         subject: 'programme',
         key: grant.programme,
         accountCode: null,
+        incomeAccountCode: null,
         optionId: department?.options[0]?.id,
       }),
     );

@@ -85,7 +85,9 @@ export function recordHandlers(
         ({ coded }) => query.show === 'all' || (query.show === 'held') === coded.holds.length > 0,
       )
       .filter(({ entry }) => query.kind === undefined || entry.kind === query.kind)
-      .filter(({ entry }) => matches(words, entry.detail, names.get(entry.partyId) ?? null));
+      .filter(({ entry }) =>
+        matches(words, entry.detail, entry.payerName, names.get(entry.partyId ?? '') ?? null),
+      );
     const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
     return {
       records: rows.map((one) => toReady(one, names, state.items)),
@@ -116,7 +118,7 @@ export function recordHandlers(
       entries.map(({ entry }) => entry.partyId),
     );
     for (const { entry, coded } of entries) {
-      const partyId = named.has(entry.partyId) ? entry.partyId : null;
+      const partyId = entry.partyId !== null && named.has(entry.partyId) ? entry.partyId : null;
       const row = await financeDb(tx)
         .insertInto(RECORD)
         .values((eb) => ({
@@ -126,6 +128,7 @@ export function recordHandlers(
           source_id: entry.sourceId,
           turn: entry.turn,
           party_id: partyId,
+          payer_name: entry.payerName,
           number: numberFrom(deps.newId()),
           dated: entry.dated,
           due_on: entry.dueOn,
@@ -224,6 +227,7 @@ export function recordHandlers(
           words,
           record.number,
           record.detail,
+          record.payerName,
           record.partyId === null ? null : (names.get(record.partyId) ?? null),
         ),
       );
@@ -312,6 +316,7 @@ export function recordHandlers(
         amount_minor: entry.amountMinor,
         down: entry.down,
         detail: entry.detail,
+        payer_name: entry.payerName,
         lines: JSON.stringify(coded.lines),
         settles_id: settledBy(entry),
       })
@@ -356,7 +361,11 @@ export function recordHandlers(
     return overview(tx);
   }
 
-  /** Nothing can be read back from a package that takes a file, so a member says it was put right. */
+  /**
+   * Nothing can be read back from a package that takes a file, so a member
+   * says it was put right. No package says what a record of its own now
+   * comes to, so the same goes for one that changed here.
+   */
   async function putRightAccountsRecord({
     tx,
     context,
@@ -368,7 +377,8 @@ export function recordHandlers(
     const state = await readState(deps, tx, link);
     const record = recordIn(state, recordId);
     const difference = state.differenceOf(record);
-    if (record.fileId === null || difference === null) {
+    const unread = difference === 'changed_here' || difference === 'back_here';
+    if (difference === null || (record.fileId === null && !unread)) {
       throw refuse('accountsNotDifferent');
     }
     await financeDb(tx)

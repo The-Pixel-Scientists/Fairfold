@@ -109,8 +109,13 @@ export const grantDatesChange: { lastChange: LastChange } = {
   },
 };
 
-/** A programme's case. The programme is held as its save holds it, so applications still arrive. */
-export const programmeCaseChange: { lastChange: LastChange } = {
+/**
+ * A record a programme has at most one of. The programme is held as the
+ * record's save holds it, so applications still arrive.
+ */
+const ofProgramme = (
+  table: 'grants.programme_area' | 'grants.programme_case',
+): { lastChange: LastChange } => ({
   lastChange: async (tx, { programmeId = '' }) => {
     const db = tx as unknown as Transaction<GrantsTables>;
     await db
@@ -120,10 +125,16 @@ export const programmeCaseChange: { lastChange: LastChange } = {
       .forNoKeyUpdate()
       .execute();
     const row = await db
-      .selectFrom('grants.programme_case')
+      .selectFrom(table)
       .select('updated_at')
       .where('programme_id', '=', programmeId)
       .executeTakeFirst();
     return row?.updated_at ?? null;
   },
-};
+});
+
+/** Where a programme funds. */
+export const programmeAreaChange = ofProgramme('grants.programme_area');
+
+/** A programme's case. */
+export const programmeCaseChange = ofProgramme('grants.programme_case');

@@ -13,6 +13,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { leftSchema } from './left.ts';
 import { fundsMessages, says } from './messages.ts';
 import { periodSchema } from './periods.ts';
 import {
@@ -106,19 +107,32 @@ export const fundRowSchema = z.object({
   daysLeft: z.int().nullable(),
   closedAt: timestampSchema.nullable(),
   figures: figuresSchema,
+  /** Come in over the same time as the figures, less what went back. */
+  receivedMinor: z.int(),
+  /** What is left in it today, whatever the period. Null with no figure from the accounts to start from. */
+  left: leftSchema.nullable(),
   /** Promised with no payment date yet, so in no period. */
   undatedMinor: z.int(),
 });
 
 export type FundRow = z.infer<typeof fundRowSchema>;
 
-export const fundShows = ['open', 'over', 'ending', 'unbudgeted', 'closed', 'all'] as const;
+export const fundShows = [
+  'open',
+  'over',
+  'short',
+  'ending',
+  'unbudgeted',
+  'closed',
+  'all',
+] as const;
 
 export type FundShow = (typeof fundShows)[number];
 
 export const fundShowLabels: Readonly<Record<FundShow, string>> = {
   open: 'Open funds',
   over: 'Over budget',
+  short: 'More promised than is left',
   ending: 'Last day to spend coming up',
   unbudgeted: 'No budget for this period',
   closed: 'Closed funds',
@@ -140,6 +154,12 @@ export type FundQuery = z.input<typeof fundQuerySchema>;
 export const currencyFiguresSchema = figuresSchema.extend({
   currency: currencySchema,
   undatedMinor: z.int(),
+  receivedMinor: z.int(),
+  /** Added up over the funds that have a figure from the accounts. Null when none has. */
+  left: leftSchema
+    .pick({ leftMinor: true, promisedMinor: true, afterMinor: true })
+    .extend({ funds: z.int(), without: z.int() })
+    .nullable(),
 });
 
 export type CurrencyFigures = z.infer<typeof currencyFiguresSchema>;
@@ -179,9 +199,10 @@ export const fundChoicesSchema = z.object({
 
 export type FundChoices = z.infer<typeof fundChoicesSchema>;
 
-/** What a fund spent and still has to pay in one month. */
+/** What came in for a fund, what it spent and what it still has to pay in one month. */
 export const fundMonthSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
+  receivedMinor: z.int(),
   spentMinor: z.int(),
   promisedMinor: z.int(),
 });

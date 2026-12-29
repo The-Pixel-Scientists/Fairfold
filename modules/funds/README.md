@@ -2,21 +2,27 @@
 
 **First version, new in v1.0.** It has been tested on synthetic data only.
 
-What each restricted, designated and general fund has to spend, what is spent
-and promised from it, and what is free, before the money goes out rather than
-after the year end.
+What came in for each restricted, designated and general fund, what is spent and
+promised from it, and what is left, before the money goes out rather than after
+the year end.
 
-It is not a ledger. It holds no income, no fund balances and nobody's money:
+It is not a ledger, and it holds nobody's money:
 the organisation's accounts package stays the book of record
 ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)). The
-figures come from the awards, projects and payments already in Fairfold
-([ADR 0072](../../docs/adr/0072-funds-budgets-and-what-draws-on-them.md)).
+figures come from the gifts, awards, projects and payments already in Fairfold
+([ADR 0072](../../docs/adr/0072-funds-budgets-and-what-draws-on-them.md)). What is
+left starts from a balance someone copies from the accounts, and is worked out
+each time it is read
+([ADR 0102](../../docs/adr/0102-income-and-what-is-left-in-a-fund.md)).
 
 ## What it does
 
 - **Funds**, each with a type in the organisation's own words, a code from
   its accounts, a donor from the shared record, what the donor asked for, and
   limits on what it may pay for, for which programmes and by when.
+- **What is left in each fund**, now and once everything promised is paid, with
+  the difference between Fairfold and the accounts at each balance copied.
+- **What came in**: gifts and Gift Aid from Fundraising, by month.
 - **Budgets** for each fund in each period, beside what is spent, promised
   and free, and the period before.
 - **What draws on each fund.** One award, or one project in Activities, can
@@ -39,7 +45,9 @@ The [guide to funds and budgets](../../docs/admin/funds.md) explains how to set 
 
 - It sends nothing to an accounts package itself. The link in Payments sends
   each payment to its fund's account. Moves between budgets are not sent.
-- It does not hold a fund's income or its balance in the accounts, by design.
+- It cannot read a fund's balance from the accounts package. Someone copies it.
+- What is left counts what Fairfold knows of, so a cost paid elsewhere is missing
+  until a newer balance is copied.
 - A fund has one currency, and awards and projects in another cannot draw on
   it.
 - A budget is one amount for a period, not split into months or headings.

@@ -4,6 +4,7 @@
 // scores and decisions as the API would answer, and the requests the screens
 // make. Not part of the app.
 
+import { shippedDecisionReasons } from '@pixel-scientists/grants/contracts';
 import type {
   AwardAuthority,
   Decision,
@@ -29,6 +30,10 @@ export const api = {
   send: `POST /console/rounds/${ids.round}/decision-emails/send`,
   round: `GET /console/rounds/${ids.round}`,
   programme: `GET /console/programmes/${ids.programme}`,
+  reasons: 'GET /console/decision-reasons',
+  saveReasons: 'PUT /console/decision-reasons',
+  figures: 'GET /console/decision-reasons/figures',
+  programmes: 'GET /console/programmes',
   stepUp: 'POST /auth/step-up',
   ask: (submissionId: string) => `POST /console/submissions/${submissionId}/decision/approval`,
   boardChoices: (submissionId: string) =>
@@ -98,6 +103,7 @@ export const list = (
     submissions.reduce((sum, item) => sum + (item.decision?.amount?.amountMinor ?? 0) / 100, 0),
   ),
   unsentEmails: 0,
+  reasons: [...shippedDecisionReasons],
   ...change,
 });
 

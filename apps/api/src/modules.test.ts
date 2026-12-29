@@ -87,6 +87,7 @@ import {
   exportRoutes,
   formRoutes,
   getPublicRound,
+  listPublicRoundChecks,
   listPublicRounds,
   messageRoutes,
   colleagueRoutes,
@@ -104,6 +105,7 @@ import {
   riskRoutes,
   auditSampleRoutes,
   partnerRoutes,
+  programmeAreaRoutes,
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
@@ -207,6 +209,7 @@ const publicTenants = {
   logo: () => Promise.resolve(undefined),
   portalCss: () => Promise.resolve(undefined),
   rounds: () => Promise.resolve([]),
+  roundChecks: () => Promise.resolve([]),
   embedOrigins: () => Promise.resolve([]),
 };
 
@@ -313,6 +316,7 @@ describe('composeModules', () => {
       ...Object.values(publicPortalCssRoutes),
       listPublicRounds,
       getPublicRound,
+      listPublicRoundChecks,
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
@@ -336,6 +340,7 @@ describe('composeModules', () => {
       ...Object.values(riskRoutes),
       ...Object.values(auditSampleRoutes),
       ...Object.values(partnerRoutes),
+      ...Object.values(programmeAreaRoutes),
       ...Object.values(programmeCaseRoutes),
       ...Object.values(roundEntryRoutes),
       ...Object.values(documentRoutes).filter(

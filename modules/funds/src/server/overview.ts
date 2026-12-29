@@ -4,10 +4,33 @@
 // things need someone. Each count is the length of a list the member can
 // open, worked out by the same rules.
 
-import type { FundsOverview } from '../contracts/index.ts';
-import { isEnding, isOver, periodFigures, readBook, toFundRow, totalsOf, toUse } from './book.ts';
+import { receivedIn, type FundsOverview } from '../contracts/index.ts';
+import {
+  isEnding,
+  isOver,
+  isShort,
+  periodFigures,
+  readBook,
+  toFundRow,
+  totalsOf,
+  toUse,
+  type Book,
+} from './book.ts';
 import { fundsDb, type Args, type FundsDependencies } from './context.ts';
 import { choosePeriod } from './periods.ts';
+
+/** What came in that no fund has, for each currency. */
+function strays({ stray }: Book): FundsOverview['strayIncome'] {
+  return [...Map.groupBy(stray, ({ currency }) => currency)]
+    .map(([currency, some]) => ({
+      currency,
+      amountMinor: receivedIn(some),
+      gifts: some
+        .filter(({ state }) => state === 'received')
+        .reduce((sum, { count }) => sum + count, 0),
+    }))
+    .filter(({ amountMinor }) => amountMinor !== 0);
+}
 
 export function overviewHandlers(deps: FundsDependencies) {
   async function getFundsOverview({ tx }: Args<unknown>): Promise<FundsOverview> {
@@ -15,7 +38,7 @@ export function overviewHandlers(deps: FundsDependencies) {
     const period = choosePeriod(deps, book.periods, book.today, undefined);
     const open = [...book.funds.values()]
       .filter((fund) => fund.closedAt === null)
-      .map((fund) => toFundRow(book, fund, periodFigures(book, fund.id, period)));
+      .map((fund) => toFundRow(book, fund, periodFigures(book, fund.id, period), period));
     const uses = book.uses.map(toUse).filter((use) => !use.closed);
     const { count } = await fundsDb(tx)
       .selectFrom('funds.budget_move')
@@ -30,11 +53,13 @@ export function overviewHandlers(deps: FundsDependencies) {
         awardsUnfunded: uses.filter((use) => use.state === 'none').length,
         awardsUneven: uses.filter((use) => use.state === 'short' || use.state === 'over').length,
         fundsOver: open.filter(isOver).length,
+        fundsShort: open.filter(isShort).length,
         fundsEnding: open.filter((row) => isEnding(row, book.settings.warnDays)).length,
         fundsUnbudgeted:
           period === null ? 0 : open.filter((row) => row.figures.budgetMinor === null).length,
         movesWaiting: Number(count),
       },
+      strayIncome: strays(book),
       warnDays: book.settings.warnDays,
     };
   }
