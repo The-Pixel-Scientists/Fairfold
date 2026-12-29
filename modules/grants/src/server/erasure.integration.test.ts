@@ -604,6 +604,8 @@ describe('grantsErasure', () => {
     expect(await referencesOn(a, a.applications[1] ?? '')).toEqual({ named: 0, references: 0 });
     expect(await referencesOn(a, a.other)).toEqual({ named: 1, references: 1 });
     expect(await referencesOn(b, b.applications[1] ?? '')).toEqual({ named: 1, references: 1 });
+  });
+
   it('clears the role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
     const roleOf = (fixture: Fixture) =>
       asMigratorIn(fixture.tenant.id, async (client) => {
