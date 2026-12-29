@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
-import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+import { expectTitle, openPortal, setUpPortalTests } from '../testing/render.tsx';
 
 setUpPortalTests();
 
@@ -177,6 +177,8 @@ describe('a meeting', () => {
     openPortal(`/northfield/board/meetings/${uuid(4)}`);
 
     expect(await heading('Autumn meeting')).toBeTruthy();
+    // The tab says which meeting, so two open at once can be told apart.
+    await expectTitle('Autumn meeting – Meeting – Fairfold');
     expect(screen.getByRole('link', { name: 'Download the pack (PDF)' }).getAttribute('href')).toBe(
       `/api/portal/board/meetings/${uuid(4)}/pack`,
     );
@@ -425,6 +427,7 @@ describe('a policy', () => {
     openPortal(`/northfield/board/policies/${policy.id}`);
 
     expect(await screen.findByText('Gifts are now covered.')).toBeTruthy();
+    await expectTitle(`${policy.title} – Policy – Fairfold`);
     await user.click(screen.getByRole('button', { name: 'I have read this policy' }));
     expect(await screen.findByText('You read this on 22 December 2026')).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ versionId: policy.versionId });

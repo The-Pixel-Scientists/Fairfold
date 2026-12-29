@@ -19,6 +19,7 @@ import {
   RadioGroup,
   useLeaveGuard,
   useParams,
+  useRecordTitle,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
@@ -200,6 +201,8 @@ function LoadedProposal({ proposalId }: { proposalId: string }) {
   const { read: state, retry } = useRead(read);
   const proposal = state.status === 'ready' ? state.data : null;
   const title = proposal?.title ?? 'A decision for your group';
+  // Which decision, in the title of the browser tab.
+  useRecordTitle(proposal?.title);
   return (
     <ReadPage
       title={title}
