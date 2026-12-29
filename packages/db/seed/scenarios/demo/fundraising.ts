@@ -580,7 +580,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
       }
     }
 
-    // Gifts by card on the website since it was connected, and one file from JustGiving.
+    // Gifts by card on the website since it was connected, and one file from JustGiving. Enthuse's comes below.
     for (let days = CONNECTED + 2; days < -3; days += 2 + (days % 3 === 0 ? 1 : 0)) {
       const warm = days > -46;
       fromPerson(next(), {
@@ -625,6 +625,17 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
     const refunded = gifts.find(({ method, day }) => method === CARD && day >= on(-30));
     if (refunded === undefined) throw new Error('No card gift was there to give back.');
     refunded.voided = [-20, 'refunded'];
+    const enthuse = randomUUID();
+    const walked = [15, 20, 10, 40, 25, 10, 30].map((pounds, index) =>
+      fromPerson(supporter(30 + index * 9), {
+        day: on(-41 + index),
+        minor: minor(pounds),
+        method: 'platform',
+        campaign: 'winterOnline',
+        bar: 'platform',
+        more: { import_id: enthuse },
+      }),
+    );
 
     await bulk(
       'fundraising.gift_import',
@@ -646,6 +657,17 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
         campaign_id: campaigns.get('swim'),
         claims_gift_aid: true,
         created_at: at(-98),
+        created_by: fundraiser,
+      },
+      {
+        id: enthuse,
+        file_name: 'enthuse-winter-walk.csv',
+        gifts: walked.length,
+        platform: 'enthuse',
+        method_key: 'platform',
+        campaign_id: campaigns.get('winterOnline'),
+        claims_gift_aid: true,
+        created_at: at(-24),
         created_by: fundraiser,
       },
     ]);
@@ -724,6 +746,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
     await writePaymentsIn(writer, bulk, {
       gifts,
       justGiving: { id: justGiving, gifts: sponsored },
+      enthuse: { id: enthuse, gifts: walked },
       refunded: refunded.id,
       known: [payer(64), payer(91), payer(120)],
       general: fundNamed('General fund')?.id ?? null,
