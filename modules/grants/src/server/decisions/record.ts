@@ -34,7 +34,15 @@ import { readRound } from '../programme/read.ts';
 import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { lastChanged, toDecision } from './read.ts';
-import { nothingSaid, readReasons, saidOf, sayNext, saysTheSame, writeSaid } from './reasons.ts';
+import {
+  holdReasons,
+  nothingSaid,
+  readReasons,
+  saidOf,
+  sayNext,
+  saysTheSame,
+  writeSaid,
+} from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 const refusals = {
@@ -134,6 +142,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       const row = before.get(submissionId);
       return row === undefined ? null : lastChanged(row.updated_at, said(submissionId));
     };
+    await holdReasons(tx, 'shared');
     const offered = new Set(
       items.some(({ decision }) => decision.outcome !== 'accepted' && decision.reasons?.length)
         ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)

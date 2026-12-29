@@ -40,7 +40,8 @@ Option 3 (migration 0530).
   reason was given.
 - A reason that any decision gives cannot be taken off the list, only switched
   off. A decision that already gives it keeps it.
-- Reasons are for staff. The portal never sends them.
+- Reasons are for staff. The portal never sends them. A copy of the applicant's
+  data has them once the decision is released.
 
 ### Feedback
 
@@ -57,6 +58,8 @@ Option 3 (migration 0530).
 
 ### Both
 
+- Withdrawing an application takes both out of a decision that was never
+  released. Nobody could read or change them after that.
 - Neither is required. The figures say how many decisions give no reason.
 - A decision saved from a copy that someone else has changed since is refused
   once, so nobody's words are replaced unseen ([ADR 0089](0089-telling-someone-a-record-has-changed.md)).
