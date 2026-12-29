@@ -55,6 +55,16 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./PersonPage.tsx'),
   },
   {
+    path: '/crm/relationships',
+    title: 'Relationships',
+    load: () => import('./reach/ReachPage.tsx'),
+  },
+  {
+    path: '/crm/relationships/organisations',
+    title: 'Organisations you know',
+    load: () => import('./reach/ReachedPage.tsx'),
+  },
+  {
     path: '/crm/email-logging',
     title: 'Email logging',
     load: () => import('./emails/EmailLoggingPage.tsx'),

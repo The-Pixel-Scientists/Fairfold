@@ -17,7 +17,8 @@ import { applicationsDb } from './applications/tables.ts';
 import { decisionsDb } from './decisions/tables.ts';
 import type { Tx } from './programme/tables.ts';
 
-async function grantsIsOn(tx: Tx): Promise<boolean> {
+/** Whether grants is switched on for the funder. */
+export async function grantsIsOn(tx: Tx): Promise<boolean> {
   const row = await decisionsDb(tx)
     .selectFrom('app.tenant_module')
     .select('enabled')

@@ -77,6 +77,12 @@ export interface PartyReads {
     tx: Tx,
     limit: number,
   ): Promise<readonly { readonly id: string; readonly name: string; readonly changedAt: Date }[]>;
+  /** Every active organisation's id and name. */
+  activeOrganisations(tx: Tx): Promise<readonly { readonly id: string; readonly name: string }[]>;
+  /** Who is a contact for which organisation today. */
+  currentContacts(
+    tx: Tx,
+  ): Promise<readonly { readonly personId: string; readonly organisationId: string }[]>;
   /** Kind and status of each party in the tenant; an id that is not there is left out. */
   facts(tx: Tx, ids: readonly string[]): Promise<readonly PartyFacts[]>;
   /** Best match first, at most `limit`, in the tenant only. */

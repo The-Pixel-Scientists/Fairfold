@@ -307,6 +307,31 @@ export const partyReadsForCrm = {
     return rows.map((row) => ({ id: row.id, name: row.name, changedAt: row.updated_at }));
   },
 
+  /** Every active organisation's id and name. */
+  async activeOrganisations(
+    tx: Tx,
+  ): Promise<readonly { readonly id: string; readonly name: string }[]> {
+    return db(tx)
+      .selectFrom('party.organisation as o')
+      .innerJoin('party.party as p', 'p.id', 'o.id')
+      .select(['o.id', 'o.name'])
+      .where('p.status', '=', 'active')
+      .execute();
+  },
+
+  /** Who is a contact for which organisation today. */
+  async currentContacts(
+    tx: Tx,
+  ): Promise<readonly { readonly personId: string; readonly organisationId: string }[]> {
+    const rows = await db(tx)
+      .selectFrom('party.relationship')
+      .select(['subject_id', 'object_id'])
+      .where('type', '=', 'contact_for')
+      .where('ends_on', 'is', null)
+      .execute();
+    return rows.map((row) => ({ personId: row.subject_id, organisationId: row.object_id }));
+  },
+
   async facts(tx: Tx, ids: readonly string[]): Promise<readonly Facts[]> {
     if (ids.length === 0) return [];
     return db(tx)

@@ -128,6 +128,7 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
     notFound: () => new Error('Not found'),
     refuse: (status, detail) => refusal(status)(detail),
     parties: testPartyReads,
+    standings: () => Promise.resolve(null),
     merges: createPartyMerges({
       repoints: registerRepoints([partyRepoint, crmRepoint, ...extra, ...fillers]),
       notFound: () => new Error('Not found'),

@@ -7,6 +7,9 @@ export const CRM_PATH = '/crm';
 export const organisationPath = (organisationId: string) => `/crm/organisations/${organisationId}`;
 export const personPath = (personId: string) => `/crm/people/${personId}`;
 
+export const RELATIONSHIPS_PATH = '/crm/relationships';
+export const REACHED_PATH = '/crm/relationships/organisations';
+
 export const DUPLICATES_PATH = '/crm/duplicates';
 export const LISTS_PATH = '/crm/lists';
 export const SEGMENTS_PATH = '/crm/segments';

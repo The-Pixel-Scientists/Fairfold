@@ -117,6 +117,8 @@ yourself, that is whoever looks after your server.
     where reviewers disagree, and allow for people who mark high or low.
 44. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
+45. [Who you speak to, and who you know](relationships.md): when you last spoke to
+    each organisation, how they are linked, and who you have never funded.
 
 ## What is not available yet
 
