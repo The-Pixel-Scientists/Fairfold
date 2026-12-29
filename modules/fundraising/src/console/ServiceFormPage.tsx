@@ -39,6 +39,7 @@ import { CampaignField, chosen, FundField } from './money-fields.tsx';
 import { FundraisingScreen, ReadOnly, useParam } from './parts.tsx';
 import { FUNDRAISING_PATH, servicePath, SERVICES_PATH } from './paths.ts';
 import { KeyFields } from './payments/KeyFields.tsx';
+import { ReceiptsBox } from './payments/ReceiptsBox.tsx';
 
 type Loaded = Awaited<ReturnType<typeof loadServiceForm>>;
 
@@ -76,6 +77,7 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
   const [campaignId, setCampaignId] = useState(source?.campaign?.id ?? '');
   const [fundId, setFundId] = useState(source?.fund?.id ?? '');
   const [recordsKnown, setRecordsKnown] = useState(source?.recordsKnown ?? false);
+  const [receipts, setReceipts] = useState(source?.receipts ?? false);
 
   const form = useSubmit(FIELDS, async () => {
     const change: PaymentSourceChange = {
@@ -84,6 +86,7 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
       campaignId: chosen(campaignId),
       fundId: chosen(fundId),
       recordsKnown,
+      receipts,
     };
     const saved = await stepUp.run(() => {
       if (source !== null) {
@@ -182,6 +185,7 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
               Everything else waits for a person, and so does every refund.
             </p>
           </div>
+          <ReceiptsBox checked={receipts} onChange={setReceipts} />
         </div>
       </Panel>
       <FormButtons

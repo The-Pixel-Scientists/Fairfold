@@ -105,9 +105,14 @@ export function against(now: number, before: number): string | null {
   return `${String(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than this time last year`;
 }
 
+/** HMRC's tax year, by the calendar year it starts in: "2026 to 2027". */
+export const taxYearName = (taxYear: number): string =>
+  `${String(taxYear)} to ${String(taxYear + 1)}`;
+
 export const aidTones = {
   claimed: 'success',
   drafted: 'info',
+  small: 'success',
   ready: 'success',
   undeclared: 'warning',
   unconfirmed: 'warning',

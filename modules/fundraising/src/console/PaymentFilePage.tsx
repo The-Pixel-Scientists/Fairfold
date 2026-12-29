@@ -50,6 +50,7 @@ import { CampaignField, chosen, CurrencyField, FundField } from './money-fields.
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
 import { FUNDRAISING_PATH, IMPORT_PATH, NEW_SERVICE_PATH, PAYMENTS_PATH } from './paths.ts';
 import { payoutsIn, readPaymentRows } from './payments/file-rows.ts';
+import { ReceiptsBox } from './payments/ReceiptsBox.tsx';
 import type { FileColumnsOf } from './payments/file-rows.ts';
 import { when } from './payments/when.ts';
 import { count, formatDate, money } from './words.ts';
@@ -105,6 +106,7 @@ function ChooseFile({
   // JustGiving claims for every charity. PayPal never does.
   const [claims, setClaims] = useState(true);
   const claimsGiftAid = platform !== 'paypal' && claims;
+  const [receipts, setReceipts] = useState(false);
 
   const form = useSubmit(
     [
@@ -158,6 +160,7 @@ function ChooseFile({
           campaignId: chosen(campaignId),
           fundId: chosen(fundId),
           claimsGiftAid,
+          receipts,
           rows: [...rows],
         },
         unread,
@@ -290,6 +293,7 @@ function ChooseFile({
               </p>
             </div>
           )}
+          <ReceiptsBox checked={receipts} onChange={setReceipts} />
         </div>
       </Panel>
       <div className="flex flex-wrap items-center gap-4">

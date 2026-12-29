@@ -34,7 +34,7 @@ const TITLE = 'Pay gifts in together';
 
 type Loaded = Awaited<ReturnType<typeof loadToPayIn>>;
 
-function PayIn({ loaded: { gifts, more, choices } }: { loaded: Loaded }) {
+function PayIn({ loaded: { gifts, more, since, choices } }: { loaded: Loaded }) {
   const navigate = useNavigate();
   const requestKey = useRequestKey();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -77,7 +77,7 @@ function PayIn({ loaded: { gifts, more, choices } }: { loaded: Loaded }) {
           </span>
         }
       >
-        A gift of cash or a cheque waits here until you pay it in, for up to six months. Under
+        A gift of cash or a cheque since {formatDate(since)} waits here until you pay it in. Under
         Settings you can say which ways of giving reach the bank together.
       </EmptyState>
     );
@@ -88,7 +88,7 @@ function PayIn({ loaded: { gifts, more, choices } }: { loaded: Loaded }) {
       <Panel title="The gifts">
         <div id="giftIds" tabIndex={-1} className="flex flex-col gap-3">
           <p className="text-body text-muted">
-            Gifts from the last six months that no paying-in slip has been recorded for.
+            Gifts since {formatDate(since)} that no paying-in slip has been recorded for.
           </p>
           <p role="status" className="text-body text-ink">
             {chosen.length === 0

@@ -26,6 +26,7 @@ import {
   PROMISES_PATH,
   SERVICES_PATH,
   SETTINGS_PATH,
+  SMALL_DONATIONS_PATH,
   SUPPORTERS_PATH,
   THANKS_PATH,
 } from './paths.ts';
@@ -158,6 +159,11 @@ export const fundraisingConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./LetterPage.tsx'),
   },
   { path: GIFT_AID_PATH, title: 'Gift Aid', load: () => import('./GiftAidPage.tsx') },
+  {
+    path: SMALL_DONATIONS_PATH,
+    title: 'Small cash donations',
+    load: () => import('./SmallDonationsPage.tsx'),
+  },
   {
     path: NEW_DECLARATION_PATH,
     title: 'Record a declaration',

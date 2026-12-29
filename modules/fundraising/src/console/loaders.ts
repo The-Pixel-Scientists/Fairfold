@@ -387,6 +387,10 @@ export const startClaim = (toOn: string) => call(routes.startClaim, { body: { to
 export const deleteClaim = (claimId: string) => call(routes.deleteClaim, { params: { claimId } });
 export const removeClaimLine = (claimId: string, claimLineId: string) =>
   call(routes.removeClaimLine, { params: { claimId, claimLineId } });
+export const loadSmallDonations = () => call(routes.getSmallDonations, {});
+/** Puts the small donations of these tax years on a claim, and takes off any others. */
+export const chooseSmallDonations = (claimId: string, taxYears: number[]) =>
+  call(routes.setClaimSmallDonations, { params: { claimId }, body: { taxYears } });
 export const loadSchedule = (claimId: string, layout: ScheduleLayout) =>
   call(routes.downloadClaimSchedule, { params: { claimId }, query: { layout } });
 export const sendClaim = (claimId: string, body: SentClaim) =>

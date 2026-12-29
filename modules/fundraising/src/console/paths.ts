@@ -20,6 +20,7 @@ export const NEW_CAMPAIGN_PATH = '/fundraising/campaigns/new';
 export const ASKS_PATH = '/fundraising/asks';
 export const NEW_ASK_PATH = '/fundraising/asks/new';
 export const GIFT_AID_PATH = '/fundraising/gift-aid';
+export const SMALL_DONATIONS_PATH = '/fundraising/gift-aid/small-donations';
 export const NEW_DECLARATION_PATH = '/fundraising/gift-aid/declarations/new';
 export const THANKS_PATH = '/fundraising/thanks';
 export const LETTERS_PATH = '/fundraising/letters';

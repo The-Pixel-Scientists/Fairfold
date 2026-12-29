@@ -13,6 +13,7 @@ import {
   RecordHistory,
   Stats,
   SummaryList,
+  Tag,
   useAction,
   useCan,
   useLoad,
@@ -27,12 +28,13 @@ import {
   aidStandingHelp,
   aidStandingLabels,
   giftAidBarLabels,
+  letterStatusLabels,
   letterWayLabels,
   paymentPlatformLabels,
   voidReasonLabels,
   voidReasons,
 } from '../contracts/index.ts';
-import type { Gift, GiftSource, LetterWay, VoidReason } from '../contracts/index.ts';
+import type { Gift, GiftSource, LetterStatus, LetterWay, VoidReason } from '../contracts/index.ts';
 import { loadGift, loadGiftHistory, voidGift } from './loaders.ts';
 import { AidTag, FundraisingScreen, linked, SupporterLink, useParam } from './parts.tsx';
 import {
@@ -51,7 +53,7 @@ import {
   THANKS_PATH,
   withQuery,
 } from './paths.ts';
-import { formatDate, isOnRecord, money, personName, supporterWords } from './words.ts';
+import { formatDate, isOnRecord, letterTones, money, personName, supporterWords } from './words.ts';
 
 const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
   promise: promisePath,
@@ -155,6 +157,15 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
                   ),
                 },
               ]),
+          ...gift.smallClaims.map(({ id, number, amountMinor }) => ({
+            term: 'Small donation claimed on',
+            value: (
+              <>
+                {money(amountMinor, gift.currency)} on{' '}
+                <Link to={claimPath(id)}>claim {String(number)}</Link>
+              </>
+            ),
+          })),
           ...(gift.voidReason === null || gift.claim === null || gift.claim.status === 'draft'
             ? []
             : [
@@ -320,15 +331,21 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
           ]}
         />
       </Panel>
-      {(gift.aid !== 'none' || gift.claim !== null) && <GiftAidPanel gift={gift} />}
+      {(gift.aid !== 'none' || gift.claim !== null || gift.smallClaims.length > 0) && (
+        <GiftAidPanel gift={gift} />
+      )}
       {gift.letters.length > 0 && (
-        <Panel title="Thank-yous">
+        <Panel title="Thank-yous and receipts">
           <ul className="flex flex-col gap-1 text-body">
             {gift.letters.map((letter) => (
-              <li key={letter.id}>
+              <li key={letter.id} className="flex flex-wrap items-center gap-2">
                 <Link to={letterPath(letter.id)}>
-                  {letterWayLabels[letter.way as LetterWay]}, {formatDate(letter.sentOn)}
+                  {letter.receipt ? 'Receipt by email' : letterWayLabels[letter.way as LetterWay]},{' '}
+                  {formatDate(letter.sentOn)}
                 </Link>
+                <Tag tone={letterTones[letter.status as LetterStatus]}>
+                  {letterStatusLabels[letter.status as LetterStatus]}
+                </Tag>
               </li>
             ))}
           </ul>
