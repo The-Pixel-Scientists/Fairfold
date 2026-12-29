@@ -188,7 +188,14 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     }, REPORT_SAVE_DELAY_MS);
   }
 
-  return { answers: kept.values, change, status, save, restored, discard, signInAgain };
+  /** The report was sent with these answers, so there is no draft left to keep or to save. */
+  const sent = useCallback(() => {
+    clearTimeout(timer.current);
+    savedEdits.current = edits.current;
+    discard();
+  }, [discard]);
+
+  return { answers: kept.values, change, status, save, restored, sent, signInAgain };
 }
 
 /** What the funder asked to change in a section, when they sent the report back. */
@@ -234,7 +241,7 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
         { idempotencyKey: key.current },
       );
       key.current = null;
-      draft.discard();
+      draft.sent();
       onSent();
     } catch (error) {
       if (sessionEnded(error)) {

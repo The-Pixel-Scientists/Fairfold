@@ -151,6 +151,8 @@ describe('a progress report page', () => {
         body: { answers: { f_report: 'The hall roof is mended.' } },
       },
     ]);
+    // Once it is sent there is no draft left to save.
+    expect(sent.filter(({ key }) => key === `PUT ${route}/${one}/draft`)).toHaveLength(1);
   });
 
   it('sends the grantee to sign in again when a save finds the session has ended', async () => {
