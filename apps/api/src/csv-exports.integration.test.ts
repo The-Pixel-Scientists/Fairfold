@@ -365,6 +365,58 @@ describe('the export job', () => {
     expect(lines.slice(1)).toEqual([`${a.applications[1] ?? ''},Bryn Society`]);
   });
 
+  it("applies the view's outcome, search and organisation filters, as the list on screen does", async () => {
+    const [declined, undecided] = a.applications;
+    const views = await asMigratorIn(a.tenant.id, async (client) => {
+      const { rows: found } = await client.query<{ organisation_id: string }>(
+        'SELECT organisation_id FROM grants.application WHERE id = $1',
+        [declined],
+      );
+      const decision = await insertRow(client, 'grants.decision', {
+        tenant_id: a.tenant.id,
+        application_id: declined,
+        outcome: 'declined',
+        recorded_by: a.member,
+        created_by: a.member,
+        updated_by: a.member,
+      });
+      await client.query('UPDATE grants.decision SET released_by = $2 WHERE id = $1', [
+        decision,
+        a.member,
+      ]);
+      const view = (name: string, filter: Record<string, unknown>) =>
+        insertRow(
+          client,
+          'grants.saved_view',
+          viewRow(a.tenant, a.member, {
+            name,
+            filter: JSON.stringify(filter),
+            columns: ['organisation'],
+          }),
+        );
+      return {
+        declined: await view('Turned down', { outcome: 'declined' }),
+        accepted: await view('Awarded', { outcome: 'accepted' }),
+        none: await view('No decision sent', { outcome: 'none' }),
+        named: await view('Named Bryn', { q: 'bryn' }),
+        organisation: await view('One organisation', {
+          organisationId: found[0]?.organisation_id,
+        }),
+      };
+    });
+    const linesOf = async (viewId: string) => {
+      const { requestId } = await request(a, viewId);
+      await runJob(a, requestId);
+      return (await fileOf(a, requestId)).text.trimEnd().split('\r\n').slice(1);
+    };
+
+    expect(await linesOf(views.declined)).toEqual([`${declined ?? ''},Aber Trust`]);
+    expect(await linesOf(views.accepted)).toEqual([]);
+    expect(await linesOf(views.none)).toEqual([`${undecided ?? ''},Bryn Society`]);
+    expect(await linesOf(views.named)).toEqual([`${undecided ?? ''},Bryn Society`]);
+    expect(await linesOf(views.organisation)).toEqual([`${declined ?? ''},Aber Trust`]);
+  });
+
   it('runs only once, so a second delivery changes nothing', async () => {
     const { requestId } = await request(a, a.ownedView);
     await runJob(a, requestId);
