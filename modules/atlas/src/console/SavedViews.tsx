@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import {
-  asProblem,
-  Button,
-  Checkbox,
-  FormField,
-  Input,
-  Link,
-  useLoad,
-  useSubmit,
-} from '@pixel-scientists/ui';
+import { Button, Checkbox, FormField, Input, Link, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { ConfirmDialog } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { removeView, saveView } from '../contracts/index.ts';
@@ -71,19 +63,8 @@ export function SavedViews({ choices }: { choices: MapView }) {
   const { state, retry } = useLoad(loadViews);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
-  const [problem, setProblem] = useState('');
+  const [removing, setRemoving] = useState<SavedView | null>(null);
   const views = state.status === 'ready' ? state.value.views : [];
-
-  async function remove(view: SavedView) {
-    setProblem('');
-    try {
-      await call(removeView, { params: { viewId: view.id } });
-      setNotice(`${view.name} removed.`);
-      retry();
-    } catch (error) {
-      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
-    }
-  }
 
   return (
     <section aria-label="Saved views" className="flex flex-col gap-2">
@@ -99,7 +80,14 @@ export function SavedViews({ choices }: { choices: MapView }) {
                 )}
                 {view.canRemove && (
                   <span className="text-sm">
-                    <RowButton about={view.name} onClick={() => void remove(view)}>
+                    <RowButton
+                      variant="dangerOutline"
+                      about={view.name}
+                      onClick={() => {
+                        setNotice('');
+                        setRemoving(view);
+                      }}
+                    >
                       Remove
                     </RowButton>
                   </span>
@@ -116,7 +104,28 @@ export function SavedViews({ choices }: { choices: MapView }) {
           Save this view
         </Button>
       </div>
-      <Said notice={notice} problem={problem} />
+      <Said notice={notice} problem="" />
+      {removing !== null && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          description={
+            removing.shared
+              ? 'The view goes from the list of everyone who uses the Funding Map here. The grants it shows stay as they are.'
+              : 'The view goes from your list. The grants it shows stay as they are.'
+          }
+          submit="Remove view"
+          tone="danger"
+          action={async () => {
+            await call(removeView, { params: { viewId: removing.id } });
+            setRemoving(null);
+            setNotice(`${removing.name} removed.`);
+            retry();
+          }}
+          onClose={() => {
+            setRemoving(null);
+          }}
+        />
+      )}
       {saving && (
         <SaveDialog
           choices={choices}
