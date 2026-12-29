@@ -48,6 +48,11 @@ console.log(submission.round);
 Keep one client for the life of your program. It holds a token for as long as
 the token lasts, and calls made at the same time share it.
 
+Money is a whole number in the smallest unit of its currency, in a field whose
+name ends in `Minor`, beside its `currency`: `{ amountMinor: 250000, currency:
+'GBP' }` is £2,500. A moment is in UTC and ends in `Z`. A day, such as the day
+an event starts, is written `2027-06-07` and has no time or zone.
+
 ## Read a whole list
 
 `pages` fetches a page each time round the loop, and stops at the last. It takes
