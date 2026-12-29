@@ -361,7 +361,12 @@ function Toolbar<Row>({
         </p>
         {narrowed && (
           <Button variant="quiet" onClick={clear}>
-            Clear search and filters
+            {/* The same words as the paged toolbar, and only what this list has. */}
+            {search !== undefined && filters.length > 0
+              ? 'Clear the search and filters'
+              : search !== undefined
+                ? 'Clear the search'
+                : 'Clear the filters'}
           </Button>
         )}
         <div className="sm:ml-auto">{download}</div>

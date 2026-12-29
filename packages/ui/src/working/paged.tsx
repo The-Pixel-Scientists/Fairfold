@@ -62,6 +62,34 @@ export interface PagedFilter {
   options: readonly { value: string; label: string }[];
   /** The option shown when the address names none. Defaults to the first. */
   initial?: string;
+  /**
+   * True for a choice of order, such as "Order by". It changes how the list
+   * is arranged, not what is in it, so it is not something to clear.
+   */
+  order?: boolean;
+}
+
+/** By convention, the option of a filter that lists everything, when that is not the one a page opens on. */
+const EVERYTHING = 'all';
+
+/**
+ * The filters that are leaving rows out: set to something other than what the
+ * page opens on, and other than "everything". A menu link may open a list on
+ * everything (`?show=all`), which narrows nothing.
+ */
+function narrowing(list: PagedList, filters: readonly PagedFilter[]): PagedFilter[] {
+  return filters.filter((filter) => {
+    if (filter.order === true) return false;
+    const value = list.value(filter.name);
+    const first = filter.initial ?? filter.options[0]?.value ?? '';
+    return value !== '' && value !== first && value !== EVERYTHING;
+  });
+}
+
+/** What the link that clears is called: only what this list has. */
+function clearLabel(search: boolean, filters: boolean): string {
+  if (search && filters) return 'Clear the search and filters';
+  return search ? 'Clear the search' : 'Clear the filters';
 }
 
 export interface PagedToolbarProps {
@@ -78,6 +106,8 @@ export interface PagedToolbarProps {
 export function PagedToolbar({ list, search, filters = [], found, children }: PagedToolbarProps) {
   const id = useId();
   const q = list.value('q');
+  const narrowed = narrowing(list, filters);
+  const searched = search !== undefined && q !== '';
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
@@ -125,9 +155,28 @@ export function PagedToolbar({ list, search, filters = [], found, children }: Pa
         })}
         {children}
       </div>
-      <p className="text-body text-muted" role="status">
-        {found}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-body text-muted" role="status">
+          {found}
+        </p>
+        {/* A search or filter that leaves the list empty needs a way back that is on the page. */}
+        {(searched || narrowed.length > 0) && (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              list.change({
+                q: '',
+                ...Object.fromEntries(narrowed.map((filter) => [filter.name, ''])),
+              });
+            }}
+          >
+            {clearLabel(
+              search !== undefined,
+              filters.some((filter) => filter.order !== true),
+            )}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

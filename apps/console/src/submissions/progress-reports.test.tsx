@@ -452,7 +452,7 @@ describe('the overdue ladder', () => {
     );
     expect(click).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    await user.click(screen.getByRole('button', { name: 'Clear the search and filters' }));
     expect(names()).toHaveLength(2);
     vi.unstubAllGlobals();
     click.mockRestore();

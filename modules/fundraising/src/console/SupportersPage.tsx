@@ -130,6 +130,7 @@ export default function SupportersPage() {
                 {
                   name: 'sort',
                   label: 'Order by',
+                  order: true,
                   options: supporterSorts.map((sort) => ({
                     value: sort,
                     label: supporterSortLabels[sort],

@@ -199,7 +199,17 @@ describe('a paged list', () => {
               label: 'Show',
               options: [
                 { value: 'open', label: 'Open' },
+                { value: 'closed', label: 'Closed' },
                 { value: 'all', label: 'All' },
+              ],
+            },
+            {
+              name: 'sort',
+              label: 'Order by',
+              order: true,
+              options: [
+                { value: 'name', label: 'Name' },
+                { value: 'newest', label: 'Newest' },
               ],
             },
           ]}
@@ -224,6 +234,39 @@ describe('a paged list', () => {
     expect(window.location.search).toBe('?show=all&q=coast');
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'open');
     expect(window.location.search).toBe('?q=coast');
+  });
+
+  const clear = () => screen.queryByRole('button', { name: 'Clear the search and filters' });
+
+  it('offers no way to clear while nothing is searched or filtered', async () => {
+    show(List, '/things');
+    await screen.findByRole('searchbox', { name: 'Name' });
+    expect(clear()).toBeNull();
+  });
+
+  it('does not call a list opened on everything, or put in another order, filtered', async () => {
+    // A menu link may carry ?show=all: that leaves nothing out.
+    show(List, '/things?show=all&sort=newest&page=2');
+    await screen.findByRole('searchbox', { name: 'Name' });
+    expect(clear()).toBeNull();
+  });
+
+  it('clears a search and the filters that leave rows out, and keeps the rest of the address', async () => {
+    show(List, '/things?show=closed&q=coast&sort=newest&of=abc&page=2');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Clear the search and filters' }),
+    );
+    expect(window.location.search).toBe('?sort=newest&of=abc');
+    expect(clear()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Name' }).value).toBe('');
+  });
+
+  it('keeps a list on everything when only its search is cleared', async () => {
+    show(List, '/things?show=all&q=coast');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Clear the search and filters' }),
+    );
+    expect(window.location.search).toBe('?show=all');
   });
 });
 
