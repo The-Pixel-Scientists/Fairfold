@@ -9,6 +9,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   Tag,
   useCan,
   useLoad,
@@ -434,9 +435,7 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
           </Button>
         )}
       </div>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {paged.first !== null && paged.status === 'ready' && paged.items.length > 0 && (
         <p className="text-body text-ink">
           {`${hoursText(paged.first.minutes)} in all, across ${counted(paged.first.total, 'entry', 'entries')}.`}

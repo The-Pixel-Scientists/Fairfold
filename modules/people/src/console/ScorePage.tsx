@@ -11,6 +11,7 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  SaidNotice,
   Tag,
   useLeaveGuard,
   useLoad,
@@ -266,9 +267,7 @@ function ScoreView({ initial }: { initial: ScoringPage }) {
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {page.blind && (
         <Notice title="You are not told who this is">
           Score what they wrote. Names, contact details and files show once shortlisting is

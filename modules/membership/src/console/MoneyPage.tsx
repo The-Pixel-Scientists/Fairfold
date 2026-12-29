@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   Stats,
   useCan,
   useLoad,
@@ -126,9 +127,7 @@ function List({ choices }: { choices: MemberChoices }) {
           ]}
         />
       )}
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {collect && (
         <BulkActionBar
           count={selected.size}

@@ -10,6 +10,7 @@ import {
   Link,
   PageHeader,
   Panel,
+  SaidNotice,
   Stats,
   SummaryList,
   Tag,
@@ -227,9 +228,7 @@ function ReviewView({ initial }: { initial: Review }) {
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="Where it stands"
         items={[

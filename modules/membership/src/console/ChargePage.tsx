@@ -12,6 +12,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tag,
@@ -204,9 +205,7 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="Where it stands"
         items={[

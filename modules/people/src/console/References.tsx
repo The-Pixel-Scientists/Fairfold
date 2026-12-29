@@ -9,6 +9,7 @@ import {
   Link,
   Notice,
   Panel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -242,9 +243,7 @@ function Listed({
           confidence, so the candidate does not see it here, and it is deleted with their
           application.
         </p>
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {mayAsk && noQuestions && (
           <Notice title="There is nothing to ask a referee yet">
             {configure ? (

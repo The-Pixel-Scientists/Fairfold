@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -357,9 +358,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           </>
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {hint !== undefined && !changing && (
         <Notice title={hint.title}>
           {hint.words}

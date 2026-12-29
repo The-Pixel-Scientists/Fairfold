@@ -13,6 +13,7 @@ import {
   Panel,
   PermittedLink,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tag,
@@ -214,9 +215,7 @@ function RoleView({ initial }: { initial: Role }) {
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="This role now"
         items={[

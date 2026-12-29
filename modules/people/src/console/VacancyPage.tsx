@@ -14,6 +14,7 @@ import {
   Panel,
   PermittedLink,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tabs,
@@ -935,9 +936,7 @@ function VacancyView({ initial }: { initial: Vacancy }) {
           </Button>
         ))}
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {next !== null && <Notice title={next.title}>{next.words}</Notice>}
       {vacancy.hiddenFromMe && vacancy.applied > 0 && (
         <Notice title="Names are hidden from you">

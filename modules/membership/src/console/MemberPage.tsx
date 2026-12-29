@@ -17,6 +17,7 @@ import {
   Panel,
   PermittedLink,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tabs,
@@ -446,9 +447,7 @@ function MemberView({ initial, choices }: { initial: Member; choices: MemberChoi
         }
         actions={<Actions member={member} ask={setAsking} />}
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {!party.current && (
         <Notice tone="warning" title="This member is no longer on record">
           Their details were erased or their record was merged. What is left here holds no name.

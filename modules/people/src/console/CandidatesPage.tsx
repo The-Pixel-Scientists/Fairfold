@@ -5,6 +5,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   useCan,
   useLoad,
   useTenantTimeZone,
@@ -102,9 +103,7 @@ function List({
           }}
         />
       </SearchForm>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {manage && (
         <BulkActionBar
           count={selected.size}

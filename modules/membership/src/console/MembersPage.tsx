@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   useCan,
   useLoad,
   WhenLoaded,
@@ -137,9 +138,7 @@ function List({ choices }: { choices: MemberChoices }) {
           }}
         />
       </SearchForm>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {(manage || collect) && (
         <BulkActionBar
           count={selected.size}
