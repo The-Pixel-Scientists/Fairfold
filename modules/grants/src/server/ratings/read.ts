@@ -19,6 +19,7 @@ import {
   type Rating,
   type RatingFacts,
   type RatingRulesInput,
+  type WorkDates,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import type { GrantsPayments } from '../programme/context.ts';
@@ -86,17 +87,20 @@ function endedEarly(endedAt: Date | null, until: string, dayOf: (instant: Date) 
   return { endedOn: dayOf(endedAt), endedAt: endedAt.toISOString() };
 }
 
-/** Every grant released and agreed at some time, or those of them named, with the records it is rated from. */
-export async function readRatingFacts(
-  tx: Tx,
-  deps: { readonly payments?: GrantsPayments | undefined },
-  only: { readonly applicationIds?: readonly string[]; readonly programmeId?: string } = {},
-): Promise<RatedGrant[]> {
-  const db = ratingDb(tx);
-  const tenant = await db.selectFrom('app.tenant').select('timezone').executeTakeFirst();
-  const dayOf = (instant: Date) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
+type DayOf = (instant: Date) => string;
 
-  let grants = db
+/** Which day an instant is where the funder is. */
+async function funderDays(tx: Tx): Promise<DayOf> {
+  const tenant = await ratingDb(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
+  return (instant) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
+}
+
+/** Every grant released and agreed at some time, or those of them named. */
+async function agreedGrants(
+  tx: Tx,
+  only: { readonly applicationIds?: readonly string[]; readonly programmeId?: string },
+) {
+  let grants = ratingDb(tx)
     .selectFrom('grants.decision as d')
     .innerJoin('grants.application as a', 'a.id', 'd.application_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
@@ -115,12 +119,22 @@ export async function readRatingFacts(
   if (only.programmeId !== undefined) {
     grants = grants.where('r.programme_id', '=', only.programmeId);
   }
-  const rows = await grants.execute();
-  if (rows.length === 0) return [];
-  const ids = rows.map(({ id }) => id);
+  return grants.execute();
+}
 
-  // One after another: they share the request's one connection.
-  const dates = await db
+/** The day a grant went live: released, and its agreement accepted if it has one. */
+function liveFrom(
+  grant: { readonly released_at: Date | null; readonly accepted_at: Date | null },
+  dayOf: DayOf,
+): string {
+  const released = dayOf(grant.released_at ?? new Date(0));
+  const accepted = grant.accepted_at === null ? released : dayOf(grant.accepted_at);
+  return accepted > released ? accepted : released;
+}
+
+/** When each grant's work starts and ends, or its fellowship's, where that is recorded. */
+async function ownDates(tx: Tx, ids: readonly string[]) {
+  const dates = await ratingDb(tx)
     .selectFrom('grants.grant_dates')
     .select((eb) => [
       'application_id',
@@ -129,7 +143,7 @@ export async function readRatingFacts(
     ])
     .where('application_id', 'in', ids)
     .execute();
-  const fellowships = await db
+  const fellowships = await ratingDb(tx)
     .selectFrom('grants.fellowship')
     .select((eb) => [
       'application_id',
@@ -138,6 +152,35 @@ export async function readRatingFacts(
     ])
     .where('application_id', 'in', ids)
     .execute();
+  return new Map([
+    ...dates.map((row) => [row.application_id, row] as const),
+    ...fellowships.map((row) => [row.application_id, row] as const),
+  ]);
+}
+
+/** The days a grant's work runs, as its rating has them, for its spending chart to plan over. */
+export async function workDates(tx: Tx, applicationId: string): Promise<WorkDates> {
+  const own = (await ownDates(tx, [applicationId])).get(applicationId);
+  const [grant] = await agreedGrants(tx, { applicationIds: [applicationId] });
+  const from = grant === undefined ? null : liveFrom(grant, await funderDays(tx));
+  return { startsOn: own?.starts_on ?? from, endsOn: own?.ends_on ?? null };
+}
+
+/** Every grant released and agreed at some time, or those of them named, with the records it is rated from. */
+export async function readRatingFacts(
+  tx: Tx,
+  deps: { readonly payments?: GrantsPayments | undefined },
+  only: { readonly applicationIds?: readonly string[]; readonly programmeId?: string } = {},
+): Promise<RatedGrant[]> {
+  const db = ratingDb(tx);
+  const dayOf = await funderDays(tx);
+
+  const rows = await agreedGrants(tx, only);
+  if (rows.length === 0) return [];
+  const ids = rows.map(({ id }) => id);
+
+  // One after another: they share the request's one connection.
+  const datesOf = await ownDates(tx, ids);
   const reports = await db
     .selectFrom('grants.progress_report')
     .select((eb) => [
@@ -224,10 +267,6 @@ export async function readRatingFacts(
       : await deps.payments.states(tx, sent);
   const names = await namesOf(tx, [...new Set(byHand.map((row) => row.created_by))]);
 
-  const datesOf = new Map([
-    ...dates.map((row) => [row.application_id, row] as const),
-    ...fellowships.map((row) => [row.application_id, row] as const),
-  ]);
   const reportsOf = groupBy(reports);
   const paymentsOf = groupBy(payments);
   const conditionsOf = groupBy(conditions);
@@ -237,9 +276,7 @@ export async function readRatingFacts(
   const byHandOf = groupBy(byHand);
 
   return rows.map((row): RatedGrant => {
-    const released = dayOf(row.released_at ?? new Date(0));
-    const accepted = row.accepted_at === null ? released : dayOf(row.accepted_at);
-    const from = accepted > released ? accepted : released;
+    const from = liveFrom(row, dayOf);
     const own = datesOf.get(row.id);
     return {
       id: row.id,

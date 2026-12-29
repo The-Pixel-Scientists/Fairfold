@@ -85,6 +85,7 @@ const spend = {
     underspendMinor: 0,
   },
   closed: false,
+  work: { startsOn: null, endsOn: null },
   history: [
     {
       periodEnd: '2026-11-30',

@@ -111,7 +111,11 @@ const reads = (more: Record<string, unknown> = {}) =>
     [`GET ${PAYMENTS}`]: ok(schedule),
     [`GET ${AWARD}/award`]: ok(award),
     [`GET ${COUNTRIES}`]: ok({ work: ['KE'], benefit: ['KE', 'UG'] }),
-    [`GET ${AWARD}/spend-history`]: ok({ currency: 'GBP', reports: [] }),
+    [`GET ${AWARD}/spend-history`]: ok({
+      currency: 'GBP',
+      work: { startsOn: null, endsOn: null },
+      reports: [],
+    }),
     ...more,
   });
 
@@ -144,6 +148,7 @@ describe('a submission’s budget and payments', () => {
     reads({
       [`GET ${AWARD}/spend-history`]: ok({
         currency: 'GBP',
+        work: { startsOn: '2027-02-01', endsOn: '2027-06-30' },
         reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
       }),
     });
@@ -151,6 +156,13 @@ describe('a submission’s budget and payments', () => {
     expect(
       await panel.findByRole('figure', { name: 'Spent so far, against the plan' }),
     ).toBeTruthy();
+    // The plan runs over the days the work does, as the grant's rating has it, not the whole year.
+    const planned = within(panel.getByRole('list', { name: 'Planned' })).getAllByRole('listitem');
+    expect(planned.map((item) => /^[^:]+/.exec(item.textContent)?.[0])).toEqual([
+      '1 Feb 2027',
+      '31 Mar 2027',
+      '30 Jun 2027',
+    ]);
     const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
     expect(rowsOf(table)).toEqual([
       '30 Jun 2027£4,00070%+£2,50030 Jun 2027',

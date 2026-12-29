@@ -282357,6 +282357,33 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "work": {
+                      "type": "object",
+                      "properties": {
+                        "startsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "endsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": ["startsOn", "endsOn"],
+                      "additionalProperties": false
+                    },
                     "currency": {
                       "type": "string",
                       "enum": [
@@ -282501,7 +282528,7 @@
                       }
                     }
                   },
-                  "required": ["currency", "reports"],
+                  "required": ["work", "currency", "reports"],
                   "additionalProperties": false
                 }
               }
@@ -283946,6 +283973,33 @@
                       "additionalProperties": false
                     },
                     "closed": { "type": "boolean" },
+                    "work": {
+                      "type": "object",
+                      "properties": {
+                        "startsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "endsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": ["startsOn", "endsOn"],
+                      "additionalProperties": false
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -284030,7 +284084,7 @@
                       }
                     }
                   },
-                  "required": ["currency", "lines", "totals", "closed", "history"],
+                  "required": ["currency", "lines", "totals", "closed", "work", "history"],
                   "additionalProperties": false
                 }
               }
@@ -284455,6 +284509,33 @@
                       "additionalProperties": false
                     },
                     "closed": { "type": "boolean" },
+                    "work": {
+                      "type": "object",
+                      "properties": {
+                        "startsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "endsOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": ["startsOn", "endsOn"],
+                      "additionalProperties": false
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -284539,7 +284620,7 @@
                       }
                     }
                   },
-                  "required": ["currency", "lines", "totals", "closed", "history"],
+                  "required": ["currency", "lines", "totals", "closed", "work", "history"],
                   "additionalProperties": false
                 }
               }

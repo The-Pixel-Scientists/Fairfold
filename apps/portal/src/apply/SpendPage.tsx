@@ -383,6 +383,7 @@ function Spend({ application, spend: first }: Loaded) {
           <SpendHistory
             history={spend.history}
             lines={spend.lines}
+            work={spend.work}
             agreedMinor={committed}
             currency={spend.currency}
           />

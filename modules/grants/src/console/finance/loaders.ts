@@ -61,7 +61,7 @@ export const loadSpendHistory = async (submissionId: string) => {
     call(getBudget, { params }),
     call(getSpendHistory, { params }),
   ]);
-  return { budget, reports: history.reports };
+  return { budget, work: history.work, reports: history.reports };
 };
 
 export const saveBudget = (submissionId: string, body: BudgetInput) =>

@@ -16,7 +16,7 @@
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { plannedSeries, type SpendPoint } from '../award/spend.ts';
+import { plannedSeries, planWithin, type SpendPoint } from '../award/spend.ts';
 import { riskBand, riskBands } from '../risks/routes.ts';
 
 /** The colours, worst first. */
@@ -274,30 +274,6 @@ export function plannedBy(plan: readonly SpendPoint[], day: string): number {
   if (to === undefined || from === undefined) return 0;
   const share = daysFromTo(from.date, day) / Math.max(1, daysFromTo(from.date, to.date));
   return Math.round(from.value + (to.value - from.value) * share);
-}
-
-/**
- * The plan over the days the work runs. A grant that starts or ends part of
- * the way through a period spends that period's money in the part it has, so
- * nothing was planned before it starts, and all of it by the day it ends.
- */
-export function planWithin(
-  plan: readonly SpendPoint[],
-  startsOn: string,
-  endsOn: string | null,
-): readonly SpendPoint[] {
-  const first = plan[0];
-  const last = plan.at(-1);
-  if (first === undefined || last === undefined) return plan;
-  const from = startsOn > first.date ? startsOn : first.date;
-  const to = endsOn !== null && endsOn < last.date ? endsOn : last.date;
-  // Dates that leave the budget no days at all say nothing about when it is spent.
-  if (from >= to) return plan;
-  return [
-    { date: from, value: 0 },
-    ...plan.filter(({ date }) => date > from && date < to),
-    { date: to, value: last.value },
-  ];
 }
 
 /** What was spent and what was planned by the same day, from the last spending reported by `day`. */
