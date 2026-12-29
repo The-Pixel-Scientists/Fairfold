@@ -144,6 +144,12 @@ describe('the trustees’ first page', () => {
     expect(screen.getByText('In 24 days')).toBeTruthy();
     expect(screen.getByText('75% of them')).toBeTruthy();
     expect(screen.getByText('Mary Somerville')).toBeTruthy();
+    // A decision's title is a name someone typed: one long unbroken word in it has to break.
+    expect(
+      screen
+        .getByText('Decide: Renew the lease on the hall')
+        .closest('[class*="[overflow-wrap:anywhere]"]'),
+    ).not.toBeNull();
   });
 
   it('says so when nothing is asked of them and nothing is planned', async () => {
@@ -432,6 +438,16 @@ describe('a policy', () => {
     expect(await screen.findByText('You read this on 22 December 2026')).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ versionId: policy.versionId });
     expect(screen.queryByRole('button', { name: 'I have read this policy' })).toBeNull();
+  });
+});
+
+describe('the policies', () => {
+  it('break a long unbroken word in a title, so the page stays inside a phone', async () => {
+    stubApi({ ...session(), 'GET /portal/board/policies': ok({ policies: [policy] }) });
+    openPortal('/northfield/board/policies');
+
+    const link = await screen.findByRole('link', { name: 'Conflicts of interest' });
+    expect(link.className).toContain('[overflow-wrap:anywhere]');
   });
 });
 

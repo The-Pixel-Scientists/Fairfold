@@ -41,6 +41,8 @@ function Asked({ home }: { home: TrusteeHome }) {
           <Notice
             tone="warning"
             title={`Decide: ${proposal.title}`}
+            // The title carries a name someone typed: a long unbroken word in it breaks.
+            className="[overflow-wrap:anywhere]"
             action={
               <Link to={boardProposalPath(proposal.id)} {...buttonLook('primary')}>
                 Answer <span className="sr-only">{proposal.title}</span>
