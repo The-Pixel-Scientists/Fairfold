@@ -141,8 +141,8 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. The demo has no evidence files
   and no application waiting for a colleague to approve it.
-- **Case Management** (first version). Clients have no sign-in of their own, and
-  no reminders are sent. Partners refer
+- **Case Management** (first version). Clients have no sign-in of their own.
+  Reminders of appointments go by email only, never by text message. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and
   handed over by a person: Fairfold does not black out other people's names.
 
