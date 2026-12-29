@@ -11,14 +11,14 @@ put real personal data into an install.
 
 ## Definition-of-done items not met
 
-| Item                                           | State at v1.1                                                                                                                                                               | When it closes                                                                                                                                |
+| Item                                           | State at v1.2                                                                                                                                                               | When it closes                                                                                                                                |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Acceptance criteria pass in staging            | Partly. Each release's signed images deploy unchanged to the demo site, and the end-to-end journeys run against those images in CI. No separate staging site takes traffic. | When a staging site runs the release and the demonstration round's end-to-end test passes there.                                              |
 | Another engineer reviews and approves the work | Open. There is one maintainer, who does not review every change.                                                                                                            | When independent reviewers have checked sign-in and row-level security, and a second reviewer covers module server code. No date is promised. |
 
 ## Gaps the first release recorded
 
-[What v1.1 leaves out](../demo/mvp1-known-gaps.md) lists every gap that is
+[What v1.2 leaves out](../demo/mvp1-known-gaps.md) lists every gap that is
 still open, in plain words. This table follows the first release's groups.
 "Closed" means the feature exists and has tests. It does not mean the
 feature has had an external review.
