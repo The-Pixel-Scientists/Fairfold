@@ -61,6 +61,37 @@ for await (const page of fairfold.pages('/console/submissions', {
 }
 ```
 
+Without this client, send `cursor` with the `nextCursor` of the page before, and
+stop when `nextCursor` is `null`.
+
+A few lists are not paged: events, mailings and stories come whole, up to 500
+rows. When there were more, the answer says `truncated: true`, and the rows you
+have are not all of them.
+
+```ts
+const { events, truncated } = await fairfold.get('/console/events');
+if (truncated === true) console.warn('Only the first', events.length, 'events were sent.');
+```
+
+## Records that were merged
+
+When staff merge two records of the same organisation or person, one is kept.
+The list of organisations leaves the other out. Read by its id, it still
+answers, with `mergedInto`: the id of the record that was kept. If you hold the
+old id, read that one instead, and keep its id from then on.
+
+```ts
+let organisation = await fairfold.get('/console/organisations/{organisationId}', {
+  params: { organisationId: '01a00000-0000-7000-8000-000000000005' },
+});
+if (organisation.mergedInto !== undefined) {
+  organisation = await fairfold.get('/console/organisations/{organisationId}', {
+    params: { organisationId: organisation.mergedInto },
+  });
+}
+console.log(organisation.name);
+```
+
 ## Change something
 
 The administrator has to allow each kind of change.
