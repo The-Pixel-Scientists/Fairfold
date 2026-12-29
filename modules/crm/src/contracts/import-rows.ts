@@ -160,6 +160,8 @@ function fieldAt(path: readonly PropertyKey[]): ImportField {
 function codeFor(issue: z.core.$ZodIssue): ImportRowErrorCode {
   if (issue.code === 'too_big') return 'too_long';
   if (issue.code === 'invalid_value' || issue.code === 'invalid_union') return 'not_in_list';
+  // The type of organisation is refused in its own words, as a custom issue.
+  if (issue.code === 'custom' && issue.message === partyMessages.legalForm) return 'not_in_list';
   if (issue.code === 'custom' && issue.message === partyMessages.hiddenCharacters) {
     return 'hidden_characters';
   }
