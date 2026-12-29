@@ -3,8 +3,8 @@
 // A stand-in for Xero, for the tests: the parts of its accounting API the
 // adapter calls, in memory, answering as Xero's own documentation says it
 // does. It signs in one app, keeps what it is sent, and refuses what Xero
-// refuses: a journal that does not balance, an account it has no code for
-// and a payment against a bill no one has approved. No test calls Xero.
+// refuses: a journal that does not balance, an account it has no code for,
+// a bank entry that comes to nothing or less, and a payment against a bill no one has approved. No test calls Xero.
 
 type Json = Record<string, unknown>;
 
@@ -29,6 +29,8 @@ const ACCOUNTS = [
   { AccountID: 'a2', Code: '310', Name: 'Youth grants', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a6', Code: '320', Name: 'Our own projects', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a3', Code: '840', Name: 'Grants payable', Type: 'CURRLIAB', Class: 'LIABILITY' },
+  { AccountID: 'a7', Code: '200', Name: 'Donations', Type: 'REVENUE', Class: 'REVENUE' },
+  { AccountID: 'a8', Code: '410', Name: 'Payment fees', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a4', Code: '260', Name: 'Grants returned', Type: 'REVENUE', Class: 'REVENUE' },
   {
     AccountID: 'a5',
@@ -208,6 +210,13 @@ export class XeroStandIn {
         0,
       );
       if (total !== 0) return 'The total debits must equal total credits.';
+    }
+    if (kind === 'BankTransactions') {
+      const total = lines.reduce(
+        (sum, line) => sum + Math.round(Number(line['UnitAmount']) * 100),
+        0,
+      );
+      if (total <= 0) return 'The transaction total must be greater than zero.';
     }
     if (kind === 'Payments') {
       const invoice = this.get('Invoices', String((sent['Invoice'] as Json)['InvoiceID']));

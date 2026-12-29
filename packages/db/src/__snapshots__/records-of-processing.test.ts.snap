@@ -20649,6 +20649,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "donors_name",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "ended_at",
         "perField": false,
         "retention": {
@@ -20837,6 +20845,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "income_account_code",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -21080,6 +21096,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "path",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "payer_name",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

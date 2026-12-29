@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The funds tables' own rules (migration 0409): periods never share a day,
+// The funds tables' own rules (migrations 0409 and 0500): periods never share a day,
 // a closed period or fund keeps its budgets, an award draws on an open fund
 // in its own currency, a warning is kept only with a reason, and a move
-// between budgets settles once, as its approval did.
+// between budgets settles once, as its approval did. A figure from the
+// accounts is taken out once and never changed.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -24,6 +25,7 @@ import {
   allocationRow,
   ask,
   budgetRow,
+  figureRow,
   fundRow,
   moveRow,
   type Member,
@@ -196,6 +198,52 @@ describe('funds.allocation', { timeout: 60_000 }, () => {
           parts.from,
         ]),
       ).toBe('42501');
+    });
+  });
+});
+
+describe('funds.accounts_figure', { timeout: 60_000 }, () => {
+  it('is one for a day, in the currency of its fund, and is taken out and never changed', async () => {
+    await asClerk(async (client) => {
+      const row = figureRow(tenant, clerk.id, parts.from);
+      const add = (change: Row, keep = false) =>
+        adding(client, 'funds.accounts_figure', { ...row, ...change }, keep);
+      expect(await add({}, true)).toBe('ok');
+      expect(await add({})).toBe('23505 accounts_figure_once');
+      expect(await add({ as_at: '2026-04-30', currency: 'EUR' })).toMatch(/^23503 /);
+      expect(await add({ as_at: '2026-04-30', overdrawn: true, amount_minor: 0 })).toBe(
+        '23514 accounts_figure_overdrawn',
+      );
+      const set = (change: string) =>
+        attempt(
+          client,
+          `UPDATE funds.accounts_figure SET ${change} WHERE fund_id = $1`,
+          [parts.from],
+          true,
+        );
+      expect(await set('amount_minor = 1')).toBe('42501');
+      expect(await set(`removed_at = '2001-01-01', removed_by = '${clerk.id}'`)).toBe('ok');
+      expect(await set('removed_at = NULL, removed_by = NULL')).toBe(
+        '23514 accounts_figure_is_removed',
+      );
+      const { rows } = await client.query<{ now: boolean }>(
+        'SELECT removed_at = now() AS now FROM funds.accounts_figure WHERE fund_id = $1',
+        [parts.from],
+      );
+      expect(rows).toEqual([{ now: true }]);
+      expect(await add({})).toBe('ok');
+      expect(await attempt(client, 'DELETE FROM funds.accounts_figure')).toBe('42501');
+    });
+  });
+
+  it('is not added to a closed fund', async () => {
+    const fund = await asMigratorIn(tenant.id, (client) => addFund(client, tenant, clerk.id));
+    await asClerk(async (client) => {
+      await client.query('UPDATE funds.fund SET closed_at = now() WHERE id = $1', [fund]);
+      const row = figureRow(tenant, clerk.id, fund);
+      expect(await adding(client, 'funds.accounts_figure', row)).toBe(
+        '23514 accounts_figure_fund_closed',
+      );
     });
   });
 });

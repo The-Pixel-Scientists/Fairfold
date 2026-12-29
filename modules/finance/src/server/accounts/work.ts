@@ -15,6 +15,7 @@ import { iso, financeDb, type AccountsWork, type Tx } from '../context.ts';
 import {
   accountsPackages,
   isAccountsProblem,
+  isJournalKind,
   type AccountsKind,
   type AccountsProblem,
   type ArriveAs,
@@ -240,6 +241,7 @@ async function send(
       'r.kind',
       'r.number',
       'r.party_id',
+      'r.payer_name',
       eb.cast<string>('r.dated', 'text').as('dated'),
       eb.cast<string | null>('r.due_on', 'text').as('due_on'),
       'r.amount_minor',
@@ -270,6 +272,14 @@ async function send(
     })),
   );
 
+  /** The contacts income is from, a few names shared by many records, each asked for once a job. */
+  const payers = new Map<string, string>();
+  const payerContact = async (name: string): Promise<string> => {
+    const contact = payers.get(name) ?? (await client.contact({ id: null, name }));
+    payers.set(name, contact);
+    return contact;
+  };
+
   for (const row of rows) {
     const kind = row.kind as AccountsKind;
     const failed = async (problem: AccountsProblem, detail: string | null) => {
@@ -294,7 +304,8 @@ async function send(
       });
     };
     try {
-      const partyName = row.party_id === null ? '' : (names.get(row.party_id) ?? '');
+      const partyName =
+        row.payer_name ?? (row.party_id === null ? '' : (names.get(row.party_id) ?? ''));
       const outgoing: Omit<OutgoingRecord, 'contactId'> = {
         id: row.id,
         kind,
@@ -315,9 +326,11 @@ async function send(
         (await client.create({
           ...outgoing,
           contactId:
-            kind === 'award' || row.settles_id !== null
+            isJournalKind(kind) || row.settles_id !== null
               ? null
-              : await contactFor(tx, client, linkId, { id: row.party_id, name: partyName }),
+              : row.payer_name !== null
+                ? await payerContact(row.payer_name)
+                : await contactFor(tx, client, linkId, { id: row.party_id, name: partyName }),
         }));
       await db
         .updateTable(RECORD)

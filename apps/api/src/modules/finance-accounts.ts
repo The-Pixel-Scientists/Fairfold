@@ -17,6 +17,7 @@ import {
 } from '@pixel-scientists/finance/server';
 import { projectUses } from '@pixel-scientists/dca/server';
 import { fundParts } from '@pixel-scientists/funds/server';
+import { moneyIn } from '@pixel-scientists/fundraising/server';
 import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
 
@@ -89,9 +90,12 @@ export function accountsParts(deps: ModuleDependencies): AccountsParts {
         paymentIds: flows.map((flow) => flow.id),
       }));
     },
+    income: async (tx, from) => ((await switchedOn(tx, 'fundraising')) ? moneyIn(tx, from) : null),
     programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),
     funds: async (tx) =>
-      (await switchedOn(tx, 'funds')) ? fundParts(tx) : { funds: [], parts: new Map() },
+      (await switchedOn(tx, 'funds'))
+        ? fundParts(tx)
+        : { funds: [], parts: new Map(), incomeFundId: null },
     seal:
       keys === undefined
         ? undefined
