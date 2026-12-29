@@ -196,6 +196,24 @@ describe('matching payments to the bank', () => {
     });
   });
 
+  it('says what a line with no name on it is like, and undoes nothing from there (#796)', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2026-01-01&to=2026-05-01': { status: 200, body: found },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile('Date,Description,Paid out\n02/03/2026,BACS REF 99,900.00');
+    expect(
+      await screen.findByText(
+        'A line of this day and amount was matched to Mill Lane Arts on 3 March 2026.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Matched already')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Undo the match/ })).toBeNull();
+    expect(screen.getByLabelText('Line 2, paid for')).toHaveProperty('value', '');
+  });
+
   it('refuses one payment for two lines', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const sent = stubFetch({

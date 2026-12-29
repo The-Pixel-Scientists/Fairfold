@@ -55,6 +55,8 @@ day.
 A signature is for exactly what that person read. If you change the award, its
 dates, its payments or its conditions before the last person signs, the earlier
 signatures stop counting, and those people are marked **Needs to sign again**.
+That includes what a payment depends on, which payment a condition holds back
+and which report meets it.
 Send them a message to say so.
 
 Marking a condition as met, or a payment as made, changes nothing about the
@@ -64,7 +66,9 @@ signatures.
 
 You can still add, change or remove a condition once the agreement is accepted.
 The signatures stand, for the conditions as they were. You and the grantee both
-see that the conditions have changed since, with the ones that were signed.
+see that the conditions have changed since, with the ones that were signed and
+the payment each held back. Moving a condition to another payment counts as a
+change, even where its words are the same.
 Tell the grantee before you do it, and get their agreement in writing.
 
 ## What a signature here is

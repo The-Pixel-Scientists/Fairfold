@@ -11,6 +11,7 @@ import type {
   Outcome,
   PaymentBasis,
   ReportState,
+  SignedCondition,
   SpendReportLine,
   VariationKind,
 } from '../../contracts/index.ts';
@@ -67,7 +68,7 @@ type AwardTables = {
     signatures_needed: Generated<number>;
     offer: Generated<number>;
     /** What it said when it was accepted. */
-    agreed: Generated<{ readonly conditions: readonly string[] | null } | null>;
+    agreed: Generated<{ readonly conditions: readonly SignedCondition[] | null } | null>;
     created_by: string;
     updated_by: string;
   };

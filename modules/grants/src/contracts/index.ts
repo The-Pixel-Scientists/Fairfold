@@ -767,6 +767,7 @@ export {
   signingSettingInputSchema,
   signingSettingSchema,
   type AgreementSignature,
+  type SignedCondition,
   type SigningSetting,
   type SigningSettingInput,
 } from './award/signatures.ts';

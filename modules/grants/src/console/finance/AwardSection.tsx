@@ -254,7 +254,7 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
         <div className="whitespace-pre-line rounded border border-divider p-4 text-body text-ink">
           {agreement.terms}
         </div>
-        <Signatures agreement={agreement} maySign={signing.maySign} />
+        <Signatures agreement={agreement} maySign={signing.maySign} currency={award.currency} />
         {agreement.state === 'offered' && (
           <p className="text-sm text-muted">
             {agreement.signaturesNeeded === 1
