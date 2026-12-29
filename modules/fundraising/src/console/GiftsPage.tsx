@@ -27,7 +27,7 @@ import type { AidStanding } from '../contracts/index.ts';
 import { giftsCsv } from './lists-csv.ts';
 import { loadEveryGift, loadGifts } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
-import { FUNDRAISING_PATH, GIFTS_PATH, IMPORT_PATH, NEW_GIFT_PATH } from './paths.ts';
+import { FUNDRAISING_PATH, GIFTS_PATH, IMPORT_PATH, NEW_GIFT_PATH, PAY_IN_PATH } from './paths.ts';
 import { giftColumns } from './tables.tsx';
 import { count, sums } from './words.ts';
 
@@ -60,6 +60,7 @@ export default function GiftsPage() {
           canGive && (
             <>
               <LinkButton to={IMPORT_PATH}>Import gifts</LinkButton>
+              <LinkButton to={PAY_IN_PATH}>Pay gifts in</LinkButton>
               <LinkButton to={NEW_GIFT_PATH} variant="primary">
                 Record a gift
               </LinkButton>

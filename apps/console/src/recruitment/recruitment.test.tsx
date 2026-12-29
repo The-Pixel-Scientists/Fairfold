@@ -422,6 +422,11 @@ describe('references', () => {
   it('asks someone the candidate named with what the candidate gave, and says to tell them', async () => {
     const user = userEvent.setup();
     const sent = stub({ [`POST ${at}`]: { status: 201, body: told } });
+    const { named: all } = answer(`${read}/candidates/${INTERVIEWING}/references`) as {
+      named: { id: string }[];
+    };
+    const [named] = all;
+    expect(named?.id).toBeTruthy();
     await open(INTERVIEWING);
 
     await user.click(
@@ -435,6 +440,7 @@ describe('references', () => {
       name: 'Desmond Achterberg',
       email: 'd.achterberg@example.org',
       capacity: 'Chair of a group I volunteer for',
+      candidateRefereeId: named?.id,
     });
   });
 

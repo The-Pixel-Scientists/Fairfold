@@ -189,6 +189,8 @@
     "declarationId": "@absent",
     "claimId": "@absent",
     "claimLineId": "@absent",
+    "paymentSourceId": "@absent",
+    "depositId": "@absent",
     "letterId": "@absent",
     "chargeId": "@absent",
     "bookingId": "@absent",

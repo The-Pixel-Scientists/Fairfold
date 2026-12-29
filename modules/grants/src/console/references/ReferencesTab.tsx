@@ -14,6 +14,7 @@ import {
   MAX_REFEREE_LINKS,
   REFEREE_LINK_DAYS,
   removeApplicantReference,
+  removeNamedReferee,
 } from '../../contracts/index.ts';
 import { loadApplicantReferences } from './loaders.ts';
 import { REFERENCE_QUESTIONS_PATH } from './paths.ts';
@@ -64,6 +65,7 @@ export function ReferencesTab({ submissionId }: { submissionId: string }) {
           remove={(referenceId) =>
             call(removeApplicantReference, { params: { submissionId, referenceId } })
           }
+          takeOut={(refereeId) => call(removeNamedReferee, { params: { submissionId, refereeId } })}
         />
       )}
     </WhenLoaded>

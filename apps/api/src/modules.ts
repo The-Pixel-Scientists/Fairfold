@@ -538,6 +538,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     embedOrigin: inputs.embedOrigin ?? null,
     auth: inputs.auth ?? noAuth,
     portalCss: inputs.portalCss ?? true,
+    demo: inputs.demo ?? false,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -1447,6 +1448,7 @@ export function composeModules(
       }),
       route(referenceRoutes.askRefereeAgain, grants.askRefereeAgain),
       route(referenceRoutes.removeApplicantReference, grants.removeApplicantReference),
+      route(referenceRoutes.removeNamedReferee, grants.removeNamedReferee),
       route(referenceRoutes.getReferenceQuestions, grants.getReferenceQuestions),
       route(
         referenceRoutes.setReferenceQuestions,

@@ -410,7 +410,11 @@ export const letterColumns = (own = false): readonly Column<LetterRow>[] => [
           ),
         },
       ]),
-  { key: 'way', header: 'How', cell: (letter) => letterWayLabels[letter.way] },
+  {
+    key: 'way',
+    header: 'How',
+    cell: (letter) => (letter.receipt ? 'Receipt by email' : letterWayLabels[letter.way]),
+  },
   {
     key: 'subject',
     header: 'Subject',

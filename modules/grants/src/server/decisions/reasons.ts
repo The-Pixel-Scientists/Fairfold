@@ -38,6 +38,30 @@ async function givenCounts(tx: Tx): Promise<ReadonlyMap<string, number>> {
   return new Map(rows.map(({ reason, given }) => [reason, Number(given)]));
 }
 
+/**
+ * Holds the list until this commits: shared by everyone recording a decision,
+ * and alone by whoever changes it, so no reason goes while one is given.
+ */
+export async function holdReasons(tx: Tx, how: 'shared' | 'alone'): Promise<void> {
+  const lock = how === 'alone' ? 'pg_advisory_xact_lock' : 'pg_advisory_xact_lock_shared';
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn(lock, [
+          eb.fn<string>('hashtextextended', [
+            eb(
+              eb.val('grants.reasons:'),
+              '||',
+              eb.cast<string>(eb.fn('app.current_tenant_id', []), 'text'),
+            ),
+            eb.lit(0),
+          ]),
+        ])
+        .as('held'),
+    )
+    .execute();
+}
+
 /** The organisation's list, in its order, or what ships. */
 export async function readReasons(
   tx: Tx,
@@ -49,6 +73,12 @@ export async function readReasons(
   return row === undefined
     ? { reasons: shippedDecisionReasons, updatedAt: null }
     : { reasons: row.reasons, updatedAt: row.updated_at.toISOString() };
+}
+
+/** The names a list gives to reasons kept by their keys. */
+export function namesOf(list: readonly DecisionReason[]): (keys: readonly string[]) => string[] {
+  const labels = new Map(list.map(({ key, label }) => [key, label]));
+  return (keys) => keys.map((key) => labels.get(key) ?? key);
 }
 
 async function savedReasons(tx: Tx): Promise<SavedDecisionReasons> {
@@ -127,6 +157,24 @@ export async function writeSaid(
     .execute();
 }
 
+/**
+ * What was going to be said is taken out once the application is withdrawn:
+ * it would never be released, and staff could no longer change it.
+ */
+export async function forgetSaid(tx: Tx, applicationId: string, actor: string): Promise<void> {
+  await decisionsDb(tx)
+    .updateTable('grants.decision_feedback')
+    .set({ reasons: [], feedback: '', updated_by: actor })
+    .where('decision_id', 'in', (eb) =>
+      eb
+        .selectFrom('grants.decision')
+        .select('id')
+        .where('application_id', '=', applicationId)
+        .where('released_at', 'is', null),
+    )
+    .execute();
+}
+
 export function reasonHandlers(deps: Pick<DecisionDependencies, 'refuse' | 'notFound'>) {
   const getDecisionReasons = ({ tx }: Args<unknown>): Promise<SavedDecisionReasons> =>
     savedReasons(tx);
@@ -136,6 +184,7 @@ export function reasonHandlers(deps: Pick<DecisionDependencies, 'refuse' | 'notF
     context,
     input,
   }: Args<{ body: DecisionReasonsInput }>): Promise<SavedDecisionReasons> {
+    await holdReasons(tx, 'alone');
     const before = await savedReasons(tx);
     const kept = new Set(input.body.reasons.map(({ key }) => key));
     const lost = before.reasons.find(({ key, given }) => given > 0 && !kept.has(key));

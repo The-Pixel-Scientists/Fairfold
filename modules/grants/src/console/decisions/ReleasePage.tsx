@@ -79,11 +79,15 @@ function Review({
   const counts = tally(waiting);
   const undecided = tally(list.submissions).undecided;
   const over = overBudget(list);
+  // One for each outcome, and another where the email says that there is feedback to read.
   const examples = outcomeIds.flatMap((outcome) => {
-    const row = waiting.find((item) => item.decision?.outcome === outcome);
-    return row
-      ? [{ id: row.submissionId, label: `${outcomeWord(outcome)}: ${row.organisation.name}` }]
-      : [];
+    const rows = waiting.filter((item) => item.decision?.outcome === outcome);
+    return [rows.find((row) => !row.decision?.feedback), rows.find((row) => row.decision?.feedback)]
+      .filter((row) => row !== undefined)
+      .map((row) => ({
+        id: row.submissionId,
+        label: `${outcomeWord(outcome)}: ${row.organisation.name}${row.decision?.feedback ? ', with feedback' : ''}`,
+      }));
   });
   const previewId = examples.find(({ id }) => id === choice)?.id ?? examples[0]?.id ?? '';
   const told = waiting.filter((row) => row.decision?.feedback);

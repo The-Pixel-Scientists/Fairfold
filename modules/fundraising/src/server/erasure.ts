@@ -21,6 +21,7 @@
 import type {
   ErasureContribution,
   ErasureKept,
+  ErasureSubject,
 } from '@pixel-scientists/domain/platform/subject-access';
 
 import { ESTATE_REMOVED } from '../contracts/index.ts';
@@ -30,8 +31,59 @@ import { NO_NAME } from './declarations.ts';
 /** What an ask was for, once who was asked is erased. The table's own trigger knows it. */
 const REMOVED = 'Removed';
 
+/**
+ * The payments that say they paid: those that became their gifts, and those
+ * nobody has made a gift of, which are found by what the service calls them or
+ * by their address. The service's own name for them comes off them all, so no
+ * later payment is taken to be theirs.
+ */
+async function emptyPayments(tx: Tx, partyId: string, email: string | null): Promise<number> {
+  const db = fundraisingDb(tx);
+  const theirs = db
+    .selectFrom('fundraising.gift')
+    .select('id')
+    .where('donor_party_id', '=', partyId);
+  const unnamed = await db
+    .updateTable('fundraising.payment as p')
+    .set({ payer_name: '', payer_email: '', payer_ref: null, detail: '' })
+    .where('p.gift_id', 'is', null)
+    .where((eb) =>
+      eb.or([
+        eb('p.payer_name', '<>', ''),
+        eb('p.payer_email', '<>', ''),
+        eb('p.payer_ref', 'is not', null),
+        eb('p.detail', '<>', ''),
+      ]),
+    )
+    .where((eb) =>
+      eb.or([
+        eb.exists(
+          eb
+            .selectFrom('fundraising.payment as known')
+            .select('known.id')
+            .whereRef('known.platform', '=', 'p.platform')
+            .whereRef('known.payer_ref', '=', 'p.payer_ref')
+            .where('known.gift_id', 'in', theirs),
+        ),
+        ...(email === null
+          ? []
+          : [eb(eb.fn<string>('lower', ['p.payer_email']), '=', email.toLowerCase())]),
+      ]),
+    )
+    .returning('p.id')
+    .execute();
+  const named = await db
+    .updateTable('fundraising.payment')
+    .set({ payer_ref: null })
+    .where('payer_ref', 'is not', null)
+    .where('gift_id', 'in', theirs)
+    .returning('id')
+    .execute();
+  return unnamed.length + named.length;
+}
+
 /** Empties what is written about one erased supporter, and counts the rows in each table. */
-async function empty(tx: Tx, partyId: string) {
+async function empty(tx: Tx, { partyId, email }: ErasureSubject) {
   const db = fundraisingDb(tx);
   const asks = await db
     .updateTable('fundraising.ask')
@@ -82,6 +134,7 @@ async function empty(tx: Tx, partyId: string) {
     )
     .returning('id')
     .execute();
+  const payments = await emptyPayments(tx, partyId, email);
   const letters = await db
     .updateTable('fundraising.letter')
     .set({ subject: null, body: null })
@@ -117,6 +170,7 @@ async function empty(tx: Tx, partyId: string) {
     'fundraising.promise': promises.length,
     'fundraising.legacy': new Set([...legacies, ...contacts].map(({ id }) => id)).size,
     'fundraising.gift': gifts.length,
+    'fundraising.payment': payments,
     'fundraising.letter': letters.length,
     'fundraising.claim_line': lines.length,
     'fundraising.declaration': declarations.length,
@@ -174,13 +228,14 @@ export const fundraisingErasure: ErasureContribution<'fundraising', Tx> = {
       'fundraising.promise': 0,
       'fundraising.legacy': 0,
       'fundraising.gift': 0,
+      'fundraising.payment': 0,
       'fundraising.letter': 0,
       'fundraising.claim_line': 0,
       'fundraising.declaration': 0,
     };
-    for (const { partyId } of subjects) {
-      if (!(await isErased(tx, partyId))) continue;
-      const emptied = await empty(tx, partyId);
+    for (const subject of subjects) {
+      if (!(await isErased(tx, subject.partyId))) continue;
+      const emptied = await empty(tx, subject);
       for (const table of Object.keys(counts) as (keyof typeof counts)[]) {
         counts[table] += emptied[table];
       }

@@ -161,6 +161,8 @@ export const letterRowSchema = z.object({
   subject: z.string().nullable(),
   sentOn: dateSchema,
   gifts: z.int(),
+  /** A receipt, which was sent by itself when the payment was recorded. */
+  receipt: z.boolean(),
   by: staffSchema,
 });
 
@@ -183,13 +185,14 @@ export const letterSchema = letterRowSchema.extend({
 
 export type Letter = z.infer<typeof letterSchema>;
 
-export const letterShows = ['all', 'failed'] as const;
+export const letterShows = ['all', 'failed', 'receipts'] as const;
 
 export type LetterShow = (typeof letterShows)[number];
 
 export const letterShowLabels: Readonly<Record<LetterShow, string>> = {
-  all: 'Every thank-you',
+  all: 'Every thank-you and receipt',
   failed: 'Did not go, and still to thank',
+  receipts: 'Receipts',
 };
 
 export const letterQuerySchema = z.strictObject({

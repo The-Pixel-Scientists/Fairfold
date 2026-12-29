@@ -58,6 +58,7 @@ const FIELDS = [
   'benefitMinor',
   'giftAidBar',
   'note',
+  'another',
 ];
 
 type Loaded = Awaited<ReturnType<typeof loadGiftForm>>;
@@ -175,8 +176,11 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
   const [bar, setBar] = useState<string>(gift?.giftAidBar ?? '');
   const [thanksWanted, setThanksWanted] = useState(gift?.thanksWanted ?? true);
   const [note, setNote] = useState(gift?.note ?? '');
+  const [another, setAnother] = useState(false);
   const amountMinor = minorOf(amount);
   const fixed = gift?.fixed ?? false;
+  // The money in the bank says how much it was.
+  const settled = gift !== null && (gift.payment !== null || gift.deposit !== null);
 
   const opened = useOpened(gift);
   const form = useSubmit(FIELDS, async () => {
@@ -200,6 +204,7 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
       giftAidBar: bar === '' ? null : (bar as GiftAidBar),
       thanksWanted,
       note,
+      ...(another ? { another } : {}),
     };
     const saved = await opened((options) => saveGift(gift?.id ?? null, body, options));
     navigate(giftPath(saved.id));
@@ -208,6 +213,11 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      {settled && (
+        <Notice tone="info" title="The amount stays as it is">
+          {fundraisingRefusals.giftAmountFixed}
+        </Notice>
+      )}
       {fixed && (
         <Notice tone="info" title="Some of this is fixed">
           {fundraisingRefusals.giftClaimed}
@@ -363,6 +373,14 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
           />
         </div>
       </Panel>
+      {(another || form.errorFor('another') !== undefined) && (
+        <Checkbox
+          id="another"
+          label="This is another gift, so record it as well"
+          checked={another}
+          onCheckedChange={setAnother}
+        />
+      )}
       <FormButtons
         submit={gift === null ? 'Record gift' : 'Save gift'}
         form={form}
