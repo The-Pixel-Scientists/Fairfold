@@ -931,7 +931,44 @@ describe('who else funds an organisation', () => {
       ...(await events(tenant, 'atlas.recipient_match.removed')),
     ]);
     expect(recorded).toContain('atlas.recipient_match.same');
+    expect(recorded).toContain(id);
     expect(recorded).not.toMatch(/quayside/i);
+  });
+
+  it('keeps recipients of one name apart by the number beside it, where there is no id', async () => {
+    const lantern = (key: string, numbers: object) =>
+      to(key, { recipientOrganization: [{ name: 'Lantern Workshop', ...numbers }] });
+    await refresh({
+      first: () =>
+        new Response(
+          json([
+            ...published,
+            lantern('l1', { charityNumber: '1000003' }),
+            lantern('l2', { charityNumber: '1000004' }),
+            lantern('l3', { id: 'GB-CHC-1000004' }),
+            lantern('l4', {}),
+          ]),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+    });
+    const lanternId = await onRecord('Lantern Workshop', {});
+    const { suggestions } = await fundingOf(lanternId);
+    const by = (reference: string | null) =>
+      suggestions.find((suggestion) => suggestion.reference === reference);
+    expect(suggestions).toHaveLength(3);
+    expect(by('GB-CHC-1000004')).toMatchObject({ number: 'GB-CHC-1000004', grants: 2 });
+    const yes = (grantId = '') =>
+      ok<OrganisationFunding>(
+        'PUT',
+        `${AT}${PAGE}/${lanternId}/matches`,
+        { grantId, same: true },
+        manager,
+      );
+    expect((await yes(by(null)?.grantId)).grants).toBe(1);
+    expect((await yes(by('GB-CHC-1000004')?.grantId)).grants).toBe(3);
+    expect((await fundingOf(lanternId)).suggestions.map(({ reference }) => reference)).toEqual([
+      'GB-CHC-1000003',
+    ]);
   });
 
   it('never says who a person is, or takes a grant to one for an answer', async () => {

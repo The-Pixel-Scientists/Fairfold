@@ -101,6 +101,16 @@ const answersFor = (tx: Tx, organisationId: string): Promise<Answer[]> =>
     .orderBy('id')
     .execute();
 
+interface Published {
+  readonly recipient_ref: string | null;
+  readonly recipient_charity: string | null;
+  readonly recipient_company: string | null;
+}
+
+/** The id a grant names its recipient by, or the number beside the name where it has no id. */
+const refOf = (grant: Published): string | null =>
+  grant.recipient_ref ?? grant.recipient_charity ?? grant.recipient_company;
+
 /** How an answer names a recipient: by an id nobody else could use, or by its name as well. */
 const answerKey = (ref: string | null, key: string | null) => ({
   recipient_ref: ref,
@@ -116,18 +126,30 @@ function theirs(tx: Tx, known: Known, answers: readonly Answer[]) {
       ref !== null && key === null ? [ref] : [],
     ),
   ];
+  const lists = [
+    ['g.recipient_ref', refs],
+    ['g.recipient_charity', known.charities],
+    ['g.recipient_company', known.companies],
+  ] as const;
+  // An answer about a number holds for the grants that give it beside the name, with no id.
+  const said = refs.slice(known.refs.length);
   return openGrants(tx).where((eb) =>
     eb.or([
-      ...(refs.length > 0 ? [eb('g.recipient_ref', 'in', refs)] : []),
-      ...(known.charities.length > 0 ? [eb('g.recipient_charity', 'in', known.charities)] : []),
-      ...(known.companies.length > 0 ? [eb('g.recipient_company', 'in', known.companies)] : []),
+      ...lists.flatMap(([column, ids]) => (ids.length > 0 ? [eb(column, 'in', ids)] : [])),
+      ...(said.length > 0
+        ? (['g.recipient_charity', 'g.recipient_company'] as const).map((column) =>
+            eb.and([eb(column, 'in', said), eb('g.recipient_ref', 'is', null)]),
+          )
+        : []),
       ...same.flatMap(({ recipient_ref: ref, recipient_key: key }) =>
         key === null
           ? []
           : [
               eb.and([
                 eb('g.recipient_key', '=', key),
-                ref === null ? eb('g.recipient_ref', 'is', null) : eb('g.recipient_ref', '=', ref),
+                ...(ref === null
+                  ? lists.map(([column]) => eb(column, 'is', null))
+                  : [eb('g.recipient_ref', '=', ref)]),
               ]),
             ],
       ),
@@ -184,7 +206,8 @@ async function namesakes(
   // One id can be published with a number by one funder and without by the next.
   const found = new Map<string, RecipientSuggestion & { readonly all: Set<string> }>();
   for (const row of rows) {
-    const { recipient_ref: ref, recipient_charity: charity, recipient_company: company } = row;
+    const { recipient_charity: charity, recipient_company: company } = row;
+    const ref = refOf(row);
     const isKnown =
       (ref !== null && known.refs.includes(ref)) ||
       (charity !== null && known.charities.includes(charity)) ||
@@ -480,15 +503,18 @@ export function recipientHandlers(deps: AtlasDependencies) {
       const { grantId, same } = input.body;
       await organisation(tx, context, organisationId);
       const grant = await openGrants(tx)
-        .select(['g.recipient_ref', 'g.recipient_key', 'g.recipient_name'])
+        .select([
+          'g.recipient_ref',
+          'g.recipient_charity',
+          'g.recipient_company',
+          'g.recipient_key',
+          'g.recipient_name',
+        ])
         .where('g.id', '=', grantId)
         .executeTakeFirst();
       // A grant to a person names nobody, so there is nobody to say it is.
       if (grant === undefined || grant.recipient_name === null) throw deps.notFound();
-      const named = answerKey(
-        grant.recipient_ref,
-        grant.recipient_key ?? nameKey(grant.recipient_name),
-      );
+      const named = answerKey(refOf(grant), grant.recipient_key ?? nameKey(grant.recipient_name));
       if (named.recipient_ref === null && named.recipient_key === null) throw deps.notFound();
       const { id: by } = context.membership;
       const { id } = await atlasDb(tx)
@@ -510,7 +536,10 @@ export function recipientHandlers(deps: AtlasDependencies) {
       await context.audit.record({
         action: 'atlas.recipient_match.made',
         entityId: id,
-        changes: { 'atlas.recipient_match.same': { after: same } },
+        changes: {
+          'atlas.recipient_match.organisation_id': { after: organisationId },
+          'atlas.recipient_match.same': { after: same },
+        },
       });
       return funding(tx, context, organisationId);
     },
@@ -532,7 +561,10 @@ export function recipientHandlers(deps: AtlasDependencies) {
       await context.audit.record({
         action: 'atlas.recipient_match.removed',
         entityId: removed.id,
-        changes: { 'atlas.recipient_match.same': { before: removed.same } },
+        changes: {
+          'atlas.recipient_match.organisation_id': { before: organisationId },
+          'atlas.recipient_match.same': { before: removed.same },
+        },
       });
       return undefined;
     },
