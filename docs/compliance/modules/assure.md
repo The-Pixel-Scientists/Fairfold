@@ -3,7 +3,7 @@
 Due Diligence covers checks on applicants and grantees: registry lookups,
 sanctions screening, risk ratings, checklists and monitoring visits. See the
 [Due Diligence guides](../../../modules/assure/docs/README.md). This page
-describes v1.1.1.
+describes v1.1.2.
 
 ## Personal data it holds
 
@@ -16,10 +16,15 @@ internal and 1 public (entries from the charity registers). By purpose:
 | Sanctions screening | Screening runs, matches, the decisions on them, and reference lists | Applicants, contacts, officers, listed persons | Legal obligation |
 | Grant monitoring | Monitoring visits, who goes, attendees and evidence | Applicants, contacts, staff | Legitimate interests |
 
-The map sets six years for lookups, screening and decisions, and 12 months for
-officers' names. Entries from a sanctions list that has been replaced go 90 days
-later. Read the open items below before you rely on the first two. Registry and
-sanctions data come from third parties. The rules for using them are in
+Officers' names are deleted 12 months after the lookup that found them. Lookups,
+screening, decisions, ratings and incomes are deleted after six years. The
+nightly retention job does both, and neither period can be changed. A possible
+match keeps its own copy of the name it was raised from for its six years, and
+stays until the last decision on it has gone. Nothing about a person on a legal
+hold goes until the hold is lifted. Entries from a sanctions list that was
+replaced more than 90 days ago go the next time a new list loads. Checklists and
+visits have no period of their own. Registry and sanctions data come from third
+parties. The rules for using them are in
 [ADR 0031](../../adr/0031-registry-lookups-and-sanctions-data.md), still
 proposed.
 
@@ -29,7 +34,8 @@ proposed.
 - A screening match is a lead, and a named user records a decision on each
   one, so the software never rejects an applicant by itself.
 - Outbound lookups go through the checked outbound dispatcher.
-- Classification and erasure have database tests: `packages/db/test/assure/`.
+- Classification, erasure and retention have database tests:
+  `packages/db/test/assure/`.
 
 ## Row-level security and audit
 
@@ -43,9 +49,6 @@ proposed.
 
 ## Open items
 
-- The nightly retention job does not yet delete lookups, officers' names,
-  screening records or ratings when their time passes. They stay until then, so
-  say so in your own retention schedule.
 - Screening reads the UK sanctions list only where the operator has set its
   address, and a register lookup works only where its key or address is set.
 - Politically exposed person and adverse-media checks are not built.

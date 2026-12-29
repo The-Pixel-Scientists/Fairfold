@@ -50,7 +50,7 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It describes v1.1.1 and every tool in it: 498 tables. Take out the rows for
+It describes v1.1.2 and every tool in it: 498 tables. Take out the rows for
 tools you do not switch on. If you run a later release, read this page at that
 release's tag, because it may add tables.
 
@@ -117,7 +117,7 @@ The map gives every column a retention rule. In plain English:
 | Programme, application, assessment, decision, file and party data | While your account exists, unless your retention policy or an erasure request ends it sooner. **[Complete]** your policy periods. |
 | Audit events | At least 365 days, a platform minimum that nobody can lower. Rows past their date are removed by one named function, which writes its own audit event. |
 | Background job records | Seven days after the job completes. |
-| Due diligence lookups and screening records | The map says between 90 days and six years, depending on the record. The nightly job does not yet delete most of these ([open item](modules/assure.md#open-items)). |
+| Due diligence lookups and screening records | Officers' names 12 months. Lookups, screening, decisions and ratings six years. Neither can be changed ([Due Diligence](modules/assure.md)). |
 | Form responses | As long as each form's own setting says. |
 | Volunteers, members and candidates | The time you set in that tool. **[Complete]** |
 | Bank details no longer paid to | Seven years after the last payment, or a year if none was made. |

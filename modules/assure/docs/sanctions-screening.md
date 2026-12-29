@@ -126,7 +126,20 @@ Starting and finishing a run, opening a match and each decision write audit
 events. They hold ids, the outcome and the reason code, never a name. See the
 [audit log guide](../../../docs/admin/audit-log.md).
 
-The software registers a retention rule for each field. Runs, matches and
-decisions are kept for 6 years. The nightly job that deletes old data
-does not cover this tool's records yet, so they stay. See
+## How long it is kept
+
+Runs, possible matches and decisions are kept for 6 years, and a nightly job
+then deletes them. You cannot change the period.
+
+- A possible match stays until the last decision on it is 6 years old.
+- An open match nobody has decided goes after 6 years too.
+- A match keeps its own copy of the name it was raised from, so an officer's
+  name can stay here after it has gone from the
+  [registry details](registry-lookups.md#how-long-copies-are-kept).
+- Once a Not a match decision has gone, a later run can raise the same listed
+  entry again.
+- Anything about a person on a [legal hold](../../privacy/docs/legal-holds.md)
+  stays until the hold is lifted.
+
+See
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md).

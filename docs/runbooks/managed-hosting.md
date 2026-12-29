@@ -224,6 +224,16 @@ database itself (every table is filtered by organisation, below the API), so
 one funder never sees another's records; what they share is the server, the
 host names and the sender address.
 
+- Start small. The first funder to sign gets the same server as an own-server
+  client (step 1), set up under the shared names below, and it is resized as
+  others join. So nothing is bought before somebody signs.
+- Set `TPS_BACKUP_TIERS=daily` in `fairfold.env` before the first backup.
+  Every snapshot then goes after 35 days, which is what the agreement's
+  Shared hosting schedule promises. A lock already set cannot be shortened.
+- Do not add a second funder until there is a tested command that removes one
+  organisation. While there is only one, leaving is
+  [When a client leaves](#when-a-client-leaves), and moving to a server of its
+  own is [a change of host names](#moving-a-client-to-its-own-domain).
 - Set it up once, as an own-server client named `shared`, with host names
   such as `funders.fairfold.org.uk` and `apply.funders.fairfold.org.uk`, and
   a sender such as `no-reply@funders.fairfold.org.uk`. Each funder's pages
@@ -248,8 +258,8 @@ host names and the sender address.
   its data. The shared install's escrowed secrets and backup keys stay with
   us, since they open every funder's data. The kit has no command yet to
   remove one organisation from a shared install, so the agreement should
-  say how long its data stays there after it leaves (until its backups
-  expire, at most) and that its users are removed from the team at once.
+  say how long its data stays there after it leaves (30 days, then 35 more in
+  backups) and that its users are removed from the team at once.
 
 ## Upgrades
 

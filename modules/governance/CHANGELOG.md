@@ -4,7 +4,7 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.1
+## Up to v1.1.2
 
 - Trustees and staff ask and answer questions about a meeting's papers (migration
   0478, ADR 0091).
