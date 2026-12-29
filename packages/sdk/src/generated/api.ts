@@ -73,6 +73,7 @@ export interface Routes {
         readonly startsOn: string | null;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change an organisation's details */
@@ -167,6 +168,7 @@ export interface Routes {
         readonly recordedAt: string;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change a person's name and phone number, or add an email address where there is none */
@@ -2308,6 +2310,7 @@ export interface Routes {
               readonly startsOn: string | null;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2347,6 +2350,7 @@ export interface Routes {
               readonly recordedAt: string;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
