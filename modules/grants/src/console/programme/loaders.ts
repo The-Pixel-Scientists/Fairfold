@@ -11,6 +11,7 @@ import {
   approveProgrammeCase,
   getEmailTemplates,
   getProgramme,
+  getProgrammeArea,
   getProgrammeCase,
   getProgrammeFigures,
   getProgrammeFields,
@@ -73,6 +74,18 @@ export async function loadEmailPage(programmeId: string) {
     call(getEmailTemplates, { params: { programmeId } }),
   ]);
   return { programme, templates };
+}
+
+export const loadProgrammeArea = (programmeId: string) =>
+  call(getProgrammeArea, { params: { programmeId } });
+
+/** A programme and where it funds, for the area's own page. */
+export async function loadAreaPage(programmeId: string) {
+  const [programme, area] = await Promise.all([
+    call(getProgramme, { params: { programmeId } }),
+    loadProgrammeArea(programmeId),
+  ]);
+  return { programme, area };
 }
 
 export const loadProgrammeCase = (programmeId: string) =>

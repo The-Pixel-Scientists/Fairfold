@@ -160,6 +160,7 @@ describe('grants audit actions', () => {
       'Application partner added',
       'Application partner changed',
       'Application partner removed',
+      'Programme area changed',
       'Programme case saved',
       'Programme case submitted',
       'Programme case approved',

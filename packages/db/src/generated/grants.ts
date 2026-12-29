@@ -728,6 +728,18 @@ export interface GrantsProgramme {
   updated_by: string | null;
 }
 
+export interface GrantsProgrammeArea {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  postcodes: Generated<string[]>;
+  programme_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  words: Generated<string>;
+}
+
 export interface GrantsProgrammeCase {
   activity: Generated<string>;
   approval_request_id: string | null;
@@ -1318,6 +1330,7 @@ export interface DB {
   'grants.original_terms': GrantsOriginalTerms;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.programme_area': GrantsProgrammeArea;
   'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;

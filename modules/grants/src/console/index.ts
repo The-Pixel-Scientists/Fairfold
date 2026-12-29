@@ -61,6 +61,13 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./programme/EditProgrammePage.tsx'),
   },
   {
+    path: '/programmes/:programmeId/area',
+    title: 'Where it funds',
+    named: true,
+    params: ids,
+    load: () => import('./programme/AreaPage.tsx'),
+  },
+  {
     path: '/programmes/:programmeId/case',
     title: 'Business case',
     named: true,

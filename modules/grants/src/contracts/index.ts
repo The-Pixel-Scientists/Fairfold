@@ -1470,3 +1470,4 @@ export {
   type PublicVote,
   type SignUpToVoteBody,
 } from './votes/public.ts';
+export * from './programme/area.ts';

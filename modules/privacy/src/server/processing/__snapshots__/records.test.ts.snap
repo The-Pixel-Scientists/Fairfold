@@ -172,6 +172,7 @@ grants.history_import | grants | programme_administration | contract | internal 
 grants.history_row | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.history_row.application_id
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.programme_area | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

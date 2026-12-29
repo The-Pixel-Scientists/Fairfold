@@ -820,6 +820,7 @@ describe('nothing erases without a request', () => {
         logo: () => Promise.resolve(undefined),
         portalCss: () => Promise.resolve(undefined),
         rounds: () => Promise.resolve([]),
+        roundChecks: () => Promise.resolve([]),
         embedOrigins: () => Promise.resolve([]),
       },
     });

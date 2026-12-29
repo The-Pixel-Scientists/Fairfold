@@ -151,6 +151,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/submissions/:submissionId/messages/:messageId/changes': body({
     changes: [{ kind: 'other', summary: 'Synthetic' }],
   }),
+  'PUT /console/programmes/:programmeId/area': body({ words: 'Probe', postcodes: ['NE'] }),
   'PUT /console/decision-reasons': body({ reasons: shippedDecisionReasons }),
   'PUT /console/change-kinds': body({ kinds: shippedChangeKinds }),
   'POST /console/submission-labels': labels,

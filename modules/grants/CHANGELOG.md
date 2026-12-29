@@ -32,6 +32,8 @@ Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
 - Reasons for declining or waitlisting an application, from the organisation's
   own list and counted by programme and round, and feedback the applicant reads
   once the decision is released (ADR 0115).
+- Where a programme funds, and a page in the portal that checks the open rounds
+  against what a visitor says before they sign in (ADR 0116).
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

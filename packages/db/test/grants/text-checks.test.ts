@@ -22,6 +22,7 @@ const LINE_CHECKS = [
   'budget_line_category_text',
   'email_template_version_subject_text',
   'payment_condition_text',
+  'programme_area_words_text',
   'programme_summary_text',
   'programme_title_text',
   'progress_report_title_text',

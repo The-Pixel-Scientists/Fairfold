@@ -29,6 +29,8 @@ export const FUTURE_FUNDING_PATH = '/future-funding';
 
 export const OPEN_GRANTS_PATH = '/open-grants';
 export const OPEN_GRANT_PATH = '/open-grants/:roundId';
+/** Which of the open grants fit a visitor, worked out in their browser. */
+export const WHICH_GRANT_PATH = '/which-grant';
 export const WHAT_WE_FUND_PATH = '/what-we-fund';
 export const FUNDED_STORIES_PATH = '/what-we-fund/stories';
 export const FUNDED_STORY_PATH = '/what-we-fund/stories/:storyId';
