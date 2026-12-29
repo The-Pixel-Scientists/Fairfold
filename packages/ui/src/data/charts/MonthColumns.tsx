@@ -60,11 +60,11 @@ export function roundTop(value: number): number {
   return step * power;
 }
 
-/** A round top for counts, whose half is a whole number: 2, 4 or 10 times a power of ten. */
+/** A round top for counts, whose half is a whole number: 2, 4, 6, 8 or 10 times a power of ten. */
 export function wholeTop(count: number): number {
   if (count <= 2) return 2;
   const power = 10 ** Math.floor(Math.log10(count));
-  const step = [1, 2, 4, 10].find((times) => times * power >= count) ?? 10;
+  const step = [1, 2, 4, 6, 8, 10].find((times) => times * power >= count) ?? 10;
   return step * power;
 }
 
