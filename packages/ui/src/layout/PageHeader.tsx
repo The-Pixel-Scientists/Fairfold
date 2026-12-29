@@ -36,12 +36,16 @@ export function PageHeader({
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
       <div className="flex flex-col gap-1.5">
         {eyebrow && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">{eyebrow}</div>
+          <div className="flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted">
+            {eyebrow}
+          </div>
         )}
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5">
             <PageHeading>{title}</PageHeading>
-            {description && <div className="max-w-prose text-body text-muted">{description}</div>}
+            {description && (
+              <div className="max-w-prose text-body wrap-anywhere text-muted">{description}</div>
+            )}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>

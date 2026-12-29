@@ -108,7 +108,7 @@ export function HorizontalBars({ series, rows, max, thickness, noteHeading }: Ho
             key={row.key}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 border-b border-divider py-3 last:border-b-0 @sm:col-span-full @sm:grid-cols-subgrid"
           >
-            <div className="min-w-0 text-body text-ink">{row.label}</div>
+            <div className="min-w-0 text-body wrap-anywhere text-ink">{row.label}</div>
             <div
               className={cx(
                 'order-last col-span-2 @sm:order-none @sm:col-span-1',

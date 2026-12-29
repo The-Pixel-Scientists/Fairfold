@@ -70,6 +70,20 @@ describe('PageHeader', () => {
     expect(screen.getByText('Everything received so far.').className).toContain('max-w-prose');
   });
 
+  it('breaks a long unbroken word in the description and the eyebrow', () => {
+    const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis_'.repeat(2);
+    renderPage(
+      <PageHeader
+        title="Decisions"
+        eyebrow={`Round ${word}`}
+        description={`Outcomes in ${word}.`}
+      />,
+    );
+
+    expect(screen.getByText(`Outcomes in ${word}.`).className).toContain('wrap-anywhere');
+    expect(screen.getByText(`Round ${word}`).className).toContain('wrap-anywhere');
+  });
+
   it('lets the actions wrap below the title on narrow screens', () => {
     renderPage(<PageHeader title="Applications" actions={<Button>Export applications</Button>} />);
 
