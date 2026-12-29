@@ -491,8 +491,9 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       ) : (
         <>
           <p className="max-w-prose text-sm text-muted">
-            Red means something is late or a risk is high. Amber means there is something to check
-            or decide.
+            The rating follows the limits your organisation set. Under Needs attention, red means
+            something is late or a risk is high, and amber means there is something to check or
+            decide.
           </p>
           <DataTable
             caption="Live grants"
