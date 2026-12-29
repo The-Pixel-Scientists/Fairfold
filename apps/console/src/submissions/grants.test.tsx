@@ -443,6 +443,25 @@ describe('a grant’s page', () => {
     // One in the menu, one in the breadcrumbs.
     expect(screen.getAllByRole('link', { name: 'Grants' })).toHaveLength(2);
   });
+
+  it('names what the button beside the status changes', async () => {
+    stubApi({
+      ...manager(),
+      ...grantStubs(),
+      [`GET /console/submissions/${one.id}/lifecycle`]: ok({
+        status: { status: 'awarded', effectiveOn: '2026-05-22' },
+        history: [],
+        roles: [],
+      }),
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+
+    const panel = within(await screen.findByRole('region', { name: 'Status and people' }));
+    expect(await panel.findByText('In delivery')).toBeTruthy();
+    // "Change" alone says nothing to someone who hears only the button.
+    expect(panel.getByRole('button', { name: 'Change the status' })).toBeTruthy();
+    expect(panel.queryByRole('button', { name: 'Change' })).toBeNull();
+  });
   it('shows what the grantee reported to Impact, when Impact is on (#275)', async () => {
     stubApi({
       [SESSION]: ok(consoleSession({ modules: ['grants', 'impact'] })),

@@ -300,7 +300,7 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
               setEditing('status');
             }}
           >
-            Change
+            Change the status
           </Button>
         )}
       </div>
