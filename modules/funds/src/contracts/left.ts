@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What came in for a fund, and what is left in it (ADR 0100). A member
+// What came in for a fund, and what is left in it (ADR 0102). A member
 // copies what the accounts say was in the fund at the end of a day. From
 // there Fairfold adds what came in since and takes off what was paid since,
 // every time it is read. The accounts stay the book of record: what is left

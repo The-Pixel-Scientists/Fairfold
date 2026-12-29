@@ -22,6 +22,8 @@ release brought is on the
 
 ## Up to v1.1.2
 
+- Fund Accounting shows what came in for each fund, and the link to the accounts
+  package can send gifts and Gift Aid without naming a donor.
 - First version: supporters from the shared record, gifts recorded by hand or
   imported from a CSV file, regular gifts, pledges and legacies.
 - Campaigns with appeals inside them, and a pipeline of asks to trusts,

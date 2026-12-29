@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md): Fund
+  Accounting now reads what came in for each fund
 - **Builds on:** [ADR 0033](0033-consent-and-communications.md),
   [ADR 0041](0041-money-and-the-finance-boundary.md) and
   [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md)

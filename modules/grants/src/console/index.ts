@@ -13,6 +13,7 @@ import { lazy } from 'react';
 
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
+import { DECISION_REASONS_PATH } from './decisions/paths.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
@@ -58,6 +59,13 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     named: true,
     params: ids,
     load: () => import('./programme/EditProgrammePage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/area',
+    title: 'Where it funds',
+    named: true,
+    params: ids,
+    load: () => import('./programme/AreaPage.tsx'),
   },
   {
     path: '/programmes/:programmeId/case',
@@ -276,6 +284,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: CHANGE_KINDS_PATH,
     title: 'Kinds of change',
     load: () => import('./variation-requests/ChangeKindsPage.tsx'),
+  },
+  {
+    path: DECISION_REASONS_PATH,
+    title: 'Reasons for decisions',
+    load: () => import('./decisions/ReasonsPage.tsx'),
   },
   {
     path: '/submissions/:submissionId',

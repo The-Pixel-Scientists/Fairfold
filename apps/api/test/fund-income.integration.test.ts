@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Income from the gift to the accounts (ADR 0100), through the whole API and
+// Income from the gift to the accounts (ADR 0102), through the whole API and
 // the worker's job against the test database: what comes in for each fund,
 // what is left in it from the balance the accounts gave, and each sum sent
 // to practice accounts with no donor named. Another organisation sees none
@@ -433,6 +433,41 @@ describe('income in the accounts', () => {
     expect(right.difference).toBeNull();
     expect(right.putRightAt).not.toBeNull();
     await refused(call(clerk, 'POST', putRight), financeRefusals.accountsNotDifferent);
+  });
+
+  it('is watched again after it was put right, for the next change', async () => {
+    const corrected = { fundId: general.id, amountMinor: 3_000 };
+    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(corrected)));
+    const [differs, ...others] = await sent('?show=differs');
+    expect(others).toEqual([]);
+    expect(differs).toMatchObject({ sourceId: gift.id, difference: 'changed_here' });
+    await answer(call(clerk, 'POST', `${LINK}/records/${differs?.id ?? ''}/put-right`));
+    expect(await sent('?show=differs')).toEqual([]);
+  });
+
+  it('is still here when the link’s start day moves past it', async () => {
+    const { link } = await answer<AccountsOverview>(call(manager, 'GET', LINK));
+    const startOn = (day: string) =>
+      answer(call(manager, 'PUT', `${LINK}/settings`, { ...link?.settings, startOn: day }, true));
+    await startOn(inDays(0));
+    expect(await sent('?show=differs')).toEqual([]);
+    // Its day can go back before anything that was sent, and it is still found.
+    const earlier = { fundId: general.id, amountMinor: 3_000, receivedOn: inDays(-20) };
+    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(earlier)));
+    expect(await sent('?show=differs')).toMatchObject([
+      { sourceId: gift.id, difference: 'changed_here' },
+    ]);
+    expect(await ready()).toEqual([]);
+    await answer(
+      call(
+        fundraiser,
+        'PUT',
+        `/gifts/${gift.id}`,
+        giftBody({ ...earlier, receivedOn: inDays(-3) }),
+      ),
+    );
+    expect(await sent('?show=differs')).toEqual([]);
+    await startOn(link?.settings.startOn ?? '');
   });
 
   it('says so where a gift that was sent turns out to be a mistake', async () => {

@@ -28,6 +28,7 @@ import SignInPage from './auth/SignInPage.tsx';
 import SignUpPage from './auth/SignUpPage.tsx';
 import OpenGrantPage from './browse/OpenGrantPage.tsx';
 import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
+import WhichGrantPage from './browse/WhichGrantPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
 import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
@@ -56,6 +57,7 @@ import {
   MEMBERSHIP_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
+  WHICH_GRANT_PATH,
   ORGANISATIONS_PATH,
   ORGANISATION_PATH,
   PASSWORD_RESET_SENT_PATH,
@@ -125,6 +127,7 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: hasId('roundId'),
     component: OpenGrantPage,
   },
+  { path: WHICH_GRANT_PATH, title: 'Check which grants fit you', component: WhichGrantPage },
   { path: VOLUNTEER_ROLES_PATH, title: 'Volunteer', component: OpenRolesPage },
   {
     path: VOLUNTEER_ROLE_PATH,

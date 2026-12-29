@@ -552,6 +552,7 @@ services:
       TPS_BACKUP_SOURCE_CREDENTIALS_FILE: /run/secrets/backup_source_credentials
       TPS_BACKUP_RECIPIENTS_FILE: /kit/backup-recipients.txt
       TPS_BACKUP_KEY_ID: ${TPS_BACKUP_KEY_ID:-}
+      TPS_BACKUP_TIERS: ${TPS_BACKUP_TIERS:-all}
       TPS_BACKUP_SCRATCH_DIR: /tmp
       # The server a snapshot is loaded into and the key that opens it, used
       # only by ./fairfold restore-drill and restore.

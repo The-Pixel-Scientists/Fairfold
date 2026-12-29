@@ -92,10 +92,11 @@ async function releasedDecisions(
 ): Promise<ReadonlyMap<string, ApplicantDecision>> {
   if (applicationIds.length === 0) return new Map();
   const rows = await applicationsDb(tx)
-    .selectFrom('grants.decision')
-    .select(['application_id', 'outcome', 'amount_minor', 'currency'])
-    .where('application_id', 'in', applicationIds)
-    .where('released_at', 'is not', null)
+    .selectFrom('grants.decision as d')
+    .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
+    .select(['d.application_id', 'd.outcome', 'd.amount_minor', 'd.currency', 'f.feedback'])
+    .where('d.application_id', 'in', applicationIds)
+    .where('d.released_at', 'is not', null)
     .execute();
   const closed = new Set(
     (
@@ -120,6 +121,7 @@ async function releasedDecisions(
               },
         released: true,
         closed: closed.has(row.application_id),
+        feedback: row.feedback ?? '',
       },
     ]),
   );

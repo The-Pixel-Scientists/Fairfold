@@ -67,6 +67,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.export.downloaded',
   'grants.publisher_setting.changed',
   'grants.change_setting.changed',
+  'grants.decision_reason_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
   'grants.adjustment.granted',
@@ -176,6 +177,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.partner_removed',
   // A programme's case (#208). Ids, the activity, budget and who sponsors
   // and holds it, never the words of the case.
+  'grants.programme.area_changed',
   'grants.programme.case_saved',
   'grants.programme.case_submitted',
   'grants.programme.case_approved',

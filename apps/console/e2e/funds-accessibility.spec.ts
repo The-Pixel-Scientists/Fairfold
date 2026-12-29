@@ -60,6 +60,17 @@ const figures = (budgetMinor: number | null, spentMinor = 0, promisedMinor = 0) 
   freeMinor: budgetMinor === null ? null : budgetMinor - spentMinor - promisedMinor,
 });
 
+/** What is left, worked out from a balance copied at the end of last year. */
+const left = (start: number, received: number, spent: number, promised: number) => ({
+  asAt: '2026-03-31',
+  startMinor: start,
+  receivedMinor: received,
+  spentMinor: spent,
+  leftMinor: start + received - spent,
+  promisedMinor: promised,
+  afterMinor: start + received - spent - promised,
+});
+
 const types = [
   {
     key: 'unrestricted',
@@ -89,7 +100,9 @@ const general = {
   daysLeft: null,
   closedAt: null,
   figures: figures(10_650_000, 9_196_400, 976_000),
+  receivedMinor: 5_224_310,
   undatedMinor: 0,
+  left: left(11_749_280, 5_224_310, 9_196_400, 976_000),
 };
 const coast = {
   ...general,
@@ -100,7 +113,10 @@ const coast = {
   spendBy: '2027-02-28',
   daysLeft: 68,
   figures: figures(5_200_000, 4_175_000, 1_350_000),
+  receivedMinor: 0,
   undatedMinor: 120_000,
+  // Less than is promised, which is said in words.
+  left: left(5_100_000, 0, 4_175_000, 1_470_000),
 };
 const funds = [coast, general];
 
@@ -110,7 +126,21 @@ const fundList = {
   total: 60,
   page: 1,
   pageSize: 25,
-  totals: [{ currency: 'GBP', ...figures(15_850_000, 13_371_400, 2_326_000), undatedMinor: 0 }],
+  totals: [
+    {
+      currency: 'GBP',
+      ...figures(15_850_000, 13_371_400, 2_326_000),
+      undatedMinor: 0,
+      receivedMinor: 5_224_310,
+      left: {
+        leftMinor: 8_702_190,
+        promisedMinor: 2_446_000,
+        afterMinor: 6_256_190,
+        funds: 2,
+        without: 58,
+      },
+    },
+  ],
 };
 
 const programme = { id: uuid(50), title: 'Digital Inclusion Fund' };
@@ -176,8 +206,98 @@ const move = {
   settledAt: null,
 };
 
-const settings = { types, warnDays: 90, updatedAt: '2026-12-01T09:00:00.000Z' };
+const settings = {
+  types,
+  warnDays: 90,
+  incomeFundId: GENERAL,
+  updatedAt: '2026-12-01T09:00:00.000Z',
+};
 const periods = { periods: [year, lastYear] };
+
+/** One fund, over its budget and near its last day. */
+async function openCoast(page: Page): Promise<void> {
+  const record = `GET /console/funds/${COAST}`;
+  await stubSignedIn(page, everything, {
+    [record]: ok({
+      ...coast,
+      description: 'One gift over two years.',
+      restriction: 'To help people over 16 on the coast get online.',
+      donor: { id: uuid(40), name: 'Tideline Trust' },
+      uses: ['grants', 'activities'],
+      programmes: [programme],
+      spendFrom: null,
+      createdAt: '2025-04-01T09:00:00.000Z',
+      updatedAt: '2026-04-01T09:00:00.000Z',
+    }),
+    [`${record}/budgets`]: ok({
+      currency: 'GBP',
+      budgets: [year, lastYear].map((period) => ({
+        period,
+        setMinor: 5_000_000,
+        movedMinor: 200_000,
+        note: '',
+        figures: coast.figures,
+      })),
+    }),
+    [`${record}/months`]: ok({
+      currency: 'GBP',
+      budgetMinor: 5_200_000,
+      months: [
+        { month: '2026-11', receivedMinor: 250_000, spentMinor: 4_175_000, promisedMinor: 0 },
+        { month: '2026-12', receivedMinor: 0, spentMinor: 0, promisedMinor: 1_350_000 },
+      ],
+    }),
+    [`${record}/uses`]: ok({
+      currency: 'GBP',
+      uses: [
+        {
+          id: AWARD,
+          name: award.name,
+          programme,
+          path: award.path,
+          use: 'grants',
+          closed: false,
+          allocatedMinor: 600_000,
+          spentMinor: 300_000,
+          promisedMinor: 300_000,
+          ...warned,
+        },
+      ],
+      total: 60,
+      page: 1,
+      pageSize: 25,
+    }),
+    [`${record}/tasks`]: ok({ tasks: [] }),
+    [`${record}/accounts-figures`]: ok({
+      currency: 'GBP',
+      figures: [
+        {
+          id: uuid(60),
+          asAt: '2026-03-31',
+          amountMinor: 5_100_000,
+          promisedMinor: 0,
+          expectedMinor: 5_080_000,
+          note: 'From the year-end accounts.',
+          addedBy: 'Ada Example',
+          addedAt: '2026-04-24T10:05:00.000Z',
+        },
+        {
+          id: uuid(61),
+          asAt: '2025-03-31',
+          amountMinor: -20_000,
+          promisedMinor: 300_000,
+          expectedMinor: null,
+          note: '',
+          addedBy: null,
+          addedAt: '2025-04-24T10:05:00.000Z',
+        },
+      ],
+    }),
+    'GET /console/fund-settings': ok(settings),
+  });
+  await page.goto(`/northfield/funds/${COAST}`);
+  await expect(page.getByText('What the donor asked for')).toBeVisible();
+}
 
 const states = [
   {
@@ -192,10 +312,12 @@ const states = [
             awardsUnfunded: 3,
             awardsUneven: 1,
             fundsOver: 1,
+            fundsShort: 1,
             fundsEnding: 1,
             fundsUnbudgeted: 2,
             movesWaiting: 1,
           },
+          strayIncome: [{ currency: 'GBP', amountMinor: 41_250, gifts: 6 }],
           warnDays: 90,
         }),
         'GET /console/funds': ok(fundList),
@@ -210,64 +332,19 @@ const states = [
   {
     name: 'one fund, over its budget and near its last day',
     open: async (page: Page) => {
-      const record = `GET /console/funds/${COAST}`;
-      await stubSignedIn(page, everything, {
-        [record]: ok({
-          ...coast,
-          description: 'One gift over two years.',
-          restriction: 'To help people over 16 on the coast get online.',
-          donor: { id: uuid(40), name: 'Tideline Trust' },
-          uses: ['grants', 'activities'],
-          programmes: [programme],
-          spendFrom: null,
-          createdAt: '2025-04-01T09:00:00.000Z',
-          updatedAt: '2026-04-01T09:00:00.000Z',
-        }),
-        [`${record}/budgets`]: ok({
-          currency: 'GBP',
-          budgets: [year, lastYear].map((period) => ({
-            period,
-            setMinor: 5_000_000,
-            movedMinor: 200_000,
-            note: '',
-            figures: coast.figures,
-          })),
-        }),
-        [`${record}/months`]: ok({
-          currency: 'GBP',
-          budgetMinor: 5_200_000,
-          months: [
-            { month: '2026-11', spentMinor: 4_175_000, promisedMinor: 0 },
-            { month: '2026-12', spentMinor: 0, promisedMinor: 1_350_000 },
-          ],
-        }),
-        [`${record}/uses`]: ok({
-          currency: 'GBP',
-          uses: [
-            {
-              id: AWARD,
-              name: award.name,
-              programme,
-              path: award.path,
-              use: 'grants',
-              closed: false,
-              allocatedMinor: 600_000,
-              spentMinor: 300_000,
-              promisedMinor: 300_000,
-              ...warned,
-            },
-          ],
-          total: 60,
-          page: 1,
-          pageSize: 25,
-        }),
-        [`${record}/tasks`]: ok({ tasks: [] }),
-        'GET /console/fund-settings': ok(settings),
-      });
-      await page.goto(`/northfield/funds/${COAST}`);
-      await expect(page.getByText('What the donor asked for')).toBeVisible();
+      await openCoast(page);
       await expect(page.getByRole('link', { name: award.name })).toBeVisible();
-      await expect(page.getByText(/The largest month is/)).toBeVisible();
+      await expect(page.getByText(/The largest month is/).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'copying a balance from the accounts, refused for what is missing',
+    open: async (page: Page) => {
+      await openCoast(page);
+      await page.getByRole('button', { name: 'Add a balance' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Add balance' }).click();
+      await expect(dialog.getByText('There is a problem')).toBeVisible();
     },
   },
   {
@@ -385,6 +462,7 @@ const states = [
       await stubSignedIn(page, everything, {
         'GET /console/fund-settings': ok(settings),
         'GET /console/fund-periods': ok(periods),
+        'GET /console/funds': ok({ ...fundList, total: 2 }),
       });
       await page.goto('/northfield/funds/settings');
       await expect(page.getByRole('button', { name: 'Add a type' })).toBeVisible();

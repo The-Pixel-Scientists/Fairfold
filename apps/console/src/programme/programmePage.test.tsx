@@ -153,6 +153,7 @@ describe('a programme page', () => {
       new Set([
         'GET /auth/session',
         api.programme,
+        api.programmeArea,
         api.programmeCase,
         `GET /console/documents?programme=${programme.id}`,
         api.rounds,

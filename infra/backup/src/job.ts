@@ -13,7 +13,14 @@ import { runRecordKey } from './manifest.ts';
 import { pruneExpired } from './prune.ts';
 import { takeSnapshot } from './snapshot.ts';
 import type { ObjectStore } from './store.ts';
-import { addMonths, datePrefix, snapshotIdFor, tierFor, type Tier } from './tiers.ts';
+import {
+  addMonths,
+  datePrefix,
+  snapshotIdFor,
+  tierFor,
+  type KeptTiers,
+  type Tier,
+} from './tiers.ts';
 import type { Tools } from './tools.ts';
 
 const RUN_RECORD_MONTHS = 12;
@@ -38,6 +45,8 @@ export interface JobInput {
   otherDatabases: readonly string[];
   keyId: string;
   recipients: string;
+  /** `all` unless given. */
+  tiers?: KeptTiers;
   now: () => Date;
   suffix: string;
   /**
@@ -83,7 +92,7 @@ export async function withScratch(
 /** Runs the backup. Everything it reports is a code or a count. */
 export async function runBackup(input: JobInput): Promise<RunRecord> {
   const start = input.now();
-  const tier = tierFor(start);
+  const tier = tierFor(start, input.tiers);
   const record: RunRecord = {
     runId: snapshotIdFor(start, input.suffix),
     outcome: 'unexpected',

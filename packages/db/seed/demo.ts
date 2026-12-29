@@ -48,6 +48,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
+import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeDuplicateFlags, writeHistory } from './scenarios/demo/history.ts';
@@ -139,6 +140,8 @@ export async function writeDemo(
     await writeField(writer);
     await writeFunds(writer, await writeActivities(writer));
     await writeFundraising(writer);
+    // After writeFundraising(), whose gifts are part of what is left.
+    await writeFundBalances(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.

@@ -108,7 +108,10 @@ function stepsFor({ todo, warnDays, period, strayIncome }: FundsOverview): TodoI
     steps.push({
       tone: 'info',
       title: `${signedMoney(amountMinor, currency)} came in with no fund`,
-      detail: `${count(gifts, 'gift')}. Choose a fund on each gift in Fundraising, or one fund for all of them here.`,
+      detail:
+        gifts === 0
+          ? 'None of it is a gift, so it is Gift Aid. Choose a fund for it here.'
+          : `${count(gifts, 'gift')}. Choose a fund on each gift in Fundraising, or one fund for all of them here.`,
       to: SETTINGS_PATH,
     });
   }
@@ -145,6 +148,12 @@ const columns: readonly Column<FundRow>[] = [
     cell: (fund) => <Tag tone={treatmentTones[fund.type.treatment]}>{fund.type.label}</Tag>,
   },
   {
+    key: 'left',
+    header: 'Left now',
+    align: 'end',
+    cell: (fund) => <LeftNow left={fund.left} currency={fund.currency} />,
+  },
+  {
     key: 'budget',
     header: 'Budget',
     align: 'end',
@@ -167,12 +176,6 @@ const columns: readonly Column<FundRow>[] = [
     header: 'Free',
     align: 'end',
     cell: (fund) => <Free figures={fund.figures} currency={fund.currency} />,
-  },
-  {
-    key: 'left',
-    header: 'Left now',
-    align: 'end',
-    cell: (fund) => <LeftNow left={fund.left} currency={fund.currency} />,
   },
   {
     key: 'spendBy',

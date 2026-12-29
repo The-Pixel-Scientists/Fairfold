@@ -180,6 +180,8 @@ function incomeLines(
   const { accounts, fundCategoryId } = setup.settings;
   const holds = new Set<AccountsHold>();
   let uncoded = false;
+  // One sort of thing needs no saying twice.
+  const mixed = new Set(parts.map((one) => one.kind)).size > 1;
   const lines = new Map<string, CodedLine>();
   for (const { kind: part, amountMinor, out, fundId } of parts) {
     const goesTo = fundId ?? setup.incomeFundId;
@@ -203,7 +205,7 @@ function incomeLines(
       bank: false,
       amountMinor:
         (lines.get(key)?.amountMinor ?? 0) + (out === (kind === 'income') ? -1 : 1) * amountMinor,
-      about: `${incomeWords[part]}, ${detail}`,
+      about: mixed ? `${incomeWords[part]}, ${detail}` : detail,
       options,
       fundId,
     });

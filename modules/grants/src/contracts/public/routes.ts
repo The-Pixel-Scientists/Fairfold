@@ -3,7 +3,8 @@
 // Browsing a tenant's open rounds before sign-in (E6, ADR 0019, ADR 0035):
 // the only grants routes reachable without a session. They have no
 // permission or scope. The API answers them only through
-// `grants.public_open_rounds(slug)`, which resolves the tenant from the slug
+// `grants.public_open_rounds(slug)` and, for the check of which rounds fit
+// (checks.ts, ADR 0116), `grants.public_round_checks(slug)`. Each resolves the tenant from the slug
 // inside itself; no tenant context is set, and no request names a tenant or
 // a user.
 //
@@ -22,6 +23,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { slugSchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { listPublicRoundChecks } from './checks.ts';
 import { publicRoundListSchema, publicRoundSchema } from './schemas.ts';
 
 const publicRound = {
@@ -49,4 +51,8 @@ export const getPublicRound = defineRoute({
 });
 
 /** Every route with no permission here, for the API's checks and review. */
-export const publicRoundRoutes = { listPublicRounds, getPublicRound } as const;
+export const publicRoundRoutes = {
+  listPublicRounds,
+  getPublicRound,
+  listPublicRoundChecks,
+} as const;

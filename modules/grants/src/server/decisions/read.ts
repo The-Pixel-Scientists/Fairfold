@@ -18,6 +18,7 @@ import {
   requestStatuses,
 } from './authority.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
+import { nothingSaid, readReasons, saidOf, type Said } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -33,11 +34,13 @@ interface DecisionColumns {
   readonly released_at: Date | null;
 }
 
-export const toDecision = (row: DecisionColumns): Decision => ({
+export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   outcome: row.outcome,
   amount: row.amount_minor === null ? null : money(row.amount_minor, row.currency),
   recordedAt: row.recorded_at.toISOString(),
   releasedAt: row.released_at?.toISOString() ?? null,
+  reasons: [...said.reasons],
+  feedback: said.feedback,
 });
 
 /** The mean weighted total and the count of each application's submitted reviews in the round. */
@@ -95,6 +98,7 @@ export async function readDecisionList(
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       's.id as stage_id',
       's.name as stage_name',
+      'd.id as decision_id',
       'd.outcome',
       'd.amount_minor',
       'd.currency',
@@ -109,6 +113,10 @@ export async function readDecisionList(
     .where('a.status', '=', 'submitted')
     .execute();
   const reviews = await reviewsOf(tx, roundId);
+  const said = await saidOf(
+    tx,
+    rows.flatMap((row) => (row.decision_id === null ? [] : [row.decision_id])),
+  );
   const names = new Map(
     [
       ...(await applicantNames(
@@ -156,9 +164,12 @@ export async function readDecisionList(
     const organisation = names.get(row.organisation_id);
     if (organisation === undefined) return [];
     const decision =
-      row.outcome === null || row.recorded_at === null
+      row.outcome === null || row.recorded_at === null || row.decision_id === null
         ? null
-        : toDecision({ ...row, outcome: row.outcome, recorded_at: row.recorded_at });
+        : toDecision(
+            { ...row, outcome: row.outcome, recorded_at: row.recorded_at },
+            said.get(row.decision_id) ?? nothingSaid,
+          );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
     const scored = reviews.get(row.id);
@@ -193,5 +204,6 @@ export async function readDecisionList(
     submissions,
     awarded: { amountMinor: awarded, currency: round.budget.currency },
     unsentEmails,
+    reasons: [...(await readReasons(tx)).reasons],
   };
 }

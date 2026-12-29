@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md), which
+  adds income
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md),
   [ADR 0043](0043-payee-bank-details-and-payment-controls.md),
   [ADR 0010](0010-authentication-security-rules.md) and

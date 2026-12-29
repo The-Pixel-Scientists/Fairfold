@@ -227,6 +227,7 @@ function Decisions({
         onOpenChange={close}
         row={open?.kind === 'one' ? current : null}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(row) => {
           setOpen(null);
           void refreshed(
@@ -241,6 +242,7 @@ function Decisions({
         roundId={roundId}
         chosen={chosen}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(recorded) => {
           setOpen(null);
           setSelected(new Set());

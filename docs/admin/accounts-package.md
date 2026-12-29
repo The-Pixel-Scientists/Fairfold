@@ -1,6 +1,6 @@
 # Your accounts package
 
-The link to your accounts package saves typing awards and payments in twice.
+The link to your accounts package saves typing awards, payments and gifts in twice.
 Fairfold lists what is not in your accounts yet, you send it, and each record
 then shows where it stands there.
 
@@ -94,8 +94,8 @@ you import it.
 
 Open **Settings** on the same page.
 
-- **Send these**: awards, payments, payments sent back, money paid back and
-  money owed to you. Leave awards out if you record the cost of a grant when
+- **Send these**: awards, payments, payments sent back, money paid back, money
+  owed to you, and [donations and Gift Aid](#send-donations-and-gift-aid). Leave awards out if you record the cost of a grant when
   you pay it.
 - **How a payment arrives**: as money spent once it is paid, or as a bill
   first and then a payment against it.
@@ -103,7 +103,8 @@ Open **Settings** on the same page.
   your accounts, or ready to use.
 - **Where it goes**: an account each for grants awarded, work you run
   yourselves, grants payable, the bank and money paid back. With a file there
-  is one more, for money owed to you.
+  is one more, for money owed to you. Donations, Gift Aid and payment fees have
+  theirs when you send donations.
 - **Tracking categories** for programmes and for funds, if you use them.
 
 Under **Programmes, funds and kinds** you can give any of them an account of
@@ -116,6 +117,35 @@ choose **Read the accounts again**. With a file, add it to your codes.
 With a file, how a payment arrives and whether things arrive as drafts are not
 asked. Every record is a journal, and your package decides what importing one
 does.
+
+## Send donations and Gift Aid
+
+This needs [Fundraising](fundraising.md). Tick **Donations and Gift Aid** under
+**Send these**, choose an account for each, and save.
+
+- Each sum that reached your bank is one record, so it can be matched to your
+  bank statement. If a payment service kept a fee, the gifts are at their full
+  value, with the fee on a line of its own.
+- Gift Aid is one record for each claim, dated the day HMRC paid it and shared
+  between the funds the gifts were for.
+- A gift you paid back is a record of its own, for money going out.
+- **No donor is named.** Every gift goes under one name, which is "Donations"
+  until you change **Name for donors**. Only HMRC goes under its own name.
+- A fund can have an income account of its own: under **Programmes, funds and
+  kinds**, choose **Change** beside it, then **Account for gifts and Gift Aid**.
+- A gift with no fund is coded as the fund you chose for those in
+  [Fund Accounting](funds.md).
+
+Check your start date first. If you already type gifts into your accounts,
+Fairfold will list every gift since that date. Leave out those that are there.
+
+If a gift that was sent then has a different amount, day, currency or fund, its
+record shows as **different**. Correct your accounts, then choose **It has been
+put right**. If the gift changes again after that, the record shows as different
+again.
+
+You can move the start date later. Gifts already sent stay as they are, and
+Fairfold goes on watching them for changes.
 
 ## Send records
 
