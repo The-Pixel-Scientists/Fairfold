@@ -18,6 +18,7 @@ import {
   embedContentSecurityPolicy,
   embedOrigin,
   embedOriginReader,
+  discoveryPath,
   isApiRequest,
   isEmbedOrigin,
   NONCE_PLACEHOLDER,
@@ -224,6 +225,24 @@ describe('createWebServer', () => {
     }
   });
 
+  it('answers 404 under /.well-known/, where a program asks and the page would read as an answer', async () => {
+    for (const path of [
+      '/.well-known/oauth-authorization-server/api/mcp/northfield',
+      '/.well-known/openid-configuration/api/mcp/northfield',
+      '/.well-known/oauth-protected-resource/api/mcp/northfield',
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/security',
+      '/.well-known/',
+    ]) {
+      const answer = await get(path);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers['content-type'], path).toContain('text/plain');
+      expect(answer.body, path).not.toContain('<!doctype html>');
+    }
+    // A page whose address only looks alike is still the app's.
+    expect((await get('/.well-knownish')).status).toBe(200);
+  });
+
   it('answers 404 for a missing file rather than sending the page', async () => {
     const answer = await get('/assets/missing-9z8y.js');
     expect(answer.status).toBe(404);
@@ -290,6 +309,26 @@ describe('isApiRequest', () => {
       'http://localhost/api/x',
     ]) {
       expect(isApiRequest(url), url).toBe(false);
+    }
+  });
+});
+
+describe('discoveryPath', () => {
+  it("gives the API's path for each sign-in document of a funder's MCP endpoint, and nothing else", () => {
+    expect(discoveryPath('/.well-known/oauth-authorization-server/api/mcp/northfield')).toBe(
+      '/api/mcp/northfield/.well-known/oauth-authorization-server',
+    );
+    expect(discoveryPath('/.well-known/openid-configuration/api/mcp/the-den?a=b')).toBe(
+      '/api/mcp/the-den/.well-known/openid-configuration',
+    );
+    for (const url of [
+      '/',
+      '/api/mcp/northfield/.well-known/openid-configuration',
+      '/.well-known/openid-configuration/api/mcp/northfield/',
+      '/.well-known/openid-configuration/api/mcp/-den',
+      '/x/.well-known/openid-configuration/api/mcp/northfield',
+    ]) {
+      expect(discoveryPath(url), url).toBeUndefined();
     }
   });
 });
@@ -470,6 +509,51 @@ describe('createWebServer with an API', () => {
     } finally {
       await new Promise((resolve) => behind.close(resolve));
     }
+  });
+
+  it("passes an agent's search for a funder's sign-in to the API's own path for the document", async () => {
+    received.length = 0;
+    for (const document of [
+      'oauth-authorization-server',
+      'openid-configuration',
+      'oauth-protected-resource',
+    ]) {
+      const answer = await send(proxy, `/.well-known/${document}/api/mcp/northfield?x=1`, {
+        headers: { Host: 'console.localhost:41231', 'X-Forwarded-For': '203.0.113.9' },
+      });
+      expect(answer.status, document).toBe(201);
+      expect(answer.body, document).toBe('{"ok":true}');
+    }
+    expect(received.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      'GET /api/mcp/northfield/.well-known/oauth-authorization-server',
+      'GET /api/mcp/northfield/.well-known/openid-configuration',
+      'GET /api/mcp/northfield/.well-known/oauth-protected-resource',
+    ]);
+    // Forwarded as any API request is: the host kept, the client's own forwarding headers replaced.
+    expect(received[0]?.headers.host).toBe('console.localhost:41231');
+    expect(received[0]?.headers['x-forwarded-for']).not.toContain('203.0.113.9');
+  });
+
+  it('passes nothing else under /.well-known/ to the API, and no search that is not a read', async () => {
+    received.length = 0;
+    for (const path of [
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/oauth-authorization-server/api/mcp/Northfield',
+      '/.well-known/oauth-authorization-server/api/mcp/northfield/more',
+      '/.well-known/oauth-authorization-server/api/mcp/a',
+      '/.well-known/jwks.json/api/mcp/northfield',
+      '/.well-known/openid-configuration/api/console/session',
+      '/.well-known/openid-configuration/api/mcp/../console',
+      '/.well-known/openid-configuration%2Fapi/mcp/northfield',
+    ]) {
+      expect((await send(proxy, path)).status, path).toBe(404);
+    }
+    const posted = await send(proxy, '/.well-known/oauth-authorization-server/api/mcp/northfield', {
+      method: 'POST',
+      body: '{}',
+    });
+    expect(posted.status).toBe(405);
+    expect(received).toEqual([]);
   });
 
   it('keeps the probes, the OpenAPI document and the pages away from the API', async () => {
