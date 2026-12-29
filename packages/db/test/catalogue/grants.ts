@@ -85,6 +85,8 @@ export const grants: SchemaCatalogue = {
     ['grants.public_round_checks(text)', ['app_api']],
     // What a signer agrees to, read as the caller, so tenant isolation applies (migration 0540).
     ['grants.agreement_digest(uuid)', ['app_api']],
+    // What the agreement said when it was signed, kept with it (migration 0540).
+    ['grants.agreement_says(uuid)', ['app_api']],
     // A community vote's page, sign-up and ballot, with no tenant set (ADR 0068).
     [PUBLIC_VOTE, ['app_api']],
     [JOIN_VOTE, ['app_api']],
