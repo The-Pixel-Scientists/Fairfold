@@ -421,6 +421,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
         value: ({ rating: { rating } }) =>
           rating === null ? 'Not rated' : ratingWords[rating].name,
       },
+      // The screen says "set by hand" beside such a rating.
+      { header: 'Rating set by hand', value: ({ rating }) => (rating.byHand ? 'Yes' : '') },
       { header: 'Reasons for the rating', value: ({ rating }) => rating.reasons.join('; ') },
       ...grantCheckKeys.map((key) => ({
         header: grantChecks[key],
