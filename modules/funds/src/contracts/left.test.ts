@@ -11,6 +11,7 @@ const flow = (on: string | null, amountMinor: number, state: FundFlow['state']) 
   state,
 });
 const income = (on: string, amountMinor: number, state: Income['state'] = 'received'): Income => ({
+  kind: 'gift',
   on,
   amountMinor,
   state,
@@ -20,6 +21,8 @@ const figure = (asAt: string, amountMinor: number, promisedMinor = 0) => ({
   asAt,
   amountMinor,
   promisedMinor,
+  capitalMinor: null,
+  leftOut: [],
 });
 
 describe('what is left in a fund', () => {
@@ -40,8 +43,13 @@ describe('what is left in a fund', () => {
       asAt: '2027-03-31',
       startMinor: 1000,
       receivedMinor: 300,
+      investedMinor: 0,
+      chargedMinor: 0,
+      chargesInMinor: 0,
       spentMinor: 150,
       leftMinor: 1150,
+      keepsCapital: false,
+      capitalMinor: null,
       promisedMinor: 400,
       afterMinor: 750,
     });
@@ -70,7 +78,10 @@ describe('comparing the accounts with what Fairfold worked out', () => {
   it('counts from the day after one balance to the day of the next', () => {
     const flows = [flow('2027-04-30', 200, 'spent'), flow('2027-05-01', 999, 'spent')];
     const incomes = [income('2027-03-31', 999), income('2027-04-30', 50)];
-    expect(expectedOn('2027-04-30', figure('2027-03-31', 900, 100), flows, incomes)).toBe(850);
+    expect(expectedOn('2027-04-30', figure('2027-03-31', 900, 100), flows, incomes)).toEqual({
+      totalMinor: 850,
+      capitalMinor: null,
+    });
   });
 });
 
@@ -80,6 +91,8 @@ describe('a balance someone copies', () => {
     amountMinor: 0,
     overdrawn: false,
     promisedMinor: 0,
+    capitalMinor: null,
+    leftOut: [],
     note: '',
   };
 

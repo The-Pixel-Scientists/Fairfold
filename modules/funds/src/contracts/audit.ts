@@ -20,6 +20,17 @@ export const fundsAuditActions = defineAuditActions('funds', [
   // A figure copied from the accounts, or taken out: the event is the fund's.
   'funds.fund.figure_added',
   'funds.fund.figure_removed',
+  // Money recorded on a fund, or taken out again: the event is the fund's.
+  'funds.fund.entry_added',
+  'funds.fund.entry_removed',
+  // A charge put on a fund, or ended.
+  'funds.fund.charge_started',
+  'funds.fund.charge_ended',
+  'funds.charge_rule.created',
+  'funds.charge_rule.changed',
+  // What a fund's donor said about an award: the event is the fund's, and never holds the note.
+  'funds.fund.donor_view_added',
+  'funds.fund.donor_view_removed',
   // The funds an award or a payment draws on, saved whole. The event is the award's.
   'funds.allocation.set',
   'funds.budget_move.requested',

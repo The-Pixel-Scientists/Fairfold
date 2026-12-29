@@ -148,6 +148,7 @@ describe('the checks on a fund', () => {
     programmeIds: ['p1'],
     spendFrom: '2027-04-01',
     spendBy: '2028-03-31',
+    askDonor: false,
   };
   const use = { use: 'grants', programmeId: 'p1' } as const;
 
@@ -206,8 +207,8 @@ describe('a fund month by month', () => {
           part(null, 999, 'promised'),
         ],
         [
-          { on: '2027-10-09', amountMinor: 300, state: 'received', count: 2 },
-          { on: '2027-12-01', amountMinor: 50, state: 'given_back', count: 1 },
+          { kind: 'gift', on: '2027-10-09', amountMinor: 300, state: 'received', count: 2 },
+          { kind: 'gift', on: '2027-12-01', amountMinor: 50, state: 'given_back', count: 1 },
         ],
       ),
     ).toEqual([

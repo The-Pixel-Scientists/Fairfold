@@ -11,6 +11,9 @@
 //   draws on.
 // - Members who ask for moves ask and withdraw their own. Members who
 //   approve moves approve or reject, after signing in again.
+// - Members who set up funds also charge them, and record what their
+//   investments did. Members who choose funds for awards record what a
+//   fund's donor said about one.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -35,6 +38,20 @@ import {
   fundSchema,
   periodQuerySchema,
 } from './funds.ts';
+import {
+  chargeRuleChangeSchema,
+  chargeRuleInputSchema,
+  chargeRuleListSchema,
+  chargesTakenSchema,
+  dueChargeListSchema,
+  dueQuerySchema,
+  fundChargeEndSchema,
+  fundChargeInputSchema,
+  fundChargesSchema,
+  takeChargesSchema,
+} from './charges.ts';
+import { donorViewInputSchema, donorViewsSchema } from './donor-views.ts';
+import { entryInputSchema, entryListSchema } from './held.ts';
 import { accountsFiguresSchema, figureInputSchema } from './left.ts';
 import {
   moveInputSchema,
@@ -46,6 +63,7 @@ import {
 import { fundsOverviewSchema } from './overview.ts';
 import { periodInputSchema, periodListSchema, periodSchema } from './periods.ts';
 import { fundSettingsInputSchema, savedFundSettingsSchema } from './settings.ts';
+import { statementQuerySchema, statementSchema } from './statement.ts';
 import { addFundTask, listFundTasks } from './tasks.ts';
 import {
   fundUseListSchema,
@@ -285,6 +303,146 @@ const removeAccountsFigure = defineRoute({
   responses: { 200: accountsFiguresSchema },
 });
 
+const listFundEntries = defineRoute({
+  ...read,
+  ...fund,
+  method: 'GET',
+  path: '/console/funds/:fundId/entries',
+  summary: 'List the charges, investment changes and moves of capital recorded on a fund',
+  responses: { 200: entryListSchema },
+});
+
+const addFundEntry = defineRoute({
+  ...manage,
+  ...fund,
+  method: 'POST',
+  path: '/console/funds/:fundId/entries',
+  summary: 'Record a charge, an investment change or a move of capital on a fund',
+  body: entryInputSchema,
+  responses: { 200: entryListSchema },
+});
+
+const removeFundEntry = defineRoute({
+  ...manage,
+  params: z.strictObject({ fundId: idSchema, entryId: idSchema }),
+  method: 'POST',
+  path: '/console/funds/:fundId/entries/:entryId/remove',
+  summary: 'Take out an entry that was recorded wrongly',
+  responses: { 200: entryListSchema },
+});
+
+const getFundStatement = defineRoute({
+  ...read,
+  ...fund,
+  method: 'GET',
+  path: '/console/funds/:fundId/statement',
+  summary: "Read a donor's statement of a fund between two days",
+  query: statementQuerySchema,
+  responses: { 200: statementSchema },
+});
+
+const listFundCharges = defineRoute({
+  ...read,
+  ...fund,
+  method: 'GET',
+  path: '/console/funds/:fundId/charges',
+  summary: 'List the charges a fund is under',
+  responses: { 200: fundChargesSchema },
+});
+
+const startFundCharge = defineRoute({
+  ...manage,
+  ...fund,
+  method: 'POST',
+  path: '/console/funds/:fundId/charges',
+  summary: 'Put a fund under a charge from a day',
+  body: fundChargeInputSchema,
+  responses: { 200: fundChargesSchema },
+});
+
+const endFundCharge = defineRoute({
+  ...manage,
+  params: z.strictObject({ fundId: idSchema, fundChargeId: idSchema }),
+  method: 'POST',
+  path: '/console/funds/:fundId/charges/:fundChargeId/end',
+  summary: 'End a charge on a fund, or let it go on',
+  body: fundChargeEndSchema,
+  responses: { 200: fundChargesSchema },
+});
+
+const listChargeRules = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/fund-charge-rules',
+  summary: "List the organisation's charges for looking after a fund",
+  responses: { 200: chargeRuleListSchema },
+});
+
+const createChargeRule = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/fund-charge-rules',
+  summary: 'Add a charge for looking after a fund',
+  body: chargeRuleInputSchema,
+  responses: { 200: chargeRuleListSchema },
+});
+
+const changeChargeRule = defineRoute({
+  ...manage,
+  params: z.strictObject({ ruleId: idSchema }),
+  method: 'PUT',
+  path: '/console/fund-charge-rules/:ruleId',
+  summary: 'Rename a charge, or archive it',
+  body: chargeRuleChangeSchema,
+  responses: { 200: chargeRuleListSchema },
+});
+
+const listDueCharges = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/fund-charges-due',
+  summary: 'List the charges that are due, each worked out and not taken yet',
+  query: dueQuerySchema,
+  responses: { 200: dueChargeListSchema },
+});
+
+const takeDueCharges = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/fund-charges-due',
+  summary: 'Take charges that are due from their funds',
+  body: takeChargesSchema,
+  responses: { 200: chargesTakenSchema },
+});
+
+const listDonorViews = defineRoute({
+  ...read,
+  ...award,
+  method: 'GET',
+  path: '/console/award-funds/:awardId/donor-views',
+  summary: 'List what donors said about an application or award',
+  responses: { 200: donorViewsSchema },
+});
+
+const addDonorView = defineRoute({
+  ...uses,
+  ...award,
+  method: 'POST',
+  path: '/console/award-funds/:awardId/donor-views',
+  summary: "Record what a fund's donor said about an application or award",
+  body: donorViewInputSchema,
+  responses: { 200: donorViewsSchema },
+});
+
+const removeDonorView = defineRoute({
+  ...uses,
+  params: z.strictObject({ awardId: idSchema, viewId: idSchema }),
+  method: 'POST',
+  path: '/console/award-funds/:awardId/donor-views/:viewId/remove',
+  summary: 'Take out what was recorded wrongly of a donor',
+  responses: { 200: donorViewsSchema },
+});
+
 const listFundUses = defineRoute({
   ...read,
   ...fund,
@@ -423,6 +581,21 @@ export const fundsRoutes = {
   listAccountsFigures,
   addAccountsFigure,
   removeAccountsFigure,
+  listFundEntries,
+  addFundEntry,
+  removeFundEntry,
+  getFundStatement,
+  listFundCharges,
+  startFundCharge,
+  endFundCharge,
+  listChargeRules,
+  createChargeRule,
+  changeChargeRule,
+  listDueCharges,
+  takeDueCharges,
+  listDonorViews,
+  addDonorView,
+  removeDonorView,
   listFundUses,
   listAwardFunds,
   getAwardFunds,

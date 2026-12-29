@@ -25,6 +25,8 @@ export const fundsOverviewSchema = z.object({
     fundsEnding: z.int(),
     fundsUnbudgeted: z.int(),
     movesWaiting: z.int(),
+    /** Charges that are due and not taken. */
+    chargesDue: z.int(),
   }),
   /** What came in that no fund has, one for each currency. */
   strayIncome: z.array(
