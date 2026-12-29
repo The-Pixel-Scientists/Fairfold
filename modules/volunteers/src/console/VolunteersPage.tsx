@@ -91,7 +91,13 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
   const narrowed = search !== '' || Object.keys(filters).length > 0;
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm what="Volunteers" label="Name or email" onSearch={setSearch}>
+      <SearchForm
+        filters={filters}
+        onFilters={change}
+        what="Volunteers"
+        label="Name or email"
+        onSearch={setSearch}
+      >
         <FilterSelect
           label="Doing now"
           all="Everyone"

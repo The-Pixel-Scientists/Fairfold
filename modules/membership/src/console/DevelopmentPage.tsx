@@ -107,7 +107,13 @@ function List({ choices, startsOn }: { choices: MemberChoices; startsOn: string 
   const [current = 0, ...before] = yearsTo(startsOn);
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm what="Members" label="Name" onSearch={setWords}>
+      <SearchForm
+        filters={filters}
+        onFilters={change}
+        what="Members"
+        label="Name"
+        onSearch={setWords}
+      >
         <FilterSelect
           label="Year"
           all={`${yearLabel(current, startsOn)}, now`}

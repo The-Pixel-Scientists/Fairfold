@@ -63,6 +63,8 @@ function List({
   return (
     <div className="flex flex-col gap-4">
       <SearchForm
+        filters={filters}
+        onFilters={change}
         what="Candidates"
         label="Name"
         hint="Leaves out anyone whose name is hidden from you."

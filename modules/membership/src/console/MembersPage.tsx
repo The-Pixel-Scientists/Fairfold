@@ -84,6 +84,8 @@ function List({ choices }: { choices: MemberChoices }) {
   return (
     <div className="flex flex-col gap-4">
       <SearchForm
+        filters={filters}
+        onFilters={change}
         what="Members"
         label="Name or member number"
         onSearch={(next) => {
