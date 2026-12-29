@@ -1,0 +1,518 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Gifts that were paid in or came in a payout, and then went back, were for
+// another fund or were matched by mistake: through the whole API against the
+// test database, what each does to the bank, the funds and the accounts.
+// Payments come from a giving site's file, which takes no service to read.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import {
+  fundraisingMessages,
+  fundraisingRefusals,
+  type Deposit,
+  type DepositList,
+  type Gift,
+  type GiftInput,
+  type GiftList,
+  type PaymentFileRow,
+  type PaymentFileTaken,
+  type PaymentList,
+  type PaymentRow,
+  type ToPayIn,
+} from '@pixel-scientists/fundraising/contracts';
+import { openedAtHeader } from '@pixel-scientists/domain/api';
+import { fundIncome, moneyIn } from '@pixel-scientists/fundraising/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { linkRow, recordRow } from '../../../packages/db/test/finance/owed-fixtures.ts';
+import {
+  claimRow,
+  paymentRow,
+  paymentSourceRow,
+  smallLineRow,
+} from '../../../packages/db/test/fundraising/fixtures.ts';
+import { fundRow } from '../../../packages/db/test/funds/fixtures.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
+import { addActor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import type { Member } from './settings-api.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const workerSettings = databaseSettings('app_worker', 1);
+const worker = createDatabase<unknown>({
+  host: workerSettings.host,
+  port: workerSettings.port,
+  database: workerSettings.database,
+  password: workerSettings.password,
+  role: 'app_worker',
+  maxConnections: 1,
+  applicationName: 'tps-db-tests',
+});
+
+const on = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+let t: ProgrammeApi;
+let fundraiser: Member & { readonly membershipId: string };
+let ada: { id: string; email: string };
+let hall: string;
+
+const call = (
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+) => t.send(fundraiser, method, `/console${path}`, body, 'console', null, randomUUID(), headers);
+const refused = async (response: ReturnType<typeof call>, detail: string, status = 409) => {
+  const got = await response;
+  expect(got.statusCode, got.body).toBe(status);
+  expect(got.json<Problem>().detail).toBe(detail);
+};
+
+const giftBody = (change: Partial<GiftInput> = {}): GiftInput => ({
+  donorId: null,
+  receivedOn: on(20),
+  amountMinor: 1000,
+  currency: 'GBP',
+  methodKey: 'cheque',
+  reference: null,
+  campaignId: null,
+  fundId: null,
+  restriction: '',
+  promiseId: null,
+  legacyId: null,
+  askId: null,
+  benefitMinor: 0,
+  giftAidBar: null,
+  thanksWanted: false,
+  note: '',
+  ...change,
+});
+const give = (change: Partial<GiftInput> = {}) =>
+  answer<Gift>(call('POST', '/gifts', giftBody(change)), 201);
+const gift = (id: string) => answer<Gift>(call('GET', `/gifts/${id}`));
+const changeGift = (was: Gift, change: Partial<GiftInput>) =>
+  call(
+    'PUT',
+    `/gifts/${was.id}`,
+    giftBody({
+      donorId: was.donor?.id ?? null,
+      receivedOn: was.receivedOn,
+      amountMinor: was.amountMinor,
+      methodKey: was.method.key,
+      reference: was.reference,
+      fundId: was.fund?.id ?? null,
+      giftAidBar: was.giftAidBar,
+      note: was.note,
+      ...change,
+    }),
+    { [openedAtHeader]: was.updatedAt },
+  );
+const takeOut = (id: string, body: object) => call('POST', `/gifts/${id}/void`, body);
+const payIn = (giftIds: string[], arrivedOn = on(10)) =>
+  call('POST', '/deposits', { arrivedOn, reference: '', feeMinor: 0, giftIds });
+const undo = (id: string) => call('DELETE', `/deposits/${id}`);
+const toPayIn = (query = '') => answer<ToPayIn>(call('GET', `/gifts-to-pay-in${query}`));
+
+const row = (reference: string, change: Partial<PaymentFileRow> = {}): PaymentFileRow => ({
+  kind: 'payment',
+  reference,
+  about: null,
+  takenOn: on(12),
+  amountMinor: 5000,
+  feeMinor: 0,
+  giftAidMinor: 0,
+  payerName: '',
+  payerEmail: '',
+  detail: '',
+  payout: null,
+  ...change,
+});
+const back = (reference: string, about: string, amountMinor: number, change = {}) =>
+  row(reference, { kind: 'refund', about, amountMinor, takenOn: on(6), ...change });
+const take = (...rows: PaymentFileRow[]) =>
+  answer<PaymentFileTaken>(
+    call('POST', '/payment-files', {
+      fileName: 'december.csv',
+      platform: 'justgiving',
+      currency: 'GBP',
+      methodKey: 'platform',
+      campaignId: null,
+      fundId: null,
+      claimsGiftAid: false,
+      receipts: false,
+      rows,
+    }),
+    201,
+  );
+const payments = async (query = '?show=all') =>
+  (await answer<PaymentList>(call('GET', `/gift-payments${query}`))).payments;
+const payment = async (reference: string): Promise<PaymentRow> => {
+  const found = (await payments()).find((each) => each.reference.endsWith(reference));
+  if (found === undefined) throw new Error(`No payment ${reference}.`);
+  return found;
+};
+const record = async (reference: string, change: object = {}): Promise<Gift> => {
+  const { id } = await payment(reference);
+  await answer(
+    call('POST', '/gift-payments/record', {
+      payments: [
+        {
+          paymentId: id,
+          donorId: null,
+          newDonor: null,
+          promiseId: null,
+          campaignId: null,
+          fundId: null,
+          ...change,
+        },
+      ],
+    }),
+  );
+  return gift((await payment(reference)).gift?.id ?? '');
+};
+const giveBack = async (reference: string) =>
+  call('POST', '/gift-payments/give-back', { paymentIds: [(await payment(reference)).id] });
+const leaveOut = async (reference: string) =>
+  call('POST', '/gift-payments/leave-out', { paymentIds: [(await payment(reference)).id] });
+const bringBack = async (reference: string) =>
+  call('POST', `/gift-payments/${(await payment(reference)).id}/bring-back`);
+
+const asWorker = <T>(work: Parameters<typeof withTenant<unknown, T>>[2]) =>
+  withTenant(worker, trustedTenantId(t.tenantA.id), work);
+const sums = () => asWorker((trx) => moneyIn(trx, '0001-01-01'));
+const fundNet = async (fundId: string | null) =>
+  (await asWorker((trx) => fundIncome(trx)))
+    .filter((each) => each.fundId === fundId)
+    .reduce(
+      (sum, { state, amountMinor }) => sum + (state === 'received' ? 1 : -1) * amountMinor,
+      0,
+    );
+
+beforeAll(async () => {
+  t = await startProgrammeApi('41583');
+  const actor = await addActor(t.tenantA, ['fundraiser']);
+  fundraiser = { ...actor, membershipId: actor.id, app: 'console' };
+  await switchModule(t.tenantA, 'fundraising');
+  await switchModule(t.tenantA, 'funds');
+  const email = `ada-${randomUUID().slice(0, 8)}@example.test`;
+  const id = await asMigratorIn(t.tenantA.id, (client) =>
+    addPerson(client, t.tenantA, { given_name: 'Ada', family_name: 'Morgan', email }),
+  );
+  ada = { id, email };
+  hall = await asMigratorIn(t.tenantA.id, (client) =>
+    insertRow(client, 'funds.fund', fundRow(t.tenantA, actor.id)),
+  );
+}, 60_000);
+
+afterAll(async () => {
+  await worker.destroy();
+  await t.close();
+});
+
+describe('a gift taken out by hand', () => {
+  it('that was paid in and bounced came in and went back, on the day somebody says', async () => {
+    const cheque = await give({ amountMinor: 2300, fundId: hall });
+    const slip = await answer<Deposit>(payIn([cheque.id]), 201);
+    const words = fundraisingMessages.givenBackOn;
+    await refused(takeOut(cheque.id, { reason: 'bounced', givenBackOn: on(21) }), words, 400);
+    await refused(takeOut(cheque.id, { reason: 'bounced', givenBackOn: on(-3) }), words, 400);
+    const out = await answer<Gift>(takeOut(cheque.id, { reason: 'bounced', givenBackOn: on(8) }));
+    expect(out).toMatchObject({ voidReason: 'bounced', givenBackOn: on(8) });
+    const told = (await sums()).filter(({ id }) => id === slip.id || id === cheque.id);
+    expect(told).toMatchObject([
+      { source: 'paid_in', arrivedOn: on(10), netMinor: 2300, lines: [{ fundId: hall }] },
+      { source: 'gift_back', arrivedOn: on(8), netMinor: -2300, lines: [{ fundId: hall }] },
+    ]);
+    expect(await fundNet(hall)).toBe(0);
+  });
+
+  it('went back today where nobody says, and a mistake never went back', async () => {
+    const refund = await give({ methodKey: 'transfer' });
+    const mistake = await give({ methodKey: 'transfer' });
+    expect(await answer<Gift>(takeOut(refund.id, { reason: 'refunded' }))).toMatchObject({
+      givenBackOn: on(0),
+    });
+    expect(await answer<Gift>(takeOut(mistake.id, { reason: 'mistake' }))).toMatchObject({
+      givenBackOn: null,
+    });
+    const told = (await sums()).filter(({ id }) => [refund.id, mistake.id].includes(id));
+    expect(told.map(({ source, netMinor }) => [source, netMinor])).toEqual([
+      ['gift', 1000],
+      ['gift_back', -1000],
+    ]);
+  });
+
+  it('keeps its fund on what the service then says went back', async () => {
+    await take(row('H1', { payout: { reference: 'PH1', on: on(9) } }));
+    const made = await record('H1', { fundId: hall });
+    await answer(takeOut(made.id, { reason: 'refunded', givenBackOn: on(7) }));
+    await take(
+      back('H1R', 'H1', 5000, { payout: { reference: 'PH2', on: on(5) } }),
+      row('H2', { amountMinor: 9000, payout: { reference: 'PH2', on: on(5) } }),
+    );
+    expect((await payment('H1R')).back?.effect).toBe('nothing');
+    await answer(giveBack('H1R'));
+    await record('H2');
+    expect(await payment('H1R')).toMatchObject({ status: 'recorded', gift: { id: made.id } });
+    const all = await sums();
+    expect(all.find(({ arrivedOn }) => arrivedOn === on(5))?.lines).toContainEqual(
+      expect.objectContaining({ kind: 'refund', amountMinor: 5000, out: true, fundId: hall }),
+    );
+    // The payout took it back, so it is not a sum of its own as well.
+    expect(all.some(({ id }) => id === made.id)).toBe(false);
+  });
+});
+
+describe('a payout that was matched', () => {
+  it('keeps what was said about the payments in it', async () => {
+    const payout = { reference: 'PM1', on: on(4) };
+    await take(row('M1', { payout }), row('M2', { amountMinor: 700, payout }));
+    await answer(leaveOut('M2'));
+    const open = await record('M1');
+    await refused(changeGift(open, { fundId: hall }), fundraisingRefusals.giftFundFixed);
+    expect((await changeGift(open, { note: 'Thanked at the door.' })).statusCode).toBe(200);
+    await refused(leaveOut('M1'), fundraisingRefusals.paymentMatched);
+    await refused(bringBack('M2'), fundraisingRefusals.paymentMatched);
+  });
+
+  it('lets a fund be put right while there is still a payment in it to check', async () => {
+    const payout = { reference: 'PM2', on: on(3) };
+    await take(row('M3', { payout }), row('M4', { payout }));
+    const open = await record('M3');
+    expect((await changeGift(open, { fundId: hall })).statusCode).toBe(200);
+    const listed = (await answer<DepositList>(call('GET', '/deposits'))).deposits;
+    const id = listed.find(({ arrivedOn }) => arrivedOn === on(3))?.id ?? '';
+    expect((await payments(`?payout=${id}`)).map(({ reference }) => reference)).toEqual([
+      expect.stringContaining('M4'),
+    ]);
+  });
+});
+
+describe('a paying-in', () => {
+  it('fixes the funds of its gifts, until it is undone', async () => {
+    const one = await give();
+    const slip = await answer<Deposit>(payIn([one.id]), 201);
+    await refused(
+      changeGift(await gift(one.id), { fundId: hall }),
+      fundraisingRefusals.giftFundPaidIn,
+    );
+    expect((await undo(slip.id)).statusCode).toBe(204);
+    expect((await changeGift(await gift(one.id), { fundId: hall })).statusCode).toBe(200);
+  });
+
+  it('is not undone once one of its gifts went back', async () => {
+    const one = await give();
+    const slip = await answer<Deposit>(payIn([one.id]), 201);
+    await answer(takeOut(one.id, { reason: 'bounced' }));
+    await refused(undo(slip.id), fundraisingRefusals.paidInBack);
+  });
+
+  it('is not undone while the accounts package has it', async () => {
+    const one = await give();
+    const slip = await answer<Deposit>(payIn([one.id]), 201);
+    const change = (sql: string, id: string) =>
+      asMigratorIn(t.tenantA.id, (client) => client.query(sql, [id]));
+    const id = await asMigratorIn(t.tenantA.id, async (client) => {
+      const by = fundraiser.membershipId;
+      const link = await insertRow(client, 'finance.accounts_link', linkRow(t.tenantA, by));
+      return insertRow(
+        client,
+        'finance.accounts_record',
+        recordRow(t.tenantA, by, link, slip.id, {
+          kind: 'income',
+          payer_name: 'Donors',
+          amount_minor: 1000,
+          status: 'sent',
+          external_id: 'INV-1',
+          sent_at: new Date(),
+        }),
+      );
+    });
+    await refused(undo(slip.id), fundraisingRefusals.paidInSent);
+    await change("UPDATE finance.accounts_record SET ledger_status = 'voided' WHERE id = $1", id);
+    expect((await undo(slip.id)).statusCode).toBe(204);
+  });
+
+  it('is not undone once small donations in it were claimed', async () => {
+    const one = await give({ methodKey: 'cash' });
+    const slip = await answer<Deposit>(payIn([one.id]), 201);
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      const by = fundraiser.membershipId;
+      const claim = await insertRow(
+        client,
+        'fundraising.claim',
+        await claimRow(client, t.tenantA, by),
+      );
+      await insertRow(
+        client,
+        'fundraising.small_line',
+        smallLineRow(
+          t.tenantA,
+          by,
+          { claim, gift: one.id },
+          { amount_minor: 1000, given_on: one.receivedOn },
+        ),
+      );
+    });
+    await refused(undo(slip.id), fundraisingRefusals.paidInClaimed);
+  });
+
+  it('never takes what is left of a gift that was paid in whole', async () => {
+    await take(row('L1'));
+    const whole = await record('L1');
+    // A file that names no payout leaves the paying-in to a person.
+    expect((await payIn([whole.id])).statusCode).toBe(201);
+    await take(back('L1R', 'L1', 2000));
+    await answer(giveBack('L1R'));
+    const { replacedBy } = await gift(whole.id);
+    expect((await toPayIn()).gifts.map(({ id }) => id)).not.toContain(replacedBy);
+    await refused(payIn([replacedBy ?? '']), fundraisingRefusals.paidInTaken);
+  });
+
+  it('says how many older gifts it does not list, and lists them when asked', async () => {
+    const old = await give({ receivedOn: on(900) });
+    const first = await toPayIn();
+    expect(first).toMatchObject({ older: 1 });
+    expect(first.gifts.map(({ id }) => id)).not.toContain(old.id);
+    const all = await toPayIn('?all=yes');
+    expect(all).toMatchObject({ older: 0 });
+    expect(all.gifts.map(({ id }) => id)).toContain(old.id);
+  });
+});
+
+describe('a payment to check', () => {
+  it('is offered the gift recorded by hand, though that was paid in already', async () => {
+    const byHand = await give({ donorId: ada.id, receivedOn: on(12), amountMinor: 6200 });
+    const slip = await answer<Deposit>(payIn([byHand.id]), 201);
+    await take(row('S1', { amountMinor: 6200, payerName: 'Ada Morgan', payerEmail: ada.email }));
+    const found = await payment('S1');
+    expect(found.match?.same?.id).toBe(byHand.id);
+    const path = `/gift-payments/${found.id}/match`;
+    await refused(call('POST', path, { giftId: byHand.id }), fundraisingRefusals.giftPaidIn);
+    const offered = () => answer<GiftList>(call('GET', `/gifts?payment=${found.id}`));
+    expect((await offered()).gifts).toEqual([]);
+    expect((await undo(slip.id)).statusCode).toBe(204);
+    expect((await offered()).gifts.map(({ id }) => id)).toEqual([byHand.id]);
+    await answer(call('POST', path, { giftId: byHand.id }));
+  });
+
+  it('that comes back to the list brings back the money that went back from it', async () => {
+    await take(row('B1'));
+    await answer(leaveOut('B1'));
+    await take(back('B1R', 'B1', 5000));
+    expect((await payment('B1R')).status).toBe('left_out');
+    await answer(bringBack('B1'));
+    expect(await payment('B1R')).toMatchObject({
+      status: 'waiting',
+      back: { effect: 'payment_first' },
+    });
+  });
+
+  it('that went back from a gift is not left out while the gift counts it', async () => {
+    await take(row('R1'), back('R1R', 'R1', 5000));
+    await record('R1');
+    await refused(leaveOut('R1R'), fundraisingRefusals.paymentPutRight);
+    await answer(giveBack('R1R'));
+  });
+
+  it('waits for a person where more went back than the gift', async () => {
+    await take(row('D1'), back('D1R', 'D1', 5600));
+    const made = await record('D1');
+    expect((await payment('D1R')).back?.effect).toBe('differs');
+    await refused(giveBack('D1R'), fundraisingRefusals.paymentDiffers);
+    expect((await gift(made.id)).voidReason).toBeNull();
+    await answer(takeOut(made.id, { reason: 'refunded', givenBackOn: on(6) }));
+    await answer(giveBack('D1R'));
+    expect(await payment('D1R')).toMatchObject({ status: 'recorded', gift: { id: made.id } });
+  });
+
+  it('counts towards a regular gift only where it is the same amount', async () => {
+    const promiseId = await asMigratorIn(t.tenantA.id, async (client) => {
+      const by = { created_by: fundraiser.membershipId, updated_by: fundraiser.membershipId };
+      const made = await insertRow(client, 'fundraising.promise', {
+        tenant_id: t.tenantA.id,
+        donor_party_id: ada.id,
+        kind: 'regular',
+        amount_minor: 1500,
+        currency: 'GBP',
+        frequency: 'monthly',
+        method_key: 'card',
+        starts_on: on(60),
+        ...by,
+      });
+      const from = await insertRow(
+        client,
+        'fundraising.payment_source',
+        paymentSourceRow(t.tenantA, fundraiser.membershipId),
+      );
+      const add = (external_id: string, amount_minor: number, taken_on: string) =>
+        insertRow(
+          client,
+          'fundraising.payment',
+          paymentRow(t.tenantA, from, {
+            external_id,
+            amount_minor,
+            fee_minor: 0,
+            taken_on,
+            payer_ref: 'cus_ada',
+            payer_name: '',
+            payer_email: '',
+          }),
+        );
+      await add('txn_month1', 1500, on(40));
+      await add('txn_month2', 1500, on(9));
+      await add('txn_extra', 9900, on(8));
+      return made;
+    });
+    await record('txn_month1', { donorId: ada.id, promiseId });
+    expect((await payment('txn_month2')).match).toMatchObject({ by: 'payer', promiseId });
+    expect((await payment('txn_extra')).match).toMatchObject({ by: 'payer', promiseId: null });
+  });
+});
+
+describe('a donor who was erased', () => {
+  it('can still have part of a gift given back, and a payment matched to a gift', async () => {
+    const grace = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { given_name: 'Grace', family_name: 'Okafor' }),
+    );
+    await take(row('E1'));
+    const whole = await record('E1', { donorId: grace });
+    const byHand = await give({ donorId: grace, amountMinor: 3131, methodKey: 'card' });
+    const waiting = await asMigratorIn(t.tenantA.id, async (client) => {
+      const from = await insertRow(
+        client,
+        'fundraising.payment_source',
+        paymentSourceRow(t.tenantA, fundraiser.membershipId),
+      );
+      const id = await insertRow(
+        client,
+        'fundraising.payment',
+        paymentRow(t.tenantA, from, { amount_minor: 3131, payer_ref: 'cus_grace' }),
+      );
+      return {
+        id,
+        request: await addErasureRequest(client, t.tenantA, fundraiser.membershipId, grace),
+      };
+    });
+    expect(await erase(t.tenantA, grace, waiting.request)).not.toHaveProperty('code');
+
+    await take(back('E1R', 'E1', 1000));
+    await answer(giveBack('E1R'));
+    const { replacedBy } = await gift(whole.id);
+    expect(await gift(replacedBy ?? '')).toMatchObject({ amountMinor: 4000, donor: null });
+
+    await answer(call('POST', `/gift-payments/${waiting.id}/match`, { giftId: byHand.id }));
+    const kept = await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('SELECT payer_ref FROM fundraising.payment WHERE id = $1', [waiting.id]),
+    );
+    expect(kept.rows).toEqual([{ payer_ref: null }]);
+  });
+});

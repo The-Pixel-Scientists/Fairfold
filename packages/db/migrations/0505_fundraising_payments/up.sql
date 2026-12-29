@@ -374,8 +374,8 @@ GRANT SELECT,
       INSERT (tenant_id, platform, import_id, kind, external_id, payment_ref, taken_on,
               amount_minor, fee_minor, currency, payer_name, payer_email, detail, status,
               deposit_id),
-      UPDATE (status, gift_id, deposit_id, fee_minor, payer_name, payer_email, detail, decided_at,
-              decided_by)
+      UPDATE (status, gift_id, deposit_id, fee_minor, payer_name, payer_email, payer_ref, detail,
+              decided_at, decided_by)
    ON fundraising.payment TO app_api;
 GRANT SELECT,
       INSERT (tenant_id, platform, source_id, kind, external_id, payment_ref, payer_ref,

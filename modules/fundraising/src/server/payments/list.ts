@@ -56,6 +56,7 @@ const columns = (query: ReturnType<typeof listed>) =>
     'p.gift_id',
     'p.deposit_id',
     eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
+    'd.status as deposit_status',
     's.name as source_name',
     eb.fn.coalesce('s.campaign_id', 'i.campaign_id').as('campaign_id'),
     eb.fn.coalesce('s.fund_id', 'i.fund_id').as('fund_id'),
@@ -108,9 +109,9 @@ export async function describePayments(
       reference: row.external_id,
       gift: giftOf(row.gift_id),
       payout:
-        row.deposit_id === null || row.arrived_on === null
+        row.deposit_id === null || row.arrived_on === null || row.deposit_status === 'failed'
           ? null
-          : { id: row.deposit_id, on: row.arrived_on },
+          : { id: row.deposit_id, on: row.arrived_on, coming: row.deposit_status === 'coming' },
       match:
         match === undefined
           ? null
@@ -169,6 +170,7 @@ export function paymentListHandlers(deps: FundraisingDependencies) {
     let found = listed(tx);
     if (query.show !== 'all') found = found.where('p.status', '=', query.show);
     if (query.source !== undefined) found = found.where('p.source_id', '=', query.source);
+    if (query.payout !== undefined) found = found.where('p.deposit_id', '=', query.payout);
     if (query.q !== '') {
       const words = pattern(query.q);
       const donors = present(await deps.search(tx, query.q));

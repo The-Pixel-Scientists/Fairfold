@@ -86,7 +86,8 @@ const zoneOf = async (tx: Tx): Promise<string> =>
 /**
  * The gifts that came in, those since paid back included. One recorded by
  * mistake was never money, so it is not here at all. Neither is one whose
- * payment never went through, unless a payment service had paid it first.
+ * payment never went through, unless it had reached the bank first: paid in
+ * with others, or paid by a payment service.
  */
 const cameIn = (tx: Tx) =>
   fundraisingDb(tx)
@@ -95,7 +96,20 @@ const cameIn = (tx: Tx) =>
       eb.or([
         eb('status', '=', 'recorded'),
         eb('void_reason', 'in', ['refunded', 'disputed']),
-        eb('given_back_on', 'is not', null),
+        eb.and([
+          eb('void_reason', '=', 'bounced'),
+          eb.or([
+            eb('deposit_id', 'is not', null),
+            eb(
+              'id',
+              'in',
+              fundraisingDb(tx)
+                .selectFrom('fundraising.payment')
+                .select('gift_id')
+                .where('gift_id', 'is not', null),
+            ),
+          ]),
+        ]),
       ]),
     );
 

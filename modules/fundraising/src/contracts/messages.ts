@@ -48,6 +48,7 @@ export const fundraisingMessages = {
   ask: 'Choose an ask from the list.',
   giftAidBar: 'Choose a reason from the list, or leave it empty.',
   voidReason: 'Say why it is being taken out.',
+  givenBackOn: 'Enter the day the money went back, from the day the gift came in up to today.',
   frequency: 'Choose how often it is paid.',
   startsOn: 'Enter the day of the first payment.',
   endsOn: 'Enter a last day that is on or after the first day, or leave it empty.',
@@ -191,6 +192,8 @@ export const fundraisingRefusals = {
   paymentInDraft:
     'This gift is on the Gift Aid claim you are making up. Take it off the claim first.',
   paymentGiftTaken: 'That gift already belongs to another payment.',
+  paymentDiffers:
+    'What went back does not fit the gift, because it is more than the gift or in another currency. Take the gift out by hand, then put this right.',
   paymentClaimed:
     'You have claimed Gift Aid on that gift, and the giving site claims it too. Take the gift out, then record this payment instead.',
   fileTaken: 'Every row of this file is here already.',
@@ -199,10 +202,24 @@ export const fundraisingRefusals = {
   giftHasPayment:
     'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
   giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',
+  giftFundPaidIn:
+    'This gift was paid in with others, so its fund stays as it is. Undo the paying-in first, then change the fund.',
+  giftFundFixed:
+    'This gift is in a payout that has been matched, so its fund stays as it is. Move the money to the right fund in Fund Accounting instead.',
+  paymentMatched:
+    'One of these payments is in a payout that has been matched, so what was said about it stays as it is. If the money went back since, take the gift out instead.',
+  paymentPutRight:
+    'This money went back from a gift that is still recorded. Put the gift right instead of leaving this out.',
   giftAmountFixed:
     'This gift is matched to money that reached the bank, so its amount and currency stay as they are.',
   paidInTaken: 'One of these gifts has already been paid in, or came from a payment service.',
   paidInCurrency: 'Gifts paid in together are all in the same currency.',
+  paidInBack:
+    'One of these gifts was taken out after it was paid in, so the paying-in stays as it is.',
+  paidInClaimed:
+    'Gift Aid was claimed on small donations in this paying-in, so it stays as it is. If the claim has not been sent, take them off it first.',
+  paidInSent:
+    'This paying-in was sent to your accounts package. Void it there first. Fairfold looks once a day, and lets you undo it here once it has seen that.',
   paidInMistake:
     'A payout is the service’s own record, so it stays. Only a paying-in made up here can be undone.',
 } as const;

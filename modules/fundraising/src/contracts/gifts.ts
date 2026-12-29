@@ -106,6 +106,8 @@ export const voidReasonLabels: Readonly<Record<VoidReason, string>> = {
 
 export const voidGiftSchema = z.strictObject({
   reason: choice(voidReasons, fundraisingMessages.voidReason),
+  /** The day the money went back; today where nobody says. A mistake was never money, so it has none. */
+  givenBackOn: day(fundraisingMessages.givenBackOn).optional(),
 });
 
 export type VoidGift = z.infer<typeof voidGiftSchema>;
@@ -174,12 +176,12 @@ export const giftSchema = giftRowSchema.extend({
   updatedAt: timestampSchema,
   voidedBy: staffSchema.nullable(),
   voidedAt: timestampSchema.nullable(),
-  /** The day the money went back, where a payment service said. */
+  /** The day the money went back, as a payment service or a person said. */
   givenBackOn: dateSchema.nullable(),
   /** The payment it was, where it came through a service or a giving site. */
   payment: giftPaymentSchema.nullable(),
   /** The payout or paying-in that took it to the bank. */
-  deposit: z.object({ id: idSchema, on: dateSchema }).nullable(),
+  deposit: z.object({ id: idSchema, on: dateSchema, coming: z.boolean() }).nullable(),
   /** The gift it stands in place of, and the one that stands in its own, after part went back. */
   replaces: idSchema.nullable(),
   replacedBy: idSchema.nullable(),
@@ -220,6 +222,8 @@ export const giftQuerySchema = z.strictObject({
   promise: idSchema.optional(),
   legacy: idSchema.optional(),
   ask: idSchema.optional(),
+  /** A payment, for the gifts recorded by hand that could be the same money. */
+  payment: idSchema.optional(),
   from: dateSchema.optional(),
   to: dateSchema.optional(),
   page: pageSchema,

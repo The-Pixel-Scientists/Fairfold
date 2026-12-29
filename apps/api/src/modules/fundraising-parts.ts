@@ -14,6 +14,7 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { funderDays, funderToday } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { sumSentToAccounts } from '@pixel-scientists/finance/server';
 import type { SupporterName } from '@pixel-scientists/fundraising/contracts';
 import {
   sendLetter,
@@ -169,6 +170,7 @@ export function fundraisingDependencies({
     memberNames,
     staff: (tx) => platform.membersWith(tx, 'fundraising.records.read'),
     funds: async (tx) => ((await switchedOn(tx, 'funds')) ? namedFunds(tx) : []),
+    sentToAccounts: sumSentToAccounts,
     today: funderToday,
     dayOf: funderDays,
     ...(keys === undefined

@@ -29,6 +29,7 @@ import {
   type PaymentPlatform,
   type PaymentRow,
   type ToPayIn,
+  type ToPayInFilter,
 } from '../../contracts/index.ts';
 import {
   fieldProblem,
@@ -120,6 +121,20 @@ const rowOf = (row: Listed): DepositRow => ({
   waiting: Number(row.waiting ?? 0),
 });
 
+/** The order the parts are shown in: money in, money out, then the rest. */
+const PARTS: readonly DepositPart['kind'][] = [
+  'payment',
+  'gift_aid',
+  'dispute_won',
+  'refund',
+  'dispute',
+  'failure',
+  'left_out',
+  'other',
+  'fee',
+  'unlisted',
+];
+
 /** How a payout adds up. What the service did not list is a part of its own, so the parts always do. */
 export function partsOf(amountMinor: number, payments: readonly PaymentRow[]): DepositPart[] {
   const parts = new Map<DepositPart['kind'], DepositPart>();
@@ -136,7 +151,7 @@ export function partsOf(amountMinor: number, payments: readonly PaymentRow[]): D
   }
   const listed = [...parts.values()].reduce((sum, part) => sum + part.amountMinor, 0);
   if (listed !== amountMinor) add('unlisted', amountMinor - listed);
-  return [...parts.values()];
+  return PARTS.flatMap((kind) => parts.get(kind) ?? []);
 }
 
 export function depositHandlers(deps: FundraisingDependencies) {
@@ -211,7 +226,10 @@ export function depositHandlers(deps: FundraisingDependencies) {
   const getDeposit = ({ tx, input }: Args<DepositParams>): Promise<Deposit> =>
     readDeposit(tx, input.params.depositId);
 
-  async function listToPayIn({ tx }: Args<unknown>): Promise<ToPayIn> {
+  async function listToPayIn({
+    tx,
+    input: { query },
+  }: Args<{ query: ToPayInFilter }>): Promise<ToPayIn> {
     const today = await deps.today(tx);
     const recent = daysAfter(today, -PAY_IN_DAYS);
     const { smallDonations } = await readSettings(tx);
@@ -219,15 +237,28 @@ export function depositHandlers(deps: FundraisingDependencies) {
     const oldest = taxYearDays(openTaxYears(today).at(-1) ?? taxYearOf(today)).startsOn;
     const since = smallDonations.on && oldest < recent ? oldest : recent;
     const methods = await togetherMethods(tx);
-    if (methods.length === 0) return { gifts: [], since, more: false };
-    const gifts = giftsStanding(tx, await readAidFacts(deps, tx))
+    if (methods.length === 0) return { gifts: [], since, more: false, older: 0 };
+    const leftOver = await leftOfPaidIn(tx);
+    let gifts = giftsStanding(tx, await readAidFacts(deps, tx))
       .where('gift.status', '=', 'recorded')
       .where('gift.method_key', 'in', methods)
       .where('gift.deposit_id', 'is', null)
-      .where('gift.received_on', '>=', since)
       .where((eb) => eb('gift.id', 'not in', paidGifts(tx)));
+    if (leftOver.size > 0) gifts = gifts.where('gift.id', 'not in', [...leftOver]);
+    const older =
+      query.all === 'yes'
+        ? 0
+        : Number(
+            (
+              await gifts
+                .where('gift.received_on', '<', since)
+                .select((eb) => eb.fn.countAll<string>().as('n'))
+                .executeTakeFirstOrThrow()
+            ).n,
+          );
+    if (query.all !== 'yes') gifts = gifts.where('gift.received_on', '>=', since);
     const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
-    return { gifts: rows.slice(0, MAX_PAID_IN), since, more: rows.length > MAX_PAID_IN };
+    return { gifts: rows.slice(0, MAX_PAID_IN), since, more: rows.length > MAX_PAID_IN, older };
   }
 
   async function payIn({
@@ -241,14 +272,7 @@ export function depositHandlers(deps: FundraisingDependencies) {
     const db = fundraisingDb(tx);
     const gifts = await db
       .selectFrom('fundraising.gift as g')
-      .select((eb) => [
-        'g.id',
-        'g.amount_minor',
-        'g.currency',
-        'g.status',
-        'g.deposit_id',
-        eb('g.id', 'in', paidGifts(tx)).as('paid'),
-      ])
+      .select(['g.id', 'g.amount_minor', 'g.currency', 'g.status', 'g.deposit_id'])
       .where('g.id', 'in', body.giftIds)
       .orderBy('g.id')
       .forUpdate('g')
@@ -256,7 +280,13 @@ export function depositHandlers(deps: FundraisingDependencies) {
     if (gifts.length !== body.giftIds.length || gifts.some(({ status }) => status !== 'recorded')) {
       throw field('giftIds', fundraisingMessages.paidInGifts);
     }
-    if (gifts.some((gift) => gift.deposit_id !== null || Boolean(gift.paid))) {
+    // Asked only now the gifts are held, so a payment matched to one a moment ago counts.
+    const paid = await paidGifts(tx).where('p.gift_id', 'in', body.giftIds).execute();
+    const leftOver = await leftOfPaidIn(tx);
+    if (
+      paid.length > 0 ||
+      gifts.some((gift) => gift.deposit_id !== null || leftOver.has(gift.id))
+    ) {
       throw refuse('paidInTaken');
     }
     const [currency, ...others] = new Set(gifts.map((gift) => gift.currency));
@@ -306,6 +336,28 @@ export function depositHandlers(deps: FundraisingDependencies) {
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     if (row.kind !== 'paid_in') throw refuse('paidInMistake');
+    const gifts = await db
+      .selectFrom('fundraising.gift')
+      .select(['id', 'status'])
+      .where('deposit_id', '=', depositId)
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    // It came in and went back, and without the paying-in it would only have gone back.
+    if (gifts.some(({ status }) => status !== 'recorded')) throw refuse('paidInBack');
+    const claimed = await db
+      .selectFrom('fundraising.small_line')
+      .select('id')
+      .where(
+        'gift_id',
+        'in',
+        gifts.map(({ id }) => id),
+      )
+      .limit(1)
+      .executeTakeFirst();
+    // Small donations are claimed only on money that was banked.
+    if (claimed !== undefined) throw refuse('paidInClaimed');
+    if (await deps.sentToAccounts(tx, depositId)) throw refuse('paidInSent');
     await db
       .updateTable('fundraising.gift')
       .set({ deposit_id: null, updated_by: context.membership.id })
@@ -321,6 +373,24 @@ export function depositHandlers(deps: FundraisingDependencies) {
   }
 
   return { listDeposits, getDeposit, readDeposit, listToPayIn, payIn, undoPayIn };
+}
+
+/**
+ * What was left of gifts that were paid in before part of them went back. That
+ * money is in the bank already, on the slip the whole gift was on.
+ */
+async function leftOfPaidIn(tx: Tx): Promise<ReadonlySet<string>> {
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.gift as g')
+    .innerJoin('fundraising.gift as was', 'was.id', 'g.replaces_id')
+    .select(['g.id', 'was.id as was_id', 'was.deposit_id'])
+    .execute();
+  const before = new Map(rows.map((row) => [row.id, row]));
+  const banked = (id: string): boolean => {
+    const row = before.get(id);
+    return row !== undefined && (row.deposit_id !== null || banked(row.was_id));
+  };
+  return new Set(rows.flatMap(({ id }) => (banked(id) ? [id] : [])));
 }
 
 /**

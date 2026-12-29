@@ -95,6 +95,7 @@ import {
   paymentSourceSchema,
   recordPaymentsSchema,
   somePaymentsSchema,
+  toPayInQuerySchema,
   toPayInSchema,
 } from './payments.ts';
 import {
@@ -443,6 +444,7 @@ const listToPayIn = defineRoute({
   method: 'GET',
   path: '/console/gifts-to-pay-in',
   summary: 'List the gifts, such as cash and cheques, that have not reached the bank',
+  query: toPayInQuerySchema,
   responses: { 200: toPayInSchema },
 });
 

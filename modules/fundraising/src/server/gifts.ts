@@ -86,6 +86,13 @@ export const giftValues = (body: GiftInput) => ({
 type GiftValues = ReturnType<typeof giftValues>;
 
 /** Narrows a list of gifts to what someone asked for. */
+const paymentGifts = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.payment')
+    .select('gift_id')
+    .where('gift_id', 'is not', null)
+    .where('kind', 'in', [...incomingKinds]);
+
 export function filtered(
   tx: Tx,
   facts: AidFacts,
@@ -93,7 +100,8 @@ export function filtered(
   found: readonly string[] | null,
 ): StandingQuery {
   let gifts = giftsStanding(tx, facts);
-  const { show, aid, method, donor, campaign, fund, promise, legacy, ask, from, to, q } = query;
+  const { show, aid, method, donor, campaign, fund, promise, legacy, ask, payment, from, to, q } =
+    query;
   gifts = gifts.where('gift.status', '=', show === 'voided' ? 'voided' : 'recorded');
   if (show === 'unthanked') {
     gifts = gifts
@@ -132,6 +140,22 @@ export function filtered(
   if (promise !== undefined) gifts = gifts.where('gift.promise_id', '=', promise);
   if (legacy !== undefined) gifts = gifts.where('gift.legacy_id', '=', legacy);
   if (ask !== undefined) gifts = gifts.where('gift.ask_id', '=', ask);
+  if (payment !== undefined) {
+    const db = fundraisingDb(tx);
+    gifts = gifts
+      .where('gift.deposit_id', 'is', null)
+      .where((eb) =>
+        eb.exists(
+          db
+            .selectFrom('fundraising.payment as p')
+            .select('p.id')
+            .where('p.id', '=', payment)
+            .whereRef('p.amount_minor', '=', eb.ref('gift.amount_minor'))
+            .whereRef('p.currency', '=', eb.ref('gift.currency')),
+        ),
+      )
+      .where('gift.id', 'not in', paymentGifts(tx));
+  }
   if (from !== undefined) gifts = gifts.where('gift.received_day', '>=', from);
   if (to !== undefined) gifts = gifts.where('gift.received_day', '<=', to);
   if (q !== '' && found !== null) {
@@ -438,8 +462,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
         ? undefined
         : await db
             .selectFrom('fundraising.deposit')
-            .select((eb) => ['id', eb.cast<string>('arrived_on', 'text').as('on')])
+            .select((eb) => [
+              'id',
+              eb.cast<string>('arrived_on', 'text').as('on'),
+              eb('status', '=', 'coming').as('coming'),
+            ])
             .where('id', '=', depositId)
+            // One that failed took nothing to the bank.
+            .where('status', '<>', 'failed')
             .executeTakeFirst();
     const { given_back_on: givenBackOn } = await db
       .selectFrom('fundraising.gift')
@@ -498,7 +528,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
               reference: paid.external_id,
               feeMinor: Number(paid.fee_minor),
             },
-      deposit: deposit ?? null,
+      deposit: deposit === undefined ? null : { ...deposit, coming: Boolean(deposit.coming) },
       replaces: row.replaces_id,
       replacedBy: instead?.id ?? null,
       fixed: row.claim_id !== null || small.length > 0,
@@ -605,6 +635,24 @@ export function giftHandlers(deps: FundraisingDependencies) {
       .where('kind', 'in', [...incomingKinds])
       .executeTakeFirst()) !== undefined;
 
+  /** Whether the gift, or the Gift Aid a site paid on it, is in a payout that has been matched. */
+  const isMatched = async (tx: Tx, giftId: string): Promise<boolean> =>
+    (await fundraisingDb(tx)
+      .selectFrom('fundraising.payment as p')
+      .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
+      .leftJoin('fundraising.payment as about', (join) =>
+        join
+          .onRef('about.platform', '=', 'p.platform')
+          .onRef('about.external_id', '=', 'p.payment_ref')
+          .on('about.kind', '=', 'payment')
+          .on('p.kind', '=', 'gift_aid'),
+      )
+      .select('p.id')
+      .where('d.matched_at', 'is not', null)
+      .where((eb) => eb.or([eb('p.gift_id', '=', giftId), eb('about.gift_id', '=', giftId)]))
+      .limit(1)
+      .executeTakeFirst()) !== undefined;
+
   const claimOn = (tx: Tx, giftId: string) =>
     fundraisingDb(tx)
       .selectFrom('fundraising.claim_line as l')
@@ -631,6 +679,10 @@ export function giftHandlers(deps: FundraisingDependencies) {
       (before.deposit_id !== null || (await hasPayment(tx, giftId)))
     ) {
       throw deps.refuse(409, fundraisingRefusals.giftAmountFixed);
+    }
+    if (before.fund_id !== body.fundId) {
+      if (before.deposit_id !== null) throw deps.refuse(409, fundraisingRefusals.giftFundPaidIn);
+      if (await isMatched(tx, giftId)) throw deps.refuse(409, fundraisingRefusals.giftFundFixed);
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);
@@ -670,11 +722,17 @@ export function giftHandlers(deps: FundraisingDependencies) {
       if (before.deposit_id !== null) throw deps.refuse(409, fundraisingRefusals.giftPaidIn);
       if (await hasPayment(tx, giftId)) throw deps.refuse(409, fundraisingRefusals.giftHasPayment);
     }
+    const today = await deps.today(tx);
+    const backOn = body.reason === 'mistake' ? null : (body.givenBackOn ?? today);
+    if (backOn !== null && (backOn < before.received_on || backOn > today)) {
+      throw field('givenBackOn', fundraisingMessages.givenBackOn);
+    }
     await fundraisingDb(tx)
       .updateTable('fundraising.gift')
       .set((eb) => ({
         status: 'voided',
         void_reason: body.reason,
+        given_back_on: backOn,
         voided_at: eb.fn<Date>('now', []),
         voided_by: context.membership.id,
         updated_by: context.membership.id,
@@ -688,6 +746,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       changes: {
         'fundraising.gift.status': { before: 'recorded', after: 'voided' },
         'fundraising.gift.void_reason': { after: body.reason },
+        ...(backOn === null ? {} : { 'fundraising.gift.given_back_on': { after: backOn } }),
       },
     });
     return readGift(tx, giftId);

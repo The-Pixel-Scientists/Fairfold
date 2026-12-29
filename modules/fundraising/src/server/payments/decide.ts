@@ -23,6 +23,7 @@ import {
 import {
   fieldProblem,
   fundraisingDb,
+  isErased,
   present,
   refusing,
   type Args,
@@ -48,6 +49,7 @@ export interface PaymentWork extends WaitingPayment {
   readonly source_id: string | null;
   readonly import_id: string | null;
   readonly gift_id: string | null;
+  readonly deposit_id: string | null;
   readonly detail: string;
 }
 
@@ -71,6 +73,7 @@ export const paymentWork = (tx: Tx) =>
       'detail',
       'status',
       'gift_id',
+      'deposit_id',
     ]);
 
 type WorkRow = Awaited<ReturnType<ReturnType<typeof paymentWork>['execute']>>[number];
@@ -453,6 +456,9 @@ export function decideHandlers(deps: FundraisingDependencies) {
       .select((eb) => eb.cast<string>('received_on', 'text').as('received_on'))
       .where('id', '=', giftId)
       .executeTakeFirstOrThrow();
+    // Nothing more is written about somebody who was erased, so what is left names nobody.
+    const erased = gift.donor_party_id !== null && (await isErased(tx, gift.donor_party_id));
+    const donorId = erased ? null : gift.donor_party_id;
     const thanked = await db
       .selectFrom('fundraising.letter_gift as t')
       .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
@@ -464,7 +470,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
       .insertInto(GIFT)
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        donor_party_id: gift.donor_party_id,
+        donor_party_id: donorId,
         received_on: gift.received_on,
         amount_minor: leftMinor,
         currency: gift.currency,
@@ -473,13 +479,13 @@ export function decideHandlers(deps: FundraisingDependencies) {
         campaign_id: gift.campaign_id,
         fund_id: gift.fund_id,
         restriction: gift.restriction,
-        promise_id: gift.promise_id,
+        promise_id: erased ? null : gift.promise_id,
         legacy_id: gift.legacy_id,
         ask_id: gift.ask_id,
         benefit_minor: Math.min(Number(gift.benefit_minor), leftMinor),
         gift_aid_bar: gift.gift_aid_bar,
         // Nobody is thanked twice for the same gift.
-        thanks_wanted: gift.thanks_wanted && thanked === undefined,
+        thanks_wanted: gift.thanks_wanted && thanked === undefined && !erased,
         note: gift.note,
         import_id: gift.import_id,
         replaces_id: giftId,
@@ -500,7 +506,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
       .where('ended_on', 'is', null)
       .where('emptied_at', 'is', null)
       .executeTakeFirst();
-    if (own !== undefined) {
+    if (own !== undefined && !erased) {
       const declaration = await db
         .insertInto('fundraising.declaration')
         .values((eb) => ({
@@ -532,7 +538,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
     await context.audit.record({
       action: 'fundraising.gift.recorded',
       entityId: id,
-      ...(gift.donor_party_id === null ? {} : { subjectPartyId: gift.donor_party_id }),
+      ...(donorId === null ? {} : { subjectPartyId: donorId }),
       changes: {
         [`${GIFT}.replaces_id`]: { after: giftId },
         [`${GIFT}.amount_minor`]: { before: null, after: leftMinor },
@@ -540,6 +546,29 @@ export function decideHandlers(deps: FundraisingDependencies) {
       },
     });
     return id;
+  }
+
+  const giftOf = (tx: Tx, giftId: string) =>
+    fundraisingDb(tx)
+      .selectFrom(GIFT)
+      .select(['donor_party_id', 'deposit_id'])
+      .where('id', '=', giftId)
+      .executeTakeFirstOrThrow();
+
+  const ofErased = async (tx: Tx, giftId: string): Promise<boolean> => {
+    const { donor_party_id: donorId } = await giftOf(tx, giftId);
+    return donorId !== null && isErased(tx, donorId);
+  };
+
+  /** Refuses to say otherwise of a payment once its payout has been added up. */
+  async function checkOpen(tx: Tx, payment: PaymentWork): Promise<void> {
+    if (payment.deposit_id === null) return;
+    const deposit = await fundraisingDb(tx)
+      .selectFrom('fundraising.deposit')
+      .select('matched_at')
+      .where('id', '=', payment.deposit_id)
+      .executeTakeFirst();
+    if ((deposit?.matched_at ?? null) !== null) throw refuse('paymentMatched');
   }
 
   async function decided(
@@ -554,6 +583,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
       | 'fundraising.payment.brought_back',
   ): Promise<void> {
     const { status, giftId = null } = to;
+    const forget = giftId !== null && payment.payer_ref !== null && (await ofErased(tx, giftId));
     await refused(() =>
       fundraisingDb(tx)
         .updateTable(PAYMENT)
@@ -561,6 +591,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
           status,
           gift_id: giftId,
           ...(status === 'recorded' ? GONE : {}),
+          ...(forget ? { payer_ref: null } : {}),
           decided_at: status === 'waiting' ? null : eb.fn<Date>('now', []),
           decided_by: status === 'waiting' ? null : context.membership.id,
         }))
@@ -608,9 +639,19 @@ export function decideHandlers(deps: FundraisingDependencies) {
             );
             done.add(whole.id);
           }
+        } else if (parent?.effect === 'on_draft') {
+          throw refuse('paymentInDraft');
+        } else if (
+          (parent?.effect === 'take_out' || parent?.effect === 'reduce') &&
+          !payments.has(parent.paymentId ?? '')
+        ) {
+          // Left out, the gift would go on counting money that is no longer here.
+          throw refuse('paymentPutRight');
         }
       }
       if (payment.gift_id !== null) {
+        await checkOpen(tx, payment);
+        if ((await giftOf(tx, payment.gift_id)).deposit_id !== null) throw refuse('giftPaidIn');
         if (
           (await claimOn(tx, payment.gift_id)) === 'draft' ||
           (await smallClaimsOf(tx, payment.gift_id)).some(({ status }) => status === 'draft')
@@ -645,6 +686,18 @@ export function decideHandlers(deps: FundraisingDependencies) {
       if (change === undefined || change.effect === 'unknown') throw refuse('paymentUnknown');
       if (change.effect === 'payment_first') throw refuse('paymentFirst');
       if (change.effect === 'on_draft') throw refuse('paymentInDraft');
+      if (change.effect === 'differs') throw refuse('paymentDiffers');
+      if (change.byHand && change.giftId !== null) {
+        // Tied to the gift, so what went out follows the fund it had come in for.
+        await decided(
+          tx,
+          context,
+          payment,
+          { status: 'recorded', giftId: change.giftId },
+          'fundraising.payment.given_back',
+        );
+        continue;
+      }
       if (change.effect === 'nothing' || change.giftId === null || change.paymentId === null) {
         await decided(tx, context, payment, { status: 'left_out' }, 'fundraising.payment.left_out');
         continue;
@@ -734,7 +787,24 @@ export function decideHandlers(deps: FundraisingDependencies) {
   }: Args<{ readonly params: { readonly paymentId: string } }>): Promise<void> {
     const payment = await lockedOne(tx, params.paymentId);
     if (payment.status !== 'left_out') throw refuse('paymentDone');
+    await checkOpen(tx, payment);
     await decided(tx, context, payment, { status: 'waiting' }, 'fundraising.payment.brought_back');
+    if (!isIn(payment.kind) || payment.payment_ref === null) return;
+    // What went back of it was left out by itself, because it was no gift. Now it may be one.
+    const returns = await paymentWork(tx)
+      .where('platform', '=', payment.platform)
+      .where('payment_ref', '=', payment.payment_ref)
+      .where('kind', 'in', [...returnedKinds])
+      .where('status', '=', 'left_out')
+      .where('decided_by', 'is', null)
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    for (const row of returns) {
+      const back = asWork(row);
+      await checkOpen(tx, back);
+      await decided(tx, context, back, { status: 'waiting' }, 'fundraising.payment.brought_back');
+    }
   }
 
   return { recordPayments, leavePaymentsOut, givePaymentsBack, matchTo, bringBack };

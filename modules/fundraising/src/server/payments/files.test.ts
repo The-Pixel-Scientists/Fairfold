@@ -69,10 +69,19 @@ describe('how a payout adds up', () => {
     ]);
     expect(parts).toEqual([
       { kind: 'payment', count: 1, amountMinor: 1000 },
-      { kind: 'fee', count: 2, amountMinor: -40 },
-      { kind: 'left_out', count: 1, amountMinor: 1000 },
       { kind: 'refund', count: 1, amountMinor: -200 },
+      { kind: 'left_out', count: 1, amountMinor: 1000 },
+      { kind: 'fee', count: 2, amountMinor: -40 },
       { kind: 'unlisted', count: 1, amountMinor: 40 },
     ]);
+  });
+
+  it('lists its parts in one order, whatever order the payments came in', () => {
+    const payments = [
+      payment({ kind: 'refund', amountMinor: -200 }),
+      payment({ status: 'left_out', feeMinor: 20 }),
+      payment({ feeMinor: 20 }),
+    ];
+    expect(partsOf(1760, payments)).toEqual(partsOf(1760, payments.toReversed()));
   });
 });

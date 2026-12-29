@@ -99,16 +99,29 @@ const payerKeyOf = (row: WaitingPayment): string | null =>
       ? null
       : keyOf(row.platform, `payment ${row.payment_ref}`);
 
+interface PaidBefore {
+  readonly donorId: string;
+  readonly promiseId: string | null;
+  readonly amountMinor: number;
+}
+
 /** Who paid before, by the service's own names for them and for what they paid. */
 async function paidBefore(tx: Tx, rows: readonly WaitingPayment[]) {
   const refs = present(rows.map((row) => (row.kind === 'payment' ? row.payer_ref : null)));
   const about = present(rows.map((row) => (row.kind === 'payment' ? null : row.payment_ref)));
-  const found = new Map<string, { readonly donorId: string; readonly promiseId: string | null }>();
+  const found = new Map<string, PaidBefore>();
   if (refs.length + about.length === 0) return found;
   const before = await fundraisingDb(tx)
     .selectFrom('fundraising.payment as p')
     .innerJoin('fundraising.gift as g', 'g.id', 'p.gift_id')
-    .select(['p.platform', 'p.payer_ref', 'p.payment_ref', 'g.donor_party_id', 'g.promise_id'])
+    .select([
+      'p.platform',
+      'p.payer_ref',
+      'p.payment_ref',
+      'g.donor_party_id',
+      'g.promise_id',
+      'g.amount_minor',
+    ])
     .where((eb) =>
       eb.or([
         ...(refs.length === 0 ? [] : [eb('p.payer_ref', 'in', refs)]),
@@ -127,10 +140,12 @@ async function paidBefore(tx: Tx, rows: readonly WaitingPayment[]) {
     payment_ref: paid,
     donor_party_id: donorId,
     promise_id: promiseId,
+    amount_minor: amount,
   } of before) {
     if (donorId === null) continue;
-    if (ref !== null) found.set(keyOf(platform, ref), { donorId, promiseId });
-    if (paid !== null) found.set(keyOf(platform, `payment ${paid}`), { donorId, promiseId });
+    const last = { donorId, promiseId, amountMinor: Number(amount) };
+    if (ref !== null) found.set(keyOf(platform, ref), last);
+    if (paid !== null) found.set(keyOf(platform, `payment ${paid}`), last);
   }
   return found;
 }
@@ -141,35 +156,37 @@ async function handRecorded(tx: Tx, rows: readonly WaitingPayment[]) {
   const [first] = days;
   const last = days.at(-1);
   if (first === undefined || last === undefined) return [];
-  return fundraisingDb(tx)
-    .selectFrom('fundraising.gift as g')
-    .select((eb) => [
-      'g.id',
-      'g.donor_party_id',
-      eb.cast<string>('g.received_on', 'text').as('received_on'),
-      'g.amount_minor',
-      'g.currency',
-      'g.reference',
-    ])
-    .where('g.status', '=', 'recorded')
-    .where('g.deposit_id', 'is', null)
-    .where('g.received_on', '>=', daysAfter(first, -NEAR_DAYS))
-    .where('g.received_on', '<=', daysAfter(last, NEAR_DAYS))
-    .where('g.amount_minor', 'in', [...new Set(rows.map((row) => String(row.amount_minor)))])
-    .where((eb) =>
-      eb.not(
-        eb.exists(
-          eb
-            .selectFrom('fundraising.payment as p')
-            .select('p.id')
-            .whereRef('p.gift_id', '=', 'g.id')
-            .where('p.kind', 'in', [...incomingKinds]),
+  return (
+    fundraisingDb(tx)
+      .selectFrom('fundraising.gift as g')
+      .select((eb) => [
+        'g.id',
+        'g.donor_party_id',
+        eb.cast<string>('g.received_on', 'text').as('received_on'),
+        'g.amount_minor',
+        'g.currency',
+        'g.reference',
+      ])
+      // One already paid in is the same money too, so nobody records it a second time.
+      .where('g.status', '=', 'recorded')
+      .where('g.received_on', '>=', daysAfter(first, -NEAR_DAYS))
+      .where('g.received_on', '<=', daysAfter(last, NEAR_DAYS))
+      .where('g.amount_minor', 'in', [...new Set(rows.map((row) => String(row.amount_minor)))])
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('fundraising.payment as p')
+              .select('p.id')
+              .whereRef('p.gift_id', '=', 'g.id')
+              .where('p.kind', 'in', [...incomingKinds]),
+          ),
         ),
-      ),
-    )
-    .orderBy('g.received_on')
-    .orderBy('g.id')
-    .execute();
+      )
+      .orderBy('g.received_on')
+      .orderBy('g.id')
+      .execute()
+  );
 }
 
 /** Whose each payment that waits probably is, by its id. */
@@ -222,7 +239,11 @@ export async function matchPayments(
       const promiseId =
         donor === null || same !== undefined
           ? null
-          : known && last.promiseId !== null && promises.live(last.promiseId, row.currency)
+          : // The same payer can give something extra, which their promise never asked for.
+            known &&
+              last.promiseId !== null &&
+              last.amountMinor === row.amount_minor &&
+              promises.live(last.promiseId, row.currency)
             ? last.promiseId
             : promises.find(donor.id, row.currency, row.amount_minor);
       return [
@@ -256,6 +277,8 @@ export interface Return {
   readonly giftId: string | null;
   readonly leftMinor: number;
   readonly claimed: boolean;
+  /** Somebody took the gift out already, because the money went back. */
+  readonly byHand: boolean;
 }
 
 /** What each payment that went back does to the gift it was, by its id. */
@@ -280,6 +303,7 @@ export async function readReturns(
             'g.amount_minor',
             'g.currency',
             'g.status as gift_status',
+            'g.void_reason',
             'a.claim_status',
           ])
           .where('p.payment_ref', 'in', refs)
@@ -299,15 +323,19 @@ export async function readReturns(
         giftId: parent?.gift_id ?? null,
         leftMinor: 0,
         claimed: false,
+        byHand: false,
       };
       const answer = (effect: ReturnEffect, more: Partial<Return> = {}) =>
         [row.id, { ...nothing, effect, ...more }] as const;
       if (parent === undefined) return answer('unknown');
       if (parent.status === 'waiting') return answer('payment_first');
-      if (parent.gift_id === null || parent.gift_status !== 'recorded') return answer('nothing');
+      if (parent.gift_id === null || parent.gift_status !== 'recorded') {
+        return answer('nothing', { byHand: ![null, 'mistake'].includes(parent.void_reason) });
+      }
       if (parent.claim_status === 'draft') return answer('on_draft');
-      const leftMinor =
-        parent.currency === row.currency ? Number(parent.amount_minor) + row.amount_minor : 0;
+      const leftMinor = Number(parent.amount_minor) + row.amount_minor;
+      // More went back than came in, or it went in another currency, so nobody can say what is left.
+      if (parent.currency !== row.currency || leftMinor < 0) return answer('differs');
       const claimed = parent.claim_status !== null;
       return leftMinor > 0
         ? answer('reduce', { leftMinor, claimed })

@@ -888656,6 +888656,16 @@
           {
             "schema": {
               "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "payment",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "date",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
@@ -889844,9 +889854,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -890638,9 +890649,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -891570,9 +891582,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -891902,7 +891915,8 @@
                   "reason": {
                     "type": "string",
                     "enum": ["mistake", "refunded", "bounced", "disputed"]
-                  }
+                  },
+                  "givenBackOn": { "type": "string", "format": "date" }
                 },
                 "required": ["reason"],
                 "additionalProperties": false
@@ -892382,9 +892396,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -897908,6 +897923,16 @@
             "required": false
           },
           {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "payout",
+            "required": false
+          },
+          {
             "schema": { "default": 1, "type": "integer", "minimum": 1, "maximum": 100000 },
             "in": "query",
             "name": "page",
@@ -898179,9 +898204,10 @@
                                     "type": "string",
                                     "format": "date",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                                  }
+                                  },
+                                  "coming": { "type": "boolean" }
                                 },
-                                "required": ["id", "on"],
+                                "required": ["id", "on", "coming"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -898413,6 +898439,7 @@
                                       "nothing",
                                       "payment_first",
                                       "on_draft",
+                                      "differs",
                                       "unknown"
                                     ]
                                   },
@@ -899869,9 +899896,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -900086,6 +900114,7 @@
                                 "nothing",
                                 "payment_first",
                                 "on_draft",
+                                "differs",
                                 "unknown"
                               ]
                             },
@@ -900704,9 +900733,10 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                            }
+                            },
+                            "coming": { "type": "boolean" }
                           },
-                          "required": ["id", "on"],
+                          "required": ["id", "on", "coming"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -900921,6 +900951,7 @@
                                 "nothing",
                                 "payment_first",
                                 "on_draft",
+                                "differs",
                                 "unknown"
                               ]
                             },
@@ -902116,9 +902147,10 @@
                                     "type": "string",
                                     "format": "date",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                                  }
+                                  },
+                                  "coming": { "type": "boolean" }
                                 },
-                                "required": ["id", "on"],
+                                "required": ["id", "on", "coming"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -902350,6 +902382,7 @@
                                       "nothing",
                                       "payment_first",
                                       "on_draft",
+                                      "differs",
                                       "unknown"
                                     ]
                                   },
@@ -903409,9 +903442,10 @@
                                     "type": "string",
                                     "format": "date",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                                  }
+                                  },
+                                  "coming": { "type": "boolean" }
                                 },
-                                "required": ["id", "on"],
+                                "required": ["id", "on", "coming"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -903643,6 +903677,7 @@
                                       "nothing",
                                       "payment_first",
                                       "on_draft",
+                                      "differs",
                                       "unknown"
                                     ]
                                   },
@@ -904437,6 +904472,14 @@
       "get": {
         "summary": "List the gifts, such as cash and cheques, that have not reached the bank",
         "tags": ["Fundraising"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["yes"] },
+            "in": "query",
+            "name": "all",
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -904657,9 +904700,14 @@
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
-                    "more": { "type": "boolean" }
+                    "more": { "type": "boolean" },
+                    "older": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
                   },
-                  "required": ["gifts", "since", "more"],
+                  "required": ["gifts", "since", "more", "older"],
                   "additionalProperties": false
                 }
               }

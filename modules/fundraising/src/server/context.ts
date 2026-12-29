@@ -171,6 +171,8 @@ export interface FundraisingDependencies {
   readonly funds: (
     tx: Tx,
   ) => Promise<readonly { readonly id: string; readonly name: string; readonly open: boolean }[]>;
+  /** Whether a sum that reached the bank is in the accounts package, or on its way there. */
+  readonly sentToAccounts: (tx: Tx, sumId: string) => Promise<boolean>;
   /** Today, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
   /** The day, in the tenant's time zone, that each of some moments falls on. */

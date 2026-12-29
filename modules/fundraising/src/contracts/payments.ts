@@ -14,6 +14,7 @@ import { matchKinds, newDonorSchema } from './imports.ts';
 import { fundraisingMessages, says } from './messages.ts';
 import { paymentPlatforms, paymentServices, type PaymentService } from './platforms.ts';
 import {
+  allSchema,
   amount,
   dateSchema,
   day,
@@ -242,6 +243,7 @@ export const returnEffects = [
   'nothing',
   'payment_first',
   'on_draft',
+  'differs',
   'unknown',
 ] as const;
 
@@ -274,7 +276,8 @@ export const paymentRowSchema = z.object({
   detail: z.string(),
   reference: z.string(),
   gift: giftBriefSchema.nullable(),
-  payout: z.object({ id: idSchema, on: dateSchema }).nullable(),
+  /** Null for one that did not arrive. */
+  payout: z.object({ id: idSchema, on: dateSchema, coming: z.boolean() }).nullable(),
   /** Whose it probably is, while it waits. */
   match: z
     .object({
@@ -319,6 +322,7 @@ export const paymentQuerySchema = z.strictObject({
   q: searchSchema,
   show: z.enum(paymentShows).default('waiting'),
   source: idSchema.optional(),
+  payout: idSchema.optional(),
   page: pageSchema,
 });
 
@@ -493,6 +497,13 @@ export const paidInInputSchema = z.strictObject({
 
 export type PaidInInput = z.infer<typeof paidInInputSchema>;
 
+export const toPayInQuerySchema = z.strictObject({
+  /** `yes` lists every gift, however long ago it came in. */
+  all: allSchema,
+});
+
+export type ToPayInFilter = z.output<typeof toPayInQuerySchema>;
+
 /** The gifts not yet in a deposit whose way of giving arrives with others. */
 export const toPayInSchema = z.object({
   gifts: z.array(giftRowSchema),
@@ -500,6 +511,8 @@ export const toPayInSchema = z.object({
   since: dateSchema,
   /** Whether there are more than are listed. */
   more: z.boolean(),
+  /** How many came in before that day, and are listed only when asked for. */
+  older: z.int(),
 });
 
 export type ToPayIn = z.infer<typeof toPayInSchema>;
