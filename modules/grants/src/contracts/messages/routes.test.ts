@@ -24,7 +24,7 @@ describe('message routes', () => {
     expect(new Set(exported)).toEqual(new Set(routes));
   });
 
-  it("let a person reach conversations on applications they work on, and staff a submission's", () => {
+  it("let a person reach conversations on applications they work on, staff a submission's, and list those waiting", () => {
     const mine = '/portal/applications/:applicationId/conversations';
     const theirs = '/console/submissions/:submissionId/conversations';
     expect(routes.map((route) => `${route.method} ${route.path}`)).toEqual([
@@ -41,6 +41,7 @@ describe('message routes', () => {
       `POST ${theirs}/:conversationId/read`,
       `GET ${theirs}/:conversationId/files/:fileId`,
       `PUT ${theirs}/:conversationId/emails/:emailId`,
+      'GET /console/waiting-conversations',
     ]);
     for (const route of routes) {
       expect(route, route.path).toMatchObject(
