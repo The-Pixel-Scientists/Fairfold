@@ -203,8 +203,12 @@ describe('the payments page', () => {
         },
       },
     });
-    open('/payments', session(['finance.payees.read']));
+    open('/payments', session(['finance.payees.read', 'finance.payment_runs.prepare']));
     const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    // A run is offered what the server counted, and told that one run does not hold them all.
+    expect(
+      screen.getByText(/bank details in use: 508 of 520 now\..* One run holds 500 payments/),
+    ).toBeTruthy();
     // Not the £5,000 of the two rows listed.
     expect(within(figures).getByText('£1,300,000')).toBeTruthy();
     expect(within(figures).getByText('520 payments, the 2 due soonest listed below')).toBeTruthy();

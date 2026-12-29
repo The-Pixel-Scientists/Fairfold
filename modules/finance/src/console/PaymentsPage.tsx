@@ -30,6 +30,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   financeRoutes,
+  MAX_RUN_ITEMS,
   paymentRunGroups,
   paymentRunStatuses,
   returnReasons,
@@ -89,23 +90,37 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
 ];
 
 /** Makes a run of the waiting payments, all of them or those due by a date, and opens it. */
-function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
+function MakeRun({
+  waiting,
+  totals,
+}: {
+  waiting: readonly PaymentRequest[];
+  /** Every payment waiting, counted by the server, where `waiting` is only the ones due soonest. */
+  totals: PaymentRequestTotals | null;
+}) {
   const [dueBy, setDueBy] = useState<string | null>(null);
   const navigate = useNavigate();
   const form = useSubmit(['due-by'], async () => {
     const run = await makeRun(dueBy === null ? {} : { dueBy });
     navigate(runPath(run.id));
   });
-  const ready = waiting.filter((request) => request.payable).length;
+  // Counted from the list where it is whole, and by the server where it is cut short.
+  const all = totals?.payments ?? waiting.length;
+  const ready =
+    totals === null
+      ? waiting.filter((request) => request.payable).length
+      : totals.payments - totals.notPayable.payments;
   const again = waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         <p className="text-body text-muted">
-          A run takes the waiting payments whose payees have bank details in use: {ready} of{' '}
-          {waiting.length} now. Someone else then approves the run before its payment file can be
-          released.
+          A run takes the waiting payments whose payees have bank details in use:{' '}
+          {formatNumber(ready)} of {formatNumber(all)} now. Someone else then approves the run
+          before its payment file can be released.
+          {ready > MAX_RUN_ITEMS &&
+            ` One run holds ${formatNumber(MAX_RUN_ITEMS)} payments, those due soonest first; make another for the rest.`}
           {again > 0 &&
             ` ${String(again)} of those ${again === 1 ? 'goes' : 'go'} to the same details ${again === 1 ? 'it' : 'they'} came back from.`}
         </p>
@@ -431,7 +446,7 @@ function Payments({
           title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
         />
       )}
-      {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
+      {canPrepare && requests.length > 0 && <MakeRun waiting={requests} totals={totals} />}
       <RunsPanel first={loaded.runs} />
       {stepUp.dialog}
     </>
