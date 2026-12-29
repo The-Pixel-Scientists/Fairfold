@@ -31,7 +31,7 @@ import type { RunRejection } from './loaders.ts';
  * long for its column. In a narrow table the name wraps sooner, so the next
  * column shows without scrolling the table sideways.
  */
-export const nameCell = 'block max-w-56 min-w-40 whitespace-normal wrap-break-word @3xl:max-w-96';
+export const nameCell = 'block max-w-56 min-w-40 whitespace-normal wrap-break-word @3xl:max-w-80';
 
 /** £2,500.00, or the amount in its own currency where it is not pounds (#144). */
 export const pounds = (amountMinor: number, currency: string): string =>

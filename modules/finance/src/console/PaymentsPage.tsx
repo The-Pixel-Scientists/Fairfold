@@ -5,6 +5,7 @@ import {
   Button,
   DataTable,
   DateInput,
+  Dialog,
   EmptyState,
   ErrorSummary,
   FormField,
@@ -243,6 +244,8 @@ function Payments({
 }) {
   const [requests, setRequests] = useState(loaded.requests);
   const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
+  // A cancelled payment is not paid unless the tool that asked for it asks again, so ask first.
+  const [cancelling, setCancelling] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
@@ -259,7 +262,7 @@ function Payments({
             <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
           </span>
           {request.paysAgain !== null && (
-            <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            <span className="block max-w-72 text-sm whitespace-normal text-muted">
               Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}
               {returnReasons[request.paysAgain.reason].toLowerCase()}
             </span>
@@ -315,15 +318,10 @@ function Payments({
             header: 'Cancel',
             cell: (request: PaymentRequest) => (
               <Button
-                onClick={() =>
-                  void action.run(
-                    () => cancelRequest(request.id),
-                    (cancelled) => {
-                      setRequests((all) => all.filter(({ id }) => id !== cancelled.id));
-                      return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
-                    },
-                  )
-                }
+                variant="dangerOutline"
+                onClick={() => {
+                  setCancelling(request);
+                }}
               >
                 Cancel{' '}
                 <span className="sr-only">
@@ -431,6 +429,47 @@ function Payments({
       )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
       <RunsPanel first={loaded.runs} />
+      <Dialog
+        open={cancelling !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelling(null);
+        }}
+        title={
+          cancelling === null
+            ? 'Cancel this payment?'
+            : `Cancel the payment of ${pounds(cancelling.amountMinor, cancelling.currency)} to ${cancelling.payeeName}?`
+        }
+        description="It leaves the waiting list and will not go into a payment run. To pay it after all, the tool that asked for it has to ask again."
+        actions={
+          <>
+            <Button
+              data-autofocus
+              onClick={() => {
+                setCancelling(null);
+              }}
+            >
+              Keep the payment
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                const request = cancelling;
+                setCancelling(null);
+                if (request === null) return;
+                void action.run(
+                  () => cancelRequest(request.id),
+                  (cancelled) => {
+                    setRequests((all) => all.filter(({ id }) => id !== cancelled.id));
+                    return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
+                  },
+                );
+              }}
+            >
+              Cancel the payment
+            </Button>
+          </>
+        }
+      />
       {stepUp.dialog}
     </>
   );

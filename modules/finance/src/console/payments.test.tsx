@@ -201,10 +201,23 @@ describe('the payments page', () => {
       },
     });
     open('/payments', preparer);
+    const cancel = await screen.findByRole('button', {
+      name: 'Cancel the payment of £2,500 to Riverside Trust',
+    });
+    // It asks first, and keeping the payment sends nothing.
+    await userEvent.click(cancel);
+    const question = await screen.findByRole('dialog', {
+      name: 'Cancel the payment of £2,500 to Riverside Trust?',
+    });
+    expect(within(question).getByText(/has to ask again\.$/)).toBeTruthy();
+    await userEvent.click(within(question).getByRole('button', { name: 'Keep the payment' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(sent.some(({ key }) => key.startsWith('POST '))).toBe(false);
+
+    await userEvent.click(cancel);
     await userEvent.click(
-      await screen.findByRole('button', {
-        name: 'Cancel the payment of £2,500 to Riverside Trust',
-      }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel the payment' }),
     );
     expect(await screen.findByText('Payment of £2,500 to Riverside Trust cancelled.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
