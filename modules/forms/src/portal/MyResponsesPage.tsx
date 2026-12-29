@@ -2,7 +2,14 @@
 //
 // The forms a signed-in person has answered, newest first.
 
-import { Button, EmptyState, Link, LoadingState, PageHeading } from '@pixel-scientists/ui';
+import {
+  Button,
+  EmptyState,
+  Link,
+  LoadingState,
+  PageHeading,
+  buttonLook,
+} from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { listMyResponses } from '../contracts/index.ts';
@@ -91,6 +98,12 @@ export default function MyResponsesPage() {
           )}
         </div>
       )}
+      {/* The page has no trail of its own, so without this the only way on is the logo. */}
+      <div>
+        <Link to="/" {...buttonLook('secondary', 'w-full sm:w-auto')}>
+          Go to the start page
+        </Link>
+      </div>
     </div>
   );
 }

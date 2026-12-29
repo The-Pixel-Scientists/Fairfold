@@ -98,6 +98,11 @@ describe('the forms section of the front door', () => {
     window.history.pushState(null, '', '/northfield/form-responses');
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(await screen.findByRole('link', { name: 'Funder A survey' })).toBeTruthy();
+    // The list has a way back: it has no breadcrumbs of its own.
+    expect(screen.getByRole('link', { name: 'Go to the start page' })).toHaveProperty(
+      'pathname',
+      '/northfield/',
+    );
   });
 
   it('is left out, and its addresses are not found, when forms is off', async () => {
