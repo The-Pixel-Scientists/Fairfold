@@ -242,6 +242,24 @@ describe('a form whose responses are followed up', () => {
     expect(text).toContain('Follow-up,Who has it');
     expect(text).toContain('New,Ben Okoro');
   });
+
+  it('writes when each came in as a date and time a spreadsheet sorts, where the funder is', () => {
+    const received = (submittedAt: string, zone: string) =>
+      downloadText(
+        responseExportSchema.parse({
+          fields: [],
+          responses: [{ ...responseSummary({}), submittedAt, respondent: null, answers: {} }],
+          more: false,
+        }),
+        zone,
+      )
+        .split('\r\n')[1]
+        ?.split(',')[0];
+    // Half past midnight on 2 June in a British summer.
+    expect(received('2027-06-01T23:30:00Z', 'Europe/London')).toBe('2027-06-02 00:30');
+    expect(received('2027-02-02T09:00:00Z', 'Europe/London')).toBe('2027-02-02 09:00');
+    expect(received('2027-02-02T09:00:00Z', 'Asia/Tokyo')).toBe('2027-02-02 18:00');
+  });
 });
 
 describe('a form with a waiting list', () => {

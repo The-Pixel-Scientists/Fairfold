@@ -135,6 +135,11 @@ describe('grantRow', () => {
     [{ awardDate: '2026-02-30' }, 'no_date'],
     [{ amountAwarded: null }, 'no_amount'],
     [{ amountAwarded: -5 }, 'no_amount'],
+    // Twelve and a half where a comma is the decimal point: never 1,250.
+    [{ amountAwarded: '12,50' }, 'no_amount'],
+    [{ amountAwarded: '1.234,50' }, 'no_amount'],
+    [{ amountAwarded: '' }, 'no_amount'],
+    [{ amountAwarded: '-' }, 'no_amount'],
     [{ currency: 'XXXX1' }, 'no_amount'],
     [{ awardDate: '2019-12-31' }, 'too_old'],
   ])('leaves out %j as %s', (change, reason) => {

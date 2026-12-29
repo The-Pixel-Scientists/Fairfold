@@ -9,7 +9,7 @@ import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 
 import { packFields, showsDecision, type Requester, type SelectedApplication } from './read.ts';
-import { buildModel, plain } from './sections.ts';
+import { answerText, buildModel, plain } from './sections.ts';
 
 const definition = formDefinitionSchema.parse({
   sections: [
@@ -212,5 +212,39 @@ describe('unreleased decisions', () => {
   it('show to everyone once released', () => {
     const model = buildModel(template, nonRecorder, [released], organisations, 'Europe/London');
     expect(text(model)).toContain('Accepted');
+  });
+});
+
+describe('an address answer', () => {
+  const field = formDefinitionSchema.parse({
+    sections: [
+      {
+        id: 's_where',
+        title: 'Where',
+        fields: [
+          { id: 'f_address', type: 'address', label: 'Address', classification: 'personal' },
+        ],
+      },
+    ],
+  }).sections[0]?.fields[0];
+  if (field === undefined) throw new Error('The form has an address question.');
+
+  it('reads as an envelope does, with the country by name, whatever order its parts are kept in', () => {
+    // The database keeps the parts of an answer by the length of their names, not as they were typed.
+    const stored = {
+      town: 'Edderby Colliery',
+      line1: 'Welfare Road',
+      country: 'GB',
+      postcode: 'NF2 7ST',
+    };
+
+    expect(answerText(field, stored)).toBe(
+      'Welfare Road, Edderby Colliery, NF2 7ST, United Kingdom',
+    );
+  });
+
+  it('still gives what it holds when it is not in the shape of an address', () => {
+    expect(answerText(field, { note: 'Above the shop' })).toBe('Above the shop');
+    expect(answerText(field, {})).toBe('No answer');
   });
 });

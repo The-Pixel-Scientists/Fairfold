@@ -151,6 +151,8 @@ describe('grants history', () => {
         'No organisation in the CRM has this identifier or name. Add it to the CRM first.',
       ),
     ).toBeTruthy();
+    // OLD-2 is the second row of history, which a spreadsheet shows as row 3 under the headings.
+    expect(within(rows).getByRole('cell', { name: '3' })).toBeTruthy();
   });
 
   it("leaves out the last import's round when it is another programme's", async () => {

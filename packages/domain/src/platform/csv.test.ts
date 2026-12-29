@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+import { cellWords, columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
 
 const cellsOf = (file: string) => readCsvRows(file).map(({ cells }) => cells);
 
@@ -76,6 +76,46 @@ describe('a file someone chooses', () => {
       { row: 1, cells: ['a', 'b'] },
       { row: 4, cells: ['c\nd', 'e'] },
     ]);
+  });
+
+  it('reads a month by its name or the start of it, and nothing that only begins like one', () => {
+    for (const day of ['4 March 2026', '04-Mar-2026', '4 mar 26']) {
+      expect(readDay(day)).toBe('2026-03-04');
+    }
+    expect(readDay('1 Sept 2026')).toBe('2026-09-01');
+    for (const day of ['4 Marzipan 2026', '4 Ma 2026', '1 Febtember 2026']) {
+      expect(readDay(day)).toBeNull();
+    }
+  });
+
+  it('keeps the rows after a quotation mark that is never closed', () => {
+    expect(readCsvRows('Name,Note\nAda,"12 inch\nBo,fine\nCy,"a ""b"" c"\n')).toEqual([
+      { row: 1, cells: ['Name', 'Note'] },
+      { row: 2, cells: ['Ada', '"12 inch'] },
+      { row: 3, cells: ['Bo', 'fine'] },
+      { row: 4, cells: ['Cy', 'a "b" c'] },
+    ]);
+    expect(cellsOf('a,"')).toEqual([['a', '"']]);
+    expect(cellsOf('a,"b""')).toEqual([['a', '"b""']]);
+  });
+
+  it('finds what separates the values, whatever a quoted heading holds', () => {
+    expect(cellsOf('"Name, in full";Amount\nAda;12,50\n')).toEqual([
+      ['Name, in full', 'Amount'],
+      ['Ada', '12,50'],
+    ]);
+    expect(cellsOf('Name\tAmount\nAda\t1\n')).toEqual([
+      ['Name', 'Amount'],
+      ['Ada', '1'],
+    ]);
+  });
+
+  it('has the words of a cell on one line, without the marks nobody can see', () => {
+    expect(cellWords(' Thank you\r\nfor all\tyou do\u2028always ')).toBe(
+      'Thank you for all you do always',
+    );
+    expect(cellWords('Zero\u200Bwidth\u00AD \u200Eand\uFEFF\u00A0more')).toBe('Zerowidth and more');
+    expect(cellWords('Zoë O’Brien 🎉')).toBe('Zoë O’Brien 🎉');
   });
 
   it('has its columns found by the headings they are known by', () => {

@@ -16,6 +16,8 @@
 // reads the tenant's time zone, the publisher details and a released
 // award's round and programme, and erasure deletes monitoring answers by
 // application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
+// It also reads which variation changed an award and each grant's status
+// (migration 0555).
 // The export reads a revision request, and its check runs as the worker
 // when the worker changes an application (migration 0300).
 // The cross-tenant tests of grants.decision, grants.decision_email,
@@ -122,6 +124,24 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'to_stage_id',
     'moved_at',
     'moved_by',
+  ],
+  // Migration 0555: the publication job counts an award as the grants
+  // register shows it. A variation's reason and who recorded a status stay out.
+  'grants.variation': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'award_after_minor',
+    'settled_at',
+  ],
+  'grants.grant_status': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'effective_on',
+    'created_at',
   ],
   'grants.application_file': [
     'tenant_id',

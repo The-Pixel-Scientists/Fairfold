@@ -335,6 +335,15 @@ describe("what a client's token reaches", () => {
     for (const bad of [forged, 'fct_not-a-token', `${token.slice(0, -8)}AAAAAAAA`]) {
       expect((await asClient(bad, '/console/submissions')).statusCode, bad).toBe(401);
     }
+    // A program is told its token is the trouble, in the header and in words.
+    const told = await asClient('fct_not-a-token', '/console/submissions');
+    expect(told.headers['www-authenticate']).toBe('Bearer error="invalid_token"');
+    expect(told.headers['content-type']).toContain('application/problem+json');
+    expect(told.json()).toMatchObject({
+      status: 401,
+      detail:
+        'This access token is not valid or has run out. Get a new one with the client’s ID and secret.',
+    });
 
     const late = await tokenOf(made);
     await rowsOf(
@@ -342,7 +351,9 @@ describe("what a client's token reaches", () => {
       `UPDATE connect.api_token SET expires_at = now() - interval '1 second' WHERE token_hash = $1`,
       [readCredential('token', late)?.hash],
     );
-    expect((await asClient(late, '/console/submissions')).statusCode).toBe(401);
+    const ranOut = await asClient(late, '/console/submissions');
+    expect(ranOut.statusCode).toBe(401);
+    expect(ranOut.headers['www-authenticate']).toBe('Bearer error="invalid_token"');
 
     await switchModule(a, 'grants', false);
     expect((await asClient(token, '/console/submissions')).statusCode).toBe(404);

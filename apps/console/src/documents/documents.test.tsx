@@ -80,12 +80,12 @@ describe('documents', () => {
     await userEvent.upload(screen.getByLabelText('Manifest'), manifest);
     await screen.findByText(/has 1 row to send and 1 with a problem/);
     expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Line 3');
-    await userEvent.click(screen.getByRole('button', { name: 'Send 1 rows' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send 1 row' }));
     await screen.findByText('1 of 1');
     expect(sent.find(({ key }) => key === rows)?.body).toEqual({
       rows: [
         {
-          row: 1,
+          row: 2,
           fileName: 'report.pdf',
           reference: 'GB-CHC-1234567',
           label: null,
