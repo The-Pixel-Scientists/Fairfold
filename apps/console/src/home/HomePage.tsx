@@ -122,24 +122,27 @@ function Tasks({ home, grants, retry }: { home: Home; grants: boolean; retry: ()
             id="home-tasks-list"
             className="divide-y divide-divider rounded-lg border border-divider bg-surface"
           >
-            {shown.map((task, index) => (
-              <li
-                key={task.key}
-                ref={index === first ? firstMore : undefined}
-                className="flex items-start gap-3 px-3 py-2 sm:px-4"
-              >
-                <NoticeMark tone={task.tone} />
-                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
-                  <p className="font-semibold text-ink">
-                    {`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
-                  </p>
-                  <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
-                  <Link to={task.to} className="max-sm:basis-full lg:text-right">
-                    {task.action}
-                  </Link>
-                </div>
-              </li>
-            ))}
+            {shown.map((task, index) => {
+              const title = `${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`;
+              return (
+                <li
+                  key={task.key}
+                  ref={index === first ? firstMore : undefined}
+                  className="flex items-start gap-3 px-3 py-2 sm:px-4"
+                >
+                  <NoticeMark tone={task.tone} />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
+                    <p className="font-semibold text-ink">{title}</p>
+                    <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
+                    {/* "See them" twice in a list of links says nothing, so the link carries its row's title. */}
+                    <Link to={task.to} className="max-sm:basis-full lg:text-right">
+                      {task.action}
+                      <span className="sr-only">: {title}</span>
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           {first < tasks.length && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

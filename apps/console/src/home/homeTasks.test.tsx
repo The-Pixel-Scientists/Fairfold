@@ -85,7 +85,7 @@ describe('a long list of what is waiting', () => {
     expect(section.getByText('All 20, most urgent first.')).toBeTruthy();
     // Focus goes to the first row that appeared, which is above the button.
     await waitFor(() => {
-      expect(document.activeElement).toBe(section.getByRole('link', { name: 'Open kind 10' }));
+      expect(document.activeElement).toBe(section.getByRole('link', { name: /^Open kind 10: / }));
     });
 
     const fewer = section.getByRole('button', { name: 'Show the 8 most urgent only' });
