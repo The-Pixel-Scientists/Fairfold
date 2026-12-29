@@ -58,7 +58,7 @@ export function DecisionTimesPanel({ times }: { times: DecisionTimes }) {
             {
               label: 'Half told within',
               value: daysWords(times.toldMedianDays),
-              detail: times.toldMedianDays === null ? 'Nobody told yet' : undefined,
+              detail: times.told === 0 ? 'Nobody told yet' : `${formatNumber(times.told)} told`,
             },
             {
               label: 'Still waiting',

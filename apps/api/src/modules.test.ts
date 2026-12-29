@@ -691,6 +691,8 @@ describe('the module compositions', () => {
       'finder.reminder_scan',
       'finder.reminder_send',
       'fundraising.letter_email',
+      'fundraising.payment_scan',
+      'fundraising.payment_read',
       'governance.proposal_email',
       'governance.comment_email',
     ]);

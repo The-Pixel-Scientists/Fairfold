@@ -84,6 +84,15 @@ export function giftsStanding(tx: Tx, { cutoff, notPeople }: AidFacts) {
         .when('a.claim_status', 'is not', null)
         .then<AidStanding>('claimed')
         .when(
+          eb.exists(
+            eb
+              .selectFrom('fundraising.small_line as s')
+              .select('s.id')
+              .whereRef('s.gift_id', '=', 'g.id'),
+          ),
+        )
+        .then<AidStanding>('small')
+        .when(
           eb.or([
             eb('g.donor_party_id', 'is', null),
             eb('g.currency', '<>', GIFT_AID_CURRENCY),

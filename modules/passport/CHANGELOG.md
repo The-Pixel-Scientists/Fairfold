@@ -4,7 +4,7 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.2
+## Up to v1.2.0
 
 - The organisation's side: a profile with its details, people, yearly
   figures, bank evidence and extra details; documents with versions, kinds,

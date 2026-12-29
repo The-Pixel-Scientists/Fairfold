@@ -95,7 +95,8 @@ yourself, that is whoever looks after your server.
 33. [Projects, buying and contracts](activities.md): run your own work beside
     your grants, and report the two together.
 34. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
-    thank them, run campaigns and claim Gift Aid.
+    read payments from Stripe, PayPal and GoCardless, thank donors, run campaigns
+    and claim Gift Aid.
 35. [Membership](membership.md): grades and prices, renewals, money, events,
     professional development and the directory.
 36. [Your dates in your own calendar](your-calendar.md): a private link that
@@ -134,7 +135,7 @@ The gaps that matter most to an administrator:
 - [Account security](account-security.md) has no list of your signed-in
   sessions, and the [audit log](audit-log.md) cannot be searched by name.
 
-[What v1.1 leaves out](../demo/mvp1-known-gaps.md) has the rest.
+[What v1.2 leaves out](../demo/mvp1-known-gaps.md) has the rest.
 
 ## How the guide is written
 

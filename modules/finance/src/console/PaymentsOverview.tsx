@@ -9,11 +9,13 @@
 import { Link, Notice, Stats, useBaseCurrency, useCan, useSession } from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type {
   AccountsOverview,
   OwedOverview,
   PaymentRequest,
+  PaymentRequestTotals,
   PaymentRunList,
   PaymentRunSummary,
 } from '../contracts/index.ts';
@@ -120,13 +122,17 @@ function besideSteps(
 /** The figures and next steps for the payments and runs given. */
 export function PaymentsOverview({
   requests,
+  totals = null,
   runs,
   paid,
   owed = null,
   accounts = null,
   now = new Date(),
 }: {
+  /** The payments waiting, or the ones due soonest where there are more than a list holds. */
   requests: readonly PaymentRequest[];
+  /** Every payment waiting, counted by the server, where `requests` is only some of them. */
+  totals?: PaymentRequestTotals | null;
   /** The runs not yet paid or cancelled. */
   runs: readonly PaymentRunSummary[];
   /** How many runs the bank paid in the last year, and their totals. */
@@ -158,6 +164,36 @@ export function PaymentsOverview({
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
+  const sum = (amounts: PaymentRequestTotals['amounts']) =>
+    amountsIn(
+      amounts.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })),
+      currency,
+    );
+  // Added up from the list where it is whole; from the server's count of every one where it is not.
+  const waiting =
+    totals === null
+      ? {
+          value: base(requests),
+          detail: `${paymentsCount(requests.length)}, ${String(ready.length)} ready to pay`,
+          soon: base(soon),
+          overdue: overdue.length,
+          unpaid: {
+            payments: notReady.length,
+            payees: new Set(notReady.map(({ payeePartyId }) => payeePartyId)).size,
+            value: base(notReady),
+          },
+        }
+      : {
+          value: sum(totals.amounts),
+          detail: `${paymentsCount(totals.payments)}, the ${formatNumber(requests.length)} due soonest listed below`,
+          soon: sum(totals.dueSoon.amounts),
+          overdue: totals.dueSoon.overdue,
+          unpaid: {
+            payments: totals.notPayable.payments,
+            payees: totals.notPayable.payees,
+            value: sum(totals.notPayable.amounts),
+          },
+        };
   const inRun = runs.filter(({ status }) =>
     ['draft', 'submitted', 'approved', 'released'].includes(status),
   );
@@ -197,8 +233,8 @@ export function PaymentsOverview({
       });
     }
   }
-  if (notReady.length > 0 && canSeePayees) {
-    const payees = new Set(notReady.map(({ payeePartyId }) => payeePartyId)).size;
+  if (waiting.unpaid.payments > 0 && canSeePayees) {
+    const { payees } = waiting.unpaid;
     steps.push({
       key: 'bank-details',
       tone: 'warning',
@@ -206,7 +242,7 @@ export function PaymentsOverview({
         payees === 1
           ? 'One payee has no bank details in use'
           : `${String(payees)} payees have no bank details in use`,
-      detail: `${paymentsCount(notReady.length)} (${base(notReady)}) cannot go into a run until their details are approved and in use.`,
+      detail: `${paymentsCount(waiting.unpaid.payments)} (${waiting.unpaid.value}) cannot go into a run until their details are approved and in use.`,
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }
@@ -237,16 +273,16 @@ export function PaymentsOverview({
         items={[
           {
             label: 'Waiting to be paid',
-            value: base(requests),
-            detail: `${paymentsCount(requests.length)}, ${String(ready.length)} ready to pay`,
+            value: waiting.value,
+            detail: waiting.detail,
           },
           {
             label: 'Due in the next 30 days',
-            value: base(soon),
+            value: waiting.soon,
             detail:
-              overdue.length === 0
+              waiting.overdue === 0
                 ? 'None past its due date'
-                : `${paymentsCount(overdue.length)} past the due date`,
+                : `${paymentsCount(waiting.overdue)} past the due date`,
           },
           {
             label: 'In a run, not yet paid',

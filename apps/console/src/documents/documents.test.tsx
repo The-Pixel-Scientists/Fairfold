@@ -58,6 +58,31 @@ describe('documents', () => {
     });
   });
 
+  it('names every row left out, the rest opening when asked for', async () => {
+    stubApi({
+      ...manager(),
+      [`GET /console/historic-imports/${IMPORT}/rows`]: ok({
+        import: summary(),
+        rows: [],
+        next: null,
+      }),
+    });
+    openConsole(`/northfield/documents/imports/${IMPORT}`);
+    await heading('Files from our old grants system');
+
+    const lines = Array.from({ length: 12 }, (_, index) => `folder/${String(index)}.pdf,OLD-1`);
+    const manifest = new File([`File,Reference\n${lines.join('\n')}\n`], 'manifest.csv', {
+      type: 'text/csv',
+    });
+    await userEvent.upload(screen.getByLabelText('Manifest'), manifest);
+    await screen.findByText(/has 0 rows to send and 12 with a problem/);
+    expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Line 11');
+    await userEvent.click(screen.getByText('and 2 more'));
+    const rest = screen.getByRole('list', { name: 'More rows left out' });
+    expect(rest.textContent).toContain('Line 12');
+    expect(rest.textContent).toContain('Line 13');
+  });
+
   it('reads a manifest in the browser and sends its good rows, listing the lines left out', async () => {
     const rows = `POST /console/historic-imports/${IMPORT}/rows`;
     const sent = stubApi({

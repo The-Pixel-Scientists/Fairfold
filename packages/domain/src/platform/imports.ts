@@ -21,7 +21,7 @@ import {
   type CustomField,
   type CustomValue,
 } from './fields.ts';
-import { minorDigitsOf, type Currency } from './money.ts';
+import { isCurrency, minorDigitsOf, type Currency } from './money.ts';
 import type { ModuleId } from './modules.ts';
 
 const idSchema = z.uuid();
@@ -88,12 +88,29 @@ export function readNumber(cell: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** An amount in `currency`'s minor units, zero included, or null. */
+/** The currencies each sign can stand for, the likeliest first. */
+const SIGNS: Readonly<Record<string, readonly Currency[]>> = {
+  '£': ['GBP', 'EGP'],
+  '€': ['EUR'],
+  '¥': ['JPY', 'CNY'],
+  $: ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'TWD', 'MXN', 'ARS', 'CLP', 'COP'],
+};
+
+/** The currency an amount says it is in where that is not `currency`, as its code, or null. */
+export function otherCurrencyIn(cell: string, currency: Currency): string | null {
+  const code = (cell.match(/[A-Z]{3}/g) ?? []).find((word) => isCurrency(word));
+  if (code !== undefined) return code === currency ? null : code;
+  const meant = SIGNS[/[£$€¥]/.exec(cell)?.[0] ?? ''];
+  return meant === undefined || meant.includes(currency) ? null : (meant[0] ?? null);
+}
+
+/** An amount in `currency`'s minor units, zero included, or null. One in another currency is null. */
 function minorOf(cell: string, currency: Currency): number | null {
-  const text = cell
+  if (otherCurrencyIn(cell, currency) !== null) return null;
+  const trimmed = cell.trim();
+  const after = trimmed.startsWith(currency) ? trimmed.slice(currency.length) : trimmed;
+  const text = (after.endsWith(currency) ? after.slice(0, -currency.length) : after)
     .trim()
-    .replace(/^[A-Z]{3}\s*/, '')
-    .replace(/\s*[A-Z]{3}$/, '')
     .replace(/^[£$€¥]\s*/, '');
   if (!PLAIN_NUMBER.test(text)) return null;
   const [whole = '0', fraction = ''] = text.replaceAll(',', '').split('.');

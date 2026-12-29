@@ -9,8 +9,8 @@ export type { FileQuestionProps } from './FileQuestion.tsx';
 export { fileSize, typesInWords } from './files.tsx';
 export { FormSection } from './FormSection.tsx';
 export type { FormSectionProps } from './FormSection.tsx';
-export { SaveStatus } from './SaveStatus.tsx';
-export type { SaveState, SaveStatusProps } from './SaveStatus.tsx';
+export { HeldAnswers, SaveStatus } from './SaveStatus.tsx';
+export type { HeldAnswersProps, SaveState, SaveStatusProps } from './SaveStatus.tsx';
 export type {
   AnswerHelpers,
   AttachedFile,

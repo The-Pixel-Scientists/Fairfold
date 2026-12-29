@@ -19,7 +19,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { currencyOf, majorUnits } from '@pixel-scientists/domain/platform';
+import { currencyOf, plainMoney } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 
 import { periodQuerySchema } from '../contracts/index.ts';
@@ -44,7 +44,8 @@ function Grid({
   const plain = (minor: number | null | undefined, row: PeriodBudget) =>
     minor === null || minor === undefined
       ? ''
-      : String(majorUnits({ amountMinor: minor, currency: currencyOf(row.fund.currency) }));
+      : // "125978.20", not "125978.2": every figure with the currency's own decimal places.
+        plainMoney({ amountMinor: minor, currency: currencyOf(row.fund.currency) });
   const view = useListView({
     list: 'fund_budgets',
     noun: { one: 'fund', other: 'funds' },

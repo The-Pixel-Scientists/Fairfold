@@ -87,6 +87,11 @@ export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
   'finance.accounts_scan',
 ]);
 
+/** Migration 0505's nightly fan-out, which sends each tenant its look at the payment services it connected (ADR 0103). */
+export const fundraisingFanOutQueue = defineFanOut('platform.fundraising_fan_out', [
+  'fundraising.payment_scan',
+]);
+
 /** Migration 0426's daily fan-out, which sends each tenant the scan for candidates whose records are due for deletion. */
 export const peopleFanOutQueue = defineFanOut('platform.people_fan_out', ['people.clear_scan']);
 
@@ -123,6 +128,7 @@ export function platformHandlers(
     fanOutHandler(passportFanOutQueue, logger),
     fanOutHandler(finderFanOutQueue, logger),
     fanOutHandler(financeFanOutQueue, logger),
+    fanOutHandler(fundraisingFanOutQueue, logger),
     fanOutHandler(peopleFanOutQueue, logger),
     fanOutHandler(membershipFanOutQueue, logger),
     idempotencyPurgeHandler(),

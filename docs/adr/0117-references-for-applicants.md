@@ -33,8 +33,21 @@ has them.
   is none until someone changes it. An applicant cannot send an application
   until they have named that many. Staff who send one for an applicant can.
 - Naming someone emails nobody. An applicant can say that they want to be told
-  first, and staff see that before they send. A name can change until that
-  person has been asked.
+  first. A name can change until the application is sent. After that it can be
+  taken out only if that person says no, or if more are named than the round asks
+  for.
+- Staff can ask someone the applicant did not name. The email and the page then
+  say that the organisation is asking, and never that the applicant gave a name.
+- Whoever asks says that they have told the applicant, for someone who was not
+  named and for someone the applicant wanted to hear about first. The API refuses
+  the request without it.
+- An applicant sees whether each person they named has answered or said no, and
+  the page tells the referee so.
+- When a referee answers or says no, whoever asked gets a task on the
+  application. Its title names nobody, because a task outlives an erasure. No
+  email is sent to staff.
+- Staff can take out someone who was named and never asked, even once the
+  application is over, for a person who asks to be left out.
 - Nobody can name or ask the address of someone who works on the application.
 - Staff can correct an address when they ask, and the name the applicant gave is
   corrected with it.

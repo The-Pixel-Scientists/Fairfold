@@ -3,6 +3,7 @@
 import {
   Button,
   ChoiceField,
+  DateField,
   FormDialog,
   Link,
   LinkButton,
@@ -13,6 +14,7 @@ import {
   RecordHistory,
   Stats,
   SummaryList,
+  Tag,
   useAction,
   useCan,
   useLoad,
@@ -27,11 +29,13 @@ import {
   aidStandingHelp,
   aidStandingLabels,
   giftAidBarLabels,
+  letterStatusLabels,
   letterWayLabels,
+  paymentPlatformLabels,
   voidReasonLabels,
   voidReasons,
 } from '../contracts/index.ts';
-import type { Gift, GiftSource, LetterWay, VoidReason } from '../contracts/index.ts';
+import type { Gift, GiftSource, LetterStatus, LetterWay, VoidReason } from '../contracts/index.ts';
 import { loadGift, loadGiftHistory, voidGift } from './loaders.ts';
 import { AidTag, FundraisingScreen, linked, SupporterLink, useParam } from './parts.tsx';
 import {
@@ -39,7 +43,9 @@ import {
   campaignPath,
   changeGiftPath,
   claimPath,
+  depositPath,
   FUNDRAISING_PATH,
+  giftPath,
   GIFTS_PATH,
   legacyPath,
   letterPath,
@@ -48,7 +54,15 @@ import {
   THANKS_PATH,
   withQuery,
 } from './paths.ts';
-import { formatDate, isOnRecord, money, personName, supporterWords } from './words.ts';
+import {
+  formatDate,
+  isOnRecord,
+  letterTones,
+  money,
+  personName,
+  supporterWords,
+  today,
+} from './words.ts';
 
 const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
   promise: promisePath,
@@ -58,16 +72,26 @@ const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
 
 function VoidDialog({
   gift,
+  today,
   onClose,
   onDone,
 }: {
   gift: Gift;
+  today: string;
   onClose: () => void;
   onDone: (gift: Gift) => void;
 }) {
   const [reason, setReason] = useState('');
-  const form = useSubmit(['reason'], async () => {
-    onDone(await voidGift(gift.id, reason as VoidReason));
+  const [backOn, setBackOn] = useState<string | null>(today);
+  // One recorded by mistake was never money, so nothing went back.
+  const wentBack = reason !== '' && reason !== 'mistake';
+  const form = useSubmit(['reason', 'givenBackOn'], async () => {
+    onDone(
+      await voidGift(gift.id, {
+        reason: reason as VoidReason,
+        ...(wentBack ? { givenBackOn: backOn ?? '' } : {}),
+      }),
+    );
   });
   return (
     <FormDialog
@@ -91,6 +115,16 @@ function VoidDialog({
         options={voidReasons.map((each) => ({ value: each, label: voidReasonLabels[each] }))}
         none="Choose why"
       />
+      {wentBack && (
+        <DateField
+          form={form}
+          id="givenBackOn"
+          label="The day the money went back"
+          hint="As your bank statement shows it. Your funds and your accounts count it from that day."
+          value={backOn}
+          onChange={setBackOn}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -128,6 +162,9 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
                 ) : (
                   help !== undefined && <span>{help}</span>
                 )}
+                {gift.aid === 'claimed' && gift.giftAidBar === 'platform' && (
+                  <span>The giving site claimed on it too, so your tax goes back to HMRC.</span>
+                )}
               </span>
             ),
           },
@@ -152,7 +189,18 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
                   ),
                 },
               ]),
-          ...(gift.voidReason === null || gift.claim === null || gift.claim.status === 'draft'
+          ...gift.smallClaims.map(({ id, number, amountMinor }) => ({
+            term: 'Small donation claimed on',
+            value: (
+              <>
+                {money(amountMinor, gift.currency)} on{' '}
+                <Link to={claimPath(id)}>claim {String(number)}</Link>
+              </>
+            ),
+          })),
+          ...((gift.voidReason === null && gift.giftAidBar !== 'platform') ||
+          gift.claim === null ||
+          gift.claim.status === 'draft'
             ? []
             : [
                 {
@@ -221,7 +269,15 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       {action.said}
       {gift.voidReason !== null && (
         <Notice tone="warning" title="This gift was taken out">
-          {voidReasonLabels[gift.voidReason]}. It counts towards nothing.
+          {voidReasonLabels[gift.voidReason]}
+          {gift.givenBackOn !== null && ` on ${formatDate(gift.givenBackOn)}`}. It counts towards
+          nothing.
+          {gift.replacedBy !== null && (
+            <>
+              {' '}
+              <Link to={giftPath(gift.replacedBy)}>See what was left of it</Link>.
+            </>
+          )}
         </Notice>
       )}
       <Stats
@@ -275,19 +331,55 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
             ...(gift.importName === null
               ? []
               : [{ term: 'Imported from', value: gift.importName }]),
+            ...(gift.payment === null
+              ? []
+              : [
+                  {
+                    term: 'Payment',
+                    value: `${gift.payment.source ?? paymentPlatformLabels[gift.payment.platform]}, ${gift.payment.reference}${
+                      gift.payment.feeMinor === 0
+                        ? ''
+                        : `, less a fee of ${money(gift.payment.feeMinor, gift.currency)}`
+                    }`,
+                  },
+                ]),
+            ...(gift.deposit === null
+              ? []
+              : [
+                  {
+                    term: gift.deposit.coming ? 'Due in the bank' : 'Reached the bank',
+                    value: (
+                      <Link to={depositPath(gift.deposit.id)}>{formatDate(gift.deposit.on)}</Link>
+                    ),
+                  },
+                ]),
+            ...(gift.replaces === null
+              ? []
+              : [
+                  {
+                    term: 'Stands in for',
+                    value: <Link to={giftPath(gift.replaces)}>The whole gift</Link>,
+                  },
+                ]),
             { term: 'Recorded by', value: personName(gift.recordedBy) },
           ]}
         />
       </Panel>
-      {(gift.aid !== 'none' || gift.claim !== null) && <GiftAidPanel gift={gift} />}
+      {(gift.aid !== 'none' || gift.claim !== null || gift.smallClaims.length > 0) && (
+        <GiftAidPanel gift={gift} />
+      )}
       {gift.letters.length > 0 && (
-        <Panel title="Thank-yous">
+        <Panel title="Thank-yous and receipts">
           <ul className="flex flex-col gap-1 text-body">
             {gift.letters.map((letter) => (
-              <li key={letter.id}>
+              <li key={letter.id} className="flex flex-wrap items-center gap-2">
                 <Link to={letterPath(letter.id)}>
-                  {letterWayLabels[letter.way as LetterWay]}, {formatDate(letter.sentOn)}
+                  {letter.receipt ? 'Receipt by email' : letterWayLabels[letter.way as LetterWay]},{' '}
+                  {formatDate(letter.sentOn)}
                 </Link>
+                <Tag tone={letterTones[letter.status as LetterStatus]}>
+                  {letterStatusLabels[letter.status as LetterStatus]}
+                </Tag>
               </li>
             ))}
           </ul>
@@ -297,6 +389,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       {taking && (
         <VoidDialog
           gift={gift}
+          today={today()}
           onClose={() => {
             setTaking(false);
           }}

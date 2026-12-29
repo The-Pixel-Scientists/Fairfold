@@ -47,6 +47,8 @@ function Editor({ application, referees: first }: Loaded) {
   const { wanted, open, referees } = change.data;
   const left = wanted - referees.length;
   const params = { applicationId: application.id };
+  // Once it is sent, it keeps as many as the round asks for, unless one says no.
+  const spare = application.status === 'in_progress' || left < 0;
   return (
     <>
       <Said said={change.said} />
@@ -60,6 +62,7 @@ function Editor({ application, referees: first }: Loaded) {
         example="a partner on your last project"
         name={(body) => callApi(nameReferee, { params, body })}
         takeOut={(refereeId) => callApi(removeReferee, { params: { ...params, refereeId } })}
+        mayTakeOut={({ asked, answer }) => answer === 'declined' || (!asked && spare)}
         change={change}
       />
       <div>
@@ -98,7 +101,8 @@ function view(loaded: Loaded): View {
           </p>
           <p>
             Check with them first. Adding them here does not email them. If the funder asks one for
-            a reference, they are told who it is about, and you do not see what they write here.
+            a reference, they are told who it is about. You can see whether they have answered, but
+            not what they wrote.
           </p>
         </>
       ),

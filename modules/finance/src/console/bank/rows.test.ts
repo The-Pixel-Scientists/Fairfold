@@ -68,13 +68,15 @@ describe('amounts and signs', () => {
     '-£1,250.00',
     '1250.00-',
     '1250.00 DR',
+    '1250.00DR',
+    '1,250.00dr',
   ])('reads %s as money going out', (amount) => {
     expect(short(`Date,Description,Amount\n04/03/2027,X,"${amount}"`)).toEqual([
       ['2027-03-04', 125_000, 'X'],
     ]);
   });
 
-  it.each(['1250.00', '+1250.00', '1250.00 CR', '0.00', '-0.00', '', '-'])(
+  it.each(['1250.00', '+1250.00', '1250.00 CR', '1250.00CR', '0.00', '-0.00', '', '-'])(
     'leaves out %s',
     (amount) => {
       expect(read(`Date,Description,Amount\n04/03/2027,X,"${amount}"`)).toMatchObject({
@@ -93,6 +95,14 @@ describe('amounts and signs', () => {
     expect(
       readBankFile({ ...file, sign: 'plus' }, settings).read.map(({ words }) => words),
     ).toEqual(['OUT']);
+    const marked = openRows(
+      readCsvRows('Date,Description,Amount\n04/03/2027,OUT,50.00DR\n05/03/2027,IN,20.00CR'),
+    );
+    expect(readBankFile({ ...marked, sign: 'plus' }, settings)).toMatchObject({
+      read: [{ words: 'OUT', amountMinor: 5000 }],
+      unread: [],
+      left: 1,
+    });
   });
 
   it('leaves out rows that give a balance and no amount', () => {
@@ -107,6 +117,44 @@ describe('amounts and signs', () => {
   it("reads another currency's amounts in its own units", () => {
     const file = openRows(readCsvRows('Date,Description,Amount\n04/03/2027,X,-1250'));
     expect(readBankFile(file, { ...settings, currency: 'JPY' }).read[0]?.amountMinor).toBe(1250);
+  });
+});
+
+describe('a line in another currency (#795)', () => {
+  it.each([
+    ['-EUR 5,960.00', 'EUR'],
+    ['-5,960.00 EUR', 'EUR'],
+    ['-€5,440.00', 'EUR'],
+    ['$-100.00', 'USD'],
+  ])('is left out where its amount says %s', (amount, other) => {
+    const csv = `Date,Description,Amount\n04/03/2027,X,"${amount}"\n04/03/2027,Y,-£1.00`;
+    expect(read(csv)).toMatchObject({
+      read: [{ line: 3 }],
+      unread: [{ line: 2, why: `It is in ${other}, not GBP.` }],
+    });
+  });
+
+  it('is left out where its own column says so', () => {
+    const csv = `Date,Description,Amount,Currency
+04/03/2027,A,-1.00,GBP
+04/03/2027,B,-2.00,EUR
+04/03/2027,C,-3.00,ISK
+04/03/2027,D,-4.00,Pounds sterling
+04/03/2027,E,-5.00,`;
+    expect(read(csv)).toMatchObject({
+      read: [{ line: 2 }, { line: 5 }, { line: 6 }],
+      unread: [
+        { line: 3, why: 'It is in EUR, not GBP.' },
+        { line: 4, why: 'It is in ISK, not GBP.' },
+      ],
+    });
+  });
+
+  it('is left out where the heading over the amounts says so', () => {
+    const csv = 'Date,Description,Amount (EUR)\n04/03/2027,X,-1.00';
+    expect(read(csv).unread).toEqual([{ line: 2, why: 'It is in EUR, not GBP.' }]);
+    const euros = readBankFile(openRows(readCsvRows(csv)), { ...settings, currency: 'EUR' });
+    expect(euros).toMatchObject({ read: [{ amountMinor: 100 }], unread: [] });
   });
 });
 

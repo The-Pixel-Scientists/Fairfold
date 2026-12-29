@@ -14,7 +14,7 @@ import {
   type RepointRow,
 } from '@pixel-scientists/party/contracts';
 
-import type { Tx } from './context.ts';
+import { fundraisingDb, type Tx } from './context.ts';
 
 /**
  * Each column that names a party, and what a merge records its rows as. The
@@ -55,6 +55,27 @@ async function move(
   return rows.map(({ id }) => id);
 }
 
+/**
+ * A gift that stands in place of one given back, part of which was refunded
+ * after the merge, goes with the gift it came from.
+ */
+async function moveWhatIsLeft(
+  tx: Tx,
+  parties: { from: string; to: string },
+  gifts: readonly string[],
+): Promise<void> {
+  let given = [...gifts];
+  while (given.length > 0) {
+    const left = await fundraisingDb(tx)
+      .selectFrom('fundraising.gift')
+      .select('id')
+      .where('replaces_id', 'in', given)
+      .execute();
+    given = left.map(({ id }) => id);
+    await move(tx, 'fundraising.gift', 'donor_party_id', parties, given);
+  }
+}
+
 export const fundraisingRepoint: RepointParty<Tx> = {
   module: 'fundraising',
   async repoint(tx, { loserId, survivorId }) {
@@ -73,6 +94,7 @@ export const fundraisingRepoint: RepointParty<Tx> = {
       const back = await move(tx, table, column, { from: survivorId, to: loserId }, ids[as]);
       count += back.length;
     }
+    await moveWhatIsLeft(tx, { from: survivorId, to: loserId }, ids['fundraising.gift']);
     return restoreResult(rows, count);
   },
 };

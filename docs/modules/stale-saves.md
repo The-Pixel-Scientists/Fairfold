@@ -21,7 +21,7 @@ contracts; the answers in a bid; a programme's business case; the draft of a
 policy; a case's goals, actions,
 appointments, concerns and assessments; the public page; a risk on an award; the
 dates of a grant; a bid's reports; a funding gap; the breaches, processing activities, processors, legal holds and
-requests in Data Protection; a programme's application form and a form in
+requests in Data Protection; a stage's rubric; a programme's application form and a form in
 Forms, while each is a draft; and saved reports. Small lists do not have it.
 
 A tool's settings are read and saved as one, so they do more. The page keeps

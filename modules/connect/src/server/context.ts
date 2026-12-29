@@ -149,6 +149,12 @@ export interface ConnectDependencies {
   ) => Promise<ReadonlyMap<string, string | null>>;
   /** Every event the server's modules define. */
   readonly events: () => readonly ListedEvent[];
+  /**
+   * Whether a webhook's address names a host a delivery could ever reach:
+   * false for one the dispatcher refuses whatever it is asked (ADR 0010),
+   * such as an address of a private network or of this machine.
+   */
+  readonly couldDeliverTo: (url: string) => boolean;
   /** Queues one attempt at a delivery, in the request's transaction. */
   readonly queueSend: (tx: Tx, context: ConnectContext, deliveryId: string) => Promise<void>;
   /** Every tool the server's modules offer, in a fixed order. */

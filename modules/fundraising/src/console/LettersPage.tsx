@@ -21,7 +21,7 @@ import { count } from './words.ts';
 
 const TITLE = 'Thank-yous sent';
 
-/** Every thank-you, and the emails that did not go. */
+/** Every thank-you and receipt, and the emails that did not go. */
 export default function LettersPage() {
   const list = usePagedList();
   const { state, retry } = useLoad(loadLetters, list.key);
@@ -29,7 +29,7 @@ export default function LettersPage() {
     <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
-        description="What was written to each donor, and whether it went. A donor whose email did not go is back on the list to thank."
+        description="What was written to each donor, and whether it went. A donor whose thank-you did not go is back on the list to thank."
         breadcrumbs={[
           { label: 'Fundraising', to: FUNDRAISING_PATH },
           { label: 'Thank-yous', to: THANKS_PATH },

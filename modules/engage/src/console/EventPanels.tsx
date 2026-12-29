@@ -64,7 +64,11 @@ function EventsTable({ list, showPerson }: { list: AttendanceList; showPerson: b
   ];
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body text-muted">{summaryText(list)}</p>
+      <p className="text-body text-muted">
+        {summaryText(list)}
+        {list.truncated === true &&
+          `. Only the ${count(list.entries.length)} newest entries are listed below`}
+      </p>
       <DataTable
         caption="Events, one row for each event"
         captionHidden

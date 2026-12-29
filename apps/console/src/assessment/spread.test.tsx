@@ -222,7 +222,7 @@ describe('the score spread of a round', () => {
     stubApi(
       pageReads([
         spreadRow(1, {
-          withheld: true,
+          withheld: 'own_review',
           totals: [],
           lowest: null,
           highest: null,
@@ -234,6 +234,27 @@ describe('the score spread of a round', () => {
     openConsole(PATH);
 
     expect(await screen.findByText('Hidden until you submit your review')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Show scores/ }).disabled).toBe(
+      true,
+    );
+  });
+
+  it('keeps them back for good where the reader has declared a conflict', async () => {
+    stubApi(
+      pageReads([
+        spreadRow(1, {
+          withheld: 'conflict',
+          totals: [],
+          lowest: null,
+          highest: null,
+          range: null,
+          mean: null,
+        }),
+      ]),
+    );
+    openConsole(PATH);
+
+    expect(await screen.findByText('Hidden, as you declared a conflict')).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: /Show scores/ }).disabled).toBe(
       true,
     );

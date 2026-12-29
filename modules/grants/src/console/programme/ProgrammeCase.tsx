@@ -24,6 +24,7 @@ import {
   WhenLoaded,
   useBaseCurrency,
   SaidNotice,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -101,6 +102,7 @@ function CaseBody({
   found: ProgrammeCase;
   onChange: (next: ProgrammeCase) => void;
 }) {
+  const tenantDay = useTenantDay();
   const words = useCaseWords();
   const canManage = useCan('grants.programmes.manage');
   const canApprove = useCan('grants.programmes.approve');
@@ -263,7 +265,7 @@ function CaseBody({
       />
       {found.updatedAt !== null && (
         <p className="text-sm text-muted">
-          Last changed on {formatDate(found.updatedAt.slice(0, 10))}
+          Last changed on {formatDate(tenantDay(found.updatedAt))}
           {found.updatedBy?.name ? ` by ${found.updatedBy.name}` : ''}.
         </p>
       )}

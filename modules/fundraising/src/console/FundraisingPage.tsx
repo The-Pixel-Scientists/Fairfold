@@ -42,8 +42,10 @@ import {
   NEW_ASK_PATH,
   NEW_CAMPAIGN_PATH,
   NEW_GIFT_PATH,
+  PAYMENTS_PATH,
   promisePath,
   PROMISES_PATH,
+  SERVICES_PATH,
   SUPPORTERS_PATH,
   THANKS_PATH,
 } from './paths.ts';
@@ -78,6 +80,22 @@ const steps: readonly Step[] = [
     other: 'thank-you emails did not go',
     detail: 'Check the address, or print the letter instead.',
     to: `${LETTERS_PATH}?show=failed`,
+  },
+  {
+    key: 'sourcesStopped',
+    tone: 'danger',
+    one: 'payment service has stopped',
+    other: 'payment services have stopped',
+    detail: 'No payments come in from it until somebody puts it right.',
+    to: SERVICES_PATH,
+  },
+  {
+    key: 'paymentsToCheck',
+    tone: 'warning',
+    one: 'payment to check',
+    other: 'payments to check',
+    detail: 'Say whose each one is, and it becomes a gift.',
+    to: PAYMENTS_PATH,
   },
   {
     key: 'asksLate',

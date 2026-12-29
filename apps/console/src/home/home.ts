@@ -1145,11 +1145,14 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
   }
   if (payments !== null) {
     // Payees, not payments: two payments to one payee wait for the same bank details.
-    const unready = new Set(
-      payments.requests
-        .filter((request) => !request.payable)
-        .map((request) => request.payeePartyId),
-    ).size;
+    // Counted by the server where there are more payments waiting than its list holds.
+    const unready =
+      payments.totals?.notPayable.payees ??
+      new Set(
+        payments.requests
+          .filter((request) => !request.payable)
+          .map((request) => request.payeePartyId),
+      ).size;
     // Payments counts one that would go back to the details it came back from as not ready (#285).
     const again = payments.requests.filter(
       (request) => request.payable && request.paysAgain?.sameDetails === true,
@@ -1161,7 +1164,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     add({
       key: 'payments',
       tone: 'info',
-      count: payments.requests.length,
+      count: payments.totals?.payments ?? payments.requests.length,
       one: 'payment waiting to be paid',
       other: 'payments waiting to be paid',
       detail:

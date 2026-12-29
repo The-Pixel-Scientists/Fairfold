@@ -19,6 +19,7 @@ import {
   useCan,
   useSubmit,
   SaidNotice,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -333,6 +334,7 @@ export function TermsPanel({
   onTerms: (terms: Terms) => void;
   onAward: (award: Award) => void;
 }) {
+  const tenantDay = useTenantDay();
   const canChange = useCan('grants.decisions.record');
   const [doing, setDoing] = useState<'dates' | 'new' | null>(null);
   const [notice, setNotice] = useState('');
@@ -362,7 +364,7 @@ export function TermsPanel({
           rowKey={(row) => row.key}
         />
         <p className="max-w-prose text-sm text-muted">
-          {originalNote(terms)}
+          {originalNote(terms, tenantDay)}
           {dates.heldBy === 'fellowship' &&
             ' The start and end come from the fellowship, and change there.'}
         </p>

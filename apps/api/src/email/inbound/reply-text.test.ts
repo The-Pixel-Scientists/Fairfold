@@ -78,6 +78,24 @@ describe('replyText', () => {
     expect(replyText(email)).toBe('Our new address:');
   });
 
+  it("keeps a sentence of the person's own that ends in a colon and gives an address", () => {
+    const sentence = 'Please write to me at jordan@example.org or my colleague:';
+    expect(replyText(lines(sentence, '', quoted))).toBe(sentence);
+    expect(replyText(lines(WRITTEN, '', sentence, '', quoted))).toBe(lines(WRITTEN, '', sentence));
+  });
+
+  it.each([
+    'On 03/03/2027 10:12, Riverside Trust wrote:',
+    'grants@example.org wrote:',
+    'Am 03.03.2027 um 10:12 schrieb Riverside Trust <grants@example.org>:',
+    'El vie, 3 mar 2027 a las 10:12, Riverside Trust (<grants@example.org>) escribi\u00f3:',
+    'Il giorno 3 mar 2027, alle ore 10.12, grants@example.org ha scritto:',
+    'Riverside Trust <grants@example.org> schrieb:',
+  ])(`takes "%s" as the mail program's line`, (attribution) => {
+    expect(replyText(lines(WRITTEN, '', attribution, quoted))).toBe(WRITTEN);
+    expect(replyText(lines(attribution, quoted))).toBeNull();
+  });
+
   it('keeps the whole email when it was answered below or between the quoted lines', () => {
     const email = lines(quoted, '', 'On Friday, I hope.');
     expect(replyText(email)).toBe(wholeText(email));

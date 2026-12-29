@@ -13,6 +13,7 @@ import {
   asProblem,
   useLoad,
   useNavigate,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -41,13 +42,23 @@ function StatusTag({ status }: { status: Row['status'] }) {
   );
 }
 
+/** The day a moment fell on where the organisation is, not the day in UTC. */
+function DayOf({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDay(tenantDay(at))}</>;
+}
+
 const columns: readonly Column<Row>[] = [
   {
     key: 'raisedAt',
     header: 'Raised',
     rowHeader: true,
     sortable: true,
-    cell: (row) => <Link to={matchPath(row.id)}>{formatDay(row.raisedAt.slice(0, 10))}</Link>,
+    cell: (row) => (
+      <Link to={matchPath(row.id)}>
+        <DayOf at={row.raisedAt} />
+      </Link>
+    ),
   },
   { key: 'age', header: 'Waiting', cell: (row) => age(row.raisedAt) },
   { key: 'source', header: 'Name from', cell: (row) => nameSourceWords[row.nameSource] },

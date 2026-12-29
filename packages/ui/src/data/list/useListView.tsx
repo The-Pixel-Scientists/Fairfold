@@ -14,6 +14,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   LANGUAGE,
+  searchKey,
   formatNumber,
   csvDay,
   csvText,
@@ -100,9 +101,8 @@ export interface ListView<Row> {
 
 const DEFAULT_PAGE_SIZE = 50;
 
-/** Text as a search compares it, ignoring case and accents. */
-export const foldText = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(LANGUAGE);
+/** Text as a search compares it, ignoring case, accents and which apostrophe or hyphen was typed. */
+export const foldText = searchKey;
 
 function compare(left: SortValue, right: SortValue): number {
   return typeof left === 'number' && typeof right === 'number'

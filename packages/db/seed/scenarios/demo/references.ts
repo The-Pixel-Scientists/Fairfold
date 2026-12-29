@@ -19,7 +19,7 @@ const ROUND = 'Autumn 2026';
 export const REFERENCE_QUESTIONS = [
   'How do you know them, and for how long?',
   'What have you seen them do well?',
-  'Are they able to do what they are asking for money to do?',
+  'Would you trust them to look after a grant and do what they say they will?',
   'Is there anything else we should know?',
 ] as const;
 

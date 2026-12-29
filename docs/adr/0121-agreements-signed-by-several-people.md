@@ -41,7 +41,9 @@ Option 3.
   none of them changes.
 - **A signature is given to what the signer read.** The database hashes the
   terms, the award, its dates, its payments and its conditions, and keeps the
-  hash with the signature. Days can pass between two signatures. If any of those
+  hash with the signature. A payment includes what it depends on. A condition
+  includes the payment it holds back and the report that meets it, because each
+  decides when money moves. Days can pass between two signatures. If any of those
   changes in between, the signatures already given stop counting and those people
   are asked again. The portal sends back the hash of the page it showed, so
   nobody signs a version they have not seen.
@@ -50,7 +52,7 @@ Option 3.
   day, because people can change their name later. When the last person signs, the
   agreement keeps what the hash was made from. Staff can still change a condition
   after that, as they could before, so both sides are shown that the conditions
-  changed and which ones were signed.
+  changed, which ones were signed and what each held back.
 - The database does the counting. It refuses to accept an agreement that needs
   more than one signature without them, whoever asks.
 - One signature is kept too, but an agreement that needs one can be accepted

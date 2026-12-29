@@ -34,6 +34,7 @@ const bronwen = {
   capacity: 'A partner on our last project',
   askFirst: true,
   asked: false,
+  answer: null,
 };
 const nobody: MyReferees = { wanted: 2, open: true, referees: [] };
 const one: MyReferees = { ...nobody, referees: [bronwen] };
@@ -117,6 +118,32 @@ describe('the people an applicant names', () => {
       ),
     );
     expect(await screen.findByText(/no longer one of your referees/)).toBeTruthy();
+  });
+
+  it('says who has answered, never what they wrote, and lets one who said no go', async () => {
+    const other = (last: string, name: string, change: object) => ({
+      ...bronwen,
+      id: bronwen.id.replace('b01', last),
+      name,
+      ...change,
+    });
+    const sentOff: MyReferees = {
+      ...nobody,
+      wanted: 3,
+      referees: [
+        bronwen,
+        other('b02', 'Desmond Achterberg', { asked: true, answer: 'given' }),
+        other('b03', 'Tegan Gill', { asked: true, answer: 'declined' }),
+      ],
+    };
+    open('/referees', application({ status: 'submitted' }), { [`GET ${route}`]: ok(sentOff) });
+    await h1('Your referees');
+    expect(await screen.findByText('They have answered')).toBeTruthy();
+    expect(screen.getByText('They cannot give a reference')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Take out.*Tegan Gill/ })).toBeTruthy();
+    // The others stay: the round asks for all three, and the application has gone.
+    expect(screen.queryByRole('button', { name: /Take out.*Bronwen Achebe/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Take out.*Desmond Achterberg/ })).toBeNull();
   });
 
   it('is a task that has to be done before the application can be sent', async () => {

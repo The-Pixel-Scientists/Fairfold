@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Tag,
   useCan,
@@ -152,7 +153,7 @@ function Stories() {
         <EngageSections />
       </PageHeader>
       <WhenLoaded state={state} label="Loading stories" retry={retry}>
-        {({ stories }) =>
+        {({ stories, truncated }) =>
           stories.length === 0 ? (
             <EmptyState
               title="No stories yet"
@@ -165,7 +166,15 @@ function Stories() {
               </p>
             </EmptyState>
           ) : (
-            <StoryList stories={stories} />
+            <>
+              {truncated === true && (
+                <Notice tone="warning" title="Only the newest stories are listed">
+                  There are more than {formatNumber(stories.length)} stories. The list and its
+                  download hold the {formatNumber(stories.length)} written most recently.
+                </Notice>
+              )}
+              <StoryList stories={stories} />
+            </>
           )
         }
       </WhenLoaded>
