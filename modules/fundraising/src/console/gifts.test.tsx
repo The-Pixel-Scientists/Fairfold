@@ -240,7 +240,7 @@ describe('a gift', () => {
       [path]: ok(gift({ aid: 'none', voidReason: 'bounced', givenBackOn: today() })),
     });
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
-    await userEvent.click(await screen.findByRole('button', { name: 'Take out' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Take out gift' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Take out this gift' }));
     const why = dialog.getByLabelText('Why');
     await userEvent.selectOptions(why, 'Recorded by mistake');
