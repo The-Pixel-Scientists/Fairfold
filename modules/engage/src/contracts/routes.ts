@@ -11,6 +11,9 @@
 // - Members who send mailings queue one for its audience, and cancel one
 //   that has not finished. Sending is its own permission, so the member who
 //   writes need not be the member who sends.
+// - The link to the mailing service (ADR 0131) is in mailing-service.ts. The
+//   same members set it up as send mailings, because it decides where
+//   people's addresses go, and most of that asks them to confirm it is them.
 // - Members who view mailings also read stories and the consent behind
 //   them; the stories published now are a read an API client or an agent
 //   may make. Members who manage stories write them, record and withdraw
@@ -61,6 +64,7 @@ import {
   storyListSchema,
   storySchema,
 } from './stories.ts';
+import { mailingServiceRoutes } from './mailing-service.ts';
 import { engageOverviewSchema } from './overview.ts';
 import {
   fundingQuerySchema,
@@ -764,4 +768,5 @@ export const engageRoutes = {
   changeAttendee,
   removeAttendee,
   takeRegistrations,
+  ...mailingServiceRoutes,
 } as const;

@@ -116,3 +116,69 @@ export async function consentAnswers(
         ],
   );
 }
+
+/** What a mailing service is told about somebody (ADR 0131), and when their record last changed. */
+export interface ServiceContact {
+  readonly email: string;
+  readonly firstName: string | null;
+  readonly lastName: string | null;
+  readonly changedAt: Date;
+}
+
+/** People asked about in one query. */
+const BATCH = 1000;
+
+/** Those of these people who are on record with an email address, in any order. */
+export async function serviceContacts(
+  tx: Tx,
+  personIds: readonly string[],
+): Promise<ReadonlyMap<string, ServiceContact>> {
+  const found = new Map<string, ServiceContact>();
+  for (let start = 0; start < personIds.length; start += BATCH) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.person as person')
+      .innerJoin('party.party as party', 'party.id', 'person.id')
+      .select([
+        'person.id',
+        'person.email',
+        'person.given_name',
+        'person.family_name',
+        'person.updated_at',
+      ])
+      .where('person.id', 'in', personIds.slice(start, start + BATCH))
+      .where('party.status', 'in', ['active', 'archived'])
+      .execute();
+    for (const row of rows) {
+      if (row.email === null || row.email === '') continue;
+      found.set(row.id, {
+        email: row.email,
+        firstName: row.given_name,
+        lastName: row.family_name,
+        changedAt: row.updated_at,
+      });
+    }
+  }
+  return found;
+}
+
+/** When each of these people last agreed to the purpose by email, for those who agree to it now. */
+export async function lastAgreed(
+  tx: Tx,
+  personIds: readonly string[],
+  purpose: ConsentPurpose,
+): Promise<ReadonlyMap<string, Date>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.current_consent')
+    .select(['person_id', 'recorded_at'])
+    .where('person_id', 'in', [...new Set(personIds)])
+    .where('purpose', '=', purpose)
+    .where('channel', '=', 'email')
+    .where('state', '=', 'given')
+    .execute();
+  return new Map(
+    rows.flatMap(({ person_id: id, recorded_at: at }) =>
+      id === null || at === null ? [] : [[id, at] as const],
+    ),
+  );
+}

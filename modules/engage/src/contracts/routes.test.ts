@@ -39,9 +39,10 @@ function keysIn(schema: z.ZodType): string[] {
 
 describe('engage routes', () => {
   it('keep every route rule, and are all listed once', () => {
-    const exported = Object.values(routes).filter(
-      (value) => typeof value === 'object' && 'audience' in value,
-    );
+    const exported = [
+      ...Object.values(routes),
+      ...Object.values(routes.engageRoutes).filter(({ path }) => path.includes('/mailing-service')),
+    ].filter((value) => typeof value === 'object' && 'audience' in value);
     expect(new Set(exported)).toEqual(new Set([...engageRoutes, ...publicRoutes]));
     for (const route of [...engageRoutes, ...publicRoutes])
       expect(checkRoute(route), route.path).toEqual([]);
@@ -82,6 +83,8 @@ describe('engage routes', () => {
         'GET /console/event-choices',
         'GET /console/event-attendance',
         'GET /console/events/:eventId',
+        'GET /console/mailing-service',
+        'GET /console/mailing-service/people',
       ],
       'engage.mailings.manage': [
         'POST /console/mailings',
@@ -95,6 +98,14 @@ describe('engage routes', () => {
         'POST /console/mailings/:mailingId/send',
         'POST /console/mailings/:mailingId/cancel',
         'POST /console/mailings/:mailingId/retry',
+        'POST /console/mailing-service',
+        'PUT /console/mailing-service/key',
+        'PUT /console/mailing-service/audience',
+        'POST /console/mailing-service/estimate',
+        'POST /console/mailing-service/shares',
+        'DELETE /console/mailing-service/shares/:shareId',
+        'POST /console/mailing-service/update',
+        'POST /console/mailing-service/end',
       ],
       'engage.stories.manage': [
         'POST /console/stories',

@@ -55,6 +55,9 @@ export { partyProposals } from './proposals.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
   consentAnswers,
+  lastAgreed,
+  serviceContacts,
+  type ServiceContact,
   consentedPeople,
   contactsOfEach,
   currentContacts,
