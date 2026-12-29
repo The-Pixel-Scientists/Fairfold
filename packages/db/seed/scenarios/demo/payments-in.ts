@@ -402,6 +402,16 @@ export async function writePaymentsIn(
     const taken = inside.reduce((sum, { minor }) => sum + pageFee(minor), 0);
     await together(inside, last + 9, 'GIVING PAGE', taken);
   }
+  // Before GoCardless was connected, the friends' month came as one amount.
+  const months = Map.groupBy(
+    counted.filter(({ method, day }) => method === DIRECT_DEBIT && daysTo(day) < CONNECTED),
+    ({ day }) => day.slice(0, 7),
+  );
+  for (const inside of months.values()) {
+    const last = Math.max(...inside.map(({ day }) => daysTo(day)));
+    const taken = inside.reduce((sum, { minor }) => sum + directDebitFee(minor), 0);
+    await together(inside, last + 4, 'GOCARDLESS', taken);
+  }
   for (const { deposit: id, gifts: inside } of paidIn) {
     await client.query(
       'UPDATE fundraising.gift SET deposit_id = $2 WHERE tenant_id = $1 AND id = ANY ($3::uuid[])',

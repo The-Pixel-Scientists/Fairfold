@@ -85,7 +85,7 @@ export const paymentStateColumn: Column<PaymentRow> = {
 export const depositColumns: readonly Column<DepositRow>[] = [
   {
     key: 'on',
-    header: 'Reached the bank',
+    header: 'In the bank',
     rowHeader: true,
     cell: (row) => (
       <Link to={depositPath(row.id)}>

@@ -84,7 +84,8 @@ Options 3, 5 and 7 (migration 0505).
   certain**: somebody who has paid this way before, or whose email address and
   name both match. Everything else waits. Refunds always wait.
 - Who paid is emptied from the payment once it is a gift, because the donor's
-  own record has it, and after 90 days where it was not a gift. No card number
+  own record has it, after 90 days where it was not a gift, and after 365 days
+  where nobody has said. No card number
   or bank account is kept.
 
 ### Money that goes back

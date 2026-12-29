@@ -352,7 +352,7 @@ function List({
       },
     );
 
-  const columns: readonly Column<PaymentRow>[] = [
+  const every: readonly Column<PaymentRow>[] = [
     ...paymentColumns,
     {
       key: 'becomes',
@@ -417,7 +417,7 @@ function List({
     },
     {
       key: 'payout',
-      header: 'Reached the bank',
+      header: 'In the bank',
       cell: (row) =>
         row.payout === null ? (
           <span className="text-muted">Not yet</span>
@@ -465,6 +465,11 @@ function List({
         ) : null,
     },
   ];
+  // A list of payments to check has nothing to put right, and its last columns need the room.
+  const settled = found.payments.some(
+    ({ status, kind }) => status === 'left_out' || (status === 'recorded' && kind === 'payment'),
+  );
+  const columns = settled ? every : every.filter(({ key }) => key !== 'undo');
 
   if (!found.connected) {
     return (

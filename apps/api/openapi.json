@@ -905672,7 +905672,18 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "kind": { "type": "string", "enum": ["payment", "refund", "gift_aid"] },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "payment",
+                            "refund",
+                            "dispute",
+                            "dispute_won",
+                            "gift_aid",
+                            "other_in",
+                            "other_out"
+                          ]
+                        },
                         "reference": { "type": "string" },
                         "about": { "type": ["string", "null"] },
                         "takenOn": { "type": "string", "format": "date" },
@@ -905683,6 +905694,7 @@
                           "maximum": 100000000000
                         },
                         "giftAidMinor": { "type": "number" },
+                        "giftAidLeft": { "type": "boolean" },
                         "payerName": { "type": "string", "maxLength": 200 },
                         "payerEmail": { "type": "string", "maxLength": 254 },
                         "detail": { "type": "string", "maxLength": 300 },
@@ -905709,6 +905721,7 @@
                         "amountMinor",
                         "feeMinor",
                         "giftAidMinor",
+                        "giftAidLeft",
                         "payerName",
                         "payerEmail",
                         "detail",
@@ -916139,6 +916152,16 @@
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
+                    "smallSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "more": { "type": "boolean" },
                     "older": {
                       "type": "integer",
@@ -916146,7 +916169,7 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["gifts", "since", "more", "older"],
+                  "required": ["gifts", "since", "smallSince", "more", "older"],
                   "additionalProperties": false
                 }
               }

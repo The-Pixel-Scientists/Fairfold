@@ -33,16 +33,18 @@ import { count, formatDate, money } from './words.ts';
 
 const TITLE = 'Pay gifts in together';
 
+/** What tells one gift from another on a paying-in slip. */
+const PAY_IN_COLUMNS = giftColumns().filter(({ key }) => key !== 'aid' && key !== 'thanked');
+
 type Loaded = Awaited<ReturnType<typeof loadToPayIn>>;
 
 /** How many gifts from longer ago are not in the list, and a way to see them. */
-function Older({ loaded: { older, since }, onAll }: { loaded: Loaded; onAll: () => void }) {
+function Older({ loaded: { older }, onAll }: { loaded: Loaded; onAll: () => void }) {
   if (older === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-body text-muted">
-        {count(older, 'gift')} from before {formatDate(since)}{' '}
-        {older === 1 ? 'is not shown, and has' : 'are not shown, and have'} no paying-in slip.
+        {count(older, 'older gift')} {older === 1 ? 'has' : 'have'} no paying-in slip either.
       </p>
       <Button onClick={onAll}>Show {older === 1 ? 'it' : 'them'} too</Button>
     </div>
@@ -50,7 +52,7 @@ function Older({ loaded: { older, since }, onAll }: { loaded: Loaded; onAll: () 
 }
 
 function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: () => void }) {
-  const { gifts, more, since, choices } = loaded;
+  const { gifts, more, since, smallSince, choices } = loaded;
   const navigate = useNavigate();
   const requestKey = useRequestKey();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -109,8 +111,12 @@ function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: ()
       <Panel title="The gifts">
         <div id="giftIds" tabIndex={-1} className="flex flex-col gap-3">
           <p className="text-body text-muted">
-            {all ? 'Every gift' : `Gifts since ${formatDate(since)}`} that no paying-in slip has
-            been recorded for.
+            {all
+              ? 'Every gift'
+              : smallSince === null
+                ? `Gifts since ${formatDate(since)}`
+                : `Gifts since ${formatDate(since)}, and small donations since ${formatDate(smallSince)},`}{' '}
+            that no paying-in slip has been recorded for.
           </p>
           <Older loaded={loaded} onAll={onAll} />
           <p role="status" className="text-body text-ink">
@@ -124,7 +130,7 @@ function PayIn({ loaded, all, onAll }: { loaded: Loaded; all: boolean; onAll: ()
           <DataTable
             caption="Gifts waiting to be paid in, latest first"
             captionHidden
-            columns={giftColumns()}
+            columns={PAY_IN_COLUMNS}
             rows={gifts}
             rowKey={(gift) => gift.id}
             selection={{

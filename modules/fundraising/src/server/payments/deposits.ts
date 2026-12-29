@@ -233,11 +233,15 @@ export function depositHandlers(deps: FundraisingDependencies) {
     const today = await deps.today(tx);
     const recent = daysAfter(today, -PAY_IN_DAYS);
     const { smallDonations } = await readSettings(tx);
-    // Small donations are claimed only once they are banked, and up to two years on.
     const oldest = taxYearDays(openTaxYears(today).at(-1) ?? taxYearOf(today)).startsOn;
-    const since = smallDonations.on && oldest < recent ? oldest : recent;
+    const since = recent;
+    const small =
+      smallDonations.on && smallDonations.methods.length > 0 && oldest < recent
+        ? { since: oldest, methods: smallDonations.methods }
+        : null;
+    const smallSince = small?.since ?? null;
     const methods = await togetherMethods(tx);
-    if (methods.length === 0) return { gifts: [], since, more: false, older: 0 };
+    if (methods.length === 0) return { gifts: [], since, smallSince, more: false, older: 0 };
     const leftOver = await leftOfPaidIn(tx);
     let gifts = giftsStanding(tx, await readAidFacts(deps, tx))
       .where('gift.status', '=', 'recorded')
@@ -245,20 +249,41 @@ export function depositHandlers(deps: FundraisingDependencies) {
       .where('gift.deposit_id', 'is', null)
       .where((eb) => eb('gift.id', 'not in', paidGifts(tx)));
     if (leftOver.size > 0) gifts = gifts.where('gift.id', 'not in', [...leftOver]);
-    const older =
-      query.all === 'yes'
-        ? 0
-        : Number(
-            (
-              await gifts
-                .where('gift.received_on', '<', since)
-                .select((eb) => eb.fn.countAll<string>().as('n'))
-                .executeTakeFirstOrThrow()
-            ).n,
-          );
-    if (query.all !== 'yes') gifts = gifts.where('gift.received_on', '>=', since);
+    let older = 0;
+    if (query.all !== 'yes') {
+      let before = gifts.where('gift.received_on', '<', since);
+      if (small === null) gifts = gifts.where('gift.received_on', '>=', since);
+      else {
+        // Small donations are listed for as long as they can still be claimed on.
+        before = before.where((eb) =>
+          eb.or([
+            eb('gift.received_on', '<', small.since),
+            eb('gift.method_key', 'not in', small.methods),
+          ]),
+        );
+        gifts = gifts.where((eb) =>
+          eb.or([
+            eb('gift.received_on', '>=', since),
+            eb.and([
+              eb('gift.received_on', '>=', small.since),
+              eb('gift.method_key', 'in', small.methods),
+            ]),
+          ]),
+        );
+      }
+      const { n } = await before
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .executeTakeFirstOrThrow();
+      older = Number(n);
+    }
     const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
-    return { gifts: rows.slice(0, MAX_PAID_IN), since, more: rows.length > MAX_PAID_IN, older };
+    return {
+      gifts: rows.slice(0, MAX_PAID_IN),
+      since,
+      smallSince,
+      more: rows.length > MAX_PAID_IN,
+      older,
+    };
   }
 
   async function payIn({

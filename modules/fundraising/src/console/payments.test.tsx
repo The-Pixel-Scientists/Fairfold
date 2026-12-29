@@ -451,6 +451,13 @@ describe('money in the bank', () => {
 describe('a payout', () => {
   const read = `GET /deposits/${DEPOSIT}`;
 
+  it('says so where nothing reached the bank', async () => {
+    stubFetch({ [read]: ok(deposit({ amountMinor: 0, state: 'matched', waiting: 0 })) });
+    open(`/fundraising/bank/${DEPOSIT}`, recorder);
+    expect(await screen.findByText('Nothing reached the bank')).toBeTruthy();
+    expect(screen.getByText('Made on')).toBeTruthy();
+  });
+
   it('shows how it adds up, and what holds it back from the accounts', async () => {
     stubFetch({
       [read]: ok(
@@ -511,7 +518,7 @@ describe('paying gifts in together', () => {
   });
   const asked = (gifts = [cheque, cash]) => ({
     'GET /fundraising-choices': ok(choices),
-    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22', older: 0 }),
+    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22', smallSince: null, older: 0 }),
   });
 
   it('adds up what the statement should show, and can be undone', async () => {
@@ -574,19 +581,20 @@ describe('paying gifts in together', () => {
   it('says how many gifts from longer ago are not shown, and shows them', async () => {
     stubFetch({
       ...asked(),
-      'GET /gifts-to-pay-in': ok({ gifts: [], more: false, since: '2026-06-22', older: 2 }),
+      'GET /gifts-to-pay-in': ok({ gifts: [], more: false, since: '2026-06-22', smallSince: null, older: 2 }),
       'GET /gifts-to-pay-in?all=yes': ok({
         gifts: [cheque, cash],
         more: false,
         since: '2026-06-22',
+        smallSince: null,
         older: 0,
       }),
     });
     open('/fundraising/bank/pay-in', recorder);
-    expect(await screen.findByText(/^2 gifts from before 22 June 2026 are not shown/)).toBeTruthy();
+    expect(await screen.findByText('2 older gifts have no paying-in slip either.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Show them too' }));
     expect(await screen.findByRole('checkbox', { name: /^Choose £50/ })).toBeTruthy();
-    expect(screen.queryByText(/not shown/)).toBeNull();
+    expect(screen.queryByText(/older gifts/)).toBeNull();
   });
 
   it('is not offered to a member who may only look', async () => {

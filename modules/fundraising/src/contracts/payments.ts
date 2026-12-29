@@ -527,6 +527,8 @@ export const toPayInSchema = z.object({
   gifts: z.array(giftRowSchema),
   /** The first day looked at. It is further back where small donations can still be claimed. */
   since: dateSchema,
+  /** An earlier day, for the ways of giving that small donations are claimed on. */
+  smallSince: dateSchema.nullable(),
   /** Whether there are more than are listed. */
   more: z.boolean(),
   /** How many came in before that day, and are listed only when asked for. */

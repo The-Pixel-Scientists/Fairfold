@@ -66,6 +66,13 @@ const payoutOf = (payout: GocardlessPayout): ServicePayout => ({
   status: payout.status === 'paid' ? 'arrived' : payout.status === 'pending' ? 'coming' : 'failed',
 });
 
+/**
+ * Where more went back than came in, GoCardless pays nothing and takes the
+ * difference from a later payout. It never lists such a payout.
+ */
+const nothingPaid = (payout: GocardlessPayout): boolean =>
+  payout.amount <= 0 && typeof payout.arrival_date !== 'string';
+
 interface Payer {
   readonly payerName: string;
   readonly payerEmail: string;
@@ -142,12 +149,14 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     again = false,
   ): Promise<ServiceEntry> {
     const mandate = refOf(payment.links.mandate);
+    const charged = payment.charge_date ?? at;
     return {
       externalId: again ? againId(payment.id) : payment.id,
       kind: 'payment',
       paymentRef: again ? againId(payment.id) : payment.id,
       payerRef: mandate,
-      takenAt: new Date(again ? at : (payment.charge_date ?? at)),
+      // A payment that is tried again has the day of the later try, even for the first one.
+      takenAt: new Date(again || charged.slice(0, 10) > at.slice(0, 10) ? at : charged),
       amountMinor: payment.amount,
       feeMinor: 0,
       currency: payment.currency,
@@ -209,6 +218,16 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     return { events: found.toSorted((a, b) => a.created_at.localeCompare(b.created_at)), payments };
   }
 
+  /** One payout, or nothing where GoCardless no longer has it. */
+  const payoutBy = (id: string): Promise<GocardlessPayout | null> =>
+    ask(gocardlessOnePayoutSchema, `payouts/${id}`).then(
+      ({ payouts }) => payouts,
+      (error: unknown) => {
+        if (error instanceof ServiceFailure && error.problem === 'gone') return null;
+        throw error;
+      },
+    );
+
   const oneOf = async (known: ReadonlyMap<string, GocardlessPayment>, id: string) =>
     known.get(id) ?? (await ask(gocardlessPaymentSchema, `payments/${id}`)).payments;
 
@@ -260,9 +279,21 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
         );
         for (const id of await missing(refunds)) entries.set(id, await refunded(id));
       }
+      const named = new Set(
+        happened.flatMap(({ created_at: at, links }) =>
+          new Date(at) < until ? (refOf(links.payout) ?? []) : [],
+        ),
+      );
+      const payouts: ServicePayout[] = [];
+      for (const id of named) {
+        const payout = await payoutBy(id);
+        if (payout !== null && nothingPaid(payout)) {
+          payouts.push({ ...payoutOf(payout), amountMinor: 0, status: 'arrived' });
+        }
+      }
       return {
         entries: [...entries.values()],
-        payouts: [],
+        payouts,
         ...(reached === undefined ? {} : { reached }),
       };
     },

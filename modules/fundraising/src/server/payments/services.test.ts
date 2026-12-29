@@ -513,6 +513,74 @@ describe('GoCardless', () => {
     expect(kept.toSorted()).toEqual(many);
   });
 
+  it('finds a payout that came to nothing, which its list leaves out', async () => {
+    const paidOut = (id: string, action: string, on: string, payout: string) => ({
+      ...event(id, action, on),
+      links: { payment: id, payout },
+    });
+    const payout = { created_at: '2026-12-05T00:00:00.000Z', currency: 'GBP', status: 'paid' };
+    const { send, sent } = service({
+      '/events?payments': {
+        events: [
+          event('PM1', 'confirmed', '2026-12-02'),
+          paidOut('PM1', 'paid_out', '2026-12-05', 'PO-BELOW'),
+          event('PM1', 'charged_back', '2026-12-04'),
+          paidOut('PM1', 'chargeback_settled', '2026-12-05', 'PO-BELOW'),
+          paidOut('PM2', 'paid_out', '2026-12-05', 'PO-USUAL'),
+          paidOut('PM2', 'paid_out', '2026-12-05', 'PO-GONE'),
+        ],
+        linked: { payments: [payment('PM1'), payment('PM2')] },
+      },
+      '/events?refunds': { events: [] },
+      '/payouts/PO-BELOW': {
+        payouts: {
+          ...payout,
+          id: 'PO-BELOW',
+          amount: -49,
+          arrival_date: null,
+          reference: 'UNPAID',
+        },
+      },
+      '/payouts/PO-USUAL': {
+        payouts: { ...payout, id: 'PO-USUAL', amount: 980, arrival_date: '2026-12-07' },
+      },
+    });
+    const got = await gocardlessClient({ key, fetch: send }).read(
+      day('2026-12-01'),
+      day('2026-12-08'),
+      none,
+    );
+    // Its 49p is not on any bank statement: a later payout is that much smaller.
+    expect(got.payouts).toEqual([
+      {
+        externalId: 'PO-BELOW',
+        madeAt: day('2026-12-05'),
+        arrivesOn: '2026-12-05',
+        amountMinor: 0,
+        currency: 'GBP',
+        reference: 'UNPAID',
+        status: 'arrived',
+      },
+    ]);
+    expect(sent.filter(({ url }) => url.pathname === '/payouts/PO-BELOW')).toHaveLength(1);
+  });
+
+  it('dates a payment no later than the day it was confirmed, though it was tried again since', async () => {
+    const { send } = service({
+      '/events?payments': {
+        events: [event('PM1', 'confirmed', '2026-12-02')],
+        linked: { payments: [{ ...payment('PM1'), charge_date: '2026-12-20' }] },
+      },
+      '/events?refunds': { events: [] },
+    });
+    const { entries } = await gocardlessClient({ key, fetch: send }).read(
+      day('2026-12-01'),
+      day('2026-12-08'),
+      none,
+    );
+    expect(entries).toMatchObject([{ takenAt: new Date('2026-12-02T10:00:00Z') }]);
+  });
+
   it('ties a refund to its payment', async () => {
     const { entries } = await read([], none, [
       {

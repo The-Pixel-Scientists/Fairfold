@@ -475,7 +475,8 @@ campaigns and claims, without people's names, notes, letters or addresses.
 
 A payment holds the payer's name, email address and message only until somebody
 says whose it is. They then go, because the donor's own record has them. One that
-was not a gift loses them after 90 days. The amount and the service's reference
+was not a gift loses them after 90 days, and one that nobody has dealt with after
+a year. The amount and the service's reference
 stay.
 
 A supporter gets what is recorded about them in a [subject access

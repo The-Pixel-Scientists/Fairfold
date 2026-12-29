@@ -105,6 +105,7 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
       ? 'gifts paid in together'
       : (deposit.source?.name ?? paymentPlatformLabels[deposit.platform]);
   const title = `${amount} from ${from}`;
+  const nothing = deposit.kind === 'payout' && deposit.amountMinor === 0;
   useRecordTitle(title);
   return (
     <>
@@ -135,6 +136,12 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
           the money usually goes into a later payout.
         </Notice>
       )}
+      {nothing && (
+        <Notice tone="info" title="Nothing reached the bank">
+          As much went back as came in, or more. The service takes any difference from a later
+          payout, so do not look for this on your statement.
+        </Notice>
+      )}
       {deposit.waiting > 0 && (
         <Notice tone="warning" title={`${count(deposit.waiting, 'payment')} in it to check`}>
           <Link to={withQuery(PAYMENTS_PATH, { payout: deposit.id })}>Say what they are</Link>.
@@ -145,7 +152,7 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
         label="This amount"
         items={[
           {
-            label: deposit.state === 'coming' ? 'Expected' : 'Reached the bank',
+            label: deposit.state === 'coming' ? 'Expected' : nothing ? 'Made on' : 'Reached the bank',
             value: formatDate(deposit.arrivedOn),
           },
           { label: 'On your statement', value: amount },

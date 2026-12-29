@@ -17,6 +17,7 @@ import {
   type PaymentFileRow,
   type PaymentList,
   type PaymentRow,
+  type ToPayIn,
   type Gift,
   type GiftInput,
   type SmallDonations,
@@ -180,8 +181,22 @@ describe('small donations in cash', () => {
       fundraisingMessages.smallMethods,
       400,
     );
+    const receivedOn = new Date(Date.now() - 200 * 86_400_000).toISOString().slice(0, 10);
+    const cash = await aGift(700, 'cash', { receivedOn, giftAidBar: 'platform' });
+    const cheque = await aGift(700, 'cheque', { receivedOn });
+    const toPayIn = async () => {
+      const { gifts, smallSince, older } = await answer<ToPayIn>(
+        call(fundraiser, 'GET', '/gifts-to-pay-in'),
+      );
+      const ids = gifts.map(({ id }) => id);
+      return { cash: ids.includes(cash.id), cheque: ids.includes(cheque.id), smallSince, older };
+    };
+    expect(await toPayIn()).toEqual({ cash: false, cheque: false, smallSince: null, older: 2 });
     await switchOn();
     expect(await small()).toMatchObject({ on: true, draft: null });
+    // Cash from further back can still be claimed on, so it is worth paying in.
+    expect(await toPayIn()).toMatchObject({ cash: true, cheque: false, older: 1 });
+    expect((await toPayIn()).smallSince).toMatch(/-04-06$/);
   });
 
   it('count at £30 or less, or in a tin, once they have been paid in', async () => {
