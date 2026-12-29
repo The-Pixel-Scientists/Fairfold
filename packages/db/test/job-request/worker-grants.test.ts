@@ -221,6 +221,7 @@ const RELEASE_EMAIL_RIGHTS = [
   // The agreements somebody signed, and clearing their role when they are erased (migration 0540).
   'SELECT on grants.agreement_signature',
   'UPDATE on column grants.agreement_signature.role',
+  'UPDATE on column grants.agreement_signature.signer_name',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
   // A fellow's subject data, and erasing what a review says of them (migration 0403).

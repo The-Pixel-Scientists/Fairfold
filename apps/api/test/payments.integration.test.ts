@@ -702,6 +702,11 @@ describe('payment runs', () => {
     });
     const [other] = (await ok<Bank>(call(clerk, 'GET', `/bank?from=${today}&to=${today}`))).lines;
     await ok(call(clerk, 'POST', `/bank/lines/${other?.id ?? ''}/undo`));
+    // One matched just now is listed, to be undone, however long ago the money left.
+    await ok(match(matching({}, { leftOn: '2020-03-02' })));
+    const [old] = (await ok<Bank>(call(clerk, 'GET', '/bank'))).lines;
+    expect(old?.leftOn).toBe('2020-03-02');
+    await ok(call(clerk, 'POST', `/bank/lines/${old?.id ?? ''}/undo`));
     expect((await call(clerk, 'GET', '/bank?from=2026-01-01&to=2028-01-01')).status).toBe(400);
     expect((await ok<Bank>(call(clerk, 'GET', '/bank?from=2001-01-01'))).payments).toEqual([]);
   });

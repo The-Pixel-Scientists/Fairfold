@@ -43,6 +43,7 @@ export interface GrantsAdjustment {
 
 export interface GrantsAgreement {
   accepted_at: Timestamp | null;
+  agreed: Json | null;
   application_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -74,6 +75,7 @@ export interface GrantsAgreementSignature {
   person_id: string;
   role: Generated<string>;
   signed_at: Generated<Timestamp>;
+  signer_name: Generated<string>;
   tenant_id: string;
 }
 

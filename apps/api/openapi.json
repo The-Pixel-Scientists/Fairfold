@@ -263306,6 +263306,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -263315,7 +263322,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -264690,6 +264698,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -264699,7 +264714,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -265518,6 +265534,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -265527,7 +265550,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -266346,6 +266370,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -266355,7 +266386,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -267226,6 +267258,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -267235,7 +267274,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -268077,6 +268117,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -268086,7 +268133,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -268915,6 +268963,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -268924,7 +268979,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -269816,6 +269872,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -269825,7 +269888,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -270702,6 +270766,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -270711,7 +270782,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -271564,6 +271636,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -271573,7 +271652,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -272402,6 +272482,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -272411,7 +272498,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -273240,6 +273328,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -273249,7 +273344,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -274088,6 +274184,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -274097,7 +274200,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -274958,6 +275062,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -274967,7 +275078,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -275844,6 +275956,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -275853,7 +275972,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -276692,6 +276812,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -276701,7 +276828,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -277842,6 +277970,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -277850,7 +277985,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -278374,6 +278510,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -278382,7 +278525,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },
@@ -281459,6 +281603,13 @@
                                 "required": ["id", "name", "role", "signedAt", "counts"],
                                 "additionalProperties": false
                               }
+                            },
+                            "conditionsSigned": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "array", "items": { "type": "string" } },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -281468,7 +281619,8 @@
                             "offeredAt",
                             "acceptedAt",
                             "signaturesNeeded",
-                            "signatures"
+                            "signatures",
+                            "conditionsSigned"
                           ],
                           "additionalProperties": false
                         },

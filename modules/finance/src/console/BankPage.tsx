@@ -43,6 +43,7 @@ import {
   type Opened,
   type Sign,
 } from './bank/rows.ts';
+import { wordsOf } from './code-list.ts';
 import { loadBank, loadRecentBank, undoBankLine } from './loaders.ts';
 import { PAYMENTS_PATH } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
@@ -123,7 +124,7 @@ function ChooseFile({
       setFile(null);
       return;
     }
-    const rows = readCsvRows(await picked.text());
+    const rows = readCsvRows(await wordsOf(picked));
     setName(picked.name.slice(-200));
     setFile(openRows(rows));
   }
@@ -312,6 +313,8 @@ function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
   const [file, setFile] = useState<FoundFile | null>(null);
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [done, setDone] = useState(0);
+  /** Whether a match was undone while going through the file. */
+  const [stale, setStale] = useState(false);
   return (
     <>
       <div role="status" className="empty:hidden">
@@ -344,8 +347,13 @@ function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
       ) : (
         <Matched
           file={file}
+          onUndone={() => {
+            setStale(true);
+          }}
           onBack={() => {
             setFile(null);
+            if (stale) reload();
+            setStale(false);
           }}
           onDone={(matched: MatchedLines) => {
             setFile(null);

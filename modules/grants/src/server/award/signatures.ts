@@ -40,6 +40,20 @@ export async function agreementReads(tx: Tx, agreementId: string): Promise<strin
   return reads.toString('hex');
 }
 
+/**
+ * The conditions it was accepted with, where they are not the ones the award
+ * has now. Null while they are, and for one accepted before this was kept.
+ */
+export function conditionsSigned(
+  agreed: { readonly conditions: readonly string[] | null } | null,
+  now: readonly { readonly title: string }[],
+): string[] | null {
+  if (agreed === null) return null;
+  const signed = [...(agreed.conditions ?? [])];
+  const inOrder = (titles: readonly string[]) => JSON.stringify([...titles].sort());
+  return inOrder(signed) === inOrder(now.map(({ title }) => title)) ? null : signed;
+}
+
 /** One person's latest signature on the offer that stands. */
 interface Signature extends AgreementSignature {
   readonly personId: string;
@@ -48,8 +62,8 @@ interface Signature extends AgreementSignature {
 /**
  * Who has signed the offer that stands, the first first, each person once
  * with their latest signature. Before it is accepted a signature counts while
- * the agreement still says what they signed. Once accepted, the ones that
- * accepted it go on counting, whatever is agreed later.
+ * the agreement still says what they signed. Once accepted, only the ones
+ * that accepted it are listed, and they count whatever is agreed later.
  */
 export async function signaturesOf(
   tx: Tx,
@@ -58,7 +72,7 @@ export async function signaturesOf(
   if (agreement.state === 'draft') return [];
   const rows = await awardDb(tx)
     .selectFrom('grants.agreement_signature')
-    .select(['id', 'person_id', 'role', 'agreed_sha256', 'signed_at'])
+    .select(['id', 'person_id', 'signer_name', 'role', 'agreed_sha256', 'signed_at'])
     .where('agreement_id', '=', agreement.id)
     .where('offer', '=', agreement.offer)
     .orderBy('signed_at')
@@ -75,14 +89,14 @@ export async function signaturesOf(
   for (const row of rows) {
     if (row.agreed_sha256.toString('hex') === agreed) latest.set(row.person_id, row);
   }
-  const people = await peopleByIds(tx, [...latest.keys()]);
   const accounts = await personAccounts(tx, [...latest.keys()]);
   return rows
     .filter((row) => latest.get(row.person_id) === row)
+    .filter((row) => agreement.state !== 'accepted' || row.agreed_sha256.toString('hex') === agreed)
     .map((row) => ({
       id: row.id,
       personId: row.person_id,
-      name: people.get(row.person_id)?.name ?? accounts.get(row.person_id)?.email ?? null,
+      name: row.signer_name || (accounts.get(row.person_id)?.email ?? null),
       role: row.role,
       signedAt: row.signed_at.toISOString(),
       counts: row.agreed_sha256.toString('hex') === agreed,

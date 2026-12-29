@@ -6,6 +6,7 @@
 
 import type { Currency } from '@pixel-scientists/domain/platform';
 import {
+  asProblem,
   Button,
   Checkbox,
   DataTable,
@@ -28,11 +29,11 @@ import {
   UnreadRows,
   useRequestKey,
 } from '@pixel-scientists/ui/tool';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { MAX_BANK_LINES, MAX_BANK_MATCHES } from '../../contracts/index.ts';
-import type { Bank, BankMatches, BankPayment } from '../../contracts/index.ts';
-import { matchBankLines } from '../loaders.ts';
+import type { Bank, BankLine, BankMatches, BankPayment } from '../../contracts/index.ts';
+import { matchBankLines, undoBankLine } from '../loaders.ts';
 import { runPath } from '../paths.ts';
 import { formatDate, pounds } from '../words.ts';
 import {
@@ -41,6 +42,7 @@ import {
   differenceOf,
   isFarApart,
   LEFT_OUT,
+  likeliest,
   offeredFor,
   suggested,
 } from './choices.ts';
@@ -177,6 +179,18 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
       </>
     );
   }
+  if (finding.kind === 'found' && finding.by === 'amount') {
+    const [only] = finding.payments;
+    return (
+      <>
+        <Tag tone="warning">Same amount only</Tag>
+        <span>
+          It may be for {only?.payeeName ?? ''}, {only?.reference ?? ''}. Choose that payment if it
+          is.
+        </span>
+      </>
+    );
+  }
   return finding.kind === 'none' ? (
     <span className="text-muted">No payment found</span>
   ) : (
@@ -186,18 +200,22 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
 
 export function Matched({
   file,
+  onUndone,
   onBack,
   onDone,
 }: {
   file: FoundFile;
+  /** After a match made before is undone. */
+  onUndone: () => void;
   onBack: () => void;
   onDone: (done: MatchedLines) => void;
 }) {
-  const { bank, currency } = file;
-  const [rows] = useState<readonly Row[]>(() =>
+  const { currency } = file;
+  const [bank, setBank] = useState(file.bank);
+  const [rows, setRows] = useState<readonly Row[]>(() =>
     file.lines.map((line, index) => ({ ...line, index })),
   );
-  const [choices] = useState(() => choicesIn(bank));
+  const choices = useMemo(() => choicesIn(bank), [bank]);
   /** What each line is matched to. */
   const [values, setValues] = useState<readonly string[]>(() => rows.map(suggested));
   /** The lines whose difference somebody has looked at, by their place in the file. */
@@ -211,17 +229,14 @@ export function Matched({
     return choice === undefined ? [] : [{ row, line: row.read, choice }];
   });
   const differs = (line: ReadLine, choice: Choice) => differenceOf(line, choice, currency) !== 0;
-  const byAmount = (row: Row) =>
-    row.finding.kind === 'found' &&
-    row.finding.by === 'amount' &&
-    values[row.index] === suggested(row);
+  const isGuess = ({ finding }: Row) => finding.kind === 'found' && finding.by === 'amount';
+  const byAmount = (row: Row) => isGuess(row) && values[row.index] === likeliest(row);
   const needsLook = (row: Row) => {
-    if (row.finding.kind === 'double' || row.finding.kind === 'released') return true;
+    if (row.finding.kind === 'double' || row.finding.kind === 'released' || isGuess(row)) {
+      return true;
+    }
     const choice = choiceOf(row);
-    return (
-      choice !== undefined &&
-      (byAmount(row) || differs(row.read, choice) || isFarApart(row.read, choice))
-    );
+    return choice !== undefined && (differs(row.read, choice) || isFarApart(row.read, choice));
   };
   const showing: Readonly<Record<Show, (row: Row) => boolean>> = {
     found: (row) => row.finding.kind !== 'none' || choiceOf(row) !== undefined,
@@ -238,6 +253,7 @@ export function Matched({
   const countOf = (which: (row: Row) => boolean) => rows.filter(which).length;
   const before = countOf(({ finding }) => finding.kind === 'before');
   const twice = countOf(({ finding }) => finding.kind === 'double');
+  const guesses = countOf((row) => isGuess(row) && choiceOf(row) === undefined);
   const early = countOf(({ finding }) => finding.kind === 'released');
 
   const matchedNow = new Set(
@@ -319,6 +335,43 @@ export function Matched({
     setChecked((held) => new Set([...held].filter((index) => index !== row.index)));
   }
 
+  const [undone, setUndone] = useState<{ readonly text: string; readonly failed: boolean }>({
+    text: '',
+    failed: false,
+  });
+  const undoing = useRef(false);
+  /** Undoes a match made before, whose line then takes any payment. */
+  async function undo(row: Row, line: BankLine) {
+    if (undoing.current) return;
+    undoing.current = true;
+    try {
+      await undoBankLine(line.id);
+      onUndone();
+      setBank((held) => ({
+        ...held,
+        lines: held.lines.filter(({ id }) => id !== line.id),
+        payments: held.payments.map((payment) =>
+          payment.lineId === line.id ? { ...payment, lineId: null } : payment,
+        ),
+      }));
+      setRows((held) =>
+        held.map((each) =>
+          each.index === row.index ? { ...each, finding: { kind: 'none' } } : each,
+        ),
+      );
+      setUndone({
+        text: `The match on line ${String(row.read.line)} is undone. It can be matched again.`,
+        failed: false,
+      });
+    } catch (error) {
+      setUndone({
+        text: asProblem(error)?.detail ?? 'Something went wrong. Try again.',
+        failed: true,
+      });
+    }
+    undoing.current = false;
+  }
+
   const columns: readonly Column<Row>[] = [
     { key: 'line', header: 'Line', rowHeader: true, cell: ({ read }) => String(read.line) },
     {
@@ -344,7 +397,14 @@ export function Matched({
       header: 'Paid for',
       cell: (row) =>
         row.finding.kind === 'before' ? (
-          <span className="text-muted">Nothing to do</span>
+          <Button
+            aria-label={`Undo the match on line ${String(row.read.line)}`}
+            onClick={() => {
+              if (row.finding.kind === 'before') void undo(row, row.finding.line);
+            }}
+          >
+            Undo the match
+          </Button>
         ) : (
           <PaidFor
             row={row}
@@ -371,7 +431,7 @@ export function Matched({
             {byAmount(row) && <Tag tone="warning">Same amount only, so check</Tag>}
             {choice !== undefined &&
               row.finding.kind === 'found' &&
-              values[row.index] === suggested(row) &&
+              values[row.index] === likeliest(row) &&
               (row.finding.by === 'reference'
                 ? 'It shows our reference.'
                 : row.finding.by === 'run'
@@ -447,6 +507,9 @@ export function Matched({
           early > 0
             ? `${counted(early, 'line is', 'lines are')} for a run that is not recorded as paid.`
             : '',
+          guesses > 0
+            ? `${counted(guesses, 'line has', 'lines have')} only the amount in common with a payment, so choose those yourself.`
+            : '',
           before > 0 ? `${counted(before, 'line was', 'lines were')} matched before.` : '',
           file.left > 0 ? `${counted(file.left, 'row was', 'rows were')} not money going out.` : '',
           'Nothing is matched until you say so.',
@@ -483,6 +546,12 @@ export function Matched({
               {counted(shown.length, 'line', 'lines')}
             </p>
           </div>
+          <p
+            role={undone.failed ? 'alert' : 'status'}
+            className={`text-body empty:hidden ${undone.failed ? 'font-medium text-danger' : 'text-ink'}`}
+          >
+            {undone.text}
+          </p>
           <RowsInPages
             key={show}
             caption="Money that left the bank, and the payment each line is for"

@@ -40,7 +40,8 @@ many people must sign it. Each signer:
 2. reads the agreement, the dates, the payments and the conditions;
 3. gives their role at the organisation, ticks the box and signs.
 
-A signer with no name in **Your details** is asked to add it first.
+A signer with no name in **Your details** is asked to add it first. Their name is
+kept as it was when they signed, whatever they change it to later.
 
 The applicant can invite a colleague from the application's own page and let
 them submit. That colleague can then sign too. If fewer people can sign than you
@@ -59,9 +60,21 @@ Send them a message to say so.
 Marking a condition as met, or a payment as made, changes nothing about the
 signatures.
 
+## If the conditions change after everybody has signed
+
+You can still add, change or remove a condition once the agreement is accepted.
+The signatures stand, for the conditions as they were. You and the grantee both
+see that the conditions have changed since, with the ones that were signed.
+Tell the grantee before you do it, and get their agreement in writing.
+
 ## What a signature here is
 
 Fairfold keeps who signed, the role they gave, when, and a fingerprint of what
-they read. It does not make a signed PDF or a certificate, and nobody witnesses
+they read. It checks that each signer has their own account, with an email
+address they have confirmed. The applicant chooses who can sign, so Fairfold does
+not check that somebody is the treasurer because they said so. If that matters
+for a grant, check the names against the organisation's own list of trustees.
+
+It does not make a signed PDF or a certificate, and nobody witnesses
 it. If your agreement has to be a deed, or your lawyers want a sealed document,
 use a signing service for it and keep the link with the grant's documents.

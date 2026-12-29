@@ -38,6 +38,7 @@ const award = (change: Partial<Award> = {}): Award => ({
     acceptedAt: '2027-03-03T09:00:00Z',
     signaturesNeeded: 1,
     signatures: [],
+    conditionsSigned: null,
   },
   signing: { maySign: 1, usual: 1, alone: false },
   conditions: [],
@@ -193,6 +194,7 @@ describe('what needs doing on a grant', () => {
         acceptedAt: null,
         signaturesNeeded: 1,
         signatures: [],
+        conditionsSigned: null,
       },
     });
     expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({

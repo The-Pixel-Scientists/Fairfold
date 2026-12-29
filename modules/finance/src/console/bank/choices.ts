@@ -54,12 +54,16 @@ export function choicesIn({ payments }: Pick<Bank, 'payments'>): Choices {
   return { all, byValue: new Map(all.map((choice) => [choice.value, choice])) };
 }
 
-/** What each line is matched to before anyone changes it. */
-export function suggested({ finding }: FoundLine): string {
+/** What a line looks like it paid, as a choice. */
+export function likeliest({ finding }: Pick<FoundLine, 'finding'>): string {
   const [first] = finding.kind === 'found' ? finding.payments : [];
   if (first === undefined || finding.kind !== 'found') return LEFT_OUT;
   return finding.by === 'run' ? runValue(first.runId) : paymentValue(first);
 }
+
+/** What each line is matched to before anyone changes it: nothing, where only the amount is the same. */
+export const suggested = (line: Pick<FoundLine, 'finding'>): string =>
+  line.finding.kind === 'found' && line.finding.by === 'amount' ? LEFT_OUT : likeliest(line);
 
 /** The most choices one line offers besides its likeliest. A browser slows down over many more. */
 const OTHERS = 100;

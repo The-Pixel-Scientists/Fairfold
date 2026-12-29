@@ -142,6 +142,29 @@ describe('a run taken as one sum', () => {
     expect(find([line(6000, 'BACS', '2027-03-09')], [...run, ...later])).toEqual([['run', 4, 5]]);
   });
 
+  it('gives way to a payee named on the line, and leaves the run its own lines', () => {
+    const two = [1, 2].map((n) => payment(n, { runId, amountMinor: 2500 }));
+    const other = payment(5, { paidOn: '2027-03-06' });
+    expect(
+      find(
+        [
+          line(2500, 'FP PAYEE BTOWN TRUST'),
+          line(2500, 'FP PAYEE CTOWN TRUST'),
+          line(5000, 'FP PAYEE FTOWN TRUST', '2027-03-06'),
+        ],
+        [...two, other],
+      ),
+    ).toEqual([
+      ['name', 1],
+      ['name', 2],
+      ['name', 5],
+    ]);
+  });
+
+  it('is left for a person where one payment comes to the same', () => {
+    expect(find([line(6000, 'BACS')], [...run, payment(6)])).toEqual([['none']]);
+  });
+
   it('released and not recorded as paid says so', () => {
     expect(
       find(
@@ -157,6 +180,33 @@ describe('the amount and the name', () => {
     const [early, late] = [payment(1, { paidOn: '2027-03-01' }), payment(1)];
     const second = { ...late, requestId: uuid(9), reference: reference(9) };
     expect(find([line(1000, 'PAYEE BTOWN TRUST')], [early, second])).toEqual([['name', 9]]);
+  });
+
+  it('pairs two payments to one payee in the order they left', () => {
+    const [first, second] = [
+      payment(1, { paidOn: '2027-03-05' }),
+      payment(1, { requestId: uuid(9), reference: reference(9), paidOn: '2027-03-12' }),
+    ];
+    expect(
+      find(
+        [
+          line(1000, 'PAYEE BTOWN TRUST', '2027-03-08'),
+          line(1000, 'PAYEE BTOWN TRUST', '2027-03-01'),
+        ],
+        [first, second],
+      ),
+    ).toEqual([
+      ['name', 9],
+      ['name', 1],
+    ]);
+  });
+
+  it('tells apart two payees whose names start the same, or leaves the line', () => {
+    const friends = ['Library', 'Parks'].map((of, index) =>
+      payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),
+    );
+    expect(find([line(1000, 'FRIENDS OF HACKNEY PARKS')], friends)).toEqual([['name', 2]]);
+    expect(find([line(1000, 'FRIENDS OF HACKNEY')], friends)).toEqual([['none']]);
   });
 
   it('finds a payment by the amount alone only where nothing else has it', () => {
