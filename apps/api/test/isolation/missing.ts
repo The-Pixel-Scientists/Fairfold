@@ -1045,9 +1045,11 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'dca.project',
   );
   await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
-  // Payments. Nobody has matched the demo's payments to a bank's file.
+  // Payments. The demo matches some payments to a bank's file, and each is matched once.
   const { id: paidRequest = '' } = await one(
-    "SELECT id FROM finance.payment_request WHERE status = 'paid'",
+    `SELECT id FROM finance.payment_request
+      WHERE status = 'paid' AND NOT EXISTS (
+        SELECT FROM finance.bank_line_payment p WHERE p.payment_request_id = payment_request.id)`,
     'finance.payment_request',
   );
   const bankLine = await make('finance.bank_line', {
