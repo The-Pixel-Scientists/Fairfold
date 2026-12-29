@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0570, down: erasure as migration 0491 left it, and one copy of an
+-- Migration 0586, down: erasure as migration 0491 left it, and one copy of an
 -- email in a conversation. Refused while a conversation holds an email both as
 -- it was dropped and as the relay brought it, since one of them would have to go.
 
@@ -189,7 +189,7 @@ BEGIN
   CREATE UNIQUE INDEX message_email_once
     ON grants.message_email (tenant_id, thread_id, header_message_id);
 EXCEPTION WHEN unique_violation THEN
-  RAISE EXCEPTION 'Migration 0570 cannot be rolled back while a conversation holds an email twice, once dropped and once as the mail relay brought it.'
+  RAISE EXCEPTION 'Migration 0586 cannot be rolled back while a conversation holds an email twice, once dropped and once as the mail relay brought it.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

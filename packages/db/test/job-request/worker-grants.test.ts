@@ -284,7 +284,7 @@ const RELEASE_EMAIL_RIGHTS = [
   ),
   'SELECT on grants.message_email',
   'SELECT on grants.message_email_file',
-  // Whoever else an email is about, and those erasure finds by their address (migration 0570).
+  // Whoever else an email is about, and those erasure finds by their address (migration 0586).
   'SELECT on grants.message_email_party',
   ...['tenant_id', 'email_id', 'person_id'].map(
     (column) => `INSERT on column grants.message_email_party.${column}`,

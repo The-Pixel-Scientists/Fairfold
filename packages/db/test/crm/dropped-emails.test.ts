@@ -111,7 +111,7 @@ describe('emails the API may file (migration 0520)', { timeout: 60_000 }, () => 
     }
   });
 
-  it('may be in a conversation once from the relay and once by hand (migration 0570)', async () => {
+  it('may be in a conversation once from the relay and once by hand (migration 0586)', async () => {
     const tenant = await createTestTenant();
     const { thread, parts } = await asMigratorIn(tenant.id, (client) =>
       addLinkedThread(client, tenant),

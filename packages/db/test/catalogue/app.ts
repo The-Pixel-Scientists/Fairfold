@@ -738,7 +738,7 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'thread_id', 'person_id'].map(
             (column) => `SELECT on column grants.message_email.${column}`,
           ),
-          // Whoever else is in that reply (migration 0570).
+          // Whoever else is in that reply (migration 0586).
           ...['tenant_id', 'email_id', 'person_id'].map(
             (column) => `SELECT on column grants.message_email_party.${column}`,
           ),
@@ -803,7 +803,7 @@ export const app: SchemaCatalogue = {
             'from_address',
             'body',
           ].map((column) => `SELECT on column grants.message_email.${column}`),
-          // The emails somebody is in that are filed under another (migration 0570).
+          // The emails somebody is in that are filed under another (migration 0586).
           ...['tenant_id', 'email_id', 'person_id'].map(
             (column) => `SELECT on column grants.message_email_party.${column}`,
           ),

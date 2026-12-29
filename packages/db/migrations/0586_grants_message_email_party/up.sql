@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0570, up: who the emails kept in Fairfold are about (ADR 0110).
+-- Migration 0586, up: who the emails kept in Fairfold are about (ADR 0110).
 --
 -- - grants.message_email_party: everybody in the records, besides the person
 --   it is filed under, whose address an email in a conversation carries.

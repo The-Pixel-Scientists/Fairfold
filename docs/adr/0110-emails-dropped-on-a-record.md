@@ -83,7 +83,7 @@ subject access export finds an email by those links, so one left out would be
 missed.
 
 Two people can be missed by links made when an email is kept, and both are
-found another way (migration 0570):
+found another way (migration 0586):
 
 - **Somebody added to the records afterwards.** An export and an erasure also
   look for emails from, to or copied to the person's address. An export leaves
@@ -131,7 +131,7 @@ no Message-ID, so one without is known by who sent it, when, and what it says.
 
 The mail relay's copy is kept as well, whichever comes first (migration 0522).
 A file can carry any Message-ID, so one filed by hand must not stop the email
-the relay checked from being kept. Migration 0570 does the same in a
+the relay checked from being kept. Migration 0586 does the same in a
 conversation, where both are then shown.
 
 ### Reading the file
@@ -175,4 +175,4 @@ conversation, where both are then shown.
 - What each mail program hands over is theirs to change. Choosing the file
   works whatever they do.
 - Rolling back migration 0520 is refused while any email was added this way, and
-  0522 or 0570 while one is kept both ways.
+  0522 or 0586 while one is kept both ways.

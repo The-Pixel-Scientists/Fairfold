@@ -12,7 +12,7 @@
 // fellowship's host and the people who support its fellow move (migration
 // 0403), and so do a person's conversations with the funder, their reply
 // addresses, what they emailed (migration 0491) and their links to the other
-// emails they are in (migration 0570). A person's signatures on
+// emails they are in (migration 0586). A person's signatures on
 // grant agreements move (migration 0540), unless both people signed the same
 // one, which would leave it a signature short. Only the party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
