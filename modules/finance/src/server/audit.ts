@@ -71,7 +71,7 @@ const recordParty: SubjectRule = {
 };
 
 const unnamedRecord: SubjectRule = {
-  none: 'The person it was for has been erased, so the record names nobody.',
+  none: 'The record names nobody: it is income, or the person it was for has been erased.',
 };
 
 type RecordAction = Extract<FinanceAuditAction, `finance.accounts_record.${string}`>;

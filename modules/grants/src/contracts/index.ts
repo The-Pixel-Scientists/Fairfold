@@ -595,10 +595,37 @@ export {
   type GrantOverview,
 } from './finance/register.ts';
 export {
+  getGrantProgress,
+  grantCheckCountsSchema,
+  grantCheckKeys,
+  grantChecks,
+  grantProgressQuerySchema,
+  grantProgressRowSchema,
+  grantProgressSchema,
+  MAX_PROGRESS_QUESTION,
+  reportedAnswerSchema,
+  type GrantCheck,
+  type GrantCheckCounts,
+  type GrantProgress,
+  type GrantProgressQuery,
+  type GrantProgressRow,
+  type ReportedAnswer,
+} from './finance/progress.ts';
+export {
+  applicationsUnderWaySchema,
+  getApplicationsUnderWay,
+  LATELY_DAYS,
+  underWaySchema,
+  type ApplicationsUnderWay,
+  type UnderWay,
+} from './finance/under-way.ts';
+export {
+  decisionTimesSchema,
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,
   roundDashboardSchema,
+  type DecisionTimes,
   type ProgrammeDashboard,
   type RoundDashboard,
 } from './finance/dashboards.ts';

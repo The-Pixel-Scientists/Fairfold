@@ -993,6 +993,8 @@ export interface Routes {
                     readonly key: string;
                   };
                   readonly type: 'date';
+                  readonly earliest?: string;
+                  readonly latest?: string;
                 }
               | {
                   readonly id: string;
@@ -1074,6 +1076,7 @@ export interface Routes {
                   };
                   readonly type: 'single_choice';
                   readonly options: readonly { readonly value: string; readonly label: string }[];
+                  readonly scale?: true;
                   readonly eligibility?: {
                     readonly stopValues: readonly string[];
                     readonly explanation: string;

@@ -62,6 +62,13 @@ describe('readSettings', () => {
     }
   });
 
+  it('keeps every tier unless told to keep the daily one alone', () => {
+    assert.equal(readSettings(ENV).tiers, 'all');
+    assert.equal(readSettings({ ...ENV, TPS_BACKUP_TIERS: '' }).tiers, 'all');
+    assert.equal(readSettings({ ...ENV, TPS_BACKUP_TIERS: 'daily' }).tiers, 'daily');
+    refused({ TPS_BACKUP_TIERS: 'Daily' }, /TPS_BACKUP_TIERS must be all or daily/);
+  });
+
   it('requires verify-full for a remote database', () => {
     refused({ TPS_DB_TLS: 'disable' }, /verify-full/);
     refused({ TPS_DB_TLS: undefined, TPS_DB_TLS_CA_FILE: undefined }, /TPS_DB_TLS_CA_FILE/);

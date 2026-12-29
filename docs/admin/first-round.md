@@ -53,6 +53,9 @@ differs.
 2. Choose **Add question** for each question. A file question lets
    applicants upload documents; each upload is scanned before it is kept. It
    takes files of up to 10 MB until you choose a larger size, up to 100 MB.
+   An **Agree to disagree** question starts with five choices from Strongly
+   agree to Strongly disagree, which you can change. A date question can have an
+   earliest date, a latest date or both, which applicants see before they answer.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants

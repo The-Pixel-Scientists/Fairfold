@@ -218,9 +218,14 @@ describe('warehouseSnapshotHandler', () => {
     {
       module: 'funds',
       tables: Object.fromEntries(
-        ['funds_period', 'funds_fund', 'funds_budget', 'funds_allocation', 'funds_budget_move'].map(
-          (name) => [name, () => Promise.resolve([])],
-        ),
+        [
+          'funds_period',
+          'funds_fund',
+          'funds_budget',
+          'funds_accounts_figure',
+          'funds_allocation',
+          'funds_budget_move',
+        ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
     {

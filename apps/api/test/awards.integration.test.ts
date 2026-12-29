@@ -238,6 +238,14 @@ describe('an award after it is made', () => {
       reference: string | null = null,
     ) => post(id, '/repayments', { amountMinor, receivedOn, reference });
     await refused(back(20_000, '2099-01-01'), awardMessages.receivedOn, 400);
+    // A wrong century is refused in words, not by the database with a failure nobody can read.
+    for (const slip of ['1999-12-01', '0026-12-01']) {
+      const answered = await back(20_000, slip);
+      expect(answered.statusCode, slip).toBe(400);
+      expect(answered.json<Problem>().errors, slip).toEqual([
+        { field: 'body.receivedOn', message: awardMessages.receivedOn },
+      ]);
+    }
     await refused(back(1_500_001), awardMessages.repaymentTooLarge, 400);
     const repaid = await answer<Award>(back(20_000, '2026-12-01', 'BACS 1201'));
     expect(repaid.repaidMinor).toBe(20_000);

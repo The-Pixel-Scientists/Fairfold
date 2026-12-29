@@ -29,3 +29,10 @@ e54c95e9c782687274ee62df3cf9e35b41c3f6f3:apps/console/src/platform/sso/sso.test.
 # before their lines were marked. Neither was ever used outside the test.
 457eac8f6c877a201770d29e90c94210a7003ee0:apps/api/test/reply-mail.integration.test.ts:generic-api-key:28
 00dfba7ca93797b97195401c0da2008933714e22:apps/api/test/reply-mail.integration.test.ts:generic-api-key:432
+#
+# The made-up Stripe keys in the test of payments coming in, on a branch that
+# is not merged yet: plain words behind a key's prefix, never issued by Stripe.
+67d42e0ff2371e8f2ed913db27bf1228f6e86d59:apps/api/test/fundraising-payments.integration.test.ts:stripe-access-token:267
+67d42e0ff2371e8f2ed913db27bf1228f6e86d59:apps/api/test/fundraising-payments.integration.test.ts:stripe-access-token:309
+67d42e0ff2371e8f2ed913db27bf1228f6e86d59:apps/api/test/fundraising-payments.integration.test.ts:stripe-access-token:351
+67d42e0ff2371e8f2ed913db27bf1228f6e86d59:apps/api/test/fundraising-payments.integration.test.ts:stripe-access-token:599

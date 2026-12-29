@@ -34,7 +34,7 @@ a ledger, card details or anyone's money
 - A link to an accounts package: Xero, a file any other package can import
   ([ADR 0088](../../docs/adr/0088-a-file-any-accounts-package-can-import.md)), or
   practice accounts to try it out on.
-  It lists the awards, payments and money owed that are not in the accounts
+  It lists the awards, payments, money owed, gifts and Gift Aid that are not in the accounts
   yet, sends the ones a person picks, and reads back where each stands
   ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)). The Xero
   adapter has been tested against a stand-in, not a live organisation.

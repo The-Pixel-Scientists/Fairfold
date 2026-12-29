@@ -6,6 +6,13 @@ release brought is on the
 
 ## Up to v1.1.2
 
+- What is left in each fund, worked out from a balance copied from the accounts,
+  with what came in and what was paid since. The page compares each newer balance
+  with what Fairfold had worked out.
+- What came in for each fund, by month, from Fundraising's gifts and Gift Aid,
+  and a fund for gifts nobody chose one for.
+- A warning, and a line in what needs doing, when a fund has promised more than
+  is left in it.
 - First version: funds with the organisation's own types, periods, budgets,
   the funds each award and payment draws on, and moves between budgets with
   approval.
