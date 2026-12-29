@@ -105,6 +105,8 @@ yourself, that is whoever looks after your server.
     grantees, and turn what they ask for into changes to the grant.
 39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
+40. [Scoring and comparing reviewers](scoring.md): say what each score means, see
+    where reviewers disagree, and allow for people who mark high or low.
 
 ## What is not available yet
 

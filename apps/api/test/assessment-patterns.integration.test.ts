@@ -287,6 +287,9 @@ describe('score patterns and adjusted scores', () => {
     await answer(t.assign(round.review.id, [mine, theirs], t.grace));
     await submit(round, mine, t.grace, 5, 5);
     await submit(round, theirs, t.grace, 4, 4);
+    await answer(t.pool(round.open, t.alan));
+    await answer(t.assign(round.review.id, [theirs], t.alan));
+    await submit(round, theirs, t.alan, 4, 4);
     // The manager is also a reviewer of the first, and has not submitted.
     const { rows } = await asMigratorIn(t.tenantA.id, async (client) => {
       const values = [t.tenantA.id, round.open.round.id, t.managerA.membershipId];
@@ -300,9 +303,11 @@ describe('score patterns and adjusted scores', () => {
       );
     });
 
+    const stageNow = async () =>
+      (await answer<ScorePatterns>(t.send(t.managerA, 'GET', patternsUrl(round)))).stages[0];
     const pages = async () => ({
-      patterns: (await answer<ScorePatterns>(t.send(t.managerA, 'GET', patternsUrl(round))))
-        .stages[0]?.applications,
+      patterns: (await stageNow())?.applications,
+      reviewers: (await stageNow())?.reviewers,
       spread: (
         await answer<ScoreSpread>(
           t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/score-spread`),
@@ -331,6 +336,8 @@ describe('score patterns and adjusted scores', () => {
       mean: null,
       adjustedMean: null,
     });
+    // With one shared review, a reviewer's difference would help give a hidden score away.
+    expect(hidden.reviewers?.map(({ difference }) => difference)).toEqual([null, null]);
     expect(about(hidden.spread, mine)).toMatchObject({ withheld: true, totals: [], mean: null });
     expect(hidden.scores).toEqual({ withheld: [round.review.id], stages: [] });
     expect(about(hidden.decisions, mine)).toMatchObject({ withheld: true, meanScore: null });
@@ -345,6 +352,7 @@ describe('score patterns and adjusted scores', () => {
     );
     const shown = await pages();
     expect(about(shown.patterns, mine)).toMatchObject({ withheld: false, mean: 5 });
+    expect(shown.reviewers?.every(({ difference }) => difference !== null)).toBe(true);
     expect(shown.scores.stages[0]?.reviews.length).toBeGreaterThan(0);
   });
 
