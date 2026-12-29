@@ -149,6 +149,53 @@ describe('matching payments to the bank', () => {
     expect(JSON.stringify(sent)).not.toMatch(/RENT|RIVERSIDE|120000/);
   });
 
+  it('names a payment with only the amount in common, and does not choose it', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      [WINDOW]: {
+        status: 200,
+        body: bank({ payments: [payment(4, 'Acme Foodbank', 120_000)] }),
+      },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile();
+    expect(await screen.findByText('Nothing to match yet')).toBeTruthy();
+    expect(rowOf(6).getByText('Same amount only')).toBeTruthy();
+    expect(rowOf(6).getByText(/It may be for Acme Foodbank/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Match/ })).toBeNull();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Line 6, paid for'),
+      `Acme Foodbank, £1,200, paid on 4 March 2026, ${reference(4)}`,
+    );
+    expect(screen.getByRole('button', { name: 'Match 1 line' })).toBeTruthy();
+  });
+
+  it('undoes a match made before, however long ago, and lets the line be matched again', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const sent = stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      [WINDOW]: { status: 200, body: found },
+      [`POST /bank/lines/${id(700)}/undo`]: { status: 200, body: { lines: 1, payments: 1 } },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile();
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo the match on line 2' }));
+    expect(
+      await screen.findByText('The match on line 2 is undone. It can be matched again.'),
+    ).toBeTruthy();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Line 2, paid for'),
+      `Mill Lane Arts, £900, paid on 2 March 2026, ${reference(9)}`,
+    );
+    expect(screen.getByRole('button', { name: 'Match 2 lines' })).toBeTruthy();
+    // Going back reads the list of matches again.
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the file again' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === 'GET /bank')).toHaveLength(2);
+    });
+  });
+
   it('refuses one payment for two lines', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const sent = stubFetch({

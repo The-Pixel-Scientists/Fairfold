@@ -158,7 +158,12 @@ function Accept({
         ? [{ fieldId: ROLE, message: awardMessages.signerRole }]
         : typed.success
           ? []
-          : [{ fieldId: ROLE, message: awardMessages.signerRoleTooLong }]),
+          : [
+              {
+                fieldId: ROLE,
+                message: typed.error.issues[0]?.message ?? awardMessages.signerRoleTooLong,
+              },
+            ]),
       ...(ticked
         ? []
         : [
@@ -299,6 +304,23 @@ function Agreement({ application, agreement: first }: Loaded) {
               </li>
             ))}
           </ul>
+        </Block>
+      )}
+      {agreement !== null && agreement.conditionsSigned !== null && (
+        <Block title="Conditions when it was signed">
+          <p className="max-w-prose text-body text-ink">
+            The funder has changed the conditions since the agreement was accepted.{' '}
+            {agreement.conditionsSigned.length === 0
+              ? 'It was signed with none. Ask the funder if you did not expect this.'
+              : 'It was signed with these. Ask the funder if you did not expect this.'}
+          </p>
+          {agreement.conditionsSigned.length > 0 && (
+            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-body text-ink">
+              {agreement.conditionsSigned.map((title, index) => (
+                <li key={`${String(index)} ${title}`}>{title}</li>
+              ))}
+            </ul>
+          )}
         </Block>
       )}
       {payments.length > 0 && (

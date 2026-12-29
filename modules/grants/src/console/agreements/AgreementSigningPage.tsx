@@ -57,7 +57,8 @@ function SigningForm({ initial }: { initial: SigningSetting }) {
           <p className="text-body text-muted">
             Each person signs in to the portal as themselves, reads the agreement and signs it. It
             is accepted, and its payments can go, once enough of them have. Ask for two where you
-            want a chair and a treasurer, or any two trustees.
+            want a chair and a treasurer, or any two trustees. Fairfold checks that they are
+            different people’s accounts, not who holds which role.
           </p>
           <SignaturesBox
             hint="At the grantee's organisation. You can change it on any agreement before you offer it. A grant to one person always takes one."

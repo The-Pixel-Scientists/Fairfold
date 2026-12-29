@@ -570,15 +570,17 @@ export const grants = {
     updated_by: internal,
     signatures_needed: internal,
     offer: internal,
+    agreed: internal,
   },
-  // Who signed an agreement for the grantee (0540). Their role there is their
-  // own words, and erasure clears it.
+  // Who signed an agreement for the grantee (0540). Their name that day and
+  // the role they gave are cleared when they are erased.
   'grants.agreement_signature': {
     tenant_id: internal,
     id: internal,
     agreement_id: internal,
     offer: internal,
     person_id: internal,
+    signer_name: personal,
     role: personal,
     agreed_sha256: internal,
     signed_at: internal,

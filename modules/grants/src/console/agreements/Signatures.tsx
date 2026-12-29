@@ -12,11 +12,11 @@ import { formatDate } from '../assessment/words.ts';
 const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
 
 export function Signatures({ agreement, maySign }: { agreement: Agreement; maySign: number }) {
-  const { signaturesNeeded, signatures, state } = agreement;
+  const { signaturesNeeded, signatures, state, conditionsSigned } = agreement;
   const toCome = signaturesToCome(agreement);
   const lapsed = signatures.filter(({ counts }) => !counts).length;
   // One signature, asked of whoever answers, needs no list until it is there.
-  if (signaturesNeeded === 1 && signatures.length === 0) return null;
+  if (signaturesNeeded === 1 && signatures.length === 0 && conditionsSigned === null) return null;
   return (
     <>
       {signaturesNeeded > 1 && state !== 'accepted' && (
@@ -50,6 +50,23 @@ export function Signatures({ agreement, maySign }: { agreement: Agreement; maySi
           The award, its dates, payments or conditions changed after {people(lapsed)} signed. They
           need to read it and sign again. Send them a message to say so.
         </p>
+      )}
+      {conditionsSigned !== null && (
+        <div className="flex flex-col gap-2 text-body text-ink">
+          <p>
+            The conditions have changed since it was accepted.{' '}
+            {conditionsSigned.length === 0
+              ? 'It was signed with none.'
+              : 'It was signed with these:'}
+          </p>
+          {conditionsSigned.length > 0 && (
+            <ul aria-label="Conditions when it was signed" className="list-disc pl-5">
+              {conditionsSigned.map((title, index) => (
+                <li key={`${String(index)} ${title}`}>{title}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </>
   );

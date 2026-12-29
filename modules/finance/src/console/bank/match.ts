@@ -106,6 +106,27 @@ export function names(text: string, payee: string): boolean {
   );
 }
 
+/**
+ * The payments a line names. Where it holds the whole of a payee's name, that
+ * rules out one that only starts the same. More than one payee is nobody's.
+ */
+function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] {
+  const line = wordsIn(text).join('');
+  const lengths = new Map(
+    payments
+      .filter(({ payeeName }) => names(text, payeeName))
+      .map((payment) => {
+        const whole = wordsIn(payment.payeeName)
+          .filter((word) => !NOISE.has(word))
+          .join('');
+        return [payment, line.includes(whole) ? whole.length : 0];
+      }),
+  );
+  const most = Math.max(0, ...lengths.values());
+  const best = [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
+  return new Set(best.map(({ payeePartyId }) => payeePartyId)).size > 1 ? [] : best;
+}
+
 const nearestFirst = <Pair extends { readonly days: number }>(pairs: readonly Pair[]): Pair[] =>
   [...pairs].sort((one, other) => one.days - other.days);
 
@@ -188,23 +209,6 @@ export function findPayments(
     found.set(line, { kind: 'before', line: kept });
   }
 
-  // 3. A whole run taken as one sum.
-  const runs = [...Map.groupBy(payments, (payment) => payment.runId).values()].filter(
-    (of) => of.length > 1,
-  );
-  const totals = runs
-    .filter((run) => run.every(free))
-    .flatMap((run) =>
-      open()
-        .filter((line) => line.amountMinor === totalOf(run))
-        .map((line) => ({ line, run, days: daysApart(line.leftOn, run[0]?.paidOn ?? '') }))
-        .filter(({ days }) => days <= NEAR_DAYS),
-    );
-  for (const { line, run } of nearestFirst(totals)) {
-    if (!found.has(line) && run.every(free)) claim(line, 'run', run);
-  }
-
-  // 4. The amount and the payee's name.
   const near = () =>
     open().flatMap((line) =>
       payments
@@ -216,10 +220,57 @@ export function findPayments(
         }))
         .filter(({ days }) => days <= NEAR_DAYS),
     );
-  for (const { line, payment } of nearestFirst(near())) {
-    if (!found.has(line) && free(payment) && names(line.all, payment.payeeName)) {
-      claim(line, 'name', [payment]);
+
+  // 3. The amount and the payee's name.
+  const byLine = [...Map.groupBy(near(), ({ line }) => line)].flatMap(([line, pairs]) => {
+    const theirs = new Set(
+      namedOn(
+        line.all,
+        pairs.map(({ payment }) => payment),
+      ),
+    );
+    return pairs.filter(({ payment }) => theirs.has(payment));
+  });
+  const alike = Map.groupBy(
+    byLine,
+    ({ payment }) => `${payment.payeePartyId} ${String(payment.amountMinor)}`,
+  );
+  for (const pairs of alike.values()) {
+    // As many lines as payments are paired in the order of their days, so a
+    // week's gap between two does not cross them over.
+    const theirLines = [...new Set(pairs.map(({ line }) => line))].sort((one, other) =>
+      one.leftOn.localeCompare(other.leftOn),
+    );
+    const theirPayments = [...new Set(pairs.map(({ payment }) => payment))].sort((one, other) =>
+      (one.paidOn ?? '').localeCompare(other.paidOn ?? ''),
+    );
+    const inOrder = theirLines.flatMap(
+      (line, index) =>
+        pairs.find((pair) => pair.line === line && pair.payment === theirPayments[index]) ?? [],
+    );
+    const whole =
+      theirLines.length === theirPayments.length && inOrder.length === theirLines.length;
+    for (const { line, payment } of whole ? inOrder : nearestFirst(pairs)) {
+      if (!found.has(line) && free(payment)) claim(line, 'name', [payment]);
     }
+  }
+
+  // 4. A whole run taken as one sum, unless one payment has that amount too.
+  const either = new Set(near().map(({ line }) => line));
+  const runs = [...Map.groupBy(payments, (payment) => payment.runId).values()].filter(
+    (of) => of.length > 1,
+  );
+  const totals = runs
+    .filter((run) => run.every(free))
+    .flatMap((run) =>
+      open()
+        .filter((line) => line.amountMinor === totalOf(run))
+        .map((line) => ({ line, run, days: daysApart(line.leftOn, run[0]?.paidOn ?? '') }))
+        .filter(({ days }) => days <= NEAR_DAYS),
+    );
+  const unsure = new Set(totals.filter(({ line }) => either.has(line)).map(({ line }) => line));
+  for (const { line, run } of nearestFirst(totals)) {
+    if (!found.has(line) && !unsure.has(line) && run.every(free)) claim(line, 'run', run);
   }
 
   // 5. For what is left, whatever says the money has gone twice or too soon.
@@ -247,12 +298,16 @@ export function findPayments(
     }
   }
 
-  // 6. The amount alone, where only one payment and one line have it.
+  // 6. The amount alone, where only one payment and one line have it. The page
+  // names the payment and leaves choosing it to a person.
   const pairs = near();
+  const paymentsOf = Map.groupBy(pairs, ({ line }) => line);
+  const linesOf = Map.groupBy(pairs, ({ payment }) => payment);
   for (const { line, payment } of pairs) {
     if (
-      pairs.filter((pair) => pair.line === line).length === 1 &&
-      pairs.filter((pair) => pair.payment === payment).length === 1
+      !unsure.has(line) &&
+      paymentsOf.get(line)?.length === 1 &&
+      linesOf.get(payment)?.length === 1
     ) {
       claim(line, 'amount', [payment]);
     }

@@ -47,10 +47,11 @@ kept, and neither is any other line.
 one:
 
 - the reference that the payment file gave the bank, which is as good as certain
+- the payee's name and the amount, within 10 days. Where the line could name two
+  payees, it is left for a person.
 - the total of a whole run, where the bank takes a run as one sum
-- the payee's name and the amount, within 10 days
-- the amount alone, where only one payment and one line have it. The page asks
-  for these to be checked.
+- the amount alone, where only one payment and one line have it. Grants are often
+  round amounts, so the page names the payment and does not choose it.
 
 It also shows what does not fit: a payment that looks as if it left twice, a
 line for a run nobody has recorded as paid, an amount or a day that differs, and
@@ -80,6 +81,9 @@ nobody is asked to sign in again.
 - The payments are matched to a day and an amount, so a member who chose the
   wrong file would only find out from its contents. The page shows the lines and
   the payments it could not find before anything is matched.
+- A line has no identity of its own, since nothing of its wording is kept. Two
+  people working on the same file at once can match two payments of one amount to
+  the same line. The list of matches shows both.
 - A year's file at most is read at a time, and 200 lines are matched at a time.
 - Banks lay their exports out differently, and some change them. The page
   guesses the columns and the member checks. An indicator column that holds

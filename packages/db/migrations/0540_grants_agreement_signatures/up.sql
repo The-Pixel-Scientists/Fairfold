@@ -9,16 +9,18 @@
 --
 -- - grants.agreement gains how many must sign, set while it is a draft, and
 --   how many times it has been offered. Taking an offer back ends the
---   signatures given to it, since its terms may change.
+--   signatures given to it, since its terms may change. It also keeps what
+--   it said when it was accepted, because a condition can be changed later.
 -- - grants.agreement_signature: who signed, their role there as they gave it,
---   and when. Each keeps a hash of what it was given to: the terms, the
+--   and when. Their name is kept as it was that day, since they can change
+--   it later. Each keeps a hash of what it was given to: the terms, the
 --   award, its dates, its payments and its conditions. A signature counts
 --   only while the agreement still reads the same, so nobody is held to
 --   something they did not see. The database makes the hash and does the
 --   counting; no caller can.
 -- - A signature is given by somebody who may speak for the organisation on
 --   the application: its applicant, or a colleague they let submit. It never
---   changes. Erasing the person clears their role (ADR 0027).
+--   changes. Erasing the person clears their name and role (ADR 0027).
 -- - grants.agreement_setting: how many people sign a new agreement. One row
 --   for each tenant that has changed what ships, which is one.
 --
@@ -33,7 +35,10 @@ ALTER TABLE grants.agreement
   ADD COLUMN signatures_needed smallint NOT NULL DEFAULT 1
     CONSTRAINT agreement_signatures_needed_range CHECK (signatures_needed BETWEEN 1 AND 10),
   ADD COLUMN offer integer NOT NULL DEFAULT 0
-    CONSTRAINT agreement_offer CHECK (offer >= 0);
+    CONSTRAINT agreement_offer CHECK (offer >= 0),
+  -- What it said when it was accepted (grants.agreement_says); the trigger sets
+  -- it. Null for one accepted before this.
+  ADD COLUMN agreed jsonb;
 
 CREATE TABLE grants.agreement_setting (
   tenant_id uuid NOT NULL REFERENCES app.tenant (id) ON DELETE RESTRICT,
@@ -62,6 +67,8 @@ CREATE TABLE grants.agreement_signature (
   -- Which offer it was given to; the trigger sets it.
   offer integer NOT NULL,
   person_id uuid NOT NULL,
+  -- Their name on the day, from their record; the trigger sets it. Empty where they had none.
+  signer_name text NOT NULL DEFAULT '',
   -- Their role at the organisation, as they gave it. Empty where one signature was enough.
   role text NOT NULL DEFAULT ''
     CONSTRAINT agreement_signature_role_length CHECK (char_length(role) <= 100)
@@ -82,19 +89,19 @@ CREATE INDEX agreement_signature_person ON grants.agreement_signature (tenant_id
 SELECT app.enable_tenant_rls('grants.agreement_signature');
 SELECT app.deny_command('grants.agreement_signature', 'DELETE');
 
--- What somebody who signs an agreement now is agreeing to, as a SHA-256: its
--- terms, and the award, dates, payments and conditions shown with it. Whether
--- a condition is met, or a payment made, is left out: neither changes what
--- was agreed. Read as the caller, so row-level security keeps it to the
--- tenant. Null where there is no such agreement.
-CREATE FUNCTION grants.agreement_digest(agreement uuid)
-  RETURNS bytea
+-- What somebody who signs an agreement now is agreeing to: its terms, and the
+-- award, dates, payments and conditions shown with it. Whether a condition is
+-- met, or a payment made, is left out: neither changes what was agreed. Read
+-- as the caller, so row-level security keeps it to the tenant. Null where
+-- there is no such agreement.
+CREATE FUNCTION grants.agreement_says(agreement uuid)
+  RETURNS jsonb
   LANGUAGE sql
   STABLE
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 AS $function$
-  SELECT sha256(convert_to(jsonb_build_object(
+  SELECT jsonb_build_object(
     'terms', g.terms,
     'award', coalesce(
       (SELECT v.award_after_minor FROM grants.variation v
@@ -103,6 +110,8 @@ AS $function$
         ORDER BY v.settled_at DESC, v.id DESC LIMIT 1),
       (SELECT d.amount_minor FROM grants.decision d
         WHERE d.tenant_id = g.tenant_id AND d.application_id = g.application_id)),
+    'currency', (SELECT d.currency FROM grants.decision d
+                  WHERE d.tenant_id = g.tenant_id AND d.application_id = g.application_id),
     'dates', coalesce(
       (SELECT jsonb_build_array(f.starts_on, f.ends_on) FROM grants.fellowship f
         WHERE f.tenant_id = g.tenant_id AND f.application_id = g.application_id),
@@ -113,12 +122,25 @@ AS $function$
                                   ORDER BY p.due_on, p.amount_minor)
                    FROM grants.payment p
                   WHERE p.tenant_id = g.tenant_id AND p.application_id = g.application_id),
-    'conditions', (SELECT jsonb_agg(c.title ORDER BY c.title)
+    'conditions', (SELECT jsonb_agg(c.title ORDER BY c.title COLLATE "C")
                      FROM grants.award_condition c
                     WHERE c.tenant_id = g.tenant_id AND c.application_id = g.application_id)
-  )::text, 'UTF8'))
+  )
     FROM grants.agreement g
    WHERE g.tenant_id = app.current_tenant_id() AND g.id = agreement
+$function$;
+REVOKE ALL ON FUNCTION grants.agreement_says(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION grants.agreement_says(uuid) TO app_api;
+
+-- The same as a SHA-256, which a signature keeps.
+CREATE FUNCTION grants.agreement_digest(agreement uuid)
+  RETURNS bytea
+  LANGUAGE sql
+  STABLE
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+  SELECT sha256(convert_to(grants.agreement_says(agreement)::text, 'UTF8'))
 $function$;
 REVOKE ALL ON FUNCTION grants.agreement_digest(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION grants.agreement_digest(uuid) TO app_api;
@@ -126,7 +148,7 @@ GRANT EXECUTE ON FUNCTION grants.agreement_digest(uuid) TO app_api;
 -- A signature is given to the agreement as it is offered now, by somebody who
 -- may speak for the organisation, and never changes: a party merge moves its
 -- person on its own (ADR 0025), and the worker only takes an erased person's
--- role away (ADR 0027).
+-- name and role away (ADR 0027).
 CREATE FUNCTION grants.check_agreement_signature()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -141,10 +163,11 @@ BEGIN
       IF pg_catalog.to_jsonb(NEW) IS NOT DISTINCT FROM pg_catalog.to_jsonb(OLD) THEN
         RETURN NEW;
       END IF;
-      IF NEW.role <> '' OR pg_catalog.to_jsonb(NEW) - 'role'
-           IS DISTINCT FROM pg_catalog.to_jsonb(OLD) - 'role'
+      IF NEW.role <> '' OR NEW.signer_name <> ''
+         OR pg_catalog.to_jsonb(NEW) - 'role' - 'signer_name'
+           IS DISTINCT FROM pg_catalog.to_jsonb(OLD) - 'role' - 'signer_name'
          OR NOT party.is_erased(OLD.tenant_id, OLD.person_id) THEN
-        RAISE EXCEPTION 'The worker only clears the role of an erased person.'
+        RAISE EXCEPTION 'The worker only clears the name and role of an erased person.'
           USING ERRCODE = 'insufficient_privilege';
       END IF;
       RETURN NEW;
@@ -178,6 +201,10 @@ BEGIN
     RAISE EXCEPTION 'An agreement is signed by somebody who may speak for the organisation.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'agreement_signature_standing';
   END IF;
+  SELECT pg_catalog.concat_ws(' ', nullif(p.given_name, ''), nullif(p.family_name, ''))
+    INTO STRICT NEW.signer_name
+    FROM party.person p
+   WHERE p.tenant_id = NEW.tenant_id AND p.id = NEW.person_id;
   NEW.offer := offered.offer;
   NEW.agreed_sha256 := grants.agreement_digest(NEW.agreement_id);
   NEW.signed_at := pg_catalog.now();
@@ -194,12 +221,12 @@ GRANT SELECT,
       INSERT (tenant_id, agreement_id, person_id, role),
       UPDATE (person_id)
    ON grants.agreement_signature TO app_api;
--- A subject access request lists what a person signed, and erasing them clears their role.
-GRANT SELECT, UPDATE (role) ON grants.agreement_signature TO app_worker;
+-- A subject access request lists what a person signed, and erasing them clears their name and role.
+GRANT SELECT, UPDATE (role, signer_name) ON grants.agreement_signature TO app_worker;
 
 -- As migration 0215, and: how many must sign is set while it is a draft, each
 -- offer is counted, and it is accepted only once that many people have signed
--- what it says now.
+-- what it says now, which is then kept.
 CREATE OR REPLACE FUNCTION grants.check_agreement_change()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -226,6 +253,7 @@ BEGIN
       USING ERRCODE = 'check_violation', CONSTRAINT = 'agreement_offered_fixed';
   END IF;
   NEW.offer := OLD.offer;
+  NEW.agreed := OLD.agreed;
   IF NEW.state = 'accepted' THEN
     IF OLD.state <> 'offered' THEN
       RAISE EXCEPTION 'Only an offered agreement is accepted.'
@@ -239,6 +267,7 @@ BEGIN
         USING ERRCODE = 'check_violation', CONSTRAINT = 'agreement_signatures_needed';
     END IF;
     NEW.accepted_at := pg_catalog.now();
+    NEW.agreed := grants.agreement_says(OLD.id);
   END IF;
   IF NEW.state = 'offered' AND OLD.state = 'draft' THEN
     NEW.offered_at := pg_catalog.now();

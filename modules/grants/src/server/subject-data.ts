@@ -229,6 +229,7 @@ export const subjectTables: Readonly<
     column: 'person_id',
     columns: [
       ...internal('tenant_id', 'id', 'agreement_id', 'offer', 'person_id'),
+      ['signer_name', 'personal'],
       ['role', 'personal'],
       ...internal('signed_at'),
     ],

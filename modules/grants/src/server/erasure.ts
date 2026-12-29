@@ -120,15 +120,15 @@ async function eraseFellowshipNotes(tx: Tx, applicationIds: readonly string[]): 
   return cleared.length;
 }
 
-/** Takes away the role each person gave with their signatures on grant agreements. */
-async function eraseSignerRoles(tx: Tx, partyIds: readonly string[]): Promise<number> {
+/** Takes away each person's name and role from their signatures on grant agreements. */
+async function eraseSigners(tx: Tx, partyIds: readonly string[]): Promise<number> {
   if (partyIds.length === 0) return 0;
   const cleared = await tx
     .$extendTables<Pick<DB, 'grants.agreement_signature'>>()
     .updateTable('grants.agreement_signature')
-    .set({ role: '' })
+    .set({ role: '', signer_name: '' })
     .where('person_id', 'in', partyIds)
-    .where('role', '<>', '')
+    .where((eb) => eb.or([eb('role', '<>', ''), eb('signer_name', '<>', '')]))
     .returning('id')
     .execute();
   return cleared.length;
@@ -200,7 +200,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       if ((await partyErasureTarget(tx, partyId)) !== null) here.push(partyId);
     }
     const requestId = here.length === 0 ? null : await fileErasureRequest(tx, here);
-    const signatures = { 'grants.agreement_signature': await eraseSignerRoles(tx, here) };
+    const signatures = { 'grants.agreement_signature': await eraseSigners(tx, here) };
     // Somebody with no application of their own may still be written to, or write, as a colleague.
     const notes: Record<string, number> = {};
     let files = 0;

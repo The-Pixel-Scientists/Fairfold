@@ -52,8 +52,10 @@ $function$;
 DROP TABLE grants.agreement_signature;
 DROP FUNCTION grants.check_agreement_signature();
 DROP FUNCTION grants.agreement_digest(uuid);
+DROP FUNCTION grants.agreement_says(uuid);
 DROP TABLE grants.agreement_setting;
 ALTER TABLE grants.agreement
   DROP CONSTRAINT rollback_one,
   DROP COLUMN signatures_needed,
-  DROP COLUMN offer;
+  DROP COLUMN offer,
+  DROP COLUMN agreed;
