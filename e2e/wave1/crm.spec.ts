@@ -13,7 +13,6 @@
 // it also runs once on a fresh stack.
 
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 
 import type { Api } from '../support/api.ts';
 import { axePages } from '../support/axe.ts';
@@ -55,8 +54,6 @@ let missing: string | undefined;
 
 const NOT_WIRED =
   'The stack cannot merge: the merge routes answer 404 (the API registers them only with TPS_CRM_PREVIEW_SECRET) or the preview refuses with module_unregistered. Owner: lead.';
-const NO_UPLOAD =
-  'The API publishes no CRM route that takes a CSV upload (POST under /console/crm/ with an application/octet-stream body), so no import can start. Owner: api-builder.';
 const COLUMNS = ['name', 'legal_form', 'address_line1', 'town', 'postcode'] as const;
 const CSV = [
   COLUMNS.join(','),
@@ -277,19 +274,9 @@ test.describe('crm: find, compare and merge two organisations', () => {
   test('a member imports a small CSV: the preview shows a row error that says how to fix it, and confirming creates two near-duplicate organisations', async ({
     pages,
   }) => {
-    const document = JSON.parse(readFileSync('apps/api/openapi.json', 'utf8')) as {
-      paths: Record<string, { post?: { requestBody?: { content?: Record<string, unknown> } } }>;
-    };
-    const uploadPath = Object.entries(document.paths).find(
-      ([path, { post }]) =>
-        path.startsWith('/console/crm/') &&
-        post?.requestBody?.content?.['application/octet-stream'] !== undefined,
-    )?.[0];
-    test.skip(uploadPath === undefined, NO_UPLOAD);
-
     // The upload and the start both need a recent sign-in.
     await confirmAgain(manager, slug, 'programme_manager');
-    const upload = await manager.send('POST', uploadPath ?? '', {
+    const upload = await manager.send('POST', '/console/crm/import-files', {
       file: { name: 'larkspur-groups.csv', bytes: Buffer.from(CSV, 'utf8') },
       idempotencyKey: randomUUID(),
     });
