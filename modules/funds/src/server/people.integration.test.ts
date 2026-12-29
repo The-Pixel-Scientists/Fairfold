@@ -49,15 +49,25 @@ let api: Database;
 
 function connect(role: 'app_api' | 'app_worker'): Database {
   const { host, port, database, password } = databaseSettings(role, 2);
-  return createDatabase<unknown>({
-    host,
-    port,
-    database,
-    password,
-    role,
-    maxConnections: 2,
-    applicationName: 'tps-db-tests',
-  });
+  return role === 'app_api'
+    ? createDatabase<unknown>({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_api',
+        maxConnections: 2,
+        applicationName: 'tps-db-tests',
+      })
+    : createDatabase<unknown>({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_worker',
+        maxConnections: 2,
+        applicationName: 'tps-db-tests',
+      });
 }
 
 async function addFixture(): Promise<Fixture> {

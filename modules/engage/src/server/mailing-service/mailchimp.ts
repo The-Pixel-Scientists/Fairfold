@@ -163,8 +163,8 @@ export function mailchimpClient({
         const fields = Array.isArray(found.merge_fields) ? null : found.merge_fields;
         return {
           standing,
-          firstName: wordsOf(fields?.['FNAME']),
-          lastName: wordsOf(fields?.['LNAME']),
+          firstName: wordsOf(fields?.FNAME),
+          lastName: wordsOf(fields?.LNAME),
           tags: (found.tags ?? []).map(({ name }) => name),
           leftAt:
             standing === 'unsubscribed' || standing === 'archived'
