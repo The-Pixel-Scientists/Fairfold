@@ -412,7 +412,7 @@ people's data.
 - [Load the warehouse snapshot](warehouse-snapshot.md) shows how to take your
   data out and ask your own questions.
 - [Write a funder stylesheet](funder-stylesheet.md) is for a funder's designer.
-- [What v1.1 leaves out](../demo/mvp1-known-gaps.md).
+- [What v1.2 leaves out](../demo/mvp1-known-gaps.md).
 - [Architecture rules](../ARCHITECTURE.md) explain how the platform is built.
 - [ADR 0005](../adr/0005-dev-topology.md) explains why `pnpm dev` and
   `pnpm stack` both exist, and how the stack's secrets and networks work.

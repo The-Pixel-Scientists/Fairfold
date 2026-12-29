@@ -8,7 +8,7 @@
 import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { plannedSeries, planWithin, spentSeries } from '@pixel-scientists/grants/contracts';
 import type { BudgetLine, SpendReport, WorkDates } from '@pixel-scientists/grants/contracts';
-import { RunningTotalChart, cx } from '@pixel-scientists/ui';
+import { RunningTotalChart, cx, useTenantDay } from '@pixel-scientists/ui';
 
 /** An amount in the grant's currency (#144), or "Not set". */
 export const pounds = (amountMinor: number | null, currency: string) =>
@@ -52,6 +52,7 @@ export function SpendHistory({
   /** The grant's currency (#144). */
   currency?: string;
 }) {
+  const tenantDay = useTenantDay();
   if (history.length === 0) {
     return (
       <p className="max-w-prose text-body text-muted">
@@ -121,7 +122,7 @@ export function SpendHistory({
                       : `${report.actualMinor >= before.actualMinor ? '+' : '−'}${pounds(Math.abs(report.actualMinor - before.actualMinor), currency)}`}
                   </td>
                   <td className={cx(number, 'hidden pr-0 text-muted sm:table-cell')}>
-                    {dateWords(report.reportedAt.slice(0, 10))}
+                    {dateWords(tenantDay(report.reportedAt))}
                   </td>
                 </tr>
               );

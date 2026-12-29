@@ -15,7 +15,7 @@ import type { Tx } from '../programme/tables.ts';
 import type { GrantsTasks } from './context.ts';
 import { tasksDb } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
-import { addDays } from '@pixel-scientists/domain/platform';
+import { addDays, type Permission } from '@pixel-scientists/domain/platform';
 
 interface Audit {
   record(event: {
@@ -23,6 +23,80 @@ interface Audit {
     readonly entityId: string;
     readonly changes?: AuditChanges;
   }): Promise<void>;
+}
+
+interface NewTask {
+  readonly title: string;
+  readonly detail: string;
+  readonly assigneeId: string | null;
+  readonly dueOn: string;
+}
+
+/** Makes one task nobody typed, on one application. */
+async function addTo(
+  tx: Tx,
+  tasks: GrantsTasks,
+  audit: Audit,
+  applicationId: string,
+  task: NewTask,
+): Promise<void> {
+  const taskId = await tasks.addTask(tx, { ...task, createdBy: null });
+  await tasksDb(tx)
+    .insertInto('grants.application_task')
+    .values((eb) => ({
+      tenant_id: eb.fn<string>('app.current_tenant_id', []),
+      task_id: taskId,
+      application_id: applicationId,
+    }))
+    .execute();
+  await audit.record({
+    action: 'grants.application.task_added',
+    entityId: applicationId,
+    changes: { 'grants.application_task.task_id': { after: taskId } },
+  });
+}
+
+/**
+ * A task due today for the member who set something going, or for the
+ * application's owner where they can no longer do it, or for nobody yet.
+ * While one with the same title is still open, it does for both.
+ */
+export async function tellOfTask(
+  tx: Tx,
+  tasks: GrantsTasks,
+  audit: Audit,
+  applicationId: string,
+  told: { readonly title: string; readonly memberId: string; readonly permission: Permission },
+): Promise<void> {
+  const db = tasksDb(tx);
+  const on = await db
+    .selectFrom('grants.application_task')
+    .select('task_id')
+    .where('application_id', '=', applicationId)
+    .execute();
+  const held = await tasks.readTasks(
+    tx,
+    on.map((row) => row.task_id),
+  );
+  if (held.some((task) => task.automatic && task.status === 'open' && task.title === told.title)) {
+    return;
+  }
+  const owner = await db
+    .selectFrom('grants.application_owner')
+    .select('membership_id')
+    .where('application_id', '=', applicationId)
+    .executeTakeFirst();
+  const can = new Set(
+    (await tasks.assignable(tx, told.permission)).map((member) => member.membershipId),
+  );
+  const assigneeId = [told.memberId, owner?.membership_id].find((id) => id && can.has(id)) ?? null;
+  const dueOn = await funderToday(tx, new Date());
+  await addTo(tx, tasks, audit, applicationId, {
+    title: told.title,
+    detail: '',
+    assigneeId,
+    dueOn,
+  });
 }
 
 /** Makes each matching template's task on each of these applications, and links it. */
@@ -74,26 +148,12 @@ export async function makeTemplateTasks(
           : template.assign_to === 'member'
             ? template.assignee_id
             : null;
-      const taskId = await tasks.addTask(tx, {
+      await addTo(tx, tasks, audit, application.id, {
         title: template.title,
         detail: template.detail,
         assigneeId: wanted !== null && can.has(wanted) ? wanted : null,
         // Counted from the funder's own today (#239).
         dueOn: addDays(today, template.due_days),
-        createdBy: null,
-      });
-      await db
-        .insertInto('grants.application_task')
-        .values((eb) => ({
-          tenant_id: eb.fn<string>('app.current_tenant_id', []),
-          task_id: taskId,
-          application_id: application.id,
-        }))
-        .execute();
-      await audit.record({
-        action: 'grants.application.task_added',
-        entityId: application.id,
-        changes: { 'grants.application_task.task_id': { after: taskId } },
       });
       made += 1;
     }

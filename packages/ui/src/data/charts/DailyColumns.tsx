@@ -21,10 +21,10 @@ export interface DailyColumnsProps {
   max: number;
   /** Names the gridline that is highest, such as "submissions a day". */
   unit: string;
-  /** Columns from here to the end are drawn in ink and, on charts 32rem or wider, labelled. The rest are quiet. */
-  emphasisFrom: number;
+  /** Columns from here to the end are drawn in ink and, on charts 32rem or wider, labelled. The rest are quiet. Left out, all are. */
+  emphasisFrom?: number;
   /** A bracket over the emphasised columns, with its words above. */
-  bracket: string;
+  bracket?: string;
   ticks: readonly ColumnTick[];
 }
 
@@ -44,7 +44,7 @@ export function DailyColumns({
   values,
   max,
   unit,
-  emphasisFrom,
+  emphasisFrom = values.length,
   bracket,
   ticks,
 }: DailyColumnsProps) {
@@ -109,22 +109,24 @@ export function DailyColumns({
           );
         })}
 
-        <svg
-          x={x(emphasisFrom + INSET)}
-          y={0}
-          width={percent((days - emphasisFrom - 2 * INSET) / days)}
-          height={40}
-          overflow="visible"
-        >
-          <text x="100%" y={14} textAnchor="end" className="fill-ink text-sm font-medium">
-            {bracket}
-          </text>
-          <g className="stroke-ink" strokeWidth={1.5}>
-            <line x1={0} x2="100%" y1={28} y2={28} />
-            <line x1={0} x2={0} y1={28} y2={35} />
-            <line x1="100%" x2="100%" y1={28} y2={35} />
-          </g>
-        </svg>
+        {bracket !== undefined && (
+          <svg
+            x={x(emphasisFrom + INSET)}
+            y={0}
+            width={percent((days - emphasisFrom - 2 * INSET) / days)}
+            height={40}
+            overflow="visible"
+          >
+            <text x="100%" y={14} textAnchor="end" className="fill-ink text-sm font-medium">
+              {bracket}
+            </text>
+            <g className="stroke-ink" strokeWidth={1.5}>
+              <line x1={0} x2="100%" y1={28} y2={28} />
+              <line x1={0} x2={0} y1={28} y2={35} />
+              <line x1="100%" x2="100%" y1={28} y2={35} />
+            </g>
+          </svg>
+        )}
 
         {ticks.map((tick) => (
           <g key={tick.index}>

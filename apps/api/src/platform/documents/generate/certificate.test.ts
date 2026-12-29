@@ -4,6 +4,7 @@
 // Every name is invented.
 
 import { readFile } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
 
 import { describe, expect, it } from 'vitest';
 
@@ -114,5 +115,77 @@ describe('a document', () => {
 
   it('is still made when no typeface here has a letter of it', async () => {
     expect(faces(await renderPdfBytes(model('王芳'), made))).not.toContain('NotoSans-Regular');
+  });
+});
+
+/**
+ * What each shape in the PDF is read back as (by a screen reader, a search or
+ * a copy): every letter the file's typefaces say their shapes stand for.
+ */
+function readBack(pdf: Uint8Array): Set<string> {
+  const bytes = Buffer.from(pdf);
+  const letters = new Set<string>();
+  let from = 0;
+  for (;;) {
+    const start = bytes.indexOf('stream\n', from, 'latin1');
+    if (start === -1) break;
+    const end = bytes.indexOf('endstream', start, 'latin1');
+    from = end + 9;
+    let words: string;
+    try {
+      words = inflateSync(bytes.subarray(start + 7, end)).toString('latin1');
+    } catch {
+      continue;
+    }
+    if (!words.includes('beginbfrange')) continue;
+    for (const [, list] of words.matchAll(/\[([^\]]*)\]/g)) {
+      for (const [, code] of (list ?? '').matchAll(/<([0-9a-f]+)>/gi)) {
+        const units = (code ?? '').match(/.{4}/g) ?? [];
+        letters.add(String.fromCharCode(...units.map((unit) => Number.parseInt(unit, 16))));
+      }
+    }
+  }
+  return letters;
+}
+
+describe('a PDF read back', () => {
+  const names = ['Nguyễn Thị Ánh', 'Ọlá Ṣọla Ụzọ', 'Łukasz Żółć', 'Gwŷr Ŵyl tŷ dŵr'];
+  const model = (first: readonly string[], then: readonly string[]): DocumentModel => ({
+    title: 'Panel pack',
+    sections: [
+      {
+        heading: 'People',
+        blocks: [
+          ...first.map((text) => ({ type: 'paragraph' as const, text })),
+          { type: 'table', header: ['Name'], rows: then.map((text) => [text]) },
+        ],
+      },
+    ],
+  });
+  // Set in Noto Sans, as the names are, with plain letters the names' marked ones are drawn from.
+  const plain = 'Mixed oil emission in Ελλάδα, sums';
+
+  it('gives a plain letter as itself after a name whose letters are drawn as a letter and a mark', async () => {
+    const letters = readBack(await renderPdfBytes(model(names, [plain]), made));
+    for (const letter of 'ioeus') expect(letters).toContain(letter);
+    // The dot below is its own shape, with its own name.
+    expect(letters).toContain('\u0323');
+    for (const marked of 'ịọẹụṣ') expect(letters).not.toContain(marked);
+    // Letters with a shape of their own are read back whole.
+    for (const whole of 'ễÁỌỤŁŻółćŷŴŵ') expect(letters).toContain(whole);
+  });
+
+  it('reads the same whichever comes first, and on a certificate', async () => {
+    const letters = readBack(await renderPdfBytes(model([plain], names), made));
+    for (const letter of 'ioeus\u0323') expect(letters).toContain(letter);
+    for (const marked of 'ịọẹụṣ') expect(letters).not.toContain(marked);
+
+    const certificate = await renderCertificate(
+      { ...page, name: 'Nguyễn Thị Ánh', statement: `is a member of ${plain}` },
+      made,
+    );
+    const said = readBack(certificate ?? new Uint8Array());
+    for (const letter of 'io\u0323') expect(said).toContain(letter);
+    expect(said).not.toContain('ị');
   });
 });

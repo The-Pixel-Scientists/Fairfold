@@ -11,7 +11,7 @@ only those grants.
 
 | It says | It means |
 | --- | --- |
-| Late reports | A report is past its date and has not been sent |
+| Late reports | A report is past its date and is not with you: it was never sent, or you sent it back |
 | Late payments | A payment is past its date, nothing is holding it back, and it is not paid or with Payments |
 | Conditions holding up a payment | A payment is past its date and an open condition is stopping it |
 | High or severe risks | An open risk is rated 10 or more |
@@ -29,8 +29,8 @@ grant, sort it by any heading, and download it.
 Under **What grantees last reported**, choose a question from your report forms.
 The page counts the answers and shows each one beside its grant.
 
-- It reads each grant's latest report, once it is sent. A report still being
-  written, or sent back to be put right, is never shown.
+- It reads each grant's latest report, once it is sent. The answers in a report
+  still being written, or sent back to be put right, are never shown.
 - You can choose questions answered with a choice, yes or no, a number, an amount
   or a date. Longer answers are on the report itself.
 - To compare grants well, ask the same question in the same words in each round's

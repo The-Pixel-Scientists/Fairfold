@@ -8,13 +8,18 @@
 // "Paid out", and some have one column of amounts with a minus sign on what
 // went out.
 
-import { columnsNamed, readAmount, readDay } from '@pixel-scientists/domain/platform';
+import {
+  columnsNamed,
+  otherCurrencyIn,
+  readAmount,
+  readDay,
+} from '@pixel-scientists/domain/platform';
 import type { CsvRow, Currency } from '@pixel-scientists/domain/platform';
 
 /** The rows of the file that are not blank, each with its number as a spreadsheet shows it. */
 export type BankRows = readonly CsvRow[];
 
-export const bankFields = ['leftOn', 'out', 'words', 'more'] as const;
+export const bankFields = ['leftOn', 'out', 'words', 'more', 'currency'] as const;
 
 export type BankField = (typeof bankFields)[number];
 
@@ -23,6 +28,7 @@ export const bankLabels: Readonly<Record<BankField, string>> = {
   out: 'Money out, or the amount',
   words: 'Description',
   more: 'Another column that says who was paid',
+  currency: 'Currency, where each line has its own',
 };
 
 /** Which column holds each part of a line, counting from 0. */
@@ -126,6 +132,7 @@ const headings = {
     'notes',
     'notes and #tags',
   ],
+  currency: ['currency', 'currency code', 'transaction currency', 'ccy'],
 } as const satisfies Partial<Record<BankField, readonly string[]>>;
 
 /** `Paid out (£)` and `Amount (GBP)` without the currency. */
@@ -137,7 +144,7 @@ export const signOf = (heading: string): Sign =>
 
 function guess(cells: readonly string[]): { columns: Columns; sign: Sign } {
   const row = cells.map(plain);
-  const { leftOn, words } = columnsNamed(row, headings);
+  const { leftOn, words, currency } = columnsNamed(row, headings);
   const more = columnsNamed(
     row.map((cell, index) => (index === words ? '' : cell)),
     { more: headings.more },
@@ -145,7 +152,7 @@ function guess(cells: readonly string[]): { columns: Columns; sign: Sign } {
   const { out } = columnsNamed(row, { out: outHeadings });
   const { amount } = columnsNamed(row, { amount: amountHeadings });
   return {
-    columns: { leftOn, out: out ?? amount, words, more },
+    columns: { leftOn, out: out ?? amount, words, more, currency },
     sign: out === undefined ? 'minus' : 'any',
   };
 }
@@ -187,16 +194,18 @@ export function openRows(rows: BankRows): Opened {
     : { rows, headings: true, columns: {}, sign: 'minus' };
 }
 
-/** A minus sign before or after, brackets, or DR: how banks write money going out. */
-const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$|\bDR$/i.test(amount);
-const isCredit = (amount: string) => /\bCR$/i.test(amount);
+/** A minus sign before or after, or brackets: how most banks write money going out. */
+const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$/.test(amount);
+/** DR or CR after the amount, with a space or without: a debit goes out whatever the sign. */
+const isDebit = (amount: string) => /(?<![a-z])DR$/i.test(amount);
+const isCredit = (amount: string) => /(?<![a-z])CR$/i.test(amount);
 /** Nothing, nought or a dash. */
 const isNothing = (amount: string) => /^[^\p{L}1-9]*$/u.test(amount);
 
 /** The amount without its sign, brackets, CR or DR. */
 const unsigned = (amount: string) =>
   amount
-    .replace(/\s*\b[CD]R$/i, '')
+    .replace(/\s*(?<![a-z])[CD]R$/i, '')
     .replaceAll(/[-+\u2212()]/g, '')
     .trim();
 
@@ -205,6 +214,22 @@ const tidy = (text: string, most: number) =>
     .replaceAll(/[\p{C}\p{Z}]+/gu, ' ')
     .trim()
     .slice(0, most);
+
+/**
+ * The currency a line is in where that is not the account's, or null: as its
+ * amount says, or its own column, or the heading over the amounts.
+ */
+function inAnother(
+  { amount, named, heading }: { amount: string; named: string; heading: string },
+  currency: Currency,
+): string | null {
+  const said = named.toUpperCase();
+  const isOurs =
+    said === '' || said.includes(currency) || (currency === 'GBP' && /£|POUND|STERLING/.test(said));
+  if (!isOurs) return otherCurrencyIn(said, currency) ?? named.slice(0, 60);
+  const [over = ''] = /\((?:£|€|\$|[A-Z]{3})\)\s*$/i.exec(heading) ?? [];
+  return otherCurrencyIn(amount, currency) ?? otherCurrencyIn(over.toUpperCase(), currency);
+}
 
 /** Reads the lines on which money went out. */
 export function readBankFile(
@@ -215,6 +240,7 @@ export function readBankFile(
   const read: ReadLine[] = [];
   const unread: UnreadLine[] = [];
   const days: string[] = [];
+  const heading = file.headings ? (rows[0]?.cells[columns.out ?? -1] ?? '') : '';
   let left = 0;
   rows.forEach(({ row: line, cells }, index) => {
     if (file.headings && index === 0) return;
@@ -227,13 +253,17 @@ export function readBankFile(
     if (leftOn !== null && leftOn <= today) days.push(leftOn);
     const isOut =
       sign === 'any' ||
-      (sign === 'minus' ? isMinus(amount) : !isMinus(amount) && !isCredit(amount));
+      isDebit(amount) ||
+      (!isCredit(amount) && (sign === 'minus' ? isMinus(amount) : !isMinus(amount)));
     if (isNothing(amount) || !isOut) {
       left += 1;
       return;
     }
     const amountMinor = readAmount(unsigned(amount), currency);
-    if (amountMinor === null) {
+    const other = inAnother({ amount, named: cell('currency'), heading }, currency);
+    if (other !== null) {
+      unread.push({ line, why: `It is in ${other}, not ${currency}.` });
+    } else if (amountMinor === null) {
       unread.push({ line, why: `“${amount.slice(0, 60)}” is not an amount we can read.` });
     } else if (leftOn === null) {
       unread.push({ line, why: `“${cell('leftOn').slice(0, 60)}” is not a day we can read.` });
