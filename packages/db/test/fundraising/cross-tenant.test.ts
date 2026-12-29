@@ -23,6 +23,7 @@ import {
   paymentSourceRow,
   pledgeRow,
   promiseRow,
+  smallLineRow,
 } from './fixtures.ts';
 
 const staff = (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
@@ -39,6 +40,15 @@ const add = (client: pg.ClientBase, table: string, row: Row) =>
 
 const addSource = async (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
   add(client, 'payment_source', paymentSourceRow(tenant, await staff(client, tenant)));
+
+/** The claim being made up, of which a tenant has one at most. */
+async function draftClaim(client: pg.ClientBase, tenant: TestTenant, member: string) {
+  const { rows } = await client.query<{ id: string }>(
+    "SELECT id FROM fundraising.claim WHERE tenant_id = $1 AND status = 'draft'",
+    [tenant.id],
+  );
+  return rows[0]?.id ?? (await add(client, 'claim', await claimRow(client, tenant, member)));
+}
 
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'fundraising.settings': async (client, tenant) => ({
@@ -89,15 +99,18 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'fundraising.claim_line': async (client, tenant) => {
     const member = await staff(client, tenant);
     const donor = await addPerson(client, tenant);
-    const { rows } = await client.query<{ id: string }>(
-      "SELECT id FROM fundraising.claim WHERE tenant_id = $1 AND status = 'draft'",
-      [tenant.id],
-    );
     return claimLineRow(tenant, member, {
       donor,
-      claim: rows[0]?.id ?? (await add(client, 'claim', await claimRow(client, tenant, member))),
+      claim: await draftClaim(client, tenant, member),
       gift: await add(client, 'gift', giftRow(tenant, member, donor)),
       declaration: await add(client, 'declaration', declarationRow(tenant, member, donor)),
+    });
+  },
+  'fundraising.small_line': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return smallLineRow(tenant, member, {
+      claim: await draftClaim(client, tenant, member),
+      gift: await add(client, 'gift', giftRow(tenant, member, null)),
     });
   },
   'fundraising.letter': about(letterRow),

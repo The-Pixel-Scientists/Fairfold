@@ -117,6 +117,7 @@ describe('the fundraising checks', () => {
       'gift_benefit_minor',
       'claim_received_minor',
       'claim_line_donation_minor',
+      'small_line_amount_minor',
       'deposit_amount_minor',
       'payment_amount_minor',
     ]) {

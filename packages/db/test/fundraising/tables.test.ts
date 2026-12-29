@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The fundraising tables' own rules (migrations 0446 and 0505): an appeal is part of
+// The fundraising tables' own rules (migrations 0446, 0505, 0506 and 0507): an appeal is part of
 // a campaign and never of another appeal, gifts and what they count towards
 // share a currency, a gift is taken out and never deleted, a claim keeps
 // its lines once sent, a gift on a claim keeps what HMRC was told, which
@@ -33,6 +33,7 @@ import {
   paymentRow,
   paymentSourceRow,
   promiseRow,
+  smallLineRow,
 } from './fixtures.ts';
 
 let tenant: TestTenant;
@@ -181,6 +182,62 @@ describe('a Gift Aid claim', { timeout: 60_000 }, () => {
   });
 });
 
+describe('small donations on a claim', { timeout: 60_000 }, () => {
+  it('take no more of a gift than it came to, over every claim it is on', async () => {
+    await asClerk(async (client) => {
+      const gift = await insert(client, 'gift', giftRow(tenant, clerk.id, null));
+      const claim = await insert(client, 'claim', await claimRow(client, tenant, clerk.id));
+      await insert(client, 'small_line', smallLineRow(tenant, clerk.id, { claim, gift }));
+      expect(
+        await change(client, 'claim', claim, "status = 'sent', sent_on = '2026-07-01'", true),
+      ).toBe('ok');
+      const next = await insert(client, 'claim', await claimRow(client, tenant, clerk.id));
+      const rest = smallLineRow(tenant, clerk.id, { claim: next, gift }, { amount_minor: 3_001 });
+      expect(await adding(client, 'small_line', rest)).toBe('23514 small_line_over');
+      expect(await adding(client, 'small_line', { ...rest, amount_minor: 3_000 })).toBe('ok');
+    });
+  });
+
+  it('are never on a claim for Gift Aid as well', async () => {
+    await asClerk(async (client) => {
+      const { claim, gift, declaration } = await addClaimedGift(client, tenant, clerk.id);
+      expect(
+        await adding(client, 'small_line', smallLineRow(tenant, clerk.id, { claim, gift })),
+      ).toBe('23514 small_line_gift_aided');
+      const other = await insert(client, 'gift', giftRow(tenant, clerk.id, donor));
+      await insert(client, 'small_line', smallLineRow(tenant, clerk.id, { claim, gift: other }));
+      expect(
+        await adding(
+          client,
+          'claim_line',
+          claimLineRow(tenant, clerk.id, { claim, gift: other, declaration, donor }),
+        ),
+      ).toBe('23514 claim_line_small');
+    });
+  });
+
+  it('are fixed once the claim is sent, and hold the gift to what was claimed', async () => {
+    await asClerk(async (client) => {
+      const gift = await insert(client, 'gift', giftRow(tenant, clerk.id, null));
+      const claim = await insert(client, 'claim', await claimRow(client, tenant, clerk.id));
+      const line = await insert(
+        client,
+        'small_line',
+        smallLineRow(tenant, clerk.id, { claim, gift }),
+      );
+      for (const set of ['amount_minor = 1', "method_key = 'cheque'", 'benefit_minor = 1']) {
+        expect(await change(client, 'gift', gift, set), set).toBe('23514 gift_is_claimed');
+      }
+      expect(await change(client, 'small_line', line, 'amount_minor = 1')).toMatch(/^42501/);
+      expect(
+        await change(client, 'claim', claim, "status = 'sent', sent_on = '2026-07-01'", true),
+      ).toBe('ok');
+      expect(await remove(client, 'small_line', line)).toBe('23514 claim_is_sent');
+      expect(await change(client, 'gift', gift, voided())).toBe('ok');
+    });
+  });
+});
+
 describe('fundraising.gift_aid', { timeout: 60_000 }, () => {
   /** The declaration the view gives a gift, and whether it still needs confirming. */
   async function covering(client: Client, gift: string) {
@@ -230,6 +287,29 @@ describe('fundraising.letter', { timeout: 60_000 }, () => {
       ).toBe('23514 letter_way_status');
       const letter = await insert(client, 'letter', letterRow(tenant, clerk.id, donor));
       expect(await change(client, 'letter', letter, "body = 'Other words'")).toMatch(/^42501/);
+    });
+  });
+
+  it('is the receipt for a gift once, by email, and is a thank-you unless it is a receipt', async () => {
+    await asClerk(async (client) => {
+      const gift = await insert(client, 'gift', giftRow(tenant, clerk.id, donor));
+      const receipt = letterRow(tenant, clerk.id, donor, {
+        way: 'email',
+        status: 'waiting',
+        person_id: donor,
+        receipt_for: gift,
+        thanks: false,
+      });
+      expect(await adding(client, 'letter', { ...receipt, way: 'print', status: 'printed' })).toBe(
+        '23514 letter_receipt',
+      );
+      expect(await adding(client, 'letter', { ...receipt, receipt_for: null })).toBe(
+        '23514 letter_thanks',
+      );
+      await insert(client, 'letter', receipt);
+      expect(await adding(client, 'letter', { ...receipt, thanks: true })).toBe(
+        '23505 letter_receipt_once',
+      );
     });
   });
 });

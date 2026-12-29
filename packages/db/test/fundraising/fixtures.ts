@@ -157,6 +157,22 @@ export const claimLineRow = (
   ...change,
 });
 
+export const smallLineRow = (
+  tenant: TestTenant,
+  member: string,
+  parts: { claim: string; gift: string },
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  claim_id: parts.claim,
+  gift_id: parts.gift,
+  kind: 'gift',
+  amount_minor: 2_000,
+  given_on: '2026-05-31',
+  created_by: member,
+  ...change,
+});
+
 export const letterRow = (
   tenant: TestTenant,
   member: string,

@@ -220,6 +220,7 @@ export interface FundraisingGiftImport {
   id: Generated<string>;
   method_key: string | null;
   platform: string | null;
+  receipts: Generated<boolean>;
   tenant_id: string;
 }
 
@@ -253,11 +254,13 @@ export interface FundraisingLetter {
   id: Generated<string>;
   outcome_code: string | null;
   person_id: string | null;
+  receipt_for: string | null;
   sent_on: Timestamp;
   status: string;
   subject: string | null;
   template_key: string | null;
   tenant_id: string;
+  thanks: Generated<boolean>;
   way: string;
 }
 
@@ -311,6 +314,7 @@ export interface FundraisingPaymentSource {
   practice: Generated<boolean>;
   problem: string | null;
   read_to: Timestamp | null;
+  receipts: Generated<boolean>;
   records_known: Generated<boolean>;
   sealed_secret: Buffer | null;
   start_on: Timestamp;
@@ -361,12 +365,26 @@ export interface FundraisingSettings {
   lapse_months: number;
   late_days: number;
   letters: Json;
+  receipts: Generated<Json>;
+  small_donations: Generated<Json>;
   tenant_id: string;
   thank_days: number;
   updated_at: Generated<Timestamp>;
   updated_by: string;
   warn_days: number;
   words: Json;
+}
+
+export interface FundraisingSmallLine {
+  amount_minor: Int8;
+  claim_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  gift_id: string;
+  given_on: Timestamp;
+  id: Generated<string>;
+  kind: string;
+  tenant_id: string;
 }
 
 export interface DB {
@@ -388,4 +406,5 @@ export interface DB {
   'fundraising.promise': FundraisingPromise;
   'fundraising.promise_date': FundraisingPromiseDate;
   'fundraising.settings': FundraisingSettings;
+  'fundraising.small_line': FundraisingSmallLine;
 }

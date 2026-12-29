@@ -224,7 +224,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,
                          fundraising.gift_import, fundraising.gift, fundraising.declaration,
-                         fundraising.claim, fundraising.claim_line, fundraising.letter,
+                         fundraising.claim, fundraising.claim_line,
+                         fundraising.small_line, fundraising.letter,
                          fundraising.letter_gift, fundraising.ask_task,
                          fundraising.payment_source, fundraising.payment,
                          fundraising.deposit`.execute(trx);
