@@ -4,6 +4,18 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## Unreleased
+
+### Fixed
+
+- Old records are deleted when their time is up: officers' names 12 months after
+  a lookup, and lookups, screening, decisions, ratings and entered incomes after
+  6 years. The guides gave these periods and nothing applied them.
+
+### Changed
+
+- The registry panel says why a copy over 12 months old names no officers.
+
 ## Up to v1.1.0
 
 ### Added
