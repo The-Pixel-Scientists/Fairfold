@@ -227,7 +227,13 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
         csv === undefined ? null : (
           <Download
             list={options.list}
-            fileName={options.fileName ?? slug(noun.other)}
+            // A page with more than one list names each file apart: `events-past`.
+            fileName={[
+              options.fileName ?? slug(noun.other),
+              ...(scope === undefined ? [] : [slug(scope)]),
+            ]
+              .filter((part) => part !== '')
+              .join('-')}
             csv={csv}
             rows={ordered}
             filters={[...chosen].map(([name, value]) => recordedFilter(name, value))}
