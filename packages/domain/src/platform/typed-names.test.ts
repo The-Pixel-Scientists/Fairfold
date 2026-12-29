@@ -14,6 +14,7 @@ describe('holdsAddress', () => {
     'Seán Ó Briain',
     "Niamh O'Connor-Lloyd Jr.",
     '山田 太郎',
+    'के. आर. नारायणन',
   ])('lets a name through: %s', (name) => {
     expect(holdsAddress(name)).toBe(false);
   });
@@ -27,6 +28,12 @@ describe('holdsAddress', () => {
     'Priya account-check.example',
     'Priya example。test',
     'Priya \\\\server\\share',
+    'Priya example\u2024test',
+    'Priya example\uFE52test',
+    'Priya ｗｗｗ．example',
+    'Priya example.भारत',
+    'J.Smith',
+    'Priya Shah (she/her)',
   ])('finds an address: %s', (name) => {
     expect(holdsAddress(name)).toBe(true);
   });
@@ -42,5 +49,13 @@ describe('greeting', () => {
     expect(greeting('P'.repeat(GREETED_NAME_MAX + 1))).toBe('Hello,');
     expect(greeting('  ')).toBe('Hello,');
     expect(greeting('Priya example.test')).toBe('Hello,');
+  });
+
+  it('greets nobody by name where the text does not read as a name', () => {
+    expect(greeting('Re: Priya Shah')).toBe('Hello,');
+    expect(greeting('Re： Priya Shah')).toBe('Hello,');
+    expect(greeting('Priya Shah, flat 12')).toBe('Hello,');
+    expect(greeting('Priya Shah ١٢')).toBe('Hello,');
+    expect(greeting('Priya Shah 3rd')).toBe('Hello Priya Shah 3rd,');
   });
 });
