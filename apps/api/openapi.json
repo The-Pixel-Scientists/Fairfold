@@ -310601,7 +310601,7 @@
                     },
                     "adjustedScores": {
                       "type": "string",
-                      "enum": ["in_use", "too_few", "too_many"]
+                      "enum": ["in_use", "in_part", "too_few", "too_many"]
                     },
                     "awarded": {
                       "type": "object",

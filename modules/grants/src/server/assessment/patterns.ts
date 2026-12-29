@@ -8,6 +8,11 @@
 // Reviews of an application whose scores are kept from the reader are left
 // out before any sum is done. A reviewer's difference or adjustment would
 // otherwise let the reader work back towards a score they are not to see.
+//
+// The decisions page is the exception (#899): it is the round's one list, so
+// everyone reads it with the same adjustments. They come from how the reviews
+// of an application differ from each other and never from how high they are,
+// so a hidden application's level cannot reach them, and its row is blank.
 
 import type { Criterion, ScorePatterns, StagePatterns } from '../../contracts/index.ts';
 import { applicantNames } from '../applicants.ts';
@@ -19,7 +24,7 @@ import {
   FEWEST_ASSESSORS,
   FEWEST_SHARED,
   MOST_ASSESSORS,
-  type Evened,
+  type AssessorPattern,
   type GivenTotal,
 } from './even-out.ts';
 import { reviewerRefs } from './names.ts';
@@ -39,15 +44,14 @@ interface StageScores {
     readonly assessor: string;
     readonly submitted: boolean;
   }[];
-  /** The submitted reviews the reader may see, with their weighted totals, in unrounded hundredths. */
+  /** The submitted reviews not kept from the reader, with their weighted totals, in unrounded hundredths. */
   readonly given: readonly GivenTotal[];
   /** Each submitted review's scores by criterion. */
   readonly scores: ReadonlyMap<string, ReadonlyMap<string, number>>;
-  readonly evened: Evened;
 }
 
-/** The round's stages with an assignment that is not conflicted, in order, with their submitted scores. */
-async function stageScores(tx: Tx, roundId: string, kept: WithheldScores): Promise<StageScores[]> {
+/** The round's stages with an assignment that is not conflicted, in order, with their submitted scores but for any `kept` from the reader. */
+async function stageScores(tx: Tx, roundId: string, kept?: WithheldScores): Promise<StageScores[]> {
   const db = assessmentDb(tx);
   const rows = await db
     .selectFrom('grants.assignment as a')
@@ -81,25 +85,14 @@ async function stageScores(tx: Tx, roundId: string, kept: WithheldScores): Promi
           .select(['s.assignment_id', 's.criterion_id', 's.score', 'c.weight'])
           .where('s.assignment_id', 'in', submitted)
           .execute();
-  const byReview = new Map<string, typeof saved>();
-  for (const row of saved) {
-    const list = byReview.get(row.assignment_id);
-    if (list === undefined) byReview.set(row.assignment_id, [row]);
-    else list.push(row);
-  }
-
-  const byStage = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const list = byStage.get(row.stage_id);
-    if (list === undefined) byStage.set(row.stage_id, [row]);
-    else list.push(row);
-  }
+  const byReview = Map.groupBy(saved, (row) => row.assignment_id);
+  const byStage = Map.groupBy(rows, (row) => row.stage_id);
   return [...byStage].flatMap(([id, here]) => {
     const [first] = here;
     if (first === undefined) return [];
     const given = here.flatMap((row): GivenTotal[] => {
       const scores = byReview.get(row.id);
-      return scores === undefined || kept.at(row.application_id, id) !== undefined
+      return scores === undefined || kept?.at(row.application_id, id) !== undefined
         ? []
         : [
             {
@@ -130,7 +123,6 @@ async function stageScores(tx: Tx, roundId: string, kept: WithheldScores): Promi
             new Map((byReview.get(review.id) ?? []).map((row) => [row.criterion_id, row.score])),
           ]),
         ),
-        evened: evenOut(given),
       },
     ];
   });
@@ -151,9 +143,9 @@ function placesOf(means: readonly (number | null)[]): (number | null)[] {
 }
 
 /** What each assessor's totals have taken from them, in hundredths, for those with enough to go on. */
-const adjustmentsIn = ({ evened }: StageScores): ReadonlyMap<string, number> =>
+const adjustmentsIn = (assessors: readonly AssessorPattern[]): ReadonlyMap<string, number> =>
   new Map(
-    evened.assessors.flatMap(({ assessor, adjustment }) =>
+    assessors.flatMap(({ assessor, adjustment }) =>
       adjustment === null ? [] : [[assessor, adjustment] as const],
     ),
   );
@@ -163,6 +155,8 @@ export interface AdjustedMeans {
   readonly adjusting: boolean;
   /** Whether one that does has enough scores for them. */
   readonly enough: boolean;
+  /** Whether another that does has scores and cannot use them, so its scores count as given. */
+  readonly inPart: boolean;
   /** Whether none has because of too many reviewers. */
   readonly tooMany: boolean;
   /**
@@ -173,12 +167,8 @@ export interface AdjustedMeans {
   readonly means: ReadonlyMap<string, number>;
 }
 
-/** The adjusted means the round's decisions are read with, by application. */
-export async function adjustedMeans(
-  tx: Tx,
-  roundId: string,
-  kept: WithheldScores,
-): Promise<AdjustedMeans> {
+/** The adjusted means the round's decisions are read with, by application: the same for every reader. */
+export async function adjustedMeans(tx: Tx, roundId: string): Promise<AdjustedMeans> {
   const chosen = await assessmentDb(tx)
     .selectFrom('grants.stage')
     .select('id')
@@ -187,18 +177,21 @@ export async function adjustedMeans(
     .limit(1)
     .executeTakeFirst();
   if (chosen === undefined) {
-    return { adjusting: false, enough: false, tooMany: false, means: new Map() };
+    return { adjusting: false, enough: false, inPart: false, tooMany: false, means: new Map() };
   }
-  const stages = await stageScores(tx, roundId, kept);
-  const enough = stages.some((stage) => stage.adjusting && stage.evened.enough);
-  const tooMany = !enough && stages.some((stage) => stage.adjusting && stage.evened.tooMany);
-  if (!enough) return { adjusting: true, enough, tooMany, means: new Map() };
+  const stages = (await stageScores(tx, roundId)).map(({ adjusting, given }) => ({
+    given,
+    evened: adjusting && given.length > 0 ? evenOut(given) : undefined,
+  }));
+  const used = stages.flatMap(({ evened }) => evened ?? []);
+  const enough = used.some((evened) => evened.enough);
+  const inPart = enough && !used.every((evened) => evened.enough);
+  const tooMany = !enough && used.some((evened) => evened.tooMany);
+  if (!enough) return { adjusting: true, enough, inPart, tooMany, means: new Map() };
   const totals = new Map<string, number[]>();
-  for (const stage of stages) {
-    const adjustments: ReadonlyMap<string, number> = stage.adjusting
-      ? adjustmentsIn(stage)
-      : new Map();
-    for (const { application, assessor, total } of stage.given) {
+  for (const { given, evened } of stages) {
+    const adjustments = adjustmentsIn(evened?.assessors ?? []);
+    for (const { application, assessor, total } of given) {
       const list = totals.get(application) ?? [];
       list.push(total - (adjustments.get(assessor) ?? 0));
       totals.set(application, list);
@@ -207,6 +200,7 @@ export async function adjustedMeans(
   return {
     adjusting: true,
     enough,
+    inPart,
     tooMany,
     means: new Map([...totals].map(([id, list]) => [id, meanOf(list) ?? 0])),
   };
@@ -254,18 +248,21 @@ export function patternHandlers(deps: AssessmentDependencies) {
     return {
       stages: stages.map((stage): StagePatterns => {
         const rubric = criteria.get(stage.id) ?? [];
-        const adjustments = adjustmentsIn(stage);
-        const patterns = new Map(stage.evened.assessors.map((item) => [item.assessor, item]));
+        const evened = evenOut(stage.given);
+        const adjustments = adjustmentsIn(evened.assessors);
+        const patterns = new Map(evened.assessors.map((item) => [item.assessor, item]));
+        const assignmentsTo = Map.groupBy(stage.assignments, (row) => row.application);
+        const reviewsOf = Map.groupBy(stage.given, (review) => review.application);
         const applications = [
           ...new Map(stage.assignments.map((row) => [row.application, row.applicant])),
         ].flatMap(([application, applicant]) => {
           const name = names.get(applicant);
           if (name === undefined) return [];
-          const here = stage.assignments.filter((row) => row.application === application);
+          const here = assignmentsTo.get(application) ?? [];
           const withheld = kept.at(application, stage.id);
-          const given = stage.given.filter((review) => review.application === application);
+          const given = reviewsOf.get(application) ?? [];
           const totals = given.map(({ total }) => total);
-          const adjustedTotals = stage.evened.enough
+          const adjustedTotals = evened.enough
             ? given.map(({ assessor, total }) => total - (adjustments.get(assessor) ?? 0))
             : [];
           const exact = { mean: meanOf(totals), adjusted: meanOf(adjustedTotals) };
@@ -313,11 +310,11 @@ export function patternHandlers(deps: AssessmentDependencies) {
         return {
           stage: { id: stage.id, name: stage.name },
           adjusting: stage.adjusting,
-          enough: stage.evened.enough,
-          tooMany: stage.evened.tooMany,
+          enough: evened.enough,
+          tooMany: evened.tooMany,
           needs: { reviewers: FEWEST_ASSESSORS, shared: FEWEST_SHARED, most: MOST_ASSESSORS },
-          groups: stage.evened.groups,
-          sameForAll: stage.evened.sameForAll,
+          groups: evened.groups,
+          sameForAll: evened.sameForAll,
           scale: scaleOf(rubric),
           criteria: rubric,
           reviewers: refs.flatMap((reviewer) => {
