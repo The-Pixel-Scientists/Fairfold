@@ -81,7 +81,8 @@ agree to.
 The portal's **Check which grants fit you** page asks a visitor who is
 applying, how much they need, where the work is and your eligibility questions,
 then says which open grants fit. They need no account, and what they type stays
-in their browser. You have nothing to switch on.
+in their browser. A grant that fits has a button to apply. You have nothing to
+switch on.
 
 To check the place as well, say where the programme funds:
 

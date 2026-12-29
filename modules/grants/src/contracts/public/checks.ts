@@ -73,8 +73,8 @@ export const questionKey = ({ label, answers }: PublicCheckQuestion) =>
 /** What a visitor has said so far. Anything not answered is left out or null. */
 export interface FitAnswers {
   readonly applicant: RoundApplicants | null;
-  /** The amount needed, in minor units of the round's currency. */
-  readonly amountMinor: number | null;
+  /** The amount needed, in minor units of the round's currency, or that what was typed is not one. */
+  readonly amountMinor: number | 'unclear' | null;
   /** The part of their postcode before the space. */
   readonly outward: string | null;
   /** Each question's answer by its key: the answer's place in the list. */
@@ -91,7 +91,7 @@ export type Misfit =
 
 export type Fit =
   | { readonly status: 'no'; readonly why: readonly Misfit[] }
-  /** `left` counts what is still to answer. An amount is never one, as it is optional. */
+  /** `left` counts what is still to answer. An amount is one only while what was typed is unclear, as it is optional. */
   | { readonly status: 'unknown'; readonly left: number }
   | { readonly status: 'yes' };
 
@@ -117,7 +117,8 @@ export function checkFit(
   }
 
   const { amountMinor } = answers;
-  if (amountMinor !== null && amountMinor > round.awardMaximum.amountMinor) {
+  if (amountMinor === 'unclear') left += 1;
+  else if (amountMinor !== null && amountMinor > round.awardMaximum.amountMinor) {
     why.push({ kind: 'tooMuch', most: round.awardMaximum });
   } else if (amountMinor !== null && amountMinor < round.awardMinimum.amountMinor) {
     why.push({ kind: 'tooLittle', least: round.awardMinimum });

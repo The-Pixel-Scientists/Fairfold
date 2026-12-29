@@ -3,7 +3,7 @@
 // Which of the funder's open grants fit, for anyone, before signing in:
 // `/which-grant` (ADR 0116). Each grant's rules come from the API and the
 // comparison is made here, so what a visitor types never leaves the page: it
-// is not sent, put in the address or kept in the browser.
+// is not sent, put in the address or saved on the device.
 
 import {
   checkFit,
@@ -18,7 +18,6 @@ import type {
   PublicCheckQuestion,
   PublicRound,
   PublicRoundCheck,
-  RoundApplicants,
 } from '@pixel-scientists/grants/contracts';
 import {
   Button,
@@ -30,6 +29,7 @@ import {
   Link,
   RadioGroup,
   Tag,
+  useSession,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 import { formatMoney } from '@pixel-scientists/domain/platform';
@@ -38,11 +38,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { callApi } from '../api.ts';
 import { awardRange } from '../apply/format.ts';
 import { Block } from '../apply/parts.tsx';
+import { withQuery } from '../auth/redirects.ts';
 import { PageIntro } from '../PageColumn.tsx';
 import { homeCrumb } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { OPEN_GRANTS_PATH, openGrantPath } from '../paths.ts';
+import { OPEN_GRANTS_PATH, SIGN_IN_PATH, openGrantPath, programmePath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { EMPTY, useFitDraft } from './fitDraft.tsx';
 import { ukMoment } from './format.ts';
 import { PublicRead } from './parts.tsx';
 
@@ -54,23 +56,15 @@ interface Grant {
   readonly check: PublicRoundCheck;
 }
 
-/** What has been typed or chosen, as the boxes hold it. */
-interface Draft {
-  readonly applicant: RoundApplicants | '';
-  readonly amount: unknown;
-  readonly postcode: string;
-  readonly questions: ReadonlyMap<string, number>;
-}
-
-const EMPTY: Draft = { applicant: '', amount: null, postcode: '', questions: new Map() };
-
-/** The amount in an amount box: null where it is empty, undefined where it is not an amount. */
-function amountIn(value: unknown): number | null | undefined {
+/** The amount in an amount box: null where it is empty, and unclear where it is not an amount above nothing. */
+function amountIn(value: unknown): number | 'unclear' | null {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value === 'object' && 'amountMinor' in value) {
-    return typeof value.amountMinor === 'number' ? value.amountMinor : undefined;
+    return typeof value.amountMinor === 'number' && value.amountMinor > 0
+      ? value.amountMinor
+      : 'unclear';
   }
-  return undefined;
+  return 'unclear';
 }
 
 const applicantOptions = [
@@ -137,7 +131,9 @@ function summary(fits: readonly Fit[]): string {
 }
 
 function Result({ grant: { round, check }, fit }: { grant: Grant; fit: Fit }) {
+  const { state } = useSession();
   const { label, tone } = verdict(fit);
+  const next = programmePath(round.id);
   return (
     <li className="flex flex-col gap-4 rounded-lg border border-divider bg-surface p-5 sm:p-6">
       <div className="flex min-w-0 flex-col items-start gap-2">
@@ -173,7 +169,16 @@ function Result({ grant: { round, check }, fit }: { grant: Grant; fit: Fit }) {
           </dd>
         </div>
       </dl>
-      <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {fit.status === 'yes' && (
+          <Link
+            to={state.status === 'ready' ? next : withQuery(SIGN_IN_PATH, next)}
+            {...buttonLook('primary', 'w-full sm:w-auto')}
+          >
+            {state.status === 'ready' ? 'Apply' : 'Sign in to apply'}{' '}
+            <span className="sr-only">for {round.programme.title}</span>
+          </Link>
+        )}
         <Link to={openGrantPath(round.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read more <span className="sr-only">about {round.programme.title}</span>
         </Link>
@@ -183,19 +188,27 @@ function Result({ grant: { round, check }, fit }: { grant: Grant; fit: Fit }) {
 }
 
 function Checker({ grants }: { grants: readonly Grant[] }) {
-  const [draft, setDraft] = useState(EMPTY);
+  const [draft, setDraft] = useFitDraft();
   /** A box is told what is wrong with it once the visitor has left it, not while they type. */
   const [left, setLeft] = useState({ amount: false, postcode: false });
-  const asked = useMemo(() => questionsAsked(grants), [grants]);
+  /** Once someone says who is applying, only what the grants for them ask is worth answering. */
+  const open = useMemo(
+    () =>
+      draft.applicant === ''
+        ? grants
+        : grants.filter(({ check }) => check.applicants === draft.applicant),
+    [grants, draft.applicant],
+  );
+  const asked = useMemo(() => questionsAsked(open), [open]);
 
   const currencies = new Set(grants.map(({ round }) => round.awardMinimum.currency));
   const [currency] = currencies;
-  const asksPostcode = grants.some(({ check }) => check.area.postcodes.length > 0);
+  const asksPostcode = open.some(({ check }) => check.area.postcodes.length > 0);
 
   const amountMinor = amountIn(draft.amount);
   const outward = postcodeDistrict(draft.postcode);
   const amountError =
-    left.amount && amountMinor === undefined
+    left.amount && amountMinor === 'unclear'
       ? 'Enter an amount in numbers, like 5,000.'
       : undefined;
   const postcodeError =
@@ -206,7 +219,7 @@ function Checker({ grants }: { grants: readonly Grant[] }) {
   const fits = grants.map(({ round, check }) =>
     checkFit(round, check, {
       applicant: draft.applicant === '' ? null : draft.applicant,
-      amountMinor: amountMinor ?? null,
+      amountMinor,
       outward,
       questions: draft.questions,
     }),
@@ -276,7 +289,7 @@ function Checker({ grants }: { grants: readonly Grant[] }) {
             key={key}
             name={`question-${String(index)}`}
             legend={question.label}
-            hint={by.length === grants.length ? undefined : `For ${by.join(', ')}`}
+            hint={by.length === open.length ? undefined : `For ${by.join(', ')}`}
             value={String(draft.questions.get(key) ?? '')}
             options={question.answers.map((answer, at) => ({
               value: String(at),
@@ -340,7 +353,10 @@ export default function WhichGrantPage() {
             {grants.length > 0 && (
               <>
                 <p>Answer what you can. You will see which open grants fit as you go.</p>
-                <p>Your answers stay on this page. We don’t see them or keep them.</p>
+                <p>
+                  We don’t see your answers. They go when you close or reload this page, or sign
+                  out.
+                </p>
               </>
             )}
           </PageIntro>
