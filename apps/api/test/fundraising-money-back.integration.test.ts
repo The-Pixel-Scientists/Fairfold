@@ -129,6 +129,7 @@ const row = (reference: string, change: Partial<PaymentFileRow> = {}): PaymentFi
   amountMinor: 5000,
   feeMinor: 0,
   giftAidMinor: 0,
+  giftAidLeft: false,
   payerName: '',
   payerEmail: '',
   detail: '',
