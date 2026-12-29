@@ -127,5 +127,6 @@ events. They hold ids, the outcome and the reason code, never a name. See the
 [audit log guide](../../../docs/admin/audit-log.md).
 
 The software registers a retention rule for each field. Runs, matches and
-decisions are kept for 6 years. The software does not yet delete data when its time passes. See
+decisions are kept for 6 years. The nightly job that deletes old data
+does not cover this tool's records yet, so they stay. See
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md).

@@ -6,19 +6,21 @@ private decisions, release and export. Read what it does in the
 
 ## Personal data it holds
 
-From the records of processing, checked on 19 November 2026: 28 `grants`
-tables, of which 3 can hold special category data, 2 personal data and the
-rest internal. The special category tables are:
+From the records of processing, at v1.1.1: 86 `grants` tables, of which 4 can
+hold special category data, 9 personal data and the rest internal. The special
+category tables are:
 
 | Table group | Data | Proposed condition |
 | --- | --- | --- |
 | Applications | Answers, which can include health or other special category answers, classified field by field | Explicit consent |
 | Adjustments | Reasonable adjustments an applicant asks for | Substantial public interest |
 | Monitoring responses | Optional equality monitoring answers, stored apart from the application | Explicit consent |
+| Progress reports | What a grantee reports, which can include special category answers | Explicit consent |
 
 Confirm each condition in your own DPIA. Other data: applicant contacts,
 reviewer assignments, scores, conflict declarations, decisions and their
-emails, and application files.
+emails, messages and emailed replies, fellows' reviews, the register of voters
+in a community vote, and application files.
 
 ## Controls beyond the platform baseline
 
@@ -49,8 +51,6 @@ emails, and application files.
 
 ## Open items
 
-- 360Giving recipient identifiers are the ones applicants typed. Staff
-  verification of them is not yet available.
+- A 360Giving file can hold a recipient identifier nobody has checked. The page
+  lists each one before you publish ([Exports](../../admin/exports.md)).
 - A published review of the equality data rules is not yet available.
-- Larger exports run inside the request and are capped. A job-based export is
-  not yet available.

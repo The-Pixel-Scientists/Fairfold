@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.1
 
 - The first version of Volunteers (migrations 0410 to 0413,
   [ADR 0076](../../docs/adr/0076-volunteers.md)): roles published on the

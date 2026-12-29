@@ -5,7 +5,9 @@ protection requests, records breaches, writes impact assessments and keeps
 records of processing. It works from how every tool classifies its data. It
 keeps a record of each job and gives no legal advice.
 
-## What the first release includes
+**Part of v1.0**, and on the demo.
+
+## What it includes
 
 - An overview of what is open and due: requests by days left, breaches by
   the step they wait for, impact assessments due for review, and consent

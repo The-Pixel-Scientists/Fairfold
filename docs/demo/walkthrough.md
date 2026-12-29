@@ -376,6 +376,7 @@ Management here yet.
 
 - **Can we change the words?** Yes: menu sections, roles, stages, statuses and
   many terms are the funder's to rename in **Settings**.
-- **Can we host it ourselves?** Yes: see [Self-hosting Fairfold](../self-hosting/README.md).
+- **Can we host it ourselves?** Yes, on one Linux server, and the software is
+  free: see [Self-hosting Fairfold](../self-hosting/README.md).
 - **Can we get our data out?** Yes: CSV downloads from lists, the 360Giving
   file, the warehouse snapshot and the ledger export.

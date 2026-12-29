@@ -2,7 +2,7 @@
 
 Use this template to write the data protection impact assessment (DPIA) for
 your own deployment. A DPIA is yours. The project cannot write it for you,
-because the risks depend on who your applicants are, what you ask them and
+because the risks depend on whose information you hold, what you ask them and
 where you host. This template gives you the software's side: what personal
 data it holds, why, for how long and how a person's rights are met.
 
@@ -31,15 +31,17 @@ and you make decisions that affect people.
 
 ## 3. What the processing is
 
-**Nature.** The software runs a funding round: programme set-up, an
-applicant portal, eligibility, assessment, private decisions, release and
-data export. Optional tools add records of organisations and people,
-due diligence, and more.
+**Nature.** **[Complete]** Say which tools you use and for what. Grants runs a
+funding round: programme set-up, an applicant portal, eligibility, assessment,
+private decisions, release and data export. Bid Manager, Organisation Profile
+and Funding Map help a charity apply for funds. Other tools cover contacts, due
+diligence, payments, volunteers, members, casework and more: see
+[what each one holds](README.md#pages).
 
-**Scope.** **[Complete]** Number of applicants a year, regions, how long you
-keep data.
+**Scope.** **[Complete]** Number of people a year (applicants, volunteers,
+members, clients), regions, how long you keep data.
 
-**Context.** **[Complete]** Who the applicants are, whether any are
+**Context.** **[Complete]** Who the people are, whether any are
 children or vulnerable, and what they expect.
 
 **Purpose.** **[Complete]**
@@ -48,9 +50,9 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It covers 108 tables, of which 59 link to a person or organisation. Run the
-generator against the release you deploy before you publish, because a later
-release may add tables.
+It describes v1.1.1 and every tool in it: 498 tables. Take out the rows for
+tools you do not switch on. If you run a later release, read this page at that
+release's tag, because it may add tables.
 
 "Highest sensitivity" is the most sensitive value any column in those tables
 can hold. "Processor roles" are the kinds of service involved. You name them
@@ -59,34 +61,45 @@ in section 6.
 | Purpose | Highest sensitivity | Who the data is about | Proposed lawful bases | Processor roles |
 | --- | --- | --- | --- | --- |
 | Account security (sign-in, sessions, authenticator apps) | Personal | Applicants, reviewers, staff, visitors | Contract; legitimate interests | Hosting, backup, email |
-| Tenant administration (members, invitations, settings) | Personal | Applicants, reviewers, staff | Contract; legitimate interests | Hosting, backup, email |
-| Party records (organisations, people, relationships, consent) | Personal | Applicants, applicant contacts, reviewers, staff | Legal obligation; legitimate interests | Hosting, backup, email |
-| Programme administration (programmes, rounds, forms, stages) | Internal | None directly | Contract | Hosting, backup |
-| Grant applications (answers, files, messages, notes, adjustments, monitoring answers) | Special category | Applicants, applicant contacts, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
+| Running the organisation (members, invitations, settings; governance, bids, organisation profiles, API clients) | Personal | Applicants, applicant contacts, reviewers, staff | Contract; legitimate interests | Hosting, backup, email |
+| Shared record of organisations and people, with CRM (relationships, consent, interactions) | Personal | Applicants, applicant contacts, reviewers, staff | Legal obligation; legitimate interests | Hosting, backup, email |
+| Programme administration (programmes, rounds, forms, stages; the Funding Map) | Internal | None directly | Contract; legitimate interests | Hosting, backup |
+| Grant applications (answers, files, messages, notes, adjustments, monitoring answers) | Special category (explicit consent; substantial public interest) | Applicants, applicant contacts, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
 | Assessment (scores, assignments, conflicts, eligibility) | Personal | Applicants, reviewers | Contract; legitimate interests | Hosting, backup |
-| Decisions (outcomes and decision emails) | Internal | Applicants | Contract | Hosting, backup, email |
+| Decisions (outcomes, decision emails, community votes) | Personal | Applicants, applicant contacts, visitors | Contract; legitimate interests | Hosting, backup, email |
 | File storage | Personal | Applicants, reviewers, staff | Contract | Hosting, backup, malware scanning |
 | Audit (who did what, and when) | Personal | Applicants, applicant contacts, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
 | Background jobs | Personal | Applicants, applicant contacts, reviewers, staff | Legitimate interests | Hosting, backup |
 | Service reliability (rate limits, repeat-request keys) | Personal | Applicants, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
-| Due diligence (checklists, registry lookups) | Personal | Applicants, applicant contacts, organisation officers | Legitimate interests | Hosting, backup |
+| Due diligence (checklists, registry lookups, ratings) | Personal | Applicants, applicant contacts, organisation officers | Legitimate interests | Hosting, backup |
 | Sanctions screening | Personal | Applicants, applicant contacts, listed persons, organisation officers | Legal obligation | Hosting, backup |
-| Grant monitoring (visits, outcomes and results) | Personal | Applicants, applicant contacts | Legitimate interests | Hosting, backup |
+| Grant monitoring (visits, progress reports, outcomes, reports) | Special category (explicit consent) | Applicants, applicant contacts, staff | Contract; legal obligation; legitimate interests | Hosting, backup |
+| Form responses | Special category (explicit consent) | Applicants, visitors | Legitimate interests | Hosting, backup |
+| Data protection (rights requests, breaches, legal holds) | Special category (legal claims) | Applicants, applicant contacts, reviewers, staff | Legal obligation | Hosting, backup, malware scanning |
+| Payments | Personal | Applicants | Contract | Hosting, backup |
+| Communications (mailings, events, stories) | Internal | Applicants, applicant contacts | Consent; legitimate interests | Hosting, backup, email |
+| Fund accounting | Internal | Donors | Legal obligation | Hosting, backup |
+| Volunteering | Personal | Volunteers | Legitimate interests | Hosting, backup, email, malware scanning |
+| Recruitment | Special category (explicit consent) | Candidates, referees | Consent; legitimate interests | Hosting, backup, email, malware scanning |
+| Membership | Personal | Members | Contract; legitimate interests | Hosting, backup, email, malware scanning |
+| Casework | Special category (substantial public interest) | Clients, clients' contacts, staff | Legitimate interests | Hosting, backup, email |
+| Charitable activities (projects, buying, contracts) | Personal | Applicants, suppliers | Legitimate interests | Hosting, backup |
+| Fundraising (gifts, pledges, Gift Aid) | Personal | Donors | Legal obligation; legitimate interests | Hosting, backup, email |
 
 Notes on the table:
 
 - The lawful bases are proposals in the software's map. Confirm or change
   each one for your organisation. **[Complete]**
-- Special category data sits in two places: equality monitoring answers
-  (explicit consent) and reasonable adjustments (substantial public
-  interest), plus any special category answers on an application form
-  published before monitoring answers moved to their own form. The map
-  proposes these conditions: explicit consent for application and
-  monitoring answers, and substantial public interest for adjustments.
+- Special category data sits in the rows marked so, with the condition the map
+  proposes in brackets. In Grants that is equality monitoring answers,
+  application answers and progress reports (explicit consent) and reasonable
+  adjustments (substantial public interest). Forms, Recruitment, Case Management
+  and Data Protection can hold it too.
   **[Complete]** Record your Article 9 condition and your appropriate policy
   document.
-- Data categories the software holds are identity, contact details, online
-  identifiers (for example an IP address held with a session) and other.
+- Data categories the software holds are identity, contact details, financial
+  details (for example a payee's bank account), online identifiers (for example
+  an IP address held with a session) and other.
 
 ### Data you add yourself
 
@@ -102,9 +115,12 @@ The map gives every column a retention rule. In plain English:
 | Sessions, device records and sign-in counters | Short, fixed periods: from one day to 366 days. Session network details go with the session, at most 90 days after it ends. |
 | Account data | While the account exists. |
 | Programme, application, assessment, decision, file and party data | While your account exists, unless your retention policy or an erasure request ends it sooner. **[Complete]** your policy periods. |
-| Audit events | At least 365 days, never below a platform minimum that no funder can lower. Rows past their date are removed by one named function, which writes its own audit event. |
+| Audit events | At least 365 days, a platform minimum that nobody can lower. Rows past their date are removed by one named function, which writes its own audit event. |
 | Background job records | Seven days after the job completes. |
-| Due diligence lookups and screening records | Between 90 days and six years, depending on the record. |
+| Due diligence lookups and screening records | The map says between 90 days and six years, depending on the record. The nightly job does not yet delete most of these ([open item](modules/assure.md#open-items)). |
+| Form responses | As long as each form's own setting says. |
+| Volunteers, members and candidates | The time you set in that tool. **[Complete]** |
+| Bank details no longer paid to | Seven years after the last payment, or a year if none was made. |
 | Backups | **[Complete]** Your backup schedule. The recommended design keeps daily copies for 35 days. |
 
 Retention is yours to set within the platform's limits. See
@@ -135,13 +151,14 @@ International transfers: **[Complete]**.
 | Access | The subject access function finds a person's data through the classification map and exports it. Equality monitoring answers are in a separate output. | Verify the requester and send the export within one month. |
 | Correction | Staff correct records, and history is kept. | Decide who may correct what. |
 | Erasure | Erasure runs across modules from the map. Audit events keep ids and codes only, never personal values. | Decide each request, and tell people that copies in backups expire on schedule. |
-| Restriction and objection | A dedicated restriction control is not yet available. | Handle by process. **[Complete]** |
+| Restriction and objection | Data Protection logs the request with its deadline. No switch stops a record being used. | Handle by process. **[Complete]** |
 | Portability | Exports are available to administrators. | Decide what you provide. |
 | Automated decisions | None. No code path may reject, award or pay without a named user action. | State this in your notice. |
 
-Subject paths in the map: 24 tables link to a person by a direct party id, 19
-by a join, 8 by an account and 3 to several people. Five are marked
-unlinked. See [Retention and subject access](../admin/retention-and-subject-access.md).
+The map gives each table that holds something about a person a path to that
+person, and subject access and erasure follow it. Six tables are marked as
+linked to nobody, each with its reason, such as a counter that limits sign-in
+attempts. See [Retention and subject access](../admin/retention-and-subject-access.md).
 
 ## 8. Equality and monitoring data
 
@@ -169,7 +186,7 @@ to cite. **[Complete]** the ratings and your own measures.
 | Risk | Software controls to cite | Your measures and rating |
 | --- | --- | --- |
 | One funder sees another's data | Row-level security on every tenant table and a cross-tenant denial test for each: [control mapping](control-mapping.md) | **[Complete]** |
-| Someone signs in who should not | Required MFA for staff, rate limits, session timeouts | **[Complete]** |
+| Someone signs in who should not | Required MFA for staff and reviewers, rate limits, session timeouts | **[Complete]** |
 | An applicant learns a decision early | Decisions are private until a separate release step | **[Complete]** |
 | Special category data is seen by the wrong person | Separate storage and access rules for monitoring answers; adjustments visible only where needed | **[Complete]** |
 | Personal data stays too long | Retention rules and the purge function | **[Complete]** |

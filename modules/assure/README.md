@@ -6,7 +6,9 @@ points out records that look alike, and keeps checklists and monitoring visit
 records. It advises: a named person decides every outcome, and nothing here
 rejects, holds or pays an applicant.
 
-## What the first release includes
+**Part of v1.0**, and on the demo.
+
+## What it includes
 
 - Registry lookups from the Charity Commission, Companies House, OSCR and
   CCNI, kept as dated copies and refreshed on request
@@ -65,7 +67,7 @@ lists every contract in this release.
 | `@pixel-scientists/assure/contracts` | Route and data contracts for lookups, screening, matches, duplicate flags, checklists and visits, and the module's events |
 | `@pixel-scientists/assure/server`    | Routes, the registry refresh and screening jobs, and the module's part in subject access and erasure                      |
 | `@pixel-scientists/assure/console`   | Staff screens: an application's due diligence page, registry details, possible matches, checklists and visits             |
-| `@pixel-scientists/assure/portal`    | Empty in the first release                                                                                                |
+| `@pixel-scientists/assure/portal`    | Empty                                                                                                                     |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

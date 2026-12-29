@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.1
 
 - The first version of Recruitment (migrations 0425 to 0428,
   [ADR 0077](../../docs/adr/0077-recruitment.md)): vacancies with approval to

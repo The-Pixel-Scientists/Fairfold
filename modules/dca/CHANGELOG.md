@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.1
 
 - First version: projects with their team, partners, milestones, budget and
   costs; buying with quotes, rules and approval; contracts and their payments;

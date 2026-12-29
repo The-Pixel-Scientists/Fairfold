@@ -1,14 +1,13 @@
 # Self-hoster evidence pack
 
-This pack helps a funder that runs its own deployment show an assessor, an
-auditor or a procurement team what the software does for information
-security, and what the funder must do itself.
+This pack helps an organisation that runs its own deployment show an assessor,
+an auditor or a procurement team what the software does for information
+security, and what the organisation must do itself.
 
-**Edition:** first edition, planned for 9 December 2026.
-**Checked against the code on:** 19 November 2026.
-**Software release it describes:** not yet available. No release has been
-tagged, so the pack describes the code on the main branch. The second edition
-will name a release.
+**Edition:** second edition, 29 December 2026.
+**Software release it describes:**
+[v1.1.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.1).
+If you run another release, read the pack at that release's tag.
 
 ## Who this is for
 
@@ -51,7 +50,7 @@ are the evidence. Where a page relies on a proposed ADR, it says so.
   software bill of materials and signatures, and the licence inventory.
 - [Recorded debt](recorded-debt.md): the definition-of-done items still open.
 
-Module pages, one for each tool:
+Module pages, for the platform, the shared record and the first tools:
 
 - [Platform](modules/platform.md)
 - [Party](modules/party.md)
@@ -62,10 +61,13 @@ Module pages, one for each tool:
 - [Data protection](modules/privacy.md)
 - [Reporting](modules/insight.md)
 
+[Every other tool](modules/other-tools.md) is on one page.
+
 Related guides in this repository:
 
-- [Self-hosting quickstart](../self-hosting/quickstart.md)
-- Hardening guide: not yet available. The pack will link it when it merges.
+- [Self-hosting Fairfold](../self-hosting/README.md)
+- [Hardening checklist](../self-hosting/hardening.md)
+- [Backups and restores](../self-hosting/backup-and-restore.md)
 - [Runbooks](../runbooks/README.md)
 - [Administrator guide](../admin/README.md)
 - [Accessibility documents](../accessibility/README.md)
@@ -74,7 +76,8 @@ Related guides in this repository:
 
 ## No feature is gated
 
-Self-hosters get everything the managed service gets, and the same pack.
+Every tool and every feature is in the release anyone can install. No feature
+is kept back for a paying customer.
 
 ## Licence
 

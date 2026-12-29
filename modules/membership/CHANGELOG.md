@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.1
 
 - The first version of Membership (migrations 0448 to 0452,
   [ADR 0078](../../docs/adr/0078-membership.md)): people and organisations as

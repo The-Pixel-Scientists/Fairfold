@@ -51,7 +51,7 @@ says what stays with you.
 | 5.6 | Contact with specialist groups | Operator only | |
 | 5.7 | Threat intelligence | Operator only | The project's own dependency audits are under 8.8. |
 | 5.8 | Security in projects | Operator only | |
-| 5.9 | Inventory of information and assets | Supported | [Records of processing](dpia-template.md#data-flows) from the classification map; [SBOMs](sbom-and-licences.md). You list your own assets. |
+| 5.9 | Inventory of information and assets | Supported | [Records of processing](dpia-template.md#4-data-flows) from the classification map; [SBOMs](sbom-and-licences.md). You list your own assets. |
 | 5.10 | Acceptable use | Operator only | |
 | 5.11 | Return of assets | Operator only | |
 | 5.12 | Classifying information | Provided | Every column has a sensitivity and a retention rule: `packages/db/classification.ts`. |
@@ -72,8 +72,8 @@ says what stays with you.
 | 5.27 | Learning from incidents | Operator only | |
 | 5.28 | Collecting evidence | Supported | The append-only audit log and its copy outside the database: [Audit copy runbook](../runbooks/audit-copy.md), [Audit log guide](../admin/audit-log.md). |
 | 5.29 | Security during disruption | Supported | [Restore runbook](../runbooks/restore.md), [ADR 0011](../adr/0011-backups-and-recovery.md). |
-| 5.30 | ICT readiness for continuity | Supported | The backup job in `infra/backup/`. A restore rehearsal record is not yet available. |
-| 5.31 | Legal and contract requirements | Supported | [Records of processing](dpia-template.md#data-flows), subject access, erasure and retention: [Retention and subject access](../admin/retention-and-subject-access.md). You remain the data controller. |
+| 5.30 | ICT readiness for continuity | Supported | The backup job in `infra/backup/`, and one recorded [install and restore rehearsal](../self-hosting/rehearsal.md#rehearsals-so-far), on 19 December 2026. Rehearse your own. |
+| 5.31 | Legal and contract requirements | Supported | [Records of processing](dpia-template.md#4-data-flows), subject access, erasure and retention: [Retention and subject access](../admin/retention-and-subject-access.md). You remain the data controller. |
 | 5.32 | Intellectual property | Supported | Licence policy: [ADR 0002](../adr/0002-licence-and-dependency-policy.md), [SBOM and licences](sbom-and-licences.md). |
 | 5.33 | Protecting records | Provided | The audit table is append-only for the app role, and one named function purges rows past retention: [ADR 0003](../adr/0003-query-builder-and-migrations.md), `packages/db/test/app/audit-purge.test.ts`. |
 | 5.34 | Privacy and personal data | Provided | Row-level security, classification, subject access and erasure: [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md), `packages/db/test/erasure/`. You decide lawful bases and write notices. |
@@ -127,11 +127,11 @@ Every physical control is yours. On a managed host, it is your provider's.
 | 8.6 | Capacity management | Supported | Rate limits in `apps/api/src/limits/`; dashboards and alerts in `infra/observability/`. You size the host. |
 | 8.7 | Protection against malware | Supported | ClamAV scans uploads, and a file is stored only when clean: [ADR 0030](../adr/0030-files-and-reverse-proxy.md), `apps/api/src/platform/files/clamd.ts`. You keep the ClamAV signatures current and protect devices. |
 | 8.8 | Managing technical vulnerabilities | Supported | CI runs `pnpm audit`, Trivy and Semgrep: `.github/workflows/ci.yml`. Fix targets are in the [security policy](../../SECURITY.md). You apply updates to your install. |
-| 8.9 | Configuration management | Supported | Tenant configuration is versioned (rule 10), and infrastructure is code in `infra/`. Hardening guide: not yet available. |
-| 8.10 | Deleting information | Provided | Erasure across modules, retention and a file sweep: [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md), `packages/db/test/app/file-sweep.test.ts`. Copies in your backups follow your backup retention. |
+| 8.9 | Configuration management | Supported | Tenant configuration is versioned (rule 10), and infrastructure is code in `infra/`. [Hardening checklist](../self-hosting/hardening.md). |
+| 8.10 | Deleting information | Provided | Erasure across modules, retention and a file sweep: [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md), `packages/db/test/app/file-sweep.test.ts`. The nightly job does not yet delete [Due Diligence's old records](modules/assure.md#open-items). Copies in your backups follow your backup retention. |
 | 8.11 | Masking data | Provided | Logs and job errors hold ids and codes, not answers: `apps/api/src/redaction.ts`. Equality answers are shown only as counts: [ADR 0032](../adr/0032-equality-and-monitoring-data.md). |
-| 8.12 | Preventing data leaks | Supported | Private decisions, export permissions, the outbound request guard and response headers: `apps/api/src/headers.ts`. Network egress filtering is yours. |
-| 8.13 | Information backup | Supported | A nightly encrypted snapshot job: `infra/backup/`, [ADR 0011](../adr/0011-backups-and-recovery.md). You run it, hold the keys and test restores. A restore rehearsal record is not yet available. |
+| 8.12 | Preventing data leaks | Supported | Private decisions, export permissions, the outbound request guard and response headers: `apps/api/src/headers.ts`. The Compose kit has an [outgoing proxy](../self-hosting/install.md) that allows only the hosts you list, off until you switch it on, and the Helm chart ships network policies. |
+| 8.13 | Information backup | Supported | A nightly encrypted snapshot job: `infra/backup/`, [ADR 0011](../adr/0011-backups-and-recovery.md). You run it, hold the keys and test restores: [Backups and restores](../self-hosting/backup-and-restore.md). |
 | 8.14 | Redundancy | Operator only | |
 | 8.15 | Logging | Provided | An `audit_event` for state changes, decisions, permission changes and sensitive reads, and structured logs: [Audit log guide](../admin/audit-log.md). |
 | 8.16 | Monitoring | Supported | Alerts and dashboards in `infra/observability/`. You deploy them and watch the alerts. |
@@ -168,8 +168,8 @@ The software's evidence helps with the technical themes below.
 
 | Theme | What the software does | What your devices and network must do |
 | --- | --- | --- |
-| Firewalls | The reverse proxy answers only the hosts you name: [ADR 0030](../adr/0030-files-and-reverse-proxy.md). The API refuses to start with a forward proxy set, and its outbound requests refuse private and metadata addresses: [ADR 0010](../adr/0010-authentication-security-rules.md). | Run a boundary firewall. Close every port you do not use. Filter egress from the containers, which Compose cannot do. Keep the database off the internet. |
-| Secure configuration | The API refuses some unsafe settings at start, for example plain SMTP to anything but a loopback address: `apps/api/src/config.ts`. Hardening guide: not yet available. | Remove default accounts and unused services. Set a device lock on every in-scope device. |
+| Firewalls | The reverse proxy answers only the hosts you name: [ADR 0030](../adr/0030-files-and-reverse-proxy.md). The API refuses to start with a forward proxy set, and its outbound requests refuse private and metadata addresses: [ADR 0010](../adr/0010-authentication-security-rules.md). | Run a boundary firewall. Close every port you do not use. Switch on the kit's outgoing proxy, or filter what leaves the containers yourself. Keep the database off the internet. |
+| Secure configuration | The API refuses some unsafe settings at start, for example plain SMTP to anything but a loopback address: `apps/api/src/config.ts`. The [hardening checklist](../self-hosting/hardening.md) covers the host and the settings. | Remove default accounts and unused services. Set a device lock on every in-scope device. |
 | User access control | Required MFA for staff, role-based permissions, session timeouts and account deactivation: [ADR 0010](../adr/0010-authentication-security-rules.md), [Team and roles](../admin/team-and-roles.md). | Give each person their own accounts. Limit administrator accounts. Use MFA for your cloud and email accounts. |
 | Malware protection | ClamAV scans uploads before they are stored: [ADR 0030](../adr/0030-files-and-reverse-proxy.md). | Run anti-malware or application allow-listing on every in-scope device and keep it current. |
 | Security update management | Releases ship signed images with SBOMs, CI audits dependencies, and the [security policy](../../SECURITY.md) sets fix targets: [SBOM and licences](sbom-and-licences.md). | Apply updates on every in-scope device, the container host and the database within the period the requirements set for high and critical fixes. Remove unsupported software. |
@@ -178,11 +178,11 @@ The Plus level adds a hands-on test of a sample of your devices and a
 vulnerability scan of your internet-facing systems. No software evidence
 replaces that test.
 
-## Hardening guide
+## Hardening checklist
 
-The hardening guide is not yet available. Once it merges, this pack will
-link it from the [README](README.md) and list here which controls each
-section supports. Until then, the controls above are the starting list.
+Work through the [hardening checklist](../self-hosting/hardening.md) before you
+put real personal data into an install. It covers the host, the network,
+accounts, backups, updates and monitoring.
 
 ## Review
 

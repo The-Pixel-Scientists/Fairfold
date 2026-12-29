@@ -8,12 +8,12 @@ beyond the [control mapping](../control-mapping.md).
 ## Personal data it holds
 
 From the records of processing (`packages/db/src/records-of-processing.ts`),
-checked on 19 November 2026:
+at v1.1.1:
 
 | Schema | Tables | What they hold | Highest sensitivity |
 | --- | --- | --- | --- |
 | `auth` | 13 | Users, sessions, authenticator and passkey data, single sign-on settings, rate-limit counters, and the auth audit events | Personal |
-| `app` | 21 | Tenants, memberships, invitations, settings, files, notes, messages, the audit log, the erasure ledger, repeat-request keys | Personal |
+| `app` | 54 | Tenants, memberships, invitations, settings, files, notes, messages, tasks, approvals, signatures, emergency access, warehouse feeds, the audit log, the erasure ledger, repeat-request keys | Personal |
 | `pgboss` | 9 | The job schema: ids and codes only | Internal |
 
 A session holds an IP address and browser details. Both go with the session, at
@@ -53,5 +53,7 @@ own database role: [ADR 0010](../../adr/0010-authentication-security-rules.md).
 
 ## Open items
 
-- The hardening guide is not yet available.
-- A restore rehearsal record is not yet available.
+- Sign-in and row-level security have had no independent review.
+- One install and restore rehearsal is recorded, on 19 December 2026, with no
+  uploaded files in it ([rehearsal](../../self-hosting/rehearsal.md#rehearsals-so-far)).
+  Rehearse your own.
