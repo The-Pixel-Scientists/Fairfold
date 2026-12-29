@@ -6,11 +6,12 @@ Who gives to a charity, what they gave and what for, who is still to be thanked
 and what can be claimed back in Gift Aid. Supporters come from the record of
 people and organisations that every tool shares.
 
-It takes no payments and holds no money. Gifts are recorded once they are in
-the bank, and the accounts package stays the book of record
+It takes no payments and holds no money. It reads what the charity's own payment
+services took, and the accounts package stays the book of record
 ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)). How it
 works, and why, is in
-[ADR 0075](../../docs/adr/0075-supporters-gifts-and-gift-aid.md).
+[ADR 0075](../../docs/adr/0075-supporters-gifts-and-gift-aid.md) and, for
+payments, [ADR 0103](../../docs/adr/0103-payments-coming-in.md).
 
 ## What it does
 
@@ -19,6 +20,14 @@ works, and why, is in
 - **Gifts** recorded by hand or from a bank or giving website's CSV file, with
   who each row matched and what looks recorded already shown before anything is
   saved.
+- **Payments** read from Stripe, PayPal or GoCardless with a key that can only
+  read, or taken in from a JustGiving, Enthuse or PayPal file. Each waits for
+  somebody to say whose it is, or is recorded by itself where the donor is known
+  for certain and the charity has switched that on.
+- **Refunds, disputes and failed payments** that put the gift right, and the Gift
+  Aid with it.
+- **Money in the bank**: each payout with the gifts, fees and refunds that made it
+  up, and cash and cheques paid in together.
 - **Lists** of gifts and supporters that can be searched, narrowed and
   downloaded as CSV.
 - **Restricted gifts**, in the donor's own words, linked to a fund in Fund
@@ -42,7 +51,12 @@ explains how to set it up and use it.
 
 ## What it does not do yet
 
-- It takes no card or Direct Debit payments.
+- It takes no card or Direct Debit payments. Donors give on the service's own
+  page.
+- The Stripe, PayPal and GoCardless connections were tested against stand-ins, and
+  none has read a real account. PayPal's transaction codes are unconfirmed.
+- No real JustGiving or Enthuse file has been tried. A person checks which column
+  is which.
 - It sends nothing to HMRC. Direct submission needs HMRC to recognise the
   software.
 - The Gift Aid Small Donations Scheme is not covered.

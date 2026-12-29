@@ -4,8 +4,9 @@
 thanked and what you can claim back from HMRC. Supporters are the same people
 and organisations every other tool uses, so there is no second address book.
 
-It takes no payments. Record money after it reaches your bank, by hand or from
-a file.
+It takes no payments and holds no money. It can read what your Stripe, PayPal or
+GoCardless account took, and take in a file from JustGiving or Enthuse. You can
+also record gifts by hand.
 
 ## Who can do what
 
@@ -13,12 +14,15 @@ a file.
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | See everything in Fundraising, and download its lists                                        | View supporters, donations, pledges, legacies, campaigns and Gift Aid           | Administrator, Programme manager, Analyst, Fundraise and look after supporters, Claim Gift Aid |
 | Record and import gifts, regular gifts, pledges, legacies and declarations, and thank donors | Record donations, pledges, legacies and Gift Aid declarations, and thank donors | Administrator, Programme manager, Fundraise and look after supporters, Claim Gift Aid          |
+| Check payments, take in a giving site's file, and pay gifts in together                      | Record donations, pledges, legacies and Gift Aid declarations, and thank donors | Administrator, Programme manager, Fundraise and look after supporters, Claim Gift Aid          |
 | Add and close campaigns, and look after the pipeline of asks                                 | Plan campaigns and look after the fundraising pipeline                          | Administrator, Programme manager, Fundraise and look after supporters                          |
 | Make up a Gift Aid claim, download its lines, and record it sent and paid                    | Make up Gift Aid claims and download their schedules                            | Claim Gift Aid                                                                                 |
 | Change the lists, letters, Gift Aid wording and reminders                                    | Change the words, letters and Gift Aid wording for Fundraising                  | Administrator, Fundraise and look after supporters                                             |
+| Connect a payment service, change it, give it a new key or disconnect it                     | Change the words, letters and Gift Aid wording for Fundraising                  | Administrator, Fundraise and look after supporters                                             |
 
 Someone changing or downloading a claim is asked to confirm it is them,
-because the file holds names and home addresses.
+because the file holds names and home addresses. So is someone connecting or
+changing a payment service.
 
 ## Set it up
 
@@ -33,7 +37,9 @@ because the file holds names and home addresses.
    supporter's page then shows whether they agreed.
 6. Go through **Your words**: kinds of campaign and ask, stages, and ways to
    give. Rename what is there or add your own. You can archive an entry you no
-   longer use, and records that have it keep it.
+   longer use, and records that have it keep it. For each way to give, say how it
+   reaches the bank: **Each gift by itself**, **Several gifts as one amount**, or
+   **It is not money**, such as shares.
 7. Under **Reminders**, say when a thank-you is late, how many days a payment
    can be overdue before it counts as missed, and when a supporter has lapsed.
 8. Give **Claim Gift Aid** to whoever makes your claims.
@@ -75,6 +81,186 @@ be thanked by a printed letter. A row with an email address that somebody in CRM
 has is matched to them. If somebody else at that address gave it, record it with
 nobody named and choose the donor on the gift. A gift that looks recorded already
 is left out unless you say otherwise.
+
+For a file from JustGiving, Enthuse or PayPal, [take it in as
+payments](#take-in-a-giving-sites-file) instead, so that it can be matched to your
+bank.
+
+## Connect Stripe, PayPal or GoCardless
+
+> **These have not been tried with a real account.** They were built from each
+> service's published description and tested against a stand-in. Connect a test
+> account first if you can. Then hold your first month of payouts against your
+> bank statement before you rely on them.
+
+Fairfold reads your own account with a key that you make there. It never takes,
+refunds or moves money, and it never sees a card number or a donor's bank
+account. Donors go on giving on the page they use now.
+
+Whoever runs your Fairfold server must have set `TPS_CONNECT_SECRET`. If your
+server limits where it may connect, they also need to [allow the service's
+address](../self-hosting/install.md).
+
+First make the key:
+
+- **Stripe.** Open **Developers**, then **API keys**, and create a restricted
+  key. Give it **Read** access to Balance, Charges, Disputes, Payment refunds and
+  Payouts, and nothing else. It starts with `rk_live_`. Fairfold refuses your
+  secret key, the one that starts with `sk_`, because that could move money.
+- **PayPal.** In the PayPal developer dashboard, open **Apps & Credentials** and
+  create an app for your business account. Switch on **Transaction search** for
+  it and leave its other features off. Copy the client ID and the secret. PayPal
+  can take some hours before a new app may search.
+- **GoCardless.** Open **Developers**, then **Create**, then **Access token**, and
+  choose read-only access. It starts with `live_`.
+
+These steps may have moved since we wrote them. What matters is that the key can
+only read.
+
+Then connect it:
+
+1. Open **Fundraising**, then **Payments**, then **Payment services**.
+2. Choose **Connect a payment service**, and the service.
+3. Give it a name your team will know, and enter the key. It is kept encrypted
+   and never shown again.
+4. Under **Read payments from**, choose the day to start. If you have recorded
+   gifts from this account by hand, choose the day after the last one.
+5. Under **The gifts it makes**, say how they were paid. Choose a campaign or a
+   fund only if everything paid through this account is for it.
+6. Leave **Record a payment by itself when we already know the donor** off until
+   you have checked a few weeks yourself.
+7. Choose **Connect it**.
+
+The first read takes a few minutes, and longer if you start a year back. After
+that Fairfold looks early each morning. Choose **Read it now** on the
+connection's page if you cannot wait.
+
+If a service refuses the key or stops answering, the first page of Fundraising
+says so, and the connection's page says why. **New key** replaces the key and
+keeps everything read before. **Disconnect** deletes the key and keeps the
+payments and gifts. Delete the key in the service too.
+
+A test account's payments are marked as practice. No money has moved, so mark
+them as not gifts.
+
+## Check payments
+
+**Payments** lists what came in and waits for somebody. For each one you see what
+the service said and who we think it is:
+
+| It says                                | What it means                                                   |
+| -------------------------------------- | --------------------------------------------------------------- |
+| **Has paid this way before**           | The service names the same payer as on an earlier gift          |
+| **Same email address**                 | Somebody on record has that address                             |
+| **Same reference as an earlier gift**  | The reference is one you have recorded                          |
+| **Same name only, so check**           | Two people can share a name                                     |
+| **More than one person has this name** | You have to choose                                              |
+| **Looks recorded already**             | A gift you recorded by hand is for the same amount around then |
+
+1. Under **What it is**, choose the donor, add a new one, or leave **Nobody
+   named**. **Choose somebody else, or what it is for** also sets the campaign and
+   fund.
+2. For one that looks recorded already, keep your own gift chosen. The payment is
+   matched to it and nothing is counted twice.
+3. Tick the payments you have settled, and choose **Record**, which says how many
+   gifts it will make.
+4. Tick anything that was not a gift, such as a ticket, and choose **Not gifts**.
+
+If you get one wrong, set **Show** to **Recorded as gifts** or **Not gifts**. **It was not a gift** takes
+the gift out again, and **Check it again** puts a payment back on the list.
+
+With **Record a payment by itself when we already know the donor** on, a payment
+is recorded with nobody looking if its payer has paid this way before, or if both
+the email address and the name match one person. One that looks recorded already
+always waits.
+
+### Refunds, disputes and failed payments
+
+Money that goes back waits on the same list, and says what it will do. Tick it and
+choose **Put 1 gift right**.
+
+- The gift is taken out, with the day and the reason.
+- If only part went back, the gift is replaced by one for what is left, and each
+  links to the other.
+- If you had claimed Gift Aid on it, your next claim gives that tax back.
+- If it is on a claim you are making up, take it off the claim first.
+
+A dispute you win comes in again as **Money returned to you**, from the same
+donor.
+
+A Direct Debit that fails before GoCardless has confirmed it never shows here,
+because it never came in.
+
+## Take in a giving site's file
+
+For JustGiving and Enthuse, and for PayPal if you have not connected it.
+
+> **We have not seen a real file from JustGiving or Enthuse.** Fairfold guesses
+> the columns from their headings, so check each one, and check the payouts
+> against your bank statement.
+
+1. Download the report as CSV. From JustGiving choose a **payment report**, because
+   that says which payout each donation was in. From PayPal choose **Balance
+   affecting**.
+2. Open **Payments**, then **Take in a file**. Say where it is from and choose the
+   file. It is read on your computer and is not kept.
+3. Check the column chosen for each part. The reference, the day and the amount
+   are needed. With a payout reference too, Fairfold can match the file to your
+   bank.
+4. Leave **claims the Gift Aid** ticked if the site claims it for you.
+5. Choose **Read the file**. You see the payments, refunds, fees and Gift Aid, any
+   row that could not be read, and what each payout should have come to.
+6. Choose **Take in**. Then [check the payments](#check-payments).
+
+You can take in the same file twice. Payments that are here already are left as
+they are. A file has one currency.
+
+### Gift Aid the site claims
+
+JustGiving usually claims Gift Aid for the charity and sends it on. HMRC pays only
+once, so gifts from a file marked this way say **The giving site claims it for
+you** and never join your own claims. The Gift Aid that came with them shows as a
+line of its own in the payout.
+
+## Money in the bank
+
+**Bank** lists each sum that reached your bank with several gifts in it. Each one
+should match a line on your statement.
+
+A **payout** comes from a service or a site's file. Open one to see **How it adds
+up**: the gifts, less fees and refunds.
+
+| Where it stands       | What it means                                                       |
+| --------------------- | ------------------------------------------------------------------- |
+| **On its way**        | The service has sent it and the bank does not have it yet           |
+| **Payments to check** | It has arrived, and something in it still waits for you             |
+| **Matched**           | Everything in it is settled. What is in it no longer changes        |
+| **Did not arrive**    | The service could not pay it in. Look at your account there         |
+
+A line that says **Not listed by the service** is money it did not explain. That is
+often a balance brought forward, or payments from before the day you started
+reading. PayPal never says what a withdrawal was made of, so everything since the
+last one is taken to be in it.
+
+### Pay in cash and cheques
+
+Gifts recorded by hand whose way of giving arrives as **Several gifts as one
+amount** wait to be paid in.
+
+1. Open **Bank** and choose **Pay gifts in together**.
+2. Tick each gift that was on the paying-in slip.
+3. Enter the day it reached the bank, the slip's number, and anything taken off
+   first, such as a card reader's fee.
+4. Check the total against your statement, and choose **Pay them in**.
+
+Gifts are listed here for six months. **Undo this paying-in** on its page puts them
+back.
+
+### What your accounts see
+
+A payout goes to your accounts once it is matched. Gifts paid in together go once
+you have paid them in, and a gift that arrives by itself goes as it is. A way to
+give marked **It is not money** never goes.
 
 ## Regular gifts, pledges and legacies
 
@@ -149,8 +335,9 @@ gives the tax back.
 ## What the page tells you to do
 
 The first page of Fundraising lists what needs someone: late thank-yous, emails
-that did not go, late asks and legacies, missed payments, gifts with no donor or
-declaration, and campaigns past their last day. Home shows the ones that are
+that did not go, payments to check, payment services that have stopped, late asks
+and legacies, missed payments, gifts with no donor or declaration, and campaigns
+past their last day. Home shows the ones that are
 yours to deal with.
 
 ## What is kept, and what leaves
@@ -158,6 +345,11 @@ yours to deal with.
 Every change is in the [audit log](audit-log.md), and so is every download.
 The [warehouse snapshot](exports.md) has gifts, promises, asks, legacies,
 campaigns and claims, without people's names, notes, letters or addresses.
+
+A payment holds the payer's name, email address and message only until somebody
+says whose it is. They then go, because the donor's own record has them. One that
+was not a gift loses them after 90 days. The amount and the service's reference
+stay.
 
 A supporter gets what is recorded about them in a [subject access
 export](retention-and-subject-access.md). Erasing them empties notes, letters
@@ -172,6 +364,12 @@ anyone.
 
 ## Not yet available
 
-- Taking card or Direct Debit payments.
+- Taking card or Direct Debit payments, or setting a Direct Debit up. Donors do
+  both on the service's own page.
+- Reading JustGiving or Enthuse without a file.
+- A payment showing the moment it is made. Fairfold looks once a day, or when you
+  ask.
+- A real key on the hosted demo at demo.fairfold.org.uk. Anyone can sign in there,
+  so it takes a service's test key only.
 - Sending a claim to HMRC from here.
 - The Gift Aid Small Donations Scheme.

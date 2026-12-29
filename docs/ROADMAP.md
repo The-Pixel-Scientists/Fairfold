@@ -28,8 +28,9 @@ Last updated 29 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages and to HMRC with the real
-  thing, and fixing what that finds. Fixes come out as v1.1.3 and so on.
+- **Next:** v1.2, with [payments coming in](#coming-in-v12) among what it adds,
+  and trying the links to accounts packages, payment services and HMRC with the
+  real thing.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -205,6 +206,18 @@ What v1.1 adds to v1.0, beside the fixes:
   and Forms. Gift Aid stays in pounds.
 - **Speed.** Case Management copes with thousands of cases, and CRM's possible
   duplicates with tens of thousands of records.
+
+## Coming in v1.2
+
+Built, and not released yet:
+
+- **Payments coming in.** Fundraising reads a charity's own Stripe, PayPal or
+  GoCardless account with a key that can only read, and takes in files from
+  JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
+  it, and cash and cheques are paid in together. Refunds, disputed cards and
+  failed payments put the gift and its Gift Aid right
+  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)). None of it
+  has met a real account yet.
 
 ## What comes later
 
