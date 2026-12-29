@@ -554,6 +554,8 @@ export const withheld = {
     'grants.grant_role': 'Roles on a grant are staff assignments and name staff members.',
     'grants.risk':
       "The risk register is the funder's own assessment of the work, not about the person.",
+    'grants.rating_by_hand':
+      "A rating is the funder's own view of how the grant is going, not about the person.",
     'grants.risk_review':
       "Reviews of a risk are the funder's own assessment of the work, not about the person.",
     'grants.audit_sample_grant':

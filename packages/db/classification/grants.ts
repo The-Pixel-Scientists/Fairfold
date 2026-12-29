@@ -877,6 +877,28 @@ export const grants = {
     reviewed_by: internal,
     created_at: internal,
   },
+  // Red, amber and green ratings (0544): the organisation's own thresholds,
+  // and a rating staff set by hand, which is about the work, as a risk is.
+  'grants.rating_setting': {
+    tenant_id: internal,
+    id: internal,
+    checks: internal,
+    measures: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.rating_by_hand': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    rating: internal,
+    reason: internal,
+    until_on: internal,
+    created_at: internal,
+    created_by: internal,
+    ended_at: internal,
+    ended_by: internal,
+  },
   // Audit samples (0282): a draw's rules, seed and pool size are the
   // funder's own configuration; an audit's outcome and note are staff's
   // record of the work, as a variation's reason is.
@@ -1301,6 +1323,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.grant_status': throughApplication,
   'grants.grant_role': throughApplication,
   'grants.risk': throughApplication,
+  'grants.rating_by_hand': throughApplication,
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
   'grants.application_partner': { kind: 'party', column: 'person_id' },
@@ -1478,6 +1501,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.grant_role': application('grant_monitoring', 'contract'),
   'grants.risk': application('grant_monitoring', 'legitimate_interests'),
   'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
+  'grants.rating_setting': setUp,
+  'grants.rating_by_hand': application('grant_monitoring', 'legitimate_interests'),
   'grants.audit_sample': setUp,
   'grants.audit_sample_grant': application('grant_monitoring', 'legitimate_interests'),
   'grants.application_partner': application('grant_applications', 'legitimate_interests', [

@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The records grants are rated from (ADR 0126), read in one query per table
+// however many grants there are, and what the rules in contracts/ratings
+// make of them. A day is always the funder's own, in its time zone. A report,
+// a payment and a grant that is live are what the grants register says they
+// are, so a rating never disagrees with the list it opens.
+
+import { todayIn } from '@pixel-scientists/domain/platform';
+
+import {
+  checksOn,
+  liveOn,
+  ratingRulesInputSchema,
+  shippedRules,
+  workedOut,
+  type GrantRating,
+  type Rating,
+  type RatingFacts,
+  type RatingRulesInput,
+} from '../../contracts/index.ts';
+import { namesOf } from '../assessment/names.ts';
+import type { GrantsPayments } from '../programme/context.ts';
+import type { Tx } from '../programme/tables.ts';
+import { ratingDb } from './tables.ts';
+
+/** The organisation's rules, or what ships. */
+export async function readRules(
+  tx: Tx,
+): Promise<{ readonly rules: RatingRulesInput; readonly updatedAt: string | null }> {
+  const row = await ratingDb(tx)
+    .selectFrom('grants.rating_setting')
+    .select(['checks', 'measures', 'updated_at'])
+    .executeTakeFirst();
+  if (row === undefined) return { rules: shippedRules, updatedAt: null };
+  return {
+    rules: ratingRulesInputSchema.parse({ checks: row.checks, measures: row.measures }),
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
+
+/** A rating set by hand, with the days it counted from and to. */
+export interface HandSet {
+  readonly rating: Rating;
+  readonly reason: string;
+  readonly from: string;
+  readonly until: string;
+  /** The day staff ended it early. */
+  readonly endedOn: string | null;
+  readonly endedAt: string | null;
+  readonly by: string | null;
+  readonly at: string;
+}
+
+/** A grant's records, with every rating set by hand on it, newest first. */
+export interface RatedGrant extends RatingFacts {
+  readonly id: string;
+  readonly programmeId: string;
+  readonly byHand: readonly HandSet[];
+}
+
+function groupBy<T extends { application_id: string }>(
+  rows: readonly T[],
+): (applicationId: string) => readonly T[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.application_id);
+    if (group === undefined) groups.set(row.application_id, [row]);
+    else group.push(row);
+  }
+  return (applicationId) => groups.get(applicationId) ?? [];
+}
+
+/** Every grant released and agreed at some time, or those of them named, with the records it is rated from. */
+export async function readRatingFacts(
+  tx: Tx,
+  deps: { readonly payments?: GrantsPayments | undefined },
+  only: { readonly applicationIds?: readonly string[]; readonly programmeId?: string } = {},
+): Promise<RatedGrant[]> {
+  const db = ratingDb(tx);
+  const tenant = await db.selectFrom('app.tenant').select('timezone').executeTakeFirst();
+  const dayOf = (instant: Date) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
+
+  let grants = db
+    .selectFrom('grants.decision as d')
+    .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .leftJoin('grants.agreement as g', 'g.application_id', 'a.id')
+    .leftJoin('grants.closeout as c', 'c.application_id', 'a.id')
+    .select(['a.id', 'r.programme_id', 'd.released_at', 'g.state', 'g.accepted_at', 'c.closed_at'])
+    .where('d.outcome', '=', 'accepted')
+    .where('d.amount_minor', 'is not', null)
+    .where('d.released_at', 'is not', null)
+    // An agreement nobody has accepted keeps a grant from being live.
+    .where((eb) => eb.or([eb('g.state', 'is', null), eb('g.state', '=', 'accepted')]));
+  if (only.applicationIds !== undefined) {
+    if (only.applicationIds.length === 0) return [];
+    grants = grants.where('a.id', 'in', [...new Set(only.applicationIds)]);
+  }
+  if (only.programmeId !== undefined) {
+    grants = grants.where('r.programme_id', '=', only.programmeId);
+  }
+  const rows = await grants.execute();
+  if (rows.length === 0) return [];
+  const ids = rows.map(({ id }) => id);
+
+  // One after another: they share the request's one connection.
+  const dates = await db
+    .selectFrom('grants.grant_dates')
+    .select((eb) => ['application_id', eb.cast<string | null>('ends_on', 'text').as('ends_on')])
+    .where('application_id', 'in', ids)
+    .execute();
+  const fellowships = await db
+    .selectFrom('grants.fellowship')
+    .select((eb) => ['application_id', eb.cast<string>('ends_on', 'text').as('ends_on')])
+    .where('application_id', 'in', ids)
+    .execute();
+  const reports = await db
+    .selectFrom('grants.progress_report')
+    .select((eb) => [
+      'application_id',
+      'title',
+      eb.cast<string>('due_on', 'text').as('due_on'),
+      'state',
+      'submitted_at',
+      'reviewed_at',
+    ])
+    .where('application_id', 'in', ids)
+    .execute();
+  const payments = await db
+    .selectFrom('grants.payment')
+    .select((eb) => [
+      'id',
+      'application_id',
+      eb.cast<string>('due_on', 'text').as('due_on'),
+      eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+      'requested_at',
+    ])
+    .where('application_id', 'in', ids)
+    .execute();
+  const conditions = await db
+    .selectFrom('grants.award_condition')
+    .select(['application_id', 'payment_id', 'decided_at'])
+    .where('application_id', 'in', ids)
+    .execute();
+  const spending = await db
+    .selectFrom('grants.spend_report')
+    .select((eb) => [
+      'application_id',
+      eb.cast<string>('period_end', 'text').as('period_end'),
+      'actual_minor',
+      'created_at',
+    ])
+    .where('application_id', 'in', ids)
+    .execute();
+  // Only a grant that has reported spending needs its plan.
+  const spenders = [...new Set(spending.map((row) => row.application_id))];
+  const lines =
+    spenders.length === 0
+      ? []
+      : await db
+          .selectFrom('grants.budget_line')
+          .select(['application_id', 'year', 'quarter', 'planned_minor', 'contracted_minor'])
+          .where('application_id', 'in', spenders)
+          .execute();
+  const reviews = await db
+    .selectFrom('grants.risk_review as v')
+    .innerJoin('grants.risk as k', 'k.id', 'v.risk_id')
+    .select([
+      'k.application_id',
+      'v.risk_id',
+      'v.likelihood',
+      'v.impact',
+      'v.status',
+      'v.created_at',
+    ])
+    .where('k.application_id', 'in', ids)
+    .orderBy('v.created_at')
+    .orderBy('v.id')
+    .execute();
+  const byHand = await db
+    .selectFrom('grants.rating_by_hand')
+    .select((eb) => [
+      'application_id',
+      'rating',
+      'reason',
+      eb.cast<string>('until_on', 'text').as('until_on'),
+      'created_at',
+      'created_by',
+      'ended_at',
+    ])
+    .where('application_id', 'in', ids)
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
+    .execute();
+  const sent = payments.filter((row) => row.requested_at !== null).map(({ id }) => id);
+  const states =
+    sent.length === 0 || deps.payments === undefined
+      ? new Map<string, { paidOn: string | null }>()
+      : await deps.payments.states(tx, sent);
+  const names = await namesOf(tx, [...new Set(byHand.map((row) => row.created_by))]);
+
+  const endOf = new Map([
+    ...dates.map((row) => [row.application_id, row.ends_on] as const),
+    ...fellowships.map((row) => [row.application_id, row.ends_on] as const),
+  ]);
+  const reportsOf = groupBy(reports);
+  const paymentsOf = groupBy(payments);
+  const conditionsOf = groupBy(conditions);
+  const spendingOf = groupBy(spending);
+  const linesOf = groupBy(lines);
+  const reviewsOf = groupBy(reviews);
+  const byHandOf = groupBy(byHand);
+
+  return rows.map((row): RatedGrant => {
+    const released = dayOf(row.released_at ?? new Date(0));
+    const accepted = row.accepted_at === null ? released : dayOf(row.accepted_at);
+    return {
+      id: row.id,
+      programmeId: row.programme_id,
+      liveOn: accepted > released ? accepted : released,
+      closedOn: row.closed_at === null ? null : dayOf(row.closed_at),
+      endsOn: endOf.get(row.id) ?? null,
+      reports: reportsOf(row.id).map((report) => ({
+        title: report.title,
+        dueOn: report.due_on,
+        sentOn: report.submitted_at === null ? null : dayOf(report.submitted_at),
+        returnedOn:
+          report.state === 'returned' && report.reviewed_at !== null
+            ? dayOf(report.reviewed_at)
+            : null,
+      })),
+      // One sent to Payments is paid once Payments says so, as on the payment schedule.
+      payments: paymentsOf(row.id).map((payment) => ({
+        id: payment.id,
+        dueOn: payment.due_on,
+        sentOn: payment.requested_at === null ? null : dayOf(payment.requested_at),
+        paidOn:
+          payment.requested_at === null
+            ? payment.paid_on
+            : (states.get(payment.id)?.paidOn ?? null),
+      })),
+      conditions: conditionsOf(row.id).map((condition) => ({
+        paymentId: condition.payment_id,
+        decidedOn: condition.decided_at === null ? null : dayOf(condition.decided_at),
+      })),
+      plan: linesOf(row.id).map((line) => ({
+        year: line.year,
+        quarter: line.quarter,
+        committedMinor: Number(line.contracted_minor ?? line.planned_minor),
+      })),
+      spending: spendingOf(row.id).map((report) => ({
+        upTo: report.period_end,
+        reportedOn: dayOf(report.created_at),
+        minor: Number(report.actual_minor),
+      })),
+      risks: reviewsOf(row.id).map((review) => ({
+        on: dayOf(review.created_at),
+        riskId: review.risk_id,
+        score: review.likelihood * review.impact,
+        open: review.status === 'open',
+      })),
+      byHand: byHandOf(row.id).map((set) => ({
+        rating: set.rating,
+        reason: set.reason,
+        from: dayOf(set.created_at),
+        until: set.until_on,
+        endedOn: set.ended_at === null ? null : dayOf(set.ended_at),
+        endedAt: set.ended_at?.toISOString() ?? null,
+        by: names.get(set.created_by) ?? null,
+        at: set.created_at.toISOString(),
+      })),
+    };
+  });
+}
+
+/** The rating set by hand that counted at the end of a day, or none. */
+const handSetOn = ({ byHand }: RatedGrant, day: string): HandSet | null =>
+  byHand.find(
+    ({ from, until, endedOn }) =>
+      from <= day && until >= day && (endedOn === null || endedOn > day),
+  ) ?? null;
+
+/** A grant's rating as it stood at the end of a day, or null if it was not live then. */
+export function ratingOn(
+  grant: RatedGrant,
+  { checks: rules }: Pick<RatingRulesInput, 'checks'>,
+  day: string,
+): GrantRating | null {
+  if (!liveOn(grant, day)) return null;
+  const checks = checksOn(grant, rules, day);
+  const found = workedOut(checks);
+  const set = handSetOn(grant, day);
+  return {
+    rating: set?.rating ?? found,
+    workedOut: found,
+    checks,
+    byHand:
+      set === null
+        ? null
+        : { rating: set.rating, reason: set.reason, until: set.until, by: set.by, at: set.at },
+  };
+}
+
+/** Today's rating for each live grant among these, by its submission's id. */
+export async function ratingsOf(
+  tx: Tx,
+  deps: { readonly payments?: GrantsPayments | undefined },
+  today: string,
+  applicationIds?: readonly string[],
+): Promise<ReadonlyMap<string, GrantRating>> {
+  const { rules } = await readRules(tx);
+  const grants = await readRatingFacts(
+    tx,
+    deps,
+    applicationIds === undefined ? {} : { applicationIds },
+  );
+  return new Map(
+    grants.flatMap((grant) => {
+      const rating = ratingOn(grant, rules, today);
+      return rating === null ? [] : [[grant.id, rating] as const];
+    }),
+  );
+}

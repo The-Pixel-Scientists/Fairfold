@@ -7,7 +7,7 @@
 import { csvText, customValueWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 
-import { grantStatuses } from '../../contracts/index.ts';
+import { grantStatuses, ratingWords } from '../../contracts/index.ts';
 import type { GrantRegister } from '../../contracts/index.ts';
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -37,6 +37,8 @@ export function registerCsv(register: GrantRegister): string {
     'Next payment',
     'Next report due',
     'Reports late',
+    'Rating',
+    'Reasons for the rating',
     'Grant officer',
     'Decided on',
     ...register.fields.map((field) => field.label),
@@ -61,6 +63,8 @@ export function registerCsv(register: GrantRegister): string {
       row.nextPayment === null ? '' : inMajor(row.nextPayment.amountMinor, row.currency),
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
+      row.rating?.rating ? ratingWords[row.rating.rating].name : '',
+      (row.rating?.reasons ?? []).join('; '),
       row.officer?.name ?? '',
       day(row.decidedAt),
       ...register.fields.map((field) =>

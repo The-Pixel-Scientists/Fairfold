@@ -1471,3 +1471,6 @@ export {
   type SignUpToVoteBody,
 } from './votes/public.ts';
 export * from './programme/area.ts';
+export * from './ratings/rating.ts';
+export * from './ratings/rules.ts';
+export * from './ratings/routes.ts';

@@ -175,6 +175,7 @@ grants.programme | grants | programme_administration | contract | internal | ten
 grants.programme_area | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.rating_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_kind | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_question | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -305,6 +306,7 @@ grants.grant_dates | grants | grant_monitoring | contract | internal | tenant_li
 grants.grant_role | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_role.application_id
 grants.grant_status | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_status.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id
+grants.rating_by_hand | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.rating_by_hand.application_id
 grants.repayment | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.repayment.application_id
 grants.report_date_change | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.report_date_change.report_id
 grants.risk | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk.application_id
