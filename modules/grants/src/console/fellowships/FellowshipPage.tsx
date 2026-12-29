@@ -571,8 +571,12 @@ function History({ submissionId }: { submissionId: string }) {
 }
 
 function Whole({ submissionId, loaded }: { submissionId: string; loaded: FellowshipView }) {
-  const canChange = useCan('grants.applications.triage');
+  const may = useCan('grants.applications.triage');
   const [view, setView] = useState(loaded);
+  // A closed award's payments can never change, and the API refuses every
+  // change to its fellowship, so the page does not offer one.
+  const closed = view.stipend.changes === 'never';
+  const canChange = may && !closed;
   const [open, setOpen] = useState<Open>(null);
   const [said, setSaid] = useState('');
   const [saves, setSaves] = useState(0);
@@ -667,7 +671,11 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
           )
         ) : (
           <EmptyState title="This fellowship is not set up yet" headingLevel="h2">
-            <p>Someone who can triage submissions sets it up.</p>
+            <p>
+              {may
+                ? 'This award is closed, so a fellowship can no longer be set up for it.'
+                : 'Someone who can triage submissions sets it up.'}
+            </p>
           </EmptyState>
         )}
       </div>
@@ -677,6 +685,12 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   return (
     <div className="flex flex-col gap-6">
       {messages}
+      {may && closed && (
+        <Notice
+          tone="neutral"
+          title="This award is closed, so its fellowship takes no more changes."
+        />
+      )}
       <Figures {...props} />
       <Warnings {...props} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
