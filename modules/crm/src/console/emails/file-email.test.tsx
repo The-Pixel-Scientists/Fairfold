@@ -22,7 +22,10 @@ const preview = {
   cc: [],
   body: 'On Friday.',
   bodyCut: false,
-  files: [{ name: 'Survey.pdf', bytes: 2048 }],
+  files: [
+    { name: 'Survey.pdf', bytes: 2048 },
+    { name: 'Plans.zip', bytes: 4096 },
+  ],
   parties: [
     { id: ADA, kind: 'person', name: 'Ada Lovelace', role: 'from' },
     { id: ORGANISATION, kind: 'organisation', name: 'Mill Lane Trust', role: 'organisation' },
@@ -65,10 +68,15 @@ const summary = {
 /** The organisation's page, whose list has the email once it is filed. */
 function openPage(permissions: string[] = ['crm.records.manage']) {
   let asked = 0;
+  let timelines = 0;
   stubFetch({
     [`GET /console/crm/organisations/${ORGANISATION}`]: {
       status: 200,
       body: organisationRecord('Mill Lane Trust'),
+    },
+    [`GET /console/crm/parties/${ORGANISATION}/timeline`]: () => {
+      timelines += 1;
+      return { status: 200, body: { interactions: [], nextCursor: null } };
     },
     [EMAILS]: () => {
       asked += 1;
@@ -76,6 +84,7 @@ function openPage(permissions: string[] = ['crm.records.manage']) {
     },
   });
   open(PAGE, session(permissions));
+  return { timelinesRead: () => timelines };
 }
 
 const drop = () =>
@@ -95,13 +104,14 @@ describe('an email dropped on a record', () => {
         ? { status: 200, body: preview }
         : { status: 201, body: filed },
     );
-    openPage();
+    const page = openPage();
     await screen.findByLabelText('Add an email');
     drop();
 
     const dialog = await screen.findByRole('dialog', { name: 'File this email' });
     expect(await within(dialog).findByText('Ada Lovelace <ada@example.org>')).toBeTruthy();
     expect(within(dialog).getByText('Survey.pdf (2 KB)')).toBeTruthy();
+    expect(within(dialog).getByText(/^Plans\.zip \(4 KB\)\. Fairfold keeps PDFs/)).toBeTruthy();
     expect(within(dialog).getByText(/Not in your records: stranger@example.org/)).toBeTruthy();
     // The page's own record is always one of them, so it is not offered.
     expect(within(dialog).queryByRole('checkbox', { name: /Mill Lane Trust/ })).toBeNull();
@@ -117,6 +127,10 @@ describe('an email dropped on a record', () => {
       expect(screen.getAllByRole('link', { name: 'The roof' })).toHaveLength(2);
     });
     expect(screen.queryByRole('dialog')).toBeNull();
+    // It is on the timeline too, which was read before it was filed.
+    await waitFor(() => {
+      expect(page.timelinesRead()).toBe(2);
+    });
     expect(uploads.map(({ url }) => url)).toEqual([
       '/api/console/crm/read-email-files',
       `/api/console/crm/email-files?partyIds=${ORGANISATION}%2C${ADA}`,

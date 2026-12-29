@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { fileTypeOfName } from '@pixel-scientists/domain/files';
+
 import { fileSize, formatWhen, useTenantTimeZone } from '../../index.ts';
 
 /** What was read from an email's file, to check before it is kept. */
@@ -15,18 +17,24 @@ export interface BriefEmail {
 
 export function EmailInBrief({ email }: { email: BriefEmail }) {
   const zone = useTenantTimeZone();
+  const named = (files: BriefEmail['files']) =>
+    files.map(({ name, bytes }) => `${name} (${fileSize(bytes)})`).join(', ');
+  const kept = email.files.filter(({ name }) => fileTypeOfName(name) !== null);
+  // Said before it is filed, while there is still time to keep it some other way.
+  const notKept = email.files.filter(({ name }) => fileTypeOfName(name) === null);
   const facts: readonly (readonly [string, string])[] = [
     ['From', email.from],
     ...(email.to === undefined || email.to.length === 0
       ? []
       : [['To', email.to.join(', ')] as const]),
     ['Sent', email.sentAt === null ? 'It does not say' : formatWhen(email.sentAt, zone)],
-    ...(email.files.length === 0
+    ...(kept.length === 0 ? [] : [['Attached', named(kept)] as const]),
+    ...(notKept.length === 0
       ? []
       : [
           [
-            'Attached',
-            email.files.map(({ name, bytes }) => `${name} (${fileSize(bytes)})`).join(', '),
+            'Not kept',
+            `${named(notKept)}. Fairfold keeps PDFs, pictures, and Word, Excel and OpenDocument files.`,
           ] as const,
         ]),
   ];

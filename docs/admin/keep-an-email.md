@@ -48,6 +48,8 @@ The menus in these programs change. Any way of saving the email as an `.eml` or
 
 - The sender, the people it went to, the subject, the date, the words and the
   attachments, up to 10 MB in all. Pictures and layout are not kept.
+- PDFs, pictures, and Word, Excel and OpenDocument files. Fairfold tells you
+  before you file it if something attached is another type.
 - Attachments are checked for viruses. One that is refused is listed with the
   reason.
 - Fairfold cannot check who really sent an email that is added by hand, so the

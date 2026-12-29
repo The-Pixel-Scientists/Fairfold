@@ -125,7 +125,13 @@ function Emails({ of, first }: { of: Of; first: LoggedEmailPage }) {
 }
 
 /** The emails logged against one record or grant. */
-export function EmailsPanel(props: { partyId: string } | { applicationId: string }) {
+export function EmailsPanel({
+  onFiled,
+  ...props
+}: ({ partyId: string } | { applicationId: string }) & {
+  /** After an email is filed here, for anything else on the page that shows it. */
+  onFiled?: () => void;
+}) {
   const key = 'partyId' in props ? `party:${props.partyId}` : `grant:${props.applicationId}`;
   const { state, retry } = useLoad(loadByKey, key);
   const [filed, setFiled] = useState<LoggedEmail | null>(null);
@@ -139,6 +145,7 @@ export function EmailsPanel(props: { partyId: string } | { applicationId: string
         onFiled={(email) => {
           setFiled(email);
           retry();
+          onFiled?.();
         }}
       />
       <p role="status" className="text-body font-medium text-success wrap-anywhere empty:hidden">
