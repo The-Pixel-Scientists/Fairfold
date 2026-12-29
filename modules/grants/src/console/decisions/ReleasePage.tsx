@@ -33,7 +33,15 @@ import { Failure } from './Failure.tsx';
 import { loadDecisionPage, loadDecisions, releaseChecked } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { decisionsPath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, heldBack, overBudget, tally } from './totals.ts';
+import {
+  budgetWords,
+  countOf,
+  deliveryWords,
+  heldBack,
+  onTheWay,
+  overBudget,
+  tally,
+} from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 import { useStepUp } from './useStepUp.tsx';
 import { authorityWords } from './words.tsx';
@@ -53,7 +61,7 @@ function Review({
 }: {
   roundId: string;
   list: DecisionList;
-  onReleased: (done: Done, unsent: number) => void;
+  onReleased: (done: Done, unsent: number, queued: number) => void;
 }) {
   const stepUp = useStepUp();
   const outcomeWord = useOutcomeWord();
@@ -100,6 +108,7 @@ function Review({
           body: `${countOf(result.released, 'decision')} released. ${deliveryWords(result)}`,
         },
         result.pending + result.failed,
+        result.failed === 0 ? result.pending : 0,
       );
     } catch (error) {
       setFailure(problemLines(error));
@@ -264,6 +273,8 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
   const [done, setDone] = useState<Done | null>(null);
   const [released, setReleased] = useState(false);
   const [unsent, setUnsent] = useState(initial.unsentEmails);
+  // The emails this page's own release has just queued: on their way, not unsent.
+  const [queued, setQueued] = useState(() => onTheWay(initial.submissions, Date.now()));
   const status = useRef<HTMLDivElement>(null);
   const held = heldBack(list.submissions).length;
   const waiting = tally(list.submissions).unreleased - held;
@@ -272,9 +283,10 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
     if (done !== null) status.current?.focus();
   }, [done]);
 
-  async function finish(next: Done, left: number, justReleased: boolean) {
+  async function finish(next: Done, left: number, justReleased: boolean, sending = 0) {
     setDone(next);
     setUnsent(left);
+    setQueued(sending);
     if (!justReleased) return;
     setReleased(true);
     try {
@@ -304,11 +316,16 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
       <UnsentEmails
         roundId={roundId}
         count={unsent}
+        onTheWay={queued}
         onSent={(delivery) => {
           void finish(
-            { title: 'Emails sent', body: deliveryWords(delivery) },
+            {
+              title: delivery.sent > 0 ? 'Emails sent' : 'Sending again',
+              body: deliveryWords(delivery),
+            },
             delivery.pending + delivery.failed,
             false,
+            delivery.failed === 0 ? delivery.pending : 0,
           );
         }}
       />
@@ -316,8 +333,8 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
         <Review
           roundId={roundId}
           list={list}
-          onReleased={(next, left) => {
-            void finish(next, left, true);
+          onReleased={(next, left, sending) => {
+            void finish(next, left, true, sending);
           }}
         />
       ) : (

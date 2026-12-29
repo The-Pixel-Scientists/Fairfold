@@ -206,6 +206,22 @@ describe('the decisions of a round', () => {
     expect(sent.filter(({ key }) => key === api.send)).toHaveLength(1);
   });
 
+  it('stops warning once the emails are queued again, as the API answers', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...pageReads(list(rows, { unsentEmails: 2 })),
+      [api.send]: ok({ sent: 0, failed: 0, pending: 2 }),
+    });
+    openConsole(PATH);
+
+    await user.click(await screen.findByRole('button', { name: 'Send unsent emails' }));
+
+    expect(await screen.findByText('2 emails on their way.')).toBeTruthy();
+    expect(await screen.findByText('2 decision emails on their way')).toBeTruthy();
+    expect(screen.queryByText(/not sent yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send unsent emails' })).toBeNull();
+  });
+
   it('asks the person to confirm it is them when sending needs a recent sign-in', async () => {
     const user = userEvent.setup();
     let tries = 0;

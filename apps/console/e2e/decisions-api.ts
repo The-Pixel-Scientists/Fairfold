@@ -51,7 +51,7 @@ export interface DecisionOptions {
   count?: number;
   /** The round's budget, in pounds. */
   budget?: number;
-  /** How many emails a release leaves waiting to send. */
+  /** How many of a release's emails do not go. */
   holdBack?: number;
   permissions?: string[];
 }
@@ -259,7 +259,8 @@ export async function stubDecisions(
             item.releasedAt = '2026-11-26T09:00:00.000Z';
             item.email = index < sent ? 'sent' : 'pending';
           });
-          return ok({ released: waiting.length, sent, failed: 0, pending: waiting.length - sent });
+          // Emails that did not go: ones only queued are on their way, and the page offers no resend.
+          return ok({ released: waiting.length, sent, failed: waiting.length - sent, pending: 0 });
         }
         if (path === `/rounds/${ids.round}/decision-emails/send` && method === 'POST') {
           const refused = needsStepUp();

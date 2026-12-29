@@ -79,8 +79,10 @@ This needs the **Programme manager** role.
 7. A box titled "Confirm it is you" appears. Enter your password and the
    current code from your authenticator app.
 
-The page then says "Decisions released" and counts the emails sent. Applicants
-see their outcome when they sign in to the portal, and get an email.
+The page then says "Decisions released" and how many emails are on their way.
+Applicants see their outcome when they sign in to the portal, and get an email.
+For the first five minutes a notice says, for example, "4 decision emails on
+their way". That is not a warning: there is nothing to do.
 
 You are always asked to confirm it is you when you release, even if you signed
 in a moment ago. If you cancel the box, nothing is released.
@@ -100,17 +102,18 @@ of a mistyped address or a problem with the mail service.
 On the **Decisions** page, each released row shows the email's state:
 "Waiting to send", "Sent" or "Not sent".
 
-If any email has not gone, a notice at the top of the **Release decisions**
-page says, for example, "2 decision emails not sent yet". Emails go by
-themselves within a few minutes of a release, so give it that long first.
-Applicants can read their decision when they sign in either way.
+If an email failed, or is still waiting five minutes after its release, a
+notice at the top of the **Decisions** and **Release decisions** pages says,
+for example, "2 decision emails not sent yet". Applicants can read their
+decision when they sign in either way.
 
 1. Choose **Send unsent emails**.
 2. If you signed in more than five minutes ago, enter your password and code in
    the "Confirm it is you" box.
-3. The page says "Emails sent" and how many went and how many could not.
+3. The page says how many emails are on their way. They go within a few
+   minutes.
 
-Each press sends up to 500 emails. Press again if more are waiting. If an email
+If an email
 still cannot go, check that the applicant's record has a correct email address,
 then send again.
 

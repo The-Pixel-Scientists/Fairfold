@@ -3,7 +3,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DecisionList, DecisionRow } from '../../contracts/index.ts';
-import { budgetWords, countOf, deliveryWords, overBudget, tally } from './totals.ts';
+import {
+  budgetWords,
+  countOf,
+  deliveryWords,
+  ON_THE_WAY_MS,
+  onTheWay,
+  overBudget,
+  tally,
+} from './totals.ts';
 
 const gbp = (pounds: number) => ({ amountMinor: pounds * 100, currency: 'GBP' as const });
 const ID = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
@@ -83,5 +91,25 @@ describe('words', () => {
     expect(deliveryWords({ sent: 1, failed: 3, pending: 0 })).toBe(
       '1 email sent. 0 waiting to send. 3 could not be sent.',
     );
+  });
+
+  it('says emails that were only queued are on their way, not that none was sent', () => {
+    expect(deliveryWords({ sent: 0, failed: 0, pending: 4 })).toBe('4 emails on their way.');
+    expect(deliveryWords({ sent: 0, failed: 0, pending: 1 })).toBe('1 email on its way.');
+    expect(deliveryWords({ sent: 0, failed: 1, pending: 2 })).toBe(
+      '0 emails sent. 2 waiting to send. 1 could not be sent.',
+    );
+  });
+
+  it('counts an email as on its way only for a few minutes after its release, and never a failed one', () => {
+    const at = Date.parse('2026-11-25T09:00:00.000Z');
+    const released = (email: DecisionRow['email']) => ({
+      ...row(made('accepted', '2026-11-25T09:00:00.000Z')),
+      email,
+    });
+    const these = [released('pending'), released('failed'), released('sent'), row(null)];
+
+    expect(onTheWay(these, at + 8_000)).toBe(1);
+    expect(onTheWay(these, at + ON_THE_WAY_MS)).toBe(0);
   });
 });
