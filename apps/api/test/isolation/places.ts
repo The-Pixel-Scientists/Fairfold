@@ -467,6 +467,11 @@ export const places: Readonly<Record<string, Place>> = {
     claimId: 'claim_id',
     claimLineId: 'id',
   }),
+  '/console/payment-sources/:paymentSourceId': of('fundraising.payment_source', {
+    paymentSourceId: 'id',
+  }),
+  '/console/gift-payments/:paymentId': of('fundraising.payment', { paymentId: 'id' }),
+  '/console/deposits/:depositId': of('fundraising.deposit', { depositId: 'id' }),
   '/console/supporter-letters/:letterId': of('fundraising.letter', { letterId: 'id' }),
 
   // Fund Accounting.
@@ -1231,6 +1236,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   fund: 'fundId',
   fromFundId: 'fundId',
   incomeFundId: 'fundId',
+  source: 'paymentSourceId',
   period: 'periodId',
   fromPeriodId: 'periodId',
   toPeriodId: 'periodId',
