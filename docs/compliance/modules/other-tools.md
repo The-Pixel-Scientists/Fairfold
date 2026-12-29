@@ -24,7 +24,7 @@ tables whose most sensitive column is of that kind.
 | Volunteers           | `volunteers`  | 19     | 8        | 0                | Applications, checks seen, shifts, hours and expenses                                       | Volunteers                           |
 | Field App            | `field`       | 4      | 3        | 0                | Which phones hold which visits, and what they sent back                                     | Staff, applicants, contacts          |
 | Bid Manager          | `finder`      | 19     | 0        | 0                | Funders, bids, deadlines and kept answers                                                   | Contacts, by reference only          |
-| Fundraising          | `fundraising` | 14     | 7        | 0                | Gifts, pledges, legacies and Gift Aid declarations                                          | Donors                               |
+| Fundraising          | `fundraising` | 18     | 8        | 0                | Gifts, payments received, pledges, legacies and Gift Aid declarations                       | Donors                               |
 | Case Management      | `cases`       | 19     | 0        | 10               | Cases, notes, goals, appointments, concerns and documents                                   | Clients, their contacts, staff       |
 | Membership           | `membership`  | 20     | 9        | 0                | Members, subscriptions, events and professional development                                 | Members                              |
 | Funding Map          | `atlas`       | 11     | 0        | 0                | Grants that funders have published                                                          | None directly                        |
@@ -52,7 +52,10 @@ tables whose most sensitive column is of that kind.
   no donor.
 - **Fundraising** keeps a Gift Aid declaration, and what was claimed on it, for
   the six years HMRC asks for, through an erasure as well
-  ([ADR 0070](../../adr/0070-records-the-law-keeps-and-legal-holds.md)).
+  ([ADR 0070](../../adr/0070-records-the-law-keeps-and-legal-holds.md)). Who made
+  a payment is emptied from it once it is recorded as a gift, after 90 days if it
+  was not a gift, and after 365 days if nobody has said. No card number or bank
+  account is kept ([ADR 0103](../../adr/0103-payments-coming-in.md)).
 
 Each tool's own readme, in `modules/`, says what it leaves out, and
 [what v1.2 leaves out](../../demo/mvp1-known-gaps.md) has them in one list.

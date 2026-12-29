@@ -50,7 +50,7 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It describes v1.2.0 and every tool in it: 512 tables. Take out the rows for
+It describes v1.2.0 and every tool in it: 516 tables. Take out the rows for
 tools you do not switch on. If you run a later release, read this page at that
 release's tag, because it may add tables.
 
@@ -84,7 +84,7 @@ in section 6.
 | Membership | Personal | Members | Contract; legitimate interests | Hosting, backup, email, malware scanning |
 | Casework | Special category (substantial public interest) | Clients, clients' contacts, staff | Legitimate interests | Hosting, backup, email |
 | Charitable activities (projects, buying, contracts) | Personal | Applicants, suppliers | Legitimate interests | Hosting, backup |
-| Fundraising (gifts, pledges, Gift Aid) | Personal | Donors | Legal obligation; legitimate interests | Hosting, backup, email |
+| Fundraising (gifts, payments received, pledges, Gift Aid) | Personal | Donors | Legal obligation; legitimate interests | Hosting, backup, email |
 
 Notes on the table:
 
