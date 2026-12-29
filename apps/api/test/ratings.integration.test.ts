@@ -208,6 +208,13 @@ describe('the scorecard', () => {
       reasons: ['1 payment is 40 days late'],
       byHand: false,
     });
+    // The figure's own list says what each grant adds to it.
+    const behind = await listed(`programme=${programmeId}&measure=payments_on_time`);
+    expect(behind.grants.map(({ rating }) => rating?.reasons)).toEqual([
+      ['0 of 1 payment on time in the last 12 months'],
+    ]);
+    const reports = await listed(`programme=${programmeId}&measure=reports_on_time`);
+    expect(reports.totals.grants).toBe(0);
   });
 });
 

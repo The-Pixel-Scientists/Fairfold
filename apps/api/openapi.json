@@ -20649,6 +20649,7 @@
                               "programmes",
                               "submissions",
                               "grants",
+                              "scorecard",
                               "fellowships",
                               "votes",
                               "my_reviews",
@@ -20932,7 +20933,7 @@
                     }
                   },
                   "pages": {
-                    "maxItems": 42,
+                    "maxItems": 43,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -20943,6 +20944,7 @@
                             "programmes",
                             "submissions",
                             "grants",
+                            "scorecard",
                             "fellowships",
                             "votes",
                             "my_reviews",
@@ -21028,6 +21030,7 @@
                               "programmes",
                               "submissions",
                               "grants",
+                              "scorecard",
                               "fellowships",
                               "votes",
                               "my_reviews",
@@ -153535,6 +153538,15 @@
             },
             "in": "query",
             "name": "check",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["reports_on_time", "payments_on_time", "spending"]
+            },
+            "in": "query",
+            "name": "measure",
             "required": false
           },
           {

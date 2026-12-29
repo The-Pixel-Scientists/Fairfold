@@ -42,7 +42,8 @@ import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import { yearEndOf } from './commitments.ts';
-import { ratingsOf } from '../ratings/read.ts';
+import { ratedOn, behindMeasure } from '../ratings/scorecard.ts';
+import { readRatingFacts, readRules } from '../ratings/read.ts';
 import { officersOf } from './officers.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
@@ -224,8 +225,19 @@ const foundBy = (rating: GrantRating | undefined, check: GrantQuery['check']) =>
     (result) => result.check === check && (result.rating === 'red' || result.rating === 'amber'),
   ) ?? false;
 
-/** A rating as a row shows it: with the check asked about, or else the ones that gave it. */
-function shownRating(rating: GrantRating | undefined, { check }: GrantQuery): GrantRow['rating'] {
+/** A rating as a row shows it: with what the figure or check asked about found, or else the checks that gave it. */
+function shownRating(
+  rating: GrantRating | undefined,
+  { check }: GrantQuery,
+  behind: string | undefined,
+): GrantRow['rating'] {
+  if (behind !== undefined) {
+    return {
+      rating: rating?.rating ?? null,
+      reasons: [behind],
+      byHand: (rating?.byHand ?? null) !== null,
+    };
+  }
   if (rating === undefined) return null;
   const checked =
     check === undefined
@@ -526,10 +538,17 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
     const { query } = input;
     const fields = fieldsFor(await tenantFields(tx), 'grant');
-    const rated = await ratingsOf(tx, deps, await today(tx));
+    const day = await today(tx);
+    const { rules } = await readRules(tx);
+    const facts = await readRatingFacts(tx, deps);
+    const rated = ratedOn(facts, rules, day);
+    const behind = behindMeasure(facts, rated, rules, query.measure, day);
     const grants = (await allGrants(tx, fields)).map((grant): Built => ({
       ...grant,
-      row: { ...grant.row, rating: shownRating(rated.get(grant.row.id), query) },
+      row: {
+        ...grant.row,
+        rating: shownRating(rated.get(grant.row.id), query, behind.get(grant.row.id)),
+      },
     }));
     const holds = fieldFilter(fields, query);
     const programmes = [
@@ -548,6 +567,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           (query.late === undefined || grant.row.reportsLate > 0) &&
           (query.rating === undefined ||
             (grant.row.rating !== null && (grant.row.rating.rating ?? 'none') === query.rating)) &&
+          (query.measure === undefined || behind.has(grant.row.id)) &&
           (query.check === undefined || foundBy(rated.get(grant.row.id), query.check)) &&
           holds(grant.row.custom),
       )

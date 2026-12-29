@@ -32,6 +32,11 @@ release brought is on the
   once the decision is released (ADR 0115).
 - Where a programme funds, and a page in the portal that checks the open rounds
   against what a visitor says before they sign in (ADR 0116).
+- Red, amber and green ratings for live grants, worked out from their records by
+  thresholds each organisation sets, with the reason beside each and a way to set
+  one by hand for a time (ADR 0126).
+- A scorecard for every programme, with a heat map of what the checks find. Every
+  figure opens the grants behind it (ADR 0127).
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

@@ -224,6 +224,10 @@ Being built now, and on `main` as each part is finished:
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **Ratings and a scorecard.** Every live grant is red, amber or green from its
+  own records, by thresholds the funder sets, and says why. Each programme has a
+  scorecard, and every figure opens the grants behind it
+  ([guide](admin/ratings-and-scorecards.md)).
 
 ## What comes later
 

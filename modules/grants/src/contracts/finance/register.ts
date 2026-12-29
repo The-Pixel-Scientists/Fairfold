@@ -77,6 +77,12 @@ export const grantQuerySchema = z.strictObject({
   rating: z.enum([...ratings, 'none']).optional(),
   /** Live grants that one check rates red or amber, whatever their rating is. */
   check: ratingCheckSchema.optional(),
+  /**
+   * Grants behind a scorecard's figure (ADR 0127): those with a report or a
+   * payment that was late in the last 12 months, or with spending to compare
+   * with a plan. A grant closed since can be among them.
+   */
+  measure: z.enum(['reports_on_time', 'payments_on_time', 'spending']).optional(),
   field: customFieldKeySchema.optional(),
   value: customFieldKeySchema.optional(),
   /** The next payment due first when left out. */
@@ -126,8 +132,9 @@ export const grantRowSchema = z.object({
     .nullable()
     .default(null),
   /**
-   * How a live grant is rated, with why: the checks that gave it, or the one
-   * the register is filtered by. Null for a grant that is not live.
+   * How a grant is rated, with why: the checks that gave it, or the check or
+   * the figure the register is filtered by. Null for a grant that is not
+   * live, unless it is behind that figure.
    */
   rating: z
     .object({

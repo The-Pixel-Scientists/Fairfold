@@ -17,10 +17,11 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { currencySchema, inOurWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { checkResultSchema, ratingCheckSchema, ratingSchema } from './rating.ts';
+import { checkResultSchema, ratingCheckSchema, ratings, ratingSchema } from './rating.ts';
 import { ratingRulesInputSchema, savedRatingRulesSchema, scorecardMeasureSchema } from './rules.ts';
 
 export const ratingMessages = {
+  rating: 'Choose red, amber or green.',
   reason: 'Say why, so that whoever reads the rating knows.',
   reasonTooLong: 'Keep the reason to 500 characters or fewer.',
   hidden: 'Remove hidden characters.',
@@ -33,7 +34,7 @@ export const ratingMessages = {
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 export const ratingByHandInputSchema = z.strictObject({
-  rating: ratingSchema,
+  rating: z.enum(ratings, inOurWords(ratingMessages.rating)),
   reason: z
     .string()
     .overwrite((value) => value.replace(/\r\n?/g, '\n'))

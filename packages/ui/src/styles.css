@@ -81,6 +81,12 @@
     tr {
       break-inside: avoid;
     }
+
+    /* A heading stays with what it heads. */
+    h2,
+    h3 {
+      break-after: avoid;
+    }
   }
 
   ::selection {

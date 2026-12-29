@@ -21,11 +21,12 @@ import {
 /**
  * What a programme's scorecard measures, in the order shown, each as a
  * percentage. `good` says which way is better: a share that should be high,
- * or a distance from the plan that should be low.
+ * or a distance from the plan that should be low. `short` heads a column.
  */
 export const scorecardMeasures = {
   on_track: {
     label: 'Grants on track',
+    short: 'On track',
     about: 'The share of its live grants rated green, of those with a rating.',
     good: 'high',
     amber: 80,
@@ -33,6 +34,7 @@ export const scorecardMeasures = {
   },
   reports_on_time: {
     label: 'Reports in on time',
+    short: 'Reports on time',
     about: 'The share of progress reports due in the last 12 months that came in on time.',
     good: 'high',
     amber: 85,
@@ -40,6 +42,7 @@ export const scorecardMeasures = {
   },
   payments_on_time: {
     label: 'Payments made on time',
+    short: 'Payments on time',
     about: 'The share of payments due in the last 12 months that were paid on time.',
     good: 'high',
     amber: 90,
@@ -47,6 +50,7 @@ export const scorecardMeasures = {
   },
   spending: {
     label: 'Spending against plan',
+    short: 'Spending',
     about: 'How far spending on its live grants is from what their budgets planned, over or under.',
     good: 'low',
     amber: 10,

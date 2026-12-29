@@ -62,7 +62,8 @@ const share = (part: number, whole: number, words: string): Measured | null =>
   whole === 0
     ? null
     : {
-        value: Math.round((part / whole) * 100),
+        // All but one of 300 is not all of them, so it never rounds up to 100%.
+        value: part === whole ? 100 : Math.min(99, Math.round((part / whole) * 100)),
         words: `${formatNumber(part)} of ${formatNumber(whole)} ${words}`,
       };
 
@@ -155,25 +156,26 @@ function spending(
     counted += 1;
   }
   if (planned <= 0) return null;
-  const { value, words } = offPlan(spent, planned);
+  const { value } = offPlan(spent, planned);
+  const way = value === 0 ? 'on plan' : spent > planned ? 'over plan' : 'under plan';
   return {
     value,
-    words: `${words}, across ${counted === 1 ? '1 grant' : `${formatNumber(counted)} grants`}`,
+    words: `${way}, across ${counted === 1 ? '1 grant' : `${formatNumber(counted)} grants`}`,
   };
 }
 
 const NOTHING: Record<ScorecardMeasure, string> = {
-  on_track: 'No live grant has a rating',
-  reports_on_time: 'No report was due in the last 12 months',
-  payments_on_time: 'No payment was due in the last 12 months',
-  spending: 'No live grant has reported spending against a plan',
+  on_track: 'None rated yet',
+  reports_on_time: 'None were due',
+  payments_on_time: 'None were due',
+  spending: 'None reported yet',
 };
 
 /** What each figure is compared with: `months` earlier, in words. */
 const BEFORE: Record<ScorecardMeasure, { months: number; when: string }> = {
   on_track: { months: 3, when: '3 months ago' },
-  reports_on_time: { months: 12, when: 'the 12 months before' },
-  payments_on_time: { months: 12, when: 'the 12 months before' },
+  reports_on_time: { months: 12, when: 'The year before' },
+  payments_on_time: { months: 12, when: 'The year before' },
   spending: { months: 3, when: '3 months ago' },
 };
 
@@ -211,6 +213,35 @@ function measure(
     case 'spending':
       return spending(grants, rated, day, inBase);
   }
+}
+
+/**
+ * The grants behind one figure, each with what it adds, by id: those with a
+ * report or a payment counted as late, or with spending that was compared.
+ * None when no figure is asked about.
+ */
+export function behindMeasure(
+  grants: readonly RatedGrant[],
+  rated: ReadonlyMap<string, GrantRating>,
+  rules: RatingRulesInput,
+  key: 'reports_on_time' | 'payments_on_time' | 'spending' | undefined,
+  day: string,
+): ReadonlyMap<string, string> {
+  const wordsOf = (grant: RatedGrant): string | null => {
+    if (key === undefined) return null;
+    if (key === 'spending') {
+      const by = rated.has(grant.id) ? spendingBy(grant, day) : null;
+      return by === null ? null : offPlan(by.spentMinor, by.plannedMinor).words;
+    }
+    const one = (key === 'reports_on_time' ? reportsOnTime : paymentsOnTime)([grant], rules, day);
+    return one === null || one.value === 100 ? null : `${one.words} on time in the last 12 months`;
+  };
+  return new Map(
+    grants.flatMap((grant) => {
+      const words = wordsOf(grant);
+      return words === null ? [] : [[grant.id, words] as const];
+    }),
+  );
 }
 
 /** One line of the scorecard: some grants, with everything the page shows about them. */

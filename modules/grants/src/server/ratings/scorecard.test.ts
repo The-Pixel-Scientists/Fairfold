@@ -89,7 +89,7 @@ describe('the measures of a programme', () => {
     const settled = { paymentId: 'p', decidedOn: '2026-11-01' };
     const late = payment('2026-09-01', null);
     expect(measured([grant({ payments: [late], conditions: [held] })], 'payments_on_time')).toEqual(
-      [null, null, 'No payment was due in the last 12 months', undefined],
+      [null, null, 'None were due', undefined],
     );
     const paid = payment('2026-09-01', '2026-11-05');
     expect(
@@ -109,7 +109,7 @@ describe('the measures of a programme', () => {
     expect(measured([spending], 'spending')).toEqual([
       'amber',
       20,
-      'Spending is 20% under plan, across 1 grant',
+      'under plan, across 1 grant',
       undefined,
     ]);
     expect(row([spending], 0).measures.find(({ measure }) => measure === 'spending')?.value).toBe(
