@@ -123,11 +123,13 @@ export const servicePersonRow = (
   ...change,
 });
 
-/** A link and the member who made it, as migrator. */
+/** The tenant's open link, made if it has none, and a member of theirs, as migrator. */
 export async function addServiceLink(client: pg.ClientBase, tenant: TestTenant) {
   const member = await addMember(client, tenant, ['programme_manager']);
-  return {
-    member,
-    link: await insertRow(client, 'engage.service_link', serviceLinkRow(tenant, member)),
-  };
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT id FROM engage.service_link WHERE status <> 'ended'`,
+  );
+  const link =
+    rows[0]?.id ?? (await insertRow(client, 'engage.service_link', serviceLinkRow(tenant, member)));
+  return { member, link };
 }

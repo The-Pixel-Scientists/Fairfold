@@ -21,9 +21,9 @@ CREATE TABLE engage.service_link (
   tenant_id uuid NOT NULL REFERENCES app.tenant (id) ON DELETE RESTRICT,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   service text NOT NULL CONSTRAINT service_link_service CHECK (service ~ '^[a-z][a-z0-9_]{1,39}$'),
+  key_version integer CONSTRAINT service_link_key CHECK (key_version BETWEEN 1 AND 1000000),
   sealed_secret bytea
     CONSTRAINT service_link_sealed CHECK (octet_length(sealed_secret) BETWEEN 29 AND 4096),
-  key_version integer CONSTRAINT service_link_key CHECK (key_version BETWEEN 1 AND 1000000),
   -- What the service calls the account.
   account_name text
     CONSTRAINT service_link_account_length CHECK (char_length(account_name) BETWEEN 1 AND 200)
