@@ -51,7 +51,13 @@ const preview = {
   files: [{ name: 'Builder’s letter.pdf', bytes: 48_213 }],
   parties: [
     { id: sam, kind: 'person', name: 'Sam Patel', role: 'from', about: true },
-    { id: trust, kind: 'organisation', name: 'Riverside Trust', role: 'organisation' },
+    {
+      id: trust,
+      kind: 'organisation',
+      name: 'Riverside Trust',
+      role: 'organisation',
+      about: true,
+    },
   ],
   grants: [{ applicationId: submission.id, label: 'Riverside Hall roof', matchedBy: 'only_grant' }],
   notInRecords: ['builder@example.net'],
@@ -103,7 +109,7 @@ async function openPerson(page: Page): Promise<SentRequest[]> {
             loggedBy: { id: uuid(12), name: 'Priya Shah' },
             loggedAt: '2026-12-02T10:00:00.000Z',
             files: [{ position: 0, name: preview.files[0]?.name, fileId: uuid(90), refusal: null }],
-            parties: preview.parties,
+            parties: preview.parties.map(({ about: _, ...party }) => party),
             grants: [],
           },
         };
