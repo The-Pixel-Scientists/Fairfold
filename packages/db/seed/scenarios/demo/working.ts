@@ -273,6 +273,21 @@ const AREAS = [
     words: 'Northumberland, Tyne and Wear and County Durham',
     postcodes: ['NE', 'SR', 'DH', 'DL', 'ZZ'],
   },
+  {
+    programme: 'Neighbourhood Fund',
+    words: 'Hollinsea, and the villages within ten miles of it',
+    postcodes: ['NE', 'SR', 'ZZ'],
+  },
+  {
+    programme: 'Harbour Community Pot',
+    words: 'Streets within a mile of Hollinsea harbour',
+    postcodes: ['ZZ'],
+  },
+  {
+    programme: 'Skills for Tomorrow Fund',
+    words: 'The North East of England',
+    postcodes: ['NE', 'SR', 'DH', 'DL', 'TS', 'ZZ'],
+  },
 ] as const;
 
 async function writeProgrammeAreas(writer: PartWriter, programmes: ReadonlyMap<string, string>) {
