@@ -105,6 +105,9 @@ the operator for a copy.
 How to load the file is in
 [Load the warehouse snapshot into PostgreSQL](../self-hosting/warehouse-snapshot.md).
 
+To bring something your analysts worked out back into Fairfold, see
+[Figures from your own warehouse](figures-from-your-warehouse.md).
+
 ## Personal data in your warehouse
 
 Off unless you turn it on. You need the **Set up feeds to your own warehouse**

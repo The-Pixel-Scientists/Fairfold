@@ -576,3 +576,76 @@ The Data page shows the last run of each feed, and its history. A failed run
 says why in plain words, for example that the key was refused, the account is
 not allowed to write, or the server could not be reached. Fix the cause and
 press **Send now**, or wait for the next scheduled run.
+
+## Figures that come back
+
+A feed can work the other way too. Put a table beside the ones the feed sends,
+with a score, a band or a forecast in it, and Fairfold shows each figure on the
+organisation, application or grant it is about. Staff set it up on the Data
+page, under **Figures from your warehouse**: see
+[Figures from your own warehouse](../admin/figures-from-your-warehouse.md). The
+design is in [ADR 0130](../adr/0130-figures-back-from-a-funders-warehouse.md).
+
+### Lay out the table
+
+A table or a view, in the same dataset or schema as the feed's tables, with one
+row for each record:
+
+| organisation_id | risk_band | expected_income | as_of |
+| --- | --- | --- | --- |
+| 0190a2f0-0000-7000-8000-00000000000a | High | 125000.50 | 2026-12-28 |
+| 0190a2f0-0000-7000-8000-00000000000b | Low | | 2026-12-28 |
+
+- **The id is Fairfold's own.** For organisations it is `organisation_id`, from
+  `dim_organisation`. For applications and grants it is `application_id`, from
+  `fct_application`. To start from a charity number, join on the
+  [register columns](#joining-your-own-data) of `dim_organisation_current`.
+- **One row for each record.** If an id is on two rows, neither is used.
+- **An empty cell shows nothing** for that figure.
+- **Dates** are dates or timestamps, or text that starts `YYYY-MM-DD`.
+- **Money is in whole units of your base currency,** with a point for pence, such
+  as `1200.50`. This differs from the `_minor` columns the feed sends, which are
+  in pence.
+- **Yes or no** can be a boolean, `1` or `0`, or `yes` or `no`.
+- **A list** holds the words of each choice. Capital letters do not matter.
+- **Text** can be up to 500 characters. Longer text is left out.
+- **Names** of tables and columns are up to 63 letters, digits and underscores,
+  and do not start with a digit. Do not begin a table's name with `dim_`, `fct_`,
+  `brg_`, `agg_` or `fairfold_`, which later releases may use.
+
+A table can have up to 50,000 rows, and columns Fairfold is not told about are
+ignored. Do not put a person's details in the ones it is.
+
+For example, in PostgreSQL, with your own model's scores in `analysis.scores`:
+
+```sql
+CREATE VIEW fairfold.organisation_risk AS
+SELECT o.organisation_id, s.band AS risk_band, s.scored_on AS as_of
+FROM analysis.scores s
+JOIN fairfold.dim_organisation_current o ON o.identifier_gb_chc = s.charity_number;
+
+GRANT SELECT ON fairfold.organisation_risk TO fairfold_feed;
+```
+
+### What the feed's account needs
+
+- **BigQuery:** the two roles it has already. A view that reads another dataset
+  has to be an authorised view of it, or the account needs **BigQuery Data
+  Viewer** there.
+- **PostgreSQL:** `SELECT` on the table or view, as above. Reading a view needs no
+  rights on what is behind it.
+
+Each read is one query. On BigQuery it is billed to your project like any other,
+so a large or slow view is better saved as a table on a schedule.
+
+### What happens after a read
+
+Fairfold then shows what the table says and no more: a record whose row has gone
+loses its figures. If the table is empty, or none of its ids is a record here,
+nothing changes and the read says why. Fairfold tries again an hour after a read
+that failed.
+
+The figures come back to you in the next run of the feed, in
+`brg_organisation_field` and `brg_application_field`, with a `field` that starts
+`wh_`. As every row there is a version, they say what Fairfold was showing on any
+day.

@@ -119,6 +119,8 @@ yourself, that is whoever looks after your server.
     program onto a person, an organisation, a grant or an application.
 45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
+46. [Figures from your own warehouse](figures-from-your-warehouse.md): show what
+    your analysts work out, such as a risk score, on the record it is about.
 
 ## What is not available yet
 
