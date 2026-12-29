@@ -277,6 +277,8 @@ export function decideHandlers(deps: FundraisingDependencies) {
             .select(['id', 'method_key', 'receipts', 'practice'])
             .where('id', 'in', sources)
             .execute();
+    // No money moved in a service's practice mode, so nothing in it is a gift.
+    if (connected.some(({ practice }) => practice)) throw refuse('practiceNotGifts');
     const imported =
       files.length === 0
         ? []
@@ -293,8 +295,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
             {
               methodKey: row.method_key,
               claimedThere: false,
-              // Nobody gave anything in a service's practice mode.
-              receipts: row.receipts && !row.practice,
+              receipts: row.receipts,
             },
           ] as const,
       ),

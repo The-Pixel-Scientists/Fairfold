@@ -302,7 +302,7 @@ async function readPaidClaims(tx: Tx) {
 async function readSiteAid(tx: Tx) {
   const rows = await fundraisingDb(tx)
     .selectFrom('fundraising.payment as p')
-    .leftJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
+    .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
     .leftJoin('fundraising.payment as about', (join) =>
       join
         .onRef('about.platform', '=', 'p.platform')
@@ -313,12 +313,12 @@ async function readSiteAid(tx: Tx) {
     .select((eb) => [
       'g.fund_id',
       'p.currency',
-      eb.cast<string>(eb.fn.coalesce('d.arrived_on', 'p.taken_on'), 'text').as('on'),
+      eb.cast<string>('d.arrived_on', 'text').as('on'),
       eb.fn.sum<string>('p.amount_minor').as('amount'),
       eb.fn.countAll<string>().as('count'),
     ])
     .where('p.kind', '=', 'gift_aid')
-    .groupBy(['g.fund_id', 'p.currency', (eb) => eb.fn.coalesce('d.arrived_on', 'p.taken_on')])
+    .groupBy(['g.fund_id', 'p.currency', 'd.arrived_on'])
     .execute();
   return rows.map((row) => ({
     fundId: row.fund_id,
@@ -460,6 +460,18 @@ async function readDeposits(tx: Tx, from: string): Promise<MoneyIn[]> {
     ])
     .where('status', '=', 'arrived')
     .where((eb) => eb.or([eb('kind', '=', 'paid_in'), eb('matched_at', 'is not', null)]))
+    // Nothing reached the bank from a service's practice mode.
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('fundraising.payment_source as s')
+            .select('s.id')
+            .whereRef('s.id', '=', 'fundraising.deposit.source_id')
+            .where('s.practice', '=', true),
+        ),
+      ),
+    )
     .where('arrived_on', '>=', from)
     .orderBy('arrived_on')
     .orderBy('id')

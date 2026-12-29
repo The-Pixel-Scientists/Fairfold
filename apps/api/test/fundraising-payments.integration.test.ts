@@ -1075,6 +1075,31 @@ describe('a second account', () => {
     await read(made.id, 1);
     const pretend = await paymentOf(7130);
     expect(pretend.status).toBe('waiting');
+    await refused(
+      call(fundraiser, 'POST', '/gift-payments/record', {
+        payments: [
+          {
+            paymentId: pretend.id,
+            donorId: null,
+            newDonor: null,
+            promiseId: null,
+            campaignId: null,
+            fundId: null,
+          },
+        ],
+      }),
+      fundraisingRefusals.practiceNotGifts,
+    );
+    const before = await accounts();
+    await answer(
+      call(fundraiser, 'POST', '/gift-payments/leave-out', { paymentIds: [pretend.id] }),
+    );
+    expect(
+      (await deposits()).find(({ source: from }) => from?.name === practice.name),
+    ).toMatchObject({
+      state: 'matched',
+    });
+    expect(await accounts()).toEqual(before);
   });
 
   it('is read a week at a time, and never from before its first day', async () => {
