@@ -11,7 +11,9 @@ services took, and the accounts package stays the book of record
 ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)). How it
 works, and why, is in
 [ADR 0075](../../docs/adr/0075-supporters-gifts-and-gift-aid.md) and, for
-payments, [ADR 0103](../../docs/adr/0103-payments-coming-in.md).
+payments, receipts and small donations,
+[ADR 0103](../../docs/adr/0103-payments-coming-in.md) and
+[ADR 0104](../../docs/adr/0104-receipts-and-small-donations.md).
 
 ## What it does
 
@@ -40,9 +42,13 @@ payments, [ADR 0103](../../docs/adr/0103-payments-coming-in.md).
   organisation's own stages.
 - **Thank-you letters** by email or on paper, one for all of a donor's waiting
   gifts.
+- **Receipts** by email when a payment is recorded as a gift, switched on for each
+  payment service.
 - **Gift Aid**: declarations with their dates and wording, checks for what
   cannot be claimed, and a claim whose lines a person downloads and sends to
   HMRC themselves. Tax on a gift paid back is taken off the next claim.
+- **Small cash donations** that need no declaration, with the working for each tax
+  year, on the same claim.
 - **A landing page** that says who has waited too long for a thank-you, what is
   late and what is coming up.
 
@@ -59,7 +65,9 @@ explains how to set it up and use it.
   is which.
 - It sends nothing to HMRC. Direct submission needs HMRC to recognise the
   software.
-- The Gift Aid Small Donations Scheme is not covered.
+- Small donations collected in a community building have a limit of their own,
+  which it does not work out. HMRC's rules for the scheme were taken from
+  summaries, so check them before a first claim.
 - The downloaded lines follow HMRC's published guidance on its schedule. They
   have not been tried in the spreadsheet itself or in a real claim.
 - Appeals are written and sent in Communications, and what a mailing brought in

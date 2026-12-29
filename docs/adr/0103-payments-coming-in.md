@@ -137,6 +137,7 @@ account only. Its own connections open with nothing and are never read.
 - GoCardless lists what was in a payout for a limited time. An older one is
   worked out from the payments since the last.
 - A charity's gifts from before the upgrade are not asked about for ever: gifts
-  are listed to be paid in for six months.
+  are listed to be paid in for six months, or for longer where small donations
+  are claimed on ([ADR 0104](0104-receipts-and-small-donations.md)).
 - An install that limits outgoing requests has to allow each service's address
   ([guide](../self-hosting/install.md)).

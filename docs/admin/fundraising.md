@@ -42,7 +42,11 @@ changing a payment service.
    **It is not money**, such as shares.
 7. Under **Reminders**, say when a thank-you is late, how many days a payment
    can be overdue before it counts as missed, and when a supporter has lapsed.
-8. Give **Claim Gift Aid** to whoever makes your claims.
+8. Under **Receipts**, read what donors are sent, if you want
+   [receipts to go by themselves](#send-receipts).
+9. Under **Small cash donations**, say which ways of giving are cash or contactless,
+   if you want to [claim on them](#claim-on-small-cash-donations).
+10. Give **Claim Gift Aid** to whoever makes your claims.
 
 ## Record gifts
 
@@ -253,7 +257,8 @@ amount** wait to be paid in.
    first, such as a card reader's fee.
 4. Check the total against your statement, and choose **Pay them in**.
 
-Gifts are listed here for six months. **Undo this paying-in** on its page puts them
+Gifts are listed here for six months, or for as long as you can still claim on them
+if you [claim on small donations](#claim-on-small-cash-donations). **Undo this paying-in** on its page puts them
 back.
 
 ### What your accounts see
@@ -299,6 +304,29 @@ is still waiting a day later, puts the donor back on the list. A thank-you needs
 use one to ask for more. Send appeals from Communications,
 which checks consent for each person.
 
+### Send receipts
+
+A donor can be emailed a receipt when their payment is recorded as a gift, whether
+you record it or Fairfold does. It gives the day, the amount, how it was paid and
+your organisation's name. It is off until you switch it on:
+
+1. Check first that the service or your website does not send one already. Your
+   donors do not need two.
+2. In **Settings**, read the letter under **Receipts**. To use your own, write one
+   under **Letters** with `{{gifts}}` and `{{organisation}}` in it, and choose it.
+3. Tick **The receipt is the thank-you too** if nobody will write separately.
+   Otherwise the donor stays on the list to thank.
+4. On each payment service's page, choose **Change**, then tick **Email the donor a
+   receipt**. For a site's file, tick it as you take the file in.
+
+A gift has one receipt at most. None is sent for a payment more than 30 days old,
+so connecting an account does not write to everyone who gave last year. None goes
+to an organisation, to a gift with no donor, to somebody with no email address, or
+for a practice payment.
+
+The gift's page says when its receipt was sent, or that it failed. Gifts you record
+by hand get no receipt. Thank those donors as above.
+
 ## Claim Gift Aid
 
 **Gift Aid** shows what is ready to claim and what holds the rest up, with what
@@ -331,6 +359,47 @@ their page.
 
 If you pay back a gift you had claimed on, take the gift out. Your next claim
 gives the tax back.
+
+### Claim on small cash donations
+
+HMRC tops up small donations that have no declaration, under the Gift Aid Small
+Donations Scheme. Its limits are:
+
+- each donation is £30 or less, in cash or by contactless card;
+- cash was paid into a bank account in the United Kingdom;
+- up to £8,000 of them in a tax year, which starts on 6 April;
+- no more than ten times the gifts you claim Gift Aid on in that year; and
+- claimed within two years of the end of that tax year.
+
+You also cannot claim for a year if HMRC charged you a penalty on a Gift Aid claim
+in that year or the one before. Fairfold does not know, so check. Read [HMRC's
+rules](https://www.gov.uk/claim-gift-aid/small-donations-scheme) before your first
+claim. We could not open that page when we built this, so tell us if a limit here
+is wrong.
+
+To set it up, open **Settings**, and under **Small cash donations** tick **We claim
+on small donations**. Choose the ways of giving that are cash or contactless. Then
+choose which of those hold many people's donations, such as a collection tin,
+because one of them can come to more than £30.
+
+To claim:
+
+1. [Pay in the cash](#pay-in-cash-and-cheques). Cash that has not been paid in does
+   not count.
+2. Open **Gift Aid**, then **Small cash donations**. Each tax year shows the donations
+   that count, the most you can claim on, and what you have claimed on before.
+3. Start a claim if none is being made up, tick the years, and choose **Put them on
+   claim**.
+4. On the claim, check **Small cash donations**. The page says what to enter for
+   each tax year in HMRC's own form. They are not in the file you download.
+5. Send the claim and record it as sent, [as for any other](#make-a-claim).
+
+Until the claim is sent you can choose other years, or none. If you record one as
+sent by mistake, step it back. A donation is never claimed on twice, and if you take
+one out later, your next claim gives the tax back.
+
+A donor's gift counts only if no declaration covers it and they got nothing back
+for it.
 
 ## What the page tells you to do
 
@@ -372,4 +441,6 @@ anyone.
 - A real key on the hosted demo at demo.fairfold.org.uk. Anyone can sign in there,
   so it takes a service's test key only.
 - Sending a claim to HMRC from here.
-- The Gift Aid Small Donations Scheme.
+- Claiming on small donations collected in a community building, which have a limit
+  of their own.
+- Receipts for gifts recorded by hand.

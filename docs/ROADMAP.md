@@ -218,6 +218,10 @@ Built, and not released yet:
   failed payments put the gift and its Gift Aid right
   ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)). None of it
   has met a real account yet.
+- **Receipts and small donations.** Donors can be emailed a receipt when their
+  payment is recorded, and a Gift Aid claim can take in small cash and
+  contactless donations that have no declaration
+  ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
 
 ## What comes later
 
