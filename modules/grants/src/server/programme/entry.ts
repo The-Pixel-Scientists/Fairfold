@@ -54,7 +54,14 @@ const iso = (value: Date | string) => new Date(value).toISOString();
 export async function entryOf(tx: Tx, roundId: string) {
   const row = await entryDb(tx)
     .selectFrom('grants.round_entry')
-    .select(['access', 'interest_round_id', 'reapply_after_months', 'applicants', 'host'])
+    .select([
+      'access',
+      'interest_round_id',
+      'reapply_after_months',
+      'applicants',
+      'host',
+      'referees_wanted',
+    ])
     .where('round_id', '=', roundId)
     .executeTakeFirst();
   return {
@@ -64,6 +71,7 @@ export async function entryOf(tx: Tx, roundId: string) {
     applicants:
       row?.applicants === 'individuals' ? ('individuals' as const) : ('organisations' as const),
     host: (row?.host ?? 'none') as RoundHost,
+    refereesWanted: row?.referees_wanted ?? 0,
   };
 }
 
@@ -262,6 +270,7 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       access: entry.access,
       applicants: entry.applicants,
       host: entry.host,
+      refereesWanted: entry.refereesWanted,
       interestRound,
       reapplyAfterMonths: entry.reapplyAfterMonths,
       invitations: invitations.map((row) => ({
@@ -298,6 +307,7 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     const round = await roundOf(tx, input.params.roundId, true);
     const { access, interestRoundId, reapplyAfterMonths } = input.body;
     const applicants = input.body.applicants ?? 'organisations';
+    const refereesWanted = input.body.refereesWanted ?? 0;
     const host = applicants === 'individuals' ? (input.body.host ?? 'none') : 'none';
     if (interestRoundId !== null) {
       const sibling = await entryDb(tx)
@@ -331,6 +341,7 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       reapply_after_months: reapplyAfterMonths,
       applicants,
       host,
+      referees_wanted: refereesWanted,
       updated_by: context.membership.id,
     };
     if (exists === undefined) {
@@ -359,6 +370,14 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         ...(before.host === host
           ? {}
           : { 'grants.round_entry.host': { before: before.host, after: host } }),
+        ...(before.refereesWanted === refereesWanted
+          ? {}
+          : {
+              'grants.round_entry.referees_wanted': {
+                before: before.refereesWanted,
+                after: refereesWanted,
+              },
+            }),
       },
     });
     return view(tx, round);

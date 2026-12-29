@@ -218,6 +218,10 @@ Being built now, and on `main` as each part is finished:
   where they work and how much they need, before they sign up. Nothing they
   type leaves their browser
   ([guide](admin/first-round.md#6-help-people-find-the-right-grant)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
 
 ## What comes later
 

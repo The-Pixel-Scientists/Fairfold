@@ -144,6 +144,11 @@ export const applicationSchema = applicationSummarySchema.extend({
     .object({ request: countriesRequestSchema, work: z.int(), benefit: z.int() })
     .optional(),
   /**
+   * How many people the round asks the applicant to name to give a reference, and how many they
+   * have. Absent from a server older than migration 0532, which asks for none.
+   */
+  referees: z.object({ wanted: z.int(), named: z.int() }).optional(),
+  /**
    * Whether the round has equality monitoring questions to offer once the
    * application is sent. Absent from an older server, which means ask.
    */

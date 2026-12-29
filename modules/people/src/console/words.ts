@@ -8,7 +8,6 @@ import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
   OfferStatus,
-  ReferenceState,
   SalaryPeriod,
   SheetStanding,
   StageKind,
@@ -62,13 +61,6 @@ export const offerWords: Readonly<Record<OfferStatus, Said>> = {
   accepted: { label: 'Accepted', tone: 'success' },
   declined: { label: 'Declined', tone: 'neutral' },
   withdrawn: { label: 'Withdrawn', tone: 'neutral' },
-};
-
-export const referenceWords: Readonly<Record<ReferenceState, Said>> = {
-  asked: { label: 'Waiting for them', tone: 'info' },
-  expired: { label: 'Link has run out', tone: 'warning' },
-  given: { label: 'Given', tone: 'success' },
-  declined: { label: 'Cannot give one', tone: 'neutral' },
 };
 
 export const periodWords: Readonly<Record<SalaryPeriod, string>> = {
