@@ -181,6 +181,17 @@ describe('the payments page', () => {
     expect(await screen.findByText('No runs match.')).toBeTruthy();
   });
 
+  it('says a cancelled run was not paid, and an open one not yet', async () => {
+    const cancelled = summary(run({ id: id(32), status: 'cancelled' }));
+    const open_ = summary(run({ id: id(33), status: 'submitted' }));
+    stubFetch(listApi([request(10)], [cancelled, open_]));
+    open('/payments', reader);
+    const runs = await screen.findByRole('table', { name: 'Payment runs, newest first' });
+    const [, first, second] = within(runs).getAllByRole('row');
+    expect(first && within(first).getByText('Not paid')).toBeTruthy();
+    expect(second && within(second).getByText('Not yet')).toBeTruthy();
+  });
+
   it('lets a preparer cancel a waiting payment', async () => {
     const sent = stubFetch({
       ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),

@@ -90,7 +90,13 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
   {
     key: 'paid',
     header: 'Paid on',
-    cell: (run) => (run.paidOn === null ? 'Not yet' : formatDate(run.paidOn)),
+    // A cancelled run is never paid, so "Not yet" would promise a payment that is not coming.
+    cell: (run) =>
+      run.paidOn !== null
+        ? formatDate(run.paidOn)
+        : run.status === 'cancelled'
+          ? 'Not paid'
+          : 'Not yet',
   },
 ];
 
