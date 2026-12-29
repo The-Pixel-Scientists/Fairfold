@@ -26,6 +26,7 @@ import type { NewRecord, SimilarRecord } from '../contracts/index.ts';
 import { emptyOrganisation, organisationBody, OrganisationFields } from './ChangeDetails.tsx';
 import type { OrganisationField, OrganisationValues } from './ChangeDetails.tsx';
 import { matchWords } from './duplicates/words.ts';
+import { forStaff } from './words.ts';
 import { Needs } from './Needs.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 
@@ -136,7 +137,10 @@ function AddRecord({ kind }: { kind: 'organisation' | 'person' }) {
       />
       <Panel title={kind === 'organisation' ? 'The organisation' : 'The person'}>
         <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
-          <ErrorSummary key={form.attempt} errors={form.errors} />
+          <ErrorSummary
+            key={form.attempt}
+            errors={form.errors.map((error) => ({ ...error, message: forStaff(error.message) }))}
+          />
           {kind === 'organisation' ? (
             <OrganisationFields
               ids={organisationFieldIds}
@@ -151,15 +155,15 @@ function AddRecord({ kind }: { kind: 'organisation' | 'person' }) {
             <>
               <FormField
                 id={personFieldIds.givenName}
-                label="Given name"
-                error={form.errorFor(personFieldIds.givenName)}
+                label="First name"
+                error={forStaff(form.errorFor(personFieldIds.givenName))}
               >
                 <Input autoComplete="off" {...setPersonField('givenName')} />
               </FormField>
               <FormField
                 id={personFieldIds.familyName}
-                label="Family name"
-                error={form.errorFor(personFieldIds.familyName)}
+                label="Last name"
+                error={forStaff(form.errorFor(personFieldIds.familyName))}
               >
                 <Input autoComplete="off" {...setPersonField('familyName')} />
               </FormField>
