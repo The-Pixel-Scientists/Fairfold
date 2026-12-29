@@ -6,7 +6,7 @@ import { fileInUtf8, fileWords } from './file-words.ts';
 
 const WORDS = 'Name,Gift\r\nZoë O’Brien at Café Nero,£12.50\r\n';
 
-const utf16 = (text: string, big: boolean): Uint8Array => {
+const utf16 = (text: string, big: boolean): Uint8Array<ArrayBuffer> => {
   const bytes = new Uint8Array(2 + text.length * 2);
   const view = new DataView(bytes.buffer);
   view.setUint16(0, 0xfeff, !big);
