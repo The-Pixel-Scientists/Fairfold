@@ -20,6 +20,7 @@ import {
   FormField,
   Tag,
   useLoad,
+  useTenantDay,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -41,6 +42,12 @@ const loaders: Record<Shown, () => ReturnType<typeof loadChanges>> = {
 const dateOf = (iso: string) =>
   dateFormatOf({ dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 
+/** The day a change was asked for, where the organisation is. */
+function AskedOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{dateOf(tenantDay(at))}</>;
+}
+
 const columns: readonly Column<ChangeRequestSummary>[] = [
   {
     key: 'organisation',
@@ -61,7 +68,9 @@ const columns: readonly Column<ChangeRequestSummary>[] = [
     cell: (row) => (
       <span className="block whitespace-normal">
         {row.requestedBy.name ?? 'A former contact'}
-        <span className="block text-sm text-muted">{dateOf(row.requestedAt)}</span>
+        <span className="block text-sm text-muted">
+          <AskedOn at={row.requestedAt} />
+        </span>
       </span>
     ),
   },

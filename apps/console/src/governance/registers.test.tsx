@@ -290,4 +290,32 @@ describe('governance for a reviewer', () => {
     expect(await screen.findByText('Confirm your interests')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Risks' })).toBeNull();
   });
+
+  it('shows the day a policy was read where the organisation is, not the UTC day', async () => {
+    stubApi({
+      'GET /auth/session': ok(
+        consoleSession({ modules: ['grants', 'governance'], roles: ['reviewer'] }),
+      ),
+      'GET /console/policy-library': ok({
+        policies: [
+          {
+            id: policy.id,
+            title: policy.title,
+            summary: policy.summary,
+            category: policy.category,
+            versionId: uuid(51),
+            number: 1,
+            effectiveOn: '2025-12-01',
+            asked: true,
+            // Half past midnight on 2 June in London.
+            readAt: '2027-06-01T23:30:00.000Z',
+          },
+        ],
+      }),
+    });
+    openConsole('/northfield/governance/library');
+
+    expect(await screen.findByText('Read 2 June 2027')).toBeTruthy();
+    expect(screen.queryByText('Read 1 June 2027')).toBeNull();
+  });
 });
