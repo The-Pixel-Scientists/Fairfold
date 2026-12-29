@@ -376,22 +376,28 @@ const readReceipts = (tx: Tx) =>
 const EVER = '0001-01-01';
 
 /**
- * The income to send, from the link's start day. Where some that was sent is
- * not in that, because the start day or its own day has moved since, all of it
- * is read, so that only what is truly gone from Fairfold is told as gone.
+ * The income to send, from the link's start day, and what was sent before
+ * the start day moved on. All of it is read only while some that was sent is
+ * in neither and the accounts still have it: its own day may have gone back
+ * further, and only what is truly gone from Fairfold is told as gone.
  */
 async function readIncome(
   deps: FinanceDependencies,
   tx: Tx,
-  from: string,
+  startOn: string,
   records: readonly KeptRecord[],
 ): Promise<Facts['income']> {
+  const sent = records.filter((record) => record.status === 'sent' && record.payerName !== null);
+  const from = sent.reduce((first, { dated }) => (dated < first ? dated : first), startOn);
   const sums = await deps.accounts.income(tx, from);
   if (sums === null) return null;
   const read = new Set(sums.map(sumKey));
-  const missing = records.some(
+  const missing = sent.some(
     (record) =>
-      record.status === 'sent' && record.payerName !== null && !read.has(incomeKey(record)),
+      record.putRightFor !== 'gone_here' &&
+      record.ledgerStatus !== 'voided' &&
+      record.ledgerStatus !== 'missing' &&
+      !read.has(incomeKey(record)),
   );
   return missing ? deps.accounts.income(tx, EVER) : sums;
 }
