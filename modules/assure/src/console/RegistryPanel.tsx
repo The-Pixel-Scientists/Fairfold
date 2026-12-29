@@ -413,7 +413,8 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
           const notShown = (registry: LookupSnapshot['registry']) =>
             !snapshots.some((snapshot) => snapshot.registry === registry);
           return (
-            <>
+            // The panel's own text is body size, as the panels beside it are.
+            <div className="flex flex-col gap-4 text-body">
               <p role="status" aria-live="polite" className="text-muted empty:hidden">
                 {said}
               </p>
@@ -471,7 +472,7 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   <p className="text-muted">{NOT_SET_UP_WORDS}</p>
                 </section>
               ))}
-            </>
+            </div>
           );
         }}
       </WhenLoaded>
