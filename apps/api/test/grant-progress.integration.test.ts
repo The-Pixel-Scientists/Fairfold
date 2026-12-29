@@ -8,7 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { GrantProgress, GrantRegister } from '@pixel-scientists/grants/contracts';
+import type { GrantProgress, GrantRegister, Scorecard } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addActor } from './approvals-support.ts';
@@ -195,7 +195,7 @@ describe('how every grant is doing', () => {
       staff(id),
       staff(id, '/progress-reports'),
       staff(id, '/rating'),
-      '/console/scorecard',
+      '/console/rating-rules',
     ]) {
       expect([path, (await t.send(analyst, 'GET', path)).statusCode]).toEqual([path, 403]);
     }
@@ -214,11 +214,17 @@ describe('how every grant is doing', () => {
       reasons: [reason],
       byHand: true,
     });
-    expect(rowOf(await read(undefined, analyst), id)?.rating).toEqual({
-      rating: 'red',
-      reasons: [],
-      byHand: true,
-    });
+    const seen = await read(undefined, analyst);
+    expect(rowOf(seen, id)?.rating).toEqual({ rating: 'red', reasons: [], byHand: true });
+
+    // The scorecard counts the same grants for both, and carries no reason to either.
+    const card = await answer<Scorecard>(t.send(analyst, 'GET', '/console/scorecard'));
+    expect(card).toEqual(await answer(t.send(t.managerA, 'GET', '/console/scorecard')));
+    expect(card.all.live).toBe(seen.grants.length);
+    expect(card.all.counts.red).toBe(
+      seen.grants.filter(({ rating }) => rating.rating === 'red').length,
+    );
+    expect(JSON.stringify([seen, card])).not.toContain(reason);
 
     const reviewer = await staffOf('reviewer');
     expect((await t.send(reviewer, 'GET', '/console/grant-progress')).statusCode).toBe(403);

@@ -238,8 +238,8 @@ export const permissions = {
     client: true,
   },
   /**
-   * The figures on How grants are doing, and never the way into an
-   * application, a report or a grant's own page: those need
+   * The figures on How grants are doing and the Scorecard, and never the way
+   * into an application, a report or a grant's own page: those need
    * `grants.applications.read` (issue 569).
    */
   'grants.progress.read': {

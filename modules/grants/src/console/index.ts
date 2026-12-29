@@ -442,7 +442,7 @@ export const grantsNavigation = [
     page: 'scorecard',
     to: SCORECARD_PATH,
     label: 'Scorecard',
-    permission: 'grants.applications.read',
+    permission: 'grants.progress.read',
   },
   {
     page: 'fellowships',

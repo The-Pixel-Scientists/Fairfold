@@ -11,8 +11,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { consoleSession, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+import { SESSION } from '../programme/fixtures.ts';
 import { ids, manager, ok, uuid } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -171,6 +172,44 @@ describe('the scorecard', () => {
 
     const reddest = await screen.findByRole('table', { name: 'The reddest live grants' });
     expect(reddest.textContent).toContain('1 report is 45 days late');
+  });
+
+  it('shows an analyst the figures, and leads only to how grants are doing', async () => {
+    // Nothing else is stubbed, so asking for the register or the thresholds would fail.
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['analyst'] })),
+      'GET /console/scorecard': ok(scorecard),
+    });
+    openConsole('/northfield/scorecard');
+
+    const headline = await screen.findByRole('group', { name: 'Live grants by rating' });
+    expect(hrefOf(within(headline).getByRole('link', { name: '2 grants rated red' }))).toBe(
+      '/northfield/grant-progress?rating=red',
+    );
+    const table = screen.getByRole('table', { name: /^Each programme/ });
+    expect(hrefOf(within(table).getAllByRole('link', { name: '67%' })[0] as HTMLElement)).toBe(
+      `/northfield/grant-progress?sort=rating&programme=${ids.programme}`,
+    );
+    expect(within(table).queryByRole('link', { name: '50%' })).toBeNull();
+    expect(table.textContent).toContain('Community Fund');
+    expect(within(table).queryByRole('link', { name: 'Community Fund' })).toBeNull();
+
+    const map = screen.getByRole('table', { name: /^Live grants that each check finds/ });
+    expect(within(map).queryAllByRole('link')).toEqual([]);
+    expect(map.textContent).toContain('3 of 6');
+    expect(screen.queryByRole('heading', { name: 'Look at these first' })).toBeNull();
+
+    const outside = within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .map(hrefOf)
+      .filter((href) => !href?.startsWith('/northfield/grant-progress'));
+    expect(outside).toEqual([]);
+  });
+
+  it('is closed to a reviewer', async () => {
+    stubApi({ [SESSION]: ok(consoleSession({ roles: ['reviewer'] })) });
+    openConsole('/northfield/scorecard');
+    expect(await screen.findByText('You cannot view this page')).toBeTruthy();
   });
 
   it('says what to expect before a grant is live', async () => {
