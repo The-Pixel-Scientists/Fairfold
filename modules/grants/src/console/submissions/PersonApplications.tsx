@@ -61,7 +61,15 @@ export function PersonApplicationsPanel({ personId }: PersonApplicationsProps) {
         </span>
       ),
     },
-    { key: 'organisation', header: 'For', cell: (row) => row.organisation.name },
+    {
+      key: 'organisation',
+      header: 'For',
+      cell: (row) => (
+        <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
+          {row.organisation.name}
+        </span>
+      ),
+    },
     {
       key: 'submitted',
       header: 'Submitted',
