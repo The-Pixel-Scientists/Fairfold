@@ -261,6 +261,16 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
   );
 }
 
+/** The most line numbers one message names. */
+const NAMED = 10;
+
+/** Line numbers in words, such as "2, 3 and 7". */
+const linesNamed = (lines: readonly number[]) =>
+  new Intl.ListFormat('en-GB').format([
+    ...lines.slice(0, NAMED).map(String),
+    ...(lines.length > NAMED ? [`${String(lines.length - NAMED)} more`] : []),
+  ]);
+
 export function Matched({
   file,
   onUndone,
@@ -370,14 +380,18 @@ export function Matched({
             },
           ]);
         }
-        const unlooked = kept.find(
+        const unlooked = kept.filter(
           ({ row, line, choice }) => needsTick(line, choice) && !checked.has(row.index),
         );
-        if (unlooked !== undefined) {
+        const [first] = unlooked;
+        if (first !== undefined) {
           refuseFields([
             {
               field: 'rows',
-              message: `The ${differs(unlooked.line, unlooked.choice) ? 'amount' : 'day'} on line ${String(unlooked.line.line)} is not what it is matched to. Tick that you have checked it, choose another payment or leave it out.`,
+              message:
+                unlooked.length === 1
+                  ? `The ${differs(first.line, first.choice) ? 'amount' : 'day'} on line ${String(first.line.line)} is not what it is matched to. Tick that you have checked it, choose another payment or leave it out.`
+                  : `The amount or day on lines ${linesNamed(unlooked.map(({ line }) => line.line))} is not what they are matched to. Tick that you have checked each one, choose another payment or leave it out.`,
             },
           ]);
         }

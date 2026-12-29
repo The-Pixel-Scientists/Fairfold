@@ -197,6 +197,30 @@ describe('matching payments to the bank', () => {
     });
   });
 
+  it('names every line that somebody still has to look at', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2025-10-03&to=2026-01-31': {
+        status: 200,
+        body: bank({
+          payments: [
+            payment(1, 'Riverside Trust', 250_000),
+            payment(2, 'Hilltop Youth Club', 50_000),
+          ],
+        }),
+      },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile(
+      `Date,Description,Paid out\n02/12/2025,RIVERSIDE ${reference(1)},2500.00\n02/12/2025,HILLTOP ${reference(2)},510.00`,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Match 2 lines' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The amount or day on lines 2 and 3 is not what they are matched to.',
+    );
+  });
+
   it('lists a match of these days that the file has no line for (#741)', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     stubFetch({
