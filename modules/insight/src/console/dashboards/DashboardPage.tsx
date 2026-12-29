@@ -20,7 +20,7 @@ import { deleteDashboard, loadDashboard, loadReport, runWarehouseReport } from '
 import { formatDate } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
-import { barsOf, Chart, WarehouseResult } from '../reports/ReportResult.tsx';
+import { barsOf, Chart, LeftOut, WarehouseResult } from '../reports/ReportResult.tsx';
 import { sharedWith } from './words.ts';
 import { InsightSections } from '../InsightSections.tsx';
 
@@ -39,7 +39,10 @@ function Figures({ tile }: { tile: Tile }) {
       {([report, result]) => {
         const bars = tile.chart === 'bar' ? barsOf(report, result) : null;
         return bars !== null && bars.length > 0 ? (
-          <Chart report={report} result={result} bars={bars} />
+          <div className="flex flex-col gap-4">
+            <Chart report={report} result={result} bars={bars} />
+            <LeftOut result={result} />
+          </div>
         ) : (
           <WarehouseResult report={report} result={result} chart={false} captionHidden />
         );
