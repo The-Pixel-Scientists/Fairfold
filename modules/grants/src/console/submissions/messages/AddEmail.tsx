@@ -15,6 +15,7 @@ import {
 } from '@pixel-scientists/ui/tool';
 import type { EmailToRead } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type {
   ConversationEmail,
@@ -33,12 +34,24 @@ interface Where {
 }
 
 /** Why it cannot be added here, or null when it can. */
-function refusal(email: ConversationEmail, detail: StaffConversationDetail | null): string | null {
+function refusal(
+  email: ConversationEmail,
+  detail: StaffConversationDetail | null,
+  submissionId: string,
+): ReactNode {
   if (email.fromTeam && email.personId === null) {
     return 'Your team sent this email, so it cannot go in as a message from them. Write to them from the conversation instead, and it is kept here.';
   }
   if (detail !== null && email.alreadyIn === detail.id) {
     return 'This email is in this conversation already.';
+  }
+  if (detail === null && email.alreadyIn !== null) {
+    return (
+      <>
+        This email is in a conversation already.{' '}
+        <Link to={conversationPath(submissionId, email.alreadyIn)}>Open that conversation</Link>
+      </>
+    );
   }
   return null;
 }
@@ -82,7 +95,7 @@ function AddOne({
       title={email.place === null ? `${what} this email` : `${what} email ${email.place}`}
       description={`It becomes a message from the person who wrote it. ${readers} can read it in the portal. Fairfold cannot check who really sent an email that is added by hand, so it shows that you added it.`}
       loaded={loaded}
-      refused={read === null ? null : refusal(read, detail)}
+      refused={read === null ? null : refusal(read, detail, submissionId)}
       submit={detail === null ? 'Start the conversation' : 'Add it'}
       form={form}
       onClose={email.next}

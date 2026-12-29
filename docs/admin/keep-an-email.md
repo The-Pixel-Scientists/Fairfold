@@ -18,8 +18,9 @@ instead.
 3. Check what it read: who sent it, when, and what is attached. Nothing is kept
    yet.
 4. Under **File it on these too**, check what is ticked. Fairfold ticks the
-   organisation of whoever wrote it, and grants the email mentions. Use
-   **Somebody else** to find anyone it missed.
+   organisation of whoever wrote it, and a grant when its link or reference is
+   in the email or it is the only one they have. Use **Somebody else** to find
+   anyone it missed.
 5. Choose **File it**.
 
 Whoever wrote it has it on their timeline too. Anybody else in your records who

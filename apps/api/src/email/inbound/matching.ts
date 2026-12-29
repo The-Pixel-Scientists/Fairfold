@@ -175,11 +175,10 @@ export async function grantsNamed(
   parsed: Pick<ParsedMessage, 'subject' | 'text'>,
   partyIds: readonly string[],
 ): Promise<Map<string, GrantMatch>> {
-  const text = `${parsed.subject}\n${parsed.text}`;
+  // The database takes no NUL, even in what it only searches.
+  const { text } = storable(`${parsed.subject}\n${parsed.text}`, MAX_BODY);
   const found = new Map<string, GrantMatch>();
-  const ids = [
-    ...new Set([...text.slice(0, MAX_BODY).matchAll(UUID)].map(([id]) => id.toLowerCase())),
-  ];
+  const ids = [...new Set([...text.matchAll(UUID)].map(([id]) => id.toLowerCase()))];
   if (ids.length > 0) {
     const linked = await db
       .selectFrom('grants.application')
@@ -193,9 +192,7 @@ export async function grantsNamed(
     .select('id')
     .where('external_reference', 'is not', null)
     .where((eb) => eb(eb.fn('char_length', ['external_reference']), '>=', 4))
-    .where((eb) =>
-      eb(eb.fn('strpos', [eb.val(text.slice(0, MAX_BODY)), eb.ref('external_reference')]), '>', 0),
-    )
+    .where((eb) => eb(eb.fn('strpos', [eb.val(text), eb.ref('external_reference')]), '>', 0))
     .limit(20)
     .execute();
   for (const { id } of referenced) if (!found.has(id)) found.set(id, 'reference');

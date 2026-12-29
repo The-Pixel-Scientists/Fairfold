@@ -249,6 +249,9 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
     const { personId, with: audience } = input.query;
     const applicationId = await application(tx, input.params.submissionId, true);
     const email = await checked(args, applicationId, personId);
+    if ((await alreadyIn(tx, applicationId, email)) !== null) {
+      throw deps.refuse(409, conversationMessages.alreadyElsewhere);
+    }
     const conversationId = await startConversation(tx, deps.notes, {
       applicationId,
       subject:

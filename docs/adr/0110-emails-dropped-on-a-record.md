@@ -111,7 +111,8 @@ it was waiting already.
 ### One copy
 
 An email is known by its Message-ID. Filing one that CRM holds already adds the
-records it is not yet on. Adding one to a conversation that has it is refused.
+records it is not yet on. Adding one to a conversation that has it is refused,
+and so is starting a second conversation from it.
 
 The mail relay's copy is kept as well, whichever comes first (migration 0522).
 A file can carry any Message-ID, so one filed by hand must not stop the email

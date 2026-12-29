@@ -190,6 +190,20 @@ describe('an email dropped on a conversation', () => {
     expect(within(dialog).queryByRole('button', { name: 'Add it' })).toBeNull();
   });
 
+  it('does not start a second conversation from one email, and links to the first', async () => {
+    uploading(email({ alreadyIn: REPORT }));
+    openPage(PAGE);
+    await screen.findByLabelText('Add an email');
+    drop();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Start a conversation from this email',
+    });
+    expect(
+      await within(dialog).findByRole('link', { name: 'Open that conversation' }),
+    ).toHaveProperty('pathname', `${PAGE}/${REPORT}`);
+    expect(within(dialog).queryByRole('button', { name: 'Start the conversation' })).toBeNull();
+  });
+
   it('starts a conversation with only its writer, unless the member says otherwise', async () => {
     const user = userEvent.setup();
     const uploads = uploading(email());

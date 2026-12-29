@@ -206,6 +206,23 @@ describe('reading an email dropped on a record', () => {
     });
   });
 
+  it('reads one with characters the database does not take', async () => {
+    const { id, email: ada } = await t.submitted();
+    const file = eml({
+      from: `A\0da <${ada}>`,
+      to: 'mo\0@example.org',
+      subject: 'Synthetic\0 subject',
+      body: 'Synthetic\0 words',
+    });
+    const read = await preview(file);
+    const inConversation = await answer<ConversationEmail>(readFor(id, file));
+    for (const said of [read, inConversation])
+      expect(JSON.stringify(said)).not.toContain('\\u0000');
+    expect(read.parties.some(({ role }) => role === 'from')).toBe(true);
+    await filed(file, { applicationIds: [id] });
+    await answer(startFrom(id, inConversation.personId ?? '', 'person', file), 201);
+  });
+
   it('refuses a file that is not an email, and an email nobody sent', async () => {
     for (const [bytes, words] of [
       [pdf('Synthetic'), 'could not be read as an email'],
@@ -545,7 +562,9 @@ describe('an email dropped on a conversation', () => {
     expect((await t.applicantList(id)).conversations).toEqual([]);
     expect((await t.applicantList(id, tom.member)).conversations).toHaveLength(1);
 
-    await answer(startFrom(id, tom.personId, 'everyone', file()), 201);
+    const again = file();
+    await answer(startFrom(id, tom.personId, 'everyone', again), 201);
+    expect((await startFrom(id, tom.personId, 'everyone', again)).statusCode).toBe(409);
     expect((await t.applicantList(id)).conversations).toHaveLength(1);
   });
 

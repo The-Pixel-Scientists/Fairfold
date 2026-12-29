@@ -25,7 +25,7 @@ export function EmailDialog<T>({
   description: string;
   loaded: UseLoad<T>;
   /** Why this email cannot be used here, in place of the form. */
-  refused?: string | null;
+  refused?: ReactNode;
   /** What the button does, such as "File it". */
   submit: string;
   form: UseSubmit;

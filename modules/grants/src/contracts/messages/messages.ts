@@ -11,6 +11,7 @@ export const conversationMessages = {
   notInIt:
     'This conversation is with somebody else. Add the email to a conversation its writer is in.',
   alreadyHere: 'This email is already in the conversation.',
+  alreadyElsewhere: 'This email is already in another conversation here. Open that one instead.',
   cannotAdd:
     'This email cannot be added, because the person it was sent to no longer has a record here.',
 } as const;
