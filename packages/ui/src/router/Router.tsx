@@ -53,6 +53,9 @@ const SLOW_LOAD_MS = 400;
  */
 const SAY_AFTER_MS = KEEP_AFTER_MS + 100;
 
+/** How long a page announced by its own name has to give it, before the route's title is said in its place. */
+const NAME_WITHIN_MS = 1500;
+
 export interface RouterProps {
   /** Every page. Define the table once, at module level, so pages are not reloaded on each render. */
   routes: readonly RouteDefinition[];
@@ -94,6 +97,8 @@ interface ResolvedPage {
   title: string;
   /** Whether the page's header names the record the page shows. */
   named: boolean;
+  /** Whether arriving is announced with the name the page gives; see `announceName` on RouteDefinition. */
+  announceName: boolean;
   /** Changes when the page or its screen changes, but not when only a filter or the hash does. */
   key: string;
 }
@@ -178,6 +183,7 @@ function resolvePage(
     params,
     title: screen?.title ?? title,
     named: (screen ?? found?.route)?.named === true,
+    announceName: found?.route.announceName === true,
     key: `${found ? found.route.path : 'not-found'}:${canonicalPath(state.location.pathname)}${screen === null ? '' : `:${screen.key}`}`,
   };
 }
@@ -452,8 +458,26 @@ export function Router({
       setSaid((previous) => ({ id: previous.id + 1, on, text }));
     }, SAY_AFTER_MS);
   }, []);
-  const announcement =
-    said.id > 0 && said.on === announcementId ? said.text : state.announcement.text;
+  // A page announced by the name it gives (#701): nothing is said until the name is there, or
+  // until it has been too long, and what is said then stays, so arriving is announced once.
+  const arrival = state.announcement.text;
+  const awaitsName = resolved.announceName && !state.failed && arrival !== '';
+  const [arrived, setArrived] = useState({ id: 0, text: '' });
+  const settled = arrived.id === announcementId;
+  if (awaitsName && !settled && recordName !== null) {
+    setArrived({ id: announcementId, text: `Navigated to ${title}` });
+  }
+  useEffect(() => {
+    if (!awaitsName || settled) return undefined;
+    const timer = setTimeout(() => {
+      setArrived({ id: announcementId, text: arrival });
+    }, NAME_WITHIN_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [awaitsName, settled, announcementId, arrival]);
+  const arrivalSaid = awaitsName ? (settled ? arrived.text : '') : arrival;
+  const announcement = said.id > 0 && said.on === announcementId ? said.text : arrivalSaid;
 
   const nameRecord = useCallback((name: string | null, at: string) => {
     setRecord((current) =>

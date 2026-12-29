@@ -53,6 +53,15 @@ export type RouteDefinition = {
    */
   named?: boolean;
   /**
+   * The page is one of many at this path that differ only by what they name,
+   * such as the sections of one form. Arriving is then announced with the
+   * name the page gives (useRecordTitle), as the document title has it:
+   * "Navigated to Your project – Your application". The announcement waits
+   * for the name, and falls back to the route's title if none comes soon, so
+   * only one thing is ever said.
+   */
+  announceName?: boolean;
+  /**
    * For a tool with several screens at one path: which of them a search string
    * opens. Going from one to another is then a change of page like any other,
    * with a title, an announcement, focus and the question about unsaved
