@@ -248,11 +248,26 @@ export function stepsFor(grant: Grant, today: string): Step[] {
     }
   }
 
-  if (award.released && award.closeBlockers.length === 0 && next === undefined) {
+  // An award with money to pay and no payment set out has not been paid in full: it has not been started.
+  const unplanned = schedule.payments.length === 0 && award.stillToPayMinor > 0;
+  if (award.released && unplanned) {
+    steps.push({
+      tone: 'info',
+      title: 'Set out the payments',
+      detail: `${pounds(award.stillToPayMinor, award.currency)} is still to pay and no payment is scheduled.`,
+      place: 'finance',
+      action: 'Add a payment',
+    });
+  }
+
+  if (award.released && award.closeBlockers.length === 0 && next === undefined && !unplanned) {
     steps.push({
       tone: 'success',
       title: 'Ready to close',
-      detail: 'Every payment is made and every report accepted.',
+      detail:
+        award.stillToPayMinor > 0
+          ? `Every scheduled payment is made and every report accepted. ${pounds(award.stillToPayMinor, award.currency)} of the award was never scheduled.`
+          : 'Every payment is made and every report accepted.',
       place: 'finance',
       action: 'Close the grant',
     });
