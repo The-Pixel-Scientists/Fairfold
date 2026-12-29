@@ -18,6 +18,7 @@ import {
   PagedToolbar,
   Pager,
   PartyField,
+  SaidNotice,
   useAction,
   usePagedList,
   useStepUp,
@@ -95,6 +96,22 @@ describe('useAction', () => {
     expect(done.closest('[role="status"]')?.textContent).toBe('Coast fund closed.');
     expect(done.closest('[data-part="notice"]')?.getAttribute('data-tone')).toBe('success');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('SaidNotice', () => {
+  it('keeps its polite region on the page, and fills it with a notice with a tick', () => {
+    const { container, rerender } = render(<SaidNotice>{''}</SaidNotice>);
+    const region = container.querySelector('[role="status"]');
+    expect(region?.textContent).toBe('');
+    expect(region?.childElementCount).toBe(0);
+    rerender(<SaidNotice>Their grade is changed.</SaidNotice>);
+    // The same region, so a screen reader hears the words arrive.
+    expect(container.querySelector('[role="status"]')).toBe(region);
+    expect(region?.textContent).toBe('Their grade is changed.');
+    expect(region?.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe(
+      'success',
+    );
   });
 });
 

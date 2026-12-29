@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { asProblem } from '../auth/problems.ts';
 import { Notice } from '../layout/Notice.tsx';
+import { SaidNotice } from './SaidNotice.tsx';
 import type { StepUp } from './useStepUp.tsx';
 
 export interface Action {
@@ -47,9 +48,7 @@ export function useAction(stepUp?: Pick<StepUp, 'run'>): Action {
     },
     said: (
       <>
-        <div role="status" className="empty:hidden">
-          {notice !== '' && <Notice tone="success" title={notice} />}
-        </div>
+        <SaidNotice>{notice}</SaidNotice>
         {problem !== '' && (
           <div role="alert">
             <Notice tone="danger" title={problem} />

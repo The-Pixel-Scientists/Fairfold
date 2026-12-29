@@ -28,6 +28,7 @@ export { PagedToolbar, Pager, usePagedList } from './paged.tsx';
 export type { PagedFilter, PagedList, PagedToolbarProps } from './paged.tsx';
 export { PartyField } from './PartyField.tsx';
 export type { FoundParty, PartyFieldProps, PartyKind } from './PartyField.tsx';
+export { SaidNotice } from './SaidNotice.tsx';
 export { LinkButton, None, Nothing } from './small.tsx';
 export { useAction } from './useAction.tsx';
 export type { Action } from './useAction.tsx';
