@@ -8,6 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   DataTable,
   EmptyState,
+  Notice,
   PageHeader,
   Stats,
   Tag,
@@ -170,9 +171,9 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
 
   return (
     <>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {status}
-      </p>
+      <div role="status" className="empty:hidden">
+        {status !== '' && <Notice tone="success" title={status} />}
+      </div>
       {list.people.length === 0 ? (
         <EmptyState title="Nobody holds a seat yet">
           <p>Add the members of a board or group first. They then appear here to be invited.</p>

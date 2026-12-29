@@ -164,9 +164,9 @@ function Interests({ initial }: { initial: OwnInterests }) {
       >
         <SectionNav />
       </PageHeader>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {status}
-      </p>
+      <div role="status" className="empty:hidden">
+        {status !== '' && <Notice tone="success" title={status} />}
+      </div>
       <Notice
         tone={due ? 'warning' : 'success'}
         title={
