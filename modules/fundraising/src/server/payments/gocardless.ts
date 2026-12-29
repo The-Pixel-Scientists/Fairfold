@@ -18,6 +18,7 @@ import {
   type GocardlessEvent,
   type GocardlessPayment,
   type GocardlessPayout,
+  type GocardlessRefund,
 } from '../../contracts/payment-answers.ts';
 import type { PaymentKind } from '../../contracts/index.ts';
 import {
@@ -55,6 +56,9 @@ const CONFIRMED = new Set(['confirmed', 'paid_out']);
 /** What a payment is called the second time it comes in, after it failed and was tried again. */
 const againId = (id: string) => `${id}:2`;
 const failedId = (id: string) => `${id}:failed`;
+const returnedId = (refundId: string) => `${refundId}:returned`;
+/** A refund that can still be cancelled, or was. No money has gone, so it is not read until it has. */
+const NOT_GONE = new Set(['created', 'pending_submission', 'cancelled']);
 
 const payoutOf = (payout: GocardlessPayout): ServicePayout => ({
   externalId: payout.id,
@@ -186,20 +190,30 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     detail: '',
   });
 
-  /** A refund of a payment that came in twice is of the second one: the first had failed. */
-  async function refunded(refundId: string, cameAgain: CameAgain): Promise<ServiceEntry> {
-    const { refunds } = await ask(gocardlessRefundSchema, `refunds/${refundId}`);
-    const paymentId = refOf(refunds.links.payment);
+  const refundBy = async (refundId: string) =>
+    (await ask(gocardlessRefundSchema, `refunds/${refundId}`)).refunds;
+
+  /**
+   * A refund, or its money coming back because the donor's bank would not take
+   * it. One of a payment that came in twice is of the second: the first failed.
+   */
+  async function refunded(
+    refund: GocardlessRefund,
+    cameAgain: CameAgain,
+    returnedAt?: string,
+  ): Promise<ServiceEntry> {
+    const paymentId = refOf(refund.links.payment);
+    const returned = returnedAt !== undefined;
     return {
-      externalId: refunds.id,
-      kind: 'refund',
+      externalId: returned ? returnedId(refund.id) : refund.id,
+      kind: returned ? 'dispute_won' : 'refund',
       paymentRef:
         paymentId !== null && (await cameAgain(paymentId)) ? againId(paymentId) : paymentId,
-      payerRef: refOf(refunds.links.mandate),
-      takenAt: new Date(refunds.created_at),
-      amountMinor: -refunds.amount,
+      payerRef: refOf(refund.links.mandate),
+      takenAt: new Date(returnedAt ?? refund.created_at),
+      amountMinor: returned ? refund.amount : -refund.amount,
       feeMinor: 0,
-      currency: refunds.currency,
+      currency: refund.currency,
       ...NOBODY,
       detail: '',
     };
@@ -279,19 +293,37 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
         if (action === 'failed') failed.add(id);
       }
       const until = reached ?? to;
-      if (until > from) {
-        const refunds = (await events('refunds', from, until)).events.flatMap(
-          ({ links }) => refOf(links.refund) ?? [],
-        );
-        const cameAgain: CameAgain = async (id) =>
-          entries.has(againId(id)) || !(await missing([againId(id)])).has(againId(id));
-        for (const id of await missing(refunds)) entries.set(id, await refunded(id, cameAgain));
-      }
       const named = new Set(
         happened.flatMap(({ created_at: at, links }) =>
           new Date(at) < until ? (refOf(links.payout) ?? []) : [],
         ),
       );
+      if (until > from) {
+        const { events: refunds } = await events('refunds', from, until);
+        // A payout can have refunds in it and nothing else.
+        for (const { links } of refunds)
+          if (refOf(links.payout) !== null) named.add(links.payout ?? '');
+        const returnedAt = new Map(
+          refunds.flatMap(({ action, created_at: at, links }) => {
+            const id = action === 'funds_returned' ? refOf(links.refund) : null;
+            return id === null ? [] : [[id, at] as const];
+          }),
+        );
+        const ids = [...new Set(refunds.flatMap(({ links }) => refOf(links.refund) ?? []))];
+        const unread = await missing([...ids, ...[...returnedAt.keys()].map(returnedId)]);
+        const cameAgain: CameAgain = async (id) =>
+          entries.has(againId(id)) || !(await missing([againId(id)])).has(againId(id));
+        for (const id of ids) {
+          const at = returnedAt.get(id);
+          const back = at !== undefined && unread.has(returnedId(id));
+          if (!unread.has(id) && !back) continue;
+          const refund = await refundBy(id);
+          if (unread.has(id) && !NOT_GONE.has(refund.status ?? '')) {
+            entries.set(id, await refunded(refund, cameAgain));
+          }
+          if (back) entries.set(returnedId(id), await refunded(refund, cameAgain, at));
+        }
+      }
       const payouts: ServicePayout[] = [];
       for (const id of named) {
         const payout = await payoutBy(id);
@@ -333,6 +365,7 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
       let next: string | null | undefined;
       const { payouts } = await ask(gocardlessOnePayoutSchema, `payouts/${payoutId}`);
       const paidOn = payouts.arrival_date ?? payouts.created_at;
+      const cameAgain: CameAgain = async (id) => !(await missing([againId(id)])).has(againId(id));
       do {
         const page = await listed(gocardlessItemsSchema, 'payout_items', next, {
           payout: payoutId,
@@ -349,8 +382,10 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
           } else if (type === 'payment_paid_out' && payment !== null) {
             add(payment, async () => paid(await one(payment), paidOn));
           } else if ((type === 'payment_refunded' || type === 'refund') && refund !== null) {
-            add(refund, () =>
-              refunded(refund, async (id) => !(await missing([againId(id)])).has(againId(id))),
+            add(refund, async () => refunded(await refundBy(refund), cameAgain));
+          } else if (type === 'refund_funds_returned' && refund !== null) {
+            add(returnedId(refund), async () =>
+              refunded(await refundBy(refund), cameAgain, paidOn),
             );
           } else if (payment !== null) {
             const change = AFTER[type.replace(/^payment_/, '')];

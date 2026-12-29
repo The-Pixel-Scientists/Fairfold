@@ -223,13 +223,17 @@ export function readSignedAmount(value: string, digits: number): number | null {
   return size === null ? null : below && size !== 0 ? -size : size;
 }
 
-/** The two others are money in a payout that was no gift, such as a ticket. */
+/**
+ * A site takes back the Gift Aid on a donation it refunded. The two others
+ * are money in a payout that was no gift, such as a ticket.
+ */
 export const paymentFileKinds = [
   'payment',
   'refund',
   'dispute',
   'dispute_won',
   'gift_aid',
+  'gift_aid_back',
   'other_in',
   'other_out',
 ] as const;
@@ -238,7 +242,7 @@ export type PaymentFileKind = (typeof paymentFileKinds)[number];
 
 /** Whether a row is money that went out. Its amount is above zero either way. */
 export const wentOut = (kind: PaymentFileKind): boolean =>
-  kind === 'refund' || kind === 'dispute' || kind === 'other_out';
+  kind === 'refund' || kind === 'dispute' || kind === 'gift_aid_back' || kind === 'other_out';
 
 const GIFT_AID = /\bgift ?aid\b|\btax reclaim\b/i;
 const DISPUTE = /dispute|charge ?back/i;
@@ -275,7 +279,7 @@ export function paymentFileKind(
   // A refund that failed is the donor's money back with the charity.
   const returned = /fail\w* refund|refund fail/i.test(type);
   if (!returned && NOT_DONE.test(type)) return null;
-  if (GIFT_AID.test(type)) return amountMinor > 0 ? 'gift_aid' : 'other_out';
+  if (GIFT_AID.test(type)) return amountMinor > 0 ? 'gift_aid' : 'gift_aid_back';
   const kind = returned
     ? 'dispute_won'
     : DISPUTE.test(type)
@@ -283,8 +287,12 @@ export function paymentFileKind(
       : amountMinor < 0 || BACK.test(type) || BACK.test(status)
         ? 'refund'
         : 'payment';
-  return SOLD.test(category) ? (wentOut(kind) ? 'other_out' : 'other_in') : kind;
+  return asSold(kind, category);
 }
+
+/** What a row is once what was paid for is known: a ticket is no gift. */
+export const asSold = (kind: PaymentFileKind, category: string): PaymentFileKind =>
+  SOLD.test(category) ? (wentOut(kind) ? 'other_out' : 'other_in') : kind;
 
 /** Leaves room for what is added to tell a refund or Gift Aid from the payment it is about. */
 export const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,59}$/;
@@ -313,7 +321,14 @@ export const paymentFileRowSchema = z.strictObject({
 
 export type PaymentFileRow = z.infer<typeof paymentFileRowSchema>;
 
-/** What each entry is kept under, so that the same row is never taken in twice. */
+/** What a payout is called that the file does not name, where somebody said which day it arrived. */
+export const unnamedPayout = (arrivedOn: string, first: string): string =>
+  `${arrivedOn} ${first}`.slice(0, 60).trimEnd();
+
+/** Whether a payout has the name we gave it, and not one of the site's own. */
+export const isUnnamedPayout = (payout: string): boolean => /^\d{4}-\d{2}-\d{2} /.test(payout);
+
+/** What an entry is kept under before its payout is known. */
 export function entryIdOf(
   platform: FilePlatform,
   kind: PaymentFileKind,
@@ -325,9 +340,29 @@ export function entryIdOf(
 ): string {
   // PayPal gives a refund a reference of its own. The sites use the donation's.
   if (kind === 'payment' || platform === 'paypal') return ref;
-  const id = `${ref}/${kind.replace('_', '-')}`;
+  const id = `${ref}/${kind.replaceAll('_', '-')}`;
   // A gift can be given back a part at a time, so the reference alone does not tell two apart.
   return kind === 'gift_aid' ? id : `${id}/${takenOn.replaceAll('-', '')}/${String(amountMinor)}`;
+}
+
+/**
+ * What each entry is kept under, so that the same row is never taken in
+ * twice. JustGiving gives every refund the day of the donation, so two of the
+ * same size are told apart by the payouts they came out of.
+ */
+export function fullIdOf(
+  platform: FilePlatform,
+  kind: PaymentFileKind,
+  row: Pick<PaymentFileRow, 'reference' | 'takenOn' | 'amountMinor' | 'payout'>,
+): string {
+  const id = entryIdOf(platform, kind, row);
+  return row.payout === null ||
+    platform === 'paypal' ||
+    kind === 'payment' ||
+    kind === 'gift_aid' ||
+    isUnnamedPayout(row.payout.reference)
+    ? id
+    : `${id}/${row.payout.reference}`;
 }
 
 export const paymentFileSchema = z
@@ -349,12 +384,15 @@ export const paymentFileSchema = z
   })
   .refine(
     ({ platform, rows }) =>
-      new Set(rows.map((row) => entryIdOf(platform, row.kind, row))).size === rows.length,
+      new Set(rows.map((row) => fullIdOf(platform, row.kind, row))).size === rows.length,
     { path: ['rows'], ...says(fundraisingMessages.fileRepeats) },
   )
   .refine(
     ({ claimsGiftAid, rows }) =>
-      claimsGiftAid || rows.every((row) => row.giftAidMinor === 0 && row.kind !== 'gift_aid'),
+      claimsGiftAid ||
+      rows.every(
+        (row) => row.giftAidMinor === 0 && row.kind !== 'gift_aid' && row.kind !== 'gift_aid_back',
+      ),
     { path: ['rows'], ...says(fundraisingMessages.fileGiftAid) },
   )
   .refine(
@@ -385,6 +423,14 @@ export const paidInByHand = (reference: string, arrivedOn: string): string =>
   `This file says which payout some gifts were in, and you have already paid them in by hand${
     reference === '' ? '' : ` as ${reference}`
   }, which reached the bank on ${formatDay(arrivedOn)}. Undo that paying-in first, then take the file in again. If it cannot be undone, leave those gifts out of the file.`;
+
+/** Why a file is refused that says a site claimed on gifts somebody is about to claim on. */
+export const claimingThere = (references: readonly string[]): string =>
+  `This file says the site has claimed Gift Aid on gifts that are on the claim you are making up: ${references
+    .slice(0, 5)
+    .join(', ')}${
+    references.length > 5 ? ` and ${String(references.length - 5)} more` : ''
+  }. Take them off that claim, or delete it, then take the file in again.`;
 
 /** Why a file is refused that adds to a payout whose sums are fixed. */
 export const payoutIsSettled = (reference: string): string =>

@@ -139,15 +139,18 @@ export const gocardlessEventsSchema = z.object({
   linked: z.object({ payments: z.array(gocardlessPayment).nullish() }).nullish(),
 });
 
-export const gocardlessRefundSchema = z.object({
-  refunds: z.object({
-    id: z.string(),
-    amount: whole,
-    created_at: z.string(),
-    currency: z.string(),
-    links: z.object({ payment: text, mandate: text }),
-  }),
+const gocardlessRefund = z.object({
+  id: z.string(),
+  amount: whole,
+  created_at: z.string(),
+  currency: z.string(),
+  status: text,
+  links: z.object({ payment: text, mandate: text }),
 });
+
+export type GocardlessRefund = z.infer<typeof gocardlessRefund>;
+
+export const gocardlessRefundSchema = z.object({ refunds: gocardlessRefund });
 
 export const gocardlessMandateSchema = z.object({
   mandates: z.object({ id: z.string(), links: z.object({ customer: text }) }),

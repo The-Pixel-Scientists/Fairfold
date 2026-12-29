@@ -162,6 +162,9 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
                 ) : (
                   help !== undefined && <span>{help}</span>
                 )}
+                {gift.aid === 'claimed' && gift.giftAidBar === 'platform' && (
+                  <span>The giving site claimed on it too, so your tax goes back to HMRC.</span>
+                )}
               </span>
             ),
           },
@@ -195,7 +198,9 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
               </>
             ),
           })),
-          ...(gift.voidReason === null || gift.claim === null || gift.claim.status === 'draft'
+          ...((gift.voidReason === null && gift.giftAidBar !== 'platform') ||
+          gift.claim === null ||
+          gift.claim.status === 'draft'
             ? []
             : [
                 {

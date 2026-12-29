@@ -33,7 +33,7 @@ describe('a row of a giving site’s file', () => {
   it('is money out where it is a refund, about the payment it names', () => {
     expect(entriesOf('justgiving', row({ kind: 'refund', feeMinor: -20 }))).toMatchObject([
       {
-        id: 'D-1/refund/20261201/1000',
+        id: 'D-1/refund/20261201/1000/P-1',
         about: 'D-1',
         amountMinor: -1000,
         feeMinor: -20,

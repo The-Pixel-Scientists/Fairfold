@@ -346,6 +346,13 @@ export async function putSmallOn(
 /** How many lines one statement adds: PostgreSQL allows 65,535 values in one. */
 const LINES_AT_ONCE = 1_000;
 
+/** The gifts any tax claimed on goes back for: taken out, or claimed on by a giving site too. */
+export const taxGoesBack = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.gift')
+    .select('id')
+    .where((eb) => eb.or([eb('status', '=', 'voided'), eb('gift_aid_bar', '=', 'platform')]));
+
 /** Gives back, on a claim, what was claimed on small donations paid back since they were claimed. */
 export async function giveSmallBack(
   tx: Tx,
@@ -363,7 +370,7 @@ export async function giveSmallBack(
         .innerJoin('fundraising.gift as g', 'g.id', 's.gift_id')
         .where('s.kind', '=', 'gift')
         .where('c.status', '<>', 'draft')
-        .where('g.status', '=', 'voided')
+        .where('g.id', 'in', taxGoesBack(tx))
         .where((eb) =>
           eb.not(
             eb.exists(
@@ -472,15 +479,13 @@ export async function checkSmall(
   }
 }
 
-/** Takes off a claim the small donations that were taken out since it was sent. */
+/** Takes off a claim the small donations that were taken out, or claimed on by a site, since it was sent. */
 export async function dropSmallTakenOut(tx: Tx, claimId: string): Promise<void> {
   await fundraisingDb(tx)
     .deleteFrom(LINE)
     .where('claim_id', '=', claimId)
     .where('kind', '=', 'gift')
-    .where('gift_id', 'in', (eb) =>
-      eb.selectFrom('fundraising.gift').select('id').where('status', '=', 'voided'),
-    )
+    .where('gift_id', 'in', taxGoesBack(tx))
     .execute();
 }
 

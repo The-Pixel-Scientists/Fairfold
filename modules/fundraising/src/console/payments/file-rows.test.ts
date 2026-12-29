@@ -133,21 +133,43 @@ describe('Enthuse’s own columns', () => {
   });
 });
 
+describe('a row that was in a payout, whatever the site calls it', () => {
+  const heading =
+    'Payment ID,Payment Date,Payment Transaction Type,Payment Amount,Payout Net Amount,Payout ID,Payout Paid On';
+
+  it('is money that went back where it took money out, and is asked about where it did not', () => {
+    const { rows, unread, passed } = read(
+      [
+        heading,
+        'E1,01/12/2026,Unpaid,-40.00,-40.00,po_1,03/12/2026',
+        'E2,01/12/2026,Unpaid,40.00,38.80,po_1,03/12/2026',
+        'E3,01/12/2026,Unpaid,40.00,0.00,po_1,03/12/2026',
+        'E4,01/12/2026,Unpaid,40.00,38.80,,',
+      ].join('\n'),
+      'enthuse',
+    );
+    expect(rows).toMatchObject([{ reference: 'E1', kind: 'refund', amountMinor: 4000 }]);
+    expect(unread).toMatchObject([{ line: 3 }]);
+    expect(passed).toBe(2);
+  });
+});
+
 describe('rows with no payout', () => {
   const { rows } = read(
     [
-      'Donation Reference,Donation Date,Type,Donation Amount,Gift Aid Amount,Net Amount',
+      'Donation Reference,Donation Date,Type,Donation Amount,Gift Aid Amount,Net Amount,Payment Category',
       'D1,01/12/2026,Donation,27.50,7.50,34.00',
       'D2,02/12/2026,Donation,15.00,,14.39',
       'D3,02/12/2026,Gift Aid,-2.00,,',
+      'D4,02/12/2026,Payment,5.00,,5.00,Ticket',
     ].join('\n'),
   );
 
   it('go in one payout, to the penny, where somebody says which day they arrived', () => {
-    expect(reached(rows)).toBe(3400 + 1439 - 200);
+    expect(reached(rows)).toBe(3400 + 1439 - 200 + 500);
     const taken = rowsToTake(rows, '2026-12-08');
     expect(payoutsIn(taken)).toEqual([
-      { reference: '2026-12-08 D1', on: '2026-12-08', payments: 2, amountMinor: 4639 },
+      { reference: '2026-12-08 D1', on: '2026-12-08', payments: 2, amountMinor: 5139 },
     ]);
   });
 
@@ -156,6 +178,7 @@ describe('rows with no payout', () => {
     expect(taken.map(({ reference, payout }) => [reference, payout])).toEqual([
       ['D1', null],
       ['D2', null],
+      ['D3', null],
     ]);
   });
 });

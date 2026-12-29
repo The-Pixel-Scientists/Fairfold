@@ -51,6 +51,7 @@ import {
   readSmallYears,
   smallOnClaims,
   smallTax,
+  taxGoesBack,
   type ClaimSmall,
 } from './small-donations.ts';
 import { claimBy, giftsStanding, readAidFacts } from './standing.ts';
@@ -62,14 +63,14 @@ export interface ClaimParams {
 /** What holds a gift up, in the order a person would put it right. */
 const HELD: readonly AidStanding[] = ['undeclared', 'unconfirmed', 'benefit', 'late', 'barred'];
 
-/** The tax to give back for gifts taken out since they were claimed on and sent. */
+/** The tax to give back for gifts taken out, or claimed on by a giving site, since a claim was sent. */
 async function owedBack(tx: Tx): Promise<number> {
   const rows = await fundraisingDb(tx)
     .selectFrom('fundraising.gift as g')
     .innerJoin('fundraising.gift_aid as a', 'a.gift_id', 'g.id')
     .innerJoin('fundraising.claim as c', 'c.id', 'a.claim_id')
     .select((eb) => ['c.rate_percent', eb.fn.sum<string>('g.amount_minor').as('amount')])
-    .where('g.status', '=', 'voided')
+    .where('g.id', 'in', taxGoesBack(tx))
     .where('a.claim_status', '<>', 'draft')
     .where('a.given_back_claim_id', 'is', null)
     .groupBy('c.rate_percent')
@@ -437,7 +438,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
     ) {
       throw deps.refuse(409, fundraisingRefusals.claimNothing);
     }
-    // What was claimed on a gift that has since been taken out is given back here.
+    // What was claimed on a gift that has since been taken out, or that a site claimed on too, is given back.
     const back = await db
       .insertInto('fundraising.claim_line')
       .columns(columns)
@@ -447,7 +448,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
           .innerJoin('fundraising.gift as g', 'g.id', 'l.gift_id')
           .innerJoin('fundraising.gift_aid as a', 'a.gift_id', 'g.id')
           .where('l.kind', '=', 'gift')
-          .where('g.status', '=', 'voided')
+          .where('g.id', 'in', taxGoesBack(tx))
           .where('a.claim_status', '<>', 'draft')
           .where('a.given_back_claim_id', 'is', null)
           .select((eb) => [
@@ -865,14 +866,12 @@ export function claimHandlers(deps: FundraisingDependencies) {
       hmrc_reference: null,
     });
     await keep(tx, row.id, null);
-    // A gift taken out since it was sent was never claimed after all.
+    // A gift taken out since it was sent, or that a site claimed on, was never claimed after all.
     const lines = await fundraisingDb(tx)
       .deleteFrom('fundraising.claim_line')
       .where('claim_id', '=', row.id)
       .where('kind', '=', 'gift')
-      .where('gift_id', 'in', (eb) =>
-        eb.selectFrom('fundraising.gift').select('id').where('status', '=', 'voided'),
-      )
+      .where('gift_id', 'in', taxGoesBack(tx))
       .returning('declaration_id')
       .execute();
     await release(tx, lines);

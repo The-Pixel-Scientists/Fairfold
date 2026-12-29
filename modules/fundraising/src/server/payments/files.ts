@@ -8,12 +8,15 @@
 
 import {
   entryIdOf,
+  fullIdOf,
   fundraisingMessages,
   fundraisingRefusals,
+  isUnnamedPayout,
   paidInByHand,
   payoutIsSettled,
   type FilePlatform,
   type PaymentFile,
+  type PaymentFileKind,
   type PaymentFileList,
   type PaymentFileRow,
   type PaymentFileTaken,
@@ -31,11 +34,14 @@ import {
 import { checkMoney } from '../money.ts';
 import { mayUse, readSettings } from '../settings.ts';
 import { leaveOutReturns, settleDeposits } from './decide.ts';
+import { barClaimedThere } from './site-aid.ts';
 
 const FILES_SHOWN = 20;
 
 interface Entry {
   readonly id: string;
+  /** What it is called where no payout is known for it. */
+  readonly plainId: string;
   readonly kind: PaymentKind;
   readonly about: string;
   readonly takenOn: string;
@@ -50,12 +56,24 @@ interface Entry {
   readonly left: boolean;
 }
 
+const KINDS: Readonly<Record<PaymentFileKind, PaymentKind>> = {
+  payment: 'payment',
+  refund: 'refund',
+  dispute: 'dispute',
+  dispute_won: 'dispute_won',
+  gift_aid: 'gift_aid',
+  gift_aid_back: 'gift_aid',
+  other_in: 'other',
+  other_out: 'other',
+};
+
 /** What a row says happened: the payment, and any Gift Aid that came with it. */
 export function entriesOf(platform: FilePlatform, row: PaymentFileRow): Entry[] {
   const named = row.kind === 'payment';
   const one: Entry = {
-    id: entryIdOf(platform, row.kind, row),
-    kind: row.kind === 'other_in' || row.kind === 'other_out' ? 'other' : row.kind,
+    id: fullIdOf(platform, row.kind, row),
+    plainId: entryIdOf(platform, row.kind, row),
+    kind: KINDS[row.kind],
     about: row.about ?? row.reference,
     takenOn: row.takenOn,
     amountMinor: wentOut(row.kind) ? -row.amountMinor : row.amountMinor,
@@ -72,6 +90,7 @@ export function entriesOf(platform: FilePlatform, row: PaymentFileRow): Entry[] 
     {
       ...one,
       id: entryIdOf(platform, 'gift_aid', row),
+      plainId: entryIdOf(platform, 'gift_aid', row),
       kind: 'gift_aid',
       amountMinor: row.giftAidMinor,
       feeMinor: 0,
@@ -123,26 +142,15 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
       throw field(`rows.${String(late)}.takenOn`, fundraisingMessages.receivedOn);
     }
 
-    const entries = body.rows.flatMap((row) => entriesOf(platform, row));
+    const entries = await onTheirOwnDays(
+      tx,
+      platform,
+      body.rows.flatMap((row) => entriesOf(platform, row)),
+    );
     if (new Set(entries.map(({ id }) => id)).size !== entries.length) {
       throw field('rows', fundraisingMessages.fileRepeats);
     }
-    const here = new Map(
-      (
-        await db
-          .selectFrom('fundraising.payment')
-          .select(['id', 'external_id', 'import_id', 'deposit_id', 'amount_minor', 'gift_id'])
-          .where('platform', '=', platform)
-          .where(
-            'external_id',
-            'in',
-            entries.map(({ id }) => id),
-          )
-          .orderBy('id')
-          .forUpdate()
-          .execute()
-      ).map((payment) => [payment.external_id, payment]),
-    );
+    const here = await readHere(tx, platform, entries);
     const fresh = entries.filter(({ id }) => !here.has(id));
     // A later file can say which payout took a payment that an earlier one had no payout for.
     const paidOut = entries.flatMap((entry) => {
@@ -235,6 +243,15 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
         .where('id', '=', entry.paymentId)
         .execute();
     }
+    await barClaimedThere(
+      deps,
+      tx,
+      context,
+      platform,
+      fresh.flatMap(({ kind, about, amountMinor }) =>
+        kind === 'gift_aid' && amountMinor > 0 ? about : [],
+      ),
+    );
     await leaveOutReturns(tx);
     await settleDeposits(tx);
     await context.audit.record({
@@ -246,6 +263,108 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
       },
     });
     return { ...(await readPaymentFile(tx, id)), taken: Math.min(taken, body.rows.length) };
+  }
+
+  /**
+   * JustGiving gives a refund the day of the donation and no day of its own.
+   * It went back when it left the bank, so it has the day of its payout.
+   */
+  async function onTheirOwnDays(
+    tx: Tx,
+    platform: FilePlatform,
+    entries: readonly Entry[],
+  ): Promise<Entry[]> {
+    const isBack = ({ kind }: Entry) => kind === 'refund' || kind === 'dispute';
+    const about = entries.filter(isBack).map((entry) => entry.about);
+    if (about.length === 0) return [...entries];
+    const paid = await fundraisingDb(tx)
+      .selectFrom('fundraising.payment')
+      .select((eb) => ['external_id', eb.cast<string>('taken_on', 'text').as('taken_on')])
+      .where('platform', '=', platform)
+      .where('kind', '=', 'payment')
+      .where('external_id', 'in', [...new Set(about)])
+      .execute();
+    const given = new Map([
+      ...entries.flatMap(({ kind, id, takenOn }) =>
+        kind === 'payment' ? [[id, takenOn] as const] : [],
+      ),
+      ...paid.map((payment) => [payment.external_id, payment.taken_on] as const),
+    ]);
+    return entries.map((entry) =>
+      isBack(entry) &&
+      entry.payout !== null &&
+      entry.payout.on > entry.takenOn &&
+      given.get(entry.about) === entry.takenOn
+        ? { ...entry, takenOn: entry.payout.on }
+        : entry,
+    );
+  }
+
+  /**
+   * The entries that are here already, each by its id in this file. A refund
+   * is known by its payout too, and one file can name the payout where
+   * another did not. Two of the same size are never taken for one while
+   * their payouts differ.
+   */
+  async function readHere(tx: Tx, platform: FilePlatform, entries: readonly Entry[]) {
+    const ids = [...new Set(entries.flatMap(({ id, plainId }) => [id, plainId]))];
+    const rows = await fundraisingDb(tx)
+      .selectFrom('fundraising.payment as p')
+      .leftJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
+      .select((eb) => [
+        'p.id',
+        'p.external_id',
+        'p.import_id',
+        'p.deposit_id',
+        'p.amount_minor',
+        'p.gift_id',
+        'd.external_id as payout',
+        eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
+      ])
+      .where('p.platform', '=', platform)
+      .where((eb) =>
+        eb.or([
+          eb('p.external_id', 'in', ids),
+          eb.and([
+            eb('p.payment_ref', 'in', [...new Set(entries.map(({ about }) => about))]),
+            eb('p.kind', 'not in', ['payment']),
+          ]),
+        ]),
+      )
+      .orderBy('p.id')
+      .forUpdate('p')
+      .execute();
+    const found = new Map<string, (typeof rows)[number]>();
+    const used = new Set<string>();
+    const take = (entry: Entry, row: (typeof rows)[number] | undefined) => {
+      if (row === undefined) return;
+      found.set(entry.id, row);
+      used.add(row.id);
+    };
+    for (const entry of entries) {
+      take(
+        entry,
+        rows.find((row) => row.external_id === entry.id),
+      );
+    }
+    for (const entry of entries) {
+      if (found.has(entry.id)) continue;
+      const { payout, plainId } = entry;
+      take(
+        entry,
+        rows.find((row) =>
+          used.has(row.id)
+            ? false
+            : payout === null || isUnnamedPayout(payout.reference)
+              ? row.external_id.startsWith(`${plainId}/`)
+              : row.external_id === plainId &&
+                (row.payout === null ||
+                  row.payout === payout.reference ||
+                  (isUnnamedPayout(row.payout) && row.arrived_on === payout.on)),
+        ),
+      );
+    }
+    return found;
   }
 
   /**

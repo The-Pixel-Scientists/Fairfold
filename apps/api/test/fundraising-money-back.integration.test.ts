@@ -147,7 +147,9 @@ const take = (...rows: PaymentFileRow[]) =>
       methodKey: 'platform',
       campaignId: null,
       fundId: null,
-      claimsGiftAid: rows.some(({ giftAidMinor }) => giftAidMinor > 0),
+      claimsGiftAid: rows.some(
+        ({ kind, giftAidMinor }) => giftAidMinor > 0 || kind.startsWith('gift_aid'),
+      ),
       receipts: false,
       rows,
     }),
@@ -315,6 +317,65 @@ describe('a payout that was matched', () => {
     const id = listed.find(({ arrivedOn }) => arrivedOn === on(3))?.id ?? '';
     expect((await payments(`?payout=${id}`)).map(({ reference }) => reference)).toEqual([
       expect.stringContaining('M4'),
+    ]);
+  });
+});
+
+describe('a refund two files tell of', () => {
+  const refunds = async (reference: string) =>
+    (await payments()).filter((each) => each.reference.startsWith(`${reference}/refund`));
+
+  it('is one refund, whichever file names its payout', async () => {
+    const payout = { reference: 'PB1', on: on(2) };
+    const lost = (change = {}) => back('N1', 'N1', 1000, { takenOn: on(12), ...change });
+    await take(row('N1'), lost());
+    await take(row('N2', { payout }), lost({ payout }));
+    expect(await refunds('N1')).toMatchObject([{ payout: { on: on(2) } }]);
+    // The file with no payouts in it, again, and then the one with them.
+    await take(row('N3'), lost());
+    await take(row('N4', { payout }), lost({ payout }));
+    expect(await refunds('N1')).toHaveLength(1);
+    // One of the same size in a later payout is another refund.
+    await take(row('N5'), lost({ payout: { reference: 'PB2', on: on(1) } }));
+    expect(await refunds('N1')).toHaveLength(2);
+  });
+
+  it('is one refund where somebody said which day it reached the bank', async () => {
+    const said = { reference: `${on(4)} N6`, on: on(4) };
+    const lost = (change = {}) => back('N6', 'N6', 1000, { takenOn: on(12), ...change });
+    await take(row('N6', { payout: said }), lost({ payout: said }));
+    await take(row('N7'), lost({ payout: { reference: 'PB3', on: on(4) } }));
+    expect(await refunds('N6')).toHaveLength(1);
+  });
+});
+
+describe('Gift Aid the site paid', () => {
+  it('keeps a gift off a claim though its payment is recorded afterwards', async () => {
+    await take(row('A1'));
+    await take(row('A1', { kind: 'gift_aid', amountMinor: 1250 }));
+    expect((await record('A1', { donorId: ada.id })).giftAidBar).toBe('platform');
+  });
+
+  it('comes off the fund again as the site takes it back, a part at a time', async () => {
+    const payout = (reference: string, days: number) => ({ reference, on: on(days) });
+    await take(row('A3', { giftAidMinor: 1250, payout: payout('PA1', 8) }));
+    await record('A3', { fundId: hall });
+    const before = await fundNet(hall);
+    const less = (reference: string, days: number) =>
+      row('A3', {
+        kind: 'gift_aid_back',
+        amountMinor: 250,
+        payout: payout(reference, days),
+      });
+    await take(less('PA2', 5));
+    await take(less('PA3', 4));
+    expect(await fundNet(hall)).toBe(before - 500);
+    const taken = (await sums()).filter(({ reference }) =>
+      ['PA2', 'PA3'].includes(reference ?? ''),
+    );
+    expect(taken.map(({ netMinor }) => netMinor)).toEqual([-250, -250]);
+    expect(taken[0]?.lines).toMatchObject([
+      { kind: 'gift_aid', amountMinor: 250, out: true, fundId: hall },
     ]);
   });
 });

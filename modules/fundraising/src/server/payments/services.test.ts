@@ -565,6 +565,92 @@ describe('GoCardless', () => {
     expect(sent.filter(({ url }) => url.pathname === '/payouts/PO-BELOW')).toHaveLength(1);
   });
 
+  // As its sandbox tells it: a refund is created, paid, fails, and only then comes back.
+  const refundEvent = (action: string, on: string, payout?: string) => ({
+    id: `EV-RF1-${action}`,
+    action,
+    created_at: `${on}T10:00:00.000Z`,
+    links: { refund: 'RF1', payment: 'PM1', mandate: 'MD1', payout },
+  });
+  const refundAs = (status: string) => ({
+    '/events?payments': { events: [] },
+    '/refunds/RF1': {
+      refunds: {
+        id: 'RF1',
+        amount: 500,
+        created_at: '2026-12-02T10:00:00.000Z',
+        currency: 'GBP',
+        status,
+        links: { payment: 'PM1', mandate: 'MD1' },
+      },
+    },
+  });
+  const readRefund = async (status: string, events: readonly object[], more: object = {}) =>
+    gocardlessClient({
+      key,
+      fetch: service({ ...refundAs(status), '/events?refunds': { events }, ...more }).send,
+    }).read(day('2026-12-01'), day('2026-12-08'), butNot('PM1'));
+
+  it('reads no refund that has not gone, or was cancelled before it went', async () => {
+    const created = refundEvent('created', '2026-12-02');
+    expect((await readRefund('created', [created])).entries).toEqual([]);
+    const cancelled = refundEvent('cancelled', '2026-12-03');
+    expect((await readRefund('cancelled', [created, cancelled])).entries).toEqual([]);
+    expect((await readRefund('paid', [created])).entries).toHaveLength(1);
+  });
+
+  it('gives the money back once a refund is returned, and not as soon as it fails', async () => {
+    const failed = [
+      refundEvent('created', '2026-12-02'),
+      refundEvent('paid', '2026-12-03'),
+      refundEvent('failed', '2026-12-04'),
+    ];
+    expect((await readRefund('bounced', failed)).entries).toMatchObject([{ externalId: 'RF1' }]);
+    const returned = refundEvent('funds_returned', '2026-12-05', 'PO-GONE');
+    expect((await readRefund('funds_returned', [...failed, returned])).entries).toMatchObject([
+      { externalId: 'RF1', kind: 'refund', amountMinor: -500, paymentRef: 'PM1' },
+      { externalId: 'RF1:returned', kind: 'dispute_won', amountMinor: 500, paymentRef: 'PM1' },
+    ]);
+  });
+
+  it('finds a payout with nothing in it but refunds, and says what is in it', async () => {
+    const payout = {
+      id: 'PO-REFUNDS',
+      amount: 0,
+      arrival_date: null,
+      created_at: '2026-12-05T00:00:00.000Z',
+      currency: 'GBP',
+      reference: 'SETTLED',
+      status: 'paid',
+    };
+    const links = { payment: 'PM1', mandate: 'MD1', refund: 'RF1' };
+    const more = {
+      '/payouts/PO-REFUNDS': { payouts: payout },
+      '/payout_items': {
+        payout_items: [
+          { type: 'payment_refunded', amount: '-500.0', links },
+          { type: 'refund_funds_returned', amount: '500.0', links },
+        ],
+      },
+    };
+    const settled = refundEvent('refund_settled', '2026-12-05', 'PO-REFUNDS');
+    const { payouts } = await readRefund('funds_returned', [settled], more);
+    expect(payouts).toMatchObject([
+      { externalId: 'PO-REFUNDS', amountMinor: 0, status: 'arrived' },
+    ]);
+    const client = gocardlessClient({
+      key,
+      fetch: service({ ...refundAs('funds_returned'), ...more }).send,
+    });
+    expect(await client.contents('PO-REFUNDS', butNot('PM1'))).toMatchObject({
+      ids: expect.arrayContaining(['RF1', 'RF1:returned']) as string[],
+      entries: [
+        { externalId: 'RF1', amountMinor: -500 },
+        { externalId: 'RF1:returned', kind: 'dispute_won', amountMinor: 500 },
+      ],
+    });
+  });
+
   it('dates a payment no later than the day it was confirmed, though it was tried again since', async () => {
     const { send } = service({
       '/events?payments': {

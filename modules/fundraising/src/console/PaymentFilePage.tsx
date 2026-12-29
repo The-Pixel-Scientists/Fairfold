@@ -383,7 +383,9 @@ function LookOver({
   const returned = of('dispute_won');
   const others = [...of('other_in'), ...of('other_out')];
   const giftAid =
-    inAll(of('gift_aid')) + body.rows.reduce((sum, { giftAidMinor }) => sum + giftAidMinor, 0);
+    inAll(of('gift_aid')) -
+    inAll(of('gift_aid_back')) +
+    body.rows.reduce((sum, { giftAidMinor }) => sum + giftAidMinor, 0);
   const fees = body.rows.reduce((sum, { feeMinor }) => sum + feeMinor, 0);
   const payouts = payoutsIn(body.rows);
   const amount = (minor: number) => money(minor, body.currency);
@@ -402,7 +404,11 @@ function LookOver({
           others.length > 0
             ? `${count(others.length, 'row')} of other money, such as tickets, which ${others.length === 1 ? 'is' : 'are'} no gift and only ${others.length === 1 ? 'counts' : 'count'} towards the payout.`
             : '',
-          giftAid > 0 ? `${amount(giftAid)} of Gift Aid the site claimed.` : '',
+          giftAid === 0
+            ? ''
+            : giftAid > 0
+              ? `${amount(giftAid)} of Gift Aid the site claimed.`
+              : `${amount(-giftAid)} of Gift Aid the site took back.`,
           fees !== 0 ? `${amount(fees)} in fees.` : '',
           passed > 0
             ? `${count(passed, 'row')} left out: not a donation, or it never went through.`

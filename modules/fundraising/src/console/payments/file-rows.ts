@@ -7,10 +7,12 @@ import { readDay } from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import {
-  entryIdOf,
+  asSold,
+  fullIdOf,
   PAYMENT_REFERENCE_PATTERN,
   paymentFileKind,
   readSignedAmount,
+  unnamedPayout,
   wentOut,
 } from '../../contracts/index.ts';
 import type { FilePlatform, PaymentFileField, PaymentFileRow } from '../../contracts/index.ts';
@@ -82,19 +84,32 @@ export function readPaymentRows(
       cell(field) === '' ? 0 : readSignedAmount(cell(field), digits);
 
     const amount = readSignedAmount(cell('amount'), digits);
-    const kind =
+    let kind =
       amount === null || amount === 0
         ? null
         : giftAidReport
           ? amount > 0
             ? 'gift_aid'
-            : 'other_out'
+            : 'gift_aid_back'
           : paymentFileKind(platform, {
               type: cell('type'),
               status: cell('status'),
               category: cell('category'),
               amountMinor: amount,
             });
+    const payout = cell('payout');
+    const inPayout = payout !== '' && !NO_PAYOUT.test(payout);
+    const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
+    if (amount !== null && amount !== 0 && kind === null && inPayout && net !== 0 && net != null) {
+      // Whatever the site calls it, the payout has less in it for a row below zero.
+      if (net > 0) {
+        wrong(
+          `It is marked “${cell('type') || cell('status')}” and is in a payout, so we cannot tell what it was.`,
+        );
+        return;
+      }
+      kind = asSold('refund', cell('category'));
+    }
     if (amount === 0 || (amount !== null && kind === null)) {
       passed += 1;
       return;
@@ -103,7 +118,7 @@ export function readPaymentRows(
       wrong(`“${cell('amount')}” is not an amount we can read.`);
       return;
     }
-    if (kind === 'gift_aid' && !claimsGiftAid) {
+    if ((kind === 'gift_aid' || kind === 'gift_aid_back') && !claimsGiftAid) {
       wrong('It is Gift Aid the site paid. Say that the site claims the Gift Aid to take it in.');
       return;
     }
@@ -139,7 +154,6 @@ export function readPaymentRows(
       claimsGiftAid &&
       (columns.giftAidStatus === undefined || isClaimed(cell('giftAidStatus')));
     const giftAid = claimed ? optional('giftAid') : 0;
-    const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
     const fee = optional('fee');
     if (giftAid === null || net === null || fee === null) {
       wrong('Its fee, Gift Aid or amount after fees cannot be read.');
@@ -151,7 +165,7 @@ export function readPaymentRows(
     const aid = net !== undefined && Math.abs(net) <= size ? 0 : Math.abs(giftAid);
     // The amount after fees is what reaches the bank, so it says more than a single fee can.
     const inTheRow = (out ? -size : size) + aid;
-    const row: PaymentFileRow = {
+    const read: PaymentFileRow = {
       kind,
       reference,
       about:
@@ -173,24 +187,20 @@ export function readPaymentRows(
       detail: text(cell('detail'), 300),
       payout: null,
     };
-    const id = entryIdOf(platform, kind, row);
-    if (seen.has(id)) {
-      wrong('An earlier row of this file has the same reference.');
-      return;
-    }
-    const payout = cell('payout');
-    if (payout !== '' && !NO_PAYOUT.test(payout)) {
+    let row = read;
+    if (inPayout) {
       const on = cell('payoutOn') === '' ? takenOn : readDay(cell('payoutOn'));
       if (on === null || !PAYMENT_REFERENCE_PATTERN.test(payout)) {
         wrong('Its payout reference or the day of the payout cannot be read.');
         return;
       }
       // One still on its way comes in with a later file, once it has arrived.
-      if (on <= today) {
-        seen.add(id);
-        rows.push({ ...row, payout: { reference: payout, on } });
-        return;
-      }
+      if (on <= today) row = { ...read, payout: { reference: payout, on } };
+    }
+    const id = fullIdOf(platform, kind, row);
+    if (seen.has(id)) {
+      wrong('An earlier row of this file has the same reference.');
+      return;
     }
     seen.add(id);
     rows.push(row);
@@ -219,7 +229,7 @@ export function rowsToTake(
   const payout =
     arrivedOn === null || first === undefined
       ? null
-      : { reference: `${arrivedOn} ${first.reference}`.slice(0, 60).trimEnd(), on: arrivedOn };
+      : { reference: unnamedPayout(arrivedOn, first.reference), on: arrivedOn };
   return rows
     .map((row) => (row.payout === null ? { ...row, payout } : row))
     .filter((row) => row.payout !== null || (row.kind !== 'other_in' && row.kind !== 'other_out'));

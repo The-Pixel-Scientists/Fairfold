@@ -278,7 +278,7 @@ CREATE TABLE fundraising.payment (
     CONSTRAINT payment_kind CHECK (
       kind IN ('payment', 'refund', 'dispute', 'dispute_won', 'failure', 'fee', 'gift_aid', 'other')),
   -- What the service calls this entry, and the payment it is about.
-  external_id text NOT NULL CONSTRAINT payment_external_id CHECK (external_id ~ '^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,99}$'),
+  external_id text NOT NULL CONSTRAINT payment_external_id CHECK (external_id ~ '^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,199}$'),
   payment_ref text CONSTRAINT payment_payment_ref CHECK (payment_ref ~ '^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,99}$'),
   -- What the service calls whoever paid, or the mandate they pay under.
   payer_ref text CONSTRAINT payment_payer_ref CHECK (payer_ref ~ '^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,99}$'),
@@ -316,7 +316,9 @@ CREATE TABLE fundraising.payment (
   CONSTRAINT payment_kind_status CHECK (
     (kind IN ('fee', 'gift_aid', 'other')) = (status = 'none')),
   CONSTRAINT payment_kind_amount CHECK (
-    CASE WHEN kind IN ('payment', 'dispute_won', 'gift_aid') THEN amount_minor > 0
+    CASE WHEN kind IN ('payment', 'dispute_won') THEN amount_minor > 0
+         -- A site takes it back with a donation it refunded.
+         WHEN kind = 'gift_aid' THEN amount_minor <> 0
          WHEN kind IN ('refund', 'dispute', 'failure') THEN amount_minor < 0
          ELSE true END),
   CONSTRAINT payment_recorded CHECK ((status = 'recorded') = (gift_id IS NOT NULL)),

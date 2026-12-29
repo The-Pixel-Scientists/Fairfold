@@ -298,7 +298,7 @@ async function readPaidClaims(tx: Tx) {
   });
 }
 
-/** Gift Aid that giving sites claimed and paid with the gifts, by fund and day. */
+/** Gift Aid that giving sites claimed and paid with the gifts, or took back, by fund and day. */
 async function readSiteAid(tx: Tx) {
   const rows = await fundraisingDb(tx)
     .selectFrom('fundraising.payment as p')
@@ -314,17 +314,24 @@ async function readSiteAid(tx: Tx) {
       'g.fund_id',
       'p.currency',
       eb.cast<string>('d.arrived_on', 'text').as('on'),
+      eb.fn<number>('sign', ['p.amount_minor']).as('way'),
       eb.fn.sum<string>('p.amount_minor').as('amount'),
       eb.fn.countAll<string>().as('count'),
     ])
     .where('p.kind', '=', 'gift_aid')
-    .groupBy(['g.fund_id', 'p.currency', 'd.arrived_on'])
+    .groupBy((eb) => [
+      'g.fund_id',
+      'p.currency',
+      'd.arrived_on',
+      eb.fn<number>('sign', ['p.amount_minor']),
+    ])
     .execute();
   return rows.map((row) => ({
     fundId: row.fund_id,
     on: row.on,
-    amountMinor: Number(row.amount),
+    amountMinor: Math.abs(Number(row.amount)),
     currency: currencyOf(row.currency),
+    state: Number(row.way) < 0 ? ('given_back' as const) : ('received' as const),
     count: Number(row.count),
   }));
 }
@@ -372,7 +379,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
           : [{ ...row, fundId: movedTo.fundId, amountMinor: kept, state: 'received' } as const]),
       ];
     }),
-    ...siteAid.map((row): FundIncome => ({ ...row, kind: 'gift_aid', state: 'received' })),
+    ...siteAid.map((row): FundIncome => ({ ...row, kind: 'gift_aid' })),
     ...claims.flatMap((claim) =>
       claim.parts.map((part): FundIncome => ({
         kind: 'gift_aid',

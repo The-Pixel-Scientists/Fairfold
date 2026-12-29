@@ -297,6 +297,8 @@ export async function readReturns(
           .select((eb) => [
             'p.id',
             'p.platform',
+            'p.kind',
+            eb.cast<string>('p.taken_on', 'text').as('taken_on'),
             'p.payment_ref',
             'p.status',
             eb
@@ -321,13 +323,22 @@ export async function readReturns(
           .orderBy('p.taken_on')
           .orderBy('p.id')
           .execute();
-  // After a dispute was won, the money that came back is what can go back again.
-  const latest = new Map(
-    incoming.map((row) => [keyOf(row.platform, row.payment_ref ?? ''), row] as const),
-  );
+  const cameIn = Map.groupBy(incoming, (row) => keyOf(row.platform, row.payment_ref ?? ''));
+  // After a dispute was won, the money that came back is what can go back again. What
+  // came back later, or on the same day, came back because of this one.
+  const parentOf = (row: WaitingPayment) => {
+    const all = cameIn.get(keyOf(row.platform, row.payment_ref ?? '')) ?? [];
+    return (
+      all.findLast(
+        (money) =>
+          money.taken_on < row.taken_on ||
+          (money.taken_on === row.taken_on && money.kind === 'payment'),
+      ) ?? all[0]
+    );
+  };
   return new Map(
     payments.map((row) => {
-      const parent = latest.get(keyOf(row.platform, row.payment_ref ?? ''));
+      const parent = parentOf(row);
       const nothing = {
         paymentId: parent?.id ?? null,
         giftId: parent?.gift_id ?? null,

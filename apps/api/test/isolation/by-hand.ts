@@ -274,7 +274,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/gift-payments/give-back': (idFor) => ({
     body: { paymentIds: [idFor('giftPaymentId')] },
   }),
-  'POST /console/payment-files': body({ methodKey: 'transfer' }),
+  'POST /console/payment-files': body({ methodKey: 'transfer', claimsGiftAid: true }),
   'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
   'PUT /console/promised-gifts/:promiseId': body({
     kind: 'regular',

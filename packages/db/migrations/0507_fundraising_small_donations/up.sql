@@ -92,14 +92,27 @@ CREATE TRIGGER check_line_not_small BEFORE INSERT ON fundraising.claim_line
   FOR EACH ROW EXECUTE FUNCTION fundraising.check_line_not_small();
 
 -- A gift on a claim as a small donation keeps its day, amount and way of
--- giving, as one on a claim for Gift Aid keeps what HMRC was told.
+-- giving, as one on a claim for Gift Aid keeps what HMRC was told. Once a
+-- claim is sent, somebody can still learn that a giving site claimed on the
+-- gift too. The next claim then gives the tax back.
 CREATE OR REPLACE FUNCTION fundraising.check_gift_change()
   RETURNS trigger
   LANGUAGE plpgsql
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 AS $function$
+DECLARE
+  site_claimed boolean := OLD.gift_aid_bar IS NULL AND NEW.gift_aid_bar = 'platform';
 BEGIN
+  IF site_claimed AND EXISTS (
+       SELECT FROM fundraising.claim c
+        WHERE c.tenant_id = OLD.tenant_id AND c.status = 'draft'
+          AND (EXISTS (SELECT FROM fundraising.claim_line l
+                        WHERE l.tenant_id = c.tenant_id AND l.claim_id = c.id AND l.gift_id = OLD.id)
+               OR EXISTS (SELECT FROM fundraising.small_line s
+                           WHERE s.tenant_id = c.tenant_id AND s.claim_id = c.id AND s.gift_id = OLD.id))) THEN
+    site_claimed := false;
+  END IF;
   IF OLD.status = 'voided' AND NEW.status <> 'voided' THEN
     RAISE EXCEPTION 'A gift that was taken out stays out.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'gift_is_voided';
@@ -107,19 +120,19 @@ BEGIN
   IF OLD.status = 'recorded' AND NEW.status = 'voided' THEN
     NEW.voided_at := pg_catalog.now();
   END IF;
-  IF (NEW.received_on, NEW.amount_minor, NEW.currency, NEW.benefit_minor, NEW.gift_aid_bar)
-     IS DISTINCT FROM
-     (OLD.received_on, OLD.amount_minor, OLD.currency, OLD.benefit_minor, OLD.gift_aid_bar)
+  IF ((NEW.received_on, NEW.amount_minor, NEW.currency, NEW.benefit_minor)
+      IS DISTINCT FROM
+      (OLD.received_on, OLD.amount_minor, OLD.currency, OLD.benefit_minor)
+      OR (NEW.gift_aid_bar IS DISTINCT FROM OLD.gift_aid_bar AND NOT site_claimed))
      AND EXISTS (SELECT FROM fundraising.claim_line l
                   WHERE l.tenant_id = OLD.tenant_id AND l.gift_id = OLD.id) THEN
     RAISE EXCEPTION 'A gift on a Gift Aid claim does not change.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'gift_is_claimed';
   END IF;
-  IF (NEW.received_on, NEW.amount_minor, NEW.currency, NEW.benefit_minor, NEW.gift_aid_bar,
-      NEW.method_key)
-     IS DISTINCT FROM
-     (OLD.received_on, OLD.amount_minor, OLD.currency, OLD.benefit_minor, OLD.gift_aid_bar,
-      OLD.method_key)
+  IF ((NEW.received_on, NEW.amount_minor, NEW.currency, NEW.benefit_minor, NEW.method_key)
+      IS DISTINCT FROM
+      (OLD.received_on, OLD.amount_minor, OLD.currency, OLD.benefit_minor, OLD.method_key)
+      OR (NEW.gift_aid_bar IS DISTINCT FROM OLD.gift_aid_bar AND NOT site_claimed))
      AND EXISTS (SELECT FROM fundraising.small_line s
                   WHERE s.tenant_id = OLD.tenant_id AND s.gift_id = OLD.id) THEN
     RAISE EXCEPTION 'A gift on a Gift Aid claim does not change.'

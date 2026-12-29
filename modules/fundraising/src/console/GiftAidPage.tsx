@@ -223,7 +223,7 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
                 {
                   label: 'To give back',
                   value: pounds(ready.adjustmentMinor),
-                  detail: 'On gifts taken out since they were claimed',
+                  detail: 'On gifts taken out, or claimed by a giving site, since you claimed',
                 },
               ]
             : []),

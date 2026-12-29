@@ -37,6 +37,7 @@ import { smallClaimsOf } from '../small-donations.ts';
 import { thankingLetters } from '../thanking.ts';
 import { readReturns, type WaitingPayment } from './match.ts';
 import { writeReceipts, type ReceiptGift } from './receipts.ts';
+import { claimedByTheSite } from './site-aid.ts';
 
 const PAYMENT = 'fundraising.payment';
 const GIFT = 'fundraising.gift';
@@ -311,12 +312,18 @@ export function decideHandlers(deps: FundraisingDependencies) {
           ] as const,
       ),
     ]);
-    return (payment: PaymentWork) =>
-      found.get(payment.source_id ?? payment.import_id ?? '') ?? {
+    const siteClaimed = await claimedByTheSite(
+      tx,
+      rows.filter((payment) => payment.import_id !== null),
+    );
+    return (payment: PaymentWork) => {
+      const origin = found.get(payment.source_id ?? payment.import_id ?? '') ?? {
         methodKey: 'platform',
         claimedThere: false,
         receipts: false,
       };
+      return { ...origin, claimedThere: origin.claimedThere || siteClaimed(payment) };
+    };
   }
 
   async function recordPayments({
