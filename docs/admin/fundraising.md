@@ -199,13 +199,17 @@ because it never came in.
 
 For JustGiving and Enthuse, and for PayPal if you have not connected it.
 
-> **We have not seen a real file from JustGiving or Enthuse.** Fairfold guesses
-> the columns from their headings, so check each one, and check the payouts
-> against your bank statement.
+> **Fairfold has never read a real file from JustGiving or Enthuse.** It knows the
+> column names both publish, and has not seen what goes in them. Check each column,
+> and check the payouts against your bank statement before you take a file in.
 
-1. Download the report as CSV. From JustGiving choose a **payment report**, because
-   that says which payout each donation was in. From PayPal choose **Balance
-   affecting**.
+1. Download the report as CSV, with the site's own columns and days written
+   DD/MM/YYYY.
+   - From JustGiving choose the **payment report**, because that says which payout
+     each donation was in. JustGiving gives payment and donation reports only on its
+     paid Grow plan.
+   - From Enthuse choose the **payments report**.
+   - From PayPal choose **Balance affecting**.
 2. Open **Payments**, then **Take in a file**. Say where it is from and choose the
    file. It is read on your computer and is not kept.
 3. Check the column chosen for each part. The reference, the day and the amount
@@ -214,17 +218,41 @@ For JustGiving and Enthuse, and for PayPal if you have not connected it.
 4. Leave **claims the Gift Aid** ticked if the site claims it for you.
 5. Choose **Read the file**. You see the payments, refunds, fees and Gift Aid, any
    row that could not be read, and what each payout should have come to.
-6. Choose **Take in**. Then [check the payments](#check-payments).
+6. If some rows name no payout, and what they come to is one line on your bank
+   statement, give the day it arrived. Otherwise leave the day empty. A later file
+   can say which payout each was in, or you can [pay the gifts in
+   together](#pay-in-cash-and-cheques) by hand.
+7. Choose **Take in**. Then [check the payments](#check-payments).
 
 You can take in the same file twice. Payments that are here already are left as
-they are. A file has one currency.
+they are. A file has one currency, which must be one your organisation uses.
+
+A file can hold part of a payout. A later one adds the rest, until everything in the
+payout is matched. If you have already paid some of its gifts in by hand, Fairfold
+refuses the file and says which paying-in to undo.
+
+A day such as 03/04/2027 is read as 3 April. If any day can only be written month
+first, the page warns you, because the others may be wrong too. Amounts written with
+a comma before the pence, such as 12,50, are not read.
+
+Tickets and merchandise in an Enthuse file are no gift. They count towards the
+payout, so that it matches your bank, and never become a donation.
 
 ### Gift Aid the site claims
 
 JustGiving usually claims Gift Aid for the charity and sends it on. HMRC pays only
 once, so gifts from a file marked this way say **The giving site claims it for
-you** and never join your own claims. The Gift Aid that came with them shows as a
-line of its own in the payout.
+you** and never join your own claims.
+
+JustGiving pays Gift Aid by itself, some time after the donation, and gives it a
+report of its own. Take that in as well. Fairfold ticks **This is JustGiving's report
+of the Gift Aid it paid** when it knows the columns, and each row is then Gift Aid,
+not the donation again. What the donation report says is still to be claimed is left
+out.
+
+In an Enthuse file, a donation counts as claimed only where its Gift Aid status says
+so. Any other stays free for your own claim, if you hold the donor's declaration.
+Check with Enthuse first that it will not claim it later.
 
 ## Money in the bank
 
