@@ -21,7 +21,7 @@ const preview = {
   direction: 'received',
   from: { name: 'Ada Lovelace', address: 'ada@example.org' },
   to: ['grants@example.org'],
-  cc: [],
+  cc: ['bo@example.org'],
   body: 'On Friday.',
   bodyCut: false,
   files: [
@@ -126,6 +126,7 @@ describe('an email dropped on a record', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'File this email' });
     expect(await within(dialog).findByText('Ada Lovelace <ada@example.org>')).toBeTruthy();
+    expect(within(dialog).getByText('bo@example.org')).toBeTruthy();
     expect(within(dialog).getByText('Survey.pdf (2 KB)')).toBeTruthy();
     expect(within(dialog).getByText(/^Plans\.zip \(4 KB\)\. Fairfold keeps PDFs/)).toBeTruthy();
     expect(within(dialog).getByText(/Not in your records: stranger@example.org/)).toBeTruthy();

@@ -9,6 +9,7 @@ export interface BriefEmail {
   readonly subject: string;
   readonly from: string;
   readonly to?: readonly string[];
+  readonly cc?: readonly string[];
   /** Null when the email does not say. */
   readonly sentAt: string | null;
   readonly body: string;
@@ -22,11 +23,12 @@ export function EmailInBrief({ email }: { email: BriefEmail }) {
   const kept = email.files.filter(({ name }) => fileTypeOfName(name) !== null);
   // Said before it is filed, while there is still time to keep it some other way.
   const notKept = email.files.filter(({ name }) => fileTypeOfName(name) === null);
+  const addresses = (name: string, all: readonly string[] = []) =>
+    all.length === 0 ? [] : [[name, all.join(', ')] as const];
   const facts: readonly (readonly [string, string])[] = [
     ['From', email.from],
-    ...(email.to === undefined || email.to.length === 0
-      ? []
-      : [['To', email.to.join(', ')] as const]),
+    ...addresses('To', email.to),
+    ...addresses('Copied', email.cc),
     ['Sent', email.sentAt === null ? 'It does not say' : formatWhen(email.sentAt, zone)],
     ...(kept.length === 0 ? [] : [['Attached', named(kept)] as const]),
     ...(notKept.length === 0

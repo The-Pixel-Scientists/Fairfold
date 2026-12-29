@@ -223,6 +223,13 @@ describe('the MIME parser', () => {
     expect(html.text).toBe('The real words');
   });
 
+  it('reads a name with a line break encoded in it', () => {
+    expect(readMailboxes('=?utf-8?q?Ada=0D=0AReed?= <ada@charity.test>')).toEqual([
+      { name: 'Ada Reed', address: 'ada@charity.test' },
+    ]);
+    expect(readMailboxes('Ada <ada=?utf-8?q?=0A?=x@charity.test>')).toEqual([]);
+  });
+
   it('reads groups and quoted names in address lists', () => {
     expect(readMailboxes('"Lovelace, Ada" <ada@charity.test>, team: bob@charity.test;')).toEqual([
       { name: 'Lovelace, Ada', address: 'ada@charity.test' },

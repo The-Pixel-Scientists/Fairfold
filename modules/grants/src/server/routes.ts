@@ -56,6 +56,7 @@ import { templateHandlers, type TemplateDependencies } from './templates/test-se
 import { triageHandlers } from './triage/handlers.ts';
 import type { ViewDependencies } from './views/context.ts';
 import { viewHandlers } from './views/handlers.ts';
+import { ratingHandlers } from './ratings/handlers.ts';
 import { voteHandlers, type VoteDependencies } from './votes/handlers.ts';
 
 export type { AssessmentDependencies } from './assessment/context.ts';
@@ -98,6 +99,7 @@ export function grantsHandlers(
     CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
+  const { registerRows, ...register } = registerHandlers(deps);
   const { askForVariation: askForAwardChange, ...award } = awardHandlers({
     ...deps,
     schedule: finance.schedule,
@@ -113,7 +115,8 @@ export function grantsHandlers(
     ...noteHandlers(deps),
     ...taskHandlers(deps),
     ...finance,
-    ...registerHandlers(deps),
+    ...register,
+    ...ratingHandlers({ ...deps, registerRows }),
     getApplicationsUnderWay,
     ...dashboardHandlers(deps),
     ...commitmentHandlers(deps),

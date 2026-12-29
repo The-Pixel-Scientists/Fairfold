@@ -204,7 +204,10 @@ test('files an email dropped anywhere on a person’s page', async ({ page }) =>
 
   await expect(filing(page)).toContainText('The hall floods when it rains');
   await expect(filing(page)).toContainText('Builder’s letter.pdf');
-  expect(sent.some(({ key }) => key === 'POST /console/crm/email-files')).toBe(false);
+  // Read once, as each reading counts towards the member's uploads, and not kept yet.
+  expect(sent.map(({ key }) => key).filter((key) => key.endsWith('email-files'))).toEqual([
+    'POST /console/crm/read-email-files',
+  ]);
   await filing(page).getByRole('button', { name: 'File it' }).click();
 
   await expect(filing(page)).toBeHidden();
