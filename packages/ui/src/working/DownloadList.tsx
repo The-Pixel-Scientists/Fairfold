@@ -10,6 +10,7 @@ import {
   csvText,
   formatNumber,
   MAX_LIST_DOWNLOAD_ROWS,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
@@ -65,7 +66,7 @@ export function DownloadList({
           list,
           rows: total,
           filters: Object.entries(filters).flatMap(([name, value]) =>
-            value === '' ? [] : [`${name}=${value}`],
+            value === '' ? [] : [recordedFilter(name, value)],
           ),
           searched,
         },

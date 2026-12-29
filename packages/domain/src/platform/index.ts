@@ -99,6 +99,7 @@ export {
   listKeySchema,
   MAX_LIST_DOWNLOAD_ROWS,
   MAX_LIST_FILTERS,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
   type ListDownload,

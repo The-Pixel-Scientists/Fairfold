@@ -24,6 +24,16 @@ export const listKeySchema = z.string().regex(/^[a-z][a-z0-9_]{1,47}$/);
 /** A chosen filter as `key=value`: a filter key and one option's value. */
 export const listFilterSchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}=[A-Za-z0-9_:.-]{1,80}$/);
 
+/**
+ * A chosen filter as a download records it. An option whose value is the
+ * organisation's own words, such as a group's name, is recorded only as
+ * chosen (`group=one`): the words may not fit, and are not the record's to keep.
+ */
+export function recordedFilter(key: string, value: string): string {
+  const filter = `${key}=${value}`;
+  return listFilterSchema.safeParse(filter).success ? filter : `${key}=one`;
+}
+
 /** The most filters one download records. */
 export const MAX_LIST_FILTERS = 12;
 

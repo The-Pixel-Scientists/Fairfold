@@ -2,7 +2,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { csvCell, csvDay, csvMoment, csvText } from './lists.ts';
+import {
+  csvCell,
+  csvDay,
+  csvMoment,
+  csvText,
+  listDownloadSchema,
+  recordedFilter,
+} from './lists.ts';
 
 describe('csvCell', () => {
   it.each([
@@ -89,5 +96,29 @@ describe('csvMoment', () => {
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
     );
     expect(csvMoment('', 'Europe/London')).toBe('');
+  });
+});
+
+describe('recordedFilter', () => {
+  it.each([
+    ['a status', 'status', 'in_progress', 'status=in_progress'],
+    [
+      'a record',
+      'programme',
+      '00000000-0000-4000-8000-000000000001',
+      'programme=00000000-0000-4000-8000-000000000001',
+    ],
+    ['a year', 'year', '2026', 'year=2026'],
+    ['a group’s name', 'group', 'Board of trustees', 'group=one'],
+    ['a topic with an accent', 'topic', 'Café', 'topic=one'],
+    ['words with an apostrophe', 'on', 'Children’s work', 'on=one'],
+    ['very long words', 'outcome', 'a'.repeat(81), 'outcome=one'],
+  ])('records %s so that the download is taken', (_name, key, value, expected) => {
+    const filter = recordedFilter(key, value);
+    expect(filter).toBe(expected);
+    expect(
+      listDownloadSchema.safeParse({ list: 'things', rows: 1, filters: [filter], searched: false })
+        .success,
+    ).toBe(true);
   });
 });

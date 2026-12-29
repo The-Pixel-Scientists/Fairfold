@@ -26,12 +26,16 @@ const session = (permissions: string[]): SessionData => ({
 interface Fund {
   name: string;
   freeMinor: number;
+  type: string;
 }
 
 const funds: readonly Fund[] = [
-  { name: 'General', freeMinor: 100_000 },
-  { name: 'Winter appeal', freeMinor: -50_050 },
+  { name: 'General', freeMinor: 100_000, type: 'unrestricted' },
+  { name: 'Winter appeal', freeMinor: -50_050, type: 'Restricted: children’s work' },
 ];
+
+/** Set by a test to make a row's cell fail, as a row the page did not expect would. */
+let broken = false;
 
 function Funds() {
   const view = useListView<Fund>({
@@ -39,8 +43,23 @@ function Funds() {
     noun: { one: 'fund', other: 'funds' },
     rows: funds,
     pageSize: 1,
+    filters: [
+      {
+        key: 'type',
+        label: 'Type',
+        all: 'Every type',
+        options: funds.map((fund) => ({ value: fund.type, label: fund.type })),
+        matches: (fund, value) => fund.type === value,
+      },
+    ],
     csv: [
-      { header: 'Fund', value: (fund) => fund.name },
+      {
+        header: 'Fund',
+        value: (fund) => {
+          if (broken) throw new Error('This row cannot be read.');
+          return fund.name;
+        },
+      },
       { header: 'Free', value: (fund) => (fund.freeMinor / 100).toFixed(2) },
     ],
   });
@@ -92,6 +111,7 @@ function show(permissions: string[]) {
 }
 
 afterEach(() => {
+  broken = false;
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -136,6 +156,67 @@ describe('the CSV of a list', () => {
       expect(saved).toHaveLength(1);
     });
     expect(saved[0]?.name).toBe('funds-2026-06-02.csv');
+  });
+
+  it('downloads a list narrowed by a filter in the organisation’s own words, recording only that it was chosen', async () => {
+    const saved = saving();
+    const recorded: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        recorded.push(typeof init.body === 'string' ? JSON.parse(init.body) : undefined);
+        return Promise.resolve(Response.json({ id: '00000000-0000-4000-8000-000000000001' }));
+      }),
+    );
+    show(['platform.lists.download']);
+    await screen.findByText('1 to 1 of 2 funds');
+
+    await userEvent.selectOptions(screen.getByLabelText('Type'), 'Restricted: children’s work');
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV of 1 row' }));
+    await vi.waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(recorded).toEqual([
+      { list: 'budgets', rows: 1, filters: ['type=one'], searched: false },
+    ]);
+    expect(saved[0]?.text).toBe('Fund,Free\r\nWinter appeal,-500.50\r\n');
+
+    await userEvent.selectOptions(screen.getByLabelText('Type'), 'unrestricted');
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV of 1 row' }));
+    await vi.waitFor(() => {
+      expect(saved).toHaveLength(2);
+    });
+    expect(recorded[1]).toEqual({
+      list: 'budgets',
+      rows: 1,
+      filters: ['type=unrestricted'],
+      searched: false,
+    });
+  });
+
+  it('says so and records nothing when the file cannot be made, and can be tried again', async () => {
+    const saved = saving();
+    const record = vi.fn(() =>
+      Promise.resolve(Response.json({ id: '00000000-0000-4000-8000-000000000001' })),
+    );
+    vi.stubGlobal('fetch', record);
+    show(['platform.lists.download']);
+    const button = await screen.findByRole('button', { name: 'Download CSV of 2 rows' });
+
+    broken = true;
+    await userEvent.click(button);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The download did not work, so no file was made. Try again.',
+    );
+    expect(record).not.toHaveBeenCalled();
+    expect(button.getAttribute('aria-disabled')).toBeNull();
+
+    broken = false;
+    await userEvent.click(button);
+    await vi.waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(record).toHaveBeenCalledOnce();
   });
 
   it('is not offered to a member who may not download lists', async () => {

@@ -17,6 +17,7 @@ import {
   formatNumber,
   csvDay,
   csvText,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
@@ -229,7 +230,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
             fileName={options.fileName ?? slug(noun.other)}
             csv={csv}
             rows={ordered}
-            filters={[...chosen].map(([name, value]) => `${name}=${value}`)}
+            filters={[...chosen].map(([name, value]) => recordedFilter(name, value))}
             searched={q !== ''}
           />
         )
@@ -387,7 +388,7 @@ function Download<Row>({ list, fileName, csv, rows, filters, searched }: Downloa
     <div className="flex flex-wrap items-center gap-3">
       {state === 'failed' && (
         <p role="alert" className="text-body text-danger">
-          The download was not recorded, so no file was made. Try again.
+          The download did not work, so no file was made. Try again.
         </p>
       )}
       <Button
@@ -395,14 +396,21 @@ function Download<Row>({ list, fileName, csv, rows, filters, searched }: Downloa
         onClick={() => {
           if (state === 'busy') return;
           setState('busy');
+          // The file is made first, so a download is recorded only when there is a file to save.
+          let text: string;
+          try {
+            text = csvText(
+              csv.map((column) => column.header),
+              rows.map((row) => csv.map((column) => column.value(row))),
+            );
+          } catch {
+            setState('failed');
+            return;
+          }
           call(recordListDownload, {
             body: { list, rows: rows.length, filters: [...filters], searched },
           }).then(
             () => {
-              const text = csvText(
-                csv.map((column) => column.header),
-                rows.map((row) => csv.map((column) => column.value(row))),
-              );
               saveText(
                 `${fileName}-${csvDay(new Date(), timeZone)}.csv`,
                 text,
