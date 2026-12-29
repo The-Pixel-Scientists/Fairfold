@@ -7,6 +7,8 @@
 // for equality. A recipient with the same name is read apart from these, and
 // is in no figure until somebody has said it is the same.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
+
 import {
   isSharedRef,
   nameKey,
@@ -204,7 +206,8 @@ async function namesakes(
     ),
   );
   // One id can be published with a number by one funder and without by the next.
-  const found = new Map<string, RecipientSuggestion & { readonly all: Set<string> }>();
+  const found = new Map<string, RecipientSuggestion>();
+  const funders = new Map<string, Set<string>>();
   for (const row of rows) {
     const { recipient_charity: charity, recipient_company: company } = row;
     const ref = refOf(row);
@@ -215,7 +218,8 @@ async function namesakes(
     const id = JSON.stringify(answerKey(ref, key));
     if (isKnown || answered.has(id)) continue;
     const before = found.get(id);
-    const all = new Set([...(before?.all ?? []), ...row.funders]);
+    const all = new Set([...(funders.get(id) ?? []), ...row.funders]);
+    funders.set(id, all);
     found.set(id, {
       grantId: before?.grantId ?? row.grant_id,
       name: before?.name ?? row.name,
@@ -224,7 +228,7 @@ async function namesakes(
       grants: (before?.grants ?? 0) + num(row.grants),
       amountMinor: (before?.amountMinor ?? 0) + num(row.amount),
       otherCurrency: (before?.otherCurrency ?? 0) + num(row.other_currency),
-      funders: [...all].sort((a, b) => a.localeCompare(b, 'en-GB')).slice(0, 3),
+      funders: [...all].sort((a, b) => a.localeCompare(b, LANGUAGE)).slice(0, 3),
       funderCount: all.size,
       firstAwardedOn:
         before !== undefined && before.firstAwardedOn < row.first
@@ -235,14 +239,13 @@ async function namesakes(
       places: [
         ...new Set([...(before?.places ?? []), ...row.places.filter((place) => place !== null)]),
       ].sort(),
-      all,
     });
   }
   const sorted = [...found.values()].sort(
     (a, b) => b.grants - a.grants || a.grantId.localeCompare(b.grantId),
   );
   return {
-    suggestions: sorted.slice(0, MOST_SUGGESTIONS).map(({ all: _, ...suggestion }) => suggestion),
+    suggestions: sorted.slice(0, MOST_SUGGESTIONS),
     more: Math.max(sorted.length - MOST_SUGGESTIONS, 0),
   };
 }
