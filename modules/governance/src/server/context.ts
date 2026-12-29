@@ -4,11 +4,11 @@
 // module never imports from the API: the API passes in what a handler needs
 // from the request and from the platform.
 
+import { searchKey } from '@pixel-scientists/domain/platform';
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/governance';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type {
   DelegatedAction,
@@ -305,10 +305,9 @@ export function pageOf<T>(rows: readonly T[], size: number, asked: string | unde
 /** Whether any of these holds every word of a search, whatever the case. */
 export function matches(search: string | undefined, ...texts: readonly (string | null)[]): boolean {
   if (search === undefined || search === '') return true;
-  const text = texts.join(' ').toLocaleLowerCase(LANGUAGE);
-  return search
-    .toLocaleLowerCase(LANGUAGE)
-    .split(/\s+/)
+  const text = searchKey(texts.join(' '));
+  return searchKey(search)
+    .split(' ')
     .every((word) => text.includes(word));
 }
 
