@@ -8,8 +8,16 @@
 
 import { currencyOf, splitMinor, todayIn, type Currency } from '@pixel-scientists/domain/platform';
 
-import { taxOn } from '../contracts/index.ts';
+import {
+  arrivalOf,
+  incomingKinds,
+  paymentPlatformLabels,
+  taxOn,
+  type PaymentKind,
+  type PaymentPlatform,
+} from '../contracts/index.ts';
 import { fundraisingDb, type Tx } from './context.ts';
+import { readSettings } from './settings.ts';
 
 /** HMRC pays Gift Aid in pounds. */
 const GIFT_AID_CURRENCY = currencyOf('GBP');
@@ -78,13 +86,104 @@ const zoneOf = async (tx: Tx): Promise<string> =>
 
 /**
  * The gifts that came in, those since paid back included. One recorded by
- * mistake, or whose payment never went through, was never money, so it is
- * not here at all.
+ * mistake was never money, so it is not here at all. Neither is one whose
+ * payment never went through, unless it had reached the bank first: paid in
+ * with others, or paid by a payment service.
  */
 const cameIn = (tx: Tx) =>
   fundraisingDb(tx)
     .selectFrom('fundraising.gift')
-    .where((eb) => eb.or([eb('status', '=', 'recorded'), eb('void_reason', '=', 'refunded')]));
+    .where((eb) =>
+      eb.or([
+        eb('status', '=', 'recorded'),
+        eb('void_reason', 'in', ['refunded', 'disputed']),
+        eb.and([
+          eb('void_reason', '=', 'bounced'),
+          eb.or([
+            eb('deposit_id', 'is not', null),
+            eb(
+              'id',
+              'in',
+              fundraisingDb(tx)
+                .selectFrom('fundraising.payment')
+                .select('gift_id')
+                .where('gift_id', 'is not', null),
+            ),
+          ]),
+        ]),
+      ]),
+    );
+
+export interface MovedGift {
+  readonly id: string;
+  /** The gift part of which went back, where this is what was left of it. */
+  readonly replacesId: string | null;
+  readonly fundId: string | null;
+  readonly currency: string;
+  readonly receivedOn: string;
+  readonly amountMinor: number;
+  readonly methodKey: string;
+  readonly depositId: string | null;
+  /** The day it went back, for one that was taken out. */
+  readonly backOn: string | null;
+}
+
+/** The gifts taken out since, and every gift that stands in for one of them. */
+async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
+  const rows = await cameIn(tx)
+    .select((eb) => [
+      'id',
+      'replaces_id',
+      'fund_id',
+      'currency',
+      eb.cast<string>('received_on', 'text').as('received_on'),
+      'amount_minor',
+      'method_key',
+      'deposit_id',
+      'voided_at',
+      eb.cast<string | null>('given_back_on', 'text').as('given_back_on'),
+    ])
+    .where((eb) => eb.or([eb('status', '=', 'voided'), eb('replaces_id', 'is not', null)]))
+    .orderBy('received_on')
+    .orderBy('id')
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    replacesId: row.replaces_id,
+    fundId: row.fund_id,
+    currency: row.currency,
+    receivedOn: row.received_on,
+    amountMinor: Number(row.amount_minor),
+    methodKey: row.method_key,
+    depositId: row.deposit_id,
+    backOn: row.given_back_on ?? (row.voided_at === null ? null : todayIn(zone, row.voided_at)),
+  }));
+}
+
+interface WentBack {
+  readonly gift: MovedGift;
+  readonly on: string;
+  readonly amountMinor: number;
+  /** What was left of it, where somebody has since said that is for another fund. */
+  readonly movedTo: MovedGift | null;
+}
+
+/** What went back of each gift taken out. Where some of it was kept, only the rest went back. */
+export function wentBack(moved: readonly MovedGift[]): WentBack[] {
+  const instead = new Map(moved.map((gift) => [gift.replacesId, gift]));
+  return moved.flatMap((gift): WentBack[] => {
+    if (gift.backOn === null) return [];
+    const kept = instead.get(gift.id);
+    return [
+      {
+        gift,
+        on: gift.backOn,
+        amountMinor: gift.amountMinor - (kept?.amountMinor ?? 0),
+        movedTo: kept !== undefined && kept.fundId !== gift.fundId ? kept : null,
+      },
+    ];
+  });
+}
 
 /** What a claim's gifts to one fund were worth, and what went back on gifts claimed on before. */
 export interface ClaimedFund {
@@ -160,7 +259,24 @@ async function readPaidClaims(tx: Tx) {
     .orderBy('l.claim_id')
     .orderBy('g.fund_id')
     .execute();
-  const byClaim = Map.groupBy(lines, (line) => line.claim_id);
+  // Small donations are on the same claims, and HMRC pays for the two together.
+  const small = await db
+    .selectFrom('fundraising.small_line as s')
+    .innerJoin('fundraising.claim as c', 'c.id', 's.claim_id')
+    .innerJoin('fundraising.gift as g', 'g.id', 's.gift_id')
+    .select((eb) => [
+      's.claim_id',
+      's.kind',
+      'g.fund_id',
+      'c.rate_percent',
+      eb.fn.sum<string>('s.amount_minor').as('amount'),
+    ])
+    .where('c.status', '=', 'settled')
+    .groupBy(['s.claim_id', 's.kind', 'g.fund_id', 'c.rate_percent'])
+    .orderBy('s.claim_id')
+    .orderBy('g.fund_id')
+    .execute();
+  const byClaim = Map.groupBy([...lines, ...small], (line) => line.claim_id);
   return claims.map((claim) => {
     const byFund = Map.groupBy(byClaim.get(claim.id) ?? [], (line) => line.fund_id);
     const funds = [...byFund].map(([fundId, some]): ClaimedFund => ({
@@ -183,10 +299,50 @@ async function readPaidClaims(tx: Tx) {
   });
 }
 
+/** Gift Aid that giving sites claimed and paid with the gifts, or took back, by fund and day. */
+async function readSiteAid(tx: Tx) {
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.payment as p')
+    .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
+    .leftJoin('fundraising.payment as about', (join) =>
+      join
+        .onRef('about.platform', '=', 'p.platform')
+        .onRef('about.external_id', '=', 'p.payment_ref')
+        .on('about.kind', '=', 'payment'),
+    )
+    .leftJoin('fundraising.gift as g', 'g.id', 'about.gift_id')
+    .select((eb) => [
+      'g.fund_id',
+      'p.currency',
+      eb.cast<string>('d.arrived_on', 'text').as('on'),
+      eb.fn<number>('sign', ['p.amount_minor']).as('way'),
+      eb.fn.sum<string>('p.amount_minor').as('amount'),
+      eb.fn.countAll<string>().as('count'),
+    ])
+    .where('p.kind', '=', 'gift_aid')
+    .groupBy((eb) => [
+      'g.fund_id',
+      'p.currency',
+      'd.arrived_on',
+      eb.fn<number>('sign', ['p.amount_minor']),
+    ])
+    .execute();
+  return rows.map((row) => ({
+    fundId: row.fund_id,
+    on: row.on,
+    amountMinor: Math.abs(Number(row.amount)),
+    currency: currencyOf(row.currency),
+    state: row.way < 0 ? ('given_back' as const) : ('received' as const),
+    count: Number(row.count),
+  }));
+}
+
 /** What came in for each fund and what went back, day by day. */
 export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   const zone = await zoneOf(tx);
+  // What is left of a gift came in with the whole of it, so only the whole is counted.
   const received = await cameIn(tx)
+    .where('replaces_id', 'is', null)
     .select((eb) => [
       'fund_id',
       'currency',
@@ -196,10 +352,8 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
     ])
     .groupBy(['fund_id', 'currency', 'received_on'])
     .execute();
-  const back = await cameIn(tx)
-    .where('status', '=', 'voided')
-    .select(['fund_id', 'currency', 'voided_at', 'amount_minor'])
-    .execute();
+  const back = wentBack(await readMoved(tx, zone));
+  const siteAid = await readSiteAid(tx);
   const claims = await readPaidClaims(tx);
   return [
     ...received.map((row): FundIncome => ({
@@ -211,21 +365,22 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
       state: 'received',
       count: Number(row.count),
     })),
-    ...back.flatMap((row): FundIncome[] =>
-      row.voided_at === null
-        ? []
-        : [
-            {
-              kind: 'gift',
-              fundId: row.fund_id,
-              on: todayIn(zone, row.voided_at),
-              amountMinor: Number(row.amount_minor),
-              currency: currencyOf(row.currency),
-              state: 'given_back',
-              count: 1,
-            },
-          ],
-    ),
+    ...back.flatMap(({ gift, on, amountMinor, movedTo }): FundIncome[] => {
+      const row = { kind: 'gift', on, currency: currencyOf(gift.currency), count: 1 } as const;
+      const kept = movedTo?.amountMinor ?? 0;
+      return [
+        {
+          ...row,
+          fundId: gift.fundId,
+          amountMinor: amountMinor + kept,
+          state: 'given_back',
+        },
+        ...(movedTo === null
+          ? []
+          : [{ ...row, fundId: movedTo.fundId, amountMinor: kept, state: 'received' } as const]),
+      ];
+    }),
+    ...siteAid.map((row): FundIncome => ({ ...row, kind: 'gift_aid' })),
     ...claims.flatMap((claim) =>
       claim.parts.map((part): FundIncome => ({
         kind: 'gift_aid',
@@ -240,56 +395,271 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   ];
 }
 
+export interface PaidOutPart {
+  readonly id: string;
+  readonly kind: PaymentKind;
+  /** Whether somebody said it was no gift. */
+  readonly leftOut: boolean;
+  /** Before the fee, and below zero for money that went out. */
+  readonly amountMinor: number;
+  readonly feeMinor: number;
+  readonly fundId: string | null;
+}
+
+const lineKinds: Readonly<Record<PaymentKind, MoneyInLineKind>> = {
+  payment: 'gift',
+  refund: 'refund',
+  dispute: 'dispute',
+  dispute_won: 'dispute',
+  failure: 'refund',
+  fee: 'fee',
+  gift_aid: 'gift_aid',
+  other: 'other',
+};
+
+/** What a payout is made up of. What the service did not list is a line of its own, so the lines always come to it. */
+export function payoutLines(netMinor: number, parts: readonly PaidOutPart[]): MoneyInLine[] {
+  const lines = parts.flatMap((part): MoneyInLine[] => [
+    {
+      id: part.id,
+      kind: part.leftOut ? 'other' : lineKinds[part.kind],
+      amountMinor: Math.abs(part.amountMinor),
+      out: part.amountMinor < 0,
+      fundId: part.leftOut ? null : part.fundId,
+    },
+    ...(part.feeMinor === 0
+      ? []
+      : [
+          {
+            id: `${part.id}:fee`,
+            kind: 'fee',
+            amountMinor: Math.abs(part.feeMinor),
+            out: part.feeMinor > 0,
+            fundId: null,
+          } as const,
+        ]),
+  ]);
+  const rest = lines.reduce(
+    (left, line) => left - (line.out ? -line.amountMinor : line.amountMinor),
+    netMinor,
+  );
+  return rest === 0
+    ? lines
+    : [
+        ...lines,
+        { id: 'rest', kind: 'other', amountMinor: Math.abs(rest), out: rest < 0, fundId: null },
+      ];
+}
+
+/** The payouts and payings-in that arrived, once every payment in them has been dealt with. */
+async function readDeposits(tx: Tx, from: string): Promise<MoneyIn[]> {
+  const db = fundraisingDb(tx);
+  const deposits = await db
+    .selectFrom('fundraising.deposit')
+    .select((eb) => [
+      'id',
+      'kind',
+      'platform',
+      'reference',
+      eb.cast<string>('arrived_on', 'text').as('arrived_on'),
+      'currency',
+      'amount_minor',
+      'fee_minor',
+    ])
+    .where('status', '=', 'arrived')
+    .where((eb) => eb.or([eb('kind', '=', 'paid_in'), eb('matched_at', 'is not', null)]))
+    // Nothing reached the bank from a service's practice mode.
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('fundraising.payment_source as s')
+            .select('s.id')
+            .whereRef('s.id', '=', 'fundraising.deposit.source_id')
+            .where('s.practice', '=', true),
+        ),
+      ),
+    )
+    .where('arrived_on', '>=', from)
+    .orderBy('arrived_on')
+    .orderBy('id')
+    .execute();
+  if (deposits.length === 0) return [];
+  const wanted = db
+    .selectFrom('fundraising.deposit')
+    .select('id')
+    .where('status', '=', 'arrived')
+    .where('arrived_on', '>=', from);
+  const payments = await db
+    .selectFrom('fundraising.payment as p')
+    .leftJoin('fundraising.payment as about', (join) =>
+      join
+        .onRef('about.platform', '=', 'p.platform')
+        .onRef('about.external_id', '=', 'p.payment_ref')
+        .on('about.kind', '=', 'payment')
+        .on('p.kind', '=', 'gift_aid'),
+    )
+    .leftJoin('fundraising.gift as g', (join) =>
+      join.on((eb) => eb('g.id', '=', eb.fn.coalesce('p.gift_id', 'about.gift_id'))),
+    )
+    .select([
+      'p.id',
+      'p.deposit_id',
+      'p.kind',
+      'p.status',
+      'p.amount_minor',
+      'p.fee_minor',
+      'g.fund_id',
+    ])
+    .where('p.deposit_id', 'in', wanted)
+    .orderBy('p.taken_on')
+    .orderBy('p.id')
+    .execute();
+  const handed = await db
+    .selectFrom('fundraising.gift')
+    .select(['id', 'deposit_id', 'amount_minor', 'fund_id'])
+    .where('deposit_id', 'in', wanted)
+    .orderBy('received_on')
+    .orderBy('id')
+    .execute();
+  const paymentsIn = Map.groupBy(payments, (row) => row.deposit_id);
+  const giftsIn = Map.groupBy(handed, (row) => row.deposit_id);
+  return deposits.map((row) => {
+    const netMinor = Number(row.amount_minor);
+    const service =
+      row.platform === null ? null : paymentPlatformLabels[row.platform as PaymentPlatform];
+    const fee = Number(row.fee_minor);
+    return {
+      id: row.id,
+      source: service === null ? 'paid_in' : 'payout',
+      label: service === null ? 'Gifts paid in together' : `${service} payout`,
+      payer: service,
+      reference: row.reference === '' ? null : row.reference,
+      arrivedOn: row.arrived_on,
+      currency: currencyOf(row.currency),
+      netMinor,
+      path: `/fundraising/bank/${row.id}`,
+      lines:
+        service === null
+          ? [
+              ...(giftsIn.get(row.id) ?? []).map((gift) => ({
+                id: gift.id,
+                kind: 'gift' as const,
+                amountMinor: Number(gift.amount_minor),
+                out: false,
+                fundId: gift.fund_id,
+              })),
+              ...(fee === 0
+                ? []
+                : [{ id: 'fee', kind: 'fee' as const, amountMinor: fee, out: true, fundId: null }]),
+            ]
+          : payoutLines(
+              netMinor,
+              (paymentsIn.get(row.id) ?? []).map((payment) => ({
+                id: payment.id,
+                kind: payment.kind as PaymentKind,
+                leftOut: payment.status === 'left_out',
+                amountMinor: Number(payment.amount_minor),
+                feeMinor: Number(payment.fee_minor),
+                fundId: payment.fund_id,
+              })),
+            ),
+    };
+  });
+}
+
 /** Every sum that reached the bank or left it from a day on, with what it is made up of. */
 export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
+  const db = fundraisingDb(tx);
   const zone = await zoneOf(tx);
-  const rows = await cameIn(tx)
+  const { words } = await readSettings(tx);
+  // One whose way of giving arrives with others waits until it is paid in, and some never are money.
+  const alone = new Set(
+    words.methods.filter((method) => arrivalOf(method) === 'alone').map(({ key }) => key),
+  );
+  // A payout brings these to the bank, and takes back what went back.
+  const service = db
+    .selectFrom('fundraising.payment')
+    .select('gift_id')
+    .where('gift_id', 'is not', null)
+    .where((eb) => eb.or([eb('source_id', 'is not', null), eb('deposit_id', 'is not', null)]));
+  // One that came in by itself can still go back through the service that took it.
+  const broughtIn = service.where('kind', 'in', [...incomingKinds]);
+  const byItself = await cameIn(tx)
     .select((eb) => [
       'id',
       eb.cast<string>('received_on', 'text').as('received_on'),
       'amount_minor',
       'currency',
       'fund_id',
-      'voided_at',
     ])
-    .where((eb) => eb.or([eb('received_on', '>=', from), eb('status', '=', 'voided')]))
+    .where('received_on', '>=', from)
+    .where('replaces_id', 'is', null)
+    .where('deposit_id', 'is', null)
+    .where('method_key', 'in', [...alone, ''])
+    .where('id', 'not in', broughtIn)
     .orderBy('received_on')
     .orderBy('id')
     .execute();
-  const gifts = rows.flatMap((gift): MoneyIn[] => {
-    const amountMinor = Number(gift.amount_minor);
-    const line = {
-      id: gift.id,
-      kind: 'gift',
-      amountMinor,
-      out: false,
-      fundId: gift.fund_id,
-    } as const;
-    const received = {
-      id: gift.id,
-      source: 'gift',
-      label: 'Gift',
-      payer: null,
-      reference: null,
-      arrivedOn: gift.received_on,
-      currency: currencyOf(gift.currency),
-      netMinor: amountMinor,
-      path: giftPath(gift.id),
-      lines: [line],
-    } as const;
-    return gift.voided_at === null
-      ? [received]
-      : [
-          received,
-          {
-            ...received,
-            source: 'gift_back',
-            label: 'Gift paid back',
-            arrivedOn: todayIn(zone, gift.voided_at),
-            netMinor: -amountMinor,
-            lines: [{ ...line, kind: 'refund', out: true }],
-          },
-        ];
+  const gifts = byItself.map((gift): MoneyIn => ({
+    id: gift.id,
+    source: 'gift',
+    label: 'Gift',
+    payer: null,
+    reference: null,
+    arrivedOn: gift.received_on,
+    currency: currencyOf(gift.currency),
+    netMinor: Number(gift.amount_minor),
+    path: giftPath(gift.id),
+    lines: [
+      {
+        id: gift.id,
+        kind: 'gift',
+        amountMinor: Number(gift.amount_minor),
+        out: false,
+        fundId: gift.fund_id,
+      },
+    ],
+  }));
+
+  const moved = await readMoved(tx, zone);
+  const byId = new Map(moved.map((gift) => [gift.id, gift]));
+  /** The gift as it first came in, which is the one that reached the bank. */
+  const firstOf = (gift: MovedGift): MovedGift => {
+    const before = gift.replacesId === null ? undefined : byId.get(gift.replacesId);
+    return before === undefined ? gift : firstOf(before);
+  };
+  const serviced = new Set(
+    moved.length === 0
+      ? []
+      : (
+          await service
+            .where(
+              'gift_id',
+              'in',
+              moved.map(({ id }) => id),
+            )
+            .execute()
+        ).map((row) => row.gift_id),
+  );
+  const back = wentBack(moved).flatMap(({ gift, on, amountMinor }): MoneyIn[] => {
+    const first = firstOf(gift);
+    const arrived = first.depositId !== null || alone.has(first.methodKey);
+    if (!arrived || amountMinor === 0 || serviced.has(first.id) || serviced.has(gift.id)) return [];
+    return [
+      {
+        id: gift.id,
+        source: 'gift_back',
+        label: 'Gift paid back',
+        payer: null,
+        reference: null,
+        arrivedOn: on,
+        currency: currencyOf(gift.currency),
+        netMinor: -amountMinor,
+        path: giftPath(gift.id),
+        lines: [{ id: gift.id, kind: 'refund', amountMinor, out: true, fundId: gift.fundId }],
+      },
+    ];
   });
   const aid = (await readPaidClaims(tx))
     .filter((claim) => claim.parts.length > 0)
@@ -311,5 +681,6 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
         fundId: part.fundId,
       })),
     }));
-  return [...gifts, ...aid].filter((sum) => sum.arrivedOn >= from);
+  const deposits = await readDeposits(tx, from);
+  return [...deposits, ...gifts, ...back, ...aid].filter((sum) => sum.arrivedOn >= from);
 }

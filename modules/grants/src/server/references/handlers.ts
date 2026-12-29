@@ -459,6 +459,22 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     return toList(tx, about);
   }
 
+  /** For someone who asks to be left out, whether or not the application is over. */
+  async function removeNamedReferee({
+    tx,
+    context,
+    input: { params },
+  }: SubmissionArgs<{
+    params: { submissionId: string; refereeId: string };
+  }>): Promise<ApplicantReferenceList> {
+    const about = await submission(tx, params.submissionId, true);
+    const found = (await namedOn(tx, about.id)).find(({ id }) => id === params.refereeId);
+    if (found === undefined) throw deps.notFound();
+    if (found.asked) throw deps.refuse(409, referenceRefusals.asked);
+    await removeNamed(tx, context, about.id, found.email);
+    return toList(tx, about);
+  }
+
   const getReferenceQuestions = ({ tx }: { readonly tx: Tx }): Promise<ReferenceQuestions> =>
     readQuestions(tx);
 
@@ -576,6 +592,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     askReferee,
     askRefereeAgain,
     removeApplicantReference,
+    removeNamedReferee,
     getReferenceQuestions,
     setReferenceQuestions,
     getMyReferees,

@@ -84,6 +84,12 @@ const words = (max: number, tooLong: string) =>
 const needed = (max: number, tooLong: string, empty: string) =>
   words(max, tooLong).refine((value) => value !== '', inOurWords(empty));
 
+/** The task whoever asked is given once a referee answers. It names nobody. */
+export const referenceTasks = {
+  given: 'Read a new reference',
+  declined: 'Find another referee: one has said no',
+} as const;
+
 /** A name is a name: it holds no web or email address. */
 const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
   (value) => !holdsAddress(value),
@@ -278,6 +284,15 @@ export const removeApplicantReference = defineRoute({
   responses: { 200: applicantReferenceListSchema },
 });
 
+export const removeNamedReferee = defineRoute({
+  ...triage,
+  method: 'DELETE',
+  path: '/console/submissions/:submissionId/referees/:refereeId',
+  params: z.strictObject({ submissionId: idSchema, refereeId: idSchema }),
+  summary: 'Take out someone an applicant named, whom nobody has asked',
+  responses: { 200: applicantReferenceListSchema },
+});
+
 const manage = { ...triage, permission: 'grants.programmes.manage' } as const;
 
 export const getReferenceQuestions = defineRoute({
@@ -339,6 +354,7 @@ export const applicantReferenceRoutes = {
   askReferee,
   askRefereeAgain,
   removeApplicantReference,
+  removeNamedReferee,
   getReferenceQuestions,
   setReferenceQuestions,
   getMyReferees,

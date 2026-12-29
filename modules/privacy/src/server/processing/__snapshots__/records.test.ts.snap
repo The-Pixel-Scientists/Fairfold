@@ -505,12 +505,16 @@ fundraising.campaign | fundraising | fundraising | legitimate_interests | intern
 fundraising.claim | fundraising | fundraising | legal_obligation | internal | tenant_lifetime - | - | -
 fundraising.claim_line | fundraising | fundraising | legal_obligation | personal | tenant_lifetime - | identity,contact,financial | fundraising.claim_line.donor_party_id
 fundraising.declaration | fundraising | fundraising | legal_obligation | personal | tenant_lifetime - | identity,contact | fundraising.declaration.donor_party_id
+fundraising.deposit | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
 fundraising.gift | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | financial,other | fundraising.gift.donor_party_id
 fundraising.gift_import | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
 fundraising.legacy | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | identity,financial,other | fundraising.legacy.donor_party_id,fundraising.legacy.contact_party_id
 fundraising.letter | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | identity,other | fundraising.letter.donor_party_id,fundraising.letter.person_id
 fundraising.letter_gift | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | other | fundraising.letter_gift.letter_id
+fundraising.payment | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | identity,contact,financial,other | fundraising.payment.gift_id
+fundraising.payment_source | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
 fundraising.promise | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | financial,other | fundraising.promise.donor_party_id
 fundraising.promise_date | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | financial | fundraising.promise_date.promise_id
-fundraising.settings | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -"
+fundraising.settings | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
+fundraising.small_line | fundraising | fundraising | legal_obligation | internal | tenant_lifetime - | financial | fundraising.small_line.gift_id"
 `;

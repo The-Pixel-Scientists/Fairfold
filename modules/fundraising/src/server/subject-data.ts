@@ -14,7 +14,7 @@ import type {
   SubjectDataRow,
 } from '@pixel-scientists/domain/platform/subject-access';
 
-import type { Tx } from './context.ts';
+import { fundraisingDb, type Tx } from './context.ts';
 
 type Cell = SubjectDataRow[string];
 type Columns = readonly (readonly [string, Cell['sensitivity']])[];
@@ -127,9 +127,11 @@ export const subjectTables: Readonly<
         'created_at',
         'created_by',
         'currency',
+        'deposit_id',
         'donor_party_id',
         'fund_id',
         'gift_aid_bar',
+        'given_back_on',
         'id',
         'import_id',
         'legacy_id',
@@ -137,7 +139,9 @@ export const subjectTables: Readonly<
       ),
       ...personal('note'),
       ...internal('promise_id', 'received_on'),
-      ...personal('reference', 'restriction'),
+      ...personal('reference'),
+      ...internal('replaces_id'),
+      ...personal('restriction'),
       ...internal(
         'status',
         'tenant_id',
@@ -148,6 +152,24 @@ export const subjectTables: Readonly<
         'voided_at',
         'voided_by',
       ),
+    ],
+  },
+  'fundraising.payment': {
+    by: ['gift_id'],
+    parent: 'fundraising.gift',
+    columns: [
+      ...internal(
+        'amount_minor',
+        'created_at',
+        'currency',
+        'decided_at',
+        'decided_by',
+        'deposit_id',
+      ),
+      ...personal('detail', 'external_id'),
+      ...internal('fee_minor', 'gift_id', 'id', 'import_id', 'kind'),
+      ...personal('payer_email', 'payer_name', 'payer_ref', 'payment_ref'),
+      ...internal('platform', 'source_id', 'status', 'taken_at', 'taken_on', 'tenant_id'),
     ],
   },
   'fundraising.declaration': {
@@ -197,6 +219,23 @@ export const subjectTables: Readonly<
       ...personal('title'),
     ],
   },
+  'fundraising.small_line': {
+    by: ['gift_id'],
+    parent: 'fundraising.gift',
+    columns: [
+      ...internal(
+        'amount_minor',
+        'claim_id',
+        'created_at',
+        'created_by',
+        'gift_id',
+        'given_on',
+        'id',
+        'kind',
+        'tenant_id',
+      ),
+    ],
+  },
   'fundraising.letter': {
     by: ['donor_party_id', 'person_id'],
     columns: [
@@ -208,11 +247,12 @@ export const subjectTables: Readonly<
         'id',
         'outcome_code',
         'person_id',
+        'receipt_for',
         'sent_on',
         'status',
       ),
       ...personal('subject'),
-      ...internal('template_key', 'tenant_id', 'way'),
+      ...internal('template_key', 'tenant_id', 'thanks', 'way'),
     ],
   },
   'fundraising.letter_gift': {
@@ -231,15 +271,54 @@ function cellValue(value: unknown): Cell['value'] {
 const isDay = (name: string): boolean =>
   name.endsWith('_on') || name === 'keep_until' || name === 'stage_since';
 
+const PAYMENT = 'fundraising.payment';
+
+/**
+ * Payments nobody has made a gift of that say this person paid: by what the
+ * service calls them on their gifts, or by the address on their record.
+ */
+async function unmatchedPayments(tx: Tx, partyId: string): Promise<string[]> {
+  const person = await tx
+    .$extendTables<Record<string, Record<string, string | null>>>()
+    .selectFrom('party.person')
+    .select('email')
+    .where('id', '=', partyId)
+    .executeTakeFirst();
+  const email = person?.['email'] ?? null;
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.payment as p')
+    .select('p.id')
+    .where('p.gift_id', 'is', null)
+    .where((eb) =>
+      eb.or([
+        eb.exists(
+          eb
+            .selectFrom('fundraising.payment as known')
+            .innerJoin('fundraising.gift as g', 'g.id', 'known.gift_id')
+            .select('known.id')
+            .whereRef('known.platform', '=', 'p.platform')
+            .whereRef('known.payer_ref', '=', 'p.payer_ref')
+            .where('g.donor_party_id', '=', partyId),
+        ),
+        ...(email === null
+          ? []
+          : [eb(eb.fn<string>('lower', ['p.payer_email']), '=', email.toLowerCase())]),
+      ]),
+    )
+    .execute();
+  return rows.map(({ id }) => id);
+}
+
 export const fundraisingSubjectData: SubjectDataContribution<'fundraising', Tx> = {
   module: 'fundraising',
   async subjectData(tx, subjectPartyId) {
     const data: SubjectData = {};
     const ids: Record<string, string[]> = {};
+    const unmatched = await unmatchedPayments(tx, subjectPartyId);
     for (const [table, { by, parent, columns }] of Object.entries(subjectTables)) {
       const values = parent === undefined ? [subjectPartyId] : (ids[parent] ?? []);
       const rows =
-        values.length === 0
+        values.length === 0 && (table !== PAYMENT || unmatched.length === 0)
           ? []
           : await tx
               .$extendTables<Record<string, Record<string, unknown>>>()
@@ -250,7 +329,13 @@ export const fundraisingSubjectData: SubjectDataContribution<'fundraising', Tx> 
                   isDay(name) ? eb.cast<string>(name, 'text').as(name) : eb.ref(name).as(name),
                 ),
               )
-              .where((eb) => eb.or(by.map((column) => eb(column, 'in', values))))
+              .where((eb) =>
+                eb.or([
+                  // SQL has no empty `in ()`, and somebody with no gift yet may have paid.
+                  ...(values.length === 0 ? [] : by.map((column) => eb(column, 'in', values))),
+                  ...(unmatched.length > 0 && table === PAYMENT ? [eb('id', 'in', unmatched)] : []),
+                ]),
+              )
               .orderBy('id')
               .execute();
       ids[table] = rows.map((row) => String(row['id']));

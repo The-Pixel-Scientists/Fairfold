@@ -14,6 +14,7 @@ import {
   MAX_REFERENCES,
   REFERENCE_DAYS,
   removeReference,
+  removeNamedReferee,
 } from '../contracts/index.ts';
 import { loadReferences } from './loaders.ts';
 import { RECRUITMENT_SETTINGS_PATH } from './paths.ts';
@@ -37,11 +38,21 @@ export function References({ candidateId, mayAsk }: { candidateId: string; mayAs
           settings={
             configure ? { to: RECRUITMENT_SETTINGS_PATH, label: 'Recruitment’s settings' } : null
           }
-          ask={(body, options) => call(askForReference, { params: { candidateId }, body }, options)}
+          ask={(body, options, named) =>
+            call(
+              askForReference,
+              {
+                params: { candidateId },
+                body: { ...body, ...(named === null ? {} : { candidateRefereeId: named.id }) },
+              },
+              options,
+            )
+          }
           askAgain={(referenceId) =>
             call(askForReferenceAgain, { params: { candidateId, referenceId } })
           }
           remove={(referenceId) => call(removeReference, { params: { candidateId, referenceId } })}
+          takeOut={(refereeId) => call(removeNamedReferee, { params: { candidateId, refereeId } })}
         />
       )}
     </WhenLoaded>

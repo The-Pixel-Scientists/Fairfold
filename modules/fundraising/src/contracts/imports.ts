@@ -6,7 +6,12 @@
 // already has, and records nothing until a person has looked.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { columnsNamed, currencySchema } from '@pixel-scientists/domain/platform';
+import {
+  columnsNamed,
+  currencyOf,
+  currencySchema,
+  otherCurrencyIn,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { supporterNameSchema } from './gifts.ts';
@@ -77,6 +82,19 @@ export function readAmount(value: string, digits = 2): number | null {
   const whole = grouped.replaceAll(',', '');
   if (/[1-9]/.test(rest.slice(digits))) return null;
   return Number(whole) * 10 ** digits + Number(rest.slice(0, digits).padEnd(digits, '0') || '0');
+}
+
+/**
+ * Says so where an amount is in another currency than the file was said to be
+ * in, by its sign or its code, or null. readAmount passes over both.
+ */
+export function inAnotherCurrency(value: string, currency: string): string | null {
+  if (!/\d/.test(value)) return null;
+  const other =
+    otherCurrencyIn(value, currencyOf(currency)) ??
+    // A code we do not know is no more the file's own currency than one we do.
+    value.match(/[A-Z]{3}/g)?.find((code) => code !== currency);
+  return other === undefined ? null : `It is in ${other}, not ${currency}.`;
 }
 
 /**

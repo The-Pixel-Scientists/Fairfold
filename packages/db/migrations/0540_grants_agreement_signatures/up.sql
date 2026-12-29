@@ -14,7 +14,8 @@
 -- - grants.agreement_signature: who signed, their role there as they gave it,
 --   and when. Their name is kept as it was that day, since they can change
 --   it later. Each keeps a hash of what it was given to: the terms, the
---   award, its dates, its payments and its conditions. A signature counts
+--   award, its dates, its payments and what each depends on, and its
+--   conditions and the payment each holds back. A signature counts
 --   only while the agreement still reads the same, so nobody is held to
 --   something they did not see. The database makes the hash and does the
 --   counting; no caller can.
@@ -90,7 +91,9 @@ SELECT app.enable_tenant_rls('grants.agreement_signature');
 SELECT app.deny_command('grants.agreement_signature', 'DELETE');
 
 -- What somebody who signs an agreement now is agreeing to: its terms, and the
--- award, dates, payments and conditions shown with it. Whether a condition is
+-- award, dates, payments and conditions shown with it. A payment says what it
+-- depends on, and a condition the payment it holds back and the report that
+-- meets it, since each decides when money moves. Whether a condition is
 -- met, or a payment made, is left out: neither changes what was agreed. Read
 -- as the caller, so row-level security keeps it to the tenant. Null where
 -- there is no such agreement.
@@ -118,12 +121,23 @@ AS $function$
       (SELECT jsonb_build_array(t.starts_on, t.ends_on) FROM grants.grant_dates t
         WHERE t.tenant_id = g.tenant_id AND t.application_id = g.application_id),
       jsonb_build_array(NULL, NULL)),
-    'payments', (SELECT jsonb_agg(jsonb_build_array(p.due_on, p.amount_minor)
-                                  ORDER BY p.due_on, p.amount_minor)
+    'payments', (SELECT jsonb_agg(jsonb_build_object(
+                          'dueOn', p.due_on, 'amountMinor', p.amount_minor,
+                          'basis', p.basis, 'condition', p.condition) ORDER BY p.position)
                    FROM grants.payment p
                   WHERE p.tenant_id = g.tenant_id AND p.application_id = g.application_id),
-    'conditions', (SELECT jsonb_agg(c.title ORDER BY c.title COLLATE "C")
+    'conditions', (SELECT jsonb_agg(jsonb_build_object(
+                            'title', c.title,
+                            'payment', CASE WHEN h.id IS NOT NULL THEN jsonb_build_object(
+                              'number', h.position, 'dueOn', h.due_on,
+                              'amountMinor', h.amount_minor) END,
+                            'report', r.title)
+                          ORDER BY c.title COLLATE "C", h.position, r.title COLLATE "C")
                      FROM grants.award_condition c
+                     LEFT JOIN grants.payment h
+                       ON h.tenant_id = c.tenant_id AND h.id = c.payment_id
+                     LEFT JOIN grants.progress_report r
+                       ON r.tenant_id = c.tenant_id AND r.id = c.report_id
                     WHERE c.tenant_id = g.tenant_id AND c.application_id = g.application_id)
   )
     FROM grants.agreement g

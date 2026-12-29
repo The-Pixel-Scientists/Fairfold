@@ -27,13 +27,23 @@ import type {
   BulkDecisionInput,
   Decision,
   DecisionInput,
+  OneDecisionInput,
   Recorded,
 } from '../../contracts/index.ts';
 import { readRound } from '../programme/read.ts';
 import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { lastChanged, toDecision } from './read.ts';
-import { nothingSaid, readReasons, saidOf, sayNext, saysTheSame, writeSaid } from './reasons.ts';
+import {
+  holdReasons,
+  namesOf,
+  nothingSaid,
+  readReasons,
+  saidOf,
+  sayNext,
+  saysTheSame,
+  writeSaid,
+} from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 const refusals = {
@@ -133,11 +143,11 @@ export function recordHandlers(deps: DecisionDependencies) {
       const row = before.get(submissionId);
       return row === undefined ? null : lastChanged(row.updated_at, said(submissionId));
     };
-    const offered = new Set(
-      items.some(({ decision }) => decision.outcome !== 'accepted' && decision.reasons?.length)
-        ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)
-        : [],
-    );
+    await holdReasons(tx, 'shared');
+    const { reasons: list } = await readReasons(tx);
+    const offered = new Set(list.filter(({ used }) => used).map(({ key }) => key));
+    /** The reasons as the list names them today, since a key says nothing once the list changes. */
+    const named = namesOf(list);
     /** Nothing more is written about someone whose details were erased (migration 0530). */
     const erased = await partiesGone(
       tx,
@@ -234,7 +244,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       const saidChange: AuditChanges = {
         ...(saidThen.reasons.length === 0 && saidNow.reasons.length === 0
           ? {}
-          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } }),
+          : { [REASONS]: { before: named(saidThen.reasons), after: named(saidNow.reasons) } }),
         ...(saidThen.feedback === saidNow.feedback ? {} : { [FEEDBACK]: {} }),
       };
       if (previous !== undefined && unchanged(submissionId, decision)) {
@@ -338,8 +348,12 @@ export function recordHandlers(deps: DecisionDependencies) {
     tx,
     context,
     input,
-  }: DecisionArgs<{ params: { submissionId: string }; body: DecisionInput }>): Promise<Decision> {
+  }: DecisionArgs<{
+    params: { submissionId: string };
+    body: OneDecisionInput;
+  }>): Promise<Decision> {
     const { submissionId } = input.params;
+    const { first, ...decision } = input.body;
     const application = await decisionsDb(tx)
       .selectFrom('grants.application')
       .select('round_id')
@@ -348,7 +362,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       .executeTakeFirst();
     if (application === undefined) throw deps.notFound();
     await recordItems({ tx, context }, application.round_id, [
-      { submissionId, decision: input.body, field: 'body' },
+      { submissionId, decision, field: 'body', readAt: first === true ? null : undefined },
     ]);
     const row = await decisionsDb(tx)
       .selectFrom('grants.decision')

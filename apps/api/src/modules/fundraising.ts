@@ -23,6 +23,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { fundraisingDependencies, letterEmailJob } from './fundraising-parts.ts';
+import { paymentJobs } from './fundraising-payments.ts';
 import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -65,6 +66,41 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         replay: ({ tx, id }) => handlers.readGiftImport(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.listGiftImports, handlers.listGiftImports),
+      route(fundraisingRoutes.takePaymentFile, handlers.takePaymentFile, {
+        ...LARGE_BODY,
+        replay: ({ tx, id }) => handlers.readPaymentFile(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.listPaymentFiles, handlers.listPaymentFiles),
+      route(fundraisingRoutes.listPaymentSources, handlers.listPaymentSources),
+      route(fundraisingRoutes.connectPaymentSource, handlers.connectPaymentSource, {
+        replay: ({ tx, id }) => handlers.readSource(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getPaymentSource, handlers.getPaymentSource),
+      route(
+        fundraisingRoutes.updatePaymentSource,
+        handlers.updatePaymentSource,
+        changeOf('fundraising.payment_source', 'paymentSourceId'),
+      ),
+      route(fundraisingRoutes.setPaymentSourceKey, handlers.setPaymentSourceKey),
+      route(fundraisingRoutes.endPaymentSource, handlers.endPaymentSource),
+      route(fundraisingRoutes.readPaymentSource, handlers.readPaymentSource),
+      route(
+        fundraisingRoutes.getPaymentSourceHistory,
+        recordHistory('fundraising.payment_source', 'paymentSourceId'),
+      ),
+      route(fundraisingRoutes.listPayments, handlers.listPayments),
+      route(fundraisingRoutes.recordPayments, handlers.recordPayments, LARGE_BODY),
+      route(fundraisingRoutes.leavePaymentsOut, handlers.leavePaymentsOut),
+      route(fundraisingRoutes.givePaymentsBack, handlers.givePaymentsBack),
+      route(fundraisingRoutes.matchPayment, handlers.matchPayment),
+      route(fundraisingRoutes.bringPaymentBack, handlers.bringPaymentBack),
+      route(fundraisingRoutes.listDeposits, handlers.listDeposits),
+      route(fundraisingRoutes.getDeposit, handlers.getDeposit),
+      route(fundraisingRoutes.listToPayIn, handlers.listToPayIn),
+      route(fundraisingRoutes.payIn, handlers.payIn, {
+        replay: ({ tx, id }) => handlers.readDeposit(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.undoPayIn, handlers.undoPayIn),
       route(fundraisingRoutes.listPromises, handlers.listPromises),
       route(fundraisingRoutes.createPromise, handlers.createPromise, {
         replay: ({ tx, id }) => handlers.readPromise(tx, platform.created(id)),
@@ -126,6 +162,8 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       route(fundraisingRoutes.getClaim, handlers.getClaim),
       route(fundraisingRoutes.deleteClaim, handlers.deleteClaim),
       route(fundraisingRoutes.removeClaimLine, handlers.removeClaimLine),
+      route(fundraisingRoutes.getSmallDonations, handlers.getSmallDonations),
+      route(fundraisingRoutes.setClaimSmallDonations, handlers.setClaimSmallDonations),
       route(fundraisingRoutes.downloadClaimSchedule, handlers.downloadClaimSchedule),
       route(fundraisingRoutes.sendClaim, handlers.sendClaim),
       route(fundraisingRoutes.settleClaim, handlers.settleClaim),
@@ -149,7 +187,7 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
         askTasks,
       ),
     ],
-    jobs: [letterEmailJob(dependencies)],
+    jobs: [letterEmailJob(dependencies), ...paymentJobs(dependencies)],
     subjectRules: fundraisingSubjectRules,
     taskOwners: [askTasks],
     repoints: [fundraisingRepoint],

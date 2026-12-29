@@ -11,13 +11,11 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   noteNaming,
-  promiseStanding,
   type GiftImport,
   type GiftImported,
   type GiftImportList,
   type ImportCheck,
   type ImportChecked,
-  type NewDonor,
 } from '../contracts/index.ts';
 import {
   fieldProblem,
@@ -25,12 +23,12 @@ import {
   iso,
   present,
   type Args,
-  type FundraisingContext,
   type FundraisingDependencies,
   type Tx,
 } from './context.ts';
 import { checkMoney } from './money.ts';
-import { isLive, readPromises, type PromiseWork } from './promises.ts';
+import { promiseFinder } from './matching.ts';
+import { addDonors, donorKey } from './new-donors.ts';
 import { mayUse, readSettings } from './settings.ts';
 
 const IMPORTS_SHOWN = 20;
@@ -85,14 +83,6 @@ async function known(
   }));
 }
 
-/** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
-const fullName = ({ firstName, lastName }: NewDonor): string =>
-  searchKey(`${firstName} ${lastName}`);
-
-/** What tells one new donor of a file from another. */
-const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
-  email === '' ? fullName({ firstName, lastName, email }) : email.toLowerCase();
-
 export function importHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
 
@@ -136,26 +126,7 @@ export function importHandlers(deps: FundraisingDependencies) {
       return { donorId, by };
     });
     const donors = await deps.supporters(tx, present(matched.map(({ donorId }) => donorId)));
-    const { lateDays } = await readSettings(tx);
-    const today = await deps.today(tx);
-    const live = new Map<string, PromiseWork[]>();
-    for (const work of await readPromises(tx, today, lateDays)) {
-      if (!isLive(work) || work.currency !== currency) continue;
-      live.set(work.donorId, [...(live.get(work.donorId) ?? []), work]);
-    }
-    // Each earlier row counts, so a year of one regular gift goes on filling it.
-    const counted = new Map<string, number>();
-    const promiseFor = (donorId: string, amountMinor: number): string | null => {
-      const work = (live.get(donorId) ?? []).find(({ id, facts }) => {
-        if (facts.kind === 'regular') return facts.amountMinor === amountMinor;
-        const receivedMinor = facts.receivedMinor + (counted.get(id) ?? 0);
-        const { next } = promiseStanding({ ...facts, receivedMinor }, today, lateDays);
-        return next?.amountMinor === amountMinor;
-      });
-      if (work === undefined) return null;
-      counted.set(work.id, (counted.get(work.id) ?? 0) + amountMinor);
-      return work.id;
-    };
+    const promises = await promiseFinder(deps, tx);
     return {
       rows: rows.map((row, index) => {
         const { donorId, by } = matched[index] ?? { donorId: null, by: 'none' as const };
@@ -179,47 +150,13 @@ export function importHandlers(deps: FundraisingDependencies) {
           donor: donor ?? null,
           by: donor === undefined && by !== 'several' ? 'none' : by,
           duplicate,
-          promiseId: donorId === null || duplicate ? null : promiseFor(donorId, row.amountMinor),
+          promiseId:
+            donorId === null || duplicate
+              ? null
+              : promises.find(donorId, currency, row.amountMinor),
         };
       }),
     };
-  }
-
-  /**
-   * The people to add, each once, so two rows from one person are one person:
-   * by email address, or by name for those without one.
-   */
-  async function addDonors(
-    tx: Tx,
-    context: FundraisingContext,
-    wanted: readonly NewDonor[],
-  ): Promise<ReadonlyMap<string, string>> {
-    // Two people can share an address, and a gift is never put down to the wrong one.
-    const people = new Map<string, NewDonor>();
-    for (const person of wanted) {
-      const earlier = people.get(donorKey(person));
-      if (earlier !== undefined && fullName(earlier) !== fullName(person)) {
-        throw deps.refuse(409, fundraisingRefusals.addressHeld);
-      }
-      people.set(donorKey(person), person);
-    }
-    if (people.size === 0) return new Map();
-    if (!deps.mayAddPeople(context)) throw deps.refuse(409, fundraisingRefusals.newPeople);
-    const ids = new Map(
-      await deps.byEmail(
-        tx,
-        [...people.values()].flatMap(({ email }) => (email === '' ? [] : [email.toLowerCase()])),
-      ),
-    );
-    const names = await deps.supporters(tx, [...ids.values()]);
-    for (const [key, person] of people) {
-      const holder = ids.get(key);
-      if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-      else if (searchKey(names.get(holder)?.name ?? '') !== fullName(person)) {
-        throw deps.refuse(409, fundraisingRefusals.addressHeld);
-      }
-    }
-    return ids;
   }
 
   async function importGifts({
@@ -269,6 +206,7 @@ export function importHandlers(deps: FundraisingDependencies) {
       throw deps.refuse(409, fundraisingRefusals.importTaken);
     }
     const added = await addDonors(
+      deps,
       tx,
       context,
       rows.flatMap(({ newDonor }) => (newDonor === null ? [] : [newDonor])),
@@ -327,6 +265,7 @@ export function importHandlers(deps: FundraisingDependencies) {
     const rows = await fundraisingDb(tx)
       .selectFrom('fundraising.gift_import')
       .select(['id', 'file_name', 'gifts', 'created_at'])
+      .where('platform', 'is', null)
       .orderBy('created_at', 'desc')
       .orderBy('id')
       .limit(IMPORTS_SHOWN)

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { holdsWords, likeContaining, searchKey } from './search-words.ts';
+import { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
 
 describe('searchKey', () => {
   it('makes a typed apostrophe and a curly one the same', () => {
@@ -57,6 +57,11 @@ describe('likeContaining', () => {
   it('lets a dash of any kind match any one character', () => {
     expect(likeContaining('on-Tees')).toBe('%on_Tees%');
     expect(likeContaining('on\u2013Tees')).toBe('%on_Tees%');
+  });
+
+  it('leaves out characters nobody types, which the database would refuse', () => {
+    expect(likeContaining('Lunch\u0000 Club\u200b')).toBe('%Lunch  Club %');
+    expect(visibleWords('\u0000')).toBe(' ');
   });
 
   it('keeps the wildcards somebody typed as the characters they are', () => {

@@ -13,11 +13,13 @@ import {
   askQuerySchema,
   campaignQuerySchema,
   claimQuerySchema,
+  depositQuerySchema,
   fundraisingRoutes as routes,
   fundraisingSettingsSchema,
   giftQuerySchema,
   legacyQuerySchema,
   letterQuerySchema,
+  paymentQuerySchema,
   promiseQuerySchema,
   supporterQuerySchema,
   thanksQuerySchema,
@@ -32,7 +34,13 @@ import type {
   GiftInput,
   ImportCheck,
   LegacyInput,
+  PaidInInput,
+  PaymentFile,
+  PaymentSourceChange,
+  PaymentSourceInput,
+  PaymentSourceKey,
   PromiseInput,
+  RecordPayments,
   SavedFundraisingSettings,
   ScheduleLayout,
   SentClaim,
@@ -40,7 +48,7 @@ import type {
   StopPromise,
   Supporter,
   ThankInput,
-  VoidReason,
+  VoidGift,
 } from '../contracts/index.ts';
 
 /** The address's search as a query, or none where someone edited it into something else. */
@@ -154,8 +162,8 @@ export const saveGift = (giftId: string | null, body: GiftInput, options: Opened
   giftId === null
     ? call(routes.recordGift, { body })
     : call(routes.updateGift, { params: { giftId }, body }, options);
-export const voidGift = (giftId: string, reason: VoidReason) =>
-  call(routes.voidGift, { params: { giftId }, body: { reason } });
+export const voidGift = (giftId: string, body: VoidGift) =>
+  call(routes.voidGift, { params: { giftId }, body });
 
 export async function loadImport() {
   const [offered, { imports }] = await Promise.all([
@@ -167,6 +175,95 @@ export async function loadImport() {
 export const checkImport = (body: ImportCheck) => call(routes.checkGiftImport, { body });
 export const importGifts = (body: GiftImport, idempotencyKey: string) =>
   call(routes.importGifts, { body }, { idempotencyKey });
+
+/** `key` is the address's search, and a number after a # that changes to read the list again. */
+export async function loadPayments(key: string) {
+  const search = key.split('#')[0] ?? '';
+  const [list, { sources }, offered] = await Promise.all([
+    call(routes.listPayments, { query: queryFrom(paymentQuerySchema, search) }),
+    call(routes.listPaymentSources, {}),
+    loadFormChoices(),
+  ]);
+  return { list, sources, ...offered };
+}
+export const recordPayments = (body: RecordPayments) => call(routes.recordPayments, { body });
+export const leavePaymentsOut = (paymentIds: string[]) =>
+  call(routes.leavePaymentsOut, { body: { paymentIds } });
+/** Says that a payment was never a gift, and takes out the gift it was recorded as. */
+export const takeGiftOut = (paymentId: string) =>
+  call(routes.leavePaymentsOut, { body: { paymentIds: [paymentId], takeOut: true } });
+export const givePaymentsBack = (paymentIds: string[]) =>
+  call(routes.givePaymentsBack, { body: { paymentIds } });
+export const matchPayment = (paymentId: string, giftId: string) =>
+  call(routes.matchPayment, { params: { paymentId }, body: { giftId } });
+/** The gifts recorded by hand that a payment could be: the same amount, and in no payout or slip. */
+export const loadSameAmount = (paymentId: string) =>
+  call(routes.listGifts, { query: { payment: paymentId } });
+/** The gifts that money which went back could have come in as; the key is its id, a space and a search. */
+export function loadGivenBack(key: string) {
+  const [payment = '', ...words] = key.split(' ');
+  const q = words.join(' ').trim();
+  return call(routes.listGifts, { query: { payment, ...(q === '' ? {} : { q }) } });
+}
+export const bringPaymentBack = (paymentId: string) =>
+  call(routes.bringPaymentBack, { params: { paymentId } });
+
+export async function loadPaymentFiles() {
+  const [offered, { files }] = await Promise.all([
+    loadFormChoices(),
+    call(routes.listPaymentFiles, {}),
+  ]);
+  return { ...offered, files };
+}
+export const takePaymentFile = (body: PaymentFile, options: { readonly idempotencyKey: string }) =>
+  call(routes.takePaymentFile, { body }, options);
+
+export const loadDeposits = (search: string) =>
+  call(routes.listDeposits, { query: queryFrom(depositQuerySchema, search) });
+export const loadDeposit = (depositId: string) =>
+  call(routes.getDeposit, { params: { depositId } });
+/** `all` is `yes` for every gift, however long ago it came in. */
+export async function loadToPayIn(all: string) {
+  const [toPayIn, choices] = await Promise.all([
+    call(routes.listToPayIn, { query: all === 'yes' ? { all } : {} }),
+    loadChoices(),
+  ]);
+  return { ...toPayIn, choices };
+}
+export const payIn = (body: PaidInInput, options: { readonly idempotencyKey: string }) =>
+  call(routes.payIn, { body }, options);
+export const undoPayIn = (depositId: string) => call(routes.undoPayIn, { params: { depositId } });
+
+export const loadServices = () => call(routes.listPaymentSources, {});
+export const loadService = (paymentSourceId: string) =>
+  call(routes.getPaymentSource, { params: { paymentSourceId } });
+export const loadServiceHistory = (paymentSourceId: string, query: RecordHistoryQuery) =>
+  call(routes.getPaymentSourceHistory, { params: { paymentSourceId }, query });
+/** `paymentSourceId` is empty for one to connect. */
+export async function loadServiceForm(paymentSourceId: string) {
+  const [offered, { sources, canKeepKeys }] = await Promise.all([
+    loadFormChoices(),
+    loadServices(),
+  ]);
+  const source =
+    paymentSourceId === '' ? null : (sources.find(({ id }) => id === paymentSourceId) ?? null);
+  return { ...offered, canKeepKeys, source };
+}
+export const connectService = (
+  body: PaymentSourceInput,
+  options: { readonly idempotencyKey: string },
+) => call(routes.connectPaymentSource, { body }, options);
+export const changeService = (
+  paymentSourceId: string,
+  body: PaymentSourceChange,
+  options: OpenedAt,
+) => call(routes.updatePaymentSource, { params: { paymentSourceId }, body }, options);
+export const setServiceKey = (paymentSourceId: string, body: PaymentSourceKey) =>
+  call(routes.setPaymentSourceKey, { params: { paymentSourceId }, body });
+export const endService = (paymentSourceId: string) =>
+  call(routes.endPaymentSource, { params: { paymentSourceId } });
+export const readServiceNow = (paymentSourceId: string) =>
+  call(routes.readPaymentSource, { params: { paymentSourceId } });
 
 export const loadPromises = (search: string) =>
   call(routes.listPromises, { query: queryFrom(promiseQuerySchema, search) });
@@ -306,6 +403,10 @@ export const startClaim = (toOn: string) => call(routes.startClaim, { body: { to
 export const deleteClaim = (claimId: string) => call(routes.deleteClaim, { params: { claimId } });
 export const removeClaimLine = (claimId: string, claimLineId: string) =>
   call(routes.removeClaimLine, { params: { claimId, claimLineId } });
+export const loadSmallDonations = () => call(routes.getSmallDonations, {});
+/** Puts the small donations of these tax years on a claim, and takes off any others. */
+export const chooseSmallDonations = (claimId: string, taxYears: number[]) =>
+  call(routes.setClaimSmallDonations, { params: { claimId }, body: { taxYears } });
 export const loadSchedule = (claimId: string, layout: ScheduleLayout) =>
   call(routes.downloadClaimSchedule, { params: { claimId }, query: { layout } });
 export const sendClaim = (claimId: string, body: SentClaim) =>
