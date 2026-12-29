@@ -46,10 +46,10 @@ export function Meter({ label, value, min = 0, max, valueText, tone = 'accent' }
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuetext={valueText}
-        className="h-2 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
+        className="forced-outline h-2 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
       >
         <div
-          className={cx('h-full rounded-full', fills[tone])}
+          className={cx('forced-mark h-full rounded-full', fills[tone])}
           style={{ width: `${String(fraction * 100)}%` }}
         />
       </div>

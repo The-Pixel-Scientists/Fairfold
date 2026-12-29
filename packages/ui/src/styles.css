@@ -133,6 +133,30 @@
   }
 }
 
+/*
+ * Forced colours (Windows High Contrast) repaint every background in the
+ * page's colour and drop every shadow, so a mark made of a background or a
+ * ring alone is lost. These two utilities put it back in the person's own
+ * colours, and do nothing otherwise:
+ *
+ *   forced-mark     a fill or a marker (a bar's fill, the line under the open
+ *                   tab, the bar beside the current page) takes the text colour;
+ *   forced-outline  a shape with nothing inside (a bar's track, a tag) gets a
+ *                   line round it.
+ */
+@utility forced-mark {
+  @media (forced-colors: active) {
+    background-color: CanvasText;
+  }
+}
+
+@utility forced-outline {
+  @media (forced-colors: active) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
 /* Reduced motion: no animation, no transition and no smooth scrolling. */
 @media (prefers-reduced-motion: reduce) {
   :root {

@@ -35,7 +35,10 @@ export function SectionProgress({ current, total, title }: SectionProgressProps)
         {Array.from({ length: total }, (_, index) => (
           <span
             key={index}
-            className={cx('h-1 flex-1 rounded-full', index < current ? 'bg-accent' : 'bg-divider')}
+            className={cx(
+              'forced-outline h-1 flex-1 rounded-full',
+              index < current ? 'forced-mark bg-accent' : 'bg-divider',
+            )}
           />
         ))}
       </div>

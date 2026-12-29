@@ -122,7 +122,7 @@ export function MonthColumns({
               <span
                 aria-hidden="true"
                 className={cx(
-                  'inline-block size-2.5 rounded-sm print:[print-color-adjust:exact]',
+                  'forced-outline inline-block size-2.5 rounded-sm forced-color-adjust-none print:[print-color-adjust:exact]',
                   tones[part.tone],
                 )}
               />
@@ -158,7 +158,7 @@ export function MonthColumns({
                     <span
                       key={part.key}
                       className={cx(
-                        'block w-full last:rounded-t-sm print:[print-color-adjust:exact]',
+                        'forced-outline block w-full forced-color-adjust-none last:rounded-t-sm print:[print-color-adjust:exact]',
                         tones[part.tone],
                       )}
                       style={{ height: `${String((value / sum) * 100)}%` }}
