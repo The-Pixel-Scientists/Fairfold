@@ -389,7 +389,16 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
     {
       key: 'on',
       header: 'Gift',
-      cell: (line) => <Link to={giftPath(line.giftId)}>{formatDate(line.givenOn)}</Link>,
+      // The date alone, many times over, tells a list of links nothing: say whose gift it is.
+      cell: (line) => (
+        <Link to={giftPath(line.giftId)}>
+          <span className="sr-only">Gift of </span>
+          {formatDate(line.givenOn)}
+          <span className="sr-only">
+            {` from ${line.donor ?? 'a donor whose name was removed'}`}
+          </span>
+        </Link>
+      ),
     },
     { key: 'amount', header: 'Given', align: 'end', cell: (line) => pounds(line.donationMinor) },
     {
