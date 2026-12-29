@@ -307,6 +307,21 @@ describe('grants history', () => {
     expect(within(rows).getByRole('cell', { name: '9' })).toBeTruthy();
   });
 
+  it('says so when there are more imports than the list holds', async () => {
+    stubApi({
+      ...admin(),
+      'GET /console/history-imports': ok({
+        imports: [summary({ loaded: 2 })],
+        programmes: [],
+        truncated: true,
+      }),
+    });
+    openConsole('/northfield/history');
+    await heading('Grants history');
+    await screen.findByText('The list of imports is cut short');
+    await screen.findByText(/Only the 500 newest imports are listed/);
+  });
+
   it('tells a member who may not load history so', async () => {
     stubApi({ [SESSION]: ok(consoleSession()) });
     openConsole('/northfield/history');

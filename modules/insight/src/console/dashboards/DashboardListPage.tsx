@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, Link, PageHeader, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  DataTable,
+  Link,
+  Notice,
+  PageHeader,
+  useCan,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { DashboardList } from '../../contracts/index.ts';
@@ -48,21 +56,29 @@ export default function DashboardListPage() {
         <InsightSections current="dashboards" />
       </PageHeader>
       <WhenLoaded state={state} label="Loading dashboards" retry={retry}>
-        {({ dashboards }) => (
-          <DataTable
-            caption="Dashboards"
-            captionHidden
-            columns={columns}
-            rows={dashboards}
-            rowKey={(row) => row.id}
-            empty={
-              <p>
-                {canManage
-                  ? 'There are no dashboards yet. Choose "Create dashboard" to put your reports on one page.'
-                  : 'There are no dashboards shared with you yet.'}
-              </p>
-            }
-          />
+        {({ dashboards, truncated }) => (
+          <>
+            {truncated === true && (
+              <Notice tone="warning" title="This list is cut short">
+                Only the first {dashboards.length} dashboards by name are listed. The rest are kept,
+                and open from their own links.
+              </Notice>
+            )}
+            <DataTable
+              caption="Dashboards"
+              captionHidden
+              columns={columns}
+              rows={dashboards}
+              rowKey={(row) => row.id}
+              empty={
+                <p>
+                  {canManage
+                    ? 'There are no dashboards yet. Choose "Create dashboard" to put your reports on one page.'
+                    : 'There are no dashboards shared with you yet.'}
+                </p>
+              }
+            />
+          </>
         )}
       </WhenLoaded>
     </div>

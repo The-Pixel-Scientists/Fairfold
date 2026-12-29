@@ -124,12 +124,17 @@ export function runHandlers(deps: RunDependencies) {
   }
 
   async function listPublicationRuns({ tx }: Args<unknown>): Promise<PublicationRunList> {
-    const rows = await selectRuns(tx)
+    // One more than the list holds, to tell whether it is cut short.
+    const found = await selectRuns(tx)
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
-      .limit(MAX_LISTED)
+      .limit(MAX_LISTED + 1)
       .execute();
-    return { runs: await named(tx, rows) };
+    const rows = found.slice(0, MAX_LISTED);
+    return {
+      runs: await named(tx, rows),
+      ...(found.length > rows.length ? { truncated: true } : {}),
+    };
   }
 
   async function getPublicationRun({

@@ -288,9 +288,14 @@ export const historyProgrammeSchema = z.object({
 });
 export type HistoryProgramme = z.infer<typeof historyProgrammeSchema>;
 
+/** The most history imports one list holds, newest first. */
+export const MAX_LISTED_HISTORY_IMPORTS = 500;
+
 export const historyImportsSchema = z.object({
   imports: z.array(historyImportSchema),
   programmes: z.array(historyProgrammeSchema),
+  /** True when there are more imports than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
 });
 export type HistoryImports = z.infer<typeof historyImportsSchema>;
 

@@ -25,6 +25,7 @@ import { applicantNames } from '../applicants.ts';
 import {
   documentMessages,
   httpsHost,
+  MAX_LISTED_HISTORIC_IMPORTS,
   onHost,
   WAITING_PAGE,
   type DocumentHosts,
@@ -307,7 +308,8 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
       .orderBy('created_at', 'desc')
       .orderBy('id');
     if (ids !== undefined) query = query.where('id', 'in', ids);
-    const imports = await query.limit(500).execute();
+    // One more than a list holds, so the list can tell that it is cut short.
+    const imports = await query.limit(MAX_LISTED_HISTORIC_IMPORTS + 1).execute();
     if (imports.length === 0) return [];
     const counts = await db(tx)
       .selectFrom('grants.historic_file')
@@ -351,7 +353,9 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
   }
 
   async function listHistoricImports({ tx }: DocumentArgs<unknown>) {
-    return { imports: await summaries(tx) };
+    const found = await summaries(tx);
+    const imports = found.slice(0, MAX_LISTED_HISTORIC_IMPORTS);
+    return { imports, ...(found.length > imports.length ? { truncated: true } : {}) };
   }
 
   async function startHistoricImport({

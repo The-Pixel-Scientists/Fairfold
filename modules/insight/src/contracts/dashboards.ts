@@ -88,7 +88,11 @@ export const dashboardSchema = z.object({ ...summaryShape, tiles: z.array(dashbo
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
 /** By name. */
-export const dashboardListSchema = z.object({ dashboards: z.array(dashboardSummarySchema) });
+export const dashboardListSchema = z.object({
+  dashboards: z.array(dashboardSummarySchema),
+  /** True when there are more than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
+});
 
 export type DashboardList = z.infer<typeof dashboardListSchema>;
 

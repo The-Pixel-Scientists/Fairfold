@@ -4,12 +4,17 @@
 // waiting first, then a click to see every decision. Each opens beside the
 // record as it is, to approve or decline.
 
-import { changeRequestStates, organisationChangeFields } from '@pixel-scientists/party/contracts';
+import {
+  changeRequestStates,
+  MAX_LISTED_CHANGE_REQUESTS,
+  organisationChangeFields,
+} from '@pixel-scientists/party/contracts';
 import type { ChangeRequestSummary } from '@pixel-scientists/party/contracts';
 import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Select,
   FormField,
@@ -92,7 +97,7 @@ function Changes() {
         </Select>
       </FormField>
       <WhenLoaded state={state} label="Loading the changes" retry={retry}>
-        {({ requests, pending }) =>
+        {({ requests, pending, truncated }) =>
           requests.length === 0 ? (
             <EmptyState
               title={shown === 'pending' ? 'Nothing waiting' : 'No changes'}
@@ -106,6 +111,14 @@ function Changes() {
           ) : (
             <>
               <p className="text-body text-muted">{pending} waiting for a decision.</p>
+              {truncated === true ? (
+                <Notice tone="warning" title="This list is cut short">
+                  Only the {MAX_LISTED_CHANGE_REQUESTS} newest are listed below.
+                  {shown === 'pending'
+                    ? ' Decide some and the rest appear.'
+                    : ' Open an organisation to see every change asked for it.'}
+                </Notice>
+              ) : null}
               <DataTable
                 caption="Organisation changes"
                 captionHidden

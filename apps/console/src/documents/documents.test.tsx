@@ -58,6 +58,21 @@ describe('documents', () => {
     });
   });
 
+  it('says so when there are more imports than the list holds', async () => {
+    stubApi({
+      ...manager(),
+      'GET /console/historic-imports': ok({
+        imports: [summary({ unmatched: 0, waiting: 0, stored: 5, refused: 0 })],
+        truncated: true,
+      }),
+      'GET /console/document-hosts': ok({ hosts: [] }),
+    });
+    openConsole('/northfield/documents');
+    await heading('Documents');
+    await screen.findByText('The list of imports is cut short');
+    await screen.findByText(/Only the 500 newest imports are listed/);
+  });
+
   it('names every row left out, the rest opening when asked for', async () => {
     stubApi({
       ...manager(),

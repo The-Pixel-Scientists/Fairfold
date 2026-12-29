@@ -51,6 +51,7 @@ import {
   historyOutcomes,
   mappingFrom,
   matchingOf,
+  MAX_LISTED_HISTORY_IMPORTS,
   readHistoryFile,
   startHistoryImport,
   withOutcomes,
@@ -722,7 +723,7 @@ function History() {
   }
   return (
     <WhenLoaded state={state} label="Loading grants history" retry={retry}>
-      {({ imports, programmes }) => {
+      {({ imports, programmes, truncated }) => {
         const sum = (pick: (item: HistoryImport) => number, kind?: HistoryKind) =>
           imports
             .filter((item) => kind === undefined || item.kind === kind)
@@ -746,6 +747,12 @@ function History() {
               }
             />
             <div className="flex flex-col gap-6">
+              {truncated === true && (
+                <Notice tone="warning" title="The list of imports is cut short">
+                  Only the {count(MAX_LISTED_HISTORY_IMPORTS)} newest imports are listed, and the
+                  figures here count only those.
+                </Notice>
+              )}
               <Stats
                 label="History loaded"
                 items={[

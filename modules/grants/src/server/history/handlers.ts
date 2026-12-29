@@ -26,6 +26,7 @@ import {
   historyMappingSchema,
   historyMessages,
   MAX_ANSWER_CHARACTERS,
+  MAX_LISTED_HISTORY_IMPORTS,
   readAmount,
   readDate,
   REFERENCE,
@@ -183,7 +184,8 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       .orderBy('i.created_at', 'desc')
       .orderBy('i.id');
     if (ids !== undefined) query = query.where('i.id', 'in', ids);
-    const imports = await query.limit(500).execute();
+    // One more than a list holds, so the list can tell that it is cut short.
+    const imports = await query.limit(MAX_LISTED_HISTORY_IMPORTS + 1).execute();
     if (imports.length === 0) return [];
     const counts = await db(tx)
       .selectFrom('grants.history_row')
@@ -280,7 +282,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
   }
 
   async function listHistoryImports({ tx }: Args<unknown>) {
-    const [imports, programmes, rounds] = await Promise.all([
+    const [found, programmes, rounds] = await Promise.all([
       summaries(tx),
       db(tx).selectFrom('grants.programme').select(['id', 'title']).orderBy('title').execute(),
       db(tx)
@@ -290,8 +292,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         .orderBy('title')
         .execute(),
     ]);
+    const imports = found.slice(0, MAX_LISTED_HISTORY_IMPORTS);
     return {
       imports,
+      ...(found.length > imports.length ? { truncated: true } : {}),
       programmes: programmes.map((programme) => ({
         id: programme.id,
         title: programme.title,

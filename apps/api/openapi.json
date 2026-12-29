@@ -63362,7 +63362,8 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["requests", "pending"],
                   "additionalProperties": false
@@ -185725,7 +185726,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["imports"],
                   "additionalProperties": false
@@ -189247,7 +189249,8 @@
                         "required": ["id", "title", "rounds"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["imports", "programmes"],
                   "additionalProperties": false
@@ -486380,7 +486383,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["runs"],
                   "additionalProperties": false
@@ -488645,7 +488649,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["dashboards"],
                   "additionalProperties": false
@@ -697769,7 +697774,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698150,7 +698156,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698562,7 +698569,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698903,7 +698911,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -699271,7 +699280,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -699627,7 +699637,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
