@@ -156834,6 +156834,57 @@
                             "required": ["rating", "reasons", "byHand"],
                             "additionalProperties": false
                           },
+                          "lateReport": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "title": { "type": "string" },
+                                  "dueOn": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  "sentBackAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "reminders": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["title", "dueOn", "sentBackAt", "reminders"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "title": { "type": "string" },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["title", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "latestReport": {
                             "anyOf": [
                               {
@@ -156845,6 +156896,7 @@
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   },
+                                  "asked": { "type": "boolean" },
                                   "answer": {
                                     "anyOf": [
                                       {
@@ -156971,7 +157023,7 @@
                                     ]
                                   }
                                 },
-                                "required": ["title", "sentAt", "answer"],
+                                "required": ["title", "sentAt", "asked", "answer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -156991,6 +157043,8 @@
                           "endsOn",
                           "checks",
                           "rating",
+                          "lateReport",
+                          "sentBack",
                           "latestReport"
                         ],
                         "additionalProperties": false
@@ -157684,6 +157738,7 @@
                             { "type": "null" }
                           ]
                         },
+                        "told": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                         "toldMedianDays": {
                           "anyOf": [
                             { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -157724,6 +157779,7 @@
                         "medianDays",
                         "mostDays",
                         "longestDays",
+                        "told",
                         "toldMedianDays",
                         "waiting",
                         "longestWaitDays",
@@ -158244,6 +158300,7 @@
                             { "type": "null" }
                           ]
                         },
+                        "told": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                         "toldMedianDays": {
                           "anyOf": [
                             { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -158284,6 +158341,7 @@
                         "medianDays",
                         "mostDays",
                         "longestDays",
+                        "told",
                         "toldMedianDays",
                         "waiting",
                         "longestWaitDays",

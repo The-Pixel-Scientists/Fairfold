@@ -180,7 +180,7 @@ describe('how every grant is doing', () => {
     const { id, round } = await t.submitted();
     await t.recorded(id, accepted(5_000));
     await answer(t.release(round.open.round.id));
-    const report = await schedule(id, 'Synthetic report', fromToday(5));
+    const report = await schedule(id, 'Synthetic report', fromToday(-1));
     await askQuestion(report.id);
 
     await answer(
@@ -204,7 +204,8 @@ describe('how every grant is doing', () => {
     const sent = await read(QUESTION);
     expect(sent.questions).toContain(QUESTION);
     expect(rowOf(sent, id)).toMatchObject({
-      checks: { reports_to_read: 1 },
+      checks: { reports_to_read: 1, reports_late: 0 },
+      lateReport: null,
       latestReport: {
         title: 'Synthetic report',
         asked: true,
@@ -217,21 +218,13 @@ describe('how every grant is doing', () => {
     await answer(
       post(id, `/progress-reports/${report.id}/return`, { reason: 'Say more.', sections: [] }),
     );
-    expect(rowOf(await read(QUESTION), id)).toMatchObject({
-      checks: { reports_to_read: 0 },
-      lateReport: null,
+    // It has been sent once, but it is with the grantee again and its day has gone by.
+    const back = rowOf(await read(QUESTION), id);
+    expect(back).toMatchObject({
+      checks: { reports_to_read: 0, reports_late: 1 },
+      lateReport: { title: 'Synthetic report', dueOn: fromToday(-1) },
       sentBack: { title: 'Synthetic report' },
       latestReport: null,
-    });
-    // Sent in good time, but still with the grantee once the day has gone by.
-    await t.rows('UPDATE grants.progress_report SET due_on = $2 WHERE id = $1', [
-      report.id,
-      fromToday(-1),
-    ]);
-    const back = rowOf(await read(), id);
-    expect(back).toMatchObject({
-      checks: { reports_late: 1 },
-      lateReport: { title: 'Synthetic report', dueOn: fromToday(-1) },
     });
     expect(back?.lateReport?.sentBackAt).toBe(back?.sentBack?.at);
   });
