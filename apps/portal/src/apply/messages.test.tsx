@@ -337,8 +337,11 @@ describe('sending a reply', () => {
     open(opened, oneSeen());
     await screen.findByText('Seen already.');
 
+    // The count is in the same words as the count under a form's answer.
+    expect(screen.getByText('You have 10,000 characters left')).toBeTruthy();
     await user.click(box());
     await user.paste('a'.repeat(10_001));
+    expect(screen.getByText('You have 1 character too many')).toBeTruthy();
     await user.click(sendButton());
 
     expect(
