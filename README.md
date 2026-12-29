@@ -1,7 +1,9 @@
 # Fairfold
 
-The source code for **Fairfold**, an open source suite of tools for funders,
-foundations and charities, made by The Pixel Scientists.
+**Fairfold** is grant management software that is free and open source. It runs
+a whole funding round, from the first application to the final report, and it
+is one suite of twenty-two tools for funders, foundations and charities. The
+Pixel Scientists make it, and this is its source code.
 
 Each Fairfold tool stands on its own. An organisation can use just one, such
 as CRM or Volunteers, or switch on several. Every tool runs
@@ -51,6 +53,30 @@ tool is switched on in the demo. The gaps we know about are listed in
 
 The [roadmap](docs/ROADMAP.md) says what comes next.
 
+## Run it yourself, or have us host it
+
+The free version is the whole thing: every tool and every feature, for as many
+people as you like, with no licence fee and no charge per seat.
+
+- **On your own server, for nothing.** The
+  [install guide](docs/self-hosting/install.md) takes about an hour.
+- **On your own server, set up by us.** £1,500 once. Support after that is
+  optional, at £1,200 a year.
+- **On our server.** Shared hosting is from £600 a year, and a hosted server
+  that only you use is from £3,000 a year.
+
+[What it costs](https://fairfold.org.uk/#cost) has the detail, or email
+[info@thepixelscientists.com](mailto:info@thepixelscientists.com).
+
+## No AI built in. Bring your own agent, or don't
+
+There is no AI model inside Fairfold, so no AI reads your applications unless
+you connect one yourself. If you already use an agent, connect it through MCP
+and choose which tools it can use. It never sees more than the person it works
+for. It can draft, or suggest a change to a record, and a person decides. No
+agent can score, award, reject or pay. The
+[AI agents guide](docs/admin/ai-agents.md) says how to switch it on.
+
 ## A first look
 
 Fairfold is ink on paper, set in
@@ -98,9 +124,9 @@ The rest of the screens are in the [demo](https://demo.fairfold.org.uk/).
 | [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version, new in v1.0 |
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version, new in v1.0 |
 
-All of them are on the demo. A first version covers the everyday work and has
-had less testing than the rest. In an install of your own, a tool is off until
-an administrator switches it on.
+All of them are on the demo. A first version covers the everyday work.
+In an install of your own, a tool is off until an administrator switches it
+on.
 
 ## Repository layout
 

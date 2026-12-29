@@ -36,5 +36,16 @@ what you run came from that release
 ## Help with hosting
 
 You can run Fairfold entirely yourself, or have a supplier you choose run it
-for you. The Pixel Scientists do not offer hosting at the moment. They can
-help with a one-off set-up on your own infrastructure.
+for you. The Pixel Scientists can also do it, in one of three ways:
+
+- **Set it up on your own server.** £1,500 once. Support after that is optional,
+  at £1,200 a year.
+- **Shared hosting on our server.** £600 a year if you give out up to £100,000,
+  or £1,200 if you give out up to £500,000. You share the server with other
+  funders, and the database keeps each funder's records apart.
+- **Your own hosted server.** From £3,000 a year, plus £750 once to get you
+  started. Nobody else is on it.
+
+The software is the same in all of them.
+[What it costs](https://fairfold.org.uk/#cost) has the detail, or email
+[info@thepixelscientists.com](mailto:info@thepixelscientists.com).

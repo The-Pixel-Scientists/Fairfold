@@ -28,9 +28,8 @@ Last updated 29 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** testing the new tools harder, trying the links to accounts packages
-  and to HMRC with the real thing, and fixing what that finds. Fixes come out as
-  v1.1.2 and so on.
+- **Next:** trying the links to accounts packages and to HMRC with the real
+  thing, and fixing what that finds. Fixes come out as v1.1.2 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
