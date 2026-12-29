@@ -116,6 +116,11 @@ Options 3, 5 and 7 (migration 0505).
   **paid in together** by hand, with the slip's number and any charge. Each way
   of giving says how it arrives, in the organisation's own settings.
 
+- The database holds to this as well (migration 0508). It refuses a gift of more
+  than was paid, a payout matched while something in it waits, a gift that
+  reaches the bank twice, tax claimed on a gift that was taken out, and more tax
+  given back than was claimed.
+
 ### Giving sites
 
 - JustGiving, Enthuse and PayPal files are read in the browser. The columns are

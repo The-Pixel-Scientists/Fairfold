@@ -169,6 +169,8 @@ export async function writePaymentsIn(
       created_at: at(Math.min(entry.days + 0.5, -0.3)),
     });
   };
+  /** A payout is matched only once what is in it is there. */
+  const matched: { readonly id: string; readonly at: ReturnType<typeof at> }[] = [];
   const deposit = async (row: {
     readonly arrives: number;
     readonly minor: number;
@@ -180,6 +182,8 @@ export async function writePaymentsIn(
     const id = randomUUID();
     const coming = row.arrives > 0;
     const payout = row.payout;
+    const matchedAt = coming || row.open === true ? null : at(Math.min(row.arrives + 2, -0.1));
+    if (payout !== undefined && matchedAt !== null) matched.push({ id, at: matchedAt });
     await bulk('fundraising.deposit', [
       {
         id,
@@ -195,7 +199,7 @@ export async function writePaymentsIn(
         reference: row.reference,
         status: coming ? 'coming' : 'arrived',
         listed_at: payout === undefined ? null : at(Math.min(row.arrives - 1, -0.3)),
-        matched_at: coming || row.open === true ? null : at(Math.min(row.arrives + 2, -0.1)),
+        matched_at: payout === undefined ? matchedAt : null,
         created_at: at(Math.min(row.arrives, -0.3)),
         created_by: payout === undefined ? fundraiser : null,
       },
@@ -369,6 +373,12 @@ export async function writePaymentsIn(
     }
   }
   await bulk('fundraising.payment', payments);
+  for (const payout of matched) {
+    await client.query('UPDATE fundraising.deposit SET matched_at = $2 WHERE id = $1', [
+      payout.id,
+      payout.at,
+    ]);
+  }
 
   // What went to the bank by hand, and the giving page's own monthly payment.
   const paidIn: { readonly deposit: string; readonly gifts: readonly string[] }[] = [];
