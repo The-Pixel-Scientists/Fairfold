@@ -233,7 +233,10 @@ describe('the payments page', () => {
     });
     open('/payments', preparer);
     await userEvent.click(await screen.findByRole('button', { name: 'Make a payment run' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Payment run' })).toBeTruthy();
+    // The heading says which run it is, by when it was made, as the list of runs does.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Payment run made \d+ \w+ \d{4}, / }),
+    ).toBeTruthy();
     expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({});
     expect(window.location.pathname).toBe(`/payments/runs/${RUN}`);
   });

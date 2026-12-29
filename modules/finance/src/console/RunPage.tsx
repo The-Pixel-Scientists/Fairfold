@@ -27,6 +27,7 @@ import {
   useCan,
   useLoad,
   useParams,
+  useRecordTitle,
   useSession,
   useSubmit,
   WhenLoaded,
@@ -579,6 +580,9 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       : null;
 
   const { people } = run;
+  // Runs are told apart by when they were made, as in the list of runs, so the page says which it is.
+  const made = formatTime(run.createdAt);
+  useRecordTitle(made);
   const by = (name: string | null) => (name === null ? '' : ` by ${name}`);
   const facts: SummaryItem[] = [
     { term: 'Made', value: `${formatTime(run.createdAt)}${by(people.madeBy)}` },
@@ -614,7 +618,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   return (
     <>
       <PageHeader
-        title="Payment run"
+        title={`Payment run made ${made}`}
         eyebrow={<Tag tone={runTones[run.status]}>{paymentRunStatuses[run.status]}</Tag>}
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Payment run' }]}
       />
