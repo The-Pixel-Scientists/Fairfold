@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   BulkActionBar,
   Button,
   DataTable,
@@ -201,7 +202,7 @@ function List({
   onDone: () => void;
 }) {
   const { list: found, sources, choices } = loaded;
-  const canGive = useCan('fundraising.gifts.manage');
+  const canConnect = useCan('fundraising.settings.manage');
   const mayAdd = choices.mayAddPeople;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [said, setSaid] = useState<Readonly<Record<string, Choice>>>({});
@@ -260,7 +261,6 @@ function List({
             <Select
               aria-label={`Record ${money(row.amountMinor, row.currency)} on ${formatDate(row.takenOn)} as from`}
               value={choice.whose}
-              disabled={!canGive}
               onChange={(event) => {
                 say(row, { ...choice, whose: event.currentTarget.value as Whose });
               }}
@@ -283,7 +283,7 @@ function List({
               <option value="unnamed">Nobody named</option>
             </Select>
             <Found row={row} />
-            {canGive && choice.whose !== 'same' && (
+            {choice.whose !== 'same' && (
               <Button
                 variant="quiet"
                 onClick={() => {
@@ -307,46 +307,42 @@ function List({
           <Link to={depositPath(row.payout.id)}>{formatDate(row.payout.on)}</Link>
         ),
     },
-    ...(canGive
-      ? [
-          {
-            key: 'undo',
-            header: 'Put right',
-            cell: (row: PaymentRow) =>
-              row.status === 'left_out' ? (
-                <Button
-                  variant="quiet"
-                  onClick={() =>
-                    void action.run(
-                      () => bringPaymentBack(row.id),
-                      () => {
-                        onDone();
-                        return 'It is back on the list to check.';
-                      },
-                    )
-                  }
-                >
-                  Check it again
-                </Button>
-              ) : row.status === 'recorded' && row.kind === 'payment' ? (
-                <Button
-                  variant="quiet"
-                  onClick={() =>
-                    void action.run(
-                      () => leavePaymentsOut([row.id]),
-                      () => {
-                        onDone();
-                        return 'The gift was taken out, and the payment is marked as not a gift.';
-                      },
-                    )
-                  }
-                >
-                  It was not a gift
-                </Button>
-              ) : null,
-          },
-        ]
-      : []),
+    {
+      key: 'undo',
+      header: 'Put right',
+      cell: (row) =>
+        row.status === 'left_out' ? (
+          <Button
+            variant="quiet"
+            onClick={() =>
+              void action.run(
+                () => bringPaymentBack(row.id),
+                () => {
+                  onDone();
+                  return 'It is back on the list to check.';
+                },
+              )
+            }
+          >
+            Check it again
+          </Button>
+        ) : row.status === 'recorded' && row.kind === 'payment' ? (
+          <Button
+            variant="quiet"
+            onClick={() =>
+              void action.run(
+                () => leavePaymentsOut([row.id]),
+                () => {
+                  onDone();
+                  return 'The gift was taken out, and the payment is marked as not a gift.';
+                },
+              )
+            }
+          >
+            It was not a gift
+          </Button>
+        ) : null,
+    },
   ];
 
   if (!found.connected) {
@@ -355,9 +351,11 @@ function List({
         title="No payments have come in yet"
         action={
           <span className="flex flex-wrap gap-3">
-            <LinkButton to={NEW_SERVICE_PATH} variant="primary">
-              Connect a payment service
-            </LinkButton>
+            {canConnect && (
+              <LinkButton to={NEW_SERVICE_PATH} variant="primary">
+                Connect a payment service
+              </LinkButton>
+            )}
             <LinkButton to={PAYMENT_FILE_PATH}>Take in a giving site’s file</LinkButton>
           </span>
         }
@@ -393,7 +391,7 @@ function List({
         ]}
         found={count(found.total, 'payment')}
       />
-      {canGive && found.payments.some((row) => row.status === 'waiting') && (
+      {found.payments.some((row) => row.status === 'waiting') && (
         <BulkActionBar
           count={picked.length}
           noun={{ one: 'payment', other: 'payments' }}
@@ -450,17 +448,13 @@ function List({
         columns={columns}
         rows={found.payments}
         rowKey={(row) => row.id}
-        {...(canGive
-          ? {
-              selection: {
-                selected,
-                onSelectedChange: setSelected,
-                label: (row: PaymentRow) =>
-                  `Choose ${money(row.amountMinor, row.currency)} on ${formatDate(row.takenOn)}`,
-                selectable: (row: PaymentRow) => row.status === 'waiting',
-              },
-            }
-          : {})}
+        selection={{
+          selected,
+          onSelectedChange: setSelected,
+          label: (row: PaymentRow) =>
+            `Choose ${money(row.amountMinor, row.currency)} on ${formatDate(row.takenOn)}`,
+          selectable: (row: PaymentRow) => row.status === 'waiting',
+        }}
         empty={
           <Nothing>
             {list.value('show') === '' || list.value('show') === 'waiting'
@@ -494,13 +488,35 @@ function List({
   );
 }
 
-/** Payments the services and giving sites took, each waiting for somebody to say whose it is. */
-export default function PaymentsPage() {
+/** The list itself, which says who paid until somebody has dealt with it. */
+function Payments() {
   const list = usePagedList();
   const [version, setVersion] = useState(0);
   const key = `${list.key}#${String(version)}`;
   const { state, retry } = useLoad(loadPayments, key);
   const action = useAction();
+  return (
+    <>
+      {action.said}
+      <WhenLoaded state={state} label="Loading payments" retry={retry}>
+        {(loaded) => (
+          <List
+            key={key}
+            loaded={loaded}
+            list={list}
+            action={action}
+            onDone={() => {
+              setVersion((now) => now + 1);
+            }}
+          />
+        )}
+      </WhenLoaded>
+    </>
+  );
+}
+
+/** Payments the services and giving sites took, each waiting for somebody to say whose it is. */
+export default function PaymentsPage() {
   const canGive = useCan('fundraising.gifts.manage');
   return (
     <FundraisingScreen title={TITLE}>
@@ -517,20 +533,17 @@ export default function PaymentsPage() {
       >
         <FundraisingSections />
       </PageHeader>
-      {action.said}
-      <WhenLoaded state={state} label="Loading payments" retry={retry}>
-        {(loaded) => (
-          <List
-            key={key}
-            loaded={loaded}
-            list={list}
-            action={action}
-            onDone={() => {
-              setVersion((now) => now + 1);
-            }}
-          />
-        )}
-      </WhenLoaded>
+      {canGive ? (
+        <Payments />
+      ) : (
+        <EmptyState title="Payments are for people who record gifts">
+          <span className="block">
+            Each one says who paid, before anybody has checked it. Once it is a gift, it shows under
+            Gifts.
+          </span>
+          <AccessAdvice>Ask an administrator if you need to check payments.</AccessAdvice>
+        </EmptyState>
+      )}
     </FundraisingScreen>
   );
 }

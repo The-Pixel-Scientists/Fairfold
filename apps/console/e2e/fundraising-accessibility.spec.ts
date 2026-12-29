@@ -23,6 +23,8 @@ const ASK = uuid(4);
 const LEGACY = uuid(5);
 const CLAIM = uuid(6);
 const LETTER = uuid(7);
+const SOURCE = uuid(8);
+const DEPOSIT = uuid(9);
 const ADA = uuid(10);
 
 /** Every duty at once, so each page shows all it can. */
@@ -289,6 +291,95 @@ const supporterRow = {
   mayEmail: true,
 };
 
+const website = { id: SOURCE, name: 'Website donations' };
+const service = {
+  ...website,
+  kind: 'stripe',
+  accountName: null,
+  practice: true,
+  status: 'stopped',
+  problem: 'key_refused',
+  startOn: '2026-10-01',
+  method: word('platform', 'Online giving page'),
+  campaign: winter,
+  fund: general,
+  recordsKnown: true,
+  readTo: stamp,
+  checkedAt: stamp,
+  waiting: 9,
+  updatedAt: stamp,
+};
+const giftBrief = { id: GIFT, donor: ada, receivedOn: '2026-12-10', ...pounds(5_000) };
+const nobody = {
+  donor: null,
+  by: 'none',
+  promiseId: null,
+  same: null,
+  campaign: null,
+  fund: null,
+};
+const paymentRow = {
+  id: uuid(100),
+  platform: 'stripe',
+  source: website,
+  kind: 'payment',
+  status: 'waiting',
+  takenOn: '2026-12-10',
+  ...pounds(5_000),
+  feeMinor: 95,
+  payerName: 'Oona Example',
+  payerEmail: 'oona.with-a-long-address@example.org',
+  detail: 'In memory of a synthetic person who learned to swim at the old pier',
+  reference: 'txn_3SyntheticReference0001',
+  gift: null,
+  payout: { id: DEPOSIT, on: '2026-12-15' },
+  match: { ...nobody, donor: ada, by: 'email', promiseId: PROMISE, campaign: winter },
+  back: null,
+};
+const refund = {
+  ...paymentRow,
+  id: uuid(101),
+  kind: 'refund',
+  amountMinor: -5_000,
+  payerName: '',
+  payerEmail: '',
+  detail: '',
+  match: null,
+  back: { effect: 'take_out', gift: giftBrief, leftMinor: 0, claimed: true },
+};
+const payments = {
+  ...page60,
+  payments: [
+    paymentRow,
+    { ...paymentRow, id: uuid(102), takenOn: '2026-12-09', match: { ...nobody, same: giftBrief } },
+    { ...paymentRow, id: uuid(103), takenOn: '2026-12-08', match: { ...nobody, by: 'several' } },
+    refund,
+  ],
+  connected: true,
+};
+const depositRow = {
+  id: DEPOSIT,
+  kind: 'payout',
+  platform: 'stripe',
+  source: website,
+  arrivedOn: '2026-12-15',
+  ...pounds(4_810),
+  reference: 'STRIPE',
+  state: 'open',
+  gifts: 1,
+  waiting: 1,
+};
+const handed = {
+  ...depositRow,
+  id: uuid(104),
+  kind: 'paid_in',
+  platform: null,
+  source: null,
+  reference: '',
+  state: 'matched',
+  waiting: 0,
+};
+
 const landing = {
   'GET /console/fundraising-overview': ok({
     currency: 'GBP',
@@ -324,6 +415,8 @@ const landing = {
       unconfirmed: 2,
       undeclared: 40,
       lettersFailed: 1,
+      paymentsToCheck: 9,
+      sourcesStopped: 1,
     },
     coming: [
       {
@@ -436,11 +529,24 @@ const list = (name: string, path: string, key: string, body: unknown, shown: str
   },
 });
 
+/** What a giving site's file and the services need, for the forms about payments. */
+const services = {
+  ...forms,
+  'GET /console/payment-sources': ok({ sources: [service], canKeepKeys: true }),
+  'GET /console/payment-files': ok({
+    files: [{ id: uuid(105), fileName: 'november.csv', platform: 'enthuse', taken: 44, at: stamp }],
+  }),
+  'GET /console/gifts-to-pay-in': ok({
+    gifts: [giftRow, { ...giftRow, id: uuid(106), donor: null, amountMinor: 900 }],
+    more: true,
+  }),
+};
+
 /** A form sent with nothing in it, so what it asks for shows. */
 const form = (name: string, path: string, submit: string) => ({
   name: `${name}, sent empty`,
   open: async (page: Page) => {
-    await stubSignedIn(page, everything, { ...forms, ...sources });
+    await stubSignedIn(page, everything, { ...services, ...sources });
     await page.goto(`/northfield/fundraising/${path}`);
     await page.getByRole('button', { name: submit }).click();
     await expect(page.getByText('There is a problem')).toBeVisible();
@@ -523,6 +629,11 @@ const states = [
       declarationId: null,
       claim: null,
       givenBack: null,
+      givenBackOn: null,
+      payment: null,
+      deposit: null,
+      replaces: null,
+      replacedBy: null,
       thanksWanted: true,
       letters: [{ id: LETTER, way: 'print', sentOn: '2026-12-12' }],
       note: 'By phone.',
@@ -559,6 +670,80 @@ const states = [
       await expect(page.getByText('Looks recorded already')).toBeVisible();
     },
   },
+  {
+    name: 'the payments, with some chosen',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        ...services,
+        'GET /console/gift-payments': ok(payments),
+      });
+      await page.goto('/northfield/fundraising/payments');
+      await page.getByLabel('Choose £50 on 10 December 2026').first().check();
+      await expect(page.getByRole('button', { name: 'Record 1 gift' })).toBeVisible();
+      await expect(page.getByText('More than one person has this name')).toBeVisible();
+    },
+  },
+  form('a giving site’s file', 'payments/file', 'Read the file'),
+  {
+    name: 'a giving site’s file, looked over',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, services);
+      await page.goto('/northfield/fundraising/payments/file');
+      const lines = [
+        'Donation Reference,Donation Date,Donor Name,Donation Amount,Gift Aid Amount,Fee,Payment Reference,Payment Date',
+        'D1,01/12/2026,Ada Example,20.00,5.00,0.60,P7,08/12/2026',
+        'D2,soon,Robin Example,10.00,,0.30,P7,08/12/2026',
+      ];
+      await page.getByLabel('CSV file').setInputFiles({
+        name: 'december.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(lines.join('\n')),
+      });
+      await page.getByRole('button', { name: 'Read the file' }).click();
+      await expect(page.getByRole('button', { name: 'Take in 1 row' })).toBeVisible();
+    },
+  },
+  list(
+    'the money in the bank',
+    'bank',
+    'deposits',
+    { ...page60, deposits: [depositRow, handed] },
+    'Gifts paid in together',
+  ),
+  list(
+    'a payout',
+    `bank/${DEPOSIT}`,
+    `deposits/${DEPOSIT}`,
+    {
+      ...depositRow,
+      listed: true,
+      parts: [
+        { kind: 'payment', count: 1, amountMinor: 5_000 },
+        { kind: 'fee', count: 1, amountMinor: -95 },
+        { kind: 'unlisted', count: 1, amountMinor: -95 },
+      ],
+      payments: [paymentRow, { ...paymentRow, id: uuid(107), status: 'recorded', gift: giftBrief }],
+      handed: [giftRow],
+    },
+    '1 payment in it to check',
+  ),
+  form('gifts paid in together', 'bank/pay-in', 'Pay them in'),
+  {
+    name: 'the payment services',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, services);
+      await page.goto('/northfield/fundraising/payment-services');
+      await expect(page.getByRole('link', { name: website.name })).toBeVisible();
+    },
+  },
+  form('a new payment service', 'payment-services/new', 'Connect it'),
+  list(
+    'a payment service that stopped',
+    `payment-services/${SOURCE}`,
+    `payment-sources/${SOURCE}`,
+    service,
+    'No payments are coming in from it',
+  ),
   {
     name: 'the regular gifts and pledges',
     open: async (page: Page) => {

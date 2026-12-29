@@ -67,6 +67,7 @@ const columns: readonly Column<PaymentSource>[] = [
 export default function ServicesPage() {
   const { state, retry } = useLoad(loadServices, '');
   const canSet = useCan('fundraising.settings.manage');
+  const canGive = useCan('fundraising.gifts.manage');
   return (
     <FundraisingScreen title={TITLE}>
       <PageHeader
@@ -101,7 +102,9 @@ export default function ServicesPage() {
               <EmptyState
                 title="No service is connected"
                 action={
-                  <LinkButton to={PAYMENT_FILE_PATH}>Take in a giving site’s file</LinkButton>
+                  canGive && (
+                    <LinkButton to={PAYMENT_FILE_PATH}>Take in a giving site’s file</LinkButton>
+                  )
                 }
               >
                 Connect the account your donations are paid through, and payments show up here for
