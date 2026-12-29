@@ -7,7 +7,9 @@ import {
   FormField,
   formText,
   Notice,
+  SaidNotice,
   Select,
+  useBroughtIntoView,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
@@ -21,13 +23,13 @@ import type { Action } from './useAction.ts';
  * so a screen reader hears the words that arrive in it.
  */
 export function Said({ action }: { action: Action }) {
+  // Either is brought into view when it arrives off screen: the button may be far down a long list.
+  const problemBox = useBroughtIntoView<HTMLDivElement>(action.problem);
   return (
     <>
-      <div role="status" className="empty:hidden">
-        {action.notice !== '' && <Notice tone="success" title={action.notice} />}
-      </div>
+      <SaidNotice>{action.notice}</SaidNotice>
       {action.problem !== '' && (
-        <div role="alert">
+        <div ref={problemBox} role="alert" className="scroll-my-4">
           <Notice tone="danger" title={action.problem} />
         </div>
       )}
