@@ -372,7 +372,11 @@ const states: State[] = [
     stub: (page) => stubProgrammes(page, used()),
     open: async (page) => {
       await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
-      await page.getByText('What each score means').first().click();
+      // The notice above says the same words in lower case, so this asks for the capital.
+      await page
+        .getByText(/^What each score means/)
+        .first()
+        .click();
       await expect(page.getByText('Strong local evidence')).toBeVisible();
     },
   },
