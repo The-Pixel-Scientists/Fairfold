@@ -15,13 +15,23 @@ const count = z.int().nonnegative();
 /** The days "lately" covers in these counts, today included. */
 export const LATELY_DAYS = 7;
 
+/**
+ * The fewest unsent applications whose recent activity is given. In a round
+ * open to three named organisations, "one being written, none touched this
+ * week" says who is falling behind, which staff are not to see.
+ */
+export const ENOUGH_UNSENT = 5;
+
 export const underWaySchema = z.object({
   /** Started and not sent. */
   unsent: count,
-  /** Of those, started in the last seven days. */
-  startedLately: count,
-  /** Of those, saved in the last seven days. The rest have been left alone for longer. */
-  savedLately: count,
+  /** Of those, started in the last seven days, or null where too few are unsent to say. */
+  startedLately: count.nullable(),
+  /**
+   * Of those, changed in the last seven days, or null as above. Mostly saves by
+   * the applicant, though joining two CRM records that are one person counts too.
+   */
+  changedLately: count.nullable(),
   /** Sent, those since withdrawn included. */
   sent: count,
   sentLately: count,
