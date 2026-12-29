@@ -342,10 +342,12 @@ export function readMailboxes(value: string | undefined, sent = true): Mailbox[]
     if (entry.length > MAX_ADDRESS_ENTRY) continue;
     const trimmed = withoutComments(entry).trim();
     if (trimmed === '') continue;
-    const angled = /^(.*)<([^<>]+)>\s*$/.exec(trimmed);
+    const angled = /^(.*)<([^<>]+)>\s*$/s.exec(trimmed);
     const address = (angled?.[2] ?? trimmed).trim().toLowerCase();
     if (!isAddress(address)) continue;
     const name = (angled?.[1] ?? '')
+      // An encoded name may hold a line break, which is no part of anybody's name.
+      .replace(/\p{Cc}+/gu, ' ')
       .trim()
       .replace(/^"(.*)"$/, '$1')
       .replace(/\\(.)/g, '$1');
