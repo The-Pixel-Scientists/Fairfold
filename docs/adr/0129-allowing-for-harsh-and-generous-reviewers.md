@@ -128,5 +128,6 @@ weak rubric or too few reviewers.
 - Somebody who was never assigned to an application can read its scores and then
   be assigned to it. Small funders need that, and the audit log shows the order.
 - The switch is not in the programme set-up file. Each round chooses for itself.
-- Exports, reports and the reporting data hold the scores as given.
+- Exports, reports and the reporting data use the scores as given, never the
+  adjusted ones. Which of them a report counts is set out above.
 - The mean across several review stages adjusts only the stages that use it.
