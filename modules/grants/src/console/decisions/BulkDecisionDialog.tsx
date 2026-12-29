@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { asProblem, Button, Dialog, ErrorSummary, FieldGroup } from '@pixel-scientists/ui';
+import { asProblem, Button, Dialog, ErrorSummary, FieldGroup, Notice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -80,7 +80,9 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
           amount: amounts[submissionId],
           // What is left alone here stays as it is on each decision that has it.
           reasons: chosen.length > 0 ? chosen : held.reasons,
-          feedback: feedback.trim() === '' ? held.feedback : feedback,
+          // Except that feedback never goes out with an outcome it was not written for.
+          feedback:
+            feedback.trim() === '' && outcome === held.outcome ? held.feedback : feedback.trim(),
         },
         range,
         decision,
@@ -115,6 +117,12 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
       setPending(false);
     }
   }
+
+  /** How many would lose what was written for them. */
+  const left =
+    outcome === ''
+      ? 0
+      : rows.filter(({ decision }) => decision?.feedback && decision.outcome !== outcome).length;
 
   const summary = [
     ...(problems.outcome ? [{ fieldId: OUTCOME_ID, message: problems.outcome }] : []),
@@ -184,6 +192,13 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
           onChange={setFeedback}
           more="It replaces any already written. Leave it blank to change nothing."
         />
+      )}
+      {left > 0 && (
+        <Notice tone="warning" title="Feedback written for another outcome">
+          {left === 1
+            ? 'One of these has feedback written for a different outcome. It is removed when you record this one.'
+            : `${String(left)} of these have feedback written for a different outcome. It is removed when you record this one.`}
+        </Notice>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>

@@ -40,6 +40,30 @@ export const settingsChange = (table: SettingsTable): { lastChange: LastChange }
   lastChange: (tx) => lockSettingsChange(tx, table),
 });
 
+/**
+ * A submission's decision, with the reasons and feedback kept beside it (ADR
+ * 0115). The application is locked first, as recording a decision does.
+ */
+export const decisionChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { submissionId = '' }) => {
+    const db = tx as unknown as Transaction<GrantsTables>;
+    await db
+      .selectFrom('grants.application')
+      .select('id')
+      .where('id', '=', submissionId)
+      .forUpdate()
+      .execute();
+    const row = await db
+      .selectFrom('grants.decision as d')
+      .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
+      .select(['d.updated_at', 'f.updated_at as said_at'])
+      .where('d.application_id', '=', submissionId)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    return row.said_at !== null && row.said_at > row.updated_at ? row.said_at : row.updated_at;
+  },
+};
+
 /** The public page, of which an organisation has one. */
 export const publicPageChange: { lastChange: LastChange } = {
   lastChange: async (tx) => {

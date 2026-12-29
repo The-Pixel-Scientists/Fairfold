@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Button, Dialog, ErrorSummary } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -26,6 +27,7 @@ interface FormProps {
 }
 
 function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
+  const opened = useOpened(row.decision && { updatedAt: row.decision.updatedAt ?? null });
   const [draft, setDraft] = useState<Draft>(draftOf(row.decision));
   const [problems, setProblems] = useState<Problems>({});
   const [failure, setFailure] = useState<readonly string[]>([]);
@@ -45,7 +47,7 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     setProblems({});
     setPending(true);
     try {
-      onRecorded(await record(row.submissionId, checked.input));
+      onRecorded(await opened((options) => record(row.submissionId, checked.input, options)));
     } catch (error) {
       setFailure(problemLines(error));
     } finally {

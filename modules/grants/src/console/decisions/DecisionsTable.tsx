@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 import type { DecisionRow } from '../../contracts/index.ts';
 import { submissionPath } from '../submissions/paths.ts';
-import { countOf } from './totals.ts';
+import { countOf, saidWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
@@ -76,7 +76,14 @@ export function DecisionsTable({
       key: 'outcome',
       header: 'Outcome',
       sortable: true,
-      cell: (row) => <OutcomeTag decision={row.decision} />,
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <OutcomeTag decision={row.decision} />
+          {saidWords(row.decision) !== '' && (
+            <span className="text-sm text-muted">{saidWords(row.decision)}</span>
+          )}
+        </span>
+      ),
     },
     {
       key: 'amount',

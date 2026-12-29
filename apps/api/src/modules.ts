@@ -238,6 +238,7 @@ import {
   grantDatesChange,
   programmeAreaChange,
   programmeCaseChange,
+  decisionChange,
   settingsChange,
 } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -1382,7 +1383,7 @@ export function composeModules(
       route(reviewRoutes.saveReviewScores, grants.saveReviewScores),
       route(reviewRoutes.submitReview, grants.submitReview),
       route(decisionRoutes.listDecisions, grants.listDecisions),
-      route(decisionRoutes.recordDecision, grants.recordDecision),
+      route(decisionRoutes.recordDecision, grants.recordDecision, decisionChange),
       route(decisionRoutes.recordDecisions, grants.recordDecisions),
       route(decisionRoutes.previewDecisionEmail, grants.previewDecisionEmail),
       route(decisionRoutes.releaseDecisions, grants.releaseDecisions),

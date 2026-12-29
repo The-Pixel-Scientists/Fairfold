@@ -1509,6 +1509,7 @@ export interface Routes {
         readonly email: string;
       };
       readonly submittedBy?: { readonly membershipId: string; readonly name: string | null } | null;
+      readonly feedbackGiven?: string;
       readonly host?: {
         readonly id: string;
         readonly name: string;
