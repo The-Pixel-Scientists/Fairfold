@@ -109,7 +109,7 @@ export function AnswerTable({ field, rows, helpers }: AnswerTableProps) {
                   cell,
                   isNumeric(column)
                     ? 'whitespace-nowrap text-end tabular-nums'
-                    : 'min-w-32 break-words text-start',
+                    : 'min-w-32 wrap-anywhere text-start',
                 );
                 // The first answer names its row, as a budget line or a partner does.
                 return at === 0 && text !== null ? (

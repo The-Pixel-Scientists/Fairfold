@@ -291,6 +291,20 @@ describe('AnswerView', () => {
       ]);
     });
 
+    it('lets a long unbroken word wrap inside its cell, so the amounts stay in view', () => {
+      show([budget], { f_budget: answer });
+
+      const [first] = within(table().querySelector('tbody') as HTMLElement).getAllByRole('row');
+      const cells = cellsOf(first as HTMLElement);
+      // Words wrap anywhere in a text cell; a figure is never split.
+      expect(cells.map((cell) => cell.className.includes('wrap-anywhere'))).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
     it('puts the question above a table that needs the whole width', () => {
       show([budget], { f_budget: answer });
 
