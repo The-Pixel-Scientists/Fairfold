@@ -43,6 +43,7 @@ const dashboard: RoundDashboard = {
     medianDays: 42,
     mostDays: 70,
     longestDays: 95,
+    told: 9,
     toldMedianDays: 49,
     waiting: 9,
     longestWaitDays: 60,

@@ -802,6 +802,7 @@ describe('across tenants', () => {
       'app.file': 0,
       'grants.fellowship_review': 0,
       'grants.agreement_signature': 0,
+      'grants.rating_by_hand': 0,
       'grants.decision_feedback': 0,
       'grants.reference_answer': 0,
       'grants.reference': 0,

@@ -18,6 +18,8 @@ interface Message {
   sentAt: string;
   unread: boolean;
   byEmail: boolean;
+  addedByFunder: string | null;
+  fromOtherAddress: string | null;
   files: { name: string; file: object | null; refusal: string | null }[];
 }
 
@@ -52,6 +54,8 @@ export function message(overrides: Partial<Message> = {}): Message {
     sentAt: '2026-11-03T10:15:00.000Z',
     unread: false,
     byEmail: false,
+    addedByFunder: null,
+    fromOtherAddress: null,
     files: [],
     ...overrides,
   };

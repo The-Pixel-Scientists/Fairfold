@@ -22,6 +22,7 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { committedAs } from '../../../packages/db/test/app/workflow-fixtures.ts';
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
 import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
@@ -1655,9 +1656,23 @@ describe('an instalment of an award', () => {
         ],
       }),
     );
-    for (const { id: requestId } of logged.requests) {
-      await ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
-    }
+    const [first, later] = logged.requests;
+    const agree = (requestId = '') =>
+      ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
+    await agree(first?.id);
+    // The same words, had a member added them from an email the grantee sent long before.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO grants.message_email
+           (tenant_id, thread_id, message_id, person_id, from_address, state, held_for,
+            received_at, decided_by, decided_at)
+         SELECT tenant_id, thread_id, id, author_person_id, 'sender@example.test', 'added',
+                'dropped', '2026-03-03T12:00:00Z', $2, now()
+           FROM app.message WHERE id = $1`,
+        [askedIn.messageId, lead.id],
+      ),
+    );
+    await agree(later?.id);
     const changes = async () =>
       (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
         ({ change }) => change,
@@ -1670,13 +1685,91 @@ describe('an instalment of an award', () => {
     const second = await addActor(tenantA, ['programme_manager']);
     const { variations } = await ok(at<Award>('GET', '/award'));
     expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
-    expect(variations[0]?.reason).toMatch(/^The grantee asked for this in a message on /);
+    const reasons = variations.map(({ reason }) => reason).sort();
+    expect(reasons[1]).toMatch(
+      /^The grantee asked for this in an email dated 3 March 2026, which a member of the team added\.$/,
+    );
+    expect(reasons[0]).toMatch(/^The grantee asked for this in a message on /);
     for (const variation of variations) {
       await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
     }
     expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
     expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
     expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
+  });
+});
+
+describe('more payments waiting than a list holds', () => {
+  interface Waiting {
+    requests: { id: string; dueOn: string; base: { amountMinor: number } }[];
+    truncated: boolean;
+    totals?: {
+      payments: number;
+      amounts: { currency: string; totalMinor: number }[];
+      dueSoon: { amounts: { currency: string; totalMinor: number }[]; overdue: number };
+      notPayable: {
+        payments: number;
+        payees: number;
+        amounts: { currency: string; totalMinor: number }[];
+      };
+    };
+  }
+  let tenant: TestTenant;
+  let reader: Actor;
+  const MANY = 520;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    reader = await addActor(tenant, ['payments_preparer']);
+    await switchModule(tenant, 'finance');
+    const [first, second] = await Promise.all([
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'First' })),
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'Second' })),
+    ]);
+    // Each is £10 more than the last and due a day later, from long ago to far ahead.
+    await committedAs(tenant.id, { id: reader.id, token: reader.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.payment_request
+           (tenant_id, payee_party_id, amount_minor, currency, due_on,
+            source_module, source_kind, source_id, requested_by)
+         SELECT $1, CASE WHEN n % 2 = 0 THEN $2::uuid ELSE $3::uuid END, n * 1000, 'GBP',
+                current_date - 10 + n, 'grants', 'award_payment', gen_random_uuid(), $4
+           FROM generate_series(1, $5::int) AS n`,
+        [tenant.id, first, second, reader.id, MANY],
+      ),
+    );
+  }, 60_000);
+
+  it('lists the soonest due and says it is cut short, with totals over every one', async () => {
+    const waiting = await ok<Waiting>(call(reader, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests).toHaveLength(500);
+    expect(waiting.truncated).toBe(true);
+    const listed = waiting.requests.reduce((sum, request) => sum + request.base.amountMinor, 0);
+    const every = (1000 * MANY * (MANY + 1)) / 2;
+    expect(listed).toBeLessThan(every);
+    expect(waiting.totals).toMatchObject({
+      payments: MANY,
+      amounts: [{ currency: 'GBP', totalMinor: every }],
+      // No payee here has bank details in use.
+      notPayable: {
+        payments: MANY,
+        payees: 2,
+        amounts: [{ currency: 'GBP', totalMinor: every }],
+      },
+    });
+    // Due up to 30 days from today: the 9 or 10 already past, today's, and the 30 after.
+    const soon = waiting.totals?.dueSoon;
+    expect([9, 10, 11]).toContain(soon?.overdue);
+    const upTo = (soon?.overdue ?? 0) + 31;
+    expect(soon?.amounts).toEqual([
+      { currency: 'GBP', totalMinor: (1000 * upTo * (upTo + 1)) / 2 },
+    ]);
+  });
+
+  it('adds nothing to a list that is whole', async () => {
+    const paid = await ok<Waiting>(call(reader, 'GET', '/requests?status=paid'));
+    expect(paid).toMatchObject({ requests: [], truncated: false });
+    expect(paid.totals).toBeUndefined();
   });
 });
 

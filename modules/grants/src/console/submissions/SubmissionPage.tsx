@@ -176,15 +176,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                     params={{ submissionId: submission.id }}
                     record="this application"
                   />
-                  {submission.applicantKind !== 'individual' &&
-                    extensions.map(({ key, Panels }) => (
-                      <Panels
-                        key={key}
-                        submissionId={submission.id}
-                        organisationId={submission.organisation.id}
-                        organisationName={submission.organisation.name}
-                      />
-                    ))}
+                  {extensions.map(({ key, Panels }) => (
+                    <Panels
+                      key={key}
+                      submissionId={submission.id}
+                      organisation={
+                        submission.applicantKind === 'individual' ? null : submission.organisation
+                      }
+                    />
+                  ))}
                   <RevisionsPanel submission={submission} />
                   <ColleaguesPanel submissionId={submission.id} />
                   <AdjustmentsPanel submission={submission} />
@@ -290,7 +290,7 @@ function SubmissionFields({ submissionId }: { submissionId: string }) {
 export default function SubmissionPage() {
   const submissionId = useParam('submissionId');
   return (
-    <ReadPage title="Submission">
+    <ReadPage title="Submission" what="submissions">
       <Detail key={submissionId} submissionId={submissionId} />
     </ReadPage>
   );

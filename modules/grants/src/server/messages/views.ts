@@ -2,8 +2,10 @@
 //
 // An application's conversations as each side sees them, built field by field
 // (ADR 0004, ADR 0096). Messages go through the domain's projections, so the
-// applicant's side never sees a member's name; nor does it see the address
-// an email came from, whom a message was emailed to, or a held email.
+// applicant's side never sees a member's name; nor does it see whom a message
+// was emailed to, or a held email. It sees the address an email came from only
+// where the funder added it under somebody whose own address that is not, so
+// nobody's words pass for another's.
 
 import { fileTypes } from '@pixel-scientists/domain/files';
 import {
@@ -12,7 +14,7 @@ import {
   type MessageRecord,
   type ThreadRecord,
 } from '@pixel-scientists/domain/notes';
-import { peopleByIds } from '@pixel-scientists/party/server';
+import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 
 import { inOrder } from '../../contracts/index.ts';
 import type {
@@ -26,11 +28,15 @@ import type {
   StaffConversationDetail,
 } from '../../contracts/index.ts';
 import { applicationCurrency } from '../currency.ts';
+import { namesOf as membersNamed } from '../assessment/names.ts';
 import type { NotesPlatform } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { readAsks } from '../variation-requests/read.ts';
 import type { Conversation } from './conversations.ts';
 import { messageDb } from './tables.ts';
+
+/** What erasure leaves of an address. */
+const ERASED = 'erased';
 
 type Reading = Pick<NotesPlatform, 'readThreads'>;
 type StaffReading = Pick<NotesPlatform, 'readThreads' | 'readBodies'>;
@@ -93,6 +99,18 @@ export async function applicantConversation(
 ): Promise<ApplicantConversationDetail> {
   const held = await oneThread(tx, notes, conversation);
   const emails = await emailsOf(tx, held.thread.messages);
+  const accounts = await personAccounts(
+    tx,
+    held.thread.messages.flatMap(({ id, authorId }) =>
+      authorId !== null && emails.get(id)?.dropped ? [authorId] : [],
+    ),
+  );
+  /** Where it came from, unless that is the address of whoever it is said to be from. */
+  const otherAddress = (authorId: string | null, email: BehindMessage | undefined) => {
+    if (!email?.dropped || email.fromAddress === ERASED) return null;
+    const own = accounts.get(authorId ?? '')?.email?.toLowerCase();
+    return own === email.fromAddress ? null : email.fromAddress;
+  };
   const reader = {
     audience: 'applicant',
     readAt: held.thread.applicantReadAt,
@@ -105,6 +123,8 @@ export async function applicantConversation(
       return {
         ...projectMessage(message, reader),
         byEmail: email !== undefined,
+        addedByFunder: email?.dropped?.emailedAt ?? null,
+        fromOtherAddress: otherAddress(message.authorId, email),
         files: email?.files ?? [],
       };
     }),
@@ -166,6 +186,7 @@ export async function staffConversation(
       return {
         ...projectMessage(message, reader),
         fromAddress: email?.fromAddress ?? null,
+        dropped: email?.dropped ?? null,
         files: email?.files ?? [],
         emailedTo: deliveries.get(message.id) ?? [],
         changes: inOrder(asks.filter(({ askedIn }) => askedIn?.messageId === message.id)),
@@ -232,27 +253,52 @@ async function filesOf(
   return files;
 }
 
+type BehindMessage = Pick<StaffConversationDetail['messages'][number], 'dropped' | 'files'> & {
+  readonly fromAddress: string;
+};
+
 /** The email behind each message that came as one. */
 async function emailsOf(
   tx: Tx,
   messages: readonly MessageRecord[],
-): Promise<ReadonlyMap<string, { fromAddress: string; files: EmailedFile[] }>> {
+): Promise<ReadonlyMap<string, BehindMessage>> {
   const ids = messages.flatMap(({ id, side }) => (side === 'applicant' ? [id] : []));
   if (ids.length === 0) return new Map();
   const rows = await messageDb(tx)
     .selectFrom('grants.message_email')
-    .select(['id', 'message_id', 'from_address'])
+    .select(['id', 'message_id', 'from_address', 'held_for', 'decided_by', 'received_at'])
     .where('message_id', 'in', ids)
     .execute();
   const files = await filesOf(
     tx,
     rows.map((row) => row.id),
   );
+  const members = await membersNamed(
+    tx,
+    rows.flatMap(({ held_for: why, decided_by: by }) =>
+      why === 'dropped' && by !== null ? [by] : [],
+    ),
+  );
   return new Map(
-    rows.flatMap((row) =>
+    rows.flatMap((row): [string, BehindMessage][] =>
       row.message_id === null
         ? []
-        : [[row.message_id, { fromAddress: row.from_address, files: files.get(row.id) ?? [] }]],
+        : [
+            [
+              row.message_id,
+              {
+                fromAddress: row.from_address,
+                dropped:
+                  row.held_for === 'dropped'
+                    ? {
+                        by: members.get(row.decided_by ?? '') ?? null,
+                        emailedAt: row.received_at.toISOString(),
+                      }
+                    : null,
+                files: files.get(row.id) ?? [],
+              },
+            ],
+          ],
     ),
   );
 }

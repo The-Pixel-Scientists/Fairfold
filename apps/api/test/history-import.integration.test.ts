@@ -295,6 +295,27 @@ describe('grants history: applications', () => {
     );
     expect(count[0]?.count).toBe('4');
 
+    // A page whose every row is loaded already, as when a load is carried on
+    // from the start of the file: checked or loaded again, it changes nothing.
+    const loadedOnly = pageOf(
+      row(1, {
+        reference: ref(1),
+        organisationName: h.names[0],
+        submittedOn: '03/04/2019',
+        outcome: 'Approved',
+        awarded: '12,500.50',
+        decidedOn: '01/06/2019',
+        summary: 'A new roof for the hall.',
+      }),
+    );
+    for (const run of ['check', 'load']) {
+      const carried = await answer<HistoryPageResult>(
+        t.send(t.adminA, 'POST', `/console/history-imports/${started.id}/${run}`, loadedOnly),
+      );
+      expect(carried.rows.map((item) => item.state)).toEqual(['loaded']);
+      expect(carried.import.counts).toEqual(first.import.counts);
+    }
+
     const problems = await answer<HistoryRows>(
       t.send(t.adminA, 'GET', `/console/history-imports/${started.id}/rows?state=problem`),
     );

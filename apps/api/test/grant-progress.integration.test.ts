@@ -8,7 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { GrantProgress } from '@pixel-scientists/grants/contracts';
+import type { GrantProgress, GrantRegister } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted } from './decisions-api.ts';
@@ -124,6 +124,14 @@ describe('how every grant is doing', () => {
     );
     expect(rowOf(await read(), id)?.checks).toEqual(nothing);
 
+    // The same rating as the register gives it.
+    const register = await answer<GrantRegister>(
+      t.send(t.managerA, 'GET', '/console/grants?status=live'),
+    );
+    expect(rowOf(await read(), id)?.rating).toEqual(
+      register.grants.find((grant) => grant.id === id)?.rating,
+    );
+
     // A condition on every instalment holds the late one back, so it is the condition that is late.
     await answer(
       t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
@@ -152,6 +160,15 @@ describe('how every grant is doing', () => {
       conditions_late: 1,
       risks_high: 1,
     });
+    expect(rowOf(await read(), id)).toMatchObject({
+      lateReport: {
+        title: 'Synthetic late report',
+        dueOn: fromToday(-3),
+        sentBackAt: null,
+        reminders: 0,
+      },
+      sentBack: null,
+    });
 
     const other = await answer<GrantProgress>(t.send(t.managerB, 'GET', '/console/grant-progress'));
     expect(rowOf(other, id)).toBeUndefined();
@@ -163,7 +180,7 @@ describe('how every grant is doing', () => {
     const { id, round } = await t.submitted();
     await t.recorded(id, accepted(5_000));
     await answer(t.release(round.open.round.id));
-    const report = await schedule(id, 'Synthetic report', fromToday(5));
+    const report = await schedule(id, 'Synthetic report', fromToday(-1));
     await askQuestion(report.id);
 
     await answer(
@@ -187,9 +204,11 @@ describe('how every grant is doing', () => {
     const sent = await read(QUESTION);
     expect(sent.questions).toContain(QUESTION);
     expect(rowOf(sent, id)).toMatchObject({
-      checks: { reports_to_read: 1 },
+      checks: { reports_to_read: 1, reports_late: 0 },
+      lateReport: null,
       latestReport: {
         title: 'Synthetic report',
+        asked: true,
         answer: { kind: 'chosen', words: ['Synthetic yes'] },
       },
     });
@@ -199,9 +218,14 @@ describe('how every grant is doing', () => {
     await answer(
       post(id, `/progress-reports/${report.id}/return`, { reason: 'Say more.', sections: [] }),
     );
-    expect(rowOf(await read(QUESTION), id)).toMatchObject({
-      checks: { reports_to_read: 0 },
+    // It has been sent once, but it is with the grantee again and its day has gone by.
+    const back = rowOf(await read(QUESTION), id);
+    expect(back).toMatchObject({
+      checks: { reports_to_read: 0, reports_late: 1 },
+      lateReport: { title: 'Synthetic report', dueOn: fromToday(-1) },
+      sentBack: { title: 'Synthetic report' },
       latestReport: null,
     });
+    expect(back?.lateReport?.sentBackAt).toBe(back?.sentBack?.at);
   });
 });

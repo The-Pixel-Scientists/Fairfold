@@ -77,7 +77,10 @@ const staff = (
   member: Member = t.managerA,
 ) => t.send(member, method, listPath(id, tail), body);
 const ask = (id: string, change: object = {}) =>
-  answer<ApplicantReferenceList>(staff('POST', id, '', referee(change)), 201);
+  answer<ApplicantReferenceList>(
+    staff('POST', id, '', referee({ applicantTold: true, ...change })),
+    201,
+  );
 const listOf = (id: string) => answer<ApplicantReferenceList>(staff('GET', id));
 
 const mine = (method: 'GET' | 'POST' | 'DELETE', id: string, tail = '', body?: object) =>
@@ -166,22 +169,43 @@ describe('naming referees', () => {
     expect((await t.send(t.ben, 'POST', path, named(), 'portal')).statusCode).toBe(404);
   });
 
-  it('can change after sending until we have written to them, and not once it is over', async () => {
+  it('keeps who was named once it is sent, until one says no, and not once it is over', async () => {
     const draft = await aDraftNaming(1);
+    const [early] = (await answer<MyReferees>(mine('POST', draft.id, '', named()))).referees;
+    await answer(mine('DELETE', draft.id, `/${early?.id ?? ''}`));
     const [first] = (await answer<MyReferees>(mine('POST', draft.id, '', named()))).referees;
+    const takeOut = (id = '') => mine('DELETE', draft.id, `/${id}`);
     await answer(t.submit(t.ann, draft));
-    await answer(mine('DELETE', draft.id, `/${first?.id ?? ''}`));
-    const [next] = (await answer<MyReferees>(mine('POST', draft.id, '', named()))).referees;
-    expect((await listOf(draft.id)).named).toMatchObject([{ id: next?.id }]);
+    await refused(takeOut(first?.id), 'sent');
 
-    const asked = await ask(draft.id, { email: next?.email });
+    const asked = await ask(draft.id, { email: first?.email });
     expect(asked.named).toEqual([]);
-    expect(await answer(mine('GET', draft.id))).toMatchObject({ referees: [{ asked: true }] });
-    await refused(mine('DELETE', draft.id, `/${next?.id ?? ''}`), 'asked');
-    await answer(mine('GET', draft.id));
+    expect(await answer(mine('GET', draft.id))).toMatchObject({
+      referees: [{ asked: true, answer: null }],
+    });
+    await refused(takeOut(first?.id), 'asked');
+
+    await answer(asReferee('refusal', { key: lastKey() }));
+    expect(await answer(mine('GET', draft.id))).toMatchObject({
+      referees: [{ asked: true, answer: 'declined' }],
+    });
+    await answer(takeOut(first?.id));
+    const [next] = (await answer<MyReferees>(mine('POST', draft.id, '', named()))).referees;
+    // Staff keep the record of who said no.
+    expect(await listOf(draft.id)).toMatchObject({
+      references: [{ state: 'declined' }],
+      named: [{ id: next?.id }],
+    });
+
+    await ask(draft.id, { email: next?.email });
+    await answer(asReferee('answers', { key: lastKey(), answers: answers('Only for staff.') }));
+    const seen = await mine('GET', draft.id);
+    expect(seen.json()).toMatchObject({ referees: [{ answer: 'given' }] });
+    expect(seen.body).not.toContain('Only for staff.');
+    await refused(takeOut(next?.id), 'asked');
 
     await answer(t.send(t.ann, 'POST', t.path(draft.id, '/withdraw'), undefined, 'portal'));
-    await refused(mine('DELETE', draft.id, `/${next?.id ?? ''}`), 'over');
+    await refused(takeOut(next?.id), 'over');
   });
 
   it('keeps an address staff corrected, and takes the name out with the reference', async () => {
@@ -218,6 +242,9 @@ describe('naming referees', () => {
     );
     const own = referee({ email: applicant?.email.toUpperCase() });
     await refused(staff('POST', id, '', own), 'applying', 400);
+    // The same mailbox, with a tag on it.
+    const tagged = referee({ email: applicant?.email.replace('@', '+referee@') });
+    await refused(staff('POST', id, '', tagged), 'applying', 400);
   });
 
   it.each([
@@ -270,10 +297,40 @@ describe('asking for a reference', () => {
     expect(JSON.stringify(logged)).not.toMatch(/Rowan|example\.org/i);
   });
 
+  it('never says the applicant gave a name they did not, and needs them told', async () => {
+    const id = await aSubmission();
+    await refused(staff('POST', id, '', referee()), 'told', 400);
+    await refused(staff('POST', id, '', referee({ applicantTold: false })), 'told', 400);
+    expect(t.sent).toEqual([]);
+    await ask(id);
+    expect(t.sent[0]?.text).toContain('we would like to ask you about them');
+    expect(t.sent[0]?.text).not.toContain('gave your name');
+    const page = await answer<ApplicantRefereePage>(asReferee('page', { key: lastKey() }));
+    expect(page.named).toBe(false);
+  });
+
+  it('asks who they named at once, unless they wanted to know first', async () => {
+    const draft = await aDraftNaming(2);
+    await answer(mine('POST', draft.id, '', named({ email: 'free@example.org' })));
+    const first = named({ email: 'first-tell-me@example.org', askFirst: true });
+    await answer(mine('POST', draft.id, '', first));
+    await answer(t.submit(t.ann, draft));
+    t.sent.length = 0;
+
+    await answer(staff('POST', draft.id, '', referee({ email: 'Free@example.org' })), 201);
+    expect(t.sent[0]?.text).toContain('gave your name');
+    const page = await answer<ApplicantRefereePage>(asReferee('page', { key: lastKey() }));
+    expect(page.named).toBe(true);
+    const wary = referee({ email: 'first-tell-me@example.org' });
+    await refused(staff('POST', draft.id, '', wary), 'told', 400);
+    await answer(staff('POST', draft.id, '', { ...wary, applicantTold: true }), 201);
+  });
+
   it('records nobody as asked when the email does not go', async () => {
     const id = await aSubmission();
     t.sendWith(() => Promise.resolve({ sent: false, retry: true, code: 'connection_failed' }));
-    expect((await staff('POST', id, '', referee())).statusCode).toBe(503);
+    const told = referee({ applicantTold: true });
+    expect((await staff('POST', id, '', told)).statusCode).toBe(503);
     expect((await listOf(id)).references).toEqual([]);
   });
 
@@ -377,6 +434,8 @@ describe('giving a reference', () => {
     const again = `/${references[0]?.id ?? ''}/link`;
     const list = await answer<ApplicantReferenceList>(staff('POST', id, again));
     expect(list.references).toMatchObject([{ asks: 2, state: 'asked' }]);
+    expect(t.sent[0]?.text).not.toContain('emailed you about this before');
+    expect(t.sent[1]?.text).toContain('The link in that email has stopped working.');
     await expectClosed(first);
     expect((await asReferee('page', { key: lastKey() })).statusCode).toBe(200);
     for (let asks = 3; asks <= MAX_REFEREE_LINKS; asks += 1) await answer(staff('POST', id, again));

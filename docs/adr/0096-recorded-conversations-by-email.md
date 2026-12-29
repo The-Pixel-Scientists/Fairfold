@@ -92,7 +92,8 @@ given the relay's secret.
 
 - The record is complete only for what goes through Fairfold. An email sent
   from a member's own mailbox is still outside it, unless they copy the
-  logging address.
+  logging address. Since [ADR 0110](0110-emails-dropped-on-a-record.md) a
+  member can add one they received.
 - A conversation with one person is kept from their colleagues in the portal
   and in subject access. An email can still be forwarded.
 - Somebody who leaves an application keeps their old reply address. What they

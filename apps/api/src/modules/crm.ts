@@ -58,6 +58,7 @@ import {
 } from '@pixel-scientists/domain/files';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
 import {
+  applicantParties,
   grantLabels,
   grantsTimelineItems,
   grantsTimelineReads,
@@ -72,6 +73,7 @@ import {
 import { z } from 'zod';
 
 import type { MemberContext } from '../context.ts';
+import { readForRecords } from '../email/inbound/dropped.ts';
 import { inboundMailRoutes } from '../email/inbound/receive.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -232,11 +234,13 @@ export const crmComposition: ModuleFactory = ({
   };
   const handlers = crmHandlers(handlerDeps);
   const { mailLog } = settings;
-  const mailing = crmMailLogHandlers(handlerDeps, {
+  const mailing = crmMailLogHandlers<MemberContext>(handlerDeps, {
     address:
       mailLog === undefined ? undefined : { domain: mailLog.domain, localPart: mailLog.localPart },
     grantLabels,
     memberName,
+    applicants: applicantParties,
+    read: (tx, context, bytes) => readForRecords(tx, context.files, bytes, mailLog?.domain),
   });
 
   const recordRefusals = {
@@ -353,6 +357,11 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.listGrantEmails, mailing.listGrantEmails),
     route(crmRoutes.getLoggedEmail, mailing.getLoggedEmail),
     route(crmRoutes.setLoggedEmailGrants, mailing.setLoggedEmailGrants),
+    route(crmRoutes.readDroppedEmail, mailing.readDroppedEmail),
+    route(crmRoutes.fileDroppedEmail, mailing.fileDroppedEmail, {
+      replay: ({ tx, context, id }) =>
+        mailing.replayDroppedEmail({ tx, context, id: platform.created(id) }),
+    }),
     route(crmRoutes.downloadLoggedEmailFile, async ({ tx, context, input }) => {
       const { emailId, fileId } = input.params;
       if (!(await mailing.loggedEmailFile(tx, emailId, fileId))) throw platform.notFound();

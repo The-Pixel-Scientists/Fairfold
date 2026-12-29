@@ -36,10 +36,14 @@ import {
 } from '../../../../packages/db/test/reminders/fixtures.ts';
 import {
   asMigratorIn,
+  asRoleIn,
   createTestTenant,
   insertRow,
+  insertStatement,
+  outcome,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
+import { signaturesOf } from './award/signatures.ts';
 import { grantsErasure } from './erasure.ts';
 import type { Tx } from './programme/tables.ts';
 
@@ -75,6 +79,7 @@ interface Fixture {
   /** The applicant's signature on an agreement. */
   signature: string;
   readonly tenant: TestTenant;
+  readonly member: string;
   readonly person: string;
   readonly bystander: string;
   readonly applications: readonly string[];
@@ -98,6 +103,8 @@ interface Fixture {
   /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
   readonly review: string;
   readonly otherReview: string;
+  readonly rated: string;
+  readonly otherRated: string;
   /** What staff wrote for the person about a decision, and for the bystander. */
   readonly feedback: string;
   readonly otherFeedback: string;
@@ -258,6 +265,17 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    const rate = (application: string) =>
+      insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: application,
+        rating: 'red',
+        explanation: NOTE_TEXT,
+        until_on: '2027-06-01',
+        created_by: parts.member,
+      });
+    const rated = await rate(applications[0] ?? '');
+    const otherRated = await rate(other);
     const told = async (application: string) => {
       await submit(client, application, parts.stages[1]);
       const decision = await insertRow(client, 'grants.decision', {
@@ -332,6 +350,7 @@ async function addFixture(): Promise<Fixture> {
     return {
       signature,
       tenant,
+      member: parts.member,
       person: parts.person,
       bystander,
       applications,
@@ -349,6 +368,8 @@ async function addFixture(): Promise<Fixture> {
       otherReport,
       review,
       otherReview,
+      rated,
+      otherRated,
       feedback,
       otherFeedback,
     };
@@ -384,6 +405,16 @@ const referencesOn = (fixture: Fixture, application: string) =>
       `SELECT (SELECT count(*)::int FROM grants.named_referee WHERE application_id = $1) AS named,
               (SELECT count(*)::int FROM grants.reference WHERE application_id = $1) AS references`,
       [application],
+    );
+    return rows[0];
+  });
+
+/** A rating set by hand, and why. */
+const ratingOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ rating: string; explanation: string }>(
+      'SELECT rating, explanation FROM grants.rating_by_hand WHERE id = $1',
+      [id],
     );
     return rows[0];
   });
@@ -504,6 +535,7 @@ describe('grantsErasure', () => {
       'grants.reference': 0,
       'grants.named_referee': 0,
       'grants.agreement_signature': 0,
+      'grants.rating_by_hand': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -529,6 +561,7 @@ describe('grantsErasure', () => {
       'grants.reference': 1,
       'grants.named_referee': 1,
       'grants.agreement_signature': 1,
+      'grants.rating_by_hand': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -555,6 +588,28 @@ describe('grantsErasure', () => {
     expect(await reviewOf(a, a.review)).toEqual({ note: '', outcome: 'on_track' });
     expect(await reviewOf(a, a.otherReview)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
     expect(await reviewOf(b, b.review)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
+    expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', explanation: '' });
+    expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+    expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+  });
+
+  it('lets nobody write another reason on a grant of theirs', async () => {
+    await asRoleIn('app_api', a.tenant.id, async (client) => {
+      const rate = (application: string) => {
+        const { text, values } = insertStatement(client, 'grants.rating_by_hand', {
+          tenant_id: a.tenant.id,
+          application_id: application,
+          rating: 'amber',
+          explanation: NOTE_TEXT,
+          until_on: '2027-06-01',
+          created_by: a.member,
+        });
+        return outcome(client, text, values);
+      };
+      expect(await rate(a.applications[1] ?? '')).toBe('55000');
+      // The bystander's gets as far as the rule that a grant has one at a time.
+      expect(await rate(a.other)).toBe('23505');
+    });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
@@ -624,6 +679,38 @@ describe('grantsErasure', () => {
     });
   });
 
+  it('shows no name for an erased signer, and not the address erasure leaves', async () => {
+    const settings = databaseSettings('app_api', 1);
+    const api = createDatabase<unknown>({
+      host: settings.host,
+      port: settings.port,
+      database: settings.database,
+      password: settings.password,
+      role: 'app_api',
+      maxConnections: 1,
+      applicationName: 'tps-db-tests',
+    });
+    const shown = async (fixture: Fixture) => {
+      const agreement = await asMigratorIn(fixture.tenant.id, async (client) => {
+        const { rows } = await client.query<{ id: string; offer: number }>(
+          'SELECT agreement_id AS id, offer FROM grants.agreement_signature WHERE id = $1',
+          [fixture.signature],
+        );
+        return rows[0] ?? { id: '', offer: 0 };
+      });
+      const signatures = await withTenant(api, trustedTenantId(fixture.tenant.id), (tx: Tx) =>
+        signaturesOf(tx, { ...agreement, state: 'offered' }),
+      );
+      return signatures.map(({ name }) => name);
+    };
+    try {
+      expect(await shown(a)).toEqual([null]);
+      expect(await shown(b)).toEqual([expect.stringContaining('Ada')]);
+    } finally {
+      await api.destroy();
+    }
+  });
+
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
@@ -636,6 +723,7 @@ describe('grantsErasure', () => {
       'grants.reference': 0,
       'grants.named_referee': 0,
       'grants.agreement_signature': 0,
+      'grants.rating_by_hand': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,

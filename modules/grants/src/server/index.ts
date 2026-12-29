@@ -102,7 +102,7 @@ export {
 export { reportTitles, sentReports, type SentReport } from './reports/published.ts';
 export { submissionProgramme } from './submissions/programme.ts';
 export { applicationForProfile } from './applications/for-profile.ts';
-export { grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
+export { applicantParties, grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
 export {
   monitoringCounts,
   monitoringRounds,

@@ -77,7 +77,7 @@ const found = bank({
   lines: [matched],
 });
 
-async function chooseFile(csv = FILE) {
+async function chooseFile(csv: string | Uint8Array<ArrayBuffer> = FILE) {
   await userEvent.upload(
     await screen.findByLabelText('CSV file'),
     new File([csv], 'march.csv', { type: 'text/csv' }),
@@ -231,6 +231,26 @@ describe('matching payments to the bank', () => {
       expect(screen.getByRole('alert').textContent).toContain('No money went out in this file.');
     });
     expect(sent).toHaveLength(1);
+  });
+
+  it('reads a file saved in Windows-1252, pound signs and accents and all', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2026-01-03&to=2026-05-03': {
+        status: 200,
+        body: bank({ payments: [payment(4, 'Café Ålesund', 123_456)] }),
+      },
+    });
+    open('/payments/bank', clerk);
+    // As a bank writes it: £ is the one byte A3, É is C9 and Å is C5.
+    const text = `"Date","Description","Paid out (£)","Paid in (£)"\r\n"04 Mar 2026","CAFÉ ÅLESUND","£1,234.56",""\r\n`;
+    const bytes = Uint8Array.from(text, (letter) => letter.charCodeAt(0));
+    expect(bytes).toContain(0xa3);
+    await chooseFile(bytes);
+    expect(await screen.findByText('1 line to match, £1,234.56 together')).toBeTruthy();
+    expect(rowOf(2).getByText('CAFÉ ÅLESUND')).toBeTruthy();
+    expect(rowOf(2).getByText('Same payee and amount.')).toBeTruthy();
   });
 
   it('lists what was matched, and undoes one', async () => {

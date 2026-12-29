@@ -7,6 +7,7 @@
 import {
   csvRecords,
   distinctCells,
+  otherSeparator,
   type ImportMatching,
   type ImportMatchingInput,
   type MatchedColumn,
@@ -26,12 +27,23 @@ export interface HistoryFile {
   readonly headings: readonly string[];
   /** Each row's cells in heading order; row n of the file is rows[n - 1]. */
   readonly rows: readonly (readonly string[])[];
+  /**
+   * The row a spreadsheet shows each of them on, the headings being row 1 and
+   * blank lines counted. Rows are sent and kept by their place among the rows
+   * with something in them, which an import begun earlier relies on, so this
+   * is only for showing a person where to look.
+   */
+  readonly lines: readonly number[];
 }
 
 /** The file's headings and rows, or why it cannot be read. Blank lines are left out. */
 export function readHistoryFile(text: string): HistoryFile | { readonly refusal: string } {
-  const records = csvRecords(text).filter((record) => record.some((cell) => cell.trim() !== ''));
-  const [header, ...rows] = records;
+  // Commas, or the semicolons or tabs a spreadsheet set up for another country saves.
+  const records = csvRecords(text, otherSeparator(text) ?? ',')
+    .map((record, index) => ({ record, line: index + 1 }))
+    .filter(({ record }) => record.some((cell) => cell.trim() !== ''));
+  const [header, ...rows] = records.map(({ record }) => record);
+  const lines = records.slice(1).map(({ line }) => line);
   if (header === undefined) return { refusal: 'The file is empty.' };
   // A heading a spreadsheet wrapped over two lines is still one heading, on one line.
   const headings = header.map((heading) => heading.replace(/\s+/g, ' ').trim());
@@ -42,7 +54,7 @@ export function readHistoryFile(text: string): HistoryFile | { readonly refusal:
     return { refusal: 'Two columns have the same heading. Give each column its own heading.' };
   }
   if (rows.length === 0) return { refusal: 'The file has headings but no rows.' };
-  return { headings, rows };
+  return { headings, rows, lines };
 }
 
 /** Every heading the mapping names, once each, in a fixed order. */

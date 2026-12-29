@@ -80,6 +80,19 @@ describe('the rows of a file', () => {
     ]);
   });
 
+  it('name the row of an amount larger than a gift can be', () => {
+    const { read: gifts, unread } = read([
+      ['1/12/2026', '1,000,000,000.00', 'Just fits'],
+      ['1/12/2026', '1,000,000,000.01', 'Too large'],
+      ['1/12/2026', '9999999999', 'Far too large'],
+    ]);
+    expect(gifts).toMatchObject([{ amountMinor: 100_000_000_000 }]);
+    expect(unread).toEqual([
+      { line: 2, why: '“1,000,000,000.01” is more than one gift can be recorded as.' },
+      { line: 3, why: '“9999999999” is more than one gift can be recorded as.' },
+    ]);
+  });
+
   it('keep the name the file gave where the gift will not', () => {
     expect(noteNaming({ note: 'For the hall', name: 'A Friend' })).toBe(
       'For the hall The file named A Friend.',

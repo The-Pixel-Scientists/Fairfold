@@ -115,6 +115,10 @@ yourself, that is whoever looks after your server.
     several, and see who has signed.
 43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
     where reviewers disagree, and allow for people who mark high or low.
+44. [Keep an email on a record](keep-an-email.md): drag one from your mail
+    program onto a person, an organisation, a grant or an application.
+45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
+    and programme is doing, in red, amber and green, by your own thresholds.
 
 ## What is not available yet
 
@@ -130,7 +134,7 @@ The gaps that matter most to an administrator:
 - [Account security](account-security.md) has no list of your signed-in
   sessions, and the [audit log](audit-log.md) cannot be searched by name.
 
-[What v1.1 leaves out](../demo/mvp1-known-gaps.md) has the rest.
+[What v1.2 leaves out](../demo/mvp1-known-gaps.md) has the rest.
 
 ## How the guide is written
 

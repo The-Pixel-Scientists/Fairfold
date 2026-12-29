@@ -61,18 +61,23 @@ function changedFields(row: MailingRow, input: MailingInput) {
 
 export function mailingHandlers(deps: EngageDependencies) {
   async function listMailings({ tx }: Args<unknown>): Promise<MailingList> {
-    const rows = await engageDb(tx)
+    // One more than a list holds, to know whether it is cut short.
+    const found = await engageDb(tx)
       .selectFrom('engage.mailing')
       .select(mailingColumns)
       .orderBy('created_at', 'desc')
       .orderBy('id')
-      .limit(LISTED)
+      .limit(LISTED + 1)
       .execute();
+    const rows = found.slice(0, LISTED);
     const counts = await countDeliveries(
       tx,
       rows.map((row) => row.id),
     );
-    return { mailings: rows.map((row) => toSummary(row, counts.get(row.id))) };
+    return {
+      mailings: rows.map((row) => toSummary(row, counts.get(row.id))),
+      truncated: found.length > LISTED,
+    };
   }
 
   async function listAudienceOptions({ tx }: Args<unknown>): Promise<AudienceOptions> {

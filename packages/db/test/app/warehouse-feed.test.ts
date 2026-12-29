@@ -4,7 +4,7 @@
 // across tenants, never deleted, a sealed credential the API writes but
 // never reads back, an archived feed that holds none, one waiting run a
 // feed, a finished run that never changes, and app_warehouse, which reads
-// the model's source tables and writes nothing.
+// the model's source tables by column (migration 0556) and writes nothing.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -321,6 +321,65 @@ describe('app_warehouse', () => {
     });
     await asRoleIn('app_api', tenant.id, async (client) => {
       expect(await outcome(client, 'SET LOCAL ROLE app_warehouse')).toBe('42501');
+    });
+  });
+
+  it('is granted its tables by column, the first feeds as the newer ones (migration 0556)', async () => {
+    // No table, view or sequence is granted whole, so a new feed names its columns too.
+    const whole = await asMigratorIn(tenant.id, async (client) => {
+      const { rows } = await client.query<{ object: string; privilege: string }>(
+        `SELECT n.nspname || '.' || c.relname AS object, a.privilege_type AS privilege
+           FROM pg_catalog.pg_class c
+           JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+           CROSS JOIN LATERAL pg_catalog.aclexplode(c.relacl) a
+          WHERE a.grantee = 'app_warehouse'::regrole
+          ORDER BY 1, 2`,
+      );
+      return rows;
+    });
+    expect(whole).toEqual([]);
+
+    await withClient('app_worker', async (client) => {
+      await client.query('BEGIN');
+      try {
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenant.id]);
+        await client.query('SET LOCAL ROLE app_warehouse');
+        // What the first feeds read (the readers beside each module's contract).
+        for (const allowed of [
+          'SELECT id, status FROM party.party',
+          'SELECT id, name, legal_form, website, custom FROM party.organisation',
+          'SELECT id, created_at FROM party.person',
+          'SELECT id, round_id, organisation_id, status, custom FROM grants.application',
+          'SELECT id, application_id, outcome, amount_minor, released_at FROM grants.decision',
+          'SELECT id, assignment_id, criterion_id, score FROM grants.score',
+          'SELECT id, application_id, state, offered_at, accepted_at FROM grants.agreement',
+          'SELECT id, form_id, form_version_id, answers FROM forms.response',
+          'SELECT id, definition FROM forms.form_version',
+          'SELECT id, indicator_id, value, source FROM impact.result',
+          'SELECT id, source_id, status, paid_on, again_of FROM finance.payment_request',
+          'SELECT id, run_id, request_id FROM finance.payment_run_item',
+        ]) {
+          expect(await outcome(client, allowed), allowed).toBe('ok');
+        }
+        // Columns no feed reads.
+        for (const refused of [
+          'SELECT * FROM party.organisation',
+          'SELECT address_line1 FROM party.organisation',
+          'SELECT given_name FROM party.person',
+          'SELECT email FROM party.person',
+          'SELECT answers FROM grants.application',
+          'SELECT comment FROM grants.score',
+          'SELECT recorded_by FROM grants.decision',
+          'SELECT terms FROM grants.agreement',
+          'SELECT spam_reason FROM forms.response',
+          'SELECT returned_note FROM finance.payment_request',
+          'SELECT note FROM impact.result',
+        ]) {
+          expect(await outcome(client, refused), refused).toBe('42501');
+        }
+      } finally {
+        await client.query('ROLLBACK');
+      }
     });
   });
 });

@@ -584,6 +584,52 @@ describe('the console', () => {
     expect(viewed[0]?.changes).toEqual({});
   });
 
+  it('leaves a merged organisation out of the list, and a read of it names the record to read instead', async () => {
+    const [kept, merged, standing] = await asMigratorIn(tenantA.id, async (client) => {
+      const survivor = await addOrganisation(client, tenantA, { name: 'Merge test Elderbrook' });
+      const loser = await addOrganisation(client, tenantA, { name: 'Merge test Elderbrook Ltd' });
+      const other = await addOrganisation(client, tenantA, { name: 'Merge test Fernhill' });
+      await client.query(
+        `UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1`,
+        [loser, survivor],
+      );
+      return [survivor, loser, other];
+    });
+
+    type Page = { organisations: { id: string }[] };
+    const listed = (await list('?search=Merge%20test')).json<Page>();
+    expect(listed.organisations.map(({ id }) => id)).toEqual([kept, standing]);
+    // A cursor that names the merged record still works, so a walk under way is not cut short.
+    const cursor = Buffer.from(merged.replaceAll('-', ''), 'hex').toString('base64url');
+    const after = (await list(`?search=Merge%20test&cursor=${cursor}`)).json<Page>();
+    expect(after.organisations.map(({ id }) => id)).toEqual([standing]);
+
+    const read = await send(manager, 'GET', `/console/organisations/${merged}`);
+    expect(read.statusCode).toBe(200);
+    expect(read.json()).toMatchObject({ id: merged, mergedInto: kept });
+    const survivor = await send(manager, 'GET', `/console/organisations/${kept}`);
+    expect(survivor.json()).not.toHaveProperty('mergedInto');
+  });
+
+  it('names the record to read instead of a merged person', async () => {
+    const [kept, merged] = await asMigratorIn(tenantA.id, async (client) => {
+      const survivor = await addPerson(client, tenantA);
+      const loser = await addPerson(client, tenantA);
+      await client.query(
+        `UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1`,
+        [loser, survivor],
+      );
+      return [survivor, loser];
+    });
+
+    const read = await send(manager, 'GET', `/console/people/${merged}`);
+    expect(read.statusCode).toBe(200);
+    expect(read.json()).toMatchObject({ id: merged, mergedInto: kept });
+    const survivor = await send(manager, 'GET', `/console/people/${kept}`);
+    expect(survivor.statusCode).toBe(200);
+    expect(survivor.json()).not.toHaveProperty('mergedInto');
+  });
+
   it('writes no audit event for a list, which shows no sensitive detail', async () => {
     const before = await auditEvents(tenantA, 'party.organisation.viewed');
     await list('?search=Page');

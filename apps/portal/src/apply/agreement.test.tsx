@@ -101,7 +101,8 @@ describe('the grant agreement page', () => {
     id: '00000000-0000-4000-8000-000000000902',
     name: 'Asha Rowe',
     role: 'Chair of trustees',
-    signedAt: '2027-01-05T10:00:00.000Z',
+    // Half past midnight on 2 June in a British summer: still 1 June in UTC.
+    signedAt: '2027-06-01T23:30:00.000Z',
     counts: true,
   };
   const forTwo = {
@@ -123,7 +124,8 @@ describe('the grant agreement page', () => {
       }),
     });
     expect(await screen.findByText(/1 signature is still needed/)).toBeTruthy();
-    expect(screen.getByText('Asha Rowe, Chair of trustees, signed 5 January 2027')).toBeTruthy();
+    // The day she signed where the funder is, not the day in UTC.
+    expect(screen.getByText('Asha Rowe, Chair of trustees, signed 2 June 2027')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
     expect(

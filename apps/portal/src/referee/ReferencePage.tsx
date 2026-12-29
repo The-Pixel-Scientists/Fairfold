@@ -63,7 +63,7 @@ const FAILED = 'We could not load this page. Check that you are online, then try
 const LOST =
   'We could not tell whether your reference arrived. Check that you are online, then send it again.';
 const GONE =
-  'This link does not work any more, so nothing was sent. If you pressed the button twice, your first one may have arrived.';
+  'This link has stopped working, so nothing was sent just now. The reference may not be needed any more. If you pressed the button twice, the first one may have arrived.';
 const big = 'w-full sm:w-auto';
 
 const answerId = (index: number) => `answers-${String(index)}`;
@@ -145,7 +145,7 @@ function Answers<T extends Asked>({
     return (
       <Done
         title="Thank you for telling us"
-        words={`We have told ${organisation} that you cannot give a reference. Your link has stopped working.`}
+        words={`${organisation} can now see that you cannot give a reference. Your link has stopped working.`}
       />
     );
   }
@@ -214,7 +214,7 @@ function Answers<T extends Asked>({
         <ErrorSummary key={refusal.attempt} errors={refusal.errors} />
         <p className="max-w-prose text-body text-ink">
           {sure
-            ? `We will tell ${organisation}, with no reason. You cannot change your mind on this page afterwards.`
+            ? `${organisation} will see that you cannot, with no reason. You cannot change your mind on this page afterwards.`
             : 'You do not have to give one, or say why.'}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">

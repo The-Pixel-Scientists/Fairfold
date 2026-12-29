@@ -59,6 +59,8 @@ export const referenceRefusals = {
   answered: 'They have already answered. Read the reference again to see what they said.',
   links: 'They have been sent as many links as one person can have.',
   changed: 'Answer each question the page shows. Open the link in your email again.',
+  told: 'Tell the applicant that you are asking this person, then tick the box to say so.',
+  sent: 'Your application has been sent, so the people you named stay on it. Contact us if you need to change one.',
   enough: 'You have named as many people as this round asks for.',
   asked: 'We have already asked them, so they cannot be taken out now.',
   self: 'Give the email address of someone else, not your own.',
@@ -92,7 +94,7 @@ const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages
 export const shippedReferenceQuestions: readonly string[] = [
   'How do you know them, and for how long?',
   'What have you seen them do well?',
-  'Are they able to do what they are asking for money to do?',
+  'Would you trust them to look after a grant and do what they say they will?',
   'Is there anything else we should know?',
 ];
 
@@ -158,8 +160,16 @@ export const myRefereesSchema = z.object({
   wanted: z.int(),
   /** Whether the application is still open, so that they can change. */
   open: z.boolean(),
-  /** `asked` once we have written to them, after which they stay. */
-  referees: z.array(refereeSchema.extend({ asked: z.boolean() })),
+  /**
+   * `asked` once we have written to them, and what came of it. They stay from
+   * then on, unless they said no. What they wrote is never here.
+   */
+  referees: z.array(
+    refereeSchema.extend({
+      asked: z.boolean(),
+      answer: z.enum(['given', 'declined']).nullable(),
+    }),
+  ),
 });
 
 export type MyReferees = z.infer<typeof myRefereesSchema>;
@@ -210,6 +220,11 @@ export const askRefereeInputSchema = z.strictObject({
   capacity: words(200, referenceMessages.knowsTooLong),
   /** Who the applicant named, where that is who is asked. A corrected address is kept on the name too. */
   namedRefereeId: idSchema.optional(),
+  /**
+   * Whoever asks has told the applicant. Needed for someone the applicant did
+   * not name, and for someone they asked to hear about first.
+   */
+  applicantTold: z.boolean().optional(),
 });
 
 export type AskRefereeInput = z.infer<typeof askRefereeInputSchema>;
@@ -345,6 +360,8 @@ export const applicantRefereePageSchema = z.strictObject({
   referee: z.string(),
   applicant: z.string(),
   programme: z.string(),
+  /** Whether the applicant gave their name, or the organisation chose to ask. */
+  named: z.boolean(),
   linkEndsAt: z.iso.datetime(),
   timeZone: z.string(),
   questions: z.array(z.string()),

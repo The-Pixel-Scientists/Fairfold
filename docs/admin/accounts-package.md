@@ -22,7 +22,8 @@ payments between two dates, which does not remember what you exported before.
 
 > The links to Xero, QuickBooks Online and Sage Intacct are new. Each has been
 > tested against a copy of how the package answers, not yet against the package
-> itself. Try yours on a demo or test company first, with **As drafts** chosen
+> itself. The records that Xero and QuickBooks get were also tried by hand in
+> their own test companies. Try yours on a demo or test company first, with **As drafts** chosen
 > where it is offered, and check a few of each kind.
 
 ## Who can do what
@@ -199,6 +200,11 @@ the programme's, then the general one.
 
 If an account or option is missing, add it in your accounts package and
 choose **Read the accounts again**. With a file, add it to your codes.
+
+You can rename a tracking option in Xero and records still go to it. If you
+archive or delete one, a record that uses it is refused here and not sent,
+because Xero would post it with no category and not tell you. Read the accounts
+again, choose another option, then try the record again.
 
 With a file or Sage Intacct every record is a journal, so how a payment arrives
 is not asked. With a file neither are drafts, because your package decides what

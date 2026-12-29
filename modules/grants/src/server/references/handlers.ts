@@ -37,9 +37,11 @@ import type { Tx } from '../programme/tables.ts';
 import type { SubmissionArgs, SubmissionContext } from '../submissions/context.ts';
 import {
   aboutOf,
-  addressesOn,
   canBeAsked,
   canName,
+  mailboxesOn,
+  mailboxOf,
+  namedAs,
   namedOn,
   referenceDb,
   type About,
@@ -76,13 +78,25 @@ export function applicantRefereeEmail(facts: {
   readonly referee: string;
   readonly address: string;
   readonly lastDay: string;
+  /** Whether the applicant gave their name. */
+  readonly named: boolean;
+  /** Whether they have been sent a link before. */
+  readonly again: boolean;
 }): RefereeEmail {
-  const { organisation, referee, address, lastDay } = facts;
+  const { organisation, referee, address, lastDay, named, again } = facts;
+  const why = named
+    ? `Someone who has applied to ${organisation} for a grant gave your name as a person who can speak for them.`
+    : `Someone has applied to ${organisation} for a grant, and we would like to ask you about them.`;
   return {
     subject: `${organisation} would like a reference from you`,
     text: [
       greeting(referee),
-      `Someone who has applied to ${organisation} for a grant gave your name as a person who can speak for them. Open this link to see who it is and what you are asked. You do not need an account.`,
+      ...(again
+        ? [
+            'We have emailed you about this before. The link in that email has stopped working. Use this one instead.',
+          ]
+        : []),
+      `${why} Open this link to see who it is and what you are asked. You do not need an account.`,
       address,
       `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,
     ].join('\n\n'),
@@ -221,6 +235,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     to: { readonly name: string; readonly email: string },
     link: { readonly organisation: string; readonly address: string },
     endsAt: Date,
+    how: { readonly named: boolean; readonly again: boolean },
   ): Promise<void> {
     const { timezone } = await referenceDb(tx)
       .selectFrom('app.tenant')
@@ -230,6 +245,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       to.email,
       applicantRefereeEmail({
         ...link,
+        ...how,
         referee: to.name,
         lastDay: momentWords(endsAt, timezone, await funderFormats(tx)).day,
       }),
@@ -301,7 +317,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     input,
   }: SubmissionArgs<OnSubmission & { body: AskRefereeInput }>): Promise<ApplicantReferenceList> {
     const { submissionId } = input.params;
-    const { name, email: address, capacity, namedRefereeId } = input.body;
+    const { name, email: address, capacity, namedRefereeId, applicantTold } = input.body;
     const db = referenceDb(tx);
     const about = await submission(tx, submissionId, true);
     if (!canBeAsked(about)) throw deps.refuse(409, closed(about));
@@ -317,11 +333,15 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       throw field('email', referenceRefusals.twice);
     }
     if (asked.length >= MAX_APPLICANT_REFERENCES) throw deps.refuse(409, referenceRefusals.full);
-    if ((await addressesOn(tx, about)).has(address.toLowerCase())) {
+    if ((await mailboxesOn(tx, about)).has(mailboxOf(address))) {
       throw field('email', referenceRefusals.applying);
     }
     if (namedRefereeId !== undefined) {
       await correctNamed(tx, context, submissionId, namedRefereeId, address);
+    }
+    const named = await namedAs(tx, submissionId, address);
+    if ((named === undefined || named.askFirst) && applicantTold !== true) {
+      throw field('applicantTold', referenceRefusals.told);
     }
     const by = context.membership.id;
     const link = await deps.referees.newLink(tx);
@@ -355,7 +375,10 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       entityId: made.id,
       changes: { 'grants.reference.name': {}, 'grants.reference.email': {} },
     });
-    await email(tx, context, { name, email: address }, link, made.expires_at);
+    await email(tx, context, { name, email: address }, link, made.expires_at, {
+      named: named !== undefined,
+      again: false,
+    });
     return toList(tx, about);
   }
 
@@ -405,7 +428,10 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       entityId: params.referenceId,
       changes: { 'grants.reference.asks': { before: found.asks, after: found.asks + 1 } },
     });
-    await email(tx, context, found, link, endsAt);
+    await email(tx, context, found, link, endsAt, {
+      named: (await namedAs(tx, about.id, found.email)) !== undefined,
+      again: true,
+    });
     return toList(tx, about);
   }
 
@@ -499,7 +525,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     if (list.referees.some((referee) => same(referee.email))) {
       throw field('email', referenceRefusals.named);
     }
-    if ((await addressesOn(tx, about)).has(address.toLowerCase())) {
+    if ((await mailboxesOn(tx, about)).has(mailboxOf(address))) {
       throw field('email', referenceRefusals.applying);
     }
     const { id } = await referenceDb(tx)
@@ -532,7 +558,13 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     const referee = list.referees.find(({ id }) => id === refereeId);
     if (referee === undefined) throw deps.notFound();
     if (!list.open) throw deps.refuse(409, closed(about));
-    if (referee.asked) throw deps.refuse(409, referenceRefusals.asked);
+    // Someone who said no can make way for somebody else.
+    if (referee.answer !== 'declined') {
+      if (referee.asked) throw deps.refuse(409, referenceRefusals.asked);
+      if (about.status !== 'draft' && list.referees.length <= list.wanted) {
+        throw deps.refuse(409, referenceRefusals.sent);
+      }
+    }
     // Recorded first, so the event finds whose it was.
     await context.audit.record({ action: 'grants.named_referee.removed', entityId: refereeId });
     await referenceDb(tx).deleteFrom('grants.named_referee').where('id', '=', refereeId).execute();
