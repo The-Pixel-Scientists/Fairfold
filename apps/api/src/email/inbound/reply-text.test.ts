@@ -148,6 +148,17 @@ describe('newWords, in an email that answers none of Fairfold’s', () => {
         EARLIER,
       ),
     ],
+    [
+      'Outlook in Welsh',
+      lines(
+        'Oddi wrth: Mia Hart <mia@example.org>',
+        'Anfonwyd: 3 Mawrth 2027 10:12',
+        'At: Tom',
+        'Pwnc: Adroddiad',
+        '',
+        EARLIER,
+      ),
+    ],
     ['Outlook’s rule', lines('-----Original Message-----', 'From: Mia Hart', '', EARLIER)],
     ['Gmail', lines('On Fri, 3 Mar 2027 at 10:12, Mia Hart <mia@example.org> wrote:', '', marked)],
     [

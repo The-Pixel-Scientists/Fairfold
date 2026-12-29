@@ -42,7 +42,7 @@ const isAttribution = (paragraph: string) =>
 /** Outlook's "From: ... Sent: ... To: ... Subject: ..." above the email it quotes. */
 const isHeaderBlock = (lines: readonly string[]) =>
   lines.length >= 3 &&
-  /^[\s>*]*(?:from|de|von|van|da|från|fra|od)\s*\*?\s*:/i.test(lines[0] ?? '') &&
+  /^[\s>*]*(?:from|de|von|van|da|från|fra|od|oddi wrth)\s*\*?\s*:/i.test(lines[0] ?? '') &&
   lines.every((line) => /^[\s>*]*\p{L}[\p{L} .-]{0,20}\*?\s*:/u.test(line));
 
 /** The index of the line the marker starts on, or -1. A quoting program may wrap it over two. */
@@ -100,7 +100,7 @@ const isMarked = (line: string) => /^\s*>/.test(line);
 const TIME = /\b\d{1,2}[:.h]\d{2}\b/;
 /** When it was sent or what it was about, which "From: 1 March, To: 5 March" does not say. */
 const SENT_OR_ABOUT =
-  /^[\s>*]*(?:sent|date|subject|gesendet|datum|betreff|envoyé|objet|enviad[oa]|fecha|asunto|assunto|inviato|data|oggetto|verzonden|onderwerp|sendt|skickat|dato|emne|ämne)\s*\*?\s*:/i;
+  /^[\s>*]*(?:sent|date|subject|gesendet|datum|betreff|envoyé|objet|enviad[oa]|fecha|asunto|assunto|inviato|data|oggetto|verzonden|onderwerp|sendt|skickat|dato|emne|ämne|anfonwyd|dyddiad|pwnc)\s*\*?\s*:/i;
 
 /** Where the earlier email under somebody's words begins, or -1. */
 function quoteStart(lines: readonly string[]): number {
