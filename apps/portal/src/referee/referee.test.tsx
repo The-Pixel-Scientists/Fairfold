@@ -53,6 +53,7 @@ describe('a referee', () => {
     expect(document.activeElement).toBe(done);
     expect(sent.find(({ key }) => key === GIVE)?.body).toEqual({
       key: KEY,
+      openedOn: 'northfield',
       answers: ['I was their manager.', ''],
     });
     expect(sent.some(({ key }) => key === 'GET /auth/session')).toBe(false);
@@ -130,6 +131,7 @@ describe('a referee for a grant', () => {
     await heading('Thank you for your reference');
     expect(sent.find(({ key }) => key === `${ROUTES}/answers`)?.body).toEqual({
       key: 'fcg_a-made-up-key',
+      openedOn: 'northfield',
       answers: ['We ran a project together.'],
     });
     expect(sent.some(({ key }) => key.includes('/public/references/'))).toBe(false);

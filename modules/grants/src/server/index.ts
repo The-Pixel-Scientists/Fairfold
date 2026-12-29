@@ -72,6 +72,7 @@ export {
   type PublicVoteDependencies,
 } from './votes/public.ts';
 export { applicantRefereeHandlers } from './references/referee.ts';
+export type { RefereeLink } from './references/referee.ts';
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';

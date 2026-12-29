@@ -23,7 +23,7 @@ type ReferenceTables = Pick<
   | 'grants.application_colleague'
   | 'grants.decision'
 > &
-  Record<'app.tenant', { status: string; name: string; timezone: string }>;
+  Record<'app.tenant', { status: string; name: string; slug: string; timezone: string }>;
 
 export const referenceDb = (tx: Tx) => tx.$extendTables<ReferenceTables>();
 
