@@ -6,6 +6,7 @@
 
 import {
   Button,
+  ConfirmButton,
   DataTable,
   ErrorSummary,
   FormDialog,
@@ -348,16 +349,26 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
                   Change<span className="sr-only"> {template.name}</span>
                 </Button>
                 {templates.length > 1 && (
-                  <Button
-                    onClick={() => {
-                      save(
-                        templates.filter((each) => each !== template),
+                  // Its subject and words go with it and cannot be brought back, so this asks first.
+                  <ConfirmButton
+                    label="Remove"
+                    about={template.name}
+                    variant="secondary"
+                    title={`Remove ${template.name}?`}
+                    detail="Its subject and words are deleted and cannot be brought back. Reminders already sent keep their words."
+                    submit="Remove reminder"
+                    action={() =>
+                      saveOwedSettings(settings, {
+                        templates: templates.filter((each) => each !== template),
+                      })
+                    }
+                    onDone={(saved) => {
+                      onSaved(saved);
+                      action.say(
                         `${template.name} removed. Reminders already sent keep their words.`,
                       );
                     }}
-                  >
-                    Remove<span className="sr-only"> {template.name}</span>
-                  </Button>
+                  />
                 )}
               </span>
             )}

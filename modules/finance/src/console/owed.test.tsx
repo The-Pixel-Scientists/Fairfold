@@ -354,4 +354,23 @@ describe('money owed', () => {
       'Revolving fund',
     ]);
   });
+
+  it('asks before it removes a reminder, because its words go with it', async () => {
+    const sent = stubFetch({
+      'GET /owed-settings': ok(settings),
+      'PUT /owed-settings': ok({ ...settings, templates: settings.templates.slice(1) }),
+    });
+    open('/payments/owed/settings', keeper);
+    await userEvent.click(await screen.findByRole('button', { name: /^Remove\s*Coming up$/ }));
+    const asked = await screen.findByRole('dialog', { name: 'Remove Coming up?' });
+    expect(asked.textContent).toContain('cannot be brought back');
+    // Nothing is saved until the question is answered.
+    expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
+    await userEvent.click(within(asked).getByRole('button', { name: 'Remove reminder' }));
+    expect(
+      await screen.findByText('Coming up removed. Reminders already sent keep their words.'),
+    ).toBeTruthy();
+    const { templates } = sent.find(({ key }) => key.startsWith('PUT'))?.body as typeof settings;
+    expect(templates.map(({ name }) => name)).toEqual(['First reminder']);
+  });
 });
