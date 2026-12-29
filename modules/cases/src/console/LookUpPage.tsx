@@ -48,7 +48,15 @@ function Matches({ found, onOpen }: { found: LookUp; onOpen: ((match: Match) => 
   }
   const columns: readonly Column<Match>[] = [
     { key: 'reference', header: 'Reference', rowHeader: true, cell: (row) => row.reference },
-    { key: 'service', header: 'Service', cell: (row) => row.service },
+    {
+      key: 'service',
+      header: 'Service',
+      cell: (row) => (
+        <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
+          {row.service}
+        </span>
+      ),
+    },
     {
       key: 'state',
       header: 'Status',

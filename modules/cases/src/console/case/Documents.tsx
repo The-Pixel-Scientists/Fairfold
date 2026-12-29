@@ -155,7 +155,7 @@ export function Documents(part: PartProps) {
       rowHeader: true,
       cell: (row) =>
         row.file === null ? (
-          <span className="flex flex-col whitespace-normal">
+          <span className="flex flex-col wrap-anywhere whitespace-normal">
             {row.title}
             <span className="text-sm font-normal text-muted">
               The file has gone, or is held back by a virus check
@@ -164,7 +164,7 @@ export function Documents(part: PartProps) {
         ) : (
           <a
             href={fileHref(record.id, row.id)}
-            className="block min-w-40 whitespace-normal text-accent underline underline-offset-2 hover:no-underline"
+            className="block min-w-40 wrap-anywhere whitespace-normal text-accent underline underline-offset-2 hover:no-underline"
           >
             {row.title}
           </a>

@@ -100,7 +100,7 @@ function Assessments() {
       header: 'Assessment',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-48 flex-col whitespace-normal">
+        <span className="flex min-w-48 flex-col wrap-anywhere whitespace-normal">
           <Link to={assessmentFormPath(row.id)}>{row.name}</Link>
           {row.purpose !== '' && (
             <span className="text-sm font-normal text-muted">{row.purpose}</span>

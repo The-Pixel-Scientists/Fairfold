@@ -254,7 +254,7 @@ export function Appointments(part: PartProps) {
         row.place === '' ? (
           <None said="Nowhere set" />
         ) : (
-          <span className="block min-w-32 whitespace-normal">{row.place}</span>
+          <span className="block min-w-32 wrap-anywhere whitespace-normal">{row.place}</span>
         ),
     },
     {
@@ -270,7 +270,9 @@ export function Appointments(part: PartProps) {
               <Tag tone={appointmentWords[row.state].tone}>{appointmentWords[row.state].label}</Tag>
             )}
             {reminder !== null && (
-              <span className="min-w-32 text-sm whitespace-normal text-muted">{reminder}</span>
+              <span className="min-w-32 text-sm wrap-anywhere whitespace-normal text-muted">
+                {reminder}
+              </span>
             )}
           </span>
         );
