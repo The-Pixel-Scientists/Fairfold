@@ -520,7 +520,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
     tenant_id: tenantId,
     application_id: application,
     rating,
-    reason,
+    explanation: reason,
     until_on: addDays(today, until),
     created_at: new Date(Date.now() + set * DAY),
     created_by: manager,
