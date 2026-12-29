@@ -36,7 +36,9 @@ import {
   demoLegacies,
   demoLetters,
   demoPledges,
+  demoReceipts,
   demoReminders,
+  demoSmallDonations,
   familyNames,
   fundDonors,
   givenNames,
@@ -46,6 +48,7 @@ import {
   towns,
 } from './fundraising-data.ts';
 import type { CampaignKey, DemoCampaign, Donor, Giver } from './fundraising-data.ts';
+import { CARD, CONNECTED, DIRECT_DEBIT, writePaymentsIn } from './payments-in.ts';
 
 const DAY = 86_400_000;
 const SUPPORTERS = 196;
@@ -127,10 +130,21 @@ const TRIGGERS = [
     'claim',
     'claim_line',
     'letter',
+    'payment_source',
+    'deposit',
+    'payment',
   ].map((table) => [`fundraising.${table}`, 'set_created_at'] as const),
-  ...['settings', 'campaign', 'ask', 'promise', 'legacy', 'gift', 'declaration', 'claim'].map(
-    (table) => [`fundraising.${table}`, 'set_updated_at'] as const,
-  ),
+  ...[
+    'settings',
+    'campaign',
+    'ask',
+    'promise',
+    'legacy',
+    'gift',
+    'declaration',
+    'claim',
+    'payment_source',
+  ].map((table) => [`fundraising.${table}`, 'set_updated_at'] as const),
 ];
 
 export async function writeFundraising(writer: PartWriter): Promise<void> {
@@ -225,6 +239,8 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
       warn_days: demoReminders.warnDays,
       late_days: demoReminders.lateDays,
       lapse_months: demoReminders.lapseMonths,
+      receipts: JSON.stringify(demoReceipts),
+      small_donations: JSON.stringify(demoSmallDonations),
       updated_by: fundraiser,
       updated_at: at(-1_160),
     });
@@ -293,6 +309,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
     // Regular gifts, each paid on its day or the day after.
     for (let index = 0; index < REGULAR; index += 1) {
       const giver = supporter(index);
+      const method = index % 4 === 1 ? DIRECT_DEBIT : 'standing_order';
       const frequency = index % 15 === 7 ? 'yearly' : index % 13 === 5 ? 'quarterly' : 'monthly';
       const every = { monthly: 1, quarterly: 3, yearly: 12 }[frequency];
       const pounds =
@@ -308,7 +325,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
         amount_minor: minor(pounds),
         currency: 'GBP',
         frequency,
-        method_key: 'standing_order',
+        method_key: method,
         starts_on: starts,
         campaign_id: campaigns.get('friends'),
         fund_id: fundOf('friends'),
@@ -338,7 +355,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
         fromPerson(giver, {
           day,
           minor: minor(pounds),
-          method: 'standing_order',
+          method,
           campaign: 'friends',
           regular: true,
           thank: count === 0,
@@ -563,6 +580,29 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
       }
     }
 
+    // Gifts by card on the website since it was connected, and one file from JustGiving.
+    for (let days = CONNECTED + 2; days < -3; days += 2 + (days % 3 === 0 ? 1 : 0)) {
+      const warm = days > -46;
+      fromPerson(next(), {
+        day: on(days),
+        minor: minor(pick(sums)),
+        method: CARD,
+        campaign: warm ? 'winterOnline' : null,
+        ...(warm ? {} : { fund: fundNamed('General fund')?.id ?? null }),
+      });
+    }
+    const justGiving = randomUUID();
+    const sponsored = Array.from({ length: 9 }, (_, index) =>
+      fromPerson(next(), {
+        day: on(-128 + index),
+        minor: minor(pick([10, 20, 25, 50])),
+        method: 'platform',
+        campaign: 'swim',
+        bar: 'platform',
+        more: { import_id: justGiving },
+      }),
+    );
+
     // Two cheques that Gift Aid was claimed on have since been paid back, and one gift was typed twice.
     const single = gifts.filter(
       ({ person, regular, bar, benefit, minor, more }) =>
@@ -582,6 +622,9 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
     later.voided = [-9, 'bounced'];
     const twice = fromPerson(supporter(80), { day: on(-33), minor: minor(50), method: 'cheque' });
     twice.voided = [-32, 'mistake'];
+    const refunded = gifts.find(({ method, day }) => method === CARD && day >= on(-30));
+    if (refunded === undefined) throw new Error('No card gift was there to give back.');
+    refunded.voided = [-20, 'refunded'];
 
     await bulk(
       'fundraising.gift_import',
@@ -593,6 +636,19 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
         created_by: fundraiser,
       })),
     );
+    await bulk('fundraising.gift_import', [
+      {
+        id: justGiving,
+        file_name: 'justgiving-harbour-swim.csv',
+        gifts: sponsored.length,
+        platform: 'justgiving',
+        method_key: 'platform',
+        campaign_id: campaigns.get('swim'),
+        claims_gift_aid: true,
+        created_at: at(-98),
+        created_by: fundraiser,
+      },
+    ]);
     const daysTo = (day: string) => (Date.parse(day) - Date.parse(today)) / DAY;
     await bulk(
       'fundraising.gift',
@@ -661,6 +717,19 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
         };
       }),
     );
+    const payer = (index: number) => {
+      const { names } = supporter(index);
+      return { name: names.join(' '), email: personEmail(tenant, 'supporters', names) };
+    };
+    await writePaymentsIn(writer, bulk, {
+      gifts,
+      justGiving: { id: justGiving, gifts: sponsored },
+      refunded: refunded.id,
+      known: [payer(64), payer(91), payer(120)],
+      general: fundNamed('General fund')?.id ?? null,
+      campaign: campaigns.get('friends') ?? null,
+      fundraiser,
+    });
     await writeClaims(writer, { gifts, declared, claimer, at, on, back: early });
     await writeLetters(writer, bulk, { gifts, fundraiser, at, on, daysTo });
   });

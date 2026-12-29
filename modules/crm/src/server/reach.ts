@@ -6,7 +6,7 @@
 // contact for, or have an open link to, today. Only organisations are named,
 // so reading this names nobody and writes no read of a person.
 
-import { addMonths, todayIn } from '@pixel-scientists/domain/platform';
+import { addDays, addMonths, todayIn } from '@pixel-scientists/domain/platform';
 
 import {
   REACH_LISTED,
@@ -30,6 +30,7 @@ import {
   PAGE,
   readCursor,
   type Args,
+  type CrmContext,
   type CrmDependencies,
   type Tx,
 } from './context.ts';
@@ -89,35 +90,88 @@ async function openLinks(tx: Tx, today: string) {
   }));
 }
 
-/** Every call, meeting and email up to now. One email kept with several records is one email. */
-async function spoken(tx: Tx, until: Date) {
-  return db(tx)
+/** Calls, meetings and emails up to now. One email kept with several records is one email. */
+const spoken = (tx: Tx, until: Date) =>
+  db(tx)
     .selectFrom('crm.interaction')
+    .where('source_module', '=', 'crm')
+    .where('kind', 'in', [...spokenKinds])
+    .where('occurred_at', '<=', until);
+
+/**
+ * How many of each kind there were in each of the twelve months up to this one. It reads from a day
+ * early, since no time zone is a whole day from UTC, and leaves out what falls in the month before.
+ */
+async function monthsTo(tx: Tx, now: Date, zone: string, today: string): Promise<Reach['months']> {
+  const first = addMonths(`${today.slice(0, 7)}-01`, -11);
+  const counts = await db(tx)
+    .selectFrom(
+      spoken(tx, now)
+        .where('occurred_at', '>=', new Date(`${addDays(first, -1)}T00:00:00Z`))
+        .select((eb) => [
+          eb
+            .fn<string>('to_char', [
+              eb.fn<Date>('timezone', [eb.val(zone), 'occurred_at']),
+              eb.val('YYYY-MM'),
+            ])
+            .as('month'),
+          'kind',
+          eb.fn.coalesce('logged_email_id', 'id').as('contact_id'),
+        ])
+        .as('c'),
+    )
+    .select(({ fn }) => ['c.month', 'c.kind', fn.count('c.contact_id').distinct().as('contacts')])
+    .groupBy(['c.month', 'c.kind'])
+    .execute();
+  return Array.from({ length: 12 }, (_, at) => {
+    const month = addMonths(first, at).slice(0, 7);
+    const of = (kind: SpokenKind) =>
+      Number(counts.find((row) => row.month === month && row.kind === kind)?.contacts ?? 0);
+    return { month, call: of('call'), meeting: of('meeting'), email: of('email') };
+  });
+}
+
+/**
+ * The last contact with each person and organisation, one row for each. The database finds it, so
+ * a mail log with years of emails in it is never read into memory (#898).
+ */
+const lastWith = (tx: Tx, until: Date, zone: string) =>
+  spoken(tx, until)
+    .distinctOn('party_id')
     .select((eb) => [
       'party_id',
       'kind',
       'occurred_at',
-      eb.fn.coalesce('logged_email_id', 'id').as('contact_id'),
+      eb
+        .fn<string>('to_char', [
+          eb.fn<Date>('timezone', [eb.val(zone), 'occurred_at']),
+          eb.val('YYYY-MM-DD'),
+        ])
+        .as('on'),
     ])
-    .where('source_module', '=', 'crm')
-    .where('kind', 'in', [...spokenKinds])
-    .where('occurred_at', '<=', until)
+    .orderBy('party_id')
+    .orderBy('occurred_at', 'desc')
     .execute();
-}
 
-/** Every active organisation with its standing, its last contact and its links. */
-async function read(tx: Tx, deps: CrmDependencies) {
+const readsApplications = ({ membership }: CrmContext) =>
+  membership.permissions?.has('grants.applications.read') === true;
+
+/**
+ * Every active organisation with its standing, its last contact and its links. A standing says how
+ * a decision went, so only somebody who may read applications is given one (#897).
+ */
+async function read(tx: Tx, deps: CrmDependencies, context: CrmContext) {
   const now = deps.now === undefined ? new Date() : new Date(deps.now() * 1000);
   const tenant = await db(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
-  const dayOf = (instant: Date) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
-  const today = dayOf(now);
+  const zone = tenant?.timezone ?? 'Europe/London';
+  const today = todayIn(zone, now);
 
   // One after another: they share the request's one connection.
   const organisations = await deps.parties.activeOrganisations(tx);
   const contactFor = await deps.parties.currentContacts(tx);
-  const contacts = await spoken(tx, now);
+  const contacts = await lastWith(tx, now, zone);
   const links = await openLinks(tx, today);
-  const standings = await deps.standings(tx);
+  const standings = readsApplications(context) ? await deps.standings(tx) : null;
 
   const names = new Map(organisations.map(({ id, name }) => [id, name]));
   const placesOf = new Map<string, Set<string>>();
@@ -136,32 +190,19 @@ async function read(tx: Tx, deps: CrmDependencies) {
     }
   }
 
-  const last = new Map<string, { at: Date; kind: SpokenKind }>();
-  const months = new Map<string, Record<SpokenKind, number>>();
-  for (let back = 11; back >= 0; back -= 1) {
-    const month = addMonths(`${today.slice(0, 7)}-01`, -back).slice(0, 7);
-    months.set(month, { call: 0, meeting: 0, email: 0 });
-  }
-  const counted = new Set<string>();
-  for (const row of contacts) {
-    const kind = row.kind as SpokenKind;
-    if (!counted.has(row.contact_id)) {
-      counted.add(row.contact_id);
-      const month = months.get(dayOf(row.occurred_at).slice(0, 7));
-      if (month !== undefined) month[kind] += 1;
-    }
-    const places = names.has(row.party_id) ? [row.party_id] : (placesOf.get(row.party_id) ?? []);
+  const last = new Map<string, { at: Date; on: string; kind: SpokenKind }>();
+  for (const { party_id: party, kind, occurred_at: at, on } of contacts) {
+    const places = names.has(party) ? [party] : (placesOf.get(party) ?? []);
     for (const id of places) {
       const before = last.get(id);
-      if (before === undefined || before.at < row.occurred_at) {
-        last.set(id, { at: row.occurred_at, kind });
-      }
+      if (before === undefined || before.at < at)
+        last.set(id, { at, on, kind: kind as SpokenKind });
     }
   }
 
   const known = organisations.map(({ id, name }): Known => {
     const contact = last.get(id);
-    const lastSpoken = contact === undefined ? null : { on: dayOf(contact.at), kind: contact.kind };
+    const lastSpoken = contact === undefined ? null : { on: contact.on, kind: contact.kind };
     return {
       id,
       name,
@@ -173,7 +214,7 @@ async function read(tx: Tx, deps: CrmDependencies) {
         .sort(byName),
     };
   });
-  return { today, grants: standings !== null, known, links, months, names };
+  return { now, zone, today, grants: standings !== null, known, links, names };
 }
 
 const awarded = (standing: Standing | null | undefined) =>
@@ -209,8 +250,9 @@ function matching(known: readonly Known[], { standing, spoken: band, linked }: R
 }
 
 export function reachHandlers(deps: CrmDependencies) {
-  async function getReach({ tx }: Args<unknown>): Promise<Reach> {
-    const { today, grants, known, links, months, names } = await read(tx, deps);
+  async function getReach({ tx, context }: Args<unknown>): Promise<Reach> {
+    const { now, zone, today, grants, known, links, names } = await read(tx, deps, context);
+    const months = await monthsTo(tx, now, zone, today);
     const group = (standing: Standing | null) => {
       const own = known.filter((one) => one.standing === standing);
       const inBand = (band: SpokenBand) => own.filter((one) => one.band === band).length;
@@ -244,7 +286,7 @@ export function reachHandlers(deps: CrmDependencies) {
       today,
       grants,
       groups: grants ? standingKeys.map(group) : [group(null)],
-      months: [...months].map(([month, counts]) => ({ month, ...counts })),
+      months,
       links: [...kinds.values()]
         .map(({ ends, ...kind }) => ({ ...kind, organisations: ends.size }))
         .sort((a, b) => b.links - a.links || a.label.localeCompare(b.label)),
@@ -264,10 +306,11 @@ export function reachHandlers(deps: CrmDependencies) {
   /** The organisations behind a figure: never spoken to first, then the longest ago. */
   async function listReachedOrganisations({
     tx,
+    context,
     input: { query },
   }: Args<{ query: ReachQuery & { cursor?: string | undefined } }>): Promise<ReachedPage> {
     const offset = readCursor(query.cursor, deps);
-    const { known } = await read(tx, deps);
+    const { known } = await read(tx, deps, context);
     const found = matching(known, query).sort(
       (a, b) => (a.lastSpoken?.on ?? '').localeCompare(b.lastSpoken?.on ?? '') || byName(a, b),
     );

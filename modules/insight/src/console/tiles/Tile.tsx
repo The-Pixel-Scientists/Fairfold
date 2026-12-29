@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 import { groupOf, rateAgainst } from '../../contracts/index.ts';
 import type { DashboardChart, ReportFigures, Target, TargetRating } from '../../contracts/index.ts';
-import { barsOf, Chart, measureLabel, WarehouseResult } from '../reports/ReportResult.tsx';
+import { barsOf, Chart, LeftOut, measureLabel, WarehouseResult } from '../reports/ReportResult.tsx';
 import type { Drawn } from '../reports/ReportResult.tsx';
 import { headlinesOf, targetWords } from './figure.ts';
 import type { Headline, TrendPoint } from './figure.ts';
@@ -189,18 +189,15 @@ const Nothing = () => (
   <p className="text-body text-muted">Nothing to show yet, or the numbers are too small to show.</p>
 );
 
-/** A report's figures as its tile draws them. One whose groups no longer fit its chart shows a table. */
-export function TileFigures({
-  chart,
-  report,
-  figures,
-  target = null,
-}: {
+interface FiguresProps {
   chart: DashboardChart;
   report: Drawn;
   figures: ReportFigures;
   target?: Target | null;
-}) {
+}
+
+/** A report's figures as its tile draws them. One whose groups no longer fit its chart shows a table. */
+function AsDrawn({ chart, report, figures, target = null }: FiguresProps) {
   const month = useMonth();
   if (chart === 'figure') {
     return <Figure report={report} figures={figures} target={target} month={month} />;
@@ -238,6 +235,23 @@ export function TileFigures({
     );
   }
   return (
-    <WarehouseResult report={report} result={figures} chart={false} captionHidden month={month} />
+    <WarehouseResult
+      report={report}
+      // The tile says it once, whatever it is drawn as.
+      result={{ ...figures, leftOut: false }}
+      chart={false}
+      captionHidden
+      month={month}
+    />
+  );
+}
+
+/** The figures, and a line under them where the reader cannot see every record they come from. */
+export function TileFigures(props: FiguresProps) {
+  return (
+    <>
+      <AsDrawn {...props} />
+      <LeftOut result={props.figures} />
+    </>
   );
 }

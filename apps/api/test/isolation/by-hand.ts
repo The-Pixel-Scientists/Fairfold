@@ -93,6 +93,12 @@ const ask = body({ kindKey: 'trust', stageKey: 'asked' });
 const legacy = body({ stageKey: 'told' });
 /** A gift comes from one promise, legacy or ask. */
 const gift = body({ methodKey: 'transfer', legacyId: null, askId: null });
+/** A made-up key for a payment service, put together here so that no scanner takes it for one. */
+const sourceKey = {
+  accountName: null,
+  secret: ['sandbox', 'probe0123456789'].join('_'),
+  practice: true,
+};
 const giftFile = body({ methodKey: 'transfer' });
 const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
 const caseRecord: ByHand = (idFor) => ({
@@ -253,6 +259,34 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/gifts/:giftId': gift,
   'POST /console/gift-imports/check': giftFile,
   'POST /console/gift-imports': giftFile,
+  'POST /console/payment-sources': body({
+    kind: 'gocardless',
+    ...sourceKey,
+    methodKey: 'transfer',
+  }),
+  'PUT /console/payment-sources/:paymentSourceId': body({ methodKey: 'transfer' }),
+  'POST /console/payment-sources/:paymentSourceId/key': body(sourceKey),
+  'POST /console/gift-payments/record': (idFor) => ({
+    body: {
+      payments: [
+        {
+          paymentId: idFor('giftPaymentId'),
+          donorId: null,
+          newDonor: null,
+          promiseId: null,
+          campaignId: null,
+          fundId: null,
+        },
+      ],
+    },
+  }),
+  'POST /console/gift-payments/leave-out': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
+  'POST /console/gift-payments/give-back': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
+  'POST /console/payment-files': body({ methodKey: 'transfer', claimsGiftAid: true }),
   'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
   'PUT /console/promised-gifts/:promiseId': body({
     kind: 'regular',

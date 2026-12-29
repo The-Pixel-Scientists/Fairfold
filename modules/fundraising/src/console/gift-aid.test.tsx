@@ -391,6 +391,7 @@ describe('the settings', () => {
         if (saves === 1 || saves === 3)
           return { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
         kept = {
+          ...settings,
           ...(body as FundraisingSettingsInput),
           updatedAt: `2026-12-01T11:0${String(saves)}:00.000Z`,
         };

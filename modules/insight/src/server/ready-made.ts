@@ -86,7 +86,7 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
     const worked: ReadyMadeDashboard['tiles'] = [];
     for (const tile of tiles) {
       const report = reportOfTile(tile);
-      const result = await figuresOf(once, tx, report);
+      const result = await figuresOf(once, tx, context.membership.id, report);
       worked.push({
         chart: tile.chart,
         report,
@@ -127,13 +127,17 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
     });
   }
 
-  async function listColumnValues({ tx, input }: Args<ColumnQuery>): Promise<ColumnValues> {
+  async function listColumnValues({
+    tx,
+    context,
+    input,
+  }: Args<ColumnQuery>): Promise<ColumnValues> {
     const { source, column } = input.query;
     const columns: Readonly<Record<string, { type: string }>> = warehouseTables[source].columns;
     const type = Object.hasOwn(columns, column) ? columns[column]?.type : undefined;
     // Text is chosen from a list, and so is a record that has a name. Nothing else is.
     if (type !== 'text' && !(type === 'uuid' && namesRecords(column))) throw deps.notFound();
-    const read = await deps.warehouseRows(tx, source);
+    const read = await deps.warehouseRows(tx, source, context.membership.id);
     if (read.status === 'off') throw deps.refuse(409, serverRefusals.sourceOff);
     if (read.status === 'unavailable') throw deps.refuse(409, serverRefusals.sourceUnavailable);
     if (!read.columns.includes(column)) throw deps.refuse(409, serverRefusals.columnUnavailable);
@@ -144,7 +148,7 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
       if (typeof value === 'string' && value !== '' && value.length <= 200) found.add(value);
     }
     const names: Record<string, string> =
-      type === 'uuid' ? await namesOf(deps, tx, column, found) : {};
+      type === 'uuid' ? await namesOf(deps, tx, context.membership.id, column, found) : {};
     const values = [...found]
       .map((value) => ({ value, label: names[value] ?? null }))
       .filter(({ label }) => type === 'text' || label !== null)

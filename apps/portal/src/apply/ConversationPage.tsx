@@ -112,6 +112,27 @@ function senderOf(message: ApplicantConversationMessage): string {
   return message.authorName ?? 'Someone who works on this with you';
 }
 
+/** An address, without the full stop or bracket that may follow it. */
+const ADDRESS = /(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)])/;
+
+/**
+ * A message's words. An address in this portal, such as the one a decision's
+ * email ends with, is a link to follow. Any other stays as it was written.
+ */
+function Words({ body }: { body: string }) {
+  return body.split(ADDRESS).map((part, index) => {
+    // Every second part is an address, since the pattern keeps what it splits on.
+    const here = index % 2 === 1 && part.startsWith(`${window.location.origin}/`);
+    return here ? (
+      <a key={index} href={part}>
+        {part}
+      </a>
+    ) : (
+      part
+    );
+  });
+}
+
 function Message({
   message,
   timeZone,
@@ -135,7 +156,7 @@ function Message({
         {message.unread && <Tag tone="info">New</Tag>}
       </div>
       <p className="max-w-prose whitespace-pre-line text-body text-ink [overflow-wrap:anywhere]">
-        {message.body}
+        <Words body={message.body} />
       </p>
       <Files files={message.files} hrefFor={hrefFor} />
     </li>

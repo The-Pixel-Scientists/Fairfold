@@ -100,12 +100,14 @@ function byGroup(a: readonly Value[], b: readonly Value[]): number {
 
 export type WarehouseReport = Extract<ReportDefinitionInput, { kind: 'warehouse' }>;
 
-/** Reads each table once however many of a dashboard's tiles ask for it. */
-export function readingOnce(deps: Pick<InsightDependencies, 'warehouseRows'>) {
+/** Reads each table once, for the one member who opened it, however many of a dashboard's tiles ask. */
+export function readingOnce(
+  deps: Pick<InsightDependencies, 'warehouseRows'>,
+): Pick<InsightDependencies, 'warehouseRows'> {
   const read = new Map<WarehouseTableName, Promise<WarehouseRead>>();
   return {
-    warehouseRows: (tx: Tx, table: WarehouseTableName): Promise<WarehouseRead> => {
-      const found = read.get(table) ?? deps.warehouseRows(tx, table);
+    warehouseRows: (tx, table, membershipId) => {
+      const found = read.get(table) ?? deps.warehouseRows(tx, table, membershipId);
       read.set(table, found);
       return found;
     },
@@ -120,10 +122,11 @@ export type Worked =
 export async function figuresOf(
   deps: Pick<InsightDependencies, 'warehouseRows'>,
   tx: Tx,
+  membershipId: string,
   { source: table, measures, groupBy, filters }: WarehouseReport,
   now: Date = new Date(),
 ): Promise<Worked> {
-  const source = await deps.warehouseRows(tx, table);
+  const source = await deps.warehouseRows(tx, table, membershipId);
   if (source.status !== 'rows') return { status: source.status };
   const groups = Object.values(groupBy).map(groupOf);
   const used = [
@@ -209,7 +212,7 @@ export async function figuresOf(
         return typeof value === 'string' ? [value] : [];
       }),
     );
-    const found = await namesOf(deps, tx, column, ids);
+    const found = await namesOf(deps, tx, membershipId, column, ids);
     if (Object.keys(found).length > 0) names[itemId] = found;
   }
 
@@ -228,6 +231,7 @@ export async function figuresOf(
         ),
       ]),
       truncated: ordered.length > MAX_REPORT_ROWS,
+      ...(source.leftOut === true && { leftOut: true }),
       names,
     },
   };

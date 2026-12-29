@@ -41,6 +41,11 @@ const figuresShape = {
     .max(MAX_REPORT_ROWS),
   truncated: z.boolean(),
   /**
+   * True when the table has rows the reader cannot see yet, such as scores of
+   * an application they have still to review. No figure here counts them.
+   */
+  leftOut: z.boolean().optional(),
+  /**
    * Names for the record ids in a group column, by the column's item id and
    * then the id, such as a programme's title for its id, so the result
    * reads in words. Only records whose names are not personal data.

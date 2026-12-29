@@ -29,7 +29,8 @@ release decisions".
 3. Choose the **Outcome**: Accepted, Waitlisted or Declined.
 4. For Accepted, enter the **Amount to award**. The form shows the range the
    round allows.
-5. For Waitlisted or Declined, tick any **Reasons**. Only staff see them.
+5. For Waitlisted or Declined, tick any **Reasons**. Applicants do not see
+   them in the portal, but a copy of their data has them once it is released.
 6. Write any **Feedback for the applicant**. They read it in the portal, with
    their outcome, once you release the decision.
 7. Choose **Record decision**.

@@ -73,7 +73,7 @@ export function reportHandlers(deps: InsightDependencies) {
     if (definition.kind !== 'warehouse') throw deps.refuse(409, insightRefusals.monitoringOnly);
     if (found.archived_at !== null) throw deps.refuse(409, insightRefusals.archived);
 
-    const worked = await figuresOf(deps, tx, definition);
+    const worked = await figuresOf(deps, tx, context.membership.id, definition);
     if (worked.status !== 'figures') throw deps.refuse(409, unread[worked.status]);
 
     const runId = await insertRun(tx, {

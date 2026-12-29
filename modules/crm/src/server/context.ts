@@ -188,7 +188,8 @@ export interface CrmContext {
     /** Set when an API client makes the request (ADR 0066). */
     readonly client?: { readonly id: string };
   };
-  readonly membership: { readonly id: string };
+  /** The member, with their rights where a person's request is being answered. */
+  readonly membership: { readonly id: string; readonly permissions?: ReadonlySet<string> };
   /** The request's id, which a job it queues carries for tracing. */
   readonly requestId: string;
 }

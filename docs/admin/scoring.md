@@ -89,4 +89,5 @@ Things to know:
 - It cannot tell who is right. A reviewer who spotted a problem the others missed
   looks the same as a strict one. Read the reviews.
 - If the same people score every application, it changes nobody's place.
-- Exports and reports give the scores as reviewers gave them.
+- Exports and reports give the scores as reviewers gave them. A report on
+  scores leaves out the ones hidden from you, and says so.

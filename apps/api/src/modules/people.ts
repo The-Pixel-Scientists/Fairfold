@@ -398,6 +398,7 @@ export const peopleCompositionAt =
         }),
         route(referenceRoutes.askForReferenceAgain, handlers.askForReferenceAgain),
         route(referenceRoutes.removeReference, handlers.removeReference),
+        route(referenceRoutes.removeNamedReferee, handlers.removeNamedReferee),
         route(referee.readRefereePage, ({ context, input: { body } }) =>
           asReferee(body, context.requestId, (page, tx, link) => page.readPage(tx, link)),
         ),

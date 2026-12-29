@@ -108,8 +108,8 @@ export function otherCurrencyIn(cell: string, currency: Currency): string | null
 function minorOf(cell: string, currency: Currency): number | null {
   if (otherCurrencyIn(cell, currency) !== null) return null;
   const trimmed = cell.trim();
-  const text = (trimmed.startsWith(currency) ? trimmed.slice(currency.length) : trimmed)
-    .replace(new RegExp(`${currency}$`), '')
+  const after = trimmed.startsWith(currency) ? trimmed.slice(currency.length) : trimmed;
+  const text = (after.endsWith(currency) ? after.slice(0, -currency.length) : after)
     .trim()
     .replace(/^[£$€¥]\s*/, '');
   if (!PLAIN_NUMBER.test(text)) return null;

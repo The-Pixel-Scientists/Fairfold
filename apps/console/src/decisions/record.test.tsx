@@ -119,7 +119,7 @@ describe('recording one decision', () => {
     expect(within(dialog).queryByRole('group', { name: 'Reasons (optional)' })).toBeNull();
     await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
     const reasons = within(dialog).getByRole('group', { name: 'Reasons (optional)' });
-    expect(reasons.textContent).toContain('Only staff see these.');
+    expect(reasons.textContent).toContain('Applicants do not see these in the portal');
     await user.click(within(reasons).getByRole('checkbox', { name: /^The need was not clear/ }));
     await user.type(
       within(dialog).getByLabelText(/^Feedback for the applicant/),

@@ -2,8 +2,9 @@
 //
 // Somebody can both review and run a round. Until they have submitted their
 // own review of an application, what the others gave it is kept from them on
-// every page that would show it, so their score is their own. Where they have
-// declared a conflict of interest on it, it stays kept from them (ADR 0129).
+// every page and report that would show it, so their score is their own. Where
+// they have declared a conflict of interest on it, it stays kept from them
+// (ADR 0129).
 
 import type { Withheld } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -36,4 +37,16 @@ export async function withheldFrom(tx: Tx, membershipId: string): Promise<Withhe
     at: (applicationId, stageId) => because(applicationId, `${applicationId}:${stageId}`),
     any: (applicationId) => because(applicationId, applicationId),
   };
+}
+
+/** The rows of scores a member may read: those not kept from them at their application's stage. */
+export async function scoresOpenTo<Row extends Readonly<Record<string, unknown>>>(
+  tx: Tx,
+  membershipId: string,
+  rows: readonly Row[],
+): Promise<Row[]> {
+  const kept = await withheldFrom(tx, membershipId);
+  return rows.filter(
+    (row) => kept.at(String(row['application_id']), String(row['stage_id'])) === undefined,
+  );
 }

@@ -33,6 +33,7 @@ const PLATFORM = [
   'platform.finder_fan_out',
   'platform.finance_fan_out',
   'platform.people_fan_out',
+  'platform.fundraising_fan_out',
   'atlas.open_grants_refresh',
 ];
 const TENANT = [
@@ -80,6 +81,8 @@ const TENANT = [
   'finance.accounts_scan',
   'finance.accounts_work',
   'fundraising.letter_email',
+  'fundraising.payment_scan',
+  'fundraising.payment_read',
   'governance.proposal_email',
   'governance.comment_email',
   'platform.outbox_tenant',

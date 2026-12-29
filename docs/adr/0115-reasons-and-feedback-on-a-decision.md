@@ -40,7 +40,8 @@ Option 3 (migration 0530).
   reason was given.
 - A reason that any decision gives cannot be taken off the list, only switched
   off. A decision that already gives it keeps it.
-- Reasons are for staff. The portal never sends them.
+- Reasons are for staff. The portal never sends them. A copy of the applicant's
+  data has them once the decision is released.
 
 ### Feedback
 
@@ -57,6 +58,8 @@ Option 3 (migration 0530).
 
 ### Both
 
+- Withdrawing an application takes both out of a decision that was never
+  released. Nobody could read or change them after that.
 - Neither is required. The figures say how many decisions give no reason.
 - A decision saved from a copy that someone else has changed since is refused
   once, so nobody's words are replaced unseen ([ADR 0089](0089-telling-someone-a-record-has-changed.md)).
@@ -66,14 +69,14 @@ Option 3 (migration 0530).
   database refuses it.
 - Changing them does not touch the outcome or the amount, so an award that is
   waiting for approval stays where it was.
-- The audit log says which reasons changed, and that the feedback did. It never
-  holds the feedback's words.
+- The audit log says which reasons changed, by the names they had that day, and
+  that the feedback did. It never holds the feedback's words.
 
 ### Personal data
 
 - Feedback is about the applicant. It is in a subject access export with the
   released decision, and is taken away when the applicant is erased.
-- The reasons are in the export too. "For staff" is what the portal shows. It
+- The reasons are in the export too, by name (migration 0533). "For staff" is what the portal shows. It
   does not take away a person's right to ask.
 
 ## Consequences

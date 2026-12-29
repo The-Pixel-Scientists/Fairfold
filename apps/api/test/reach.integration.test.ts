@@ -15,6 +15,7 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer } from './programme-api.ts';
+import { addMember, type Member } from './settings-api.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -27,6 +28,8 @@ let live: string;
 let pending: string;
 let quiet: string;
 let linked: string;
+/** Reads CRM, and no applications. */
+let coordinator: Member;
 
 const reach = () => answer<Reach>(t.send(t.managerA, 'GET', '/console/crm/reach'));
 const listed = (query: string) =>
@@ -45,6 +48,7 @@ const organisationOf = async (submission: string) => {
 beforeAll(async () => {
   t = await startDecisionsApi('41603');
   await switchModule(t.tenantA, 'crm');
+  coordinator = await addMember(t.tenantA, 'console', 'volunteer_coordinator');
   const round = await t.reviewRound();
   const sent = await t.submission(round);
   await t.recorded(sent, accepted(15_000));
@@ -83,6 +87,7 @@ beforeAll(async () => {
     await contact(live, 'call', 500);
     await contact(live, 'note', 1);
     await contact(trustee, 'meeting', 10);
+    await contact(trustee, 'call', 40);
   });
 }, 60_000);
 
@@ -133,6 +138,32 @@ describe('who the funder knows', () => {
       organisations: 2,
     });
     expect(links).toContainEqual({ label: 'Trustee', from: 'person', links: 1, organisations: 1 });
+  });
+
+  it('counts contact by month and kind, and none from before the first month', async () => {
+    const { months, today } = await reach();
+    expect(months.at(-1)?.month).toBe(today.slice(0, 7));
+    const total = (kind: 'call' | 'meeting' | 'email') =>
+      months.reduce((sum, month) => sum + month[kind], 0);
+    // The call 500 days ago is too old, and a note is not a contact.
+    expect([total('call'), total('meeting'), total('email')]).toEqual([1, 1, 0]);
+  });
+
+  it('says nothing of grants to a member who may not read applications (#897)', async () => {
+    const figures = await answer<Reach>(t.send(coordinator, 'GET', '/console/crm/reach'));
+    expect(figures.grants).toBe(false);
+    expect(figures.groups.map(({ standing }) => standing)).toEqual([null]);
+    expect(figures.introductions).toEqual({ organisations: 0, first: [] });
+    const own = (query: string) =>
+      answer<ReachedPage>(t.send(coordinator, 'GET', `/console/crm/reach/organisations?${query}`));
+    const everyone = await own('');
+    expect(everyone.total).toBe((await listed('')).total);
+    expect(everyone.organisations.every(({ standing }) => standing === null)).toBe(true);
+    // Nor by asking for one group at a time.
+    for (const query of ['live', 'funded', 'applied', 'never', 'unfunded']) {
+      expect((await own(`standing=${query}`)).total, query).toBe(0);
+    }
+    expect((await own('linked=funded')).total).toBe(0);
   });
 
   it('says nothing of a decision that has not been sent', async () => {

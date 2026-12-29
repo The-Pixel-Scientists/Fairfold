@@ -306,3 +306,25 @@ describe('a bar chart', () => {
     expect(screen.getByText(/Nothing to show yet/)).toBeTruthy();
   });
 });
+
+describe('scores the reader cannot see', () => {
+  it.each(['figure', 'bar', 'heat', 'table'] as const)(
+    'are said to be left out, once, on a %s',
+    (chart) => {
+      const groups = {
+        figure: [],
+        bar: ['status'],
+        heat: ['status', 'round_id'],
+        table: ['status'],
+      };
+      const row = groups[chart].map(() => 'open');
+      const [report, figures] = drawn('grants_score', 'count', groups[chart], [[...row, 3]]);
+      const { rerender } = render(<TileFigures chart={chart} report={report} figures={figures} />);
+      expect(screen.queryByText(/leave out scores/)).toBeNull();
+      rerender(
+        <TileFigures chart={chart} report={report} figures={{ ...figures, leftOut: true }} />,
+      );
+      expect(screen.getAllByText(/leave out scores/)).toHaveLength(1);
+    },
+  );
+});
