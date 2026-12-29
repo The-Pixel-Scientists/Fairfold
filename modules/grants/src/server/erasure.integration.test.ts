@@ -250,8 +250,28 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    // They signed the agreement of their first application (migration 0540).
+    const agreement = await insertRow(client, 'grants.agreement', {
+      tenant_id: tenant.id,
+      application_id: applications[0] ?? '',
+      terms: 'Synthetic terms.',
+      created_by: parts.member,
+      updated_by: parts.member,
+    });
+    await client.query(
+      `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+        WHERE id = $1`,
+      [agreement, parts.member],
+    );
+    const signature = await insertRow(client, 'grants.agreement_signature', {
+      tenant_id: tenant.id,
+      agreement_id: agreement,
+      person_id: parts.person,
+      role: 'Chair of trustees',
+    });
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
+      signature,
       tenant,
       person: parts.person,
       bystander,
@@ -397,6 +417,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.agreement_signature': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -417,6 +438,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
+      'grants.agreement_signature': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -483,6 +505,19 @@ describe('grantsErasure', () => {
     expect((await recipientOf(b, b.reminder)).recipient).toBe(b.person);
   });
 
+  it('clears the role they signed an agreement with and keeps the signature, and tenant B’s role', async () => {
+    const roleOf = (fixture: Fixture) =>
+      asMigratorIn(fixture.tenant.id, async (client) => {
+        const { rows } = await client.query<{ role: string; person_id: string }>(
+          'SELECT role, person_id FROM grants.agreement_signature WHERE id = $1',
+          [fixture.signature],
+        );
+        return rows[0];
+      });
+    expect(await roleOf(a)).toEqual({ role: '', person_id: a.person });
+    expect(await roleOf(b)).toEqual({ role: 'Chair of trustees', person_id: b.person });
+  });
+
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
@@ -490,6 +525,7 @@ describe('grantsErasure', () => {
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
+      'grants.agreement_signature': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,

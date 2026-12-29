@@ -1424,7 +1424,7 @@ export function awardHandlers(
     args: AwardArgs<Mine & { body: AcceptAgreement }>,
   ): Promise<ApplicantAgreement> {
     const { tx, context } = args;
-    const { reads, role } = args.input.body;
+    const { reads, role = '' } = args.input.body;
     const { application, personId, awardMinor } = await ownAward(args, true);
     await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const row = await agreementRow(tx, application.id);

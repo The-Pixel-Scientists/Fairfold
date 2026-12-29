@@ -456,7 +456,7 @@ export const acceptAgreementSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/, says(awardMessages.agreementChanged))
     .optional(),
   /** Their role at the organisation. Needed where more than one person signs. */
-  role: signerRoleSchema.default(''),
+  role: signerRoleSchema.optional(),
 });
 
 export type AcceptAgreement = z.infer<typeof acceptAgreementSchema>;
@@ -755,9 +755,9 @@ export const reportApplicantSpend = defineRoute({
 });
 
 export const awardRoutes = {
+  getAward,
   getSigningSetting,
   setSigningSetting,
-  getAward,
   setAgreement,
   offerAgreement,
   takeBackAgreement,

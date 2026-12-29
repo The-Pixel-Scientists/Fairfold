@@ -95,4 +95,70 @@ describe('the grant agreement page', () => {
       { key: `POST ${route}/accept`, body: { confirm: true } },
     ]);
   });
+
+  const READS = 'ab'.repeat(32);
+  const signature = {
+    id: '00000000-0000-4000-8000-000000000902',
+    name: 'Asha Rowe',
+    role: 'Chair of trustees',
+    signedAt: '2027-01-05T10:00:00.000Z',
+    counts: true,
+  };
+  const forTwo = {
+    ...offered,
+    agreement: { ...offered.agreement, signaturesNeeded: 2, signatures: [signature] },
+    you: { maySign: true, signed: false },
+    maySign: 2,
+    reads: READS,
+  };
+
+  it('asks for a role where two people sign, and sends what was read', async () => {
+    const user = userEvent.setup();
+    const sent = open(`${home}/agreement`, forTwo, {
+      [`POST ${route}/accept`]: ok({
+        ...forTwo,
+        agreement: { ...forTwo.agreement, state: 'accepted', acceptedAt: '2027-01-06T10:00:00Z' },
+        you: { maySign: true, signed: true },
+        reads: null,
+      }),
+    });
+    expect(await screen.findByText(/1 signature is still needed/)).toBeTruthy();
+    expect(screen.getByText('Asha Rowe, Chair of trustees, signed 5 January 2027')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
+    expect(
+      await screen.findByText('Enter your role at the organisation, such as chair of trustees.', {
+        selector: 'a',
+      }),
+    ).toBeTruthy();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Your role at the organisation' }),
+      'Treasurer',
+    );
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
+
+    expect(await screen.findByText('Agreement accepted. The funder has been told.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${route}/accept`)?.body).toEqual({
+      confirm: true,
+      reads: READS,
+      role: 'Treasurer',
+    });
+  });
+
+  it('says what is left to somebody who has signed, and how to add another signer', async () => {
+    open(`${home}/agreement`, { ...forTwo, you: { maySign: true, signed: true }, maySign: 1 });
+    expect(await screen.findByText('Waiting for others')).toBeTruthy();
+    expect(screen.getByText(/You have signed\./)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'invite a colleague' }).getAttribute('href')).toBe(
+      `${home}/people`,
+    );
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
+
+  it('offers no signature to somebody who may not submit', async () => {
+    open(`${home}/agreement`, { ...forTwo, you: { maySign: false, signed: false } });
+    expect(await screen.findByText(/You cannot sign it yourself/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
 });

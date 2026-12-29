@@ -274846,7 +274846,7 @@
                 "properties": {
                   "confirm": { "type": "boolean", "enum": [true] },
                   "reads": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-                  "role": { "default": "", "type": "string" }
+                  "role": { "type": "string" }
                 },
                 "required": ["confirm"],
                 "additionalProperties": false

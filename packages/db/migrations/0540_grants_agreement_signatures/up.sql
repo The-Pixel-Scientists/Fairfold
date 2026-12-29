@@ -138,6 +138,9 @@ DECLARE
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     IF current_user = 'app_worker' THEN
+      IF pg_catalog.to_jsonb(NEW) IS NOT DISTINCT FROM pg_catalog.to_jsonb(OLD) THEN
+        RETURN NEW;
+      END IF;
       IF NEW.role <> '' OR pg_catalog.to_jsonb(NEW) - 'role'
            IS DISTINCT FROM pg_catalog.to_jsonb(OLD) - 'role'
          OR NOT party.is_erased(OLD.tenant_id, OLD.person_id) THEN
