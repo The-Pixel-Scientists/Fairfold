@@ -34,44 +34,131 @@ import { financeMessages, says } from './messages.ts';
 const keysOf = <T extends object>(record: T) =>
   Object.keys(record) as [keyof T & string, ...(keyof T & string)[]];
 
+/** The console page a package sends a member back to, inside the funder's address. */
+export const ACCOUNTS_CONNECTED_PATH = '/payments/accounts/connected';
+
 export const ACCOUNTS_PAGE_SIZE = 50;
 /** The most records one press of Send takes. */
 export const MAX_SEND = 200;
 
+interface AccountsPackage {
+  readonly label: string;
+  readonly accountLabel: string;
+  readonly secretLabel: string;
+  /** What the user the app signs in as is called, where the package asks for one. */
+  readonly userLabel: string;
+  readonly about: string;
+  /** Whether Fairfold keeps a client ID and secret for it. */
+  readonly credentials: boolean;
+  /** Whether a member also signs in to the package itself, and comes back. */
+  readonly signsIn: boolean;
+  /** Whether everything goes as debits and credits, which settle nothing. */
+  readonly journals: boolean;
+  /** Whether a member imports a file into it, so it is asked nothing. */
+  readonly file: boolean;
+  /** Whether a record may arrive as a draft. */
+  readonly drafts: boolean;
+  /** Whether it takes only the currency its accounts are kept in. */
+  readonly oneCurrency: boolean;
+  /** Whether its accounts go by a code people know, and not by an id of its own. */
+  readonly codes: boolean;
+  /** Whether a member chooses the journal its entries go in. */
+  readonly picksJournal: boolean;
+  /** What the package calls a category. */
+  readonly categoryLabel: string;
+}
+
 /**
  * The accounts packages Fairfold can link to. Adding one adds its entry here
- * and its adapter in the server. One that takes `journals` is asked nothing:
- * a member imports a file into it, so everything goes as debits and credits.
+ * and its adapter in the server.
  */
 export const accountsPackages = {
   xero: {
     label: 'Xero',
     accountLabel: 'Client ID',
     secretLabel: 'Client secret',
+    userLabel: '',
     about:
       'In Xero, someone who looks after your organisation makes an app for Fairfold and gives you its client ID and secret. The admin guide says which permissions it needs.',
     credentials: true,
+    signsIn: false,
     journals: false,
+    file: false,
+    drafts: true,
+    oneCurrency: false,
+    codes: true,
+    picksJournal: false,
+    categoryLabel: 'Tracking category',
+  },
+  quickbooks: {
+    label: 'QuickBooks Online',
+    accountLabel: 'Client ID',
+    secretLabel: 'Client secret',
+    userLabel: '',
+    about:
+      'On Intuit’s developer site, someone who looks after your organisation makes an app for Fairfold and gives you its client ID and secret. You then sign in to QuickBooks and choose your company.',
+    credentials: true,
+    signsIn: true,
+    journals: false,
+    file: false,
+    drafts: false,
+    oneCurrency: true,
+    codes: false,
+    picksJournal: false,
+    categoryLabel: 'Category',
+  },
+  intacct: {
+    label: 'Sage Intacct',
+    accountLabel: 'Client ID',
+    secretLabel: 'Client secret',
+    userLabel: 'Signs in as',
+    about:
+      'Your Sage administrator registers an app for Fairfold and gives you its client ID and secret, and the user it signs in as. They need a Web Services developer licence from Sage. Everything goes to your general ledger as journal entries.',
+    credentials: true,
+    signsIn: false,
+    journals: true,
+    file: false,
+    drafts: true,
+    oneCurrency: true,
+    codes: true,
+    picksJournal: true,
+    categoryLabel: 'Dimension',
   },
   file: {
     label: 'A file to import',
     accountLabel: '',
     secretLabel: '',
+    userLabel: '',
     about:
       'For any other package. Fairfold makes a file of journals laid out the way your package wants it, and you import it.',
     credentials: false,
+    signsIn: false,
     journals: true,
+    file: true,
+    drafts: false,
+    oneCurrency: true,
+    codes: true,
+    picksJournal: false,
+    categoryLabel: 'Category',
   },
   practice: {
     label: 'Practice accounts',
     accountLabel: '',
     secretLabel: '',
+    userLabel: '',
     about:
       'Try the link out with made-up accounts before you connect your own. Nothing leaves Fairfold.',
     credentials: false,
+    signsIn: false,
     journals: false,
+    file: false,
+    drafts: true,
+    oneCurrency: false,
+    codes: true,
+    picksJournal: false,
+    categoryLabel: 'Tracking category',
   },
-} as const;
+} as const satisfies Record<string, AccountsPackage>;
 
 export type AccountsPackageKey = keyof typeof accountsPackages;
 
@@ -200,6 +287,9 @@ export const accountsProblems = {
   no_payee:
     'The person this is for has been erased, so there is no name to send. Record it in your accounts package by hand and leave this out.',
   no_bank: 'Choose the bank account for the link, then try again.',
+  no_journal: 'Choose the journal for the link, then try again.',
+  sign_in_again:
+    'Your accounts package no longer accepts this sign-in. Sign in to it again to carry on.',
   other: 'Something went wrong. Try again.',
 } as const;
 
@@ -213,10 +303,31 @@ const credentials = {
   secret: shaped(/^[\x21-\x7e]{1,1000}$/, financeMessages.accountsSecret),
 };
 
+/** A user, the company it belongs to and, where there are several, the entity it works in. */
+const signInAs = shaped(
+  /^[!-{}~]{1,100}@[A-Za-z0-9._-]{1,100}(?:\|[!-~]{1,100})?$/,
+  financeMessages.accountsSignInAs,
+);
+
 export const accountsLinkInputSchema = z.discriminatedUnion('package', [
   z.strictObject({
     package: z.literal('xero'),
     ...credentials,
+    startOn: day(financeMessages.accountsStart),
+  }),
+  z.strictObject({
+    package: z.literal('quickbooks'),
+    ...credentials,
+    /** Whether it is one of Intuit's test companies. */
+    testCompany: z.boolean(),
+    startOn: day(financeMessages.accountsStart),
+  }),
+  z.strictObject({
+    package: z.literal('intacct'),
+    ...credentials,
+    signInAs,
+    /** The currency the accounts are kept in, which Sage Intacct does not tell an app. */
+    currency: currencySchema,
     startOn: day(financeMessages.accountsStart),
   }),
   z.strictObject({
@@ -232,9 +343,39 @@ export const accountsLinkInputSchema = z.discriminatedUnion('package', [
 
 export type AccountsLinkInput = z.infer<typeof accountsLinkInputSchema>;
 
-export const accountsCredentialsSchema = z.strictObject(credentials);
+export const accountsCredentialsSchema = z.strictObject({
+  ...credentials,
+  /** For a package whose app signs in as one of its users. */
+  signInAs: signInAs.nullable().default(null),
+});
 
 export type AccountsCredentials = z.infer<typeof accountsCredentialsSchema>;
+
+/** Where to send a member who signs in to the package itself. */
+export const accountsSignInSchema = z.object({ address: z.url() });
+
+export type AccountsSignIn = z.infer<typeof accountsSignInSchema>;
+
+/** What the package sends the member back with. */
+export const accountsSignInAnswerSchema = z.strictObject({
+  code: shaped(/^[!-~]{1,2000}$/, financeMessages.accountsReturn),
+  state: shaped(/^[A-Za-z0-9._-]{1,2000}$/, financeMessages.accountsReturn),
+  companyId: shaped(/^[0-9]{1,30}$/, financeMessages.accountsReturn),
+});
+
+export type AccountsSignInAnswer = z.infer<typeof accountsSignInAnswerSchema>;
+
+/** The address the package sends them back to, which says either that, or why not. */
+export const accountsReturnSchema = z.union([
+  z
+    .object({
+      code: accountsSignInAnswerSchema.shape.code,
+      state: accountsSignInAnswerSchema.shape.state,
+      realmId: accountsSignInAnswerSchema.shape.companyId,
+    })
+    .transform(({ realmId, ...rest }): AccountsSignInAnswer => ({ ...rest, companyId: realmId })),
+  z.object({ error: z.string().min(1).max(200) }),
+]);
 
 export const accountsLinkSettingsSchema = z
   .strictObject({
@@ -260,6 +401,8 @@ export const accountsLinkSettingsSchema = z
     donorsName: words(200, financeMessages.accountsDonors),
     programmeCategoryId: packageIdSchema.nullable(),
     fundCategoryId: packageIdSchema.nullable(),
+    /** The journal its entries go in, for a package that asks for one. */
+    journalId: accountCodeSchema.nullable().default(null),
   })
   .superRefine(({ programmeCategoryId, fundCategoryId }, ctx) => {
     if (programmeCategoryId !== null && programmeCategoryId === fundCategoryId) {
@@ -278,6 +421,10 @@ export const accountsLinkSchema = z.object({
   package: z.enum(accountsPackageKeys),
   /** The client id or its like, which is no secret. */
   accountName: z.string().nullable(),
+  signInAs: z.string().nullable(),
+  testCompany: z.boolean(),
+  /** Whether it holds a member's sign-in, for a package that needs one. */
+  signedIn: z.boolean(),
   organisationName: z.string().nullable(),
   organisationCurrency: z.string().nullable(),
   status: z.enum(keysOf(accountsLinkStatuses)),
@@ -294,11 +441,13 @@ export type AccountsLink = z.infer<typeof accountsLinkSchema>;
 
 /** What still has to be chosen before anything can be sent. */
 export const accountsSteps = {
+  sign_in: 'Sign in to your accounts package.',
   codes: 'Enter your account codes.',
   grants_account: 'Choose the account for grants awarded.',
   payable_account: 'Choose the account for grants payable.',
   bank_account: 'Choose the bank account.',
   receivable_account: 'Choose the account for money owed to you.',
+  journal: 'Choose the journal entries go in.',
   donations_account: 'Choose the account for donations.',
   sends: 'Choose what to send.',
 } as const;
@@ -313,6 +462,8 @@ export const accountsOverviewSchema = z.object({
   /** The organisation's own currencies, its base currency first. */
   currencies: z.array(currencySchema),
   steps: z.array(z.enum(keysOf(accountsSteps))),
+  /** Where a package that a member signs in to sends them back. */
+  returnTo: z.url(),
   counts: z.object({
     ready: z.int(),
     /** Ready but for something to put right first. */
@@ -327,6 +478,11 @@ export const accountsOverviewSchema = z.object({
   }),
   /** Programmes, funds and kinds of money owed with no account or category of their own. */
   unmapped: z.int(),
+  /**
+   * With no link open, what was sent through links that ended, which a new
+   * one knows nothing of. Practice and test companies do not count.
+   */
+  before: z.object({ sent: z.int(), lastDated: dateSchema }).nullable(),
 });
 
 export type AccountsOverview = z.infer<typeof accountsOverviewSchema>;
@@ -352,6 +508,8 @@ export type MappingSubject = keyof typeof mappingSubjects;
 export const accountsChoicesSchema = z.object({
   accounts: z.array(itemSchema),
   banks: z.array(itemSchema),
+  /** The journals an entry may go in, where the package asks which. */
+  journals: z.array(itemSchema),
   categories: z.array(itemSchema.extend({ options: z.array(itemSchema) })),
   mappings: z.array(
     z.object({
@@ -409,7 +567,8 @@ export const accountsHolds = {
   no_donations: 'No account is chosen for donations.',
   no_fees: 'No account is chosen for payment fees.',
   gone_account: 'An account it goes to is no longer on your list of codes.',
-  other_currency: 'It is in a currency your accounts are not kept in, and a journal has to be.',
+  no_journal: 'No journal is chosen for its entries.',
+  other_currency: 'It is in a currency your accounts are not kept in, so it cannot go as it is.',
   bill_first: 'Send the bill it pays first.',
   invoice_first: 'Send the money owed it settles first.',
 } as const;

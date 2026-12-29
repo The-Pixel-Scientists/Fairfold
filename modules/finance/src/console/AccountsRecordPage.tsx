@@ -78,11 +78,13 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
     [id],
   );
-  const label = accountsPackages[record.package].label;
-  // The rest go once the package says the record was voided there.
+  const { label, journals, codes } = accountsPackages[record.package];
+  // Nothing says how a journal was put right, or what a changed record now
+  // comes to. The rest go once the package says the record was voided there.
   const canPutRight =
     canSend &&
-    (file !== null || record.difference === 'changed_here' || record.difference === 'back_here');
+    record.difference !== 'voided_there' &&
+    (journals || record.difference === 'changed_here' || record.difference === 'back_here');
   return (
     <>
       <PageHeader
@@ -287,7 +289,8 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={file !== null || isJournalKind(record.kind)}
+            journal={journals || isJournalKind(record.kind)}
+            codes={codes}
           />
         </Panel>
       )}

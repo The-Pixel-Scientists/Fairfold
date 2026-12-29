@@ -80,7 +80,11 @@ function linkQuery(tx: Tx) {
       'donors_name',
       'programme_category_id',
       'fund_category_id',
+      'journal_id',
       'file_layout',
+      'sign_in_as',
+      'test_company',
+      eb('sign_in_key_version', 'is not', null).as('signed_in'),
       'refreshed_at',
       'checked_at',
       'created_at',
@@ -101,11 +105,15 @@ export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | nul
     donorsName: row.donors_name,
     programmeCategoryId: row.programme_category_id,
     fundCategoryId: row.fund_category_id,
+    journalId: row.journal_id,
   });
   return {
     id: row.id,
     package: packageKeySchema.parse(row.package),
     accountName: row.account_name,
+    signInAs: row.sign_in_as,
+    testCompany: row.test_company,
+    signedIn: Boolean(row.signed_in),
     organisationName: row.organisation_name,
     organisationCurrency: row.organisation_currency,
     status: row.status as AccountsLink['status'],
@@ -716,11 +724,10 @@ function sumsOf(sum: AccountsIncome): string {
 }
 
 /** The same of what was sent for it. */
-function sentSums(record: KeptRecord): string {
+function sentSums(record: KeptRecord, journals: boolean): string {
   const parts = record.lines.filter((line) => !line.bank);
   // Money in is above nothing where a package's bank entry had it so, and a credit in a journal.
-  const credit =
-    isJournalKind(record.kind) || record.fileId !== null || record.kind === 'income_back';
+  const credit = journals || isJournalKind(record.kind) || record.kind === 'income_back';
   const sent = parts.map(({ fundId, amountMinor }) => ({
     fundId,
     amountMinor: credit ? -amountMinor : amountMinor,
@@ -732,6 +739,8 @@ function sentSums(record: KeptRecord): string {
 export function differencesIn(
   facts: Facts,
   records: readonly KeptRecord[],
+  /** Whether the package takes journals alone. */
+  journals: boolean,
 ): Pick<AccountsState, 'differenceOf' | 'sumsNow'> {
   const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
   const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
@@ -777,7 +786,7 @@ export function differencesIn(
     if (!stands(record)) return gone ? null : 'gone_here';
     if (gone) return 'voided_there';
     const sums = sumsNow(record);
-    if (sums !== null && sums !== sentSums(record)) return 'changed_here';
+    if (sums !== null && sums !== sentSums(record, journals)) return 'changed_here';
     if (record.kind === 'owed' && owed.get(record.sourceId) === 'written_off' && there !== 'paid') {
       return 'written_off_here';
     }
@@ -789,7 +798,15 @@ export function differencesIn(
   };
 
   const differenceOf = (record: KeptRecord): AccountsDifference | null => {
-    const { putRightFor } = record;
+    const { putRightFor, ledgerStatus: there } = record;
+    // A correction in the accounts that voids what was sent leaves nothing to undo.
+    if (
+      putRightFor !== null &&
+      (there === 'voided' || there === 'missing') &&
+      (!stands(record) || owed.get(record.sourceId) === 'written_off')
+    ) {
+      return null;
+    }
     const now = changed(record);
     // The accounts are as they were sent, unless they were corrected since.
     if (putRightFor === null || putRightFor === 'back_here') return now;
@@ -835,7 +852,7 @@ export async function readState(
   const records = await readRecords(tx, link.id);
   const facts = await readFacts(deps, tx, link.settings.startOn, records);
   const { kinds } = await readOwedSettings(tx);
-  const { journals } = accountsPackages[link.package];
+  const { journals, oneCurrency, picksJournal } = accountsPackages[link.package];
   const files = await financeDb(tx)
     .selectFrom('finance.accounts_file')
     .select(['id', 'number'])
@@ -845,6 +862,8 @@ export async function readState(
     settings: link.settings,
     currency: link.organisationCurrency,
     journals,
+    oneCurrency,
+    picksJournal,
     incomeFundId: facts.funds.incomeFundId,
     items,
     mappingOf: (subject, key) => mappings.get(mappingKey(subject, key)),
@@ -865,7 +884,7 @@ export async function readState(
     ready: entries.map((entry) => ({ entry, coded: codeEntry(entry, setup) })),
     funds: facts.funds.funds,
     files: new Map(files.map(({ id, number }) => [id, number])),
-    ...differencesIn(facts, records),
+    ...differencesIn(facts, records, journals),
   };
 }
 

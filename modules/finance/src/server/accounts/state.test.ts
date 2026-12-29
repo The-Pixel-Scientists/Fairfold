@@ -31,6 +31,7 @@ const settings: AccountsLinkSettings = {
   donorsName: 'Donations',
   programmeCategoryId: null,
   fundCategoryId: null,
+  journalId: null,
 };
 
 const AWARDED = '2026-05-01';
@@ -215,9 +216,11 @@ describe('income', () => {
       ],
     };
     const now = (change: Partial<AccountsIncome>, record: KeptRecord = sent) => {
-      const { differenceOf, sumsNow } = differencesIn({ ...facts(0), income: [sum(change)] }, [
-        record,
-      ]);
+      const { differenceOf, sumsNow } = differencesIn(
+        { ...facts(0), income: [sum(change)] },
+        [record],
+        false,
+      );
       return { difference: differenceOf(record), to: sumsNow(record) };
     };
     const gift = (amountMinor: number) => ({

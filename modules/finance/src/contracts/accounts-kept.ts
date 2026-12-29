@@ -52,3 +52,11 @@ export const linkAccountsSchema = z
     fees: z.string().nullable().default(null),
   })
   .strip();
+
+/** A member's sign-in to the package: the code they came back with, then the tokens it was swapped for. */
+export const keptSignInSchema = z.union([
+  z.strictObject({ code: z.string().min(1), returnTo: z.string() }),
+  z.strictObject({ accessToken: z.string().min(1), refreshToken: z.string().min(1) }),
+]);
+
+export type KeptSignIn = z.infer<typeof keptSignInSchema>;

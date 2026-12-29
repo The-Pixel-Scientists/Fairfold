@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The down scripts of migrations 0143, 0144, 0423, 0424, 0460, 0501 and 0502 refuse,
+// The down scripts of migrations 0143, 0144, 0423, 0424, 0460, 0501, 0502 and 0503 refuse,
 // changing nothing, while a finance table holds a row, even one that row-level security hides
 // from migrator. Each runs in a transaction that is always rolled back.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -123,6 +123,34 @@ describe('migration 0502 down', { timeout: 30_000 }, () => {
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
         'Migration 0502 cannot be rolled back while a record of income was put right',
+      );
+    });
+  });
+});
+
+describe('migration 0503 down', { timeout: 30_000 }, () => {
+  it("refuses while there is a link to QuickBooks, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0503_finance_accounts_sign_in', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const member = await addMember(client, tenant, ['programme_manager']);
+      await insertRow(
+        client,
+        'finance.accounts_link',
+        linkRow(tenant, member, {
+          package: 'quickbooks',
+          account_name: 'SYNTHETICCLIENTID',
+          sealed_secret: randomBytes(60),
+          key_version: 1,
+        }),
+      );
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow(
+        'Migration 0503 cannot be rolled back while there is a link to Sage Intacct or QuickBooks Online',
       );
     });
   });

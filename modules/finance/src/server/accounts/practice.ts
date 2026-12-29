@@ -5,6 +5,7 @@
 // demo and the tests run on it. It keeps nothing, so what it says of a
 // record follows from the record alone.
 
+import { isJournalKind } from '../../contracts/index.ts';
 import type { AccountsClient } from './package.ts';
 import type { PackageItem } from './coding.ts';
 
@@ -45,6 +46,7 @@ export const practiceItems: readonly PackageItem[] = [
 export const practiceClient: AccountsClient = {
   organisation: () => Promise.resolve({ name: 'Practice accounts', currency: 'GBP' }),
   items: () => Promise.resolve(practiceItems),
+  contactSide: (kind, settles) => (isJournalKind(kind) || settles ? null : 'payee'),
   contact: ({ id }) => Promise.resolve(`practice-${id ?? 'income'}`),
   // Each id follows from the record's number, so making one again changes nothing.
   find: () => Promise.resolve(new Map()),
