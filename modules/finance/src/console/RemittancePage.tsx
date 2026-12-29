@@ -36,8 +36,14 @@ export interface Advice {
   readonly payeeName: string;
   readonly accounts: readonly string[];
   readonly items: readonly PaymentRunItem[];
+  /** What reached the payee: a payment the bank sent back is listed, and is not in the total. */
   readonly totalMinor: number;
+  /** What the bank sent back of it (#285). */
+  readonly cameBackMinor: number;
 }
+
+const sumOf = (items: readonly PaymentRunItem[]): number =>
+  items.reduce((sum, item) => sum + item.amountMinor, 0);
 
 /** The run's payments by payee, in name order, each payee's soonest due first. */
 export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
@@ -57,7 +63,8 @@ export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
         payeeName: sorted[0]?.payeeName ?? '',
         accounts: [...new Set(sorted.map((item) => ending(item.accountLast4)))],
         items: sorted,
-        totalMinor: sorted.reduce((sum, item) => sum + item.amountMinor, 0),
+        totalMinor: sumOf(sorted.filter((item) => item.cameBack === null)),
+        cameBackMinor: sumOf(sorted.filter((item) => item.cameBack !== null)),
       };
     })
     .sort((a, b) => a.payeeName.localeCompare(b.payeeName, LANGUAGE));
@@ -79,7 +86,17 @@ export function remittanceCsv(
   advices: readonly Advice[],
 ): string {
   return csvText(
-    ['Payee', 'Paid on', 'Account', 'Reference', 'For', 'Due', 'Amount', 'Currency'],
+    [
+      'Payee',
+      'Paid on',
+      'Account',
+      'Reference',
+      'For',
+      'Due',
+      'Amount',
+      'Currency',
+      'Came back on',
+    ],
     advices.flatMap((advice) =>
       advice.items.map((item) => [
         advice.payeeName,
@@ -90,6 +107,7 @@ export function remittanceCsv(
         item.dueOn,
         amountText(item.amountMinor, run.currency),
         run.currency,
+        item.cameBack?.on ?? '',
       ]),
     ),
   );
@@ -108,7 +126,16 @@ const columnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [
     key: 'amount',
     header: 'Amount',
     align: 'end',
-    cell: (item) => pounds(item.amountMinor, currency),
+    cell: (item) => (
+      <>
+        {pounds(item.amountMinor, currency)}
+        {item.cameBack !== null && (
+          <span className="block text-sm text-muted">
+            Came back to us on {formatDate(item.cameBack.on)}
+          </span>
+        )}
+      </>
+    ),
   },
 ];
 
@@ -154,6 +181,12 @@ function AdviceSheet({
         rowKey={(item) => item.requestId}
       />
       <p className="text-body font-semibold">Total paid: {pounds(advice.totalMinor, currency)}</p>
+      {advice.cameBackMinor > 0 && (
+        <p className="text-body">
+          {pounds(advice.cameBackMinor, currency)} came back to us from the bank, so it is not in
+          the total.
+        </p>
+      )}
     </section>
   );
 }

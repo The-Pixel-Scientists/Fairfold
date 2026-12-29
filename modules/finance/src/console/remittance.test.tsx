@@ -69,12 +69,33 @@ describe('remittance advice', () => {
   it('downloads one row for each payment, quoted where it must be', () => {
     const csv = remittanceCsv({ paidOn: '2027-02-27', currency: 'GBP' }, advicesOf(items));
     expect(csv.replace(/^\uFEFF/u, '').split('\r\n')).toEqual([
-      'Payee,Paid on,Account,Reference,For,Due,Amount,Currency',
-      '"Abbey Fields, ""The Hall""",2027-02-27,Ending 4321,FF0000000012,Grant award,2027-02-26,750.50,GBP',
-      'Riverside Trust,2027-02-27,Ending 5678,FF0000000010,Grant award,2027-02-26,2500.00,GBP',
-      'Riverside Trust,2027-02-27,Ending 5678,FF0000000011,Grant award,2027-03-01,1000.00,GBP',
+      'Payee,Paid on,Account,Reference,For,Due,Amount,Currency,Came back on',
+      '"Abbey Fields, ""The Hall""",2027-02-27,Ending 4321,FF0000000012,Grant award,2027-02-26,750.50,GBP,',
+      'Riverside Trust,2027-02-27,Ending 5678,FF0000000010,Grant award,2027-02-26,2500.00,GBP,',
+      'Riverside Trust,2027-02-27,Ending 5678,FF0000000011,Grant award,2027-03-01,1000.00,GBP,',
       '',
     ]);
+  });
+
+  it('leaves a payment the bank sent back out of what a payee was paid', async () => {
+    const cameBack = { on: '2027-03-02', reason: 'account_closed', note: '', againId: null };
+    const withReturn = [item(10), item(11, { amountMinor: 100_000, cameBack })];
+    const [advice] = advicesOf(withReturn);
+    expect(advice?.totalMinor).toBe(250_000);
+    expect(advice?.cameBackMinor).toBe(100_000);
+    const csv = remittanceCsv({ paidOn: '2027-02-27', currency: 'GBP' }, advicesOf(withReturn));
+    expect(csv.split('\r\n')[2]).toBe(
+      'Riverside Trust,2027-02-27,Ending 5678,FF0000000011,Grant award,2027-02-26,1000.00,GBP,2027-03-02',
+    );
+
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: { ...paidRun, items: withReturn } } });
+    open(`/payments/runs/${RUN}/remittance`, reader);
+    const sheet = await screen.findByRole('region', { name: 'Riverside Trust' });
+    expect(within(sheet).getByText('Total paid: £2,500')).toBeTruthy();
+    expect(within(sheet).getByText('Came back to us on 2 March 2027')).toBeTruthy();
+    expect(
+      within(sheet).getByText('£1,000 came back to us from the bank, so it is not in the total.'),
+    ).toBeTruthy();
   });
 
   it('writes a name a spreadsheet would run as a formula as text, in the currency paid', () => {
@@ -86,7 +107,7 @@ describe('remittance advice', () => {
     );
     const [, row] = csv.split('\r\n');
     expect(row?.startsWith(`"'=HYPERLINK(""https://example.org"")",`)).toBe(true);
-    expect(row?.endsWith(',5000,JPY')).toBe(true);
+    expect(row?.endsWith(',5000,JPY,')).toBe(true);
   });
 
   it('shows an advice for each payee of a paid run, and one payee on its own', async () => {
