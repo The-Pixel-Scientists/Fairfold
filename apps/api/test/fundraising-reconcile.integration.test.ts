@@ -563,6 +563,50 @@ describe('Enthuse', () => {
     expect((await paymentOf('ED1', ['refund'])).back?.effect).toBe('take_out');
   });
 
+  it('brings a gift back where the charity won the dispute', async () => {
+    const fund = await aFund();
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(250)},Payment,Donation,GBP,40.00,39.00,,N/A,po_u1,${uk(249)}`,
+    ]);
+    await record('EU1', fund);
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(246)},Dispute,Donation,GBP,-40.00,-40.00,,N/A,po_u2,${uk(245)}`,
+      `EU2,${uk(246)},Payment,Donation,GBP,50.00,48.50,,N/A,po_u2,${uk(245)}`,
+    ]);
+    await giveBack('EU1');
+    await record('EU2', null);
+    expect((await both(fund)).accounts.gifts).toBe(0);
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(242)},Dispute,Donation,GBP,40.00,40.00,,N/A,po_u3,${uk(241)}`,
+      `EU3,${uk(242)},Payment,Donation,GBP,50.00,48.50,,N/A,po_u3,${uk(241)}`,
+      // What tells this file's signs apart from one that writes them all as sizes.
+      `EU2,${uk(242)},Refund,Donation,GBP,-10.00,-10.00,,N/A,po_u3,${uk(241)}`,
+    ]);
+    const won = await paymentOf('EU1', ['dispute_won']);
+    await answer(
+      call('POST', '/gift-payments/record', {
+        payments: [
+          {
+            paymentId: won.id,
+            donorId: null,
+            newDonor: null,
+            promiseId: null,
+            campaignId: null,
+            fundId: fund,
+          },
+        ],
+      }),
+    );
+    await record('EU3', null);
+    await giveBack('EU2');
+    expect(await nets(on(249), on(245), on(241))).toEqual([850, 3900, 7850]);
+    expect((await both(fund)).fund.gifts).toBe(4000);
+    expect((await both(fund)).accounts.gifts).toBe(4000);
+  });
+
   it('brings a gift back where its refund failed', async () => {
     const fund = await aFund();
     await take('enthuse', [
