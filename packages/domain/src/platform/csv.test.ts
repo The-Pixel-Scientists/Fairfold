@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+import { cellWords, columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
 
 const cellsOf = (file: string) => readCsvRows(file).map(({ cells }) => cells);
 
@@ -108,6 +108,14 @@ describe('a file someone chooses', () => {
       ['Name', 'Amount'],
       ['Ada', '1'],
     ]);
+  });
+
+  it('has the words of a cell on one line, without the marks nobody can see', () => {
+    expect(cellWords(' Thank you\r\nfor all\tyou do\u2028always ')).toBe(
+      'Thank you for all you do always',
+    );
+    expect(cellWords('Zero\u200Bwidth\u00AD \u200Eand\uFEFF\u00A0more')).toBe('Zerowidth and more');
+    expect(cellWords('Zoë O’Brien 🎉')).toBe('Zoë O’Brien 🎉');
   });
 
   it('has its columns found by the headings they are known by', () => {

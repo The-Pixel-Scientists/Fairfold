@@ -63,6 +63,18 @@ export function distinctCells(
   return [...words];
 }
 
+/**
+ * A cell's words on one line, as a record keeps them: a line break or a tab
+ * inside the cell is a space, and marks nobody can see are left out, such as
+ * the zero-width space a web page leaves in a copied name. So one cell that a
+ * spreadsheet wrapped over two lines does not stop a whole file being read.
+ */
+export const cellWords = (cell: string): string =>
+  cell
+    .replaceAll(/[\p{Cf}\p{Cs}]/gu, '')
+    .replaceAll(/[\p{Cc}\p{Z}]+/gu, ' ')
+    .trim();
+
 /** One row of a file, by its number as a spreadsheet shows it. */
 export interface CsvRow {
   readonly row: number;
