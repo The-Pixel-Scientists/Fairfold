@@ -36,5 +36,9 @@ what you run came from that release
 ## Help with hosting
 
 You can run Fairfold entirely yourself, or have a supplier you choose run it
-for you. The Pixel Scientists do not offer hosting at the moment. They can
-help with a one-off set-up on your own infrastructure.
+for you. The Pixel Scientists can help with a one-off set-up on your own
+infrastructure.
+
+They are also offering up to five small charities a place in a hosting pilot,
+on one shared server in the UK. To ask for a place, email
+[info@thepixelscientists.com](mailto:info@thepixelscientists.com).

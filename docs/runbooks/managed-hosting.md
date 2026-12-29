@@ -242,6 +242,12 @@ host names and the sender address.
 - Tell each funder, before it signs, what it shares: mail goes from the
   shared sender address, upgrades and maintenance windows are the same for
   everyone, and a restore puts back the whole install, not one funder.
+- Small charities can share an install in the same way. In the first pilot,
+  take no more than five, and switch on only Bid Manager, Organisation Profile
+  and Funding Map (`--modules finder,passport,atlas`): they hold far less
+  personal data than Case Management, Volunteers or Fundraising.
+  Name the grant files the Funding Map reads first
+  ([Open grants data](../self-hosting/open-grants.md)), or it is empty.
 - Keep an eye on the server as funders join: when ClamAV and the database
   start to crowd it, move to a larger server before adding more.
 - A funder that outgrows the shared install, or leaves, takes an export of
