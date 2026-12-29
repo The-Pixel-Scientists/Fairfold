@@ -234,6 +234,7 @@ const accounts = {
   steps: [],
   counts: { ready: 60, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 1, files: 0 },
   unmapped: 2,
+  before: null,
 };
 
 const line = {
@@ -542,7 +543,11 @@ const states = [
     name: 'linking an accounts package',
     open: async (page: Page) => {
       await stubSignedIn(page, everything, {
-        'GET /console/payments/accounts-link': ok({ ...accounts, link: null }),
+        'GET /console/payments/accounts-link': ok({
+          ...accounts,
+          link: null,
+          before: { sent: 380, lastDated: '2026-11-30' },
+        }),
       });
       await page.goto('/northfield/payments/accounts');
       await expect(page.getByLabel('Client secret')).toBeVisible();

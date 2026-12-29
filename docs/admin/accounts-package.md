@@ -295,8 +295,17 @@ If the link stops, the page says why. A new secret goes in under
 **End the link** deletes the credentials and stops everything. What was sent
 stays in your accounts. With a file, import or take back every file first,
 because you cannot open them afterwards. With QuickBooks, disconnect the app
-there as well. Fairfold forgets its sign-in but does not tell Intuit. If you link again, start from a later date, or the
-same records will be offered a second time.
+there as well. Fairfold forgets its sign-in but does not tell Intuit.
+
+A new link starts empty. It does not know what an earlier one sent, and the
+records of the earlier one no longer show in Fairfold. Before you end a link,
+note anything still waiting or shown as **different**.
+
+When you link again, Fairfold says how many records went before and the day of
+the last, and suggests starting the day after. If you choose an earlier day, the
+same records are offered a second time. To move to another package, bring your
+accounts across yourself, then start from that day. Look for anything dated
+earlier that was never sent, and enter it by hand.
 
 ## Personal data
 
