@@ -13,6 +13,7 @@ import type {
   ScorePatterns,
   ScoreSpread,
   Stage,
+  StageList,
   SubmissionScores,
   UsedRubricList,
 } from '@pixel-scientists/grants/contracts';
@@ -160,6 +161,103 @@ describe('a rubric with a description for each score', () => {
     expect((await scores()).stages[0]?.reviews[0]?.weightedTotal).toBe(3);
   });
 
+  it('refuses a submission scored on a rubric that has changed since it was opened', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [id], t.grace));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId) ?? '';
+    const send = (rubric: string | undefined) =>
+      t.send(t.grace, 'POST', `/console/reviews/${assignment}/submit`, {
+        scores: [round.need, round.impact].map((criterion) => ({
+          criterionId: criterion.id,
+          score: 3,
+          comment: '',
+        })),
+        rubric,
+      });
+    const opened = (await t.readReview(t.grace, assignment)).rubric;
+    await answer(
+      t.send(t.managerA, 'PUT', rubricUrl(round), {
+        criteria: [
+          { ...criterionBody('Need', { weight: 2 }), id: round.need.id, scoreWords: words },
+          { ...criterionBody('Impact', { weight: 1 }), id: round.impact.id },
+        ],
+      }),
+    );
+    const refused = await send(opened);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.body).toContain('The criteria changed after you opened this review');
+    await answer(send((await t.readReview(t.grace, assignment)).rubric));
+  });
+
+  it('refuses a save of the rubric from a copy that is out of date', async () => {
+    const round = await t.reviewRound();
+    const stageNow = async () =>
+      (
+        await answer<StageList>(
+          t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/stages`),
+        )
+      ).stages.find(({ id }) => id === round.review.id);
+    const openedAt = (await stageNow())?.updatedAt ?? '';
+    const save = (label: string, at: string) =>
+      t.send(
+        t.managerA,
+        'PUT',
+        rubricUrl(round),
+        {
+          criteria: [
+            { ...criterionBody(label, { weight: 2 }), id: round.need.id },
+            { ...criterionBody('Impact', { weight: 1 }), id: round.impact.id },
+          ],
+        },
+        'console',
+        null,
+        randomUUID(),
+        { 'opened-at': at },
+      );
+    const first = await answer<Stage>(save('Level of need', openedAt));
+    expect(first.updatedAt).not.toBe(openedAt);
+    const refused = await save('Needs', openedAt);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect((await stageNow())?.criteria[0]?.label).toBe('Level of need');
+    // A page that stays open goes on from its own save.
+    expect((await answer<Stage>(save('Needs', first.updatedAt ?? ''))).criteria[0]?.label).toBe(
+      'Needs',
+    );
+  });
+
+  it('waits for a change to the round before it holds the review, so the two never wait for each other', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [id], t.grace));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId);
+    const submitted = await asMigratorIn(t.tenantA.id, async (client) => {
+      // What removing a stage does: hold the round, then have the database look at its assignments.
+      await client.query('SELECT id FROM grants.round WHERE id = $1 FOR UPDATE', [
+        round.open.round.id,
+      ]);
+      const sent = submit(round, id, t.grace, 3, 3);
+      await vi.waitFor(
+        async () => {
+          const { rows } = await client.query(
+            'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid))',
+          );
+          expect(rows.length).toBeGreaterThan(0);
+        },
+        { timeout: 20_000 },
+      );
+      const { rows } = await client.query(
+        'SELECT id FROM grants.assignment WHERE id = $1 FOR KEY SHARE NOWAIT',
+        [assignment],
+      );
+      expect(rows).toHaveLength(1);
+      return { sent };
+    });
+    await submitted.sent;
+  });
+
   it('can be started from any other rubric of the funder, and nobody else’s', async () => {
     const round = await t.reviewRound();
     const { rubrics } = await answer<UsedRubricList>(t.send(t.managerA, 'GET', '/console/rubrics'));
@@ -187,7 +285,8 @@ describe('score patterns and adjusted scores', () => {
       stage: { id: round.review.id },
       adjusting: false,
       enough: true,
-      needs: { reviewers: 3, shared: 5 },
+      tooMany: false,
+      needs: { reviewers: 3, shared: 5, most: 150 },
       groups: 1,
       sameForAll: false,
       scale: { min: 1, max: 5 },
@@ -204,8 +303,8 @@ describe('score patterns and adjusted scores', () => {
     expect(at(ids[1])).toMatchObject({
       assigned: 3,
       submitted: 3,
-      withheld: false,
       mean: 3,
+      place: 3,
       criteria: [
         { criterionId: round.need.id, mean: 3, lowest: 2, highest: 4 },
         { criterionId: round.impact.id, mean: 3, lowest: 3, highest: 3 },
@@ -328,7 +427,7 @@ describe('score patterns and adjusted scores', () => {
     ) => list?.find(({ submissionId }) => submissionId === id);
     const hidden = await pages();
     expect(about(hidden.patterns, mine)).toMatchObject({
-      withheld: true,
+      withheld: 'own_review',
       submitted: 1,
       assigned: 2,
       criteria: [],
@@ -336,13 +435,27 @@ describe('score patterns and adjusted scores', () => {
       mean: null,
       adjustedMean: null,
     });
-    // With one shared review, a reviewer's difference would help give a hidden score away.
-    expect(hidden.reviewers?.map(({ difference }) => difference)).toEqual([null, null]);
-    expect(about(hidden.spread, mine)).toMatchObject({ withheld: true, totals: [], mean: null });
-    expect(hidden.scores).toEqual({ withheld: [round.review.id], stages: [] });
-    expect(about(hidden.decisions, mine)).toMatchObject({ withheld: true, meanScore: null });
+    // Every figure about a reviewer is worked out without the hidden scores.
+    expect(hidden.reviewers).toMatchObject([
+      { reviews: 1, shared: 1, difference: 0 },
+      { reviews: 1, shared: 1, difference: 0 },
+    ]);
+    expect(about(hidden.spread, mine)).toMatchObject({
+      withheld: 'own_review',
+      totals: [],
+      mean: null,
+    });
+    expect(hidden.scores).toEqual({
+      withheld: [{ stageId: round.review.id, because: 'own_review' }],
+      stages: [],
+    });
+    expect(about(hidden.decisions, mine)).toMatchObject({
+      withheld: 'own_review',
+      meanScore: null,
+    });
     // The other application is not theirs to review.
-    expect(about(hidden.patterns, theirs)).toMatchObject({ withheld: false, mean: 4 });
+    expect(about(hidden.patterns, theirs)).toMatchObject({ mean: 4, place: 1 });
+    expect(about(hidden.patterns, theirs)).not.toHaveProperty('withheld');
     expect(about(hidden.decisions, theirs)).toMatchObject({ meanScore: 4 });
 
     await asMigratorIn(t.tenantA.id, (client) =>
@@ -351,9 +464,37 @@ describe('score patterns and adjusted scores', () => {
       ]),
     );
     const shown = await pages();
-    expect(about(shown.patterns, mine)).toMatchObject({ withheld: false, mean: 5 });
-    expect(shown.reviewers?.every(({ difference }) => difference !== null)).toBe(true);
+    expect(about(shown.patterns, mine)).toMatchObject({ mean: 5, place: 1 });
+    expect(about(shown.patterns, mine)).not.toHaveProperty('withheld');
     expect(shown.scores.stages[0]?.reviews.length).toBeGreaterThan(0);
+  });
+
+  /** Puts the manager in the round's pool and assigns them the submission at a stage, as a colleague would. */
+  const reviewedByManager = (round: Round, submissionId: string) =>
+    asMigratorIn(t.tenantA.id, async (client) => {
+      const values = [t.tenantA.id, round.open.round.id, t.managerA.membershipId];
+      await client.query(
+        'INSERT INTO grants.reviewer (tenant_id, round_id, membership_id, added_by) VALUES ($1, $2, $3, $3) ON CONFLICT DO NOTHING',
+        values,
+      );
+      const { rows } = await client.query<{ id: string }>(
+        'INSERT INTO grants.assignment (tenant_id, round_id, reviewer_membership_id, application_id, stage_id) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [...values, submissionId, round.review.id],
+      );
+      return rows[0]?.id ?? '';
+    });
+
+  it('does not let somebody take themselves off a review that others have already scored', async () => {
+    const round = await t.reviewRound();
+    const [scored, untouched] = [await t.submission(round), await t.submission(round)];
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [scored], t.grace));
+    await submit(round, scored, t.grace, 4, 4);
+    const remove = (id: string) => t.send(t.managerA, 'DELETE', `/console/assignments/${id}`);
+    const refused = await remove(await reviewedByManager(round, scored));
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.body).toContain('you would see their scores');
+    expect((await remove(await reviewedByManager(round, untouched))).statusCode).toBe(204);
   });
 
   it('is for programme managers of the funder alone', async () => {

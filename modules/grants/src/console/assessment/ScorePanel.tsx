@@ -130,7 +130,10 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
     setFailure([]);
     await saveNow();
     try {
-      const summary = await submitScores(review.id, toInput(criteria, entries, questions));
+      const summary = await submitScores(review.id, {
+        ...toInput(criteria, entries, questions),
+        ...(review.rubric === undefined ? {} : { rubric: review.rubric }),
+      });
       setSubmittedAt(summary.submittedAt);
       setPhase('submitted');
       onSubmitted(summary);

@@ -112,6 +112,7 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
       'position',
       'review_kind',
       'adjust_scores',
+      'updated_at',
       eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
     ])
     .where('round_id', '=', roundId)
@@ -122,8 +123,9 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const questions = await readQuestions(tx, ids);
   const names = await reviewKindNames(tx);
   const submitted = await submittedReviews(tx, ids);
-  return stages.map(({ review_kind, reviews_due_on, adjust_scores, ...stage }) => ({
+  return stages.map(({ review_kind, reviews_due_on, adjust_scores, updated_at, ...stage }) => ({
     ...stage,
+    updatedAt: updated_at.toISOString(),
     ...(submitted.has(stage.id) ? { submittedReviews: submitted.get(stage.id) } : {}),
     ...(adjust_scores ? { adjustScores: true } : {}),
     reviewKind: review_kind,

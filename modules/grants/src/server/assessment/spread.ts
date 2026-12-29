@@ -13,7 +13,7 @@ import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
 import { spreadOf, weightedTotal } from './totals.ts';
-import { openReviewsOf } from './withheld.ts';
+import { withheldFrom } from './withheld.ts';
 import { reviewerWorkload } from './workload.ts';
 
 const getReviewerWorkloadQuery = workloadRoute.query;
@@ -93,22 +93,22 @@ export function spreadHandlers(deps: AssessmentDependencies) {
         (a[0]?.application_id ?? '').localeCompare(b[0]?.application_id ?? '') ||
         (a[0]?.position ?? 0) - (b[0]?.position ?? 0),
     );
-    const open = await openReviewsOf(tx, context.membership.id);
+    const kept = await withheldFrom(tx, context.membership.id);
     const rows: SpreadRow[] = [];
     for (const group of ordered) {
       const [first] = group;
       const organisation = organisations.get(first?.organisation_id ?? '');
       if (first === undefined || organisation === undefined) continue;
       const done = group.filter((row) => row.status === 'submitted');
-      const withheld = open.at(first.application_id, first.stage_id);
+      const withheld = kept.at(first.application_id, first.stage_id);
       rows.push({
         submissionId: first.application_id,
         organisation,
         stage: { id: first.stage_id, name: first.stage_name },
         assigned: group.filter((row) => row.status !== 'conflicted').length,
         submitted: done.length,
-        ...spreadOf(withheld ? [] : done.flatMap((row) => totals.get(row.id) ?? [])),
-        ...(withheld ? { withheld } : {}),
+        ...spreadOf(withheld !== undefined ? [] : done.flatMap((row) => totals.get(row.id) ?? [])),
+        ...(withheld === undefined ? {} : { withheld }),
       });
     }
     return { submissions: rows };
@@ -146,11 +146,14 @@ export function spreadHandlers(deps: AssessmentDependencies) {
       .orderBy('a.submitted_at')
       .orderBy('a.id')
       .execute();
-    const open = await openReviewsOf(tx, context.membership.id);
-    const reviews = submitted.filter((review) => !open.at(submissionId, review.stage_id));
-    const withheld = [...new Set(submitted.map((review) => review.stage_id))].filter((stageId) =>
-      open.at(submissionId, stageId),
+    const kept = await withheldFrom(tx, context.membership.id);
+    const reviews = submitted.filter(
+      (review) => kept.at(submissionId, review.stage_id) === undefined,
     );
+    const withheld = [...new Set(submitted.map((review) => review.stage_id))].flatMap((stageId) => {
+      const because = kept.at(submissionId, stageId);
+      return because === undefined ? [] : [{ stageId, because }];
+    });
     const ids = reviews.map((review) => review.id);
     const scores =
       ids.length === 0
@@ -214,10 +217,10 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     };
   }
 
-  async function getReviewerWorkload({ tx, input }: AssessmentArgs<{ query: unknown }>) {
+  async function getReviewerWorkload({ tx, context, input }: AssessmentArgs<{ query: unknown }>) {
     const query = getReviewerWorkloadQuery.safeParse(input.query);
     if (!query.success) throw deps.notFound();
-    return reviewerWorkload(tx, query.data);
+    return reviewerWorkload(tx, query.data, await withheldFrom(tx, context.membership.id));
   }
 
   return { getScoreSpread, getSubmissionScores, getReviewerWorkload };

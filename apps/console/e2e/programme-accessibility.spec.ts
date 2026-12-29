@@ -383,6 +383,7 @@ const states: State[] = [
         'GET /console/rubrics': () => ({
           status: 200,
           body: {
+            more: true,
             rubrics: [
               {
                 programme: { id: ids.programme, title: 'Community Spaces Fund' },

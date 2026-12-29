@@ -243,6 +243,7 @@ import {
   programmeAreaChange,
   programmeCaseChange,
   decisionChange,
+  rubricChange,
   settingsChange,
 } from './modules/last-changes.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -943,7 +944,7 @@ export function composeModules(
       route(programmeRoutes.updateRound, grants.updateRound, changeOf('grants.round', 'roundId')),
       route(programmeRoutes.listStages, grants.listStages),
       route(programmeRoutes.setStages, grants.setStages),
-      route(programmeRoutes.setRubric, grants.setRubric),
+      route(programmeRoutes.setRubric, grants.setRubric, rubricChange),
       route(programmeRoutes.listRubrics, grants.listRubrics),
       route(programmeRoutes.setAdjustedScores, grants.setAdjustedScores),
       route(programmeRoutes.listReviewKindNames, grants.listReviewKindNames),

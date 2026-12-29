@@ -23,6 +23,7 @@ import { readCriteria, readQuestions, reviewKindNames } from '../programme/read.
 import type { Tx } from '../programme/tables.ts';
 import { blindDefinition } from './blind.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
+import { rubricMark } from './fingerprint.ts';
 import {
   replyProblems,
   scoreProblems,
@@ -36,6 +37,8 @@ export const reviewRefusals = {
   submitted: 'You have submitted this review, so you cannot declare a conflict now.',
   noQuestions: 'This application has no questions for reviewers to read, so it cannot be reviewed.',
   scores: 'Check the scores and try again.',
+  rubric:
+    'The criteria changed after you opened this review. Reload the page, check each score against what it says now, then submit.',
 } as const;
 
 const column = (name: string) => `grants.assignment.${name}`;
@@ -172,6 +175,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
           : [{ criterionId: criterion.id, score: score.score, comment: score.comment }];
       }),
       questions,
+      rubric: rubricMark(criteria, questions),
       replies: questions.flatMap((question) => {
         const reply = answered.find((a) => a.question_id === question.id);
         return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];
@@ -233,20 +237,23 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     actor: string,
     complete: boolean,
   ) {
+    // A rubric stops changing at its first submitted review (ADR 0128). Changing one holds the
+    // round, so this waits for a change under way and then reads the rubric it left. The round
+    // comes before the assignment, the order in which removing a stage takes them.
+    const { round_id } = await findReview(tx, params.assignmentId, actor);
+    await assessmentDb(tx)
+      .selectFrom('grants.round')
+      .select('id')
+      .where('id', '=', round_id)
+      .forShare()
+      .execute();
     const row = await findReview(tx, params.assignmentId, actor, true);
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
-    if (complete) {
-      // A rubric stops changing at its first submitted review (ADR 0128). Changing one holds the
-      // round, so this waits for a change under way and then reads the rubric it left.
-      await assessmentDb(tx)
-        .selectFrom('grants.round')
-        .select('id')
-        .where('id', '=', row.round_id)
-        .forShare()
-        .execute();
-    }
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
+    if (complete && body.rubric !== undefined && body.rubric !== rubricMark(criteria, questions)) {
+      throw deps.refuse(409, reviewRefusals.rubric);
+    }
     // Answers left out of a submission are the ones already saved.
     const replies = body.replies ?? (await savedReplies(tx, row.id));
     const problems = [

@@ -144,9 +144,14 @@ function Scores({ row, onClose }: { row: SpreadRow; onClose: () => void }) {
     <WhenLoaded state={state} label="Loading scores" retry={retry}>
       {({ stages, withheld = [] }) => {
         const stage = stages.find((item) => item.stage.id === row.stage.id);
+        const kept = withheld.find((item) => item.stageId === row.stage.id)?.because;
         return (
           <>
-            {withheld.includes(row.stage.id) ? (
+            {kept === 'conflict' ? (
+              <EmptyState title="These scores are hidden from you" headingLevel="h3">
+                <p>You declared a conflict of interest on this application.</p>
+              </EmptyState>
+            ) : kept === 'own_review' ? (
               <EmptyState title="Submit your own review first" headingLevel="h3">
                 <p>You are reviewing this too, so you see the others&apos; scores after yours.</p>
               </EmptyState>

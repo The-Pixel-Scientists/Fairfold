@@ -42,6 +42,9 @@ Option 3 (migration 0547).
   words and the database refuses it by every other route.
 - A criterion's name, its guidance and the order can still change, for a
   spelling mistake or a clearer sentence.
+- Until then a rubric can change under somebody who is scoring. A review is sent
+  with a mark of the rubric it was read with. If that has changed, the API refuses
+  the submission and asks the reviewer to check their scores.
 - The programme set-up file carries the descriptions.
 
 ## Consequences

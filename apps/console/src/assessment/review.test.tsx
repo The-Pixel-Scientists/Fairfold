@@ -189,17 +189,20 @@ describe('the scoring workspace', () => {
   it('submits once every criterion is scored, then shows the scores as they stand', async () => {
     const user = userEvent.setup();
     const sent = stubApi(
-      reads(started, {
-        [api.save(started.id)]: (body: unknown) =>
-          ok({ scores: (body as { scores: unknown[] }).scores }),
-        [api.submit(started.id)]: ok(
-          summary(1, {
-            status: 'submitted',
-            progress: { scored: 3, total: 3 },
-            submittedAt: '2026-10-25T10:00:00.000Z',
-          }),
-        ),
-      }),
+      reads(
+        { ...started, rubric: 'as-it-was-shown' },
+        {
+          [api.save(started.id)]: (body: unknown) =>
+            ok({ scores: (body as { scores: unknown[] }).scores }),
+          [api.submit(started.id)]: ok(
+            summary(1, {
+              status: 'submitted',
+              progress: { scored: 3, total: 3 },
+              submittedAt: '2026-10-25T10:00:00.000Z',
+            }),
+          ),
+        },
+      ),
     );
     openConsole(PATH);
     await heading();
@@ -219,6 +222,8 @@ describe('the scoring workspace', () => {
         { criterionId: ids.approach, score: 3, comment: '' },
         { criterionId: ids.value, score: 5, comment: '' },
       ],
+      // So that the server can say if the criteria have changed since.
+      rubric: 'as-it-was-shown',
     });
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(within(panel()).getByText('Local evidence.')).toBeTruthy();

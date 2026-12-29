@@ -21,6 +21,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -100,6 +101,7 @@ function RubricEditor({
   const [copying, setCopying] = useState(false);
   const submitted = stage.submittedReviews ?? 0;
   const locked = submitted > 0;
+  const opened = useOpened({ updatedAt: stage.updatedAt ?? null });
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
 
@@ -133,7 +135,9 @@ function RubricEditor({
         const named = await call(nameReviewKind, { body: { key: body.reviewKind, name } });
         setNames((current) => new Map([...current, [named.key, named.name]]));
       }
-      const result = await call(setRubric, { params: { stageId: stage.id }, body });
+      const result = await opened((options) =>
+        call(setRubric, { params: { stageId: stage.id }, body }, options),
+      );
       setSaved(itemsOf(result.criteria));
       setItems(itemsOf(result.criteria));
       setSavedQuestions(questionItemsOf(result.questions));
