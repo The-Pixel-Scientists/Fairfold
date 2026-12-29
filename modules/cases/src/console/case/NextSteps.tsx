@@ -188,7 +188,14 @@ function CloseDialog({ record, choices, onChanged, onClose }: PartProps & { onCl
       refuse(
         outcomes
           .filter(({ id }) => answers[id]?.result === '')
-          .map(({ id }) => ({ field: `body.result-${id}`, message: caseMessages.result })),
+          .map(({ id, name }) => ({
+            field: `body.result-${id}`,
+            // One line for each outcome, so each says which it is about.
+            message:
+              name === null || name === ''
+                ? caseMessages.result
+                : `Choose whether this outcome was reached: ${name}.`,
+          })),
       );
       onChanged(
         await call(closeCase, {
