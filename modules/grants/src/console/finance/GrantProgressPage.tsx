@@ -43,7 +43,6 @@ import { grantPath, GRANT_PROGRESS_PATH, GRANTS_PATH } from './paths.ts';
 import {
   answerOrder,
   answerText,
-  checkTones,
   lateReportWords,
   loadProgress,
   needsOf,
@@ -224,7 +223,7 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
             <ul role="list" className="flex min-w-32 flex-col items-start gap-1">
               {needs.map(({ key, text }) => (
                 <li key={key}>
-                  <Tag tone={checkTones[key]}>{text}</Tag>
+                  <Tag>{text}</Tag>
                   {key === 'reports_late' &&
                     row.lateReport !== null &&
                     (opens ? (
@@ -436,6 +435,11 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       { header: 'Longest late report', value: (row) => row.lateReport?.title ?? '' },
       { header: 'Longest late report due', value: (row) => row.lateReport?.dueOn ?? '' },
       { header: 'Reminders sent about it', value: (row) => row.lateReport?.reminders ?? '' },
+      { header: 'Report sent back', value: (row) => row.sentBack?.title ?? '' },
+      {
+        header: 'Sent back on',
+        value: (row) => (row.sentBack === null ? '' : tenantDay(row.sentBack.at)),
+      },
       { header: 'Latest report', value: (row) => row.latestReport?.title ?? '' },
       {
         header: 'Latest report sent',
@@ -503,9 +507,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       ) : (
         <>
           <p className="max-w-prose text-sm text-muted">
-            The rating follows the limits your organisation set. Under Needs attention, red means
-            something is late or a risk is high, and amber means there is something to check or
-            decide.
+            The rating follows the limits your organisation set. Needs attention lists everything
+            late, waiting or high risk, so a grant can be green and still have something to do.
           </p>
           <DataTable
             caption="Live grants"
