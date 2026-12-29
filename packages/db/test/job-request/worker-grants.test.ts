@@ -356,6 +356,8 @@ const RELEASE_EMAIL_RIGHTS = [
   // What an import row is compared with, and how its own fields are read (0455).
   ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
   ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
+  // The currencies a payment read from a service may be in (0505).
+  'SELECT on column app.tenant.award_currencies',
   'SELECT on column app.tenant.name',
   // What the organisation calls its regulator, in a breach's reminder (migration 0484).
   'SELECT on column app.tenant.wording',
