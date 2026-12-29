@@ -196,6 +196,35 @@ describe('readableBlocks', () => {
     for (const word of ['First', 'Second', '1 May 2026 at 11am']) expect(text).toContain(word);
   });
 
+  it('writes a year and an amount inside a stored list as people write them', () => {
+    const { blocks } = read({
+      grants: {
+        'grants.variation_request': [
+          row('grants.variation_request', {
+            kind: 'budget',
+            moves: [
+              {
+                to: { year: 2026, quarter: 4, category: 'Equipment' },
+                from: { year: 2026, quarter: 4, category: 'Staff' },
+                amountMinor: 60000,
+              },
+            ],
+          }),
+        ],
+      },
+    });
+    const tables = blocks.flatMap((block) => (block.type === 'table' ? [block.rows] : []));
+    expect(tables).toEqual([
+      [
+        ['Kind', 'Budget'],
+        [
+          'Moves',
+          'To: Year: 2026\nQuarter: 4\nCategory: Equipment\nFrom: Year: 2026\nQuarter: 4\nCategory: Staff\nAmount: 600.00',
+        ],
+      ],
+    ]);
+  });
+
   it('says how long the history of changes is, and lists none of it', () => {
     const event = {
       id: id(9),
