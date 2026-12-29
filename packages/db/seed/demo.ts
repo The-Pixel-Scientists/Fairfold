@@ -65,6 +65,7 @@ import { writeReports } from './scenarios/demo/reports.ts';
 import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeBankMatches, writeCoSigned } from './scenarios/demo/signing.ts';
+import { writeInterimReports } from './scenarios/demo/interim.ts';
 import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
@@ -156,6 +157,7 @@ export async function writeDemo(
     await writeTerms(writer);
     // After writeTerms(), which agrees the dates of the grants it has a story for.
     await writeStanding(writer);
+    await writeInterimReports(writer);
     // The agreed dates, payments and conditions are part of what is signed, so they come first.
     await writeCoSigned(writer);
     await writeBankMatches(writer);

@@ -759,8 +759,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         });
       }
 
-      // Paid in full and reported on more than three months ago: closed.
-      if (paid === award && reviewedAt !== null && now - reviewedAt.getTime() > 90 * DAY) {
+      // Paid in full, and its report read more than three weeks ago: closed.
+      if (paid === award && reviewedAt !== null && now - reviewedAt.getTime() > 21 * DAY) {
         closeouts.push({
           id: randomUUID(),
           tenant_id: tenantId,

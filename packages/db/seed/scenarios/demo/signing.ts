@@ -5,8 +5,9 @@
 //
 // The foundation asks for two people from every group. Brantmoor Digital
 // Den's agreement was signed by Jordan Heslop and by its chair, so both names
-// are on the grant and in the portal. Coldwell Coders' has one signature and
-// waits for the other.
+// are on the grant and in the portal. Edderby Growers waited most of the year
+// for the surgery to say yes to the raised beds, so their agreement went out
+// this month: it has one signature and waits for the other.
 //
 // Payments' clerk has matched the bank's statement up to the last payment run
 // but one. The last run is still to do.
@@ -26,6 +27,8 @@ interface CoSigned {
   readonly programme: string;
   /** The applicant's own role, as they gave it when they signed. */
   readonly role: string;
+  /** Days from seeding it was offered, where that was long after the award. */
+  readonly offered?: number;
   readonly second: {
     readonly name: readonly [givenName: string, familyName: string];
     readonly role: string;
@@ -41,9 +44,10 @@ const CO_SIGNED: readonly CoSigned[] = [
     second: { name: ['Maureen', 'Thirlwell'], role: 'Chair of trustees', signed: true },
   },
   {
-    organisation: 'Coldwell Coders',
-    programme: 'Coast Code Prize',
-    role: 'Team captain',
+    organisation: 'Edderby Growers',
+    programme: 'Harbour Community Pot',
+    role: 'Secretary',
+    offered: -9,
     second: { name: ['Hamza', 'Sadler'], role: 'Treasurer', signed: false },
   },
 ];
@@ -56,7 +60,7 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
     signatures_needed: 2,
     updated_by: manager,
   });
-  for (const { organisation, programme, role, second } of CO_SIGNED) {
+  for (const { organisation, programme, role, offered, second } of CO_SIGNED) {
     const { rows } = await client.query<{
       application: string;
       party: string;
@@ -64,10 +68,12 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
       person: string;
       membership: string;
       offered_at: Date;
+      award: number;
     }>(
       `SELECT a.id AS application, o.id AS party, g.id AS agreement, pe.id AS person,
-              m.id AS membership, g.offered_at
+              m.id AS membership, g.offered_at, d.amount_minor::float8 AS award
          FROM grants.agreement g
+         JOIN grants.decision d ON d.tenant_id = g.tenant_id AND d.application_id = g.application_id
          JOIN grants.application a ON a.tenant_id = g.tenant_id AND a.id = g.application_id
          JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id
          JOIN grants.programme p ON p.tenant_id = r.tenant_id AND p.id = r.programme_id
@@ -100,7 +106,22 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
       may_submit: true,
       invited_by: found.membership,
     });
-    const first = new Date(found.offered_at.getTime() + 30 * HOUR);
+    const offeredAt =
+      offered === undefined ? found.offered_at : new Date(Date.now() + offered * DAY - 2 * HOUR);
+    const first = new Date(offeredAt.getTime() + 30 * HOUR);
+    if (!second.signed) {
+      // Paid a month from now, once it is signed.
+      await insert('grants.payment', {
+        tenant_id: tenantId,
+        application_id: found.application,
+        due_on: new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10),
+        amount_minor: found.award,
+        basis: 'liability',
+        condition: '',
+        position: 1,
+        created_by: manager,
+      });
+    }
     const last = new Date(first.getTime() + 2 * DAY + 3 * HOUR);
     await backdated(
       client,
@@ -112,13 +133,15 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
       async () => {
         await client.query(
           `UPDATE grants.agreement
-              SET signatures_needed = 2, offer = 1, state = $2, accepted_at = $3, updated_at = $4
+              SET signatures_needed = 2, offer = 1, state = $2, accepted_at = $3, updated_at = $4,
+                  offered_at = $5
             WHERE id = $1`,
           [
             found.agreement,
             second.signed ? 'accepted' : 'offered',
             second.signed ? last : null,
             second.signed ? last : first,
+            offeredAt,
           ],
         );
         for (const [signer, as, at] of [

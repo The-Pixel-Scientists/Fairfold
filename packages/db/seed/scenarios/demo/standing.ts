@@ -287,7 +287,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
       updated_by: manager,
     });
 
-  // A few in the last round but one were for nine months, and two of those have run over.
+  // Three of the round before were for nine months, and two of those have run over.
   let short = 0;
   for (const grant of general) {
     const starts = addDays(grant.released, 21);
@@ -297,7 +297,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
       agreed(grant.id, starts, ends, ends);
     } else if (grant.reportDue < today) {
       agreed(grant.id, starts, addDays(monthsOn(starts, 11), -1), null);
-    } else if (monthsOn(starts, 9) < today && short < 9) {
+    } else if (monthsOn(starts, 9) < today && short < 3) {
       short += 1;
       const ends = addDays(monthsOn(starts, 9), -1);
       agreed(grant.id, starts, ends, short <= 2 ? null : ends);

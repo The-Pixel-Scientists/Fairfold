@@ -208,6 +208,21 @@ export const reportForm = {
           ]),
         },
         {
+          id: 'f_difference',
+          type: 'single_choice',
+          label: 'The people we work with can see a difference because of this grant.',
+          required: false,
+          classification: 'internal',
+          scale: true,
+          options: choices([
+            ['strongly_agree', 'Strongly agree'],
+            ['agree', 'Agree'],
+            ['neither', 'Neither agree nor disagree'],
+            ['disagree', 'Disagree'],
+            ['strongly_disagree', 'Strongly disagree'],
+          ]),
+        },
+        {
           id: 'f_people',
           type: 'number',
           label: 'How many people have taken part since your last report?',
@@ -585,6 +600,7 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
               ? (draft?.answers ?? {})
               : {
                   f_ontrack: report.state === 'returned' ? 'mostly' : 'yes',
+                  f_difference: report.state === 'returned' ? 'agree' : 'strongly_agree',
                   f_people: people,
                   f_goingwell: report.text,
                 };
