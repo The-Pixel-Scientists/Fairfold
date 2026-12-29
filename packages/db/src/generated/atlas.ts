@@ -99,6 +99,9 @@ export interface AtlasOpenGrant {
   placed_by: string | null;
   programme: string | null;
   publisher: string | null;
+  recipient_charity: string | null;
+  recipient_company: string | null;
+  recipient_key: string | null;
   recipient_kind: string;
   recipient_name: string | null;
   recipient_ref: string | null;
@@ -115,6 +118,20 @@ export interface AtlasPlaceChoice {
   place_key: string;
   place_name: string;
   region_code: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface AtlasRecipientMatch {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  organisation_id: string;
+  recipient_key: string | null;
+  recipient_name: string;
+  recipient_ref: string | null;
+  same: boolean;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
@@ -194,6 +211,7 @@ export interface DB {
   'atlas.open_funder': AtlasOpenFunder;
   'atlas.open_grant': AtlasOpenGrant;
   'atlas.place_choice': AtlasPlaceChoice;
+  'atlas.recipient_match': AtlasRecipientMatch;
   'atlas.saved_view': AtlasSavedView;
   'atlas.setting': AtlasSetting;
   'atlas.source': AtlasSource;
