@@ -469,6 +469,12 @@ export type Deposit = z.infer<typeof depositSchema>;
 
 export const MAX_PAID_IN = 500;
 
+/**
+ * How far back gifts are listed to be paid in. A charity that has recorded
+ * cash for years is not asked about money it banked long ago.
+ */
+export const PAY_IN_DAYS = 180;
+
 /** Gifts recorded by hand that reached the bank as one amount. */
 export const paidInInputSchema = z.strictObject({
   arrivedOn: day(fundraisingMessages.paidInOn),

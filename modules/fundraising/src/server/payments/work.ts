@@ -350,6 +350,8 @@ export async function readService(
     .executeTakeFirst();
   if (source === undefined) return 'missing';
   if (source.status === 'ended' || source.status === 'stopped') return [];
+  // Read past today already, which only the demo's are: they are not real accounts.
+  if (source.read_to !== null && source.read_to > deps.now()) return [];
 
   const secretOf = (): string => {
     if (source.sealed_secret === null || source.key_version === null || deps.unseal === undefined) {

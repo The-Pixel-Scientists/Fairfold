@@ -8,11 +8,13 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import {
   arrivalOf,
+  daysAfter,
   fundraisingMessages,
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
   incomingKinds,
   MAX_PAID_IN,
+  PAY_IN_DAYS,
   type Deposit,
   type DepositFilter,
   type DepositKind,
@@ -213,6 +215,7 @@ export function depositHandlers(deps: FundraisingDependencies) {
       .where('gift.status', '=', 'recorded')
       .where('gift.method_key', 'in', methods)
       .where('gift.deposit_id', 'is', null)
+      .where('gift.received_on', '>=', daysAfter(await deps.today(tx), -PAY_IN_DAYS))
       .where((eb) => eb('gift.id', 'not in', paidGifts(tx)));
     const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
     return { gifts: rows.slice(0, MAX_PAID_IN), more: rows.length > MAX_PAID_IN };

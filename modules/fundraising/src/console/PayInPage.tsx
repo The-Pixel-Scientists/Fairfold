@@ -77,8 +77,8 @@ function PayIn({ loaded: { gifts, more, choices } }: { loaded: Loaded }) {
           </span>
         }
       >
-        A gift of cash or a cheque waits here until you pay it in. Under Settings you can say which
-        ways of giving reach the bank together.
+        A gift of cash or a cheque waits here until you pay it in, for up to six months. Under
+        Settings you can say which ways of giving reach the bank together.
       </EmptyState>
     );
   }
@@ -87,6 +87,9 @@ function PayIn({ loaded: { gifts, more, choices } }: { loaded: Loaded }) {
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <Panel title="The gifts">
         <div id="giftIds" tabIndex={-1} className="flex flex-col gap-3">
+          <p className="text-body text-muted">
+            Gifts from the last six months that no paying-in slip has been recorded for.
+          </p>
           <p role="status" className="text-body text-ink">
             {chosen.length === 0
               ? 'Tick each gift that was on the paying-in slip.'
