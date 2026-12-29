@@ -34,6 +34,12 @@ const claimed: FieldClassification = {
   retention: { kind: 'fixed', days: 1, from: 'keep_until', policy: 'gift_aid_records' },
 };
 
+/** Who paid, on a payment that is not a gift. Sooner where somebody said it never was one. */
+const payer: FieldClassification = {
+  sensitivity: 'personal',
+  retention: { kind: 'fixed', days: 365, from: 'created_at', policy: 'payment_payers' },
+};
+
 const key = { tenant_id: internal, id: internal } as const;
 const made = { created_at: internal, created_by: internal } as const;
 const changed = { ...made, updated_at: internal, updated_by: internal } as const;
@@ -187,8 +193,9 @@ export const fundraising = {
     status: internal,
     ...made,
   },
-  // Who paid is emptied once the payment is a gift, and ninety days after
-  // somebody says it is not one.
+  // Who paid is emptied once the payment is a gift, ninety days after somebody
+  // says it is not one, and after a year whatever was said. The service's own
+  // name for them goes with it, but stays on a gift until its donor is erased.
   'fundraising.payment': {
     ...key,
     amount_minor: internal,
@@ -197,14 +204,14 @@ export const fundraising = {
     decided_at: internal,
     decided_by: internal,
     deposit_id: internal,
-    detail: personal,
+    detail: payer,
     external_id: personal,
     fee_minor: internal,
     gift_id: internal,
     import_id: internal,
     kind: internal,
-    payer_email: personal,
-    payer_name: personal,
+    payer_email: payer,
+    payer_name: payer,
     payer_ref: personal,
     payment_ref: personal,
     platform: internal,

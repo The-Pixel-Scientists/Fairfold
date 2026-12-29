@@ -183,7 +183,7 @@ export {
   splitMinor,
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
-export { holdsWords, likeContaining, searchKey } from './search-words.ts';
+export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
   CALENDAR_TYPE,

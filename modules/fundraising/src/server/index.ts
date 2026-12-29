@@ -34,7 +34,6 @@ export { fundraisingErasure } from './erasure.ts';
 export { sendLetter, type LetterJobDependencies, type SendOutcome } from './letters.ts';
 export { openService } from './payments/open.ts';
 export {
-  forgetPayers,
   readService,
   sourcesToRead,
   type NextRead,

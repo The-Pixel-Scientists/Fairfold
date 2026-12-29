@@ -21,6 +21,19 @@ export const NAMED = {
   postcode: 'ZZ1 1ZZ',
 } as const;
 
+export const settingsRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  words: JSON.stringify({ methods: [] }),
+  letters: JSON.stringify([{ key: 'thank_you' }]),
+  gift_aid: JSON.stringify({}),
+  thank_days: 7,
+  warn_days: 30,
+  late_days: 5,
+  lapse_months: 18,
+  updated_by: member,
+  ...change,
+});
+
 export const campaignRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   name: `Synthetic campaign ${randomUUID()}`,

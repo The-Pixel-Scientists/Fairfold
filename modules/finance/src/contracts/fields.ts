@@ -6,7 +6,7 @@
 // with its own catalogue message, which a plain enum cannot carry through
 // messageForIssue().
 
-import { MAX_MONEY_MINOR } from '@pixel-scientists/domain/platform';
+import { MAX_MONEY_MINOR, visibleWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
@@ -97,6 +97,7 @@ export const pageSchema = z.coerce.number().int().min(1).max(100_000).default(1)
 /** Words to search by, in a query. */
 export const searchSchema = z
   .string()
+  .overwrite(visibleWords)
   .trim()
   .max(100, says(financeMessages.searchTooLong))
   .default('');
