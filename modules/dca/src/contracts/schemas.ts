@@ -5,7 +5,7 @@
 // list refuses a value with its own catalogue message, which a plain enum
 // cannot carry through messageForIssue().
 
-import { MAX_MONEY_MINOR } from '@pixel-scientists/domain/platform';
+import { MAX_MONEY_MINOR, visibleWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { dcaMessages, says, type DcaMessage } from './messages.ts';
@@ -103,7 +103,12 @@ export const amount = (message: DcaMessage, min = 1) => whole(min, MAX_MONEY_MIN
 export const pageSchema = z.coerce.number().int().min(1).max(100_000).default(1);
 
 /** Words to search by, in a query. */
-export const searchSchema = z.string().trim().max(100, says(dcaMessages.searchTooLong)).default('');
+export const searchSchema = z
+  .string()
+  .overwrite(visibleWords)
+  .trim()
+  .max(100, says(dcaMessages.searchTooLong))
+  .default('');
 
 /** What a refinement adds to an issue for a message from the catalogue. */
 export const issueOf = (message: DcaMessage) => ({ message, params: says(message).params });
