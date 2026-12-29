@@ -30,10 +30,12 @@ export const practiceItems: readonly PackageItem[] = [
   { kind: 'bank', id: 'practice-current', parentId: null, name: 'Current account', class: 'bank' },
   { kind: 'bank', id: 'practice-grants', parentId: null, name: 'Grants account', class: 'bank' },
   account('200', 'Donations and legacies', 'revenue'),
+  account('210', 'Gift Aid', 'revenue'),
   account('260', 'Money returned by grantees', 'revenue'),
   account('300', 'Grants to organisations', 'expense'),
   account('310', 'Grants to people', 'expense'),
   account('320', 'Programme costs', 'expense'),
+  account('410', 'Payment processing fees', 'expense'),
   account('610', 'Loans and recoverable grants', 'asset'),
   account('840', 'Grants payable', 'liability'),
   ...category('programme', 'Programme', ['Communities', 'Young people', 'Research', 'Emergency']),
@@ -43,7 +45,7 @@ export const practiceItems: readonly PackageItem[] = [
 export const practiceClient: AccountsClient = {
   organisation: () => Promise.resolve({ name: 'Practice accounts', currency: 'GBP' }),
   items: () => Promise.resolve(practiceItems),
-  contact: ({ id }) => Promise.resolve(`practice-${id}`),
+  contact: ({ id }) => Promise.resolve(`practice-${id ?? 'income'}`),
   // Each id follows from the record's number, so making one again changes nothing.
   find: () => Promise.resolve(new Map()),
   create: ({ number, arriveAs, settles }) =>
@@ -54,7 +56,8 @@ export const practiceClient: AccountsClient = {
     Promise.resolve(
       new Map(
         records.map(({ kind, externalId, settles }) => {
-          const throughBank = settles || ['payment', 'return', 'repayment'].includes(kind);
+          const throughBank =
+            settles || ['payment', 'return', 'repayment', 'income', 'income_back'].includes(kind);
           return [
             externalId,
             {

@@ -502391,11 +502391,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -502408,7 +502415,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -502416,10 +502426,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -502429,6 +502443,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -502606,6 +502621,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -503080,11 +503096,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -503097,7 +503120,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -503105,10 +503131,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -503118,6 +503148,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -503295,6 +503326,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -503719,11 +503751,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -503736,7 +503775,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -503744,10 +503786,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -503757,6 +503803,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -503934,6 +503981,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -504221,11 +504269,11 @@
                 "properties": {
                   "startOn": { "type": "string", "format": "date" },
                   "sends": {
-                    "maxItems": 5,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                      "enum": ["awards", "payments", "returns", "repayments", "owed", "income"]
                     }
                   },
                   "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -504238,11 +504286,25 @@
                       "payable": { "type": ["string", "null"] },
                       "bank": { "type": ["string", "null"] },
                       "returned": { "type": ["string", "null"] },
-                      "receivable": { "type": ["string", "null"] }
+                      "receivable": { "type": ["string", "null"] },
+                      "donations": { "type": ["string", "null"] },
+                      "gift_aid": { "type": ["string", "null"] },
+                      "fees": { "type": ["string", "null"] }
                     },
-                    "required": ["grants", "work", "payable", "bank", "returned", "receivable"],
+                    "required": [
+                      "grants",
+                      "work",
+                      "payable",
+                      "bank",
+                      "returned",
+                      "receivable",
+                      "donations",
+                      "gift_aid",
+                      "fees"
+                    ],
                     "additionalProperties": false
                   },
+                  "donorsName": { "type": "string", "maxLength": 200 },
                   "programmeCategoryId": { "type": ["string", "null"] },
                   "fundCategoryId": { "type": ["string", "null"] }
                 },
@@ -504252,6 +504314,7 @@
                   "paymentsAs",
                   "arriveAs",
                   "accounts",
+                  "donorsName",
                   "programmeCategoryId",
                   "fundCategoryId"
                 ],
@@ -504342,11 +504405,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -504359,7 +504429,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -504367,10 +504440,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -504380,6 +504457,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -504557,6 +504635,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -504917,11 +504996,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -504934,7 +505020,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -504942,10 +505031,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -504955,6 +505048,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -505132,6 +505226,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -505492,11 +505587,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -505509,7 +505611,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -505517,10 +505622,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -505530,6 +505639,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -505707,6 +505817,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -506062,9 +506173,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -506284,9 +506404,10 @@
                   "subject": { "type": "string", "enum": ["programme", "fund", "owed_kind"] },
                   "key": { "type": "string" },
                   "accountCode": { "type": ["string", "null"] },
+                  "incomeAccountCode": { "type": ["string", "null"] },
                   "optionId": { "type": ["string", "null"] }
                 },
-                "required": ["subject", "key", "accountCode", "optionId"],
+                "required": ["subject", "key", "accountCode", "incomeAccountCode", "optionId"],
                 "additionalProperties": false
               }
             }
@@ -506369,9 +506490,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -506591,7 +506721,18 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["award", "bill", "payment", "return", "repayment", "owed", "owed_receipt"]
+              "enum": [
+                "award",
+                "bill",
+                "payment",
+                "return",
+                "repayment",
+                "owed",
+                "owed_receipt",
+                "income",
+                "income_back",
+                "income_even"
+              ]
             },
             "in": "query",
             "name": "kind",
@@ -506632,7 +506773,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "sourceId": {
@@ -506738,6 +506882,8 @@
                                 "no_payable",
                                 "no_bank",
                                 "no_receivable",
+                                "no_donations",
+                                "no_fees",
                                 "gone_account",
                                 "other_currency",
                                 "bill_first",
@@ -507037,7 +507183,10 @@
                             "return",
                             "repayment",
                             "owed",
-                            "owed_receipt"
+                            "owed_receipt",
+                            "income",
+                            "income_back",
+                            "income_even"
                           ]
                         },
                         "sourceId": {
@@ -507305,7 +507454,10 @@
                             "return",
                             "repayment",
                             "owed",
-                            "owed_receipt"
+                            "owed_receipt",
+                            "income",
+                            "income_back",
+                            "income_even"
                           ]
                         },
                         "sourceId": {
@@ -507565,7 +507717,18 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["award", "bill", "payment", "return", "repayment", "owed", "owed_receipt"]
+              "enum": [
+                "award",
+                "bill",
+                "payment",
+                "return",
+                "repayment",
+                "owed",
+                "owed_receipt",
+                "income",
+                "income_back",
+                "income_even"
+              ]
             },
             "in": "query",
             "name": "kind",
@@ -507621,7 +507784,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "sourceId": {
@@ -507783,6 +507949,7 @@
                                   "voided_there",
                                   "gone_here",
                                   "written_off_here",
+                                  "changed_here",
                                   "back_here"
                                 ]
                               },
@@ -508132,7 +508299,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -508294,6 +508464,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -509108,7 +509279,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -509270,6 +509444,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -509742,11 +509917,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -509759,7 +509941,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -509767,10 +509952,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -509780,6 +509969,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -509957,6 +510147,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -510269,7 +510460,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -510431,6 +510625,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -511013,9 +511208,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -511370,11 +511574,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -511387,7 +511598,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -511395,10 +511609,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -511408,6 +511626,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -511585,6 +511804,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -512258,7 +512478,10 @@
                                 "return",
                                 "repayment",
                                 "owed",
-                                "owed_receipt"
+                                "owed_receipt",
+                                "income",
+                                "income_back",
+                                "income_even"
                               ]
                             },
                             "sourceId": {
@@ -512424,7 +512647,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -512873,7 +513099,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -513901,7 +514130,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -514302,7 +514534,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -514703,7 +514938,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {

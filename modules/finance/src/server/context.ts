@@ -255,6 +255,30 @@ export interface AccountsProject {
   readonly paymentIds: readonly string[];
 }
 
+/**
+ * A sum that reached the bank for gifts or Gift Aid, as the accounts package
+ * is told of it (ADR 0100). Its lines in, less its lines out, are
+ * `netMinor`, which is below zero where money left the bank.
+ */
+export interface AccountsIncome {
+  readonly id: string;
+  /** What it is, such as `Stripe payout`. */
+  readonly label: string;
+  /** Who paid it in, such as a payment service; null where donors did. */
+  readonly payer: string | null;
+  readonly reference: string | null;
+  readonly arrivedOn: string;
+  readonly currency: string;
+  readonly netMinor: number;
+  readonly path: string;
+  readonly lines: readonly {
+    readonly kind: 'gift' | 'gift_aid' | 'refund' | 'dispute' | 'fee' | 'other';
+    readonly amountMinor: number;
+    readonly out: boolean;
+    readonly fundId: string | null;
+  }[];
+}
+
 /** The funds, and the parts of awards and payments that draw on them, by the award's or payment's id. */
 export interface AccountsFunds {
   readonly funds: readonly {
@@ -266,6 +290,8 @@ export interface AccountsFunds {
     string,
     readonly { readonly fundId: string; readonly amountMinor: number }[]
   >;
+  /** Where income goes that nobody chose a fund for, if the organisation says. */
+  readonly incomeFundId: string | null;
 }
 
 /** One piece of work for the worker on a link. */
@@ -282,6 +308,8 @@ export interface AccountsParts {
   readonly awards: (tx: Tx) => Promise<readonly AccountsAward[]>;
   /** Every project with any money to it; none where Activities is off. */
   readonly projects: (tx: Tx) => Promise<readonly AccountsProject[]>;
+  /** Every sum that reached the bank from a day on; null where Fundraising is off. */
+  readonly income: (tx: Tx, from: string) => Promise<readonly AccountsIncome[] | null>;
   /** Every programme; none where the grant tool is off. */
   readonly programmes: (
     tx: Tx,

@@ -72,6 +72,7 @@ export interface FinanceAccountsLink {
   checked_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  donors_name: Generated<string>;
   ended_at: Timestamp | null;
   ended_by: string | null;
   file_layout: Json | null;
@@ -97,6 +98,7 @@ export interface FinanceAccountsLink {
 export interface FinanceAccountsMapping {
   account_code: string | null;
   id: Generated<string>;
+  income_account_code: string | null;
   link_id: string;
   option_id: string | null;
   subject: string;
@@ -128,6 +130,7 @@ export interface FinanceAccountsRecord {
   number: string;
   party_id: string | null;
   path: string | null;
+  payer_name: string | null;
   problem: string | null;
   problem_detail: string | null;
   put_right_at: Timestamp | null;
