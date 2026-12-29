@@ -96,6 +96,15 @@ describe('visit list', () => {
     vi.useRealTimers();
   });
 
+  it('opens the calendar on the month it is where the organisation is (#728)', async () => {
+    // Half past midnight on 1 August in London is still 31 July in UTC.
+    vi.useFakeTimers({ now: new Date('2027-07-31T23:30:00Z'), toFake: ['Date'] });
+    stubFetch({ 'GET /console/visits': { status: 200, body: { visits: [], nextCursor: null } } });
+    open('/assure/visits/calendar');
+    expect(await screen.findByRole('heading', { name: 'August 2027' })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
   it('links to the other due diligence lists and marks this one as the current page', async () => {
     stubFetch({ 'GET /console/visits': { status: 200, body: { visits: [], nextCursor: null } } });
     open('/assure/visits');
