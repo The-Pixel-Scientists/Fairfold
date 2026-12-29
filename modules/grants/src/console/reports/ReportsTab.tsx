@@ -9,19 +9,20 @@ import {
   AnswerView,
   asProblem,
   Button,
+  ConfirmButton,
   DateInput,
   EmptyState,
   ErrorSummary,
   FormField,
   Input,
   Panel,
+  SaidNotice,
   Tag,
   Textarea,
   useCan,
   useLoad,
   useSubmit,
   WhenLoaded,
-  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -457,17 +458,17 @@ function ReportItem({
       )}
       {canChange && report.state === 'due' && (
         <div>
-          <Button
-            variant="quiet"
-            onClick={() =>
-              void run(async () => {
-                await deleteReport(submissionId, report.id);
-                onChange(null, report.id);
-              })
-            }
-          >
-            Remove<span className="sr-only"> {report.title}</span>
-          </Button>
+          <ConfirmButton
+            label="Remove"
+            about={report.title}
+            title="Remove this report?"
+            detail={`${report.title} goes from the grant, and the grant holder is no longer asked for it. You can add a report again.`}
+            submit="Remove report"
+            action={() => deleteReport(submissionId, report.id)}
+            onDone={() => {
+              onChange(null, report.id);
+            }}
+          />
         </div>
       )}
       {canChange && report.state === 'submitted' && (

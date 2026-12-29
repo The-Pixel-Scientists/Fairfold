@@ -11,6 +11,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   asProblem,
   Button,
+  ConfirmButton,
   DataTable,
   EmptyState,
   FormField,
@@ -19,13 +20,13 @@ import {
   LongText,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Stats,
   Tag,
   useCan,
   useLoad,
   WhenLoaded,
-  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -315,17 +316,20 @@ function Invitations({
       cell: (row) =>
         canManage &&
         row.revokedAt === null && (
-          <Button
-            onClick={() => {
-              void run(
-                () => call(revokeInvitation, { params: { roundId, invitationId: row.id } }),
-                'Invitation withdrawn.',
-              );
+          // The organisation's link stops working and it has to be invited again, so this asks first.
+          <ConfirmButton
+            label="Withdraw"
+            about={`the invitation to ${row.organisation.name}`}
+            title="Withdraw this invitation?"
+            detail={`${row.organisation.name} can no longer apply to this round with it. To let them apply after all, invite them again.`}
+            submit="Withdraw invitation"
+            action={() => call(revokeInvitation, { params: { roundId, invitationId: row.id } })}
+            onDone={(next) => {
+              setProblem('');
+              onChange(next);
+              setNotice('Invitation withdrawn.');
             }}
-          >
-            Withdraw
-            <span className="sr-only"> the invitation to {row.organisation.name}</span>
-          </Button>
+          />
         ),
     },
   ];
