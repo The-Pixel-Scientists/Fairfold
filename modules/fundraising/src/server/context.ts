@@ -196,6 +196,15 @@ export interface Tenant {
   readonly startMonth: number;
 }
 
+/** The currencies an organisation uses, which the worker may read too. */
+export async function readCurrencies(tx: Tx): Promise<readonly string[]> {
+  const row = await fundraisingDb(tx)
+    .selectFrom('app.tenant')
+    .select(['base_currency', 'award_currencies'])
+    .executeTakeFirstOrThrow();
+  return [...new Set([row.base_currency, ...row.award_currencies])];
+}
+
 export async function readTenant(tx: Tx): Promise<Tenant> {
   const row = await fundraisingDb(tx)
     .selectFrom('app.tenant')

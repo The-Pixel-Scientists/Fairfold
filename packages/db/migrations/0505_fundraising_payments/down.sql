@@ -53,6 +53,7 @@ ALTER TABLE fundraising.gift_import
   DROP COLUMN fund_id,
   DROP COLUMN claims_gift_aid;
 REVOKE SELECT ON fundraising.settings, fundraising.campaign FROM app_worker;
+REVOKE SELECT (award_currencies) ON app.tenant FROM app_worker;
 REVOKE INSERT (tenant_id, donor_party_id, received_on, amount_minor, currency, method_key,
                reference, campaign_id, fund_id, promise_id, note, created_by, updated_by)
    ON fundraising.gift FROM app_worker;

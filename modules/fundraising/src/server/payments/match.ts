@@ -89,16 +89,32 @@ export async function briefGifts(
 
 const keyOf = (platform: string, ref: string) => `${platform} ${ref}`;
 
-/** Whose the last payment from the same payer was, by the service's own name for them. */
+/** Money won back is whose the payment was. Any other is whose the same payer's last one was. */
+const payerKeyOf = (row: WaitingPayment): string | null =>
+  row.kind === 'payment'
+    ? row.payer_ref === null
+      ? null
+      : keyOf(row.platform, row.payer_ref)
+    : row.payment_ref === null
+      ? null
+      : keyOf(row.platform, `payment ${row.payment_ref}`);
+
+/** Who paid before, by the service's own names for them and for what they paid. */
 async function paidBefore(tx: Tx, rows: readonly WaitingPayment[]) {
-  const refs = present(rows.map((row) => row.payer_ref));
+  const refs = present(rows.map((row) => (row.kind === 'payment' ? row.payer_ref : null)));
+  const about = present(rows.map((row) => (row.kind === 'payment' ? null : row.payment_ref)));
   const found = new Map<string, { readonly donorId: string; readonly promiseId: string | null }>();
-  if (refs.length === 0) return found;
+  if (refs.length + about.length === 0) return found;
   const before = await fundraisingDb(tx)
     .selectFrom('fundraising.payment as p')
     .innerJoin('fundraising.gift as g', 'g.id', 'p.gift_id')
-    .select(['p.platform', 'p.payer_ref', 'g.donor_party_id', 'g.promise_id'])
-    .where('p.payer_ref', 'in', refs)
+    .select(['p.platform', 'p.payer_ref', 'p.payment_ref', 'g.donor_party_id', 'g.promise_id'])
+    .where((eb) =>
+      eb.or([
+        ...(refs.length === 0 ? [] : [eb('p.payer_ref', 'in', refs)]),
+        ...(about.length === 0 ? [] : [eb('p.payment_ref', 'in', about)]),
+      ]),
+    )
     .where('p.kind', 'in', [...incomingKinds])
     .where('g.donor_party_id', 'is not', null)
     .orderBy('p.taken_on')
@@ -108,10 +124,13 @@ async function paidBefore(tx: Tx, rows: readonly WaitingPayment[]) {
   for (const {
     platform,
     payer_ref: ref,
+    payment_ref: paid,
     donor_party_id: donorId,
     promise_id: promiseId,
   } of before) {
-    if (ref !== null && donorId !== null) found.set(keyOf(platform, ref), { donorId, promiseId });
+    if (donorId === null) continue;
+    if (ref !== null) found.set(keyOf(platform, ref), { donorId, promiseId });
+    if (paid !== null) found.set(keyOf(platform, `payment ${paid}`), { donorId, promiseId });
   }
   return found;
 }
@@ -181,8 +200,8 @@ export async function matchPayments(
   const taken = new Set<string>();
   return new Map(
     rows.map((row) => {
-      const last =
-        row.payer_ref === null ? undefined : before.get(keyOf(row.platform, row.payer_ref));
+      const payer = payerKeyOf(row);
+      const last = payer === null ? undefined : before.get(payer);
       const known = last !== undefined && donors.has(last.donorId);
       const { id, by } = known
         ? { id: last.donorId, by: 'payer' as const }

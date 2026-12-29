@@ -272,6 +272,8 @@ const legacyStage = (key: string, label: string, outcome: LegacyOutcome = 'open'
 const SHIPPED_ARRIVALS: Readonly<Partial<Record<string, Arrival>>> = {
   cheque: 'together',
   cash: 'together',
+  card: 'together',
+  direct_debit: 'together',
   platform: 'together',
   charity_account: 'together',
   payroll: 'together',
@@ -320,6 +322,8 @@ export const shippedFundraisingSettings: FundraisingSettings = {
     methods: words({
       transfer: 'Bank transfer',
       standing_order: 'Standing order',
+      direct_debit: 'Direct Debit',
+      card: 'Card',
       cheque: 'Cheque',
       cash: 'Cash',
       platform: 'Online giving page',

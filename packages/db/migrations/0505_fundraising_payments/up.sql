@@ -252,6 +252,8 @@ GRANT INSERT (tenant_id, donor_party_id, received_on, amount_minor, currency, me
               reference, campaign_id, fund_id, promise_id, note, created_by, updated_by)
    ON fundraising.gift TO app_worker;
 GRANT SELECT ON fundraising.settings, fundraising.campaign TO app_worker;
+-- A payment in a currency the organisation does not use waits for somebody.
+GRANT SELECT (award_currencies) ON app.tenant TO app_worker;
 GRANT SELECT (replaces_id, given_back_on, void_reason) ON fundraising.gift TO app_warehouse;
 
 -- What a service, or the file somebody took in from one, says happened to

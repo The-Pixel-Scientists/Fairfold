@@ -15,7 +15,12 @@ import {
   type FundraisingAuditAction,
   type PaymentService,
 } from '../../contracts/index.ts';
-import { fundraisingDb, readTenant, type FundraisingDependencies, type Tx } from '../context.ts';
+import {
+  fundraisingDb,
+  readCurrencies,
+  type FundraisingDependencies,
+  type Tx,
+} from '../context.ts';
 import { mayUse, readSettings } from '../settings.ts';
 import { asWork, leaveOutReturns, makeGift, paymentWork, settleDeposits } from './decide.ts';
 import { isCertain, matchPayments } from './match.ts';
@@ -264,7 +269,7 @@ async function recordKnown(
 ): Promise<void> {
   // A way to give that was archived since is for somebody to change, not to go on using.
   if (!mayUse(await readSettings(tx), 'methods', source.method_key)) return;
-  const { currencies } = await readTenant(tx);
+  const currencies = await readCurrencies(tx);
   const campaign =
     source.campaign_id === null
       ? undefined
