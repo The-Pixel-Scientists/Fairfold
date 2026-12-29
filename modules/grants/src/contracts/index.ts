@@ -625,6 +625,7 @@ export {
 export {
   applicationsUnderWaySchema,
   getApplicationsUnderWay,
+  ENOUGH_UNSENT,
   LATELY_DAYS,
   underWaySchema,
   type ApplicationsUnderWay,

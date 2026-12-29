@@ -4,7 +4,7 @@
 // The database counts them, so no application's answers, applicant or
 // organisation is ever read here.
 
-import { LATELY_DAYS } from '../../contracts/index.ts';
+import { ENOUGH_UNSENT, LATELY_DAYS } from '../../contracts/index.ts';
 import type { ApplicationsUnderWay } from '../../contracts/index.ts';
 import { openRounds } from '../applications/rounds.ts';
 import { applicationsDb } from '../applications/tables.ts';
@@ -38,7 +38,7 @@ export async function getApplicationsUnderWay({
     .orderBy('r.id')
     .execute();
   if (rounds.length === 0) return { rounds: [] };
-  const lately = new Date(Date.now() - LATELY_DAYS * 24 * 60 * 60 * 1000);
+  const since = new Date(Date.now() - LATELY_DAYS * 24 * 60 * 60 * 1000);
   const counted = await countDb(tx)
     .selectFrom('grants.application')
     .select((eb) => {
@@ -48,14 +48,14 @@ export async function getApplicationsUnderWay({
         count.filterWhere('submitted_at', 'is', null).as('unsent'),
         count
           .filterWhere('submitted_at', 'is', null)
-          .filterWhere('created_at', '>=', lately)
+          .filterWhere('created_at', '>=', since)
           .as('started_lately'),
         count
           .filterWhere('submitted_at', 'is', null)
-          .filterWhere('updated_at', '>=', lately)
-          .as('saved_lately'),
+          .filterWhere('updated_at', '>=', since)
+          .as('changed_lately'),
         count.filterWhere('submitted_at', 'is not', null).as('sent'),
-        count.filterWhere('submitted_at', '>=', lately).as('sent_lately'),
+        count.filterWhere('submitted_at', '>=', since).as('sent_lately'),
       ];
     })
     .where(
@@ -69,15 +69,18 @@ export async function getApplicationsUnderWay({
   return {
     rounds: rounds.map((round) => {
       const count = countOf.get(round.id);
+      const unsent = Number(count?.unsent ?? 0);
+      const lately = (counted: string | undefined) =>
+        unsent > 0 && unsent < ENOUGH_UNSENT ? null : Number(counted ?? 0);
       return {
         id: round.id,
         title: round.title,
         programme: { id: round.programme_id, title: round.programme_title },
         closesAt: round.closes_at.toISOString(),
         timezone: round.timezone,
-        unsent: Number(count?.unsent ?? 0),
-        startedLately: Number(count?.started_lately ?? 0),
-        savedLately: Number(count?.saved_lately ?? 0),
+        unsent,
+        startedLately: lately(count?.started_lately),
+        changedLately: lately(count?.changed_lately),
         sent: Number(count?.sent ?? 0),
         sentLately: Number(count?.sent_lately ?? 0),
       };

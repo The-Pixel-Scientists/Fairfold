@@ -19,6 +19,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
+import { ENOUGH_UNSENT } from '../../contracts/index.ts';
 import type { ApplicationsUnderWay } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { SUBMISSIONS_PATH } from '../submissions/paths.ts';
@@ -28,6 +29,8 @@ import { dashboardPath } from './paths.ts';
 import {
   closesWords,
   daysLeft,
+  latelyIn,
+  latelyWords,
   loadUnderWay,
   nearestWords,
   type RoundUnderWay,
@@ -67,13 +70,13 @@ const columns: readonly Column<RoundUnderWay>[] = [
     key: 'started',
     header: 'Started this week',
     align: 'end',
-    cell: (round) => formatNumber(round.startedLately),
+    cell: (round) => latelyWords(round.startedLately),
   },
   {
-    key: 'saved',
-    header: 'Worked on this week',
+    key: 'changed',
+    header: 'Changed this week',
     align: 'end',
-    cell: (round) => formatNumber(round.savedLately),
+    cell: (round) => latelyWords(round.changedLately),
   },
   {
     key: 'sent',
@@ -100,7 +103,7 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
   const total = (pick: (round: RoundUnderWay) => number) =>
     rounds.reduce((sum, round) => sum + pick(round), 0);
   const unsent = total((round) => round.unsent);
-  const saved = total((round) => round.savedLately);
+  const lately = latelyIn(rounds);
   const sent = total((round) => round.sent);
   return (
     <div className="flex flex-col gap-6">
@@ -111,13 +114,18 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
           {
             label: 'Being written',
             value: formatNumber(unsent),
-            detail: `${formatNumber(total((round) => round.startedLately))} started this week`,
+            detail:
+              lately === null ? undefined : `${formatNumber(lately.started)} started this week`,
           },
           {
-            label: 'Worked on this week',
-            value: formatNumber(saved),
+            label: 'Changed this week',
+            value: lately === null ? '–' : formatNumber(lately.changed),
             detail:
-              unsent === 0 ? 'Nothing waiting' : `${percent(saved, unsent)} of those being written`,
+              unsent === 0
+                ? 'Nothing waiting'
+                : lately === null
+                  ? 'Too few to say'
+                  : `${percent(lately.changed, lately.unsent)} of ${formatNumber(lately.unsent)} being written`,
           },
           {
             label: 'Sent',
@@ -160,8 +168,9 @@ function UnderWayView({ rounds }: ApplicationsUnderWay) {
       </Panel>
       <p className="max-w-prose text-sm text-muted">
         This week means the last seven days. You see how many applications are being written, and
-        never what is in one or who is writing it. An application belongs to the applicant until
-        they send it.
+        never what is in one or who is writing it: an application belongs to the applicant until
+        they send it. So a round with fewer than {ENOUGH_UNSENT} being written shows no figures for
+        this week, which could give away who is behind.
       </p>
     </div>
   );

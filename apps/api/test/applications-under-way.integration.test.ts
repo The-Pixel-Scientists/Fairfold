@@ -5,7 +5,7 @@
 // says nothing of whose they are, and reaches no other funder and no
 // applicant.
 
-import type { ApplicationsUnderWay } from '@pixel-scientists/grants/contracts';
+import { ENOUGH_UNSENT, type ApplicationsUnderWay } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
@@ -46,12 +46,20 @@ describe('applications under way', () => {
     const counts = await read();
     expect(counts.rounds.find(({ id }) => id === round.id)).toMatchObject({
       unsent: 2,
-      startedLately: 1,
-      savedLately: 2,
+      // Too few being written to say which of them has gone quiet.
+      startedLately: null,
+      changedLately: null,
       sent: 1,
       sentLately: 1,
     });
     expect(JSON.stringify(counts)).not.toMatch(/Synthetic|Allotment|answers/);
+
+    for (let more = 2; more < ENOUGH_UNSENT; more += 1) await t.aDraft(t.ann, round.id);
+    expect((await read()).rounds.find(({ id }) => id === round.id)).toMatchObject({
+      unsent: 5,
+      startedLately: 4,
+      changedLately: 5,
+    });
 
     const other = await read(t.managerB);
     expect(other.rounds.map(({ id }) => id)).not.toContain(round.id);
