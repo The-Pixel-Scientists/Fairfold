@@ -452,10 +452,15 @@ describe('small donations in cash', () => {
       ]);
 
       // A donation of £50 was never small, whatever is left of it.
-      await take(back('R-2', 'C-2', 2_500));
-      await answer(giveBack(-2_500));
-      const again = await answer<Claim>(choose(next, [taxYear]));
-      expect(again.small).toEqual(made.small);
+      for (const [reference, amountMinor] of [
+        ['R-2', 2_500],
+        ['R-3', 510],
+      ] as const) {
+        await take(back(reference, 'C-2', amountMinor));
+        await answer(giveBack(-amountMinor));
+        const again = await answer<Claim>(choose(next, [taxYear]));
+        expect(again.small, reference).toEqual(made.small);
+      }
     });
   });
 });

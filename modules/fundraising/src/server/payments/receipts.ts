@@ -51,7 +51,8 @@ interface ReceiptWriter {
 
 /**
  * Those of some payments that a receipt was written for before. A payment can
- * be recorded, said to be no gift, and then recorded again.
+ * be recorded, said to be no gift, and then recorded again. Where it was
+ * somebody else's after all, they have had no receipt.
  */
 async function alreadyReceipted(
   tx: Tx,
@@ -60,7 +61,7 @@ async function alreadyReceipted(
   const rows = await fundraisingDb(tx)
     .selectFrom('fundraising.letter as l')
     .innerJoin('fundraising.gift as g', 'g.id', 'l.receipt_for')
-    .select('g.reference')
+    .select(['g.reference', 'l.person_id'])
     .where(
       'g.reference',
       'in',
@@ -70,7 +71,7 @@ async function alreadyReceipted(
     .where('g.void_reason', '=', 'mistake')
     .where('l.status', '<>', 'failed')
     .execute();
-  return new Set(rows.flatMap(({ reference }) => reference ?? []));
+  return new Set(rows.map(({ reference, person_id: id }) => `${id ?? ''}:${reference ?? ''}`));
 }
 
 /** Writes a receipt for each gift whose donor is a person who can be emailed. */
@@ -93,7 +94,7 @@ export async function writeReceipts(
   const had = await alreadyReceipted(tx, recent);
   const reachable = recent.filter(
     ({ donorId, reference }) =>
-      !had.has(reference) &&
+      !had.has(`${donorId}:${reference}`) &&
       people.get(donorId)?.some(({ id, canEmail }) => id === donorId && canEmail),
   );
   if (reachable.length === 0) return 0;

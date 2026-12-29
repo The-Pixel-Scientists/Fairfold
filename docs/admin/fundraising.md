@@ -133,8 +133,10 @@ Then connect it:
    and never shown again.
 4. Under **Read payments from**, choose the day to start. If you have recorded
    gifts from this account by hand, choose the day after the last one. Payments
-   from before that day can still be in the first payouts. They are marked **Not
-   gifts** for you, so the payout adds up. PayPal looks back three years at most.
+   from before that day can still be in the first payouts. They wait under
+   **Payments** and are marked **From before you started**. Match each to the
+   gift you recorded, or say it is not a gift, and the payout then adds up.
+   PayPal looks back three years at most.
 5. Under **The gifts it makes**, say how they were paid. Choose a campaign or a
    fund only if everything paid through this account is for it.
 6. Leave **Record a payment by itself when we already know the donor** off until

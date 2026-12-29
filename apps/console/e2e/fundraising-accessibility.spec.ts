@@ -94,6 +94,8 @@ const settings = {
     wordingOne: 'I want to Gift Aid this donation to {{charity}}.',
     wordingAll: 'I want to Gift Aid every donation I make to {{charity}}.',
   },
+  receipts: { templateKey: null, thanks: false },
+  smallDonations: { on: true, methods: ['cash'], collections: [] },
   contactPurposes: ['supporter_news'],
   thankDays: 14,
   warnDays: 30,
@@ -229,6 +231,7 @@ const letterRow = {
   subject: 'Thank you for your gift',
   sentOn: '2026-12-12',
   gifts: 1,
+  receipt: false,
   by: sam,
 };
 
@@ -265,6 +268,7 @@ const claimRow = {
   donationsMinor: 292_000,
   adjustmentMinor: 2_500,
   taxMinor: 70_500,
+  smallMinor: 20_000,
   sentOn: null,
   settledOn: null,
   receivedMinor: null,
@@ -304,6 +308,7 @@ const service = {
   campaign: winter,
   fund: general,
   recordsKnown: true,
+  receipts: true,
   readTo: stamp,
   checkedAt: stamp,
   waiting: 9,
@@ -332,7 +337,8 @@ const paymentRow = {
   detail: 'In memory of a synthetic person who learned to swim at the old pier',
   reference: 'txn_3SyntheticReference0001',
   gift: null,
-  payout: { id: DEPOSIT, on: '2026-12-15' },
+  payout: { id: DEPOSIT, on: '2026-12-15', coming: false },
+  beforeStart: false,
   match: { ...nobody, donor: ada, by: 'email', promiseId: PROMISE, campaign: winter },
   back: null,
 };
@@ -539,6 +545,9 @@ const services = {
   'GET /console/gifts-to-pay-in': ok({
     gifts: [giftRow, { ...giftRow, id: uuid(106), donor: null, amountMinor: 900 }],
     more: true,
+    since: '2026-06-25',
+    smallSince: '2024-04-06',
+    older: 3,
   }),
 };
 
@@ -628,6 +637,7 @@ const states = [
       claimBy: '2031-03-31',
       declarationId: null,
       claim: null,
+      smallClaims: [],
       givenBack: null,
       givenBackOn: null,
       payment: null,
@@ -635,7 +645,9 @@ const states = [
       replaces: null,
       replacedBy: null,
       thanksWanted: true,
-      letters: [{ id: LETTER, way: 'print', sentOn: '2026-12-12' }],
+      letters: [
+        { id: LETTER, way: 'print', sentOn: '2026-12-12', status: 'printed', receipt: false },
+      ],
       note: 'By phone.',
       importName: 'giving-page-november.csv',
       recordedBy: sam,
@@ -919,6 +931,34 @@ const states = [
     },
     'The donor got too much back',
   ),
+  list(
+    'the small cash donations',
+    'gift-aid/small-donations',
+    'small-donations',
+    {
+      on: true,
+      draft: { id: CLAIM, number: 7 },
+      years: [
+        {
+          taxYear: 2026,
+          startsOn: '2026-04-06',
+          endsOn: '2027-04-05',
+          claimBy: '2029-04-05',
+          gifts: 9,
+          eligibleMinor: 86_700,
+          unbankedGifts: 2,
+          unbankedMinor: 2_500,
+          giftAidMinor: 2_580_000,
+          limitMinor: 800_000,
+          claimedMinor: 0,
+          draftMinor: 0,
+          canClaimMinor: 86_700,
+          taxMinor: 21_675,
+        },
+      ],
+    },
+    '2026 to 2027',
+  ),
   form('a new declaration', 'gift-aid/declarations/new', 'Record declaration'),
   list(
     'a claim',
@@ -935,6 +975,14 @@ const states = [
       lines: [
         claimLine,
         { ...claimLine, id: uuid(32), donor: null, overseas: false, givesBack: true },
+      ],
+      small: [
+        {
+          taxYear: 2026,
+          gifts: 9,
+          donationsMinor: 25_000,
+          givenBackMinor: 5_000,
+        },
       ],
       linesTotal: 61,
       page: 1,

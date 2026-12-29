@@ -64,6 +64,7 @@ const payment = (n: number, change: Partial<PaymentRow> = {}): PaymentRow => ({
   reference: `txn_${String(n)}`,
   gift: null,
   payout: null,
+  beforeStart: false,
   match: unknown,
   back: null,
   ...change,
@@ -186,6 +187,15 @@ describe('payments to check', () => {
     expect(sent.to('POST /gift-payments/record')).toMatchObject([
       { payments: [{ paymentId: id(201), donorId: null, campaignId: winter.id }] },
     ]);
+  });
+
+  it('say when they are from before the service was read, so may be recorded already', async () => {
+    stubFetch({
+      ...reads,
+      'GET /gift-payments?show=waiting': listed([payment(1, { beforeStart: true }), payment(2)]),
+    });
+    open('/fundraising/payments', recorder);
+    expect(await screen.findAllByText('From before you started')).toHaveLength(1);
   });
 
   it('can be matched to a gift that somebody picks', async () => {
@@ -518,7 +528,13 @@ describe('paying gifts in together', () => {
   });
   const asked = (gifts = [cheque, cash]) => ({
     'GET /fundraising-choices': ok(choices),
-    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22', smallSince: null, older: 0 }),
+    'GET /gifts-to-pay-in': ok({
+      gifts,
+      more: false,
+      since: '2026-06-22',
+      smallSince: null,
+      older: 0,
+    }),
   });
 
   it('adds up what the statement should show, and can be undone', async () => {
@@ -581,7 +597,13 @@ describe('paying gifts in together', () => {
   it('says how many gifts from longer ago are not shown, and shows them', async () => {
     stubFetch({
       ...asked(),
-      'GET /gifts-to-pay-in': ok({ gifts: [], more: false, since: '2026-06-22', smallSince: null, older: 2 }),
+      'GET /gifts-to-pay-in': ok({
+        gifts: [],
+        more: false,
+        since: '2026-06-22',
+        smallSince: null,
+        older: 2,
+      }),
       'GET /gifts-to-pay-in?all=yes': ok({
         gifts: [cheque, cash],
         more: false,

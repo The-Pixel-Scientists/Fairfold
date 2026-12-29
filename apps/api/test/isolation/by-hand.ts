@@ -254,6 +254,26 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   }),
   'PUT /console/payment-sources/:paymentSourceId': body({ methodKey: 'transfer' }),
   'POST /console/payment-sources/:paymentSourceId/key': body(sourceKey),
+  'POST /console/gift-payments/record': (idFor) => ({
+    body: {
+      payments: [
+        {
+          paymentId: idFor('giftPaymentId'),
+          donorId: null,
+          newDonor: null,
+          promiseId: null,
+          campaignId: null,
+          fundId: null,
+        },
+      ],
+    },
+  }),
+  'POST /console/gift-payments/leave-out': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
+  'POST /console/gift-payments/give-back': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
   'POST /console/payment-files': body({ methodKey: 'transfer' }),
   'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
   'PUT /console/promised-gifts/:promiseId': body({

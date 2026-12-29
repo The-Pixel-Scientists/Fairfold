@@ -12,6 +12,7 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   GIFT_AID_CURRENCY,
+  incomingKinds,
   openTaxYears,
   shareSmall,
   SMALL_DONATION_MINOR,
@@ -103,18 +104,16 @@ function smallGifts(tx: Tx, rules: SmallRules, taxYear: number) {
         eb.and([
           eb('g.amount_minor', '<=', String(SMALL_DONATION_MINOR)),
           // What is left of a larger donation, part of which was paid back, was never a small one.
-          eb.or([
-            eb('g.replaces_id', 'is', null),
-            eb.not(
-              eb.exists(
-                eb
-                  .selectFrom('fundraising.gift as whole')
-                  .select('whole.id')
-                  .whereRef('whole.id', '=', 'g.replaces_id')
-                  .where('whole.amount_minor', '>', String(SMALL_DONATION_MINOR)),
-              ),
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('fundraising.payment as p')
+                .select('p.id')
+                .whereRef('p.gift_id', '=', 'g.id')
+                .where('p.kind', 'in', [...incomingKinds])
+                .where('p.amount_minor', '>', String(SMALL_DONATION_MINOR)),
             ),
-          ]),
+          ),
         ]),
         // Many people's donations in one. What a donor we can name gave is one donation.
         ...(rules.collections.length === 0

@@ -73,6 +73,9 @@ const payoutOf = (payout: GocardlessPayout): ServicePayout => ({
 const nothingPaid = (payout: GocardlessPayout): boolean =>
   payout.amount <= 0 && typeof payout.arrival_date !== 'string';
 
+/** Whether a payment came in a second time, after it had failed. */
+type CameAgain = (paymentId: string) => Promise<boolean>;
+
 interface Payer {
   readonly payerName: string;
   readonly payerEmail: string;
@@ -183,12 +186,15 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     detail: '',
   });
 
-  async function refunded(refundId: string): Promise<ServiceEntry> {
+  /** A refund of a payment that came in twice is of the second one: the first had failed. */
+  async function refunded(refundId: string, cameAgain: CameAgain): Promise<ServiceEntry> {
     const { refunds } = await ask(gocardlessRefundSchema, `refunds/${refundId}`);
+    const paymentId = refOf(refunds.links.payment);
     return {
       externalId: refunds.id,
       kind: 'refund',
-      paymentRef: refOf(refunds.links.payment),
+      paymentRef:
+        paymentId !== null && (await cameAgain(paymentId)) ? againId(paymentId) : paymentId,
       payerRef: refOf(refunds.links.mandate),
       takenAt: new Date(refunds.created_at),
       amountMinor: -refunds.amount,
@@ -277,7 +283,9 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
         const refunds = (await events('refunds', from, until)).events.flatMap(
           ({ links }) => refOf(links.refund) ?? [],
         );
-        for (const id of await missing(refunds)) entries.set(id, await refunded(id));
+        const cameAgain: CameAgain = async (id) =>
+          entries.has(againId(id)) || !(await missing([againId(id)])).has(againId(id));
+        for (const id of await missing(refunds)) entries.set(id, await refunded(id, cameAgain));
       }
       const named = new Set(
         happened.flatMap(({ created_at: at, links }) =>
@@ -341,7 +349,9 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
           } else if (type === 'payment_paid_out' && payment !== null) {
             add(payment, async () => paid(await one(payment), paidOn));
           } else if ((type === 'payment_refunded' || type === 'refund') && refund !== null) {
-            add(refund, () => refunded(refund));
+            add(refund, () =>
+              refunded(refund, async (id) => !(await missing([againId(id)])).has(againId(id))),
+            );
           } else if (payment !== null) {
             const change = AFTER[type.replace(/^payment_/, '')];
             if (change === undefined) continue;

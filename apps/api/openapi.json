@@ -909665,6 +909665,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "beforeStart": { "type": "boolean" },
                           "match": {
                             "anyOf": [
                               {
@@ -910040,6 +910041,7 @@
                           "reference",
                           "gift",
                           "payout",
+                          "beforeStart",
                           "match",
                           "back"
                         ],
@@ -911357,6 +911359,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "beforeStart": { "type": "boolean" },
                     "match": {
                       "anyOf": [
                         {
@@ -911715,6 +911718,7 @@
                     "reference",
                     "gift",
                     "payout",
+                    "beforeStart",
                     "match",
                     "back"
                   ],
@@ -912194,6 +912198,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "beforeStart": { "type": "boolean" },
                     "match": {
                       "anyOf": [
                         {
@@ -912552,6 +912557,7 @@
                     "reference",
                     "gift",
                     "payout",
+                    "beforeStart",
                     "match",
                     "back"
                   ],
@@ -913608,6 +913614,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "beforeStart": { "type": "boolean" },
                           "match": {
                             "anyOf": [
                               {
@@ -913983,6 +913990,7 @@
                           "reference",
                           "gift",
                           "payout",
+                          "beforeStart",
                           "match",
                           "back"
                         ],
@@ -914903,6 +914911,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "beforeStart": { "type": "boolean" },
                           "match": {
                             "anyOf": [
                               {
@@ -915278,6 +915287,7 @@
                           "reference",
                           "gift",
                           "payout",
+                          "beforeStart",
                           "match",
                           "back"
                         ],

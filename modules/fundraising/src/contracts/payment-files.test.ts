@@ -250,6 +250,13 @@ describe('the rows sent', () => {
     expect(file([aid]).success).toBe(true);
   });
 
+  it('hold no Gift Aid beside a donation the site has not claimed on', () => {
+    expect(file([{ ...row, giftAidLeft: true }]).success).toBe(false);
+    expect(file([{ ...row, giftAidLeft: true, giftAidMinor: 0 }]).success).toBe(true);
+    const back = { ...row, kind: 'refund', giftAidLeft: true, giftAidMinor: 0 } as const;
+    expect(file([back]).success).toBe(false);
+  });
+
   it('can give one donation back in two parts', () => {
     const part = { ...row, kind: 'refund', giftAidMinor: 0, amountMinor: 300 } as const;
     expect(file([row, part, { ...part, amountMinor: 200 }]).success).toBe(true);

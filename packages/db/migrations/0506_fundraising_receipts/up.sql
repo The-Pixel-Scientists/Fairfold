@@ -41,3 +41,6 @@ GRANT INSERT (tenant_id, donor_party_id, way, template_key, person_id, subject, 
               sent_on, created_by, receipt_for, thanks)
    ON fundraising.letter TO app_worker;
 GRANT INSERT (tenant_id, letter_id, gift_id) ON fundraising.letter_gift TO app_worker;
+-- The job writes receipts still to be emailed, and no other letter.
+CREATE POLICY letter_worker_receipts ON fundraising.letter AS RESTRICTIVE FOR INSERT TO app_worker
+  WITH CHECK (receipt_for IS NOT NULL AND status = 'waiting');

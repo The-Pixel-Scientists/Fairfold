@@ -331,7 +331,8 @@ export const fundraisingSubjectData: SubjectDataContribution<'fundraising', Tx> 
               )
               .where((eb) =>
                 eb.or([
-                  ...by.map((column) => eb(column, 'in', values)),
+                  // SQL has no empty `in ()`, and somebody with no gift yet may have paid.
+                  ...(values.length === 0 ? [] : by.map((column) => eb(column, 'in', values))),
                   ...(unmatched.length > 0 && table === PAYMENT ? [eb('id', 'in', unmatched)] : []),
                 ]),
               )

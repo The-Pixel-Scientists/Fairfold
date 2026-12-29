@@ -11,6 +11,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { arrivalOf } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import { SMALL_DONATIONS_PATH } from '../paths.ts';
 import { SettingsForm } from './Form.tsx';
@@ -44,6 +45,9 @@ export function Small({ settings, canManage, action, onSaved }: SettingsPartProp
   const offered = words.methods
     .filter(({ key, archived }) => !archived || smallDonations.methods.includes(key))
     .map(({ key, label }) => ({ value: key, label }));
+  const waits = words.methods
+    .filter((method) => methods.includes(method.key) && arrivalOf(method) !== 'alone')
+    .map(({ label }) => label);
   if (!canManage) {
     const named = wordChoices(words.methods)
       .filter(({ value }) => smallDonations.methods.includes(value))
@@ -83,7 +87,11 @@ export function Small({ settings, canManage, action, onSaved }: SettingsPartProp
             id="smallDonations.methods"
             name="smallDonations.methods"
             legend="Ways of giving that count"
-            hint="Only cash and contactless cards do. Cheques, transfers and online payments do not."
+            hint={`Only cash and contactless cards do. Cheques, transfers and online payments do not. ${
+              waits.length === 0
+                ? 'As you have them set up, each counts as soon as it is recorded.'
+                : `These count once they are paid in: ${waits.join(', ')}. Any other counts as soon as it is recorded.`
+            }`}
             values={methods}
             onValuesChange={setMethods}
             options={offered}

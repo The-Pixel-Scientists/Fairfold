@@ -64,6 +64,7 @@ type Rows = Readonly<Record<Table, string>> & {
   /** Payments nobody has made a gift of: one by the same customer, one from the same address. */
   readonly unmatched: string;
   readonly byEmail: string;
+  readonly source: string;
 };
 
 interface Fixture {
@@ -168,6 +169,7 @@ async function addFixture(): Promise<Fixture> {
           paymentRow(tenant, source, { payer_ref: `cus_${donor}`, payer_email: '' }),
         ),
         byEmail: await insert('payment', paymentRow(tenant, source, { payer_email: email })),
+        source,
       };
     };
     const rows = { ...(await add(person, 'Ada@Example.org')), ...claimed };
@@ -235,6 +237,19 @@ describe('fundraisingSubjectData', { timeout: 60_000 }, () => {
         expect(rows.filter((row) => !row.ok)).toEqual([]);
       }
     });
+  });
+
+  it('gives what somebody paid who has given nothing yet', async () => {
+    const { payer, paid } = await asMigratorIn(a.tenant.id, async (client) => {
+      const payer = await addPerson(client, a.tenant, { email: 'new@example.org' });
+      const source = a.rows.source;
+      const row = paymentRow(a.tenant, source, { payer_email: 'new@example.org' });
+      return { payer, paid: await insertRow(client, 'fundraising.payment', row) };
+    });
+    const data = await inWorker(a, (tx) => fundraisingSubjectData.subjectData(tx, payer));
+    expect(data['fundraising.payment']?.map((row) => row['fundraising.payment.id']?.value)).toEqual(
+      [paid],
+    );
   });
 
   it("gives what is held about one person, and nobody else's", async () => {

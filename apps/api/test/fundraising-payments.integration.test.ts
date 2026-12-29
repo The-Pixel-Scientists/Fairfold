@@ -867,29 +867,32 @@ describe('a receipt', () => {
   });
 });
 
+/** A gift somebody records by hand, from nobody in particular. */
+const giveByHand = (amountMinor: number, methodKey: string, days = 5) =>
+  answer<Gift>(
+    call(fundraiser, 'POST', '/gifts', {
+      donorId: null,
+      receivedOn: on(days),
+      amountMinor,
+      currency: 'GBP',
+      methodKey,
+      reference: null,
+      campaignId: null,
+      fundId: null,
+      restriction: '',
+      promiseId: null,
+      legacyId: null,
+      askId: null,
+      benefitMinor: 0,
+      giftAidBar: null,
+      thanksWanted: false,
+      note: '',
+    } satisfies GiftInput),
+    201,
+  );
+
 describe('cash and cheques', () => {
-  const cash = (amountMinor: number, methodKey: string, days = 5) =>
-    answer<Gift>(
-      call(fundraiser, 'POST', '/gifts', {
-        donorId: null,
-        receivedOn: on(days),
-        amountMinor,
-        currency: 'GBP',
-        methodKey,
-        reference: null,
-        campaignId: null,
-        fundId: null,
-        restriction: '',
-        promiseId: null,
-        legacyId: null,
-        askId: null,
-        benefitMinor: 0,
-        giftAidBar: null,
-        thanksWanted: false,
-        note: '',
-      } satisfies GiftInput),
-      201,
-    );
+  const cash = giveByHand;
 
   it('reach the accounts once they are paid in, as the one amount on the slip', async () => {
     const one = await cash(1200, 'cash');
@@ -1076,6 +1079,7 @@ describe('a giving site’s file', () => {
 });
 
 describe('a second account', () => {
+  const toPayIn = () => answer<ToPayIn>(call(fundraiser, 'GET', '/gifts-to-pay-in'));
   const connect = (change: Partial<PaymentSourceInput>) =>
     call(fundraiser, 'POST', '/payment-sources', connection(change), true);
   const read = async (id: string, turns: number) => {
@@ -1128,7 +1132,7 @@ describe('a second account', () => {
     expect(await accounts()).toEqual(before);
   });
 
-  it('is read a week at a time, and never from before its first day', async () => {
+  it('is read a week at a time, and asks about what was paid before its first day', async () => {
     stripe.entries = [];
     stripe.payouts = [];
     stripe.charge('early', 26, 6130, 'Old Friend', 'old@example.test');
@@ -1143,11 +1147,45 @@ describe('a second account', () => {
     expect(Date.parse(once.readTo ?? '')).toBeLessThan(Date.now() - 17 * DAY);
     const all = await read(made.id, 4);
     expect(all.readTo).toBe(all.checkedAt);
-    // It was recorded by hand, so it is in the payout and on nobody's list.
-    expect(await paymentOf(6130)).toMatchObject({ status: 'left_out' });
-    expect(await paymentOf(6230)).toMatchObject({ status: 'waiting' });
-    const payout = (await deposits()).find((row) => row.amountMinor === amount);
-    expect(payout).toMatchObject({ state: 'open', waiting: 1 });
+    // It was probably recorded by hand, so somebody says which gift it was.
+    const early = await paymentOf(6130);
+    expect(early).toMatchObject({ status: 'waiting', beforeStart: true });
+    const later = await paymentOf(6230);
+    expect(later).toMatchObject({ status: 'waiting', beforeStart: false });
+    const payout = async () => (await deposits()).find((row) => row.amountMinor === amount);
+    expect(await payout()).toMatchObject({ state: 'open', waiting: 2 });
+
+    const byHand = await giveByHand(6130, 'card', 26);
+    await record(later, { donorId: ada.id });
+    expect(await payout()).toMatchObject({ state: 'open', waiting: 1 });
+    expect((await toPayIn()).gifts.map(({ id }) => id)).toContain(byHand.id);
+    await answer(
+      call(fundraiser, 'POST', `/gift-payments/${early.id}/match`, { giftId: byHand.id }),
+    );
+    expect(await payout()).toMatchObject({ state: 'matched', waiting: 0, gifts: 2 });
+    // The payout brought it to the bank, so nobody is asked to pay it in as well.
+    expect((await toPayIn()).gifts.map(({ id }) => id)).not.toContain(byHand.id);
+  });
+
+  it('never records what was paid before its first day by itself', async () => {
+    stripe.entries = [];
+    stripe.payouts = [];
+    stripe.charge('known-early', 26, 6340, 'Ada Morgan', ada.email, 'cus_ada');
+    stripe.charge('known-later', 24, 6440, 'Ada Morgan', ada.email, 'cus_ada');
+    stripe.payOut('known', 22);
+    const made = await answer<PaymentSource>(
+      connect({
+        name: 'Third account',
+        secret: ['rk', 'live', 'anotherSyntheticKey012345'].join('_'),
+        practice: false,
+        recordsKnown: true,
+        startOn: on(25),
+      }),
+      201,
+    );
+    await read(made.id, 5);
+    expect(await paymentOf(6440)).toMatchObject({ status: 'recorded' });
+    expect(await paymentOf(6340)).toMatchObject({ status: 'waiting', beforeStart: true });
   });
 
   it('cannot start further back than PayPal looks', async () => {

@@ -14,6 +14,7 @@ EXCEPTION WHEN check_violation THEN
 END
 $refuse$;
 
+DROP POLICY letter_worker_receipts ON fundraising.letter;
 REVOKE INSERT (tenant_id, donor_party_id, way, template_key, person_id, subject, body, status,
                sent_on, created_by)
    ON fundraising.letter FROM app_worker;

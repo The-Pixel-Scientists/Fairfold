@@ -150,7 +150,8 @@ async function missingFrom(
 
 /**
  * Keeps what the service says happened. A payment from before the first day
- * is there only because a later payout has it, so it is not taken for a gift.
+ * is there only because a later payout has it. It waits for somebody to say
+ * which gift it was, because it was probably recorded by hand.
  */
 async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[]): Promise<void> {
   for (const some of chunks(entries)) {
@@ -158,8 +159,6 @@ async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[
       .insertInto(PAYMENT)
       .values((eb) =>
         some.map((entry) => {
-          const takenOn = place.dayOf(entry.takenAt);
-          const early = entry.kind === 'payment' && takenOn < place.startOn;
           return {
             tenant_id: eb.fn<string>('app.current_tenant_id', []),
             platform: place.kind,
@@ -170,15 +169,14 @@ async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[
             // Whose the payment was says whose the refund is.
             payer_ref: entry.kind === 'payment' ? entry.payerRef : null,
             taken_at: entry.takenAt,
-            taken_on: takenOn,
+            taken_on: place.dayOf(entry.takenAt),
             amount_minor: entry.amountMinor,
             fee_minor: entry.feeMinor,
             currency: entry.currency,
             payer_name: entry.payerName,
             payer_email: entry.payerEmail,
             detail: entry.detail,
-            status: NOTHING_TO_SAY.has(entry.kind) ? 'none' : early ? 'left_out' : 'waiting',
-            decided_at: early ? place.now : null,
+            status: NOTHING_TO_SAY.has(entry.kind) ? 'none' : 'waiting',
           };
         }),
       )
@@ -327,6 +325,7 @@ async function recordKnown(
     readonly fund_id: string | null;
     readonly receipts: boolean;
     readonly updated_by: string;
+    readonly start_on: string;
   },
 ): Promise<void> {
   // A way to give that was archived since is for somebody to change, not to go on using.
@@ -352,6 +351,8 @@ async function recordKnown(
       .where('source_id', '=', source.id)
       .where('status', '=', 'waiting')
       .where('kind', '=', 'payment')
+      // One from before the first day may be a gift that is here already.
+      .where('taken_on', '>=', source.start_on)
       .where('currency', 'in', [...currencies]);
     if (after !== undefined) query = query.where('id', '>', after);
     const rows = (

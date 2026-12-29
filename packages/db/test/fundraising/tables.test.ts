@@ -10,6 +10,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { addSessionMember, asMember, attempt, type Member } from '../app/workflow-fixtures.ts';
+import { withClient } from '../connect.ts';
 import { addPerson } from '../party/fixtures.ts';
 import {
   asMigratorIn,
@@ -310,6 +311,30 @@ describe('fundraising.letter', { timeout: 60_000 }, () => {
       expect(await adding(client, 'letter', { ...receipt, thanks: true })).toBe(
         '23505 letter_receipt_once',
       );
+    });
+  });
+
+  it('is written by the job only as a receipt still to be emailed', async () => {
+    const gift = await asMigratorIn(tenant.id, (client) =>
+      insert(client, 'gift', giftRow(tenant, clerk.id, donor)),
+    );
+    await withClient('app_worker', async (client) => {
+      await client.query('BEGIN');
+      await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenant.id]);
+      const { text, values } = insertStatement(
+        client,
+        'fundraising.letter',
+        letterRow(tenant, clerk.id, donor, { way: 'print', status: 'printed' }),
+      );
+      expect(await attempt(client, text, values)).toMatch(/^42501/);
+      const receipt = {
+        ...{ way: 'email', status: 'waiting', person_id: donor, receipt_for: gift },
+        ...{ thanks: false },
+      };
+      expect(await adding(client, 'letter', letterRow(tenant, clerk.id, donor, receipt))).toBe(
+        'ok',
+      );
+      await client.query('ROLLBACK');
     });
   });
 });

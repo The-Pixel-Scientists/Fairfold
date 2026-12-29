@@ -296,6 +296,8 @@ export const paymentRowSchema = z.object({
   gift: giftBriefSchema.nullable(),
   /** Null for one that did not arrive. */
   payout: z.object({ id: idSchema, on: dateSchema, coming: z.boolean() }).nullable(),
+  /** Taken before the first day the service was read, so it may be recorded by hand already. */
+  beforeStart: z.boolean(),
   /** Whose it probably is, while it waits. */
   match: z
     .object({

@@ -106,6 +106,8 @@ export const fundraisingMessages = {
   fileRows: 'Take in from 1 to 1,000 rows at a time.',
   fileGiftAid:
     'This file has Gift Aid the site paid. Say that the site claims the Gift Aid, so that nobody claims it again.',
+  fileGiftAidLeft:
+    'A row says the site has not claimed Gift Aid, and also gives an amount of Gift Aid. Take one of them out.',
   fileRepeats: 'Two rows have the same reference. Choose the column that is different for each.',
   receiptLetter:
     'Choose a letter that names the gifts and your organisation, with {{gifts}} and {{organisation}} in its wording.',

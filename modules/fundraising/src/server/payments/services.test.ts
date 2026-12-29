@@ -595,6 +595,27 @@ describe('GoCardless', () => {
     ]);
   });
 
+  it('ties a refund to the second try where the first had failed', async () => {
+    const refund = {
+      id: 'EV9',
+      action: 'created',
+      created_at: '2026-12-05T09:00:00.000Z',
+      links: { refund: 'RF1' },
+    };
+    const tries = [
+      event('PM1', 'confirmed', '2026-12-02'),
+      event('PM1', 'failed', '2026-12-03'),
+      event('PM1', 'confirmed', '2026-12-04'),
+    ];
+    const refundIn = async (happened: readonly object[], missing: Missing) =>
+      (await read(happened, missing, [refund])).entries.find(({ kind }) => kind === 'refund');
+    expect(await refundIn(tries, none)).toMatchObject({ paymentRef: 'PM1:2' });
+    // The second try was read some weeks before.
+    expect(await refundIn([], butNot('PM1', 'PM1:failed', 'PM1:2'))).toMatchObject({
+      paymentRef: 'PM1:2',
+    });
+  });
+
   it('adds up the fees of a payout, tenths of a penny and all', async () => {
     const { send } = service({
       '/payouts/PO1': {

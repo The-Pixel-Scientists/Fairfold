@@ -284,6 +284,12 @@ function Found({ row }: { row: PaymentRow }) {
   return (
     <span className="flex flex-col items-start gap-1 text-sm whitespace-normal">
       {match.same !== null && <Tag tone="warning">Looks recorded already</Tag>}
+      {row.beforeStart && match.same === null && (
+        <>
+          <Tag tone="warning">From before you started</Tag>
+          <span>If you recorded it by hand, choose that gift.</span>
+        </>
+      )}
       {match.by === 'payer' && 'Has paid this way before'}
       {match.by === 'email' && 'Same email address'}
       {match.by === 'reference' && 'Same reference as an earlier gift'}

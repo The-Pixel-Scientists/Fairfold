@@ -559,6 +559,8 @@ export function decideHandlers(deps: FundraisingDependencies) {
       .selectFrom(GIFT)
       .select(['donor_party_id', 'deposit_id'])
       .where('id', '=', giftId)
+      // Nobody pays it in, or puts it on a claim, until this is done.
+      .forUpdate()
       .executeTakeFirstOrThrow();
 
   const ofErased = async (tx: Tx, giftId: string): Promise<boolean> => {
@@ -657,6 +659,7 @@ export function decideHandlers(deps: FundraisingDependencies) {
       }
       if (payment.gift_id !== null) {
         await checkOpen(tx, payment);
+        // Locks the gift, so that what is read of its claims next still holds.
         if ((await giftOf(tx, payment.gift_id)).deposit_id !== null) throw refuse('giftPaidIn');
         if (
           (await claimOn(tx, payment.gift_id)) === 'draft' ||
@@ -688,6 +691,8 @@ export function decideHandlers(deps: FundraisingDependencies) {
       if (payment.status !== 'waiting') throw refuse('paymentDone');
       const reason = REASONS[payment.kind];
       if (reason === undefined) throw refuse('paymentNotBack');
+      const before = (await readReturns(tx, [payment])).get(payment.id);
+      if ((before?.giftId ?? null) !== null) await giftOf(tx, before?.giftId ?? '');
       const change = (await readReturns(tx, [payment])).get(payment.id);
       if (change === undefined || change.effect === 'unknown') throw refuse('paymentUnknown');
       if (change.effect === 'payment_first') throw refuse('paymentFirst');

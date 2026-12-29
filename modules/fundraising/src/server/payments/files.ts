@@ -257,18 +257,23 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
     while (look.length > 0) {
       const gifts = await fundraisingDb(tx)
         .selectFrom('fundraising.gift as g')
-        .leftJoin('fundraising.deposit as d', 'd.id', 'g.deposit_id')
-        .select((eb) => [
-          'g.replaces_id',
-          'd.reference',
-          eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
-        ])
+        .select(['g.replaces_id', 'g.deposit_id'])
         .where('g.id', 'in', [...look])
-        .orderBy('d.arrived_on')
+        .orderBy('g.id')
+        // Somebody may be paying one in at this moment.
+        .forUpdate()
         .execute();
-      const paidIn = gifts.find((gift) => gift.arrived_on !== null);
-      if (paidIn !== undefined) {
-        throw deps.refuse(409, paidInByHand(paidIn.reference ?? '', paidIn.arrived_on ?? ''));
+      const paidIn = gifts.flatMap((gift) => gift.deposit_id ?? []);
+      if (paidIn.length > 0) {
+        const slip = await fundraisingDb(tx)
+          .selectFrom('fundraising.deposit')
+          .select((eb) => ['reference', eb.cast<string>('arrived_on', 'text').as('arrived_on')])
+          .where('id', 'in', paidIn)
+          .orderBy('arrived_on')
+          .orderBy('id')
+          .limit(1)
+          .executeTakeFirstOrThrow();
+        throw deps.refuse(409, paidInByHand(slip.reference, slip.arrived_on));
       }
       // What is left of one that was given back in part stands in place of the one paid in.
       look = gifts.flatMap((gift) => gift.replaces_id ?? []);

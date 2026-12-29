@@ -58,6 +58,7 @@ const columns = (query: ReturnType<typeof listed>) =>
     eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
     'd.status as deposit_status',
     's.name as source_name',
+    eb.cast<string | null>('s.start_on', 'text').as('start_on'),
     eb.fn.coalesce('s.campaign_id', 'i.campaign_id').as('campaign_id'),
     eb.fn.coalesce('s.fund_id', 'i.fund_id').as('fund_id'),
   ]);
@@ -112,6 +113,7 @@ export async function describePayments(
         row.deposit_id === null || row.arrived_on === null || row.deposit_status === 'failed'
           ? null
           : { id: row.deposit_id, on: row.arrived_on, coming: row.deposit_status === 'coming' },
+      beforeStart: row.kind === 'payment' && row.start_on !== null && row.taken_on < row.start_on,
       match:
         match === undefined
           ? null

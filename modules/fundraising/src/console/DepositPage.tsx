@@ -152,7 +152,8 @@ function DepositRecord({ deposit }: { deposit: Deposit }) {
         label="This amount"
         items={[
           {
-            label: deposit.state === 'coming' ? 'Expected' : nothing ? 'Made on' : 'Reached the bank',
+            label:
+              deposit.state === 'coming' ? 'Expected' : nothing ? 'Made on' : 'Reached the bank',
             value: formatDate(deposit.arrivedOn),
           },
           { label: 'On your statement', value: amount },

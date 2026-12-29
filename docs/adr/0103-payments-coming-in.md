@@ -80,6 +80,10 @@ Options 3, 5 and 7 (migration 0505).
 - A payment waits until somebody says whose it is, that it is a gift recorded
   already, or that it is not a gift. Fairfold suggests a donor, and says how it
   found them. A match by name alone is marked as a guess.
+- A payment from before the day reading started can still be in a later payout.
+  It waits, marked as such, and is never recorded by itself, because the gift
+  was probably recorded by hand. Nothing is guessed about it, so its payout does
+  not reach the accounts without it.
 - A connection can be told to record payments from **donors who are known for
   certain**: somebody who has paid this way before, or whose email address and
   name both match. Everything else waits. Refunds always wait.

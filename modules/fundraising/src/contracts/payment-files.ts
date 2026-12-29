@@ -356,6 +356,11 @@ export const paymentFileSchema = z
     ({ claimsGiftAid, rows }) =>
       claimsGiftAid || rows.every((row) => row.giftAidMinor === 0 && row.kind !== 'gift_aid'),
     { path: ['rows'], ...says(fundraisingMessages.fileGiftAid) },
+  )
+  .refine(
+    ({ rows }) =>
+      rows.every((row) => !row.giftAidLeft || (row.kind === 'payment' && row.giftAidMinor === 0)),
+    { path: ['rows'], ...says(fundraisingMessages.fileGiftAidLeft) },
   );
 
 export type PaymentFile = z.infer<typeof paymentFileSchema>;
@@ -379,7 +384,7 @@ export type PaymentFileList = z.infer<typeof paymentFileListSchema>;
 export const paidInByHand = (reference: string, arrivedOn: string): string =>
   `This file says which payout some gifts were in, and you have already paid them in by hand${
     reference === '' ? '' : ` as ${reference}`
-  }, which reached the bank on ${formatDay(arrivedOn)}. Undo that paying-in first, then take the file in again.`;
+  }, which reached the bank on ${formatDay(arrivedOn)}. Undo that paying-in first, then take the file in again. If it cannot be undone, leave those gifts out of the file.`;
 
 /** Why a file is refused that adds to a payout whose sums are fixed. */
 export const payoutIsSettled = (reference: string): string =>
