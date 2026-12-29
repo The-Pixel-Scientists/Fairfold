@@ -4,7 +4,7 @@
 // up, with its currency in the heading, or beside it where the rows hold more
 // than one. No database is needed; the rows read are tested with the job.
 
-import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import { formDefinitionSchema, questionsOf } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 
 import { csvText } from '@pixel-scientists/domain/platform';
@@ -33,8 +33,8 @@ const form = (currency: string) =>
 
 const pounds = form('GBP');
 const euros = form('EUR');
-const amount = pounds.sections[0]?.fields.find((field) => field.id === 'f_amount');
-const aim = pounds.sections[0]?.fields.find((field) => field.id === 'f_aim');
+const amount = questionsOf(pounds).find((field) => field.id === 'f_amount');
+const aim = questionsOf(pounds).find((field) => field.id === 'f_aim');
 
 const view: ExportView = {
   name: 'Asked for',
