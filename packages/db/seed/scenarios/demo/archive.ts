@@ -275,7 +275,7 @@ async function writeMailings(
   const manager = writer.member('programme_manager');
   const first = decided[0]?.round.opensAt.getTime() ?? Date.now();
   const agreed = people
-    .filter(() => random() < 0.33)
+    .filter(() => random() < 0.12)
     .map((person) => ({ person, on: new Date(first - 30 * DAY + random() * 400 * DAY) }));
   await bulk(
     'party.consent',

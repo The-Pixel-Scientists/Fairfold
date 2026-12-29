@@ -51,12 +51,7 @@ const LEANS: readonly (readonly [who: Name, lean: number])[] = [
 /** Read as a fourth assessor by Stuart Lyle, the week Nuala Keane was away. */
 const STAND_IN = 6;
 
-interface Rubric extends Criterion {
-  /** What each score means, from 1 to 5. */
-  readonly levels: readonly [string, string, string, string, string];
-}
-
-export const greeningRubric: readonly Rubric[] = [
+export const greeningRubric: readonly Criterion[] = [
   {
     label: 'Need for the space',
     guidance: 'Who lives nearby, what they have now, and how the group knows.',
@@ -715,6 +710,8 @@ export const greenCorners: Programme = {
         {
           name: 'Assessment',
           criteria: greeningRubric,
+          // Some of its assessors mark low and some high, so the panel sees both scores.
+          adjustScores: true,
           questions: [
             {
               label: 'What should the panel know?',

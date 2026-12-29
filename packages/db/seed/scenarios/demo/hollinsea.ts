@@ -66,18 +66,39 @@ const criteria: readonly Criterion[] = [
     guidance:
       'Does the group show who is missing out, and how the project will reach them where they are?',
     weight: 3,
+    levels: [
+      'Does not say who is missing out.',
+      'Names a group, with nothing to show they are missing out.',
+      'Shows a need, but hopes people will come to it.',
+      'Shows a clear need, and goes to places people already use.',
+      'Shows who is hardest to reach, and works with somebody they already trust.',
+    ],
   },
   {
     label: 'Lasting skills',
     guidance:
       'Will people come away able to do something they could not before, and keep doing it?',
     weight: 2,
+    levels: [
+      'Nothing is taught or learnt.',
+      'One-off sessions, with nothing to take away.',
+      'People will learn something, but may not have a way to keep it up.',
+      'People will learn a skill and have a way to practise it.',
+      'People will learn a skill, use it, and go on to teach somebody else.',
+    ],
   },
   {
     label: 'Bringing people together',
     guidance:
       'Does the project mix people who would not otherwise meet: ages, backgrounds, neighbourhoods?',
     weight: 2,
+    levels: [
+      'Only for people who know each other already.',
+      'Open to all, with no plan to bring anybody new in.',
+      'Some mixing is likely, but not planned.',
+      'Planned so that different groups meet, more than once.',
+      'Run by people from different groups, who will go on meeting afterwards.',
+    ],
   },
 ];
 

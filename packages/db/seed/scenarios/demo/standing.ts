@@ -8,8 +8,9 @@
 //
 //   Neighbourhood Fund: late reports at the end of the oldest round, and a
 //     few grants spending much faster or slower than planned.
-//   Digital Inclusion Fund: reports, written with the awards (awards.ts).
-//   Coast Fellowships: a payment nobody has sent on.
+//   Digital Inclusion Fund: reports, and a payment nobody has sent on, both
+//     written with the awards (awards.ts).
+//   Coast Fellowships: one past its end date, and one the team marked amber.
 //   Harbour Community Pot: all of them on time.
 //
 // PLANS says how many of the Neighbourhood Fund's grants have each trouble.
@@ -236,7 +237,10 @@ const FELLOW_RISK: Risk = {
   title: 'The host has cut the fellow’s desk days',
   description: 'The museum can only offer three days a week from January, not five.',
   mitigation: 'The archive has offered a desk for the other two. Callum is checking the cost.',
-  scores: [[3, 4]],
+  scores: [
+    [3, 4],
+    [2, 3],
+  ],
 };
 
 export async function writeStanding(writer: PartWriter): Promise<void> {

@@ -31,6 +31,8 @@ export interface Criterion {
   readonly label: string;
   readonly guidance: string;
   readonly weight: number;
+  /** What each score means, from 1 to 5, where the funder has said. */
+  readonly levels?: readonly [string, string, string, string, string];
 }
 
 export interface Round {
@@ -49,6 +51,8 @@ export interface Round {
     readonly criteria?: readonly Criterion[];
     /** Questions reviewers answer in words at this stage (issue 92). */
     readonly questions?: readonly ReviewQuestion[];
+    /** The panel also sees scores that allow for how harsh or generous each reviewer is. */
+    readonly adjustScores?: boolean;
   }[];
   /** Version 1 of the application form, published the day before the round opens. */
   readonly form?: unknown;
@@ -437,17 +441,19 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
         round_id: roundId,
         name: stage.name,
         position: stageIndex + 1,
+        adjust_scores: stage.adjustScores ?? false,
       });
       stages.push(stageId);
       const stageCriteria: string[] = [];
       criteria.push(stageCriteria);
-      for (const [index, { label, guidance, weight }] of (stage.criteria ?? []).entries()) {
+      for (const [index, { label, guidance, weight, levels }] of (stage.criteria ?? []).entries()) {
         const criterionId = await insert('grants.rubric_criterion', {
           tenant_id: tenantId,
           stage_id: stageId,
           label,
           guidance,
           weight,
+          score_words: levels ?? [],
           position: index + 1,
         });
         stageCriteria.push(criterionId);
