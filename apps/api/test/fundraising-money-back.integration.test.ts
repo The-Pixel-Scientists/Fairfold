@@ -155,7 +155,8 @@ const take = (...rows: PaymentFileRow[]) =>
 const payments = async (query = '?show=all') =>
   (await answer<PaymentList>(call('GET', `/gift-payments${query}`))).payments;
 const payment = async (reference: string): Promise<PaymentRow> => {
-  const found = (await payments()).find((each) => each.reference.endsWith(reference));
+  // A refund's own reference has what it is after it.
+  const found = (await payments()).find((each) => each.reference.split('/')[0] === reference);
   if (found === undefined) throw new Error(`No payment ${reference}.`);
   return found;
 };
