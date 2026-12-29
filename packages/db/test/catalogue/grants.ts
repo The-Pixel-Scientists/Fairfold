@@ -83,6 +83,8 @@ export const grants: SchemaCatalogue = {
     ['grants.public_open_rounds(text)', ['app_api']],
     // What each of those rounds checks, for a visitor's browser to compare (ADR 0116).
     ['grants.public_round_checks(text)', ['app_api']],
+    // What a signature on an agreement is given to, read as the caller (migration 0540).
+    ['grants.agreement_digest(uuid)', ['app_api']],
     // A community vote's page, sign-up and ballot, with no tenant set (ADR 0068).
     [PUBLIC_VOTE, ['app_api']],
     [JOIN_VOTE, ['app_api']],
