@@ -14,6 +14,7 @@ import type {
   StaffConversationDetail,
   StaffConversationList,
   StaffConversationMessage,
+  WaitingConversationList,
 } from '@pixel-scientists/grants/contracts';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
@@ -224,6 +225,22 @@ export async function startMessagesApi(
       [applicationIds],
     );
 
+  /** The subjects of an application's conversations on the list of messages waiting, in order. */
+  const unopened = async (id: string, member: Member = t.managerA): Promise<string[]> => {
+    const subjects: string[] = [];
+    for (let page = 1; ; page += 1) {
+      const list = await answer<WaitingConversationList>(
+        t.send(member, 'GET', `/console/waiting-conversations?page=${String(page)}`),
+      );
+      subjects.push(
+        ...list.conversations
+          .filter(({ submissionId }) => submissionId === id)
+          .map(({ subject }) => subject),
+      );
+      if (page >= list.pages) return subjects.sort();
+    }
+  };
+
   /** The jobs waiting for these applications' notifications. */
   const waiting = (applicationIds: string[]) =>
     t.rows<{ id: string; data: Record<string, string | null> }>(
@@ -273,6 +290,7 @@ export async function startMessagesApi(
     runNotification,
     notifications,
     waiting,
+    unopened,
     eventsOf,
   };
 }

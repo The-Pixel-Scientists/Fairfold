@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.2
 
 - What is left in each fund, worked out from a balance copied from the accounts,
   with what came in and what was paid since. The page compares each newer balance

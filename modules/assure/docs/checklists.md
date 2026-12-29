@@ -99,6 +99,5 @@ answers, also write audit events that hold ids only. See the
 [audit log guide](../../../docs/admin/audit-log.md).
 
 Checklists are kept as long as your funder is. Answers stay with the
-application they belong to. The software does not yet delete data when its time
-passes. See
+application they belong to, and have no time limit of their own. See
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md).

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
+
+## Up to v1.1.2
 
 - Fund Accounting shows what came in for each fund, and the link to the accounts
   package can send gifts and Gift Aid without naming a donor.

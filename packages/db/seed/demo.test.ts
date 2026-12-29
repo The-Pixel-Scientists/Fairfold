@@ -17,7 +17,10 @@ import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts'
 import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
 import { officerAnswers, officerForm } from './scenarios/demo/recruitment.ts';
+import { denContacts, denVolunteers } from './scenarios/demo/denPeople.ts';
+import { alike, normalised } from './scenarios/demo/screening.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
+import { syntheticEntries } from './scenarios/wave1/sanctions.ts';
 import { personEmail } from './scenarios/wave1/write.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
@@ -183,6 +186,52 @@ describe('a demo rights request’s due date', () => {
 
   it('counts only weekends for a funder with no days off', () => {
     expect(dueOneMonthAfter('2026-11-25', new Set())).toBe('2026-12-25');
+  });
+});
+
+describe('the demo’s made-up sanctions list', () => {
+  it('normalises names as the assure module does', async () => {
+    // packages/db cannot depend on a module, so its normaliser is loaded by path.
+    const { normaliseName } = (await import(
+      new URL('../../../modules/assure/src/server/screening/normalise.ts', import.meta.url).href
+    )) as { normaliseName: (name: string, kind: 'person' | 'organisation') => string };
+
+    for (const { name, entryKind } of syntheticEntries) {
+      const person = entryKind === 'individual';
+      expect(normalised(name, person)).toBe(
+        normaliseName(name, person ? 'person' : 'organisation'),
+      );
+    }
+    expect(normalised('The Ravensholt & Co. Ltd', false)).toBe(
+      normaliseName('The Ravensholt & Co. Ltd', 'organisation'),
+    );
+  });
+
+  it('compares names as pg_trgm does', () => {
+    // From SELECT similarity('word', 'two words') in PostgreSQL's own documentation.
+    expect(alike('word', 'two words')).toBeCloseTo(0.363_636, 5);
+    expect(alike('ellis dunholt', 'ellis dunholt')).toBe(1);
+  });
+});
+
+describe('the demo charity’s people', () => {
+  it('are the eighteen volunteers its profile and bids say it has', () => {
+    expect(denVolunteers.filter(({ stage }) => stage === 'active')).toHaveLength(18);
+  });
+
+  it('start after they apply, and leave after they start', () => {
+    for (const { applied, started, ended } of denVolunteers) {
+      if (started !== undefined) expect(started).toBeGreaterThan(applied);
+      if (ended !== undefined) expect(ended[0]).toBeGreaterThan(started ?? 0);
+    }
+  });
+
+  it('have names nobody else there has', () => {
+    const names = [
+      ...denVolunteers.map(({ name }) => name.join(' ')),
+      ...denContacts.map(({ person }) => person.join(' ')),
+    ];
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 

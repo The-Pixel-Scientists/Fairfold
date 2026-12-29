@@ -612,6 +612,8 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
   const { client, insert, tenant, tenantId } = writer;
   const today = todayIn(ZONE);
   const day = (offset: number) => addDays(today, offset);
+  /** Everyone who has applied for a job so far, by their address. */
+  const applicants = new Map<string, string>();
 
   const panelists = {
     callum: staffMember(writer, ['Callum', 'Armstrong']),
@@ -1019,7 +1021,12 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
           if (rows[0] !== undefined) return rows[0].id;
         }
         const name = nameAt(turn);
-        return addPerson(writer, name, personEmail(tenant, 'jobs', name));
+        const email = personEmail(tenant, 'jobs', name);
+        // A name the pattern gives twice is one person who applied for two jobs,
+        // never two records of them with the one address.
+        const applicant = applicants.get(email) ?? (await addPerson(writer, name, email));
+        applicants.set(email, applicant);
+        return applicant;
       }
 
       async function answered(personId: string | null, number: number, applied: number) {

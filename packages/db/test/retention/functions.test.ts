@@ -20,7 +20,9 @@
 // rules, so the policies the function accepts are exactly the map's, which
 // the retention sweep calls. Migration 0447 adds gift_aid_records, which
 // empties a claim's names and addresses and deletes nothing
-// (test/fundraising/retention.test.ts).
+// (test/fundraising/retention.test.ts). Migration 0495 adds
+// due_diligence_records, whose periods no tenant sets
+// (test/assure/retention.test.ts).
 
 import { readFile } from 'node:fs/promises';
 
@@ -79,6 +81,15 @@ const TARGETS: readonly Target[] = [
   wholeTable('privacy_breach', 'privacy.deadline_reminder'),
   wholeTable('privacy_breach', 'privacy.breach_assessment'),
   wholeTable('privacy_breach', 'privacy.breach'),
+  ...[
+    'match_decision',
+    'screening_match',
+    'screening_run',
+    'lookup_officer',
+    'lookup_snapshot',
+    'organisation_income',
+    'organisation_rating',
+  ].map((table) => wholeTable('due_diligence_records', `assure.${table}`)),
   emptied('bank_details', 'finance.bank_account_version'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
@@ -215,6 +226,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'bank_details',
       'crm_import_jobs',
       'crm_import_rows',
+      'due_diligence_records',
       'forms_responses',
       'gift_aid_records',
       'member_writing',

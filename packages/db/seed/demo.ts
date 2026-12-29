@@ -59,6 +59,7 @@ import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
+import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
@@ -145,6 +146,8 @@ export async function writeDemo(
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
     await writeTerms(writer);
+    // After every application is in, because each one is screened as it arrives.
+    await writeScreening(writer);
     await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));

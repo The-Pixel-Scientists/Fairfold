@@ -1,12 +1,10 @@
 # Changelog
 
-Newest first, one section per release tag, such as `crm-v0.1.0`. Changes not
-yet released sit under "Unreleased".
+The tools are released together under Fairfold's own version number. What each
+release brought is on the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Unreleased
-
-Planned as `crm-v0.1.0`, the first release, for the wave 1 launch in March
-2027 with Gate 1. It is not released yet.
+## Up to v1.1.2
 
 ### Added
 

@@ -5,7 +5,7 @@
 // never stored (owed-position.ts).
 
 import { funderToday } from '@pixel-scientists/db';
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, holdsWords } from '@pixel-scientists/domain/platform';
 
 import {
   agesOf,
@@ -251,15 +251,9 @@ export function owedReads(deps: FinanceDependencies) {
     const { show, q, page, ...filter } = query;
     const status =
       show === 'all' || show === 'settled' ? undefined : show === 'closed' ? 'closed' : 'open';
-    const words = q.toLowerCase();
     const found = (await summaries(tx, status === undefined ? filter : { ...filter, status }))
       .filter(shows[show])
-      .filter(
-        (owed) =>
-          words === '' ||
-          owed.reference.toLowerCase().includes(words) ||
-          owed.payer.name.toLowerCase().includes(words),
-      )
+      .filter((owed) => holdsWords(q, owed.reference, owed.payer.name))
       .toSorted(byUrgency);
     const shown = pageOf(found, page, OWED_PAGE_SIZE);
     return {

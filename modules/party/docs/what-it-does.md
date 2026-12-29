@@ -4,7 +4,7 @@ The party module is the master record of organisations and people. Other
 modules refer to its records and do not keep their own copies. It is part of
 the platform, so it is always on and cannot be switched off.
 
-This page describes what is built in the first release. The design is in
+This page describes what is built today. The design is in
 [ADR 0017](../../../docs/adr/0017-bespoke-crm-party-core.md).
 
 ## What it holds
@@ -43,15 +43,17 @@ Applicants, in the portal:
 - give or withdraw their consent to hear about each of the funder's purposes,
   and withdraw from one the funder has since archived.
 
-Staff with the right to view records, through the API (the console has no
-screens for them yet):
+Staff with the right to view records, on [CRM's](../../crm/docs/index.md)
+screens or through the API:
 
 - list organisations by name, searching by name or by registry number, a page
   at a time;
 - read an organisation with its identifiers and contacts;
 - read a person with their organisations and contact choices.
 
-Staff cannot change a party's record yet. Each time staff read
+Staff who may edit records do that in CRM too: change a record, check an
+identifier, record a relationship, and compare and merge two records. Each time
+staff read
 one organisation or one person, the audit log records it.
 
 ## What it gives other modules
@@ -68,7 +70,5 @@ tables. The person table holds no names or contact details. See
 
 ## What it leaves out for now
 
-The first release left out staff editing, merging duplicates, verifying an
-identifier, and subject access and erasure. CRM has built all of them since.
 What is still to do is in
 [what v1.1 leaves out](../../../docs/demo/mvp1-known-gaps.md).

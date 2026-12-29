@@ -43,36 +43,37 @@ the first week.
 | Registry, state bucket, logs, Cloud Build, Cloud Scheduler   | pennies | pennies |
 | **Total**                                                    | **£10** | **£3**  |
 
-The console's instance keeps its CPU while it runs, for the worker beside
-the API, so an hour of use costs about 15p beyond the free tier; it stops
-15 minutes after the last request. `cell.sh pause` stops the database
-between demos and keeps its data; `cell.sh resume` starts it again in a few
-minutes. A paused demo answers with an error page.
+Both services are billed only while they answer somebody
+([ADR 0101](../../../docs/adr/0101-a-demo-that-starts-quickly.md)). `cell.sh
+pause` stops the database between demos and keeps its data; `cell.sh resume`
+starts it again in a few minutes. A paused demo answers with an error page.
 
-The first request after a quiet spell starts an instance, and whoever sent it
-waits about 20 seconds. Once the demo is open, Cloud Scheduler asks the portal
-for its first page every five minutes, so applicants do not wait. That is
-free: the portal is billed only while it answers, which stays in Cloud Run's
-free tier, and a billing account's first three scheduled jobs cost nothing.
-The console costs money for as long as it runs, so keeping it on is one of the
-switches below. Cloud Run may still stop an instance that only these requests
-keep, so a wait now and then is normal.
+Once the demo is open, Cloud Scheduler asks both for something every five
+minutes, so that Cloud Run keeps an instance of each. That is free: an instance
+nobody is using is not billed, the requests stay in Cloud Run's free tier, and
+a billing account's first three scheduled jobs cost nothing. Cloud Run may
+still stop an instance that only these requests keep. Whoever comes next then
+waits while one starts.
+
+The worker pays for this. It runs beside the console's API and gets a
+processor only while the console is answering a request, so an email or an
+export asked for as somebody leaves can wait for the next visitor or the next
+five-minute request. In a trial with the worker stopped between requests, a
+board pack that takes 2 seconds took 12.
 
 ## What you can turn on
 
-Three things cost money each month and are off until you run their step.
+Two things cost money each month and are off until you run their step.
 `cell.sh costs` says which are on. Each step first takes back the images the
 last release put there, as `follow` does, shows what it will change and asks
 before it does, and lasts through later releases until you turn it off.
 
-| Step                           | What you get                                                  | About, a month |
-| ------------------------------ | ------------------------------------------------------------- | -------------- |
-| `cell.sh scanner on`           | People can add files, each checked for viruses                | £16            |
-| `cell.sh console office-hours` | No wait for the console, Monday to Friday, 8am to 6pm UK time | £30            |
-| `cell.sh console always`       | No wait for the console at any time                           | £110           |
+| Step                     | What you get                                         | About, a month |
+| ------------------------ | ---------------------------------------------------- | -------------- |
+| `cell.sh scanner on`     | People can add files, each checked for viruses       | £16            |
+| `cell.sh console always` | Google promises to keep the console's instance ready | £25            |
 
-`cell.sh scanner off` and `cell.sh console off` undo them. For one meeting,
-there is no need for either console switch: open the console a minute before.
+`cell.sh scanner off` and `cell.sh console off` undo them.
 
 The scanner is a small machine (`e2-small`, about £11), its disk, and the NAT
 it downloads virus signatures through (about £4). It takes about five minutes
@@ -183,9 +184,13 @@ failure code: `auth_failed` means the account or app password is wrong, and
 
 ### A sanctions list for screening
 
-Due Diligence screens names against the UK Sanctions List, which the worker
-downloads each morning from the address it is given. Without one, every
-screening run on the demo says it had no list. Copy the CSV link from
+The demo's data has a sanctions list of its own
+([ADR 0100](../../../docs/adr/0100-a-made-up-sanctions-list-for-the-demo.md)):
+made-up names, under a regime called "not a real regime", with matches waiting
+for Hannah to review. Nothing needs setting up, and it is there again after
+each reset.
+
+To screen against the real UK Sanctions List instead, copy the CSV link from
 GOV.UK's [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
 page, then before the services step:
 
@@ -193,10 +198,9 @@ page, then before the services step:
 export TPS_DEMO_SANCTIONS_LIST_URL='<the CSV link>'
 ```
 
-The demo's worker runs only while someone is using the console, so the
-first download comes on the first morning it is awake; until then a run
-says it had no list. The list is about 50 MB and the worker holds it while it
-reads it, so watch the console service's memory after the first download.
+The worker downloads it each morning, and it takes the place of the made-up one
+until the next reset. We do not advise it: the worker has little processor time
+to read 50 MB with, and holds the whole file in memory while it does.
 
 ### The Scottish and Northern Irish charity registers
 
@@ -208,8 +212,8 @@ says where the regulators publish them. Before the services step:
 export TPS_DEMO_CHARITY_REGISTER_URLS='{"oscr":"<link>","oscr_former":"<link>","ccni":"<link>"}'
 ```
 
-Leave out any you do not want. As with the sanctions list, the first download
-comes on the first morning the worker is awake.
+Leave out any you do not want. The worker downloads them each morning, with
+the little processor time it has.
 
 ### On your own domain
 
