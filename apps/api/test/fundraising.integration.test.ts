@@ -931,24 +931,70 @@ describe('a file of gifts', () => {
 
   it('takes a second gift of the same day and sum for another gift when neither has a name or a note', async () => {
     // Two collectors' sheets for one day, each with a gift of the same sum from nobody known.
-    const sheet = () => row({ name: '', note: '', email: '', amountMinor: 1_013 });
-    const first = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
-    expect(first.rows).toMatchObject([{ duplicate: false, donor: null }]);
+    const bare = (amountMinor: number) => row({ name: '', note: '', email: '', amountMinor });
+    const kept = (amountMinor: number) =>
+      row({ note: '', amountMinor, donorId: null, newDonor: null, promiseId: null });
+    const first = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(1_013), bare(2_750)],
+    });
+    expect(first.rows).toMatchObject([
+      { duplicate: false, donor: null },
+      { duplicate: false, donor: null },
+    ]);
     await post<GiftImported>(
       '/gift-imports',
-      {
-        ...shared,
-        fileName: 'monday-first-collector.csv',
-        rows: [
-          row({ note: '', amountMinor: 1_013, donorId: null, newDonor: null, promiseId: null }),
-        ],
-      },
+      { ...shared, fileName: 'monday-first-collector.csv', rows: [kept(1_013), kept(2_750)] },
       201,
     );
 
-    const second = await post<ImportChecked>('/gift-imports/check', { ...shared, rows: [sheet()] });
+    const second = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(1_013), bare(4_100)],
+    });
 
-    expect(second.rows).toMatchObject([{ duplicate: false, donor: null }]);
+    expect(second.rows).toMatchObject([
+      { duplicate: false, donor: null },
+      { duplicate: false, donor: null },
+    ]);
+  });
+
+  // #865: rows with no name, note or reference have nothing of their own to be known by,
+  // so the same sheet sent twice is known by all of them together, counted.
+  it('knows a sheet of gifts with no name, note or reference when it is sent a second time', async () => {
+    const bare = (amountMinor: number) => row({ name: '', note: '', email: '', amountMinor });
+    const kept = (amountMinor: number) =>
+      row({ note: '', amountMinor, donorId: null, newDonor: null, promiseId: null });
+    // Two gifts of the same sum on the sheet: both must be in the earlier file.
+    const sheet = [5_021, 5_021, 6_377];
+    await post<GiftImported>(
+      '/gift-imports',
+      { ...shared, fileName: 'tuesday-collection.csv', rows: sheet.map(kept) },
+      201,
+    );
+
+    const again = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: sheet.map(bare),
+    });
+    expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true]);
+
+    // One more gift of a sum than the earlier file held: not the same sheet.
+    const longer = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [...sheet, 5_021].map(bare),
+    });
+    expect(longer.rows.map(({ duplicate }) => duplicate)).toEqual([false, false, false, false]);
+
+    // A named row beside them is judged on its own, as before.
+    const mixed = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        ...sheet.map(bare),
+        row({ name: '', email: '', note: 'Raffle table', amountMinor: 900 }),
+      ],
+    });
+    expect(mixed.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true, false]);
   });
 
   it('takes a thousand gifts at once', async () => {

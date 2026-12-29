@@ -40,6 +40,20 @@ interface Known {
   readonly reference: string | null;
   /** Its note, as names are compared, where it came from a file and names nobody. */
   readonly unnamed: string | null;
+  /** The file it came from, where it has no donor, no reference and no words at all. */
+  readonly bare: string | null;
+}
+
+/** How many gifts there are of each sum on each day. */
+function tally(
+  gifts: readonly { readonly receivedOn: string; readonly amountMinor: number }[],
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { receivedOn, amountMinor } of gifts) {
+    const key = `${receivedOn} ${String(amountMinor)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** The gifts already here on the days a file covers, or with its references. */
@@ -70,17 +84,19 @@ async function known(
     )
     .orderBy('received_on', 'desc')
     .execute();
-  return found.map((row) => ({
-    donorId: row.donor_party_id,
-    receivedOn: row.received_day,
-    amountMinor: Number(row.amount_minor),
-    reference: row.reference,
-    // Only words tell one such gift from another: with none, nothing says it is the same gift.
-    unnamed:
-      row.import_id !== null && row.donor_party_id === null && row.reference === null
-        ? searchKey(row.note) || null
-        : null,
-  }));
+  return found.map((row) => {
+    const nobody = row.import_id !== null && row.donor_party_id === null && row.reference === null;
+    const words = nobody ? searchKey(row.note) : '';
+    return {
+      donorId: row.donor_party_id,
+      receivedOn: row.received_day,
+      amountMinor: Number(row.amount_minor),
+      reference: row.reference,
+      // Only words tell one such gift from another: with none, see `bare`.
+      unnamed: words || null,
+      bare: nobody && words === '' ? row.import_id : null,
+    };
+  });
 }
 
 export function importHandlers(deps: FundraisingDependencies) {
@@ -127,25 +143,46 @@ export function importHandlers(deps: FundraisingDependencies) {
     });
     const donors = await deps.supporters(tx, present(matched.map(({ donorId }) => donorId)));
     const promises = await promiseFinder(deps, tx);
+    // A row with no donor, no reference and no words has nothing of its own to be known by.
+    // One such gift may be another of the same sum that day, as on two collectors' sheets,
+    // so a row is not taken for a repeat because one like it is here. A whole sheet sent
+    // twice is: every such row of the file, counted, is in one earlier file. Two sheets
+    // alike in every row cannot be told apart, and the person decides.
+    const isBare = (row: (typeof rows)[number], index: number): boolean =>
+      row.reference === null &&
+      (matched[index]?.donorId ?? null) === null &&
+      searchKey(noteNaming(row)) === '';
+    const bareRows = tally(rows.filter(isBare));
+    const earlier = new Map<string, Known[]>();
+    for (const gift of already) {
+      if (gift.bare !== null) earlier.set(gift.bare, [...(earlier.get(gift.bare) ?? []), gift]);
+    }
+    const sentBefore =
+      bareRows.size > 0 &&
+      [...earlier.values()].some((gifts) => {
+        const kept = tally(gifts);
+        return [...bareRows].every(([key, count]) => (kept.get(key) ?? 0) >= count);
+      });
     return {
       rows: rows.map((row, index) => {
         const { donorId, by } = matched[index] ?? { donorId: null, by: 'none' as const };
         const donor = donorId === null ? undefined : donors.get(donorId);
         const words = searchKey(noteNaming(row));
-        const duplicate = already.some(
-          (gift) =>
-            gift.receivedOn === row.receivedOn &&
-            gift.amountMinor === row.amountMinor &&
-            ((row.reference !== null && gift.reference === row.reference) ||
-              (donorId !== null && gift.donorId === donorId) ||
-              // A gift from nobody we know, with no reference: the same words in an earlier
-              // file. With no words at all it may be another gift of the same sum that day,
-              // such as two collectors' sheets, so it is not taken for a repeat.
-              (row.reference === null &&
-                donorId === null &&
-                words !== '' &&
-                gift.unnamed === words)),
-        );
+        const duplicate =
+          (sentBefore && isBare(row, index)) ||
+          already.some(
+            (gift) =>
+              gift.receivedOn === row.receivedOn &&
+              gift.amountMinor === row.amountMinor &&
+              ((row.reference !== null && gift.reference === row.reference) ||
+                (donorId !== null && gift.donorId === donorId) ||
+                // A gift from nobody we know, with no reference: the same words in an
+                // earlier file.
+                (row.reference === null &&
+                  donorId === null &&
+                  words !== '' &&
+                  gift.unnamed === words)),
+          );
         return {
           donor: donor ?? null,
           by: donor === undefined && by !== 'several' ? 'none' : by,
