@@ -126,3 +126,36 @@ export const nothing: OrganisationFunding = {
   answers: [],
   licences: [],
 };
+
+const answer = (body: unknown) => ({ status: 200, body });
+
+/** The organisation's page in CRM, without anything Funding Map adds. */
+export const inCrm = {
+  [`GET /console/crm/organisations/${ORGANISATION}`]: answer({
+    state: 'current',
+    status: 'active',
+    organisation: {
+      id: ORGANISATION,
+      name: 'Riverside Trust',
+      legalForm: 'registered_charity',
+      identifiers: [],
+      registeredAddress: {
+        line1: '1 Mill Lane',
+        line2: null,
+        town: 'Northfield',
+        postcode: 'NF1 3QR',
+        countryCode: 'GB',
+      },
+      website: null,
+      updatedAt: '2026-10-01T09:00:00.000Z',
+      contacts: [],
+    },
+    lists: [],
+    externalReferences: [],
+    timeline: { interactions: 0, latestAt: '2026-11-02T10:00:00.000Z' },
+  }),
+  [`GET /console/crm/parties/${ORGANISATION}/timeline`]: answer({
+    interactions: [],
+    nextCursor: null,
+  }),
+};

@@ -10,7 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { ok, SESSION } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { ANSWER, FUNDER, funding, nothing, ORGANISATION, SAME_NAME } from './funding-fixtures.ts';
+import {
+  ANSWER,
+  FUNDER,
+  funding,
+  inCrm,
+  nothing,
+  ORGANISATION,
+  SAME_NAME,
+} from './funding-fixtures.ts';
 
 setUpConsoleTests();
 
@@ -22,36 +30,10 @@ const TITLE = 'Who else funds them';
 const session = () => ({
   [SESSION]: ok(consoleSession({ modules: ['crm', 'atlas'], roles: ['programme_manager'] })),
 });
-const crm = {
-  [`GET /console/crm/organisations/${ORGANISATION}`]: ok({
-    state: 'current',
-    status: 'active',
-    organisation: {
-      id: ORGANISATION,
-      name: 'Riverside Trust',
-      legalForm: 'registered_charity',
-      identifiers: [],
-      registeredAddress: {
-        line1: '1 Mill Lane',
-        line2: null,
-        town: 'Northfield',
-        postcode: 'NF1 3QR',
-        countryCode: 'GB',
-      },
-      website: null,
-      updatedAt: '2026-10-01T09:00:00.000Z',
-      contacts: [],
-    },
-    lists: [],
-    externalReferences: [],
-    timeline: { interactions: 0, latestAt: '2026-11-02T10:00:00.000Z' },
-  }),
-  [`GET /console/crm/parties/${ORGANISATION}/timeline`]: ok({ interactions: [], nextCursor: null }),
-};
 
 describe("an organisation's page in CRM", () => {
   it('sums up what others have given, who gave it, how old it is and whose licence it is', async () => {
-    stubApi({ ...session(), ...crm, [`GET ${API}`]: ok(funding) });
+    stubApi({ ...session(), ...inCrm, [`GET ${API}`]: ok(funding) });
     openConsole(crmPage);
     const region = await screen.findByRole('region', { name: TITLE });
     const panel = within(region);
@@ -77,7 +59,7 @@ describe("an organisation's page in CRM", () => {
   });
 
   it('says that no grants found does not mean none, and how to find more', async () => {
-    stubApi({ ...session(), ...crm, [`GET ${API}`]: ok(nothing) });
+    stubApi({ ...session(), ...inCrm, [`GET ${API}`]: ok(nothing) });
     openConsole(crmPage);
     const region = await screen.findByRole('region', { name: TITLE });
     expect(region.textContent).toContain(
@@ -89,7 +71,7 @@ describe("an organisation's page in CRM", () => {
 
   it('shows nothing while no open data is loaded, and asks nothing while the tool is off', async () => {
     const off = { ...nothing, hasData: false, credits: [] };
-    const first = stubApi({ ...session(), ...crm, [`GET ${API}`]: ok(off) });
+    const first = stubApi({ ...session(), ...inCrm, [`GET ${API}`]: ok(off) });
     openConsole(crmPage);
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
     await waitFor(() => {
@@ -101,7 +83,7 @@ describe("an organisation's page in CRM", () => {
 
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ modules: ['crm'], roles: ['programme_manager'] })),
-      ...crm,
+      ...inCrm,
     });
     openConsole(crmPage);
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
@@ -114,7 +96,7 @@ describe('the same name', () => {
     const user = userEvent.setup();
     const sent = stubApi({
       ...session(),
-      ...crm,
+      ...inCrm,
       [`GET ${API}`]: ok(funding),
       [`PUT ${API}/matches`]: ok({
         ...funding,
@@ -147,7 +129,7 @@ describe('the same name', () => {
     const user = userEvent.setup();
     const sent = stubApi({
       ...session(),
-      ...crm,
+      ...inCrm,
       [`GET ${API}`]: ok(funding),
       [`DELETE ${API}/matches/${ANSWER}`]: { status: 204, body: undefined },
     });
@@ -169,7 +151,7 @@ describe('the same name', () => {
     const user = userEvent.setup();
     stubApi({
       ...session(),
-      ...crm,
+      ...inCrm,
       [`GET ${API}`]: ok(funding),
       [`PUT ${API}/matches`]: problem(404, 'We could not find what you asked for.'),
     });
