@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { asProblem } from '../auth/problems.ts';
+import { Notice } from '../layout/Notice.tsx';
 import type { StepUp } from './useStepUp.tsx';
 
 export interface Action {
@@ -15,7 +16,12 @@ export interface Action {
   run: <T>(action: () => Promise<T>, done: (value: T) => string) => Promise<void>;
   /** Announces what a form on the page has just done, and clears any problem. */
   say: (notice: string) => void;
-  /** Put this near the top of the page: what the last action did, and what went wrong. */
+  /**
+   * Put this near the top of the page: what the last action did, as a notice
+   * with a tick, and what went wrong, as a danger notice. The region that
+   * announces the result is always on the page, so a screen reader hears the
+   * words that arrive in it.
+   */
   said: ReactNode;
 }
 
@@ -41,13 +47,13 @@ export function useAction(stepUp?: Pick<StepUp, 'run'>): Action {
     },
     said: (
       <>
-        <p role="status" className="text-body text-ink empty:hidden">
-          {notice}
-        </p>
+        <div role="status" className="empty:hidden">
+          {notice !== '' && <Notice tone="success" title={notice} />}
+        </div>
         {problem !== '' && (
-          <p role="alert" className="text-body font-medium text-danger">
-            {problem}
-          </p>
+          <div role="alert">
+            <Notice tone="danger" title={problem} />
+          </div>
         )}
       </>
     ),

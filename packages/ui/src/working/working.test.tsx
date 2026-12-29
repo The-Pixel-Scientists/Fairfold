@@ -84,11 +84,16 @@ describe('useAction', () => {
     show(page(() => (answers.shift() ?? (() => Promise.resolve('')))()));
     const close = await screen.findByRole('button', { name: 'Close' });
     await userEvent.click(close);
-    expect((await screen.findByRole('alert')).textContent).toBe('Settle the move first.');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Settle the move first.');
+    // A notice with its mark, not a bare line that is easy to miss.
+    expect(alert.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe('danger');
     await userEvent.click(close);
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     await userEvent.click(close);
-    expect(await screen.findByText('Coast fund closed.')).toBeTruthy();
+    const done = await screen.findByText('Coast fund closed.');
+    expect(done.closest('[role="status"]')?.textContent).toBe('Coast fund closed.');
+    expect(done.closest('[data-part="notice"]')?.getAttribute('data-tone')).toBe('success');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
