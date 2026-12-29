@@ -66,7 +66,11 @@ export interface ListViewOptions<Row> {
   pageSize?: number;
   /** The CSV's columns. Without them, the list has no download. */
   csv?: readonly ListCsvColumn<Row>[];
-  /** The file name without its extension. The date is added. */
+  /**
+   * The file name without its extension. The date is added. It may hold the
+   * organisation's own words, such as an event's title: only letters, digits
+   * and hyphens reach the file's name.
+   */
   fileName?: string;
   /**
    * For a page that shows more than one list: what this one is called there,
@@ -119,6 +123,7 @@ export function saveText(name: string, text: string, type: string): void {
 const slug = (text: string) =>
   foldText(text)
     .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
     .replace(/^-|-$/g, '');
 
 const count = (n: number, noun: { one: string; other: string }) =>
@@ -229,7 +234,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
             list={options.list}
             // A page with more than one list names each file apart: `events-past`.
             fileName={[
-              options.fileName ?? slug(noun.other),
+              slug(options.fileName ?? noun.other),
               ...(scope === undefined ? [] : [slug(scope)]),
             ]
               .filter((part) => part !== '')

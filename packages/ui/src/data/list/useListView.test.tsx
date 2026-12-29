@@ -40,6 +40,9 @@ let broken = false;
 /** Set by a test for a page that shows this list beside another. */
 let among: { title: string; scope: string } | undefined;
 
+/** Set by a test for a page that names the file itself. */
+let fileName: string | undefined;
+
 function Funds() {
   const view = useListView<Fund>({
     list: 'budgets',
@@ -47,6 +50,7 @@ function Funds() {
     rows: funds,
     pageSize: 1,
     ...(among === undefined ? {} : { among }),
+    ...(fileName === undefined ? {} : { fileName }),
     filters: [
       {
         key: 'type',
@@ -117,6 +121,7 @@ function show(permissions: string[]) {
 afterEach(() => {
   broken = false;
   among = undefined;
+  fileName = undefined;
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -239,6 +244,23 @@ describe('the CSV of a list', () => {
       expect(saved).toHaveLength(1);
     });
     expect(saved[0]?.name).toBe('funds-closed-2026-12-01.csv');
+  });
+
+  it('keeps slashes, colons and accents out of a file name made from the organisation’s own words', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T02:00:00Z'), toFake: ['Date'] });
+    fileName = 'people Café 24/7: Zoë’s “AGM” 2027-01-07';
+    const saved = saving();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ id: '00000000-0000-4000-8000-000000000001' }))),
+    );
+    show(['platform.lists.download']);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV of 2 rows' }));
+    await vi.waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(saved[0]?.name).toBe('people-cafe-24-7-zoe-s-agm-2027-01-07-2026-12-01.csv');
   });
 
   it('is not offered to a member who may not download lists', async () => {
