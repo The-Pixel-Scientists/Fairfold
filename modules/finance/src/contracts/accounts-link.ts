@@ -91,6 +91,11 @@ export const accountsSends = {
     label: 'Money owed to you',
     about: 'An invoice for each amount owed back to you, and each payment that comes in for it.',
   },
+  income: {
+    label: 'Donations and Gift Aid',
+    about:
+      'Each sum that reached your bank for the gifts in Fundraising, split between your funds, with payment fees and refunds shown apart. Donors are never named.',
+  },
 } as const;
 
 export type AccountsSend = keyof typeof accountsSends;
@@ -143,6 +148,18 @@ export const accountsPurposes = {
   receivable: {
     label: 'Money owed to you',
     about: 'What others owe you, until it comes in.',
+  },
+  donations: {
+    label: 'Donations',
+    about: 'Gifts, less any paid back, for a fund with no income account of its own.',
+  },
+  gift_aid: {
+    label: 'Gift Aid',
+    about: 'What HMRC pays on gifts, for a fund with no income account of its own.',
+  },
+  fees: {
+    label: 'Payment fees',
+    about: 'What payment services keep back before they pay you.',
   },
 } as const;
 
@@ -235,7 +252,12 @@ export const accountsLinkSettingsSchema = z
       bank: accountCodeSchema.nullable(),
       returned: accountCodeSchema.nullable(),
       receivable: accountCodeSchema.nullable(),
+      donations: accountCodeSchema.nullable(),
+      gift_aid: accountCodeSchema.nullable(),
+      fees: accountCodeSchema.nullable(),
     }),
+    /** Whom gifts are shown from in the accounts, which are never told who gave. */
+    donorsName: words(200, financeMessages.accountsDonors),
     programmeCategoryId: packageIdSchema.nullable(),
     fundCategoryId: packageIdSchema.nullable(),
   })
@@ -277,6 +299,7 @@ export const accountsSteps = {
   payable_account: 'Choose the account for grants payable.',
   bank_account: 'Choose the bank account.',
   receivable_account: 'Choose the account for money owed to you.',
+  donations_account: 'Choose the account for donations.',
   sends: 'Choose what to send.',
 } as const;
 
@@ -338,6 +361,8 @@ export const accountsChoicesSchema = z.object({
       /** Its own code in Fairfold, where it has one. */
       code: z.string().nullable(),
       accountCode: z.string().nullable(),
+      /** Where a fund's income goes. Null for anything else. */
+      incomeAccountCode: z.string().nullable(),
       optionId: z.string().nullable(),
     }),
   ),
@@ -349,6 +374,7 @@ export const accountsMappingInputSchema = z.strictObject({
   subject: choice(keysOf(mappingSubjects), financeMessages.accountsSubject),
   key: shaped(/^[a-z0-9][a-z0-9_-]{1,39}$/, financeMessages.accountsSubject),
   accountCode: accountCodeSchema.nullable(),
+  incomeAccountCode: accountCodeSchema.nullable(),
   optionId: packageIdSchema.nullable(),
 });
 
@@ -363,9 +389,16 @@ export const accountsKinds = {
   repayment: 'Money paid back',
   owed: 'Money owed',
   owed_receipt: 'Money received',
+  income: 'Income',
+  income_back: 'Income paid back',
+  income_even: 'Income and refunds',
 } as const;
 
 export type AccountsKind = keyof typeof accountsKinds;
+
+/** The kinds a package gets as a journal, whatever else it takes. Every other kind is a bill, an invoice or an entry at the bank. */
+export const isJournalKind = (kind: AccountsKind): boolean =>
+  kind === 'award' || kind === 'income_even';
 
 /** Why a record cannot go yet. */
 export const accountsHolds = {
@@ -373,6 +406,8 @@ export const accountsHolds = {
   no_payable: 'No account is chosen for grants payable.',
   no_bank: 'No bank account is chosen.',
   no_receivable: 'No account is chosen for money owed to you.',
+  no_donations: 'No account is chosen for donations.',
+  no_fees: 'No account is chosen for payment fees.',
   gone_account: 'An account it goes to is no longer on your list of codes.',
   other_currency: 'It is in a currency your accounts are not kept in, and a journal has to be.',
   bill_first: 'Send the bill it pays first.',
@@ -512,6 +547,8 @@ export const accountsDifferences = {
     'This was taken back in Fairfold after it was sent. Void or reverse it in your accounts.',
   written_off_here:
     'This was written off in Fairfold, and is still open in your accounts. Write it off there.',
+  changed_here:
+    'The amount, or the funds it is for, changed in Fairfold after this was sent. Correct it in your accounts.',
   back_here:
     'This stands in Fairfold again after your accounts were corrected for it. Undo that correction there.',
 } as const;

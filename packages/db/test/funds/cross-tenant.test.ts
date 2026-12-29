@@ -19,6 +19,7 @@ import {
   allocationRow,
   ask,
   budgetRow,
+  figureRow,
   fundRow,
   moveRow,
   periodRow,
@@ -52,6 +53,10 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'funds.allocation': async (client, tenant) => {
     const member = await staff(client, tenant);
     return allocationRow(tenant, member, await addFund(client, tenant, member));
+  },
+  'funds.accounts_figure': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return figureRow(tenant, member, await addFund(client, tenant, member));
   },
 };
 

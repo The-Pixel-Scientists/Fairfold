@@ -7,10 +7,10 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/funds';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { Currency, FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail, rejectionReasons } from '@pixel-scientists/domain/workflow';
 
-import type { Flow, FundUse, FundsAuditAction, FundsMessage } from '../contracts/index.ts';
+import type { Flow, FundUse, FundsAuditAction, FundsMessage, Income } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -20,9 +20,10 @@ type Dated<T, K extends keyof T> = Omit<T, K> & {
   [P in K]: null extends T[P] ? string | null : string;
 };
 
-type FundsTables = Omit<DB, 'funds.period' | 'funds.fund'> & {
+type FundsTables = Omit<DB, 'funds.period' | 'funds.fund' | 'funds.accounts_figure'> & {
   'funds.period': Dated<DB['funds.period'], 'starts_on' | 'ends_on'>;
   'funds.fund': Dated<DB['funds.fund'], 'spend_from' | 'spend_by'>;
+  'funds.accounts_figure': Dated<DB['funds.accounts_figure'], 'as_at'>;
   'app.tenant': { id: string; base_currency: string; award_currencies: string[] };
   /** Read through the module's own link alone (ADR 0038). */
   'app.approval_request': {
@@ -103,6 +104,13 @@ export interface SourceUse {
   readonly flows: readonly Flow[];
 }
 
+/** What came in on a day, or went back, as the tool that recorded it tells it. */
+export interface SourceIncome extends Income {
+  /** Null where nobody named a fund for it. */
+  readonly fundId: string | null;
+  readonly currency: Currency;
+}
+
 /** What the platform passes in. */
 export interface FundsDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -115,6 +123,8 @@ export interface FundsDependencies {
   readonly programmes: (tx: Tx) => Promise<readonly { id: string; title: string }[]>;
   /** Everything that draws on funds, or one of them by id, from each tool that is on. */
   readonly uses: (tx: Tx, id?: string) => Promise<readonly SourceUse[]>;
+  /** Everything that came in, from each tool that is on, day by day. */
+  readonly income: (tx: Tx) => Promise<readonly SourceIncome[]>;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,

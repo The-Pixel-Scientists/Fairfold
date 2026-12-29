@@ -27,6 +27,7 @@ import { useCallback, useState } from 'react';
 import {
   accountsDifferences,
   accountsKinds,
+  isJournalKind,
   accountsPackages,
   accountsProblems,
   ledgerStatuses,
@@ -78,6 +79,10 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     [id],
   );
   const label = accountsPackages[record.package].label;
+  // The rest go once the package says the record was voided there.
+  const canPutRight =
+    canSend &&
+    (file !== null || record.difference === 'changed_here' || record.difference === 'back_here');
   return (
     <>
       <PageHeader
@@ -133,8 +138,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           tone="warning"
           title="Fairfold and your accounts disagree"
           action={
-            file !== null &&
-            canSend && (
+            canPutRight && (
               <Button
                 onClick={() =>
                   void action.run(
@@ -237,6 +241,9 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
                       </>
                     ),
                 },
+                ...(record.putRightAt === null
+                  ? []
+                  : [{ term: 'Marked as put right', value: formatTime(record.putRightAt) }]),
                 ...(record.link === null
                   ? []
                   : [
@@ -280,7 +287,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={file !== null || record.kind === 'award'}
+            journal={file !== null || isJournalKind(record.kind)}
           />
         </Panel>
       )}

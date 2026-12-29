@@ -465596,6 +465596,7 @@
                           "funds_period",
                           "funds_fund",
                           "funds_budget",
+                          "funds_accounts_figure",
                           "funds_allocation",
                           "funds_budget_move",
                           "volunteer_role",
@@ -465891,6 +465892,7 @@
                             "funds_period",
                             "funds_fund",
                             "funds_budget",
+                            "funds_accounts_figure",
                             "funds_allocation",
                             "funds_budget_move",
                             "volunteer_role",
@@ -466511,6 +466513,7 @@
                             "funds_period",
                             "funds_fund",
                             "funds_budget",
+                            "funds_accounts_figure",
                             "funds_allocation",
                             "funds_budget_move",
                             "volunteer_role",
@@ -467068,6 +467071,7 @@
                           "funds_period",
                           "funds_fund",
                           "funds_budget",
+                          "funds_accounts_figure",
                           "funds_allocation",
                           "funds_budget_move",
                           "volunteer_role",
@@ -467374,6 +467378,7 @@
                             "funds_period",
                             "funds_fund",
                             "funds_budget",
+                            "funds_accounts_figure",
                             "funds_allocation",
                             "funds_budget_move",
                             "volunteer_role",
@@ -467994,6 +467999,7 @@
                             "funds_period",
                             "funds_fund",
                             "funds_budget",
+                            "funds_accounts_figure",
                             "funds_allocation",
                             "funds_budget_move",
                             "volunteer_role",
@@ -504068,11 +504074,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -504085,7 +504098,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -504093,10 +504109,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -504106,6 +504126,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -504283,6 +504304,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -504757,11 +504779,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -504774,7 +504803,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -504782,10 +504814,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -504795,6 +504831,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -504972,6 +505009,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -505396,11 +505434,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -505413,7 +505458,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -505421,10 +505469,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -505434,6 +505486,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -505611,6 +505664,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -505898,11 +505952,11 @@
                 "properties": {
                   "startOn": { "type": "string", "format": "date" },
                   "sends": {
-                    "maxItems": 5,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                      "enum": ["awards", "payments", "returns", "repayments", "owed", "income"]
                     }
                   },
                   "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -505915,11 +505969,25 @@
                       "payable": { "type": ["string", "null"] },
                       "bank": { "type": ["string", "null"] },
                       "returned": { "type": ["string", "null"] },
-                      "receivable": { "type": ["string", "null"] }
+                      "receivable": { "type": ["string", "null"] },
+                      "donations": { "type": ["string", "null"] },
+                      "gift_aid": { "type": ["string", "null"] },
+                      "fees": { "type": ["string", "null"] }
                     },
-                    "required": ["grants", "work", "payable", "bank", "returned", "receivable"],
+                    "required": [
+                      "grants",
+                      "work",
+                      "payable",
+                      "bank",
+                      "returned",
+                      "receivable",
+                      "donations",
+                      "gift_aid",
+                      "fees"
+                    ],
                     "additionalProperties": false
                   },
+                  "donorsName": { "type": "string", "maxLength": 200 },
                   "programmeCategoryId": { "type": ["string", "null"] },
                   "fundCategoryId": { "type": ["string", "null"] }
                 },
@@ -505929,6 +505997,7 @@
                   "paymentsAs",
                   "arriveAs",
                   "accounts",
+                  "donorsName",
                   "programmeCategoryId",
                   "fundCategoryId"
                 ],
@@ -506019,11 +506088,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -506036,7 +506112,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -506044,10 +506123,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -506057,6 +506140,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -506234,6 +506318,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -506594,11 +506679,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -506611,7 +506703,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -506619,10 +506714,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -506632,6 +506731,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -506809,6 +506909,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -507169,11 +507270,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -507186,7 +507294,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -507194,10 +507305,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -507207,6 +507322,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -507384,6 +507500,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -507739,9 +507856,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -507961,9 +508087,10 @@
                   "subject": { "type": "string", "enum": ["programme", "fund", "owed_kind"] },
                   "key": { "type": "string" },
                   "accountCode": { "type": ["string", "null"] },
+                  "incomeAccountCode": { "type": ["string", "null"] },
                   "optionId": { "type": ["string", "null"] }
                 },
-                "required": ["subject", "key", "accountCode", "optionId"],
+                "required": ["subject", "key", "accountCode", "incomeAccountCode", "optionId"],
                 "additionalProperties": false
               }
             }
@@ -508046,9 +508173,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -508268,7 +508404,18 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["award", "bill", "payment", "return", "repayment", "owed", "owed_receipt"]
+              "enum": [
+                "award",
+                "bill",
+                "payment",
+                "return",
+                "repayment",
+                "owed",
+                "owed_receipt",
+                "income",
+                "income_back",
+                "income_even"
+              ]
             },
             "in": "query",
             "name": "kind",
@@ -508309,7 +508456,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "sourceId": {
@@ -508415,6 +508565,8 @@
                                 "no_payable",
                                 "no_bank",
                                 "no_receivable",
+                                "no_donations",
+                                "no_fees",
                                 "gone_account",
                                 "other_currency",
                                 "bill_first",
@@ -508714,7 +508866,10 @@
                             "return",
                             "repayment",
                             "owed",
-                            "owed_receipt"
+                            "owed_receipt",
+                            "income",
+                            "income_back",
+                            "income_even"
                           ]
                         },
                         "sourceId": {
@@ -508982,7 +509137,10 @@
                             "return",
                             "repayment",
                             "owed",
-                            "owed_receipt"
+                            "owed_receipt",
+                            "income",
+                            "income_back",
+                            "income_even"
                           ]
                         },
                         "sourceId": {
@@ -509242,7 +509400,18 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["award", "bill", "payment", "return", "repayment", "owed", "owed_receipt"]
+              "enum": [
+                "award",
+                "bill",
+                "payment",
+                "return",
+                "repayment",
+                "owed",
+                "owed_receipt",
+                "income",
+                "income_back",
+                "income_even"
+              ]
             },
             "in": "query",
             "name": "kind",
@@ -509298,7 +509467,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "sourceId": {
@@ -509460,6 +509632,7 @@
                                   "voided_there",
                                   "gone_here",
                                   "written_off_here",
+                                  "changed_here",
                                   "back_here"
                                 ]
                               },
@@ -509809,7 +509982,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -509971,6 +510147,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -510785,7 +510962,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -510947,6 +511127,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -511419,11 +511600,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -511436,7 +511624,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -511444,10 +511635,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -511457,6 +511652,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -511634,6 +511830,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -511946,7 +512143,10 @@
                         "return",
                         "repayment",
                         "owed",
-                        "owed_receipt"
+                        "owed_receipt",
+                        "income",
+                        "income_back",
+                        "income_even"
                       ]
                     },
                     "sourceId": {
@@ -512108,6 +512308,7 @@
                             "voided_there",
                             "gone_here",
                             "written_off_here",
+                            "changed_here",
                             "back_here"
                           ]
                         },
@@ -512690,9 +512891,18 @@
                           "name": { "type": "string" },
                           "code": { "type": ["string", "null"] },
                           "accountCode": { "type": ["string", "null"] },
+                          "incomeAccountCode": { "type": ["string", "null"] },
                           "optionId": { "type": ["string", "null"] }
                         },
-                        "required": ["subject", "key", "name", "code", "accountCode", "optionId"],
+                        "required": [
+                          "subject",
+                          "key",
+                          "name",
+                          "code",
+                          "accountCode",
+                          "incomeAccountCode",
+                          "optionId"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -513047,11 +513257,18 @@
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 },
                                 "sends": {
-                                  "maxItems": 5,
+                                  "maxItems": 6,
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["awards", "payments", "returns", "repayments", "owed"]
+                                    "enum": [
+                                      "awards",
+                                      "payments",
+                                      "returns",
+                                      "repayments",
+                                      "owed",
+                                      "income"
+                                    ]
                                   }
                                 },
                                 "paymentsAs": { "type": "string", "enum": ["spend", "bill"] },
@@ -513064,7 +513281,10 @@
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] },
-                                    "receivable": { "type": ["string", "null"] }
+                                    "receivable": { "type": ["string", "null"] },
+                                    "donations": { "type": ["string", "null"] },
+                                    "gift_aid": { "type": ["string", "null"] },
+                                    "fees": { "type": ["string", "null"] }
                                   },
                                   "required": [
                                     "grants",
@@ -513072,10 +513292,14 @@
                                     "payable",
                                     "bank",
                                     "returned",
-                                    "receivable"
+                                    "receivable",
+                                    "donations",
+                                    "gift_aid",
+                                    "fees"
                                   ],
                                   "additionalProperties": false
                                 },
+                                "donorsName": { "type": "string", "maxLength": 200 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
                                 "fundCategoryId": { "type": ["string", "null"] }
                               },
@@ -513085,6 +513309,7 @@
                                 "paymentsAs",
                                 "arriveAs",
                                 "accounts",
+                                "donorsName",
                                 "programmeCategoryId",
                                 "fundCategoryId"
                               ],
@@ -513262,6 +513487,7 @@
                           "payable_account",
                           "bank_account",
                           "receivable_account",
+                          "donations_account",
                           "sends"
                         ]
                       }
@@ -513935,7 +514161,10 @@
                                 "return",
                                 "repayment",
                                 "owed",
-                                "owed_receipt"
+                                "owed_receipt",
+                                "income",
+                                "income_back",
+                                "income_even"
                               ]
                             },
                             "sourceId": {
@@ -514101,7 +514330,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -514550,7 +514782,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -515578,7 +515813,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -515979,7 +516217,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -516380,7 +516621,10 @@
                               "return",
                               "repayment",
                               "owed",
-                              "owed_receipt"
+                              "owed_receipt",
+                              "income",
+                              "income_back",
+                              "income_even"
                             ]
                           },
                           "records": {
@@ -551302,6 +551546,54 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "receivedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "left": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "leftMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "afterMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "funds": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "without": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "leftMinor",
+                                  "promisedMinor",
+                                  "afterMinor",
+                                  "funds",
+                                  "without"
+                                ],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -551310,7 +551602,9 @@
                           "promisedMinor",
                           "freeMinor",
                           "currency",
-                          "undatedMinor"
+                          "undatedMinor",
+                          "receivedMinor",
+                          "left"
                         ],
                         "additionalProperties": false
                       }
@@ -551338,6 +551632,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "fundsShort": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "fundsEnding": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -551358,11 +551657,92 @@
                         "awardsUnfunded",
                         "awardsUneven",
                         "fundsOver",
+                        "fundsShort",
                         "fundsEnding",
                         "fundsUnbudgeted",
                         "movesWaiting"
                       ],
                       "additionalProperties": false
+                    },
+                    "strayIncome": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "GBP",
+                              "EUR",
+                              "USD",
+                              "CAD",
+                              "AUD",
+                              "NZD",
+                              "CHF",
+                              "SEK",
+                              "NOK",
+                              "DKK",
+                              "PLN",
+                              "CZK",
+                              "HUF",
+                              "RON",
+                              "JPY",
+                              "KRW",
+                              "CNY",
+                              "HKD",
+                              "SGD",
+                              "TWD",
+                              "INR",
+                              "PKR",
+                              "BDT",
+                              "LKR",
+                              "NPR",
+                              "MYR",
+                              "IDR",
+                              "PHP",
+                              "THB",
+                              "VND",
+                              "AED",
+                              "SAR",
+                              "QAR",
+                              "ILS",
+                              "TRY",
+                              "EGP",
+                              "MAD",
+                              "NGN",
+                              "GHS",
+                              "KES",
+                              "UGX",
+                              "TZS",
+                              "RWF",
+                              "ETB",
+                              "ZAR",
+                              "ZMW",
+                              "MWK",
+                              "XOF",
+                              "XAF",
+                              "BRL",
+                              "MXN",
+                              "ARS",
+                              "CLP",
+                              "COP",
+                              "PEN"
+                            ]
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "gifts": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["currency", "amountMinor", "gifts"],
+                        "additionalProperties": false
+                      }
                     },
                     "warnDays": {
                       "type": "integer",
@@ -551370,7 +551750,7 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["period", "totals", "openFunds", "todo", "warnDays"],
+                  "required": ["period", "totals", "openFunds", "todo", "strayIncome", "warnDays"],
                   "additionalProperties": false
                 }
               }
@@ -551606,6 +551986,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "incomeFundId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -551617,7 +552007,7 @@
                       ]
                     }
                   },
-                  "required": ["types", "warnDays", "updatedAt"],
+                  "required": ["types", "warnDays", "incomeFundId", "updatedAt"],
                   "additionalProperties": false
                 }
               }
@@ -551847,9 +552237,19 @@
                       "additionalProperties": false
                     }
                   },
-                  "warnDays": { "type": "number" }
+                  "warnDays": { "type": "number" },
+                  "incomeFundId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      { "type": "null" }
+                    ]
+                  }
                 },
-                "required": ["types", "warnDays"],
+                "required": ["types", "warnDays", "incomeFundId"],
                 "additionalProperties": false
               }
             }
@@ -551899,6 +552299,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "incomeFundId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -551910,7 +552320,7 @@
                       ]
                     }
                   },
-                  "required": ["types", "warnDays", "updatedAt"],
+                  "required": ["types", "warnDays", "incomeFundId", "updatedAt"],
                   "additionalProperties": false
                 }
               }
@@ -554027,7 +554437,7 @@
     },
     "/console/funds": {
       "get": {
-        "summary": "List funds by name, each with its budget and what is spent, promised and free",
+        "summary": "List funds by name, each with what came in, its budget, what is spent and promised, and what is left",
         "tags": ["Fund Accounting"],
         "parameters": [
           {
@@ -554046,7 +554456,7 @@
             "schema": {
               "default": "open",
               "type": "string",
-              "enum": ["open", "over", "ending", "unbudgeted", "closed", "all"]
+              "enum": ["open", "over", "short", "ending", "unbudgeted", "closed", "all"]
             },
             "in": "query",
             "name": "show",
@@ -554268,6 +554678,66 @@
                             "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                             "additionalProperties": false
                           },
+                          "receivedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "left": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "asAt": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  "startMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "receivedMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "spentMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "leftMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "afterMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "asAt",
+                                  "startMinor",
+                                  "receivedMinor",
+                                  "spentMinor",
+                                  "leftMinor",
+                                  "promisedMinor",
+                                  "afterMinor"
+                                ],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "undatedMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -554284,6 +554754,8 @@
                           "daysLeft",
                           "closedAt",
                           "figures",
+                          "receivedMinor",
+                          "left",
                           "undatedMinor"
                         ],
                         "additionalProperties": false
@@ -554403,6 +554875,54 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "receivedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "left": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "leftMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "afterMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "funds": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "without": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "leftMinor",
+                                  "promisedMinor",
+                                  "afterMinor",
+                                  "funds",
+                                  "without"
+                                ],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -554411,7 +554931,9 @@
                           "promisedMinor",
                           "freeMinor",
                           "currency",
-                          "undatedMinor"
+                          "undatedMinor",
+                          "receivedMinor",
+                          "left"
                         ],
                         "additionalProperties": false
                       }
@@ -554923,6 +555445,66 @@
                       "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                       "additionalProperties": false
                     },
+                    "receivedMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asAt": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "startMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "receivedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "spentMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "leftMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "promisedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "afterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "asAt",
+                            "startMinor",
+                            "receivedMinor",
+                            "spentMinor",
+                            "leftMinor",
+                            "promisedMinor",
+                            "afterMinor"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "undatedMinor": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -554999,6 +555581,8 @@
                     "daysLeft",
                     "closedAt",
                     "figures",
+                    "receivedMinor",
+                    "left",
                     "undatedMinor",
                     "description",
                     "restriction",
@@ -555739,6 +556323,66 @@
                       "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                       "additionalProperties": false
                     },
+                    "receivedMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asAt": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "startMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "receivedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "spentMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "leftMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "promisedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "afterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "asAt",
+                            "startMinor",
+                            "receivedMinor",
+                            "spentMinor",
+                            "leftMinor",
+                            "promisedMinor",
+                            "afterMinor"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "undatedMinor": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -555815,6 +556459,8 @@
                     "daysLeft",
                     "closedAt",
                     "figures",
+                    "receivedMinor",
+                    "left",
                     "undatedMinor",
                     "description",
                     "restriction",
@@ -556341,6 +556987,66 @@
                       "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                       "additionalProperties": false
                     },
+                    "receivedMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asAt": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "startMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "receivedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "spentMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "leftMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "promisedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "afterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "asAt",
+                            "startMinor",
+                            "receivedMinor",
+                            "spentMinor",
+                            "leftMinor",
+                            "promisedMinor",
+                            "afterMinor"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "undatedMinor": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -556417,6 +557123,8 @@
                     "daysLeft",
                     "closedAt",
                     "figures",
+                    "receivedMinor",
+                    "left",
                     "undatedMinor",
                     "description",
                     "restriction",
@@ -556846,6 +557554,66 @@
                       "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                       "additionalProperties": false
                     },
+                    "receivedMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asAt": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "startMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "receivedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "spentMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "leftMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "promisedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "afterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "asAt",
+                            "startMinor",
+                            "receivedMinor",
+                            "spentMinor",
+                            "leftMinor",
+                            "promisedMinor",
+                            "afterMinor"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "undatedMinor": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -556922,6 +557690,8 @@
                     "daysLeft",
                     "closedAt",
                     "figures",
+                    "receivedMinor",
+                    "left",
                     "undatedMinor",
                     "description",
                     "restriction",
@@ -557303,6 +558073,66 @@
                       "required": ["budgetMinor", "spentMinor", "promisedMinor", "freeMinor"],
                       "additionalProperties": false
                     },
+                    "receivedMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asAt": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "startMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "receivedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "spentMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "leftMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "promisedMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "afterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "asAt",
+                            "startMinor",
+                            "receivedMinor",
+                            "spentMinor",
+                            "leftMinor",
+                            "promisedMinor",
+                            "afterMinor"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "undatedMinor": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -557379,6 +558209,8 @@
                     "daysLeft",
                     "closedAt",
                     "figures",
+                    "receivedMinor",
+                    "left",
                     "undatedMinor",
                     "description",
                     "restriction",
@@ -557993,7 +558825,7 @@
     },
     "/console/funds/{fundId}/months": {
       "get": {
-        "summary": "Read what a fund spent and has promised, month by month",
+        "summary": "Read what came in for a fund, what it spent and has promised, month by month",
         "tags": ["Fund Accounting"],
         "parameters": [
           {
@@ -558101,6 +558933,11 @@
                         "type": "object",
                         "properties": {
                           "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+                          "receivedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "spentMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -558112,7 +558949,7 @@
                             "maximum": 9007199254740991
                           }
                         },
-                        "required": ["month", "spentMinor", "promisedMinor"],
+                        "required": ["month", "receivedMinor", "spentMinor", "promisedMinor"],
                         "additionalProperties": false
                       }
                     }
@@ -559110,6 +559947,1063 @@
         }
       }
     },
+    "/console/funds/{fundId}/accounts-figures": {
+      "get": {
+        "summary": "List what the accounts said was in a fund, latest day first",
+        "tags": ["Fund Accounting"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "fundId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
+                    },
+                    "figures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "asAt": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "promisedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "expectedMinor": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "note": { "type": "string" },
+                          "addedBy": { "type": ["string", "null"] },
+                          "addedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "asAt",
+                          "amountMinor",
+                          "promisedMinor",
+                          "expectedMinor",
+                          "note",
+                          "addedBy",
+                          "addedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["currency", "figures"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Copy what the accounts say was in a fund at the end of a day",
+        "tags": ["Fund Accounting"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "asAt": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "amountMinor": { "type": "number" },
+                  "overdrawn": { "type": "boolean" },
+                  "promisedMinor": { "type": "number" },
+                  "note": { "type": "string", "maxLength": 1000 }
+                },
+                "required": ["asAt", "amountMinor", "overdrawn", "promisedMinor", "note"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "fundId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
+                    },
+                    "figures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "asAt": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "promisedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "expectedMinor": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "note": { "type": "string" },
+                          "addedBy": { "type": ["string", "null"] },
+                          "addedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "asAt",
+                          "amountMinor",
+                          "promisedMinor",
+                          "expectedMinor",
+                          "note",
+                          "addedBy",
+                          "addedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["currency", "figures"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/funds/{fundId}/accounts-figures/{figureId}/remove": {
+      "post": {
+        "summary": "Take out a figure that was copied wrongly",
+        "tags": ["Fund Accounting"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "fundId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "figureId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
+                    },
+                    "figures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "asAt": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "promisedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "expectedMinor": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "note": { "type": "string" },
+                          "addedBy": { "type": ["string", "null"] },
+                          "addedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "asAt",
+                          "amountMinor",
+                          "promisedMinor",
+                          "expectedMinor",
+                          "note",
+                          "addedBy",
+                          "addedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["currency", "figures"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/funds/{fundId}/uses": {
       "get": {
         "summary": "List what draws on a fund, largest first",
@@ -559257,7 +561151,8 @@
                                 "other_programme",
                                 "other_use",
                                 "over_budget",
-                                "no_budget"
+                                "no_budget",
+                                "over_left"
                               ]
                             }
                           },
@@ -559684,7 +561579,8 @@
                                       "other_programme",
                                       "other_use",
                                       "over_budget",
-                                      "no_budget"
+                                      "no_budget",
+                                      "over_left"
                                     ]
                                   }
                                 },
@@ -560082,7 +561978,8 @@
                                 "other_programme",
                                 "other_use",
                                 "over_budget",
-                                "no_budget"
+                                "no_budget",
+                                "over_left"
                               ]
                             }
                           },
@@ -560145,7 +562042,8 @@
                                       "other_programme",
                                       "other_use",
                                       "over_budget",
-                                      "no_budget"
+                                      "no_budget",
+                                      "over_left"
                                     ]
                                   }
                                 },
@@ -560560,7 +562458,8 @@
                                 "other_programme",
                                 "other_use",
                                 "over_budget",
-                                "no_budget"
+                                "no_budget",
+                                "over_left"
                               ]
                             }
                           },
@@ -560623,7 +562522,8 @@
                                       "other_programme",
                                       "other_use",
                                       "over_budget",
-                                      "no_budget"
+                                      "no_budget",
+                                      "over_left"
                                     ]
                                   }
                                 },
@@ -560936,7 +562836,8 @@
                                 "other_programme",
                                 "other_use",
                                 "over_budget",
-                                "no_budget"
+                                "no_budget",
+                                "over_left"
                               ]
                             }
                           }
@@ -561337,7 +563238,8 @@
                                 "other_programme",
                                 "other_use",
                                 "over_budget",
-                                "no_budget"
+                                "no_budget",
+                                "over_left"
                               ]
                             }
                           },
@@ -561400,7 +563302,8 @@
                                       "other_programme",
                                       "other_use",
                                       "over_budget",
-                                      "no_budget"
+                                      "no_budget",
+                                      "over_left"
                                     ]
                                   }
                                 },

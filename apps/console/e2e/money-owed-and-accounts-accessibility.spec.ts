@@ -204,7 +204,7 @@ const accounts = {
     createdAt: '2026-04-01T09:00:00.000Z',
     settings: {
       startOn: '2026-04-01',
-      sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
+      sends: ['awards', 'payments', 'returns', 'repayments', 'owed', 'income'],
       paymentsAs: 'bill',
       arriveAs: 'draft',
       accounts: {
@@ -214,7 +214,11 @@ const accounts = {
         bank: 'bank-1',
         returned: null,
         receivable: null,
+        donations: '200',
+        gift_aid: null,
+        fees: null,
       },
+      donorsName: 'Donations',
       programmeCategoryId: 'programme',
       fundCategoryId: 'fund',
     },
@@ -305,6 +309,7 @@ const choices = {
       name: 'Warm Rooms',
       code: null,
       accountCode: '300',
+      incomeAccountCode: null,
       optionId: 'Programme-1',
     },
     {
@@ -313,6 +318,7 @@ const choices = {
       name: 'General fund',
       code: '100',
       accountCode: null,
+      incomeAccountCode: null,
       optionId: null,
     },
   ],

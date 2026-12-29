@@ -218,6 +218,12 @@ Being built now, and on `main` as each part is finished:
   where they work and how much they need, before they sign up. Nothing they
   type leaves their browser
   ([guide](admin/first-round.md#6-help-people-find-the-right-grant)).
+- **What is left in each fund.** Fund Accounting starts from a balance copied
+  from the accounts, adds what came in, and takes off what was paid and
+  promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
+- **Donations and Gift Aid in the accounts.** The link to the accounts package
+  sends them, coded to their funds, without naming a donor
+  ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
 
 ## What comes later
 

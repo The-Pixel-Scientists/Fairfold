@@ -6,6 +6,7 @@
 
 import { budgetHandlers } from './budgets.ts';
 import type { FundsDependencies } from './context.ts';
+import { figureHandlers } from './figures.ts';
 import { fundHandlers } from './funds.ts';
 import { moveHandlers } from './moves.ts';
 import { overviewHandlers } from './overview.ts';
@@ -15,7 +16,13 @@ import { useHandlers } from './uses.ts';
 
 export { fundsApprovalKinds } from './approvals.ts';
 export { fundsSubjectRules } from './audit.ts';
-export type { FundsContext, FundsDependencies, SourceUse, UseSource } from './context.ts';
+export type {
+  FundsContext,
+  FundsDependencies,
+  SourceIncome,
+  SourceUse,
+  UseSource,
+} from './context.ts';
 export { namedFunds, type FundName } from './names.ts';
 export { fundParts, type FundPart } from './parts.ts';
 export { fundsRepoint } from './repoint.ts';
@@ -29,6 +36,7 @@ export function fundsHandlers(deps: FundsDependencies) {
     ...settingsHandlers(deps),
     ...periodHandlers(deps),
     ...fundHandlers(deps),
+    ...figureHandlers(deps),
     ...budgetHandlers(deps),
     ...useHandlers(deps),
     ...moveHandlers(deps),

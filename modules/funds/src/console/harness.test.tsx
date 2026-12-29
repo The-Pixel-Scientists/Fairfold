@@ -9,7 +9,7 @@ import type { RouteDefinition, SessionData } from '@pixel-scientists/ui';
 import { configure, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Fund, FundRow, Move, Period, UseDetail } from '../contracts/index.ts';
+import type { Fund, FundRow, Left, Move, Period, UseDetail } from '../contracts/index.ts';
 import Landing, { fundsConsoleRoutes } from './index.ts';
 import { FUNDS_PATH } from './paths.ts';
 
@@ -138,6 +138,17 @@ const unrestricted = {
 } as const;
 const restricted = { key: 'gift', label: 'Named gift', treatment: 'restricted' } as const;
 
+export const left = (overrides: Partial<Left> = {}): Left => ({
+  asAt: '2026-11-30',
+  startMinor: 500_000,
+  receivedMinor: 120_000,
+  spentMinor: 70_000,
+  leftMinor: 550_000,
+  promisedMinor: 100_000,
+  afterMinor: 450_000,
+  ...overrides,
+});
+
 export const general = (overrides: Partial<FundRow> = {}): FundRow => ({
   id: GENERAL,
   name: 'General fund',
@@ -148,6 +159,8 @@ export const general = (overrides: Partial<FundRow> = {}): FundRow => ({
   daysLeft: null,
   closedAt: null,
   figures: figures(1_000_000, 400_000, 100_000),
+  receivedMinor: 0,
+  left: null,
   undatedMinor: 0,
   ...overrides,
 });
@@ -170,7 +183,15 @@ export const fundPage = (funds: FundRow[], total = funds.length) => ({
   total,
   page: 1,
   pageSize: 25,
-  totals: [{ currency: 'GBP', ...figures(1_200_000, 550_000, 180_000), undatedMinor: 0 }],
+  totals: [
+    {
+      currency: 'GBP',
+      ...figures(1_200_000, 550_000, 180_000),
+      undatedMinor: 0,
+      receivedMinor: 0,
+      left: null,
+    },
+  ],
 });
 
 export const settings = {
@@ -180,6 +201,7 @@ export const settings = {
     { ...restricted, description: '', archived: false },
   ],
   warnDays: 90,
+  incomeFundId: null,
 };
 
 export const fund = (overrides: Partial<Fund> = {}): Fund => ({

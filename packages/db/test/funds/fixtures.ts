@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the funds tests (migration 0409), with plainly synthetic
+// Fixtures for the funds tests (migrations 0409 and 0500), with plainly synthetic
 // values. Funds, periods and budgets are added as migrator with the tenant
 // set; a move is asked for through a member's session, because its approval
 // link takes the member from the session.
@@ -82,6 +82,22 @@ export const allocationRow = (
 
 export const addFund = (client: pg.ClientBase, tenant: TestTenant, member: string, change?: Row) =>
   insertRow(client, 'funds.fund', fundRow(tenant, member, change));
+
+/** What the accounts said was in a fund. */
+export const figureRow = (
+  tenant: TestTenant,
+  member: string,
+  fund: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  fund_id: fund,
+  as_at: '2026-03-31',
+  amount_minor: 90_000,
+  currency: 'GBP',
+  created_by: member,
+  ...change,
+});
 
 export const MOVE = { key: 'funds.budget_move', step: 'approve_move' } as const;
 

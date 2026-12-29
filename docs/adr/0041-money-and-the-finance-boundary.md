@@ -3,6 +3,8 @@
 - **Status:** proposed
 - **Date:** 2026-10-27
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md), on what
+  is left in a fund
 
 ## Context
 
