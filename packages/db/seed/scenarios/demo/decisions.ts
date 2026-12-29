@@ -2,9 +2,10 @@
 //
 // Why the demo funder said no, and what it told people (ADR 0115). It has
 // given reasons in every round of the Neighbourhood Fund, so they add up to
-// something, and it has put two reasons of its own on the list. The smaller programmes' feedback
-// is about the application it answers. The decisions still to be released
-// have theirs ready, so somebody can read it before it goes.
+// something, and it has put two reasons of its own on the list. The smaller
+// programmes' feedback is about the application it answers. The decisions
+// still to be released have theirs ready, so somebody can read it before it
+// goes.
 //
 // A released decision's feedback never changes, and neither does this: the
 // rows are written past the trigger that says so, as if each had been
@@ -188,14 +189,14 @@ const usual: readonly (readonly [upTo: number, reasons: readonly Key[], feedback
     18,
     ['others_stronger'],
     'This was a good application in a very full round. Others showed more clearly what would ' +
-      'change for people because of the grant. We hope you will apply again.',
+      'change for people because of the grant. We hope to hear from you again.',
   ],
   [28, ['others_stronger'], ''],
   [
     46,
     ['money_ran_out'],
     'The panel would have liked to fund this, and there was not enough money in the round. ' +
-      'Please apply again when the next one opens. You can copy this application across.',
+      'Please look at our other funds. You can copy this application across to one of them.',
   ],
   [
     58,
@@ -213,7 +214,7 @@ const usual: readonly (readonly [upTo: number, reasons: readonly Key[], feedback
     77,
     ['budget_unclear'],
     'The costs did not add up to what you asked for, and two were not explained. Please check ' +
-      'the budget table before you apply again, or ring us and we will go through it with you.',
+      'the budget table next time, or ring us and we will go through it with you.',
   ],
   [
     82,
@@ -230,13 +231,13 @@ const usual: readonly (readonly [upTo: number, reasons: readonly Key[], feedback
     92,
     ['funded_lately'],
     'We gave you a grant in the last twelve months, so we put groups we had not funded first. ' +
-      'You can apply again once a year has gone by.',
+      'You can apply to any of our funds once a year has gone by.',
   ],
   [
     95,
     ['other_fund'],
     'This would suit our Digital Inclusion Fund better, because most of it is about helping ' +
-      'people to get online. It opens again in the new year.',
+      'people to get online. Look out for its next round.',
   ],
   [98, ['not_eligible'], 'The Neighbourhood Fund cannot pay for work that has already started.'],
   [100, ['organisation'], ''],

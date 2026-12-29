@@ -250,8 +250,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
   const random = generator(SEED);
   const between = (low: number, high: number) => low + random() * (high - low);
   const ids: Record<string, string[]> = {};
-  const bulk = (table: string, rows: readonly Row[]) =>
-    insertRows(client, table, rows as Row[], ids);
+  const bulk = (table: string, rows: readonly Row[]) => insertRows(client, table, rows, ids);
 
   // Every grant that is under way: released, its agreement accepted if it has one, and not closed.
   const { rows: live } = await client.query<Live>(

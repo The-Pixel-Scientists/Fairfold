@@ -121,6 +121,13 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
         position: 1,
         created_by: manager,
       });
+      // Nothing has started, and the year runs from when the beds can go in.
+      await client.query(
+        `UPDATE grants.grant_dates
+            SET starts_on = current_date + 34, ends_on = current_date + 398, started_on = NULL
+          WHERE tenant_id = $1 AND application_id = $2`,
+        [tenantId, found.application],
+      );
     }
     const last = new Date(first.getTime() + 2 * DAY + 3 * HOUR);
     await backdated(

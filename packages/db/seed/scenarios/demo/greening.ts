@@ -529,7 +529,11 @@ function applications(): readonly Application[] {
         town,
         postcode: fictionalPostcode(postcode),
       },
-      answers: { f_title: idea.title, f_summary: idea.summary, f_requested: idea.cost },
+      answers: {
+        f_title: idea.title,
+        f_summary: idea.summary,
+        f_requested: { amountMinor: idea.cost, currency: 'GBP' },
+      },
       startedAt: `${day(sent - 9)}T19:20`,
       submittedAt: `${day(sent)}T${String(9 + (index % 7)).padStart(2, '0')}:35`,
       stage: 'Assessment',
@@ -739,7 +743,7 @@ const COSTS = [
 async function writeCosts(writer: PartWriter): Promise<void> {
   const { client, insert, tenantId } = writer;
   const { rows } = await client.query<{ id: string; asked: number; year: number }>(
-    `SELECT a.id, (a.answers->>'f_requested')::float8 AS asked,
+    `SELECT a.id, (a.answers->'f_requested'->>'amountMinor')::float8 AS asked,
             extract(year FROM a.submitted_at)::int AS year
        FROM grants.application a
        JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id

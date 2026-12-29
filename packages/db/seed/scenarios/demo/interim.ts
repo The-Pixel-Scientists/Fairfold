@@ -66,8 +66,7 @@ export async function writeInterimReports(writer: PartWriter): Promise<void> {
   const now = Date.now();
   const today = todayIn('Europe/London', new Date());
   const ids: Record<string, string[]> = {};
-  const bulk = (table: string, rows: readonly Row[]) =>
-    insertRows(client, table, rows as Row[], ids);
+  const bulk = (table: string, rows: readonly Row[]) => insertRows(client, table, rows, ids);
 
   const { rows: grants } = await client.query<{
     id: string;
