@@ -555,7 +555,7 @@ function RiskItem({
           <span className="text-xs font-medium tracking-wide text-muted uppercase">
             {categoryWord(risk.category)}
           </span>
-          <span className="text-body font-medium text-ink">{risk.title}</span>
+          <span className="text-body font-medium wrap-anywhere text-ink">{risk.title}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Tag tone={bandTones[riskBand(current.rating)]}>{ratingText(current.rating)}</Tag>
