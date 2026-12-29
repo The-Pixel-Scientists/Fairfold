@@ -228,6 +228,18 @@ Being built now, and on `main` as each part is finished:
   own records, by thresholds the funder sets, and says why. Each programme has a
   scorecard, and every figure opens the grants behind it
   ([guide](admin/ratings-and-scorecards.md)).
+- **More to ask on a form.** Questions that run from agree to disagree, in your
+  own words, and an earliest and a latest date on a date question, in every form
+  ([guide](admin/first-round.md)).
+- **How every grant is doing.** Each live grant on one page: what is late, what
+  is waiting for you, and what the grantee answered in their latest report
+  ([guide](admin/keeping-track.md)).
+- **Applications under way.** How many are being written in each open round, and
+  how many were worked on this week. Counts only: never what is in one, or who is
+  writing it ([guide](admin/keeping-track.md#applications-under-way)).
+- **How long decisions take.** From sent to decided and told, for each round and
+  programme, with how many still wait and for how long
+  ([guide](admin/keeping-track.md#how-long-decisions-take)).
 
 ## What comes later
 

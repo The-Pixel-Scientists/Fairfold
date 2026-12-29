@@ -4,7 +4,7 @@
 // wrong and how to fix it. Answer messages are for applicants; definition
 // messages are for staff building a form. None repeats an answer.
 
-import { formatNumber } from '../platform/formats.ts';
+import { formatDay, formatNumber } from '../platform/formats.ts';
 import { fileTypeLabels, type FileType } from '../files/types.ts';
 import { currencyWords, formatMoney, type Currency, type Money } from '../platform/money.ts';
 
@@ -96,6 +96,10 @@ export const formMessages = {
     `Enter an amount from ${formatMoney(min)} to ${formatMoney(max)}.`,
   amountAtLeast: (min: Money) => `Enter an amount of ${formatMoney(min)} or more.`,
   realDate: 'Enter a real date: a day, a month and a year.',
+  dateBetween: (earliest: string, latest: string) =>
+    `Enter a date from ${formatDay(earliest)} to ${formatDay(latest)}.`,
+  dateFrom: (earliest: string) => `Enter ${formatDay(earliest)} or a later date.`,
+  dateUntil: (latest: string) => `Enter ${formatDay(latest)} or an earlier date.`,
   phone: 'Enter a phone number, like 01632 960 001 or +44 7700 900 982.',
   amountIn: (currency: Currency) => `Enter an amount in ${currencyWords(currency)}, such as 2500.`,
   webAddress: 'Enter a web address that starts with https://, like https://www.example.org.',
@@ -142,6 +146,7 @@ export const formMessages = {
   eligibilityAll: 'Leave at least one answer that lets applicants go on.',
   optionsUnique: 'Give each option a different value.',
   limitOrder: 'Make the lowest value no higher than the highest.',
+  dateOrder: 'Make the earliest date no later than the latest.',
   selectionsOptions: 'Allow no more selections than there are options.',
   columnIdUsedTwice: 'Give this column a different id. Each column in a table needs its own.',
   totalType: 'Turn off the total. Only number and currency columns can have one.',

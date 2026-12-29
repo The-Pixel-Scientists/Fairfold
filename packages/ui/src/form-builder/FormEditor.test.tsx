@@ -2,13 +2,14 @@
 
 import { definitionProblems, parseDefinition } from '@pixel-scientists/domain/forms';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AskableIndicator } from '@pixel-scientists/domain/forms';
 
+import { DateEntryProvider } from '../forms/DateInput.tsx';
 import { SessionProvider } from '../session/index.ts';
 import type { FormPurpose } from './FieldEditor.tsx';
 import { FormEditor } from './FormEditor.tsx';
@@ -403,5 +404,42 @@ describe('an amount of money', () => {
     show({ ...amount, currency: 'EUR', savesTo });
     expect(screen.getByLabelText('Currency people answer in')).toBeTruthy();
     expect(screen.getByText(/Until then no answer is saved/)).toBeTruthy();
+  });
+});
+
+describe('a scale and date limits', () => {
+  it('makes a question a scale with choices the manager can change', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(definition: FormDefinition) => void>();
+    render(<Harness start={definitionOf(text)} selected="f_text" onChange={onChange} />);
+
+    await user.selectOptions(screen.getByLabelText('Type'), 'Agree to disagree');
+    expect(screen.getByLabelText<HTMLSelectElement>('Type').value).toBe('scale');
+    expect(screen.getByLabelText<HTMLInputElement>('Choice 1').value).toBe('Strongly agree');
+    expect(onChange.mock.lastCall?.[0].sections[0]?.fields[0]).toMatchObject({
+      type: 'single_choice',
+      scale: true,
+    });
+
+    await user.selectOptions(screen.getByLabelText('Type'), 'Choose one');
+    expect(screen.getByLabelText<HTMLSelectElement>('Type').value).toBe('single_choice');
+    expect(onChange.mock.lastCall?.[0].sections[0]?.fields[0]).not.toHaveProperty('scale');
+  });
+
+  it('takes the first and last date, and lets either go', () => {
+    const onChange = vi.fn<(definition: FormDefinition) => void>();
+    const date = { id: 'f_when', type: 'date', label: 'When does it start?' };
+    render(
+      <DateEntryProvider entry="picker">
+        <Harness start={definitionOf(date)} selected="f_when" onChange={onChange} />
+      </DateEntryProvider>,
+    );
+    const last = () => onChange.mock.lastCall?.[0].sections[0]?.fields[0];
+
+    fireEvent.change(screen.getByLabelText(/Earliest date/), { target: { value: '2027-04-01' } });
+    fireEvent.change(screen.getByLabelText(/Latest date/), { target: { value: '2028-03-31' } });
+    expect(last()).toMatchObject({ earliest: '2027-04-01', latest: '2028-03-31' });
+    fireEvent.change(screen.getByLabelText(/Earliest date/), { target: { value: '' } });
+    expect(last()).toMatchObject({ latest: '2028-03-31', earliest: undefined });
   });
 });

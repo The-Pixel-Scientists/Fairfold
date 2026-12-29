@@ -105,7 +105,10 @@ yourself, that is whoever looks after your server.
     grantees, and turn what they ask for into changes to the grant.
 39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
-40. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
+40. [See how grants and applications are going](keeping-track.md): every live
+    grant on one page, what needs attention, applications under way, and how
+    long decisions take.
+41. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
 
 ## What is not available yet

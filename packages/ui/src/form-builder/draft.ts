@@ -7,11 +7,18 @@
 
 import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { CELL_MAX_CHARACTERS, fieldAudiences, fieldsOf } from '@pixel-scientists/domain/forms';
-import type { Condition, FormDefinition, Question } from '@pixel-scientists/domain/forms';
+import type {
+  Condition,
+  FormDefinition,
+  FormField,
+  Question,
+} from '@pixel-scientists/domain/forms';
 import type { Currency } from '@pixel-scientists/domain/platform';
 
 export type Section = FormDefinition['sections'][number];
 export type EditableType = Question['type'];
+/** What the builder offers as a type: each of the engine's, and a scale, which is a choice of one. */
+export type QuestionKind = EditableType | 'scale';
 export type TableQuestion = Extract<Question, { type: 'table' }>;
 export type FileQuestion = Extract<Question, { type: 'file' }>;
 export type Column = TableQuestion['columns'][number];
@@ -29,6 +36,22 @@ const randomId = (length: number) =>
   ).join('');
 
 export const newChoice = (): Choice => ({ value: `o_${randomId(8)}`, label: '' });
+
+/**
+ * The choices a scale starts with, which the manager can change. Their values
+ * are the same in every form, so the answers to the same question compare.
+ */
+export const agreementChoices = (): Choice[] => [
+  { value: 'strongly_agree', label: 'Strongly agree' },
+  { value: 'agree', label: 'Agree' },
+  { value: 'neither', label: 'Neither agree nor disagree' },
+  { value: 'disagree', label: 'Disagree' },
+  { value: 'strongly_disagree', label: 'Strongly disagree' },
+];
+
+/** What the builder calls the question: its type, or a scale. */
+export const kindOf = (field: FormField): FormField['type'] | QuestionKind =>
+  field.type === 'single_choice' && field.scale === true ? 'scale' : field.type;
 
 /** The most columns the form engine allows a table. A test keeps the two in step. */
 export const MAX_COLUMNS = 6;
@@ -83,9 +106,10 @@ export function blankSection(): Section {
 /**
  * The question as another type. What every question has stays, and so do the
  * choices between types that have them; limits and eligibility rules belong
- * to their type and start again. An amount is in `currency`. A file question is never "only in totals".
+ * to their type and start again. A scale made from choices that say nothing yet gets
+ * its own. An amount is in `currency`. A file question is never "only in totals".
  */
-export function withType(question: Question, type: EditableType, currency: Currency): Question {
+export function withType(question: Question, type: QuestionKind, currency: Currency): Question {
   const { id, label, hint, required, identity, audiences, conditions, classification } = question;
   // A level the manager never chose stays unwritten, so an old draft is not changed by saving it.
   const common = {
@@ -120,6 +144,13 @@ export function withType(question: Question, type: EditableType, currency: Curre
     case 'dropdown':
     case 'multiple_choice':
       return { ...common, type, options };
+    case 'scale':
+      return {
+        ...common,
+        type: 'single_choice',
+        scale: true,
+        options: options.some(({ label }) => label.trim() !== '') ? options : agreementChoices(),
+      };
     case 'table':
       return { ...common, type, rowNoun: 'row', minRows: 0, maxRows: 20, columns: [newColumn()] };
     case 'file':

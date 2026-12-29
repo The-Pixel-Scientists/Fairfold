@@ -32,6 +32,11 @@ release brought is on the
   once the decision is released (ADR 0115).
 - Where a programme funds, and a page in the portal that checks the open rounds
   against what a visitor says before they sign in (ADR 0116).
+- How every live grant is doing, on one page: late reports and payments,
+  conditions holding a payment up, high risks, end dates gone by and reports to
+  review, with one answer from each grant's latest report.
+- How many applications are being written in each open round, as counts alone.
+- How long decisions take, on the dashboards of a round and a programme.
 - Red, amber and green ratings for live grants, worked out from their records by
   thresholds each organisation sets, with the reason beside each and a way to set
   one by hand for a time (ADR 0126).

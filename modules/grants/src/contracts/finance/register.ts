@@ -104,6 +104,15 @@ const named = z.object({ id: idSchema, title: z.string() });
  * One grant in the register. Amounts are in minor units of the grant's own
  * currency, its round's (#144); `remainingMinor` is nought once closed.
  */
+/** A rating as a list shows it, with the reasons for it. */
+export const rowRatingSchema = z.object({
+  /** Null is not rated: nothing to check. */
+  rating: ratingSchema.nullable(),
+  reasons: z.array(z.string()),
+  /** Whether staff set it. */
+  byHand: z.boolean(),
+});
+
 export const grantRowSchema = z.object({
   id: idSchema,
   organisation: z.object({ id: idSchema, name: z.string() }),
@@ -136,16 +145,7 @@ export const grantRowSchema = z.object({
    * the figure the register is filtered by. Null for a grant that is not
    * live, unless it is behind that figure.
    */
-  rating: z
-    .object({
-      /** Null is not rated: nothing to check. */
-      rating: ratingSchema.nullable(),
-      reasons: z.array(z.string()),
-      /** Whether staff set it. */
-      byHand: z.boolean(),
-    })
-    .nullable()
-    .default(null),
+  rating: rowRatingSchema.nullable().default(null),
   /** Its values for the funder's own fields, by key. */
   custom: customValuesSchema,
 });
