@@ -64,7 +64,7 @@ function used(): ReturnType<typeof configured> {
     stage.id === ids.review
       ? {
           ...stage,
-          submittedReviews: 4,
+          scoredReviews: 4,
           criteria: stage.criteria.map((criterion, index) =>
             index === 0
               ? {

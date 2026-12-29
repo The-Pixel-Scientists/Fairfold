@@ -45,6 +45,13 @@ export const applicationPatternSchema = z.object({
   /** The mean of the adjusted totals; one that has no adjustment counts as given. Null when the stage has too few scores. */
   adjustedMean: z.number().nullable(),
   /**
+   * How far apart its highest and lowest totals are, as given and adjusted:
+   * worked out before the totals are rounded to be shown, so not always the
+   * difference between the two shown. Null where the mean beside it is.
+   */
+  range: z.number().nullable(),
+  adjustedRange: z.number().nullable(),
+  /**
    * Its place from the highest mean, 1 first, and from the highest adjusted
    * mean. Places are settled before the means are rounded to be shown. Null
    * where that mean is.

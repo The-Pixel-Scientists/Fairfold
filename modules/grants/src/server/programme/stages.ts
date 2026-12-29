@@ -42,7 +42,7 @@ const QUESTION_IN_USE =
   'Reviewers have already answered this question, so it cannot be removed. Keep it in the list, or change its wording.';
 
 const RUBRIC_USED =
-  'Reviewers have submitted scores on this rubric, so its weights, its scales and what each score means stay as they are, and it takes no new criteria. To score on a different rubric, add another stage.';
+  'Reviewers have started scoring on this rubric, so its criteria, its weights, its scales and what each score means stay as they are. To score on a different rubric, add another stage.';
 
 const NO_RUBRIC =
   'This stage has no rubric, so it has no scores to adjust. Add criteria to its rubric first.';
@@ -197,10 +197,11 @@ export function stageHandlers(deps: GrantsDependencies) {
     const criteria = input.body.criteria.map((criterion) =>
       withWords(criterion, beforeOf(criterion)),
     );
-    // The round's row is held, and submitting a review waits for it, so none arrives meanwhile.
+    // The round's row is held, and saving a score waits for it, so none arrives meanwhile.
     if (
-      before.submittedReviews !== undefined &&
-      criteria.some((criterion) => scoresDifferently(criterion, beforeOf(criterion)))
+      before.scoredReviews !== undefined &&
+      (criteria.some((criterion) => scoresDifferently(criterion, beforeOf(criterion))) ||
+        before.criteria.some(({ id }) => !criteria.some((criterion) => criterion.id === id)))
     ) {
       throw deps.refuse(409, RUBRIC_USED);
     }

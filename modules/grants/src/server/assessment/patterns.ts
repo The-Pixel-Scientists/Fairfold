@@ -24,7 +24,7 @@ import {
 } from './even-out.ts';
 import { reviewerRefs } from './names.ts';
 import { assessmentDb } from './tables.ts';
-import { weightedTotal } from './totals.ts';
+import { meanOf, shown, spreadOf, weightedTotal } from './totals.ts';
 import { withheldFrom, type WithheldScores } from './withheld.ts';
 
 interface StageScores {
@@ -39,7 +39,7 @@ interface StageScores {
     readonly assessor: string;
     readonly submitted: boolean;
   }[];
-  /** The submitted reviews the reader may see, with their weighted totals, in hundredths. */
+  /** The submitted reviews the reader may see, with their weighted totals, in unrounded hundredths. */
   readonly given: readonly GivenTotal[];
   /** Each submitted review's scores by criterion. */
   readonly scores: ReadonlyMap<string, ReadonlyMap<string, number>>;
@@ -136,13 +136,9 @@ async function stageScores(tx: Tx, roundId: string, kept: WithheldScores): Promi
   });
 }
 
-/** Unrounded, so that two means a hair apart keep their order. */
-const meanOf = (values: readonly number[]): number | null =>
-  values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
-
 /** Hundredths as the points shown. */
 const points = (hundredths: number | null): number | null =>
-  hundredths === null ? null : Math.round(hundredths) / 100;
+  hundredths === null ? null : shown(hundredths);
 
 /** Each mean's place from the highest, 1 first. Equal means share one, and no mean has none. */
 function placesOf(means: readonly (number | null)[]): (number | null)[] {
@@ -219,9 +215,11 @@ export async function adjustedMeans(
 /** The lowest and highest weighted total a rubric can give, on the same rounding as a review's. */
 function scaleOf(criteria: readonly Criterion[]) {
   const end = (score: (criterion: Criterion) => number) =>
-    weightedTotal(
-      criteria.map((criterion) => ({ weight: criterion.weight, score: score(criterion) })),
-    ) / 100;
+    shown(
+      weightedTotal(
+        criteria.map((criterion) => ({ weight: criterion.weight, score: score(criterion) })),
+      ),
+    );
   return { min: end(({ scaleMin }) => scaleMin), max: end(({ scaleMax }) => scaleMax) };
 }
 
@@ -266,12 +264,11 @@ export function patternHandlers(deps: AssessmentDependencies) {
           const here = stage.assignments.filter((row) => row.application === application);
           const withheld = kept.at(application, stage.id);
           const given = stage.given.filter((review) => review.application === application);
-          const exact = {
-            mean: meanOf(given.map(({ total }) => total)),
-            adjusted: stage.evened.enough
-              ? meanOf(given.map(({ assessor, total }) => total - (adjustments.get(assessor) ?? 0)))
-              : null,
-          };
+          const totals = given.map(({ total }) => total);
+          const adjustedTotals = stage.evened.enough
+            ? given.map(({ assessor, total }) => total - (adjustments.get(assessor) ?? 0))
+            : [];
+          const exact = { mean: meanOf(totals), adjusted: meanOf(adjustedTotals) };
           return [
             {
               exact,
@@ -298,13 +295,15 @@ export function patternHandlers(deps: AssessmentDependencies) {
                 }),
                 reviews: given.map(({ assessor, total }) => ({
                   membershipId: assessor,
-                  total: total / 100,
+                  total: shown(total),
                   adjusted: adjustments.has(assessor)
-                    ? (total - (adjustments.get(assessor) ?? 0)) / 100
+                    ? shown(total - (adjustments.get(assessor) ?? 0))
                     : null,
                 })),
                 mean: points(exact.mean),
                 adjustedMean: points(exact.adjusted),
+                range: spreadOf(totals).range,
+                adjustedRange: spreadOf(adjustedTotals).range,
               },
             },
           ];

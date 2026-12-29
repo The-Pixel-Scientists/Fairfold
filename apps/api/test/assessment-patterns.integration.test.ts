@@ -127,7 +127,7 @@ describe('a rubric with a description for each score', () => {
     expect(refused.body).toContain('Describe every score');
   });
 
-  it('holds still from the first submitted review, but for its wording and order', async () => {
+  it('holds still from the first score saved, but for its wording and order', async () => {
     const round = await t.reviewRound();
     const id = await t.submission(round);
     await answer(t.pool(round.open, t.grace));
@@ -136,8 +136,36 @@ describe('a rubric with a description for each score', () => {
     const impact = { ...criterionBody('Impact', { weight: 1 }), id: round.impact.id };
     const put = (...criteria: object[]) =>
       t.send(t.managerA, 'PUT', rubricUrl(round), { criteria });
-    // A review under way does not hold it.
-    await answer(put({ ...need, weight: 4 }, impact));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId) ?? '';
+    const save = (score: number, rubric: string | undefined) =>
+      t.send(t.grace, 'PUT', `/console/reviews/${assignment}/scores`, {
+        scores: [{ criterionId: round.need.id, score, comment: '' }],
+        rubric,
+      });
+    const opened = (await t.readReview(t.grace, assignment)).rubric;
+    // A review with nothing scored does not hold it, and cannot be scored on what it was.
+    await answer(put({ ...need, scoreWords: ['a', 'b', 'c', 'd', 'e'] }, impact));
+    const stale = await save(4, opened);
+    expect(stale.statusCode, stale.body).toBe(409);
+    expect(stale.body).toContain('The criteria changed after you opened this review');
+    await answer(put({ ...need, scoreWords: [] }, impact));
+
+    // One score saved holds it, before anything is submitted.
+    await answer(save(4, (await t.readReview(t.grace, assignment)).rubric));
+    for (const change of [
+      [{ ...need, scoreWords: ['a', 'b', 'c', 'd', 'e'] }, impact],
+      [{ ...need, weight: 4 }, impact],
+      // Nobody has scored this one yet, but the total would change without it.
+      [need],
+    ]) {
+      const refused = await put(...change);
+      expect(refused.statusCode, refused.body).toBe(409);
+      expect(refused.body).toContain('Reviewers have started scoring on this rubric');
+    }
+    // A clearer name does not stop the next save, which would lose what they had typed.
+    const read = (await t.readReview(t.grace, assignment)).rubric;
+    await answer(put({ ...need, label: 'Needs' }, impact));
+    await answer(save(3, read));
     await answer(put(need, impact));
 
     await submit(round, id, t.grace, 4, 1);
@@ -158,7 +186,7 @@ describe('a rubric with a description for each score', () => {
     }
     const reworded = await answer<Stage>(put(impact, { ...need, label: 'Level of need' }));
     expect(reworded.criteria.map(({ label }) => label)).toEqual(['Impact', 'Level of need']);
-    expect(reworded.submittedReviews).toBe(1);
+    expect(reworded.scoredReviews).toBe(1);
     expect((await scores()).stages[0]?.reviews[0]?.weightedTotal).toBe(3);
   });
 
@@ -319,7 +347,7 @@ describe('score patterns and adjusted scores', () => {
     }
     // The one the harsh reviewer missed read half as high again as it should have.
     const last = at(ids[5]);
-    expect(last?.mean).toBe(3.34);
+    expect(last?.mean).toBe(3.33);
     expect(last?.adjustedMean).toBeCloseTo(3, 1);
 
     const decisions = () =>
@@ -339,7 +367,7 @@ describe('score patterns and adjusted scores', () => {
     const on = await decisions();
     expect(on.adjustedScores).toBe('in_use');
     const row = on.submissions.find(({ submissionId }) => submissionId === ids[5]);
-    expect(row).toMatchObject({ meanScore: 3.34, adjustedScore: last?.adjustedMean });
+    expect(row).toMatchObject({ meanScore: 3.33, adjustedScore: last?.adjustedMean });
     const order = on.submissions.map(({ adjustedScore }) => adjustedScore ?? 0);
     expect(order).toEqual([...order].sort((a, b) => b - a));
 

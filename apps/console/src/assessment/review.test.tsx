@@ -140,6 +140,25 @@ describe('the scoring workspace', () => {
     expect(tries).toBe(2);
   });
 
+  it('says why, and does not blame the connection, when the rubric has changed since it was opened', async () => {
+    const user = userEvent.setup();
+    const why =
+      'The criteria changed after you opened this review. Reload the page and check each score against what it says now.';
+    const sent = stubApi(
+      reads({ ...started, rubric: 'mark' }, { [api.save(started.id)]: problem(409, why) }),
+    );
+    openConsole(PATH);
+    await heading();
+
+    await user.click(score('Value for money', 5));
+    expect((await within(panel()).findByRole('alert')).textContent).toBe(`Not saved. ${why}`);
+    expect(within(panel()).queryByText(/Check your connection/)).toBeNull();
+    expect(within(panel()).queryByRole('button', { name: 'Try saving again' })).toBeNull();
+    expect(sent.find(({ key }) => key === api.save(started.id))?.body).toMatchObject({
+      rubric: 'mark',
+    });
+  });
+
   it('moves between criteria with Alt and the arrow keys, and gives a score with a number key', async () => {
     const user = userEvent.setup();
     stubApi(reads(started, { [api.save(started.id)]: ok({ scores: [] }) }));

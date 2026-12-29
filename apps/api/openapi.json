@@ -69246,7 +69246,7 @@
                             }
                           },
                           "reviewKindName": { "type": ["string", "null"] },
-                          "submittedReviews": {
+                          "scoredReviews": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -69611,7 +69611,7 @@
                             }
                           },
                           "reviewKindName": { "type": ["string", "null"] },
-                          "submittedReviews": {
+                          "scoredReviews": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -70020,7 +70020,7 @@
                       }
                     },
                     "reviewKindName": { "type": ["string", "null"] },
-                    "submittedReviews": {
+                    "scoredReviews": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -304331,6 +304331,8 @@
                                 },
                                 "mean": { "type": ["number", "null"] },
                                 "adjustedMean": { "type": ["number", "null"] },
+                                "range": { "type": ["number", "null"] },
+                                "adjustedRange": { "type": ["number", "null"] },
                                 "place": {
                                   "anyOf": [
                                     {
@@ -304361,6 +304363,8 @@
                                 "reviews",
                                 "mean",
                                 "adjustedMean",
+                                "range",
+                                "adjustedRange",
                                 "place",
                                 "adjustedPlace"
                               ],

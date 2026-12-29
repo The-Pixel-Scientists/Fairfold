@@ -15,6 +15,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const mean = (values: readonly number[]) =>
   round2(values.reduce((sum, value) => sum + value, 0) / values.length);
+const range = (values: readonly number[]) => round2(Math.max(...values) - Math.min(...values));
 
 const criteria: Criterion[] = [
   { id: uuid(31), label: 'Need', guidance: '', weight: 1, scaleMin: 1, scaleMax: 5 },
@@ -92,6 +93,8 @@ export function stagePatterns(
           reviews,
           mean: mean(reviews.map(({ total }) => total)),
           adjustedMean: mean(reviews.map(({ adjusted }) => adjusted)),
+          range: range(reviews.map(({ total }) => total)),
+          adjustedRange: range(reviews.map(({ adjusted }) => adjusted)),
         };
       }),
     ),
@@ -110,6 +113,8 @@ export const keptBack = (
   reviews: [],
   mean: null,
   adjustedMean: null,
+  range: null,
+  adjustedRange: null,
   place: null,
   adjustedPlace: null,
 });
@@ -125,6 +130,7 @@ export const tooFew = (stage: { id: string; name: string }): StagePatterns => {
       ...row,
       reviews: row.reviews.map((review) => ({ ...review, adjusted: null })),
       adjustedMean: null,
+      adjustedRange: null,
       adjustedPlace: null,
     })),
   };

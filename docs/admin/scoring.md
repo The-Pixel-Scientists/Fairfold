@@ -25,16 +25,17 @@ Reviewers see each description beside its score as they choose.
 The two are separate from then on. A change to one never touches the other. The
 list holds your latest 200 rubrics.
 
-## Once reviews are in
+## Once scoring starts
 
-From the first submitted review, the weights, the scales and what each score
-means are fixed, and no criterion can be added or removed. That way no score
-already given can change. You can still correct a criterion's name, its guidance
-and the order. To score on something different, add another stage.
+From the first score a reviewer saves, the weights, the scales and what each
+score means are fixed, and no criterion can be added or removed. A review saves
+as the reviewer works, so this can be well before anyone submits. That way no
+score already given can change. You can still correct a criterion's name, its
+guidance and the order. To score on something different, add another stage.
 
-Settle the descriptions before anyone submits: they can't be added afterwards.
-If you change the rubric while somebody has a review open, they are asked to
-check their scores against the new one before they can submit.
+Settle the descriptions before you assign the first review: they can't be added
+once scoring has started. If the rubric changes while somebody has a review open,
+they are asked to reload the page and check their scores against the new one.
 
 ## See the patterns in the scores
 
@@ -48,6 +49,9 @@ On the round's page, under **Work on this round**, choose **Score patterns**.
   whether one person marks high or low throughout.
 - **Who marks high or low** compares each reviewer with the others who scored the
   same applications.
+
+Each figure is worked out from the exact scores and rounded once, so a mean can
+be 0.01 from the one you get by averaging the rounded totals beside it.
 
 ## If you review in the round as well
 

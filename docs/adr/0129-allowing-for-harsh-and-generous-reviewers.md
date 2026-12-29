@@ -76,6 +76,8 @@ Option 4 (migration 0548).
 - It says when the same reviewers scored everything, because then no place can
   change, and when reviewers fall into groups that share no applications, because
   then the groups cannot be compared.
+- Totals, means and ranges are kept exact and each is rounded once, as it is shown. A
+  mean can so be 0.01 from the mean of the rounded totals beside it.
 - Places are settled before means are rounded to be shown, on this page and on the
   decisions page. Two that look level can be in different places.
 

@@ -12,13 +12,13 @@ import type { Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
-import { spreadOf, weightedTotal } from './totals.ts';
+import { shown, spreadOf, weightedTotal } from './totals.ts';
 import { withheldFrom } from './withheld.ts';
 import { reviewerWorkload } from './workload.ts';
 
 const getReviewerWorkloadQuery = workloadRoute.query;
 
-/** The weighted total, in hundredths, of each given assignment's scores. */
+/** The weighted total, in unrounded hundredths, of each given assignment's scores. */
 async function totalsOf(tx: Tx, assignmentIds: readonly string[]): Promise<Map<string, number>> {
   if (assignmentIds.length === 0) return new Map();
   const rows = await assessmentDb(tx)
@@ -196,7 +196,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
               name: names.get(review.reviewer_membership_id) ?? null,
             },
             submittedAt: (review.submitted_at ?? new Date(0)).toISOString(),
-            weightedTotal: (totals.get(review.id) ?? 0) / 100,
+            weightedTotal: shown(totals.get(review.id) ?? 0),
             scores: stageCriteria.flatMap((criterion) => {
               const saved = scores.find(
                 (row) => row.assignment_id === review.id && row.criterion_id === criterion.id,
