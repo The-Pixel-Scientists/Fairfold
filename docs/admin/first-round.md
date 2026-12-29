@@ -44,7 +44,8 @@ A round is one time window for applications, such as Spring 2027.
 
 The round starts with three stages (Intake, Review and Decision). Change
 them under **Stages and rubrics** on the round's page if your process
-differs.
+differs. [Scoring and comparing reviewers](scoring.md) covers what each score
+means, and starting from a rubric you already have.
 
 ## 4. Build and publish the application form
 

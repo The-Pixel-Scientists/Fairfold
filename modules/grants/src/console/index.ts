@@ -356,6 +356,13 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./assessment/SpreadPage.tsx'),
   },
   {
+    path: '/rounds/:roundId/score-patterns',
+    title: 'Score patterns',
+    named: true,
+    params: ids,
+    load: () => import('./assessment/ScorePatternsPage.tsx'),
+  },
+  {
     path: '/rounds/:roundId/decisions',
     title: 'Decisions',
     named: true,

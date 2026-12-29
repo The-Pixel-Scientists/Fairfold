@@ -214,6 +214,10 @@ Being built now, and on `main` as each part is finished:
   funder's own list, with a count of each. The applicant reads the feedback
   written for them once the decision is released
   ([guide](admin/releasing-decisions.md)).
+- **Fairer scoring.** A rubric can say what each score means, shown to reviewers
+  as they choose, and start from one used before. Heat maps show where reviewers
+  disagree. Scores can allow for reviewers who mark high or low, with the
+  originals always beside them ([guide](admin/scoring.md)).
 - **Which grant fits.** Anyone can check the open grants against who they are,
   where they work and how much they need, before they sign up. Nothing they
   type leaves their browser

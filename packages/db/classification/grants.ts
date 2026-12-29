@@ -108,6 +108,7 @@ export const grants = {
     position: internal,
     review_kind: internal,
     reviews_due_on: internal,
+    adjust_scores: internal,
   },
   'grants.rubric_criterion': {
     ...keyAndActors,
@@ -117,6 +118,7 @@ export const grants = {
     weight: internal,
     scale_min: internal,
     scale_max: internal,
+    score_words: internal,
     position: internal,
   },
   'grants.review_question': {

@@ -142,11 +142,15 @@ function Scores({ row, onClose }: { row: SpreadRow; onClose: () => void }) {
   const { state, retry } = useLoad(loadScores, row.submissionId);
   return (
     <WhenLoaded state={state} label="Loading scores" retry={retry}>
-      {({ stages }) => {
+      {({ stages, withheld = [] }) => {
         const stage = stages.find((item) => item.stage.id === row.stage.id);
         return (
           <>
-            {stage === undefined || stage.reviews.length === 0 ? (
+            {withheld.includes(row.stage.id) ? (
+              <EmptyState title="Submit your own review first" headingLevel="h3">
+                <p>You are reviewing this too, so you see the others&apos; scores after yours.</p>
+              </EmptyState>
+            ) : stage === undefined || stage.reviews.length === 0 ? (
               <EmptyState title="No submitted reviews yet" headingLevel="h3">
                 <p>Scores appear here when a reviewer submits their review.</p>
               </EmptyState>

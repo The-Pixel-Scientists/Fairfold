@@ -112,6 +112,8 @@ yourself, that is whoever looks after your server.
     left the account once, from the bank's own export.
 42. [Signing grant agreements](signing-agreements.md): ask for one signature or
     several, and see who has signed.
+43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
+    where reviewers disagree, and allow for people who mark high or low.
 
 ## What is not available yet
 

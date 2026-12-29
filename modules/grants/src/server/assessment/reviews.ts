@@ -235,6 +235,16 @@ export function reviewHandlers(deps: AssessmentDependencies) {
   ) {
     const row = await findReview(tx, params.assignmentId, actor, true);
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
+    if (complete) {
+      // A rubric stops changing at its first submitted review (ADR 0128). Changing one holds the
+      // round, so this waits for a change under way and then reads the rubric it left.
+      await assessmentDb(tx)
+        .selectFrom('grants.round')
+        .select('id')
+        .where('id', '=', row.round_id)
+        .forShare()
+        .execute();
+    }
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
     // Answers left out of a submission are the ones already saved.
