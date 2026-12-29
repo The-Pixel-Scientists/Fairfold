@@ -57,6 +57,7 @@ export const peopleMessages = {
   seenOn: 'Enter the day it was seen.',
   refereeName: 'Enter who to ask.',
   refereeOwnName: 'Enter their name.',
+  refereeNameOnly: 'Enter only their name, with no web or email address.',
   refereeCapacity: 'Say how they know you, such as your manager at your last job.',
   refereesWanted: 'Choose from none to 3 referees.',
   oneAnswer: 'Answer at least one question before you send your reference.',

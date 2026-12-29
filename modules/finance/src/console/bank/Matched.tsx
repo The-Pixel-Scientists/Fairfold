@@ -4,6 +4,7 @@
 // for a person to go through before any is matched, and the payments the
 // file does not show.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
@@ -266,7 +267,7 @@ const NAMED = 10;
 
 /** Line numbers in words, such as "2, 3 and 7". */
 const linesNamed = (lines: readonly number[]) =>
-  new Intl.ListFormat('en-GB').format([
+  new Intl.ListFormat(LANGUAGE).format([
     ...lines.slice(0, NAMED).map(String),
     ...(lines.length > NAMED ? [`${String(lines.length - NAMED)} more`] : []),
   ]);

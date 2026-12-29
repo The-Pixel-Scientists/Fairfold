@@ -239,6 +239,10 @@ export const places: Readonly<Record<string, Place>> = {
     { submissionId: 'application_id' },
     "status = 'asked'",
   ),
+  '/console/submissions/:submissionId/referees/:refereeId': of('grants.named_referee', {
+    submissionId: 'application_id',
+    refereeId: 'id',
+  }),
   '/console/submissions/:submissionId/references/:referenceId': of(
     'grants.reference',
     { submissionId: 'application_id', referenceId: 'id' },
@@ -564,6 +568,10 @@ export const places: Readonly<Record<string, Place>> = {
     { candidateId: 'id' },
     'ended_at IS NULL',
   ),
+  '/console/recruitment/candidates/:candidateId/referees/:refereeId': of('people.named_referee', {
+    candidateId: 'candidate_id',
+    refereeId: 'id',
+  }),
   '/console/recruitment/candidates/:candidateId/references/:referenceId': of(
     'people.reference',
     { candidateId: 'candidate_id', referenceId: 'id' },
@@ -1278,6 +1286,7 @@ export const named: Readonly<Record<string, Place>> = {
   optionId: of('grants.vote_option', { optionId: 'id' }),
   // Somebody an applicant named, whom staff ask for a reference.
   namedRefereeId: of('grants.named_referee', { namedRefereeId: 'id' }),
+  candidateRefereeId: of('people.named_referee', { candidateRefereeId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),
