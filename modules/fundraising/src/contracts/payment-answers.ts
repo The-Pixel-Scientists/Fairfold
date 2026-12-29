@@ -20,8 +20,7 @@ const stripeSource = z.object({
   billing_details: z.object({ name: text, email: text }).nullish(),
   receipt_email: text,
   /** What a subscription's payments have in common. */
-  customer: z.union([z.string(), z.object({ id: z.string() })]).nullish(),
-  invoice: z.union([z.string(), z.object({ id: z.string() })]).nullish(),
+  customer: z.union([z.string(), z.object({ id: z.string(), name: text, email: text })]).nullish(),
 });
 
 const stripeEntry = z.object({
@@ -67,7 +66,11 @@ export const stripePayoutsSchema = z.object({
 
 // PayPal, Transaction Search v1.
 
-export const paypalTokenSchema = z.object({ access_token: z.string().min(1) });
+export const paypalTokenSchema = z.object({
+  access_token: z.string().min(1),
+  /** What the app may do, each a URL, with a space between. */
+  scope: text,
+});
 
 const paypalMoney = z.object({ currency_code: z.string(), value: z.string() });
 

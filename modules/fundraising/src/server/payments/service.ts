@@ -8,9 +8,9 @@ import type { PaymentKind, PaymentProblem } from '../../contracts/index.ts';
 
 /**
  * `busy` is an answer to wait for, and `gone` one to do without. Neither
- * stops a connection.
+ * stops a connection. `too_much` is an answer to ask for less of.
  */
-export type ServiceProblem = PaymentProblem | 'busy' | 'gone';
+export type ServiceProblem = PaymentProblem | 'busy' | 'gone' | 'too_much';
 
 /**
  * The service said no, or could not be asked. `stops` says nothing else
@@ -65,6 +65,18 @@ export interface PayoutContents {
   readonly ids: readonly string[];
   /** Those Fairfold has not read before. */
   readonly entries: readonly ServiceEntry[];
+  /** Whether there is more in it, to ask for in another job. */
+  readonly more?: boolean;
+}
+
+/** What one question to a service came to. */
+export interface ServiceRead {
+  readonly entries: readonly ServiceEntry[];
+  readonly payouts: readonly ServicePayout[];
+  /** Where it stopped, if that was before the end of what was asked for. */
+  readonly reached?: Date;
+  /** When the oldest payment still to clear was sent, where the service has one. */
+  readonly pendingSince?: Date;
 }
 
 /** Which of these entries Fairfold has not read before. */
@@ -74,14 +86,7 @@ export interface ServiceClient {
   /** How far back to look again, for what the service adds or finishes late. */
   readonly overlapDays: number;
   /** What happened from one moment up to another. */
-  read(
-    from: Date,
-    to: Date,
-    missing: Missing,
-  ): Promise<{
-    readonly entries: readonly ServiceEntry[];
-    readonly payouts: readonly ServicePayout[];
-  }>;
+  read(from: Date, to: Date, missing: Missing): Promise<ServiceRead>;
   /** Payouts that reach the bank from this day on. */
   payouts(since: string): Promise<readonly ServicePayout[]>;
   /**
@@ -114,6 +119,23 @@ export interface Answer<T> {
   ): { readonly success: true; readonly data: T } | { readonly success: false };
 }
 
+/** The outbound dispatcher stops reading an answer at its largest size, and says so. */
+const isTooLarge = (error: unknown): boolean =>
+  error instanceof Error &&
+  ((error as { code?: unknown }).code === 'body_too_large' || isTooLarge(error.cause));
+
+/** Asks for `most` rows a page, and for half as many each time the answer is too large to take. */
+export async function halving<T>(most: number, ask: (size: number) => Promise<T>): Promise<T> {
+  for (let size = most; ; size = Math.floor(size / 2)) {
+    try {
+      return await ask(size);
+    } catch (error) {
+      const less = error instanceof ServiceFailure && error.problem === 'too_much' && size > 1;
+      if (!less) throw error;
+    }
+  }
+}
+
 /** Asks a service one thing and reads its answer, or says in one way why it could not. */
 export async function askService<T>(
   send: typeof fetch,
@@ -124,8 +146,8 @@ export async function askService<T>(
   let response: Response;
   try {
     response = await send(url.href, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch {
-    throw new ServiceFailure('unreachable', 'later');
+  } catch (error) {
+    throw new ServiceFailure(isTooLarge(error) ? 'too_much' : 'unreachable', 'later');
   }
   if (response.status === 401) throw new ServiceFailure('key_refused', 'stops');
   if (response.status === 403) throw new ServiceFailure('not_allowed', 'stops');
@@ -139,7 +161,10 @@ export async function askService<T>(
   }
   if (response.status === 404 || response.status === 410) throw new ServiceFailure('gone', 'later');
   if (response.status >= 500) throw new ServiceFailure('unreachable', 'later');
-  const body: unknown = await response.json().catch(() => null);
+  const body: unknown = await response.json().catch((error: unknown) => {
+    if (isTooLarge(error)) throw new ServiceFailure('too_much', 'later');
+    return null;
+  });
   const read = answer.safeParse(body);
   if (!response.ok || !read.success) throw new ServiceFailure('unreadable', 'later');
   return read.data;

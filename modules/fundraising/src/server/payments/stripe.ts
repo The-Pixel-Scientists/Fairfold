@@ -18,7 +18,9 @@ import type { PaymentKind } from '../../contracts/index.ts';
 import {
   askService,
   emailOf,
+  halving,
   refOf,
+  ServiceFailure,
   wordsOf,
   type ServiceClient,
   type ServiceEntry,
@@ -29,7 +31,7 @@ import {
 const API = 'https://api.stripe.com/v1/';
 /** The answers above are of this version, whatever the account's own is. */
 const VERSION = '2026-09-30.endive';
-const PAGE = 100;
+const PAGE = 50;
 
 const idOf = (value: string | { readonly id: string } | null | undefined): string | null =>
   typeof value === 'string' ? value : (value?.id ?? null);
@@ -71,6 +73,10 @@ export function stripeEntry(entry: StripeEntry): ServiceEntry | null {
   const sourceId = idOf(entry.source);
   const about = kind === 'payment' ? sourceId : (idOf(source?.charge) ?? sourceId);
   const named = kind === 'payment';
+  // A payment made by a subscription says who gave only on the customer.
+  const customer = typeof source?.customer === 'object' ? source.customer : null;
+  const name = wordsOf(source?.billing_details?.name, 200);
+  const email = emailOf(source?.billing_details?.email ?? source?.receipt_email);
   return {
     externalId,
     kind,
@@ -80,8 +86,8 @@ export function stripeEntry(entry: StripeEntry): ServiceEntry | null {
     amountMinor: entry.amount,
     feeMinor: entry.fee,
     currency: entry.currency.toUpperCase(),
-    payerName: named ? wordsOf(source?.billing_details?.name, 200) : '',
-    payerEmail: named ? emailOf(source?.billing_details?.email ?? source?.receipt_email) : '',
+    payerName: !named ? '' : name === '' ? wordsOf(customer?.name, 200) : name,
+    payerEmail: !named ? '' : email === '' ? emailOf(customer?.email) : email,
     detail: named ? wordsOf(source?.description ?? entry.description, 300) : '',
   };
 }
@@ -112,28 +118,45 @@ export function stripeClient({ key, fetch }: ServiceOptions): ServiceClient {
     },
   };
 
-  const urlOf = (path: string, query: Readonly<Record<string, string>>): URL => {
+  type Query = Readonly<Record<string, string>>;
+  const urlOf = (path: string, query: Query, size: number, expand: readonly string[] = []): URL => {
     const url = new URL(path, API);
-    for (const [name, value] of Object.entries({ ...query, limit: String(PAGE) })) {
+    for (const [name, value] of Object.entries({ ...query, limit: String(size) })) {
       url.searchParams.set(name, value);
     }
+    for (const field of expand) url.searchParams.append('expand[]', field);
     return url;
   };
+  // A key made without leave to read customers still reads everything else.
+  let readsCustomers = true;
 
-  async function entries(query: Readonly<Record<string, string>>): Promise<StripeEntry[]> {
+  const entryPage = (query: Query) =>
+    halving(PAGE, async (size) => {
+      const ask = (...expand: string[]) =>
+        askService(
+          fetch,
+          stripeEntriesSchema,
+          urlOf('balance_transactions', query, size, expand),
+          init,
+        );
+      if (!readsCustomers) return ask('data.source');
+      try {
+        return await ask('data.source', 'data.source.customer');
+      } catch (error) {
+        if (!(error instanceof ServiceFailure) || error.problem !== 'not_allowed') throw error;
+        readsCustomers = false;
+        return ask('data.source');
+      }
+    });
+
+  async function entries(query: Query): Promise<StripeEntry[]> {
     const found: StripeEntry[] = [];
     for (;;) {
       const after = found.at(-1)?.id;
-      const page = await askService(
-        fetch,
-        stripeEntriesSchema,
-        urlOf('balance_transactions', {
-          ...query,
-          'expand[]': 'data.source',
-          ...(after === undefined ? {} : { starting_after: after }),
-        }),
-        init,
-      );
+      const page = await entryPage({
+        ...query,
+        ...(after === undefined ? {} : { starting_after: after }),
+      });
       found.push(...page.data);
       if (!page.has_more || page.data.length === 0) return found;
     }
@@ -156,10 +179,14 @@ export function stripeClient({ key, fetch }: ServiceOptions): ServiceClient {
         const page = await askService(
           fetch,
           stripePayoutsSchema,
-          urlOf('payouts', {
-            'arrival_date[gte]': seconds(new Date(`${since}T00:00:00Z`)),
-            ...(after === undefined ? {} : { starting_after: after }),
-          }),
+          urlOf(
+            'payouts',
+            {
+              'arrival_date[gte]': seconds(new Date(`${since}T00:00:00Z`)),
+              ...(after === undefined ? {} : { starting_after: after }),
+            },
+            PAGE,
+          ),
           init,
         );
         found.push(...page.data.map(payoutOf));

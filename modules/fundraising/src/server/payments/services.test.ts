@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { minorOf } from './amounts.ts';
 import { gocardlessClient } from './gocardless.ts';
 import { paypalClient, paypalEntry, paypalPayout } from './paypal.ts';
-import { askService, ServiceFailure, type Missing, type ServiceKey } from './service.ts';
+import { askService, halving, ServiceFailure, type Missing, type ServiceKey } from './service.ts';
 import { stripeClient, stripeEntry } from './stripe.ts';
 
 const key: ServiceKey = { accountName: 'app-1', secret: 'sealed-elsewhere', practice: false };
@@ -93,6 +93,24 @@ describe('a service that says no', () => {
     });
   });
 
+  it('is asked for less where its answer is too large to take', async () => {
+    const tooLarge = new TypeError('fetch failed', {
+      cause: Object.assign(new Error('too large'), { code: 'body_too_large' }),
+    });
+    expect(await ask(tooLarge)).toMatchObject({ problem: 'too_much' });
+    const sizes: number[] = [];
+    const got = await halving(40, (size) => {
+      sizes.push(size);
+      return size > 10
+        ? Promise.reject(new ServiceFailure('too_much', 'later'))
+        : Promise.resolve(size);
+    });
+    expect([got, sizes]).toEqual([10, [40, 20, 10]]);
+    expect(
+      await failure(halving(2, () => Promise.reject(new ServiceFailure('too_much', 'later')))),
+    ).toMatchObject({ problem: 'too_much' });
+  });
+
   it('is waited for as long as it asks', async () => {
     const busy = new Response('', { status: 429, headers: { 'retry-after': '7' } });
     expect(await ask(busy)).toMatchObject({ problem: 'busy', then: 'later', waitSeconds: 7 });
@@ -133,6 +151,31 @@ describe('Stripe', () => {
       payerEmail: 'ada@example.org',
       detail: 'Winter appeal',
     });
+  });
+
+  it('says who gave from the customer, where a monthly payment does not', () => {
+    const source = {
+      id: 'ch_1',
+      billing_details: { name: null, email: null },
+      customer: { id: 'cus_1', name: 'Ada Morgan', email: 'ada@example.org' },
+    };
+    expect(stripeEntry({ ...charge, source })).toMatchObject({
+      payerRef: 'cus_1',
+      payerName: 'Ada Morgan',
+      payerEmail: 'ada@example.org',
+    });
+  });
+
+  it('is read without its customers where the key may not see them', async () => {
+    const { send, sent } = standIn(({ url }) =>
+      url.searchParams.getAll('expand[]').includes('data.source.customer')
+        ? new Response('', { status: 403 })
+        : { data: [charge], has_more: false },
+    );
+    const client = stripeClient({ key, fetch: send });
+    expect((await client.read(day('2026-12-01'), day('2026-12-02'), none)).entries).toHaveLength(1);
+    await client.read(day('2026-12-02'), day('2026-12-03'), none);
+    expect(sent).toHaveLength(3);
   });
 
   it('ties a refund and a disputed card to the payment they are about', () => {
@@ -248,6 +291,50 @@ describe('PayPal', () => {
     expect(entry({ transaction_status: 'P' })).toBeNull();
   });
 
+  it('leaves out money in a currency Fairfold does not know', () => {
+    const roubles = { transaction_amount: { currency_code: 'RUB', value: '25.00' } };
+    expect(entry(roubles)).toBeNull();
+    expect(
+      paypalPayout({ transaction_info: { ...info, ...roubles, transaction_event_code: 'T0400' } }),
+    ).toBeNull();
+  });
+
+  const search = (answers: (url: URL) => unknown, scope?: string) =>
+    paypalClient({
+      key,
+      fetch: standIn(({ url }) =>
+        url.pathname.endsWith('/token') ? { access_token: 'for-a-while', scope } : answers(url),
+      ).send,
+    }).read(day('2026-12-01'), day('2026-12-08'), none);
+
+  it('says since when a payment has been waiting to clear', async () => {
+    const waiting = { ...info, transaction_id: 'P1', transaction_status: 'P' };
+    const read = await search(() => ({
+      transaction_details: [{ transaction_info: info }, { transaction_info: waiting }],
+      total_pages: 1,
+    }));
+    expect(read.entries).toHaveLength(1);
+    expect(read.pendingSince).toEqual(new Date(info.transaction_initiation_date));
+  });
+
+  it('asks about fewer days where it is refused a week, and says how far it got', async () => {
+    const read = await search((url) => {
+      const span = (name: string) => Date.parse(url.searchParams.get(name) ?? '');
+      return span('end_date') - span('start_date') > 4 * 86_400_000
+        ? new Response('{}', { status: 400 })
+        : { transaction_details: [{ transaction_info: info }], total_pages: 1 };
+    });
+    expect(read.entries).toHaveLength(1);
+    expect(read.reached).toEqual(new Date('2026-12-04T12:00:00Z'));
+  });
+
+  it('is not used with an app that may not search transactions', async () => {
+    const nothing = () => ({ transaction_details: [], total_pages: 0 });
+    const may = 'https://uri.paypal.com/services/reporting/search/read';
+    expect(await failure(search(nothing, 'openid'))).toMatchObject({ problem: 'not_allowed' });
+    expect(await search(nothing, `openid ${may}`)).toMatchObject({ entries: [] });
+  });
+
   it('takes a withdrawal for a payout and not a gift', () => {
     const out = {
       transaction_info: {
@@ -302,11 +389,9 @@ describe('GoCardless', () => {
   };
   const service = (answers: Readonly<Record<string, unknown>>) =>
     standIn(({ url }) => {
-      const answer =
-        answers[`${url.pathname}?${url.searchParams.get('resource_type') ?? ''}`] ??
-        answers[url.pathname] ??
-        people[url.pathname as keyof typeof people];
-      return answer ?? new Response('', { status: 404 });
+      const known: Readonly<Record<string, unknown>> = { ...people, ...answers };
+      const about = `${url.pathname}?${url.searchParams.get('resource_type') ?? ''}`;
+      return known[about] ?? known[url.pathname] ?? new Response('', { status: 404 });
     });
   const read = (happened: readonly object[], missing: Missing, refunds: readonly object[] = []) => {
     const { send, sent } = service({
@@ -367,6 +452,65 @@ describe('GoCardless', () => {
       { externalId: 'PM1:failed', kind: 'failure', paymentRef: 'PM1', amountMinor: -1000 },
       { externalId: 'PM2:charged_back', kind: 'dispute', paymentRef: 'PM2', amountMinor: -1000 },
     ]);
+  });
+
+  it('counts one that failed late and then came in after all', async () => {
+    const happened = [
+      event('PM1', 'confirmed', '2026-12-02'),
+      event('PM1', 'failed', '2026-12-03'),
+      event('PM1', 'confirmed', '2026-12-06'),
+      event('PM1', 'paid_out', '2026-12-07'),
+    ];
+    const ids = ['PM1', 'PM1:failed', 'PM1:2'];
+    expect((await read(happened, none)).entries).toMatchObject(
+      [1000, -1000, 1000].map((amountMinor, index) => ({ externalId: ids[index], amountMinor })),
+    );
+    // Its failure was read some weeks before.
+    const later = await read(happened.slice(2), butNot('PM1', 'PM1:failed'));
+    expect(later.entries).toMatchObject([{ externalId: 'PM1:2', kind: 'payment' }]);
+    // Reading the same days again finds nothing new.
+    const again = await read(happened, butNot(...ids));
+    expect(again.entries.map(({ externalId }) => externalId)).toEqual(['PM1:failed']);
+  });
+
+  it('takes a payment from somebody who was removed since, without their name', async () => {
+    const { send } = service({
+      '/events?payments': {
+        events: [event('PM3', 'confirmed', '2026-12-02')],
+        linked: { payments: [{ ...payment('PM3'), links: { mandate: 'MD-GONE' } }] },
+      },
+      '/events?refunds': { events: [] },
+    });
+    const { entries } = await gocardlessClient({ key, fetch: send }).read(
+      day('2026-12-01'),
+      day('2026-12-08'),
+      none,
+    );
+    expect(entries).toMatchObject([{ externalId: 'PM3', payerName: '', amountMinor: 1000 }]);
+  });
+
+  it('looks up only so many people at once, and starts there the next time', async () => {
+    const many = Array.from({ length: 60 }, (_, index) => `PX${String(100 + index)}`);
+    const { send } = service({
+      '/events?payments': {
+        events: many.map((id) => event(id, 'confirmed', '2026-12-02')),
+        linked: { payments: many.map((id) => ({ ...payment(id), links: { mandate: `M-${id}` } })) },
+      },
+      '/events?refunds': { events: [] },
+    });
+    const kept: string[] = [];
+    const reads = async () => {
+      const got = await gocardlessClient({ key, fetch: send }).read(
+        day('2026-12-01'),
+        day('2026-12-08'),
+        butNot(...kept),
+      );
+      kept.push(...got.entries.map(({ externalId }) => externalId));
+      return got.reached;
+    };
+    expect(await reads()).toEqual(new Date('2026-12-02T10:00:00Z'));
+    expect(await reads()).toBeUndefined();
+    expect(kept.toSorted()).toEqual(many);
   });
 
   it('ties a refund to its payment', async () => {
