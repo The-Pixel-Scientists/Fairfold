@@ -224,6 +224,10 @@ Being built now, and on `main` as each part is finished:
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
 
 ## What comes later
 

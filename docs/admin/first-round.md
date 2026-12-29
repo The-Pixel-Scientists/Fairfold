@@ -98,6 +98,29 @@ The page shows visitors which answers to your eligibility questions stop an
 application. If you would rather keep one private, ask it as an ordinary
 question instead. The page never stops anyone from applying.
 
+## 7. Ask for references
+
+A round can ask each applicant to name people who can speak for them. They do
+this in the portal before they send their application. Naming someone emails
+nobody.
+
+1. On the round's **Who can apply** tab, set **Referees each applicant names**
+   to 1, 2 or 3, and save. It is none until you change it. An application
+   already sent is not held up by a later change.
+2. On **Programmes**, choose **Reference questions** and check what a referee is
+   asked. Four questions are there to start with.
+3. When you want a reference, open the application, then its **References** tab,
+   and ask someone the applicant named or type in someone else.
+
+The referee gets an email with a link that works for 21 days. They need no
+account. The email does not say who the reference is about; the page it opens
+does. What they send cannot be changed, by them or by you.
+
+Only people who can process applications see the tab. Reviewers do not. If an
+applicant asks for the data you hold about them, their references are left out
+of the file Fairfold makes and you decide whether to add them. For a grant, do
+not promise a referee that the applicant will never read it.
+
 ## Check it as an applicant
 
 Open the portal address (`apply.` before your console address, unless your

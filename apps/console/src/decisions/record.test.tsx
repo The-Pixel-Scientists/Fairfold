@@ -307,6 +307,35 @@ describe('recording decisions for several submissions', () => {
     });
   });
 
+  it('takes away feedback written for another outcome, after saying how many have some', async () => {
+    const user = userEvent.setup();
+    const written = row(4, { decision: decision('waitlisted', { feedback: 'On our list.' }) });
+    const sent = stubApi({
+      ...pageReads(list([written, music])),
+      [api.recordMany]: ok({ recorded: 2 }),
+    });
+    await openPage();
+
+    const dialog = await choose(user);
+    await user.click(within(dialog).getByRole('radio', { name: 'Waitlisted' }));
+    expect(within(dialog).queryByText('Feedback written for another outcome')).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    expect(within(dialog).getByText(/^One of these has feedback written for/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Record 2 decisions' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.recordMany)?.body).toEqual({
+        decisions: [
+          {
+            submissionId: written.submissionId,
+            decision: { outcome: 'declined', feedback: '' },
+          },
+          { submissionId: music.submissionId, decision: { outcome: 'declined' } },
+        ],
+      });
+    });
+  });
+
   it('names each award that is missing or outside the range, and sends nothing', async () => {
     const user = userEvent.setup();
     const sent = stubApi(pageReads());

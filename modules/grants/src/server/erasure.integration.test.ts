@@ -7,6 +7,8 @@
 // form version, with everything else kept, nothing of another person, and
 // nothing across tenants. It runs the same with the module switched off.
 
+import { randomBytes } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../../../../packages/db/src/database.ts';
@@ -273,6 +275,35 @@ async function addFixture(): Promise<Fixture> {
         updated_by: parts.member,
       });
     };
+    /** Someone the applicant named, who was asked and has answered. */
+    const spokenFor = async (application: string) => {
+      const referee = { name: 'Rowan Referee', email: 'rowan@example.org', capacity: 'A partner' };
+      const row = { tenant_id: tenant.id, application_id: application, ...referee };
+      await insertRow(client, 'grants.named_referee', {
+        ...row,
+        ask_first: false,
+        created_by: parts.member,
+      });
+      const reference = await insertRow(client, 'grants.reference', {
+        ...row,
+        token_hash: randomBytes(32),
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      await insertRow(client, 'grants.reference_answer', {
+        tenant_id: tenant.id,
+        reference_id: reference,
+        position: 0,
+        question: 'How do you know them?',
+        answer: NOTE_TEXT,
+      });
+      await client.query(
+        "UPDATE grants.reference SET status = 'given', token_hash = NULL, answered_at = now() WHERE id = $1",
+        [reference],
+      );
+    };
+    await spokenFor(applications[1] ?? '');
+    await spokenFor(other);
     const feedback = await told(applications[1] ?? '');
     const otherFeedback = await told(other);
     await addErasureRequest(client, tenant, parts.member, parts.person);
@@ -319,6 +350,17 @@ const feedbackOf = (fixture: Fixture, id: string) =>
     const { rows } = await client.query<{ reasons: string[]; feedback: string }>(
       'SELECT reasons, feedback FROM grants.decision_feedback WHERE id = $1',
       [id],
+    );
+    return rows[0];
+  });
+
+/** How many people are named on an application, and how many have been asked. */
+const referencesOn = (fixture: Fixture, application: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ named: number; references: number }>(
+      `SELECT (SELECT count(*)::int FROM grants.named_referee WHERE application_id = $1) AS named,
+              (SELECT count(*)::int FROM grants.reference WHERE application_id = $1) AS references`,
+      [application],
     );
     return rows[0];
   });
@@ -435,6 +477,9 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -456,6 +501,9 @@ describe('grantsErasure', () => {
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
       'grants.decision_feedback': 1,
+      'grants.reference_answer': 1,
+      'grants.reference': 1,
+      'grants.named_referee': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -528,6 +576,12 @@ describe('grantsErasure', () => {
     expect((await feedbackOf(b, b.feedback))?.feedback).toBe(NOTE_TEXT);
   });
 
+  it('deletes who the person named and what was written about them, and leaves a bystander’s', async () => {
+    expect(await referencesOn(a, a.applications[1] ?? '')).toEqual({ named: 0, references: 0 });
+    expect(await referencesOn(a, a.other)).toEqual({ named: 1, references: 1 });
+    expect(await referencesOn(b, b.applications[1] ?? '')).toEqual({ named: 1, references: 1 });
+  });
+
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
@@ -536,6 +590,9 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.reference_answer': 0,
+      'grants.reference': 0,
+      'grants.named_referee': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,
