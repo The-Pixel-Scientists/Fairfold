@@ -22,6 +22,7 @@ import {
   asProblem,
   useCan,
   useLoad,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -505,6 +506,7 @@ function Body({
   initial: Relationship[];
   kinds: RelationshipKind[];
 }) {
+  const tenantDay = useTenantDay();
   const [rows, setRows] = useState(initial);
   const [kinds, setKinds] = useState(initialKinds);
   const [dialog, setDialog] = useState<'add' | 'kind' | 'stop' | null>(null);
@@ -525,7 +527,8 @@ function Body({
 
   async function end(relationship: Relationship) {
     setProblem(null);
-    const today = new Date().toISOString().slice(0, 10);
+    // Today where the organisation is: in UTC it is still yesterday for an hour of a summer night.
+    const today = tenantDay(new Date());
     try {
       const changed = await call(
         changeRelationshipDates,

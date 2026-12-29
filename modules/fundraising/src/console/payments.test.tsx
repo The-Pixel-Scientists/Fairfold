@@ -301,6 +301,49 @@ describe('payments to check', () => {
     expect(sent.to('POST /gift-payments/give-back')).toEqual([{ paymentIds: [id(201)] }]);
   });
 
+  it('that went back from a gift recorded by hand can be told which gift', async () => {
+    const waiting = payment(1, {
+      kind: 'refund',
+      amountMinor: -4_000,
+      match: null,
+      back: { gift: null, leftMinor: 0, claimed: false, effect: 'unknown' },
+    });
+    let left = [waiting];
+    const offered = (n: number) =>
+      ok({ ...page, gifts: [giftRow({ id: GIFT })], total: n, totals: [] });
+    const sent = stubFetch({
+      ...reads,
+      'GET /gift-payments?show=waiting': () => listed(left),
+      [`GET /gifts?show=all&payment=${waiting.id}`]: offered(30),
+      [`GET /gifts?q=Morgan&show=all&payment=${waiting.id}`]: offered(1),
+      [`POST /gift-payments/${waiting.id}/match`]: () => {
+        left = [];
+        return ok({ ...waiting, status: 'recorded' });
+      },
+    });
+    open('/fundraising/payments', recorder);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Choose the gift it went back from' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByRole('combobox', { name: /^The gift/ });
+    await userEvent.click(dialog.getByRole('button', { name: 'Put this gift right' }));
+    expect(
+      dialog.getAllByText('Choose the gift this money went back from.').length,
+    ).toBeGreaterThan(0);
+    await userEvent.type(
+      dialog.getByRole('textbox', { name: /^Find the gift by its donor or reference/ }),
+      'Morgan',
+    );
+    // The search is what shortens the list.
+    await dialog.findByText('Latest first.');
+    await userEvent.selectOptions(dialog.getByRole('combobox', { name: /^The gift/ }), GIFT);
+    await userEvent.click(dialog.getByRole('button', { name: 'Put this gift right' }));
+    expect(await screen.findByText('1 gift put right.')).toBeTruthy();
+    expect(sent.to(`POST /gift-payments/${waiting.id}/match`)).toEqual([{ giftId: GIFT }]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('that were dealt with can be put right', async () => {
     const shown = 'GET /gift-payments?show=all';
     const sent = stubFetch({

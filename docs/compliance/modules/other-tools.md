@@ -1,6 +1,6 @@
 # Every other tool
 
-The tools without a page of their own in this pack, as they stand at v1.1.2.
+The tools without a page of their own in this pack, as they stand at v1.2.0.
 Each is off until an administrator switches it on, and each has the platform's
 controls: permissions checked on the server, row-level security with a
 cross-tenant denial test, an audit log, and a retention rule on every column. See
@@ -13,13 +13,13 @@ tables whose most sensitive column is of that kind.
 
 | Tool                 | Schema        | Tables | Personal | Special category | What it holds                                                                               | Who it is about                      |
 | -------------------- | ------------- | ------ | -------- | ---------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Payments             | `finance`     | 24     | 3        | 0                | Payees' bank details and payments                                                           | The people and organisations you pay |
+| Payments             | `finance`     | 26     | 3        | 0                | Payees' bank details, payments, and the bank lines matched to them                          | The people and organisations you pay |
 | Impact               | `impact`      | 9      | 0        | 0                | Outcomes, targets and results                                                               | None directly                        |
 | Governance           | `governance`  | 28     | 14       | 0                | Members of boards, their interests, votes and questions; risks and incidents                | Trustees, committee members, staff   |
 | Communications       | `engage`      | 11     | 0        | 0                | Mailings, events and stories. Addresses stay in the shared record                           | Applicants, contacts                 |
 | Integrations         | `connect`     | 15     | 2        | 0                | API clients, webhooks, agents and what they proposed                                        | Applicants, contacts, staff          |
 | Activities           | `dca`         | 16     | 3        | 0                | Projects, purchases, suppliers and help given                                               | Suppliers, grantees                  |
-| Fund Accounting      | `funds`       | 8      | 0        | 0                | Funds, budgets and what each award draws on                                                 | Donors, by reference only            |
+| Fund Accounting      | `funds`       | 9      | 0        | 0                | Funds, budgets, balances and what each award draws on                                       | Donors, by reference only            |
 | Recruitment          | `people`      | 21     | 8        | 1                | Applications for jobs, references, interviews, and equality monitoring answers stored apart | Candidates, referees                 |
 | Volunteers           | `volunteers`  | 19     | 8        | 0                | Applications, checks seen, shifts, hours and expenses                                       | Volunteers                           |
 | Field App            | `field`       | 4      | 3        | 0                | Which phones hold which visits, and what they sent back                                     | Staff, applicants, contacts          |
@@ -45,10 +45,14 @@ tables whose most sensitive column is of that kind.
   choose ([volunteers](../../admin/volunteers.md#how-long-records-are-kept),
   [members](../../admin/membership.md#how-long-records-are-kept)).
 - **Payments** keeps bank details that paid somebody for seven years after the
-  last payment, through an erasure, as the record of where the money went.
+  last payment, through an erasure, as the record of where the money went. A bank's
+  file used to match payments is read in the browser and never sent to Fairfold,
+  which keeps the day, the amount and the payments of each matched line
+  ([guide](../../admin/bank-matching.md)). Gifts sent to an accounts package name
+  no donor.
 - **Fundraising** keeps a Gift Aid declaration, and what was claimed on it, for
   the six years HMRC asks for, through an erasure as well
   ([ADR 0070](../../adr/0070-records-the-law-keeps-and-legal-holds.md)).
 
 Each tool's own readme, in `modules/`, says what it leaves out, and
-[what v1.1 leaves out](../../demo/mvp1-known-gaps.md) has them in one list.
+[what v1.2 leaves out](../../demo/mvp1-known-gaps.md) has them in one list.

@@ -67,12 +67,29 @@ export async function barClaimedThere(
 ): Promise<void> {
   if (refs.length === 0) return;
   const db = fundraisingDb(tx);
+  // Somebody may be recording one as a gift at this moment, and would not see that it is claimed.
+  await db
+    .selectFrom('fundraising.payment')
+    .select('id')
+    .where('platform', '=', platform)
+    .where('payment_ref', 'in', [...new Set(refs)])
+    .where('kind', 'in', [...incomingKinds])
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  // A file can say that Gift Aid came and went back again.
+  const claimed = await claimedByTheSite(
+    tx,
+    refs.map((ref) => ({ platform, payment_ref: ref })),
+  );
+  const still = [...new Set(refs)].filter((ref) => claimed({ platform, payment_ref: ref }));
+  if (still.length === 0) return;
   const gifts = await db
     .selectFrom('fundraising.payment as p')
     .innerJoin(`${GIFT} as g`, 'g.id', 'p.gift_id')
     .select(['g.id', 'g.donor_party_id', 'p.payment_ref'])
     .where('p.platform', '=', platform)
-    .where('p.payment_ref', 'in', [...new Set(refs)])
+    .where('p.payment_ref', 'in', still)
     .where('p.kind', 'in', [...incomingKinds])
     .where('g.status', '=', 'recorded')
     // Any other reason keeps it off a claim just as well.

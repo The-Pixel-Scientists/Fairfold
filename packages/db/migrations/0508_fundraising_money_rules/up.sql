@@ -158,6 +158,16 @@ BEGIN
       RAISE EXCEPTION 'Gift Aid is claimed on a gift that stands, and on no more than it came to.'
         USING ERRCODE = 'check_violation', CONSTRAINT = 'claim_line_gift';
     END IF;
+    IF EXISTS (
+         SELECT FROM fundraising.payment p
+          WHERE p.tenant_id = NEW.tenant_id AND p.gift_id = NEW.gift_id
+            AND p.kind IN ('payment', 'dispute_won')
+            AND (SELECT sum(a.amount_minor) FROM fundraising.payment a
+                  WHERE a.tenant_id = p.tenant_id AND a.platform = p.platform
+                    AND a.payment_ref = p.payment_ref AND a.kind = 'gift_aid') > 0) THEN
+      RAISE EXCEPTION 'HMRC pays Gift Aid once, and the giving site has claimed it.'
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'claim_line_site';
+    END IF;
     IF gift.donor_party_id IS DISTINCT FROM NEW.donor_party_id OR EXISTS (
          SELECT FROM fundraising.declaration d
           WHERE d.tenant_id = NEW.tenant_id AND d.id = NEW.declaration_id

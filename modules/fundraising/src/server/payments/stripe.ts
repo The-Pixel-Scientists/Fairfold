@@ -127,8 +127,7 @@ export function stripeClient({ key, fetch }: ServiceOptions): ServiceClient {
     for (const field of expand) url.searchParams.append('expand[]', field);
     return url;
   };
-  // A key made without leave to read customers still reads everything else. So does a list that
-  // Stripe will not give with customers in it, because some of what is on it never had one.
+  // A key made without leave to read customers still reads everything else.
   let readsCustomers = true;
 
   const entryPage = (query: Query) =>
@@ -144,11 +143,10 @@ export function stripeClient({ key, fetch }: ServiceOptions): ServiceClient {
       try {
         return await ask('data.source', 'data.source.customer');
       } catch (error) {
-        const refused =
-          error instanceof ServiceFailure &&
-          (error.problem === 'not_allowed' || error.problem === 'unreadable');
-        if (!refused) throw error;
-        readsCustomers = false;
+        if (!(error instanceof ServiceFailure)) throw error;
+        if (error.problem === 'not_allowed') readsCustomers = false;
+        // One answer that could not be read says nothing of the next page.
+        else if (error.problem !== 'unreadable') throw error;
         return ask('data.source');
       }
     });

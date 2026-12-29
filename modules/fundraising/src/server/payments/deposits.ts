@@ -199,6 +199,7 @@ export function depositHandlers(deps: FundraisingDependencies) {
       .select(['id', 'status'])
       .where('deposit_id', '=', depositId)
       .execute();
+    if (gifts.length === 0) return (await deps.sentToAccounts(tx, depositId)) ? 'paidInSent' : null;
     // It came in and went back, and without the paying-in it would only have gone back.
     if (gifts.some(({ status }) => status !== 'recorded')) return 'paidInBack';
     const claimed = await fundraisingDb(tx)

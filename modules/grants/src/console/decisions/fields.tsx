@@ -92,7 +92,9 @@ export function ReasonsField({ id, offered, values, onChange, error, more }: Rea
       id={id}
       name={id}
       legend="Reasons (optional)"
-      hint={['Only staff see these.', more].filter(Boolean).join(' ')}
+      hint={['Applicants do not see these in the portal, but a copy of their data has them.', more]
+        .filter(Boolean)
+        .join(' ')}
       values={values}
       onValuesChange={onChange}
       error={error}

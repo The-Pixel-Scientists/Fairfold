@@ -15,7 +15,10 @@ import type {
   ReportedAnswer,
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
+import { formatDay } from '../submissions/words.tsx';
+import { daysWords } from './dashboards.ts';
 import { pounds } from './drafts.ts';
+import { daysBetween } from './grants.ts';
 
 /** The page's figures with the question they answer, so a new question's column waits for its answers. */
 export const loadProgress = async (question: string) => ({
@@ -23,7 +26,7 @@ export const loadProgress = async (question: string) => ({
   progress: await call(getGrantProgress, { query: question === '' ? {} : { question } }),
 });
 
-/** Late and overdue things are red; what waits on the funder's own staff is amber. */
+/** Late and high-risk things are red; what staff should look into is amber. The page's key says so. */
 export const checkTones: Record<GrantCheck, TagTone> = {
   reports_late: 'danger',
   payments_late: 'danger',
@@ -51,6 +54,17 @@ export const needsOf = (checks: GrantCheckCounts): { key: GrantCheck; text: stri
   grantCheckKeys.flatMap((key) =>
     checks[key] === 0 ? [] : [{ key, text: words[key](checks[key]) }],
   );
+
+/** "“Year 1 report”, 8 days late. Sent back on 25 December 2026." */
+export function lateReportWords(
+  { title, dueOn, sentBackAt, reminders }: NonNullable<GrantProgressRow['lateReport']>,
+  today: string,
+): string {
+  const late = `“${title}”, ${daysWords(daysBetween(dueOn, today))} late.`;
+  if (sentBackAt !== null) return `${late} Sent back on ${formatDay(sentBackAt)}.`;
+  if (reminders === 0) return `${late} No reminder sent.`;
+  return `${late} ${some(reminders, '1 reminder', 'reminders')} sent.`;
+}
 
 /** An answer as the page and the file show it; empty where there is none. */
 export function answerText(answer: ReportedAnswer | null): string {

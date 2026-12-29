@@ -45,6 +45,11 @@ Groups show in words, so a stored value such as `in_review` reads as
 than its id. A board, a checklist, a mailing and an event show by name too. A
 person is never named in a report.
 
+A report that reads **Grants score** leaves out the scores of any application you have
+still to review, or declared a conflict of interest on, as the
+[scoring pages](scoring.md#see-the-patterns-in-the-scores) do. It says so under
+the figures, and a colleague who runs the same report may see different ones.
+
 A report grouped by month, quarter, year or financial year alone shows its figures over time:
 a column for each period, oldest on the left, with a row in the table for
 every period from the first to the latest, including the ones where nothing

@@ -232,6 +232,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'UPDATE on column grants.fellowship_review.note',
   // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
   'SELECT on grants.decision_feedback',
+  'SELECT on grants.decision_reason_setting',
   'UPDATE on column grants.decision_feedback.feedback',
   // The people an applicant named, and erasing them with what they wrote (migration 0532). It
   // never reads what a referee said.

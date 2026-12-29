@@ -173,6 +173,7 @@ function StartImport() {
     ['file', IMPORT_SOURCE_NAME_ID, ...fields.map(mappingId), MATCHING_NAME_ID],
     async () => {
       if (chosen === null) return fail('Choose the CSV file to import.', 'file');
+      if (chosen.problem !== null) return fail(chosen.problem, 'file');
       if (source.adding?.trim() === '')
         fail('Enter the name of the system.', IMPORT_SOURCE_NAME_ID);
       const columns = fields.flatMap((field): [ImportColumnField, number][] => {
@@ -272,7 +273,12 @@ function StartImport() {
                 { value: 'person', label: 'People' },
               ]}
             />
-            <FormField label="CSV file" hint={FILE_HINT} id="file" error={form.errorFor('file')}>
+            <FormField
+              label="CSV file"
+              hint={FILE_HINT}
+              id="file"
+              error={form.errorFor('file') ?? chosen?.problem ?? undefined}
+            >
               <Input
                 name="file"
                 type="file"

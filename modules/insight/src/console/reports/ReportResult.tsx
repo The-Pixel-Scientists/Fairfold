@@ -316,6 +316,17 @@ export function measureLabel(report: ReportDefinition, result: ReportResult): st
   return measureName(measures[measureId] ?? 'count');
 }
 
+/** Says that the figures do not count every score, when they do not. */
+export function LeftOut({ result }: { result: ReportResult }) {
+  if (result.leftOut !== true) return null;
+  return (
+    <p className="text-body text-muted">
+      These figures leave out scores you can’t see: those of applications you have still to review,
+      or declared a conflict of interest on. A colleague may see different figures.
+    </p>
+  );
+}
+
 /** A warehouse report's figures, in the order the response gives them, with a chart above when there are groups to compare unless `chart` is false. */
 export function WarehouseResult({
   report,
@@ -371,6 +382,7 @@ export function WarehouseResult({
           apart and show each one.
         </p>
       )}
+      <LeftOut result={result} />
       {result.truncated && (
         <p className="text-body text-muted">Only the first 1,000 rows are shown.</p>
       )}

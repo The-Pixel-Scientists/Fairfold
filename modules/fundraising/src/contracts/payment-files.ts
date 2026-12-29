@@ -255,7 +255,11 @@ const NOT_DONE = /fail|cancel|declin|pending|denied|expired|unpaid|incomplete/i;
 /** What Enthuse sells beside taking donations. */
 const SOLD = /ticket|merchandise|product|shop|registration|\bentry\b|auction|raffle/i;
 
-/** What a row is, or null for one that is nothing to do with a donor or never went through. */
+/**
+ * What a row is, or null for one that is nothing to do with a donor or never
+ * went through. `unclear` is a dispute in a file that puts no sign on money
+ * going out: it may have been lost or won.
+ */
 export function paymentFileKind(
   platform: FilePlatform,
   {
@@ -263,8 +267,19 @@ export function paymentFileKind(
     status,
     category = '',
     amountMinor,
-  }: { type: string; status: string; category?: string; amountMinor: number },
-): PaymentFileKind | null {
+    below = amountMinor < 0,
+    signed = below,
+  }: {
+    type: string;
+    status: string;
+    category?: string;
+    amountMinor: number;
+    /** Whether the amount, or what is left of it after fees, is below zero. */
+    below?: boolean;
+    /** Whether the file writes money that went out below zero, so that anything above came in. */
+    signed?: boolean;
+  },
+): PaymentFileKind | 'unclear' | null {
   if (NOT_DONE.test(status)) return null;
   if (platform === 'paypal') {
     // Its fee for a chargeback, and its own holds, are no donor's money.
@@ -280,14 +295,16 @@ export function paymentFileKind(
   const returned = /fail\w* refund|refund fail/i.test(type);
   if (!returned && NOT_DONE.test(type)) return null;
   if (GIFT_AID.test(type)) return amountMinor > 0 ? 'gift_aid' : 'gift_aid_back';
-  const kind = returned
-    ? 'dispute_won'
-    : DISPUTE.test(type)
-      ? 'dispute'
-      : amountMinor < 0 || BACK.test(type) || BACK.test(status)
-        ? 'refund'
-        : 'payment';
-  return asSold(kind, category);
+  if (returned) return asSold('dispute_won', category);
+  const cameIn = signed && !below;
+  if (DISPUTE.test(type)) {
+    if (!signed) return 'unclear';
+    return asSold(cameIn ? 'dispute_won' : 'dispute', category);
+  }
+  if (BACK.test(type)) return asSold(cameIn ? 'dispute_won' : 'refund', category);
+  // A donation later given back can say so in its status. The refund then has a row of its own.
+  const back = amountMinor < 0 || (BACK.test(status) && !cameIn);
+  return asSold(back ? 'refund' : 'payment', category);
 }
 
 /** What a row is once what was paid for is known: a ticket is no gift. */
@@ -434,7 +451,7 @@ export const claimingThere = (references: readonly string[]): string =>
 
 /** Why a file is refused that adds to a payout whose sums are fixed. */
 export const payoutIsSettled = (reference: string): string =>
-  `Payout ${reference} has gone to your accounts package already, so nothing more can go in it. Void it there first. Fairfold looks once a day, and takes the file in once it has seen that.`;
+  `Payout ${reference} has gone to your accounts package already, so nothing more can go in it. If it went in an accounts file, take that file back first. If it went to a linked package, void it there. Fairfold looks once a day, and takes this file in once it has seen that. It does not send the payout again, so enter the new sum there yourself.`;
 
 /** Why a file is refused that has rows for a payout it cannot add to. */
 export const payoutIsAnother = (reference: string): string =>

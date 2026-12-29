@@ -275,6 +275,8 @@ async function fillPayouts(
           .where('platform', '=', place.kind)
           .where('external_id', 'in', some)
           .where('deposit_id', 'is', null)
+          // A payout in another currency says what it came to, and never how each part was changed.
+          .where('currency', '=', currency)
           .execute();
       }
       if (contents.more === true) {

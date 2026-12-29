@@ -155,6 +155,9 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
       throw field('rows', fundraisingMessages.fileRepeats);
     }
     const here = await readHere(tx, platform, entries);
+    if ([...here.values()].some(({ currency }) => currency !== body.currency)) {
+      throw refuse('fileCurrency');
+    }
     const fresh = entries.filter(({ id }) => !here.has(id));
     // A later file can say which payout took a payment that an earlier one had no payout for.
     const paidOut = entries.flatMap((entry) => {
@@ -321,6 +324,7 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
         'p.import_id',
         'p.deposit_id',
         'p.amount_minor',
+        'p.currency',
         'p.gift_id',
         'd.external_id as payout',
         eb.cast<string | null>('d.arrived_on', 'text').as('arrived_on'),
@@ -354,6 +358,9 @@ export function paymentFileHandlers(deps: FundraisingDependencies) {
     for (const entry of entries) {
       if (found.has(entry.id)) continue;
       const { payout, plainId } = entry;
+      // These are kept under one id whatever payout they were in, and a refund's begins with it.
+      if (entry.kind === 'payment' || (entry.kind === 'gift_aid' && entry.amountMinor > 0))
+        continue;
       take(
         entry,
         rows.find((row) =>

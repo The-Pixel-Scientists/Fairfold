@@ -167,9 +167,9 @@ describe('Stripe', () => {
   });
 
   it.each([
-    [403, 'the key may not see them'],
-    [400, 'Stripe will not list them with everything else'],
-  ])('is read without its customers after a %i, where %s', async (status) => {
+    [403, 'and never asks for them again, because the key may not see them', 3],
+    [400, 'and asks for them again on the next page', 4],
+  ])('is read without its customers after a %i, %s', async (status, _, asked) => {
     const { send, sent } = standIn(({ url }) =>
       url.searchParams.getAll('expand[]').includes('data.source.customer')
         ? new Response('{}', { status })
@@ -178,7 +178,7 @@ describe('Stripe', () => {
     const client = stripeClient({ key, fetch: send });
     expect((await client.read(day('2026-12-01'), day('2026-12-02'), none)).entries).toHaveLength(1);
     await client.read(day('2026-12-02'), day('2026-12-03'), none);
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(asked);
   });
 
   it('ties a refund and a disputed card to the payment they are about', () => {

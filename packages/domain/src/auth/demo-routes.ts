@@ -51,7 +51,7 @@ export const demoPersonas = [
     name: 'Mark Hedley',
     title: 'Applicant who was turned down',
     summary:
-      'Runs a gaming collective in Coldwell Staithes. Their Digital Inclusion application was declined, with feedback, and there is another fund open.',
+      'Runs a gaming collective in Coldwell Staithes. Their Digital Inclusion application was declined, with feedback. They are also treasurer of Edderby Growers, whose grant agreement waits for a second signature.',
   },
   {
     id: 'trustee',

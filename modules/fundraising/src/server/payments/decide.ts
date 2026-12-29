@@ -646,6 +646,8 @@ export function decideHandlers(deps: FundraisingDependencies) {
           const whole = payments.get(parent.paymentId) ?? (await lockedOne(tx, parent.paymentId));
           if (whole.amount_minor + payment.amount_minor > 0) throw refuse('paymentFirst');
           if (!done.has(whole.id)) {
+            // Somebody may have recorded it since this read what became of it.
+            if (whole.status !== 'waiting') throw refuse('paymentDone');
             await decided(
               tx,
               context,
@@ -744,6 +746,72 @@ export function decideHandlers(deps: FundraisingDependencies) {
     return { payments: body.paymentIds.length };
   }
 
+  /**
+   * Money that went back from a payment nobody ever read, because it was paid
+   * before the first day asked for. A person says which gift it was, and that
+   * gift is then given back as any other is.
+   */
+  async function tieReturn(
+    tx: Tx,
+    context: FundraisingContext,
+    payment: PaymentWork,
+    giftId: string,
+  ): Promise<void> {
+    const reason = REASONS[payment.kind];
+    if (reason === undefined) throw refuse('paymentNotBack');
+    if ((await readReturns(tx, [payment])).get(payment.id)?.effect !== 'unknown') {
+      throw refuse('paymentHasGift');
+    }
+    const gift = await fundraisingDb(tx)
+      .selectFrom(GIFT)
+      .select((eb) => [
+        'amount_minor',
+        'currency',
+        'status',
+        'void_reason',
+        eb.cast<string>('received_on', 'text').as('received_on'),
+      ])
+      .where('id', '=', giftId)
+      .forUpdate()
+      .executeTakeFirst();
+    const tied = await fundraisingDb(tx)
+      .selectFrom(PAYMENT)
+      .select('id')
+      .where('gift_id', '=', giftId)
+      .limit(1)
+      .executeTakeFirst();
+    const leftMinor = Number(gift?.amount_minor ?? 0) + payment.amount_minor;
+    const byHand = gift?.status === 'voided' && gift.void_reason !== 'mistake' && leftMinor === 0;
+    if (
+      gift === undefined ||
+      tied !== undefined ||
+      gift.currency !== payment.currency ||
+      gift.received_on > payment.taken_on ||
+      leftMinor < 0 ||
+      (gift.status !== 'recorded' && !byHand)
+    ) {
+      throw field('giftId', fundraisingMessages.returnGift);
+    }
+    if (gift.status === 'recorded') {
+      if (
+        (await claimOn(tx, giftId)) === 'draft' ||
+        (await smallClaimsOf(tx, giftId)).some(({ status }) => status === 'draft')
+      ) {
+        throw refuse('paymentInDraft');
+      }
+      await takeOut(tx, context, giftId, reason, payment.taken_on);
+      if (leftMinor > 0) await keepRest(tx, context, giftId, leftMinor);
+    }
+    await decided(
+      tx,
+      context,
+      payment,
+      { status: 'recorded', giftId },
+      'fundraising.payment.given_back',
+    );
+    await settleDeposits(tx);
+  }
+
   async function matchTo({
     tx,
     context,
@@ -754,6 +822,10 @@ export function decideHandlers(deps: FundraisingDependencies) {
   }>): Promise<void> {
     const payment = await lockedOne(tx, params.paymentId);
     if (payment.status !== 'waiting') throw refuse('paymentDone');
+    if (isBack(payment.kind)) {
+      await tieReturn(tx, context, payment, body.giftId);
+      return;
+    }
     if (!isIn(payment.kind)) throw refuse('paymentNotIn');
     const gift = await fundraisingDb(tx)
       .selectFrom(GIFT)

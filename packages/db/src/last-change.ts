@@ -51,6 +51,7 @@ const TABLES = {
   'grants.programme': sql.table('grants.programme'),
   'grants.round': sql.table('grants.round'),
   'grants.risk': sql.table('grants.risk'),
+  'grants.stage': sql.table('grants.stage'),
   'impact.framework': sql.table('impact.framework'),
   'impact.result': sql.table('impact.result'),
   'insight.report_definition': sql.table('insight.report_definition'),

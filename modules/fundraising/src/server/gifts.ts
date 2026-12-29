@@ -12,6 +12,7 @@ import {
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
   incomingKinds,
+  returnedKinds,
   MAX_LIST_ROWS,
   promiseName,
   taxOn,
@@ -47,6 +48,7 @@ import {
   type Tx,
 } from './context.ts';
 import { checkMoney } from './money.ts';
+import { claimedByTheSite } from './payments/site-aid.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
 import { smallClaimsOf } from './small-donations.ts';
 import {
@@ -103,7 +105,10 @@ export function filtered(
   let gifts = giftsStanding(tx, facts);
   const { show, aid, method, donor, campaign, fund, promise, legacy, ask, payment, from, to, q } =
     query;
-  gifts = gifts.where('gift.status', '=', show === 'voided' ? 'voided' : 'recorded');
+  // Money that went back can be from a gift somebody has taken out by hand already.
+  if (payment === undefined) {
+    gifts = gifts.where('gift.status', '=', show === 'voided' ? 'voided' : 'recorded');
+  }
   if (show === 'unthanked') {
     gifts = gifts
       .where('gift.thanks_wanted', '=', true)
@@ -143,19 +148,53 @@ export function filtered(
   if (ask !== undefined) gifts = gifts.where('gift.ask_id', '=', ask);
   if (payment !== undefined) {
     const db = fundraisingDb(tx);
-    gifts = gifts
-      .where('gift.deposit_id', 'is', null)
-      .where((eb) =>
-        eb.exists(
-          db
-            .selectFrom('fundraising.payment as p')
-            .select('p.id')
-            .where('p.id', '=', payment)
-            .whereRef('p.amount_minor', '=', eb.ref('gift.amount_minor'))
-            .whereRef('p.currency', '=', eb.ref('gift.currency')),
-        ),
-      )
-      .where('gift.id', 'not in', paymentGifts(tx));
+    gifts = gifts.where((eb) => {
+      const one = db
+        .selectFrom('fundraising.payment as p')
+        .select('p.id')
+        .where('p.id', '=', payment)
+        .whereRef('p.currency', '=', eb.ref('gift.currency'));
+      const wentBack = one.where('p.kind', 'in', [...returnedKinds]);
+      return eb.or([
+        eb.and([
+          eb('gift.status', '=', 'recorded'),
+          eb('gift.deposit_id', 'is', null),
+          eb.exists(one.whereRef('p.amount_minor', '=', eb.ref('gift.amount_minor'))),
+          eb('gift.id', 'not in', paymentGifts(tx)),
+        ]),
+        eb.and([
+          eb(
+            'gift.id',
+            'not in',
+            db.selectFrom('fundraising.payment').select('gift_id').where('gift_id', 'is not', null),
+          ),
+          eb.exists(
+            wentBack.where((p) =>
+              p(p.cast<string>('p.taken_on', 'text'), '>=', eb.ref('gift.received_day')),
+            ),
+          ),
+          eb.or([
+            eb.and([
+              eb('gift.status', '=', 'recorded'),
+              eb.exists(
+                wentBack.where((p) =>
+                  p(p('p.amount_minor', '+', eb.ref('gift.amount_minor')), '>=', '0'),
+                ),
+              ),
+            ]),
+            eb.and([
+              eb('gift.status', '=', 'voided'),
+              eb('gift.void_reason', '<>', 'mistake'),
+              eb.exists(
+                wentBack.where((p) =>
+                  p(p('p.amount_minor', '+', eb.ref('gift.amount_minor')), '=', '0'),
+                ),
+              ),
+            ]),
+          ]),
+        ]),
+      ]);
+    });
   }
   if (from !== undefined) gifts = gifts.where('gift.received_day', '>=', from);
   if (to !== undefined) gifts = gifts.where('gift.received_day', '<=', to);
@@ -694,6 +733,18 @@ export function giftHandlers(deps: FundraisingDependencies) {
       (before.deposit_id !== null || (await hasPayment(tx, giftId)))
     ) {
       throw deps.refuse(409, fundraisingRefusals.giftAmountFixed);
+    }
+    if (body.giftAidBar === null && before.gift_aid_bar !== null) {
+      const payments = await fundraisingDb(tx)
+        .selectFrom('fundraising.payment')
+        .select(['platform', 'payment_ref'])
+        .where('gift_id', '=', giftId)
+        .where('kind', 'in', [...incomingKinds])
+        .execute();
+      const claimed = await claimedByTheSite(tx, payments);
+      if (payments.some((payment) => claimed(payment))) {
+        throw deps.refuse(409, fundraisingRefusals.giftSiteClaims);
+      }
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);

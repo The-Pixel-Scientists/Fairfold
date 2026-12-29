@@ -199,12 +199,35 @@ describe('what a row of the file is', () => {
   it('is what Enthuse says of it, and no gift where something was sold', () => {
     expect(kind('enthuse', 'Payment')).toBe('payment');
     expect(kind('enthuse', 'Refund')).toBe('refund');
-    expect(kind('enthuse', 'Dispute')).toBe('dispute');
+    expect(kind('enthuse', 'Dispute', -500)).toBe('dispute');
     expect(kind('enthuse', 'Failed Refund')).toBe('dispute_won');
     expect(kind('enthuse', 'Unpaid')).toBeNull();
     const ticket = { status: '', category: 'Event ticket', amountMinor: 500 };
     expect(paymentFileKind('enthuse', { ...ticket, type: 'Payment' })).toBe('other_in');
     expect(paymentFileKind('enthuse', { ...ticket, type: 'Refund' })).toBe('other_out');
+  });
+});
+
+describe('which way the money of a row went', () => {
+  const kind = (type: string, amountMinor: number, more: object = {}) =>
+    paymentFileKind('enthuse', { type, status: '', amountMinor, ...more });
+
+  it('is what its sign says, in a file that writes money going out below zero', () => {
+    const signed = { signed: true };
+    expect(kind('Dispute', -4000, signed)).toBe('dispute');
+    expect(kind('Dispute', 4000, signed)).toBe('dispute_won');
+    expect(kind('Refund', 4000, signed)).toBe('dispute_won');
+    // Its amount can be written as a size while what it did to the payout has the sign.
+    expect(kind('Dispute', 4000, { signed: true, below: true })).toBe('dispute');
+    expect(kind('Refund', 4000, { signed: true, below: true })).toBe('refund');
+    // The donation keeps its own row once it was refunded in another.
+    expect(kind('Payment', 4000, { signed: true, status: 'Refunded' })).toBe('payment');
+  });
+
+  it('is not guessed for a dispute where the file has no signs', () => {
+    expect(kind('Dispute', 4000)).toBe('unclear');
+    expect(kind('Refund', 4000)).toBe('refund');
+    expect(kind('Payment', 4000, { status: 'Refunded' })).toBe('refund');
   });
 });
 

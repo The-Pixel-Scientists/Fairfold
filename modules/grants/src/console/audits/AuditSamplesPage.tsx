@@ -23,6 +23,7 @@ import {
   useNavigate,
   WhenLoaded,
   useBaseCurrency,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
@@ -233,6 +234,7 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
 }
 
 function SamplesView({ samples }: { samples: readonly AuditSampleSummary[] }) {
+  const tenantDay = useTenantDay();
   const currency = useBaseCurrency();
   const columns: readonly Column<AuditSampleSummary>[] = [
     {
@@ -251,7 +253,7 @@ function SamplesView({ samples }: { samples: readonly AuditSampleSummary[] }) {
     {
       key: 'drawn',
       header: 'Drawn',
-      cell: (sample) => formatDate(sample.drawnAt.slice(0, 10)),
+      cell: (sample) => formatDate(tenantDay(sample.drawnAt)),
     },
     {
       key: 'picked',

@@ -131,7 +131,7 @@ const aFund = () =>
   asMigratorIn(t.tenantA.id, (client) =>
     insertRow(client, 'funds.fund', fundRow(t.tenantA, fundraiser.membershipId)),
   );
-const aDonor = async (): Promise<string> => {
+const aDonor = async (since = 300): Promise<string> => {
   const id = await asMigratorIn(t.tenantA.id, (client) =>
     addPerson(client, t.tenantA, {
       given_name: 'Robin',
@@ -143,9 +143,9 @@ const aDonor = async (): Promise<string> => {
     call('POST', '/gift-aid-declarations', {
       donorId: id,
       way: 'paper',
-      givenOn: on(300),
+      givenOn: on(since),
       giftId: null,
-      fromOn: on(300),
+      fromOn: on(since),
       wording: 'Synthetic words a donor agreed to.',
       title: 'Mx',
       firstName: 'Robin',
@@ -179,6 +179,7 @@ const give = (change: Partial<GiftInput>) =>
       giftAidBar: null,
       thanksWanted: false,
       note: '',
+      another: true,
       ...change,
     } satisfies GiftInput),
     201,
@@ -218,8 +219,16 @@ const take = async (
   );
   return { passed, unread: unread.length };
 };
-const payments = async () =>
-  (await answer<PaymentList>(call('GET', '/gift-payments?show=all'))).payments;
+const payments = async (): Promise<PaymentRow[]> => {
+  const found: PaymentRow[] = [];
+  for (let page = 1; ; page += 1) {
+    const { payments: some, total: all } = await answer<PaymentList>(
+      call('GET', `/gift-payments?show=all&page=${String(page)}`),
+    );
+    found.push(...some);
+    if (some.length === 0 || found.length >= all) return found;
+  }
+};
 const paymentOf = async (
   reference: string,
   kinds: readonly string[] = ['payment'],
@@ -554,6 +563,50 @@ describe('Enthuse', () => {
     expect((await paymentOf('ED1', ['refund'])).back?.effect).toBe('take_out');
   });
 
+  it('brings a gift back where the charity won the dispute', async () => {
+    const fund = await aFund();
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(250)},Payment,Donation,GBP,40.00,39.00,,N/A,po_u1,${uk(249)}`,
+    ]);
+    await record('EU1', fund);
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(246)},Dispute,Donation,GBP,-40.00,-40.00,,N/A,po_u2,${uk(245)}`,
+      `EU2,${uk(246)},Payment,Donation,GBP,50.00,48.50,,N/A,po_u2,${uk(245)}`,
+    ]);
+    await giveBack('EU1');
+    await record('EU2', null);
+    expect((await both(fund)).accounts.gifts).toBe(0);
+    await take('enthuse', [
+      ENTHUSE,
+      `EU1,${uk(242)},Dispute,Donation,GBP,40.00,40.00,,N/A,po_u3,${uk(241)}`,
+      `EU3,${uk(242)},Payment,Donation,GBP,50.00,48.50,,N/A,po_u3,${uk(241)}`,
+      // What tells this file's signs apart from one that writes them all as sizes.
+      `EU2,${uk(242)},Refund,Donation,GBP,-10.00,-10.00,,N/A,po_u3,${uk(241)}`,
+    ]);
+    const won = await paymentOf('EU1', ['dispute_won']);
+    await answer(
+      call('POST', '/gift-payments/record', {
+        payments: [
+          {
+            paymentId: won.id,
+            donorId: null,
+            newDonor: null,
+            promiseId: null,
+            campaignId: null,
+            fundId: fund,
+          },
+        ],
+      }),
+    );
+    await record('EU3', null);
+    await giveBack('EU2');
+    expect(await nets(on(249), on(245), on(241))).toEqual([850, 3900, 7850]);
+    expect((await both(fund)).fund.gifts).toBe(4000);
+    expect((await both(fund)).accounts.gifts).toBe(4000);
+  });
+
   it('brings a gift back where its refund failed', async () => {
     const fund = await aFund();
     await take('enthuse', [
@@ -787,8 +840,223 @@ describe('a gift on a claim the charity sent', () => {
     expect(gone.statusCode).toBe(204);
   });
 
+  it('gives its tax back where it was recorded by hand and turns out to be one the site claimed on', async () => {
+    const donor = await aDonor();
+    const fund = await aFund();
+    await give({ donorId: donor, amountMinor: 100_000, receivedOn: on(13) });
+    const made = await give({
+      donorId: donor,
+      amountMinor: 6400,
+      receivedOn: on(13),
+      fundId: fund,
+    });
+    await claimAll();
+    await take('justgiving', [
+      JG_PAYMENTS,
+      `CH1,${uk(13)},64.00,62.08,62.08,1.92,Visa,Ada,Morgan,,JGC11,${uk(6)}`,
+    ]);
+    const { id } = await paymentOf('CH1');
+    // The refusal says to take the gift out and record the payment in its place.
+    await answer(call('POST', `/gift-payments/${id}/match`, { giftId: made.id }), 409);
+    await answer(call('POST', `/gifts/${made.id}/void`, { reason: 'mistake' }));
+    expect((await record('CH1', fund, donor)).aid).toBe('barred');
+    const { ready } = await answer<GiftAid>(call('GET', '/gift-aid', undefined, claimer));
+    expect(ready).toMatchObject({ gifts: 0, adjustmentMinor: 1600 });
+    expect((await both(fund)).accounts.gifts).toBe(6400);
+    expect((await both(fund)).fund.gifts).toBe(6400);
+  });
+
+  it('adds the rest of a payout that an earlier file had only part of', async () => {
+    const fund = await aFund();
+    const first = `CP1,${uk(177)},30.00,29.10,29.10,0.90,Visa,Ada,Morgan,,JGP76,${uk(176)}`;
+    await take('justgiving', [JG_PAYMENTS, first]);
+    await record('CP1', fund);
+    expect(await nets(on(176))).toEqual([2910]);
+    await take('justgiving', [
+      JG_PAYMENTS,
+      first,
+      `CP2,${uk(177)},20.00,19.40,19.40,0.60,Visa,Ada,Morgan,,JGP76,${uk(176)}`,
+    ]);
+    // The accounts are told nothing about it until all of it is decided, and then once.
+    expect(await nets(on(176))).toEqual([]);
+    await record('CP2', fund);
+    expect(await nets(on(176))).toEqual([4850]);
+    expect(await both(fund)).toEqual({
+      fund: { gifts: 5000, giftAid: 0 },
+      accounts: { gifts: 5000, giftAid: 0 },
+    });
+  });
+
+  it('takes the same files again without counting anything twice', async () => {
+    const fund = await aFund();
+    const first = [JG_PAYMENTS, `CI1,${uk(76)},30.00,29.10,29.10,0.90,Visa,,,,JGC12,${uk(75)}`];
+    const second = [
+      JG_PAYMENTS,
+      `CI1,${uk(76)},-10.00,-9.70,-9.70,-0.30,Visa,,,,JGC13,${uk(74)}`,
+      `CI2,${uk(75)},40.00,38.80,38.80,1.20,Visa,,,,JGC13,${uk(74)}`,
+    ];
+    const aid = [
+      JG_AID,
+      `CI1,${uk(76)},30.00,JGC12,7.50,0.38,7.12,JGC14,${uk(73)}`,
+      `CI1,${uk(76)},-10.00,JGC12,-2.50,-0.13,-2.37,JGC14,${uk(73)}`,
+    ];
+    await take('justgiving', first);
+    await record('CI1', fund);
+    await take('justgiving', second);
+    await take('justgiving', aid);
+    for (const file of [first, second, aid]) {
+      await expect(take('justgiving', file)).rejects.toThrow('409');
+    }
+    await giveBack('CI1');
+    await record('CI2', null);
+    await expect(take('justgiving', second)).rejects.toThrow('409');
+    expect(await nets(on(75), on(74), on(73))).toEqual([475, 2910, 2910]);
+    expect(await both(fund)).toEqual({
+      fund: { gifts: 2000, giftAid: 500 },
+      accounts: { gifts: 2000, giftAid: 500 },
+    });
+  });
+
+  it.each([
+    [11, 520],
+    [29, 580],
+    [47, 640],
+  ])(
+    'agrees with a tally kept apart, over months of gifts and refunds in any order (%i)',
+    { timeout: 300_000 },
+    async (seed, base) => {
+      // The same numbers every time, so that a failure can be looked into.
+      let state = seed;
+      const random = () => {
+        state = (state * 16_807) % 2_147_483_647;
+        return state / 2_147_483_647;
+      };
+      const pounds = (minor: number) => (minor / 100).toFixed(2);
+      const donor = await aDonor(900);
+      const fund = await aFund();
+      // Whatever other tests left to claim or give back goes first.
+      await give({ donorId: donor, amountMinor: 1_000_000 });
+      await claimAll();
+
+      interface Tally {
+        readonly ref: string;
+        readonly day: number;
+        left: number;
+        /** What the charity's own claims have on it now. */
+        claimed: number;
+        site: boolean;
+        aid: number;
+      }
+      const gifts: Tally[] = [];
+      let owed = 0;
+      let hmrc = 0;
+      for (let round = 0; round < 10; round += 1) {
+        const day = base - round * 5;
+        const payout = `S${String(seed)}P${String(round)}`;
+        const ticked = random() < 0.4;
+        const rows: string[] = [];
+        let bankNet = 0;
+        const put = (tally: Tally, minor: number) => {
+          const fee = Math.sign(minor) * Math.round(Math.abs(minor) * 0.03);
+          bankNet += minor - fee;
+          rows.push(
+            `${tally.ref},${uk(tally.day)},${pounds(minor)},${pounds(minor - fee)},${pounds(minor - fee)},${pounds(fee)},Visa,,,,${payout},${uk(day)}`,
+          );
+        };
+        const backs: { tally: Tally; minor: number }[] = [];
+        for (const tally of gifts) {
+          if (tally.left === 0 || random() > 0.35) continue;
+          const minor =
+            random() < 0.4 ? tally.left : 1 + Math.floor(random() * (tally.left - 1 || 1));
+          backs.push({ tally, minor });
+          put(tally, -minor);
+        }
+        const fresh = Array.from({ length: 3 }, (_, index): Tally => ({
+          ref: `S${String(seed)}R${String(round)}G${String(index)}`,
+          day: day + 2,
+          left: 101 + Math.floor(random() * 9_000),
+          claimed: 0,
+          site: ticked,
+          aid: 0,
+        }));
+        for (const tally of fresh) put(tally, tally.left);
+        await take('justgiving', [JG_PAYMENTS, ...rows], ticked);
+        for (const tally of fresh) await record(tally.ref, fund, donor);
+        gifts.push(...fresh);
+        for (const { tally, minor } of backs) {
+          const waiting = (await payments()).find(
+            (row) => row.reference.startsWith(`${tally.ref}/refund`) && row.status === 'waiting',
+          );
+          await answer(call('POST', '/gift-payments/give-back', { paymentIds: [waiting?.id] }));
+          tally.left -= minor;
+          // The whole of what was claimed goes back, and what is left is claimed on afresh.
+          owed += tally.claimed;
+          tally.claimed = 0;
+        }
+        expect((await bank(on(day))).map(({ netMinor }) => netMinor)).toEqual([bankNet]);
+
+        // The site's own Gift Aid: on this round's gifts, and back on those refunded.
+        const aidRows: string[] = [];
+        let aidNet = 0;
+        const putAid = (tally: Tally, donation: number, aid: number) => {
+          const fee = Math.sign(aid) * Math.round(Math.abs(aid) * 0.05);
+          aidNet += aid - fee;
+          tally.aid += aid;
+          aidRows.push(
+            `${tally.ref},${uk(tally.day)},${pounds(donation)},${payout},${pounds(aid)},${pounds(fee)},${pounds(aid - fee)},${payout}A,${uk(day - 1)}`,
+          );
+        };
+        for (const { tally } of backs) {
+          const due = Math.round(tally.left / 4) - tally.aid;
+          if (tally.aid > 0 && due < 0) putAid(tally, due * 4, due);
+        }
+        for (const tally of gifts) {
+          // Some turn out to have been claimed on by the site long after they came in.
+          if (tally.aid > 0 || tally.left < 4 || random() > (tally.site ? 0.7 : 0.15)) continue;
+          if (backs.some((back) => back.tally === tally)) continue;
+          putAid(tally, tally.left, Math.round(tally.left / 4));
+          if (!tally.site) {
+            tally.site = true;
+            owed += tally.claimed;
+            tally.claimed = 0;
+          }
+        }
+        if (aidRows.length > 0) {
+          await take('justgiving', [JG_AID, ...aidRows]);
+          expect((await bank(on(day - 1))).map(({ netMinor }) => netMinor)).toEqual([aidNet]);
+        }
+
+        if (round % 3 === 2) {
+          // Something to set what goes back against, for another fund.
+          await give({ donorId: donor, amountMinor: 1_000_000 });
+          const ready = gifts.filter((tally) => !tally.site && tally.claimed === 0);
+          const donations = 1_000_000 + total(ready.map(({ left }) => left));
+          const claim = await claimAll();
+          expect(claim).toMatchObject({
+            donationsMinor: donations,
+            adjustmentMinor: Math.floor(owed / 4),
+            taxMinor: Math.floor(donations / 4) - Math.floor(owed / 4),
+          });
+          hmrc += claim.taxMinor - 250_000;
+          for (const tally of ready) tally.claimed = tally.left;
+          owed = 0;
+        }
+        const money = await both(fund);
+        const left = total(gifts.map((tally) => tally.left));
+        expect([money.fund.gifts, money.accounts.gifts]).toEqual([left, left]);
+        expect(money.fund.giftAid).toBe(money.accounts.giftAid);
+        // Each claim rounds, and is shared between two funds, so by no more than a few pence.
+        const aid = total(gifts.map((tally) => tally.aid)) + hmrc;
+        expect(Math.abs(money.fund.giftAid - aid)).toBeLessThanOrEqual(round + 1);
+      }
+    },
+  );
+
   it('is claimed on again after a dispute that was won, once', async () => {
     const donor = await aDonor();
+    // The odd pence the cases above left go on a claim of their own, or this fund may get one.
+    await give({ donorId: donor, amountMinor: 1_000_000 });
+    await claimAll();
     const fund = await aFund();
     const made = await give({ donorId: donor, amountMinor: 8000, fundId: fund });
     await claimAll();
@@ -1045,7 +1313,8 @@ describe('GoCardless refunds', () => {
     await read();
     await record('PM5', null);
     const waiting = (await payments()).filter(
-      (row) => row.kind === 'dispute_won' && row.status === 'waiting',
+      (row) =>
+        row.platform === 'gocardless' && row.kind === 'dispute_won' && row.status === 'waiting',
     );
     expect(waiting).toMatchObject([{ amountMinor: 2000 }]);
     // The accounts have the payout once somebody has said whose the money was.

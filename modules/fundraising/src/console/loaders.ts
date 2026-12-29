@@ -199,6 +199,12 @@ export const matchPayment = (paymentId: string, giftId: string) =>
 /** The gifts recorded by hand that a payment could be: the same amount, and in no payout or slip. */
 export const loadSameAmount = (paymentId: string) =>
   call(routes.listGifts, { query: { payment: paymentId } });
+/** The gifts that money which went back could have come in as; the key is its id, a space and a search. */
+export function loadGivenBack(key: string) {
+  const [payment = '', ...words] = key.split(' ');
+  const q = words.join(' ').trim();
+  return call(routes.listGifts, { query: { payment, ...(q === '' ? {} : { q }) } });
+}
 export const bringPaymentBack = (paymentId: string) =>
   call(routes.bringPaymentBack, { params: { paymentId } });
 

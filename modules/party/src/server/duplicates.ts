@@ -36,7 +36,8 @@ const strength: readonly DuplicateSignal[] = [
   'name',
 ];
 
-export type Match = readonly [id: Id, signal: DuplicateSignal];
+/** A party, why it is alike, and where a name was compared, how alike the name is (0 to 1). */
+export type Match = readonly [id: Id, signal: DuplicateSignal, closeness?: number];
 
 /** How alike the full name of the person `o` is to this one. */
 const personSimilarity = (
@@ -98,8 +99,10 @@ async function organisationMatches(db: PartyDb, id: string): Promise<Match[]> {
     )
     .execute();
   for (const { id: other, address_postcode, score } of names) {
-    if (score >= duplicateThresholds.name) matches.push([other, 'name']);
-    if (address_postcode === subject.address_postcode) matches.push([other, 'name_and_postcode']);
+    if (score >= duplicateThresholds.name) matches.push([other, 'name', score]);
+    if (address_postcode === subject.address_postcode) {
+      matches.push([other, 'name_and_postcode', score]);
+    }
   }
   return matches;
 }
@@ -117,13 +120,13 @@ export async function namesakes(
   const found = await db
     .selectFrom('party.person as o')
     .innerJoin('party.party as p', 'p.id', 'o.id')
-    .select('o.id')
+    .select((eb) => ['o.id', personSimilarity(eb, name).as('score')])
     .where('p.status', 'not in', NOT_GONE)
     .$if(email !== null, (query) => query.where('o.email', 'is', null))
     .$if(id !== undefined, (query) => query.where('o.id', '<>', id ?? ''))
     .where((eb) => eb(personSimilarity(eb, name), '>=', duplicateThresholds.name))
     .execute();
-  return found.map(({ id: other }): Match => [other, 'name']);
+  return found.map(({ id: other, score }): Match => [other, 'name', score]);
 }
 
 async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
@@ -170,14 +173,24 @@ async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
   return matches;
 }
 
-/** One candidate for each party the matches name, strongest first and capped. */
+/**
+ * One candidate for each party the matches name, strongest first and capped.
+ * Among parties alike for the same reason, the one whose name is closest
+ * comes first: the record with the very same name before one that only reads
+ * like it.
+ */
 export function rankMatches(matches: readonly Match[]): DuplicateCandidate[] {
   const signals = new Map<Id, Set<DuplicateSignal>>();
-  for (const [id, signal] of matches) signals.set(id, (signals.get(id) ?? new Set()).add(signal));
+  const closeness = new Map<Id, number>();
+  for (const [id, signal, close] of matches) {
+    signals.set(id, (signals.get(id) ?? new Set()).add(signal));
+    closeness.set(id, Math.max(closeness.get(id) ?? 0, close ?? 0));
+  }
   const rank = (found: Iterable<DuplicateSignal>) =>
     Math.min(...[...found].map((signal) => strength.indexOf(signal)));
+  const close = (id: Id) => closeness.get(id) ?? 0;
   return [...signals]
-    .sort(([a, x], [b, y]) => rank(x) - rank(y) || a.localeCompare(b))
+    .sort(([a, x], [b, y]) => rank(x) - rank(y) || close(b) - close(a) || a.localeCompare(b))
     .slice(0, CAP)
     .map(([id, found]) => ({
       partyId: id,

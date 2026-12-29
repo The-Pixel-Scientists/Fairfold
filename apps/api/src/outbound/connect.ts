@@ -25,6 +25,18 @@ export const bareHost = (host: string): string => host.replace(/^\[|\]$/g, '');
 export const serverName = (host: string): string | undefined =>
   isIP(bareHost(host)) === 0 ? bareHost(host) : undefined;
 
+/**
+ * Whether a host could ever be connected to: false for an IP literal that is
+ * not public, and for `localhost` and names under it, which are this machine
+ * by definition (RFC 6761). Any other name is looked up when it is used, so
+ * this says nothing about it.
+ */
+export function couldConnectTo(host: string): boolean {
+  const bare = bareHost(host).toLowerCase().replace(/\.$/, '');
+  if (bare === '' || bare === 'localhost' || bare.endsWith('.localhost')) return false;
+  return isIP(bare) === 0 || isGloballyReachable(bare);
+}
+
 /** The address to connect to. Refuses unless every resolved address is public. */
 export async function checkedAddress(host: string, resolve: Resolve): Promise<string> {
   let addresses: readonly string[];

@@ -330,13 +330,15 @@ export function eventHandlers(deps: EngageDependencies) {
   }
 
   async function listEvents({ tx }: Args<unknown>): Promise<EventList> {
-    const rows = (await engageDb(tx)
+    // One more than a list holds, to know whether it is cut short.
+    const found = (await engageDb(tx)
       .selectFrom('engage.event')
       .select([...eventColumns])
       .orderBy('starts_on', 'desc')
       .orderBy('id')
-      .limit(LISTED)
+      .limit(LISTED + 1)
       .execute()) as EventRow[];
+    const rows = found.slice(0, LISTED);
     const counts = await countsOf(
       tx,
       rows.map((row) => row.id),
@@ -345,6 +347,7 @@ export function eventHandlers(deps: EngageDependencies) {
     return {
       figures: await figuresOf(tx),
       events: rows.map((row) => summary(row, counts.get(row.id) ?? noCounts(), programmes)),
+      truncated: found.length > LISTED,
     };
   }
 
@@ -381,12 +384,14 @@ export function eventHandlers(deps: EngageDependencies) {
       person === undefined
         ? query.where('attendee.organisation_id', '=', organisation ?? '')
         : query.where('attendee.person_id', '=', person);
-    const rows = await query
+    const found = await query
       .orderBy('event.starts_on', 'desc')
       .orderBy('event.id')
       .orderBy('attendee.id')
-      .limit(ATTENDANCE_LISTED)
+      .limit(ATTENDANCE_LISTED + 1)
       .execute();
+    const truncated = found.length > ATTENDANCE_LISTED;
+    const rows = found.slice(0, ATTENDANCE_LISTED);
     const people = await deps.people(
       tx,
       rows.map((row) => row.person_id),
@@ -396,10 +401,44 @@ export function eventHandlers(deps: EngageDependencies) {
       rows.flatMap((row) => (row.organisation_id === null ? [] : [row.organisation_id])),
     );
     const live = rows.filter((row) => row.cancelled_at === null);
+    // A list cut short cannot be counted: the database counts every entry instead.
+    const counted = truncated
+      ? await engageDb(tx)
+          .selectFrom('engage.event_attendee as attendee')
+          .innerJoin('engage.event as event', 'event.id', 'attendee.event_id')
+          .where(
+            person === undefined ? 'attendee.organisation_id' : 'attendee.person_id',
+            '=',
+            person ?? organisation ?? '',
+          )
+          .select((eb) => [
+            eb.fn.count<string>('event.id').distinct().as('events'),
+            eb.fn
+              .count<string>('event.id')
+              .distinct()
+              .filterWhere('event.cancelled_at', 'is', null)
+              .filterWhere('attendee.status', 'in', [...cameStatuses])
+              .as('came'),
+            eb.fn
+              .count<string>('event.id')
+              .distinct()
+              .filterWhere('event.cancelled_at', 'is', null)
+              .filterWhere('attendee.status', '=', 'spoke')
+              .as('spoke'),
+          ])
+          .executeTakeFirstOrThrow()
+      : undefined;
     return {
-      events: new Set(rows.map((row) => row.event_id)).size,
-      came: new Set(live.filter((row) => came(row.status)).map((row) => row.event_id)).size,
-      spoke: new Set(live.filter((row) => row.status === 'spoke').map((row) => row.event_id)).size,
+      events: Number(counted?.events ?? new Set(rows.map((row) => row.event_id)).size),
+      came: Number(
+        counted?.came ??
+          new Set(live.filter((row) => came(row.status)).map((row) => row.event_id)).size,
+      ),
+      spoke: Number(
+        counted?.spoke ??
+          new Set(live.filter((row) => row.status === 'spoke').map((row) => row.event_id)).size,
+      ),
+      truncated,
       entries: rows.map((row) => ({
         attendeeId: row.attendee_id,
         eventId: row.event_id,

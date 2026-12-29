@@ -209,6 +209,7 @@ export {
   MAX_ROLE_DESCRIPTION,
   roleChoicesSchema,
   roleInputSchema,
+  MAX_LISTED_ROLES,
   roleListSchema,
   roleSchema,
   roleStatuses,
