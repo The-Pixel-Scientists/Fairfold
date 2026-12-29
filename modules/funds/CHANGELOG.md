@@ -4,7 +4,7 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.0
+## Up to v1.1.1
 
 - First version: funds with the organisation's own types, periods, budgets,
   the funds each award and payment draws on, and moves between budgets with

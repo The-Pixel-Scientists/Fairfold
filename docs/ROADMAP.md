@@ -19,7 +19,7 @@ Last updated 29 December 2026.
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
-  [v1.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.0)
+  [v1.1.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.1)
   is twenty-two tools in a signed release that an organisation can install on
   its own server and domain, with [what v1.1 adds](#new-in-v11) to v1.0. The
   eleven above have each had a depth pass:
@@ -30,7 +30,7 @@ Last updated 29 December 2026.
   Activities, Fundraising and Membership.
 - **Next:** testing the new tools harder, trying the links to accounts packages
   and to HMRC with the real thing, and fixing what that finds. Fixes come out as
-  v1.1.1 and so on.
+  v1.1.2 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -53,8 +53,10 @@ deployed to the demo and checked as every persona on the same day.
 | [v0.12.3](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.12.3) | Released 23 December | From v0.12.0 on: a home page for each role, sortable lists and an overview page for every tool, delegated authority that decides who may approve what, colleagues sharing an application, award changes asked for in the portal, addresses in any country, payments the bank returns, and payments in subject access and erasure. v0.12.2 and v0.12.3 add fixes |
 | [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | Released 24 December | The candidate and its fixes: payments to accounts outside the UK, a history panel on every record (payees, payment runs, forms and frameworks too), CRM segments by the funder's own fields, every type of the funder's own field in the warehouse (with typed words cleaned as they are saved), the signed-in person's name in the header, reports over time with money paid to grantees by quarter, consent counted for each of the funder's own purposes, each organisation's due diligence (risk, checks, visits, registers) on one page, a clean install by someone following only the guides, and whatever the install rehearsal turns up. With it come the first versions of eleven more tools, and the rest of what is [new in v1.0](#new-in-v10) |
 
-v1.1.0, released on 29 December 2026, is the first release after it. It takes the
-place of v1.0.1 and v1.0.2, which were never published, and holds their fixes.
+v1.1.1, released on 29 December 2026, is the first full release after it. It takes
+the place of v1.0.1 and v1.0.2, which were never published, and holds their fixes.
+v1.1.0 came out earlier the same day, but its release run stopped at the licence
+review, so use v1.1.1.
 
 ## Self-hosting, alongside every release
 

@@ -8,7 +8,7 @@ beyond the [control mapping](../control-mapping.md).
 ## Personal data it holds
 
 From the records of processing (`packages/db/src/records-of-processing.ts`),
-at v1.1.0:
+at v1.1.1:
 
 | Schema | Tables | What they hold | Highest sensitivity |
 | --- | --- | --- | --- |
