@@ -207,6 +207,7 @@ REVOKE CREATE ON SCHEMA engage FROM owner_engage_erase_subject;
 REVOKE SELECT (tenant_id, id, archived_at) ON crm.list FROM app_worker;
 REVOKE SELECT (tenant_id, id, definition, archived_at) ON crm.segment FROM app_worker;
 DROP TABLE engage.service_person;
+DROP FUNCTION engage.refuse_erased_external_id();
 DROP TABLE engage.service_share;
 DROP TABLE engage.service_link;
 DROP FUNCTION engage.check_service_link_change();

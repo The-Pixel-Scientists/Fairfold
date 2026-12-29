@@ -146,8 +146,8 @@ CREATE TABLE engage.service_share (
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, ended_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
--- A tag is used once in each link, whatever its capitals, and never again:
--- the people it was given to are remembered by the share.
+-- One open share for each tag, whatever its capitals. The people a tag was
+-- given to are remembered by the share, so an ended one keeps its row.
 CREATE UNIQUE INDEX service_share_tag_once
   ON engage.service_share (tenant_id, link_id, lower(tag)) WHERE ended_at IS NULL;
 CREATE UNIQUE INDEX service_share_audience_once
@@ -214,6 +214,24 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON engage.service_person
 -- Nobody who has been erased is sent (ADR 0027).
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id ON engage.service_person
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
+-- And the id made from an erased person's address may be cleared and never set.
+CREATE FUNCTION engage.refuse_erased_external_id()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  IF NEW.external_id IS NOT NULL AND NEW.external_id IS DISTINCT FROM OLD.external_id
+     AND party.is_erased(NEW.tenant_id, NEW.person_id) THEN
+    RAISE EXCEPTION 'The person has been erased.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER refuse_erased_external_id BEFORE UPDATE OF external_id ON engage.service_person
+  FOR EACH ROW EXECUTE FUNCTION engage.refuse_erased_external_id();
 -- app_api moves a person's rows when their record is merged, and nothing else.
 GRANT SELECT, UPDATE (person_id) ON engage.service_person TO app_api;
 GRANT SELECT,

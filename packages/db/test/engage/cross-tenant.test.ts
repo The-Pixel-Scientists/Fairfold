@@ -22,6 +22,10 @@ import {
   deliveryRow,
   insertOutcome,
   mailingRow,
+  addServiceLink,
+  serviceLinkRow,
+  servicePersonRow,
+  serviceShareRow,
   type EngageParts,
 } from './fixtures.ts';
 import { addAward, addPictureFile, addStory as addPictured, pageRow } from './page-fixtures.ts';
@@ -111,6 +115,16 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       created_by: manager,
     };
   },
+  'engage.service_link': async (client, tenant) =>
+    serviceLinkRow(tenant, await addMember(client, tenant)),
+  'engage.service_share': async (client, tenant) => {
+    const { member, link } = await addServiceLink(client, tenant);
+    return serviceShareRow(tenant, link, member);
+  },
+  'engage.service_person': async (client, tenant) => {
+    const { link } = await addServiceLink(client, tenant);
+    return servicePersonRow(tenant, link, await addPerson(client, tenant));
+  },
   'engage.event': async (client, tenant) => eventRow(tenant, await addMember(client, tenant)),
   'engage.event_attendee': async (client, tenant) => {
     const member = await addMember(client, tenant);
@@ -146,15 +160,27 @@ describe('engage foreign keys across tenants', { timeout: 60_000 }, () => {
   });
 
   it('refuse each reference to another tenant', async () => {
+    const link = async (inTenant: TestTenant) =>
+      (await asMigratorIn(inTenant.id, (client) => addServiceLink(client, inTenant))).link;
+    const theirs = await link(await createTestTenant());
     const cases: [string, string, Row][] = [
       ['membership', 'engage.mailing', mailingRow(a, other.member)],
       ['person', 'engage.delivery', deliveryRow(a, own.mailing, other.person)],
       ['mailing', 'engage.delivery', deliveryRow(a, other.mailing, own.person)],
+      ['membership', 'engage.service_link', serviceLinkRow(a, other.member)],
+      ['link', 'engage.service_share', serviceShareRow(a, theirs, own.member)],
     ];
     for (const [kind, table, row] of cases) {
       expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe(
         '23503',
       );
+    }
+    const mine = await link(a);
+    for (const row of [
+      servicePersonRow(a, theirs, own.person),
+      servicePersonRow(a, mine, other.person),
+    ]) {
+      expect(await insertOutcome('app_worker', a, 'engage.service_person', row)).toBe('23503');
     }
   });
 });
