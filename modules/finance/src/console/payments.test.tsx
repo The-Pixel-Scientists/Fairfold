@@ -117,9 +117,12 @@ describe('the payments page', () => {
     const approve = screen.getAllByText(/^Approve the payment run made/);
     expect(approve).toHaveLength(1);
     expect(screen.getByText('One payee has no bank details in use')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open the run' }).getAttribute('href')).toContain(
-      `/payments/runs/${RUN}`,
-    );
+    // The link is named with its notice's title, so a list of links does not read "Open the run" alone.
+    expect(
+      screen
+        .getByRole('link', { name: /^Open the run: Approve the payment run made/ })
+        .getAttribute('href'),
+    ).toContain(`/payments/runs/${RUN}`);
   });
 
   it('does not call a payment ready that would go back to the details it came back from', async () => {
