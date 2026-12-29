@@ -95,7 +95,8 @@ describe('Charity Commission', () => {
   it('shows a removed charity as data, nothing more', async () => {
     const removed = {
       ...(fixture('charity-commission') as object),
-      charity_registration_status: 'Removed',
+      reg_status: 'RM',
+      reporting_status: 'Removed',
       date_of_removal: '2024-02-01T00:00:00',
     };
     const outcome = await adaptersWith(() => json(removed)).adapters.charity_commission?.lookUp(
@@ -103,8 +104,50 @@ describe('Charity Commission', () => {
     );
     expect(outcome).toMatchObject({
       ok: true,
-      result: { status: 'removed', removedOn: '2024-02-01' },
+      result: { status: 'removed', removedOn: '2024-02-01', accountsOverdue: null },
     });
+  });
+
+  // The register's own data definition (GetAllCharityDetailsV2, version 1.2)
+  // gives the status as a code. The words are read too, and anything else is
+  // shown as "other" rather than guessed at.
+  it.each([
+    ['R', 'registered'],
+    ['RM', 'removed'],
+    ['Registered', 'registered'],
+    ['removed', 'removed'],
+    ['X', 'other'],
+  ])('reads the status %s as %s', async (code, status) => {
+    const body = { ...(fixture('charity-commission') as object), reg_status: code };
+    const outcome = await adaptersWith(() => json(body)).adapters.charity_commission?.lookUp(
+      CHARITY,
+    );
+    expect(outcome).toMatchObject({ ok: true, result: { status } });
+  });
+
+  it('reads the day the last accounts ended from the financial year, or says there are none', async () => {
+    const none = {
+      ...(fixture('charity-commission') as object),
+      latest_acc_fin_year_end_date: null,
+    };
+    const outcome = await adaptersWith(() => json(none)).adapters.charity_commission?.lookUp(
+      CHARITY,
+    );
+    expect(outcome).toMatchObject({ ok: true, result: { accounts: null } });
+  });
+
+  // The names the reader once asked for are in none of the register's
+  // documents: an answer that carries only those is refused, not half read.
+  it('refuses an answer with no status under the name the register gives it', async () => {
+    const body = {
+      ...(fixture('charity-commission') as object),
+      reg_status: undefined,
+      charity_registration_status: 'Registered',
+    };
+    const outcome = await adaptersWith(() => json(body)).adapters.charity_commission?.lookUp(
+      CHARITY,
+    );
+    expect(outcome).toEqual({ ok: false, failure: 'response_refused' });
   });
 
   it.each([
