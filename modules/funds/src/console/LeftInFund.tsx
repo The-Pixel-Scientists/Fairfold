@@ -42,7 +42,7 @@ function LeftStats({ left, currency }: { left: Left; currency: string }) {
         {
           label: 'Come in since',
           value: signedMoney(left.receivedMinor, currency),
-          detail: 'By the day it reached your bank, less what went back',
+          detail: 'By the day it reached your bank, less what went back and payment fees',
         },
         {
           label: 'Paid out since',

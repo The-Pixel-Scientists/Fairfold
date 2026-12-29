@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   backDay,
   bankDay,
+  feeRows,
   payoutLines,
   sharedClaim,
   wentBack,
@@ -137,6 +138,55 @@ describe('the day money that went back left the bank', () => {
 
   it('is not known for a gift that has yet to reach the bank itself', () => {
     expect(backDay('2027-05-10', undefined, null)).toBeNull();
+  });
+});
+
+describe('the fees a payment service or the bank kept', () => {
+  const sum = (on: string, amountMinor: number, count = 1) => ({
+    on,
+    currency: 'GBP',
+    amountMinor,
+    count,
+  });
+
+  it('are rows of their own for no fund, on the day they left the bank', () => {
+    expect(feeRows([sum('2027-04-02', 290, 3)])).toEqual([
+      {
+        kind: 'fee',
+        fundId: null,
+        on: '2027-04-02',
+        bankedOn: '2027-04-02',
+        amountMinor: 290,
+        currency: 'GBP',
+        state: 'received',
+        count: 3,
+      },
+    ]);
+  });
+
+  it('are above zero, charged apart from returned', () => {
+    const rows = feeRows([
+      sum('2027-04-02', 290, 3),
+      sum('2027-04-02', 60),
+      sum('2027-04-02', -45),
+      sum('2027-04-09', -10),
+      sum('2027-04-09', 0),
+    ]);
+    expect(
+      rows.map(({ on, state, amountMinor, count }) => [on, state, amountMinor, count]),
+    ).toEqual([
+      ['2027-04-02', 'received', 350, 4],
+      ['2027-04-02', 'given_back', 45, 1],
+      ['2027-04-09', 'given_back', 10, 1],
+    ]);
+  });
+
+  it('are kept apart by currency', () => {
+    const rows = feeRows([sum('2027-04-02', 100), { ...sum('2027-04-02', 30), currency: 'EUR' }]);
+    expect(rows.map(({ currency, amountMinor }) => [currency, amountMinor])).toEqual([
+      ['GBP', 100],
+      ['EUR', 30],
+    ]);
   });
 });
 

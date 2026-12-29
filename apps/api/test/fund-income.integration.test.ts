@@ -821,4 +821,170 @@ describe('what the bank had by the day of a balance', () => {
     expect(await cameIn(byHand, lastYear)).toBe(6_000);
     expect(await cameIn(byHand, thisYear)).toBe(-6_000);
   });
+
+  /**
+   * The accounts charge a fee to the fund that has income with none chosen, on
+   * the day the payout reached the bank. So it comes off what is left there,
+   * and is never taken off what came in.
+   */
+  describe('fees that a payment service or the bank kept', () => {
+    let reef: Fund;
+    let sinceBefore: number;
+    let lastYearBefore: number | undefined;
+    let thisYearBefore: number | undefined;
+    const fees = async () =>
+      (await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) => fundIncome(trx)))
+        .filter(({ kind }) => kind === 'fee')
+        .map(({ fundId, state, on, bankedOn, amountMinor, count }) => ({
+          fundId,
+          state,
+          on,
+          bankedOn,
+          amountMinor,
+          count,
+        }))
+        .toSorted((a, b) => a.on.localeCompare(b.on) || a.state.localeCompare(b.state));
+
+    beforeAll(async () => {
+      reef = await aFund('Reef fund');
+      // Income with no fund goes to the general fund, so fees come off it.
+      await balance(general, BALANCE);
+      await balance(reef, BALANCE);
+      sinceBefore = (await since(general)) ?? 0;
+      lastYearBefore = await cameIn(general, lastYear);
+      thisYearBefore = await cameIn(general, thisYear);
+    });
+
+    it('leaves alone a fee on a payout that arrived before the balance', async () => {
+      const gift = await byCard(reef, 20_000, '2026-03-18');
+      await taken([{ ...paid(gift), feeMinor: 320 }], '2026-03-24');
+      expect(await fees()).toEqual([
+        {
+          fundId: null,
+          state: 'received',
+          on: '2026-03-24',
+          bankedOn: '2026-03-24',
+          amountMinor: 320,
+          count: 1,
+        },
+      ]);
+      expect(await since(general)).toBe(sinceBefore);
+      expect(await since(reef)).toBe(0);
+    });
+
+    it('takes a fee off what is left on the day its payout reached the bank', async () => {
+      const [one, two] = [await byCard(reef, 51_000), await byCard(reef, 25_000, '2026-03-29')];
+      await taken(
+        [
+          { ...paid(one), feeMinor: 770 },
+          { ...paid(two), feeMinor: 395 },
+          // What the service charges by itself, for the month.
+          { kind: 'fee', takenOn: '2026-03-31', amountMinor: -200 },
+        ],
+        BANKED,
+      );
+      expect((await fees()).at(-1)).toEqual({
+        fundId: null,
+        state: 'received',
+        on: BANKED,
+        bankedOn: BANKED,
+        amountMinor: 1_365,
+        count: 3,
+      });
+      // The gifts count in full for their own fund, and the fees come off the general fund.
+      expect(await since(reef)).toBe(76_000);
+      expect(await since(general)).toBe(sinceBefore - 1_365);
+      expect((await fund(general)).left?.leftMinor).toBe(1_000_000 + sinceBefore - 1_365);
+    });
+
+    it('adds back a fee the service returned, and takes off what the bank kept of a paying-in', async () => {
+      const refunded = await byCard(reef, 9_000, '2026-03-12');
+      await taken([{ ...paid(refunded), feeMinor: 155 }], '2026-03-16');
+      await answer(
+        call(fundraiser, 'POST', `/gifts/${refunded.id}/void`, {
+          reason: 'refunded',
+          givenBackOn: '2026-04-07',
+        }),
+      );
+      await taken(
+        [
+          {
+            kind: 'refund',
+            gift: refunded,
+            takenOn: '2026-04-07',
+            amountMinor: -9_000,
+            feeMinor: -155,
+          },
+        ],
+        '2026-04-10',
+      );
+      const cash = await aGift({
+        fundId: reef.id,
+        amountMinor: 6_500,
+        receivedOn: '2026-04-03',
+        methodKey: 'cash',
+      });
+      await payIn([cash], '2026-04-06', 100);
+      expect((await fees()).slice(-2)).toEqual([
+        {
+          fundId: null,
+          state: 'received',
+          on: '2026-04-06',
+          bankedOn: '2026-04-06',
+          amountMinor: 100,
+          count: 1,
+        },
+        {
+          fundId: null,
+          state: 'given_back',
+          on: '2026-04-10',
+          bankedOn: '2026-04-10',
+          amountMinor: 155,
+          count: 1,
+        },
+      ]);
+      expect(await since(general)).toBe(sinceBefore - 1_365 - 100 + 155);
+      // The gift paid in counts in full, and the one paid back went back in full.
+      expect(await since(reef)).toBe(76_000 + 6_500 - 9_000);
+    });
+
+    it('leaves what came in by year as it was', async () => {
+      expect(await cameIn(general, lastYear)).toBe(lastYearBefore);
+      expect(await cameIn(general, thisYear)).toBe(thisYearBefore);
+      expect(await cameIn(reef, lastYear)).toBe(20_000 + 51_000 + 25_000 + 9_000);
+      expect(await cameIn(reef, thisYear)).toBe(6_500 - 9_000);
+      const months = await answer<{ months: { month: string; receivedMinor: number }[] }>(
+        call(funds, 'GET', `/funds/${general.id}/months?period=${lastYear.id}`),
+      );
+      expect(months.months.reduce((sum, month) => sum + month.receivedMinor, 0)).toBe(
+        lastYearBefore,
+      );
+    });
+
+    it('never counts them as income that has no fund', async () => {
+      const settings = { types: shippedFundTypes, warnDays: 90 };
+      await answer(call(funds, 'PUT', '/fund-settings', { ...settings, incomeFundId: null }));
+      const noFund = (
+        await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) => fundIncome(trx))
+      ).filter(({ fundId, kind }) => fundId === null && kind !== 'fee');
+      const cameInWithNone = noFund.reduce(
+        (sum, row) => sum + (row.state === 'received' ? row.amountMinor : -row.amountMinor),
+        0,
+      );
+      expect(cameInWithNone).toBeGreaterThan(0);
+      expect((await overview()).strayIncome).toMatchObject([
+        { currency: 'GBP', amountMinor: cameInWithNone },
+      ]);
+      // With no fund chosen for them to come off, they come off none.
+      expect(await since(general)).toBe(sinceBefore - cameInWithNone);
+      await answer(call(funds, 'PUT', '/fund-settings', { ...settings, incomeFundId: general.id }));
+    });
+
+    it('expects them in the next balance, with the gifts that reached the bank by then', async () => {
+      const { figures } = await balance(general, '2026-04-30');
+      expect(figures[0]?.expectedMinor).toBe(1_000_000 - 1_365 - 100 + 155);
+      const next = await balance(reef, '2026-04-30');
+      expect(next.figures[0]?.expectedMinor).toBe(1_000_000 + 76_000 + 6_500 - 9_000);
+    });
+  });
 });

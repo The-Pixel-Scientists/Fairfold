@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { expectedOn, figureInputSchema, leftOf, type Income } from './left.ts';
+import { expectedOn, figureInputSchema, leftOf, receivedIn, type Income } from './left.ts';
 import type { FundFlow } from './position.ts';
 
 const flow = (on: string | null, amountMinor: number, state: FundFlow['state']) => ({
@@ -16,7 +16,12 @@ const income = (
   amountMinor: number,
   state: Income['state'] = 'received',
   bankedOn: string | null = on,
-): Income => ({ on, bankedOn, amountMinor, state, count: 1 });
+): Income => ({ kind: 'gift', on, bankedOn, amountMinor, state, count: 1 });
+/** A fee that left the bank on `on`, or came back to it where it was returned. */
+const fee = (on: string, amountMinor: number, state: Income['state'] = 'received'): Income => ({
+  ...income(on, amountMinor, state),
+  kind: 'fee',
+});
 const figure = (asAt: string, amountMinor: number, promisedMinor = 0) => ({
   asAt,
   amountMinor,
@@ -73,6 +78,31 @@ describe('what is left in a fund', () => {
     expect(since(null)).toBe(-200);
   });
 
+  it('takes payment fees off what came in since, from the day they left the bank', () => {
+    const start = figure('2027-03-31', 5_000_000);
+    const gifts = income('2027-04-10', 1_000_000);
+    const left = (...fees: Income[]) => leftOf(start, [], [gifts, ...fees]);
+    // 50,000.00 in the fund, 10,000.00 of gifts since and 170.00 of fees: 59,830.00.
+    expect(left(fee('2027-04-12', 17_000))).toMatchObject({
+      receivedMinor: 983_000,
+      leftMinor: 5_983_000,
+    });
+    // The balance already has a fee that left the bank on its day or before.
+    expect(left(fee('2027-03-31', 17_000))?.receivedMinor).toBe(1_000_000);
+    expect(left(fee('2027-03-20', 17_000))?.receivedMinor).toBe(1_000_000);
+    // A fee the service returned is added back.
+    expect(
+      left(fee('2027-04-12', 17_000), fee('2027-04-20', 2_000, 'given_back'))?.receivedMinor,
+    ).toBe(985_000);
+    expect(left(fee('2027-03-20', 2_000, 'given_back'))?.receivedMinor).toBe(1_000_000);
+  });
+
+  it('never counts a fee as money that came in', () => {
+    const rows = [income('2027-04-10', 1000), fee('2027-04-12', 30)];
+    expect(receivedIn(rows)).toBe(1000);
+    expect(receivedIn([fee('2027-04-12', 30), fee('2027-04-13', 10, 'given_back')])).toBe(0);
+  });
+
   it('is not worked out with nothing to start from', () => {
     expect(leftOf(null, [flow('2027-04-01', 200, 'spent')], [])).toBeNull();
   });
@@ -120,6 +150,17 @@ describe('comparing by the day the money reached the bank', () => {
     expect(expected('2027-05-01')).toBe(1000);
     expect(expected(null)).toBe(1000);
     expect(expected(null, 'given_back')).toBe(1000);
+  });
+
+  it('takes off the fees that left the bank between the two balances', () => {
+    const fees = [
+      fee('2027-03-31', 11),
+      fee('2027-04-01', 20),
+      fee('2027-04-30', 30),
+      fee('2027-04-15', 5, 'given_back'),
+      fee('2027-05-01', 700),
+    ];
+    expect(expectedOn('2027-04-30', before, [], fees)).toBe(1000 - 20 - 30 + 5);
   });
 
   it('goes by the bank day at both ends, whenever the gift was received', () => {

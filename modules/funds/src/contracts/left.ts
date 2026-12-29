@@ -15,8 +15,13 @@ import { fundsMessages, says } from './messages.ts';
 import type { FundFlow } from './position.ts';
 import { amount, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
 
-/** What came in for a fund on a day, or went back. */
+/**
+ * What came in for a fund on a day, or went back. A fee is what a payment
+ * service or the bank kept: it was charged where it is `received`, and
+ * returned where it is `given_back`. It is never money that came in.
+ */
 export interface Income {
+  readonly kind: 'gift' | 'gift_aid' | 'fee';
   /** The day it was received, or went back. What came in by period goes by this. */
   readonly on: string;
   /**
@@ -27,7 +32,7 @@ export interface Income {
   readonly bankedOn: string | null;
   readonly amountMinor: number;
   readonly state: 'received' | 'given_back';
-  /** How many gifts it adds up. */
+  /** How many gifts, claims or fees it adds up. */
   readonly count: number;
 }
 
@@ -45,7 +50,10 @@ export const leftSchema = z.object({
   asAt: dateSchema,
   /** In the fund that day, before anything promised is taken off. */
   startMinor: z.int(),
-  /** Reached the bank since, less what went back. What has yet to reach it counts as well. */
+  /**
+   * Reached the bank since, less what went back and the fees kept. What has
+   * yet to reach it counts as well.
+   */
   receivedMinor: z.int(),
   /** Paid out since, less what came back. */
   spentMinor: z.int(),
@@ -58,26 +66,33 @@ export const leftSchema = z.object({
 
 export type Left = z.infer<typeof leftSchema>;
 
-/** Received less given back. */
-export const receivedIn = (incomes: readonly Pick<Income, 'amountMinor' | 'state'>[]): number =>
+type Counted = Pick<Income, 'kind' | 'amountMinor' | 'state'>;
+
+const net = (incomes: readonly Counted[]): number =>
   incomes.reduce(
     (sum, { state, amountMinor }) => sum + (state === 'received' ? amountMinor : -amountMinor),
     0,
   );
 
+/** Received less given back, before any fee. A fee is no income, so none is counted here. */
+export const receivedIn = (incomes: readonly Counted[]): number =>
+  net(incomes.filter(({ kind }) => kind !== 'fee'));
+
+/** Fees charged, less those returned. */
+const feesIn = (incomes: readonly Counted[]): number =>
+  net(incomes.filter(({ kind }) => kind === 'fee'));
+
 /**
  * What reached the bank after one day and, where it is given, by the end of
- * another, less what left it. What has yet to reach the bank is in no figure
- * from the accounts, so it comes after any day.
+ * another, less what left it and the fees kept. What has yet to reach the
+ * bank is in no figure from the accounts, so it comes after any day.
  */
-export const bankedIn = (incomes: readonly Income[], after: string, by?: string): number =>
-  receivedIn(
-    incomes.filter(({ bankedOn }) =>
-      bankedOn === null
-        ? by === undefined
-        : bankedOn > after && (by === undefined || bankedOn <= by),
-    ),
+export const bankedIn = (incomes: readonly Income[], after: string, by?: string): number => {
+  const since = incomes.filter(({ bankedOn }) =>
+    bankedOn === null ? by === undefined : bankedOn > after && (by === undefined || bankedOn <= by),
   );
+  return receivedIn(since) - feesIn(since);
+};
 
 const spentIn = (flows: readonly Pick<FundFlow, 'amountMinor' | 'state'>[]): number =>
   flows.reduce(

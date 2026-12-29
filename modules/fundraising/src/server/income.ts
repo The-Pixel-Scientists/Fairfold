@@ -23,12 +23,17 @@ import { readSettings } from './settings.ts';
 /** HMRC pays Gift Aid in pounds. */
 const GIFT_AID_CURRENCY = currencyOf('GBP');
 
-/** What came in for a fund on a day, or went back, added up so that no gift can be told from another. */
+/**
+ * What came in for a fund on a day, or went back, added up so that no gift can
+ * be told from another. A fee is what a payment service or the bank kept. It
+ * is never money received: it comes off what is left in a fund, and off no
+ * income.
+ */
 export interface FundIncome {
-  readonly kind: 'gift' | 'gift_aid';
-  /** Null where nobody said which fund it is for. */
+  readonly kind: 'gift' | 'gift_aid' | 'fee';
+  /** Null where nobody said which fund it is for. A fee is for none, as it is in the accounts. */
   readonly fundId: string | null;
-  /** The day it was received, or went back. */
+  /** The day it was received, or went back. A fee has the day it left the bank. */
   readonly on: string;
   /**
    * The day it reached the bank, or left it: that of the payout or the
@@ -37,11 +42,12 @@ export interface FundIncome {
    * `on`.
    */
   readonly bankedOn: string | null;
-  /** Above zero, before any fee. */
+  /** Above zero. A gift's is before any fee. */
   readonly amountMinor: number;
   readonly currency: Currency;
+  /** A fee is `received` where it was charged, and `given_back` where it was returned. */
   readonly state: 'received' | 'given_back';
-  /** How many gifts or claims it adds up. */
+  /** How many gifts, claims or fees it adds up. */
   readonly count: number;
 }
 
@@ -458,6 +464,108 @@ export function backDay(
   return reachedOn === null ? null : on;
 }
 
+/** What was kept on a day, added up. */
+export interface FeeSum {
+  readonly on: string;
+  readonly currency: string;
+  /** Above zero where it was charged, and below where it was returned. */
+  readonly amountMinor: number;
+  readonly count: number;
+}
+
+/**
+ * The fees of a day as rows of their own, charged apart from returned. They
+ * are for no fund, as they are in the accounts, so they come off the fund
+ * that has income with none chosen.
+ */
+export function feeRows(sums: readonly FeeSum[]): FundIncome[] {
+  const rows = new Map<string, FundIncome>();
+  for (const { on, currency, amountMinor, count } of sums) {
+    if (amountMinor === 0) continue;
+    const state = amountMinor > 0 ? 'received' : 'given_back';
+    const key = JSON.stringify([on, currency, state]);
+    const had = rows.get(key);
+    rows.set(key, {
+      kind: 'fee',
+      fundId: null,
+      on,
+      bankedOn: on,
+      amountMinor: (had?.amountMinor ?? 0) + Math.abs(amountMinor),
+      currency: currencyOf(currency),
+      state,
+      count: (had?.count ?? 0) + count,
+    });
+  }
+  return [...rows.values()];
+}
+
+/**
+ * What payment services and the bank kept, by the day it left the bank: the
+ * fee on each payment in a payout that has arrived, fees a service lists by
+ * themselves, and what was taken off gifts paid in together. A fee a
+ * service gave back is below zero.
+ */
+async function readFees(tx: Tx): Promise<FeeSum[]> {
+  const db = fundraisingDb(tx);
+  const inPayouts = () =>
+    db
+      .selectFrom('fundraising.payment as p')
+      .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
+      .where('d.status', '=', 'arrived')
+      // Nothing reached the bank from a service's practice mode.
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('fundraising.payment_source as s')
+              .select('s.id')
+              .whereRef('s.id', '=', 'd.source_id')
+              .where('s.practice', '=', true),
+          ),
+        ),
+      );
+  const onPayments = await inPayouts()
+    .select((eb) => [
+      eb.cast<string>('d.arrived_on', 'text').as('on'),
+      'p.currency',
+      eb.fn.sum<string>('p.fee_minor').as('amount'),
+      eb.fn.countAll<string>().as('count'),
+    ])
+    .where('p.fee_minor', '<>', '0')
+    .groupBy((eb) => ['d.arrived_on', 'p.currency', eb.fn<number>('sign', ['p.fee_minor'])])
+    .execute();
+  // Money out is below zero, so a fee listed by itself is, and one given back is above.
+  const bySelf = await inPayouts()
+    .select((eb) => [
+      eb.cast<string>('d.arrived_on', 'text').as('on'),
+      'p.currency',
+      eb.fn.sum<string>('p.amount_minor').as('amount'),
+      eb.fn.countAll<string>().as('count'),
+    ])
+    .where('p.kind', '=', 'fee')
+    .groupBy((eb) => ['d.arrived_on', 'p.currency', eb.fn<number>('sign', ['p.amount_minor'])])
+    .execute();
+  const onSlips = await db
+    .selectFrom('fundraising.deposit')
+    .select((eb) => [
+      eb.cast<string>('arrived_on', 'text').as('on'),
+      'currency',
+      eb.fn.sum<string>('fee_minor').as('amount'),
+      eb.fn.countAll<string>().as('count'),
+    ])
+    .where('kind', '=', 'paid_in')
+    .where('fee_minor', '>', '0')
+    .groupBy(['arrived_on', 'currency'])
+    .execute();
+  const sum = (way: 1 | -1) => (row: (typeof onSlips)[number]) => ({
+    on: row.on,
+    currency: row.currency,
+    amountMinor: way * Number(row.amount),
+    count: Number(row.count),
+  });
+  return [...onPayments.map(sum(1)), ...bySelf.map(sum(-1)), ...onSlips.map(sum(1))];
+}
+
 /** Rows for the same fund, day and bank day as one, so that no gift can be told from another. */
 function addedUp(rows: readonly FundIncome[]): FundIncome[] {
   const sums = new Map<string, FundIncome>();
@@ -474,7 +582,7 @@ function addedUp(rows: readonly FundIncome[]): FundIncome[] {
   return [...sums.values()];
 }
 
-/** What came in for each fund and what went back, day by day. */
+/** What came in for each fund and what went back, day by day, and the fees that came off it. */
 export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   const zone = await zoneOf(tx);
   // What is left of a gift came in with the whole of it, so only the whole is counted.
@@ -516,6 +624,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   const back = wentBack(moved);
   const siteAid = await readSiteAid(tx);
   const claims = await readPaidClaims(tx);
+  const fees = await readFees(tx);
   const received = [
     ...standing.map((row): FundIncome => ({
       kind: 'gift',
@@ -576,6 +685,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
         count: 1,
       })),
     ),
+    ...feeRows(fees),
   ];
 }
 

@@ -232,7 +232,8 @@ export function byMonth(
   const counted = ({ on }: { readonly on: string | null }) =>
     on !== null && (within === undefined || inPeriod(on, within));
   const dated = flows.filter(counted);
-  const came = incomes.filter(counted);
+  // A fee is no income, and a month with nothing but a fee has nothing in it.
+  const came = incomes.filter(({ kind }) => kind !== 'fee').filter(counted);
   const ends =
     within === undefined
       ? [...dated, ...came].map(({ on }) => (on ?? '').slice(0, 7)).toSorted()
