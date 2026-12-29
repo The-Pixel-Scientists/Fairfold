@@ -127,11 +127,18 @@ function awardDay(value: unknown): string | null {
   return !Number.isNaN(read.getTime()) && read.toISOString().startsWith(day) ? day : null;
 }
 
+/**
+ * An amount as a file of text writes it. A comma only ever sets off
+ * thousands: "12,50" is twelve and a half where a comma is the decimal point,
+ * and is not read as 1,250.
+ */
+const AMOUNT = /^-?(?:\d*|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/;
+
 function amountMinor(value: unknown, currency: string): number | null {
   const amount =
     typeof value === 'number'
       ? value
-      : typeof value === 'string' && /^-?[\d,]*\.?\d+$/.test(value.trim())
+      : typeof value === 'string' && AMOUNT.test(value.trim())
         ? Number(value.replaceAll(',', ''))
         : Number.NaN;
   const minor = Math.round(amount * 10 ** minorDigitsOf(currencyOf(currency)));
