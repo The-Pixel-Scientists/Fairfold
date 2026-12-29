@@ -24,6 +24,7 @@ import {
   askService,
   type Answer,
   emailOf,
+  halving,
   refOf,
   ServiceFailure,
   wordsOf,
@@ -36,7 +37,9 @@ import {
 const LIVE = 'https://api.gocardless.com/';
 const PRACTICE = 'https://api-sandbox.gocardless.com/';
 const VERSION = '2015-07-06';
-const PAGE = '500';
+const PAGE = 250;
+/** How many people one job asks about. Each is two questions, and they are asked one at a time. */
+const PAYERS_A_JOB = 40;
 
 /** What an event after a payment was confirmed does to it, and what its entry is called. */
 const AFTER: Readonly<
@@ -49,6 +52,9 @@ const AFTER: Readonly<
   chargeback_cancelled: { kind: 'dispute_won', name: 'chargeback_cancelled', sign: 1 },
 };
 const CONFIRMED = new Set(['confirmed', 'paid_out']);
+/** What a payment is called the second time it comes in, after it failed and was tried again. */
+const againId = (id: string) => `${id}:2`;
+const failedId = (id: string) => `${id}:failed`;
 
 const payoutOf = (payout: GocardlessPayout): ServicePayout => ({
   externalId: payout.id,
@@ -87,6 +93,21 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     });
   };
 
+  /** One page of a list, from where the last one ended. */
+  const listed = <T>(
+    answer: Answer<T>,
+    path: string,
+    next: string | null | undefined,
+    query: Readonly<Record<string, string>>,
+  ): Promise<T> =>
+    halving(PAGE, (size) =>
+      ask(answer, path, {
+        ...query,
+        limit: String(size),
+        ...(typeof next === 'string' ? { after: next } : {}),
+      }),
+    );
+
   async function readPayer(mandateId: string): Promise<Payer> {
     const { mandates } = await ask(gocardlessMandateSchema, `mandates/${mandateId}`);
     const customerId = refOf(mandates.links.customer);
@@ -101,19 +122,32 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
 
   function payerOf(mandateId: string | null): Promise<Payer> {
     if (mandateId === null) return Promise.resolve(NOBODY);
-    const known = payers.get(mandateId) ?? readPayer(mandateId);
+    const known =
+      payers.get(mandateId) ??
+      // A customer can be removed from GoCardless, and what they paid still came in.
+      readPayer(mandateId).catch((error: unknown) => {
+        if (error instanceof ServiceFailure && error.problem === 'gone') return NOBODY;
+        throw error;
+      });
     payers.set(mandateId, known);
     return known;
   }
 
-  async function paid(payment: GocardlessPayment, at: string): Promise<ServiceEntry> {
+  /** Whether this job may still ask about somebody new. */
+  const mayAsk = () => payers.size < PAYERS_A_JOB;
+
+  async function paid(
+    payment: GocardlessPayment,
+    at: string,
+    again = false,
+  ): Promise<ServiceEntry> {
     const mandate = refOf(payment.links.mandate);
     return {
-      externalId: payment.id,
+      externalId: again ? againId(payment.id) : payment.id,
       kind: 'payment',
-      paymentRef: payment.id,
+      paymentRef: again ? againId(payment.id) : payment.id,
       payerRef: mandate,
-      takenAt: new Date(payment.charge_date ?? at),
+      takenAt: new Date(again ? at : (payment.charge_date ?? at)),
       amountMinor: payment.amount,
       feeMinor: 0,
       currency: payment.currency,
@@ -126,10 +160,11 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     payment: GocardlessPayment,
     { kind, name, sign }: NonNullable<(typeof AFTER)[string]>,
     at: string,
+    again = false,
   ): ServiceEntry => ({
-    externalId: `${payment.id}:${name}`,
+    externalId: `${again ? againId(payment.id) : payment.id}:${name}`,
     kind,
-    paymentRef: payment.id,
+    paymentRef: again ? againId(payment.id) : payment.id,
     payerRef: refOf(payment.links.mandate),
     takenAt: new Date(at),
     amountMinor: sign * payment.amount,
@@ -160,13 +195,11 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
     const payments = new Map<string, GocardlessPayment>();
     let next: string | null | undefined;
     do {
-      const page = await ask(gocardlessEventsSchema, 'events', {
+      const page = await listed(gocardlessEventsSchema, 'events', next, {
         resource_type: type,
         'created_at[gte]': from.toISOString(),
         'created_at[lt]': to.toISOString(),
-        limit: PAGE,
         ...(type === 'payments' ? { include: 'payment' } : {}),
-        ...(typeof next === 'string' ? { after: next } : {}),
       });
       found.push(...page.events);
       for (const payment of page.linked?.payments ?? []) payments.set(payment.id, payment);
@@ -184,40 +217,63 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
 
     async read(from, to, missing) {
       const { events: happened, payments } = await events('payments', from, to);
-      const about = happened.flatMap(({ links }) => refOf(links.payment) ?? []);
-      const fresh = await missing(about);
+      const about = [...new Set(happened.flatMap(({ links }) => refOf(links.payment) ?? []))];
+      const fresh = await missing(about.flatMap((id) => [id, failedId(id), againId(id)]));
       const counted = new Set(about.filter((id) => !fresh.has(id)));
+      const again = new Set(about.filter((id) => !fresh.has(againId(id))));
+      // Those whose failure is in this window have it told in its turn below.
+      const failing = new Set(
+        happened.flatMap(({ action, links }) => (action === 'failed' ? (links.payment ?? []) : [])),
+      );
+      const failed = new Set(about.filter((id) => !fresh.has(failedId(id)) && !failing.has(id)));
       const entries = new Map<string, ServiceEntry>();
+      let reached: Date | undefined;
       for (const { action, created_at: at, links } of happened) {
         const id = refOf(links.payment);
         if (id === null) continue;
         if (CONFIRMED.has(action)) {
-          if (!counted.has(id)) entries.set(id, await paid(await oneOf(payments, id), at));
-          counted.add(id);
+          const second = counted.has(id) && failed.has(id) && !again.has(id);
+          if (counted.has(id) && !second) continue;
+          if (!mayAsk()) {
+            // The next job starts here, and leaves out what this one has kept.
+            reached = new Date(at);
+            break;
+          }
+          const entry = await paid(await oneOf(payments, id), at, second);
+          entries.set(entry.externalId, entry);
+          (second ? again : counted).add(id);
           continue;
         }
         const change = AFTER[action];
         // One that failed before it was ever confirmed never came in.
         if (change === undefined || !counted.has(id)) continue;
-        const entry = after(await oneOf(payments, id), change, at);
+        // After it came in again, whatever goes back is that second payment.
+        const second = again.has(id) && failed.has(id);
+        const entry = after(await oneOf(payments, id), change, at, second);
         entries.set(entry.externalId, entry);
+        if (action === 'failed') failed.add(id);
       }
-      const refunds = (await events('refunds', from, to)).events.flatMap(
-        ({ links }) => refOf(links.refund) ?? [],
-      );
-      for (const id of await missing(refunds)) entries.set(id, await refunded(id));
-      return { entries: [...entries.values()], payouts: [] };
+      const until = reached ?? to;
+      if (until > from) {
+        const refunds = (await events('refunds', from, until)).events.flatMap(
+          ({ links }) => refOf(links.refund) ?? [],
+        );
+        for (const id of await missing(refunds)) entries.set(id, await refunded(id));
+      }
+      return {
+        entries: [...entries.values()],
+        payouts: [],
+        ...(reached === undefined ? {} : { reached }),
+      };
     },
 
     async payouts(since) {
       const found: ServicePayout[] = [];
       let next: string | null | undefined;
       do {
-        const page = await ask(gocardlessPayoutsSchema, 'payouts', {
+        const page = await listed(gocardlessPayoutsSchema, 'payouts', next, {
           // A payout reaches the bank a few days after it is made.
           'created_at[gte]': new Date(Date.parse(since) - 10 * 86_400_000).toISOString(),
-          limit: PAGE,
-          ...(typeof next === 'string' ? { after: next } : {}),
         });
         found.push(
           ...page.payouts.map(payoutOf).filter(({ arrivesOn }) => (arrivesOn ?? '') >= since),
@@ -239,10 +295,8 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
       const { payouts } = await ask(gocardlessOnePayoutSchema, `payouts/${payoutId}`);
       const paidOn = payouts.arrival_date ?? payouts.created_at;
       do {
-        const page = await ask(gocardlessItemsSchema, 'payout_items', {
+        const page = await listed(gocardlessItemsSchema, 'payout_items', next, {
           payout: payoutId,
-          limit: PAGE,
-          ...(typeof next === 'string' ? { after: next } : {}),
         });
         for (const { type, amount, links } of page.payout_items) {
           const payment = refOf(links?.payment);
@@ -283,11 +337,24 @@ export function gocardlessClient({ key, fetch }: ServiceOptions): ServiceClient 
         );
       }
       const entries: ServiceEntry[] = [];
+      let more = false;
       for (const id of await missing(ids)) {
         const make = makes.get(id);
-        if (make !== undefined) entries.push(await make());
+        if (make === undefined) continue;
+        if (entries.length >= PAYERS_A_JOB) {
+          more = true;
+          break;
+        }
+        entries.push(await make());
       }
-      return { ids, entries };
+      // A payment that came in twice is in the payout as one. What it was before, failure and
+      // all, comes to nothing.
+      const twice = ids.filter((id) => makes.has(id)).map(againId);
+      const unknown = await missing(twice);
+      const also = twice
+        .filter((id) => !unknown.has(id))
+        .flatMap((id) => [id, failedId(id.slice(0, -2))]);
+      return { ids: [...ids, ...also], entries, more };
     },
   };
 }

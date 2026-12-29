@@ -138,7 +138,7 @@ export async function makeGift(
     }))
     .returning('id')
     .executeTakeFirstOrThrow();
-  await db
+  const { numUpdatedRows: changed } = await db
     .updateTable(PAYMENT)
     .set((eb) => ({
       status: 'recorded',
@@ -148,7 +148,10 @@ export async function makeGift(
       ...(by.alone ? {} : { decided_by: by.membershipId }),
     }))
     .where('id', '=', payment.id)
-    .execute();
+    .where('status', '=', 'waiting')
+    .executeTakeFirst();
+  // Both callers hold its lock. A second gift for the same money must never be kept.
+  if (changed !== 1n) throw new Error('A payment was already dealt with.');
   await by.audit.record({
     action: 'fundraising.gift.recorded',
     entityId: id,

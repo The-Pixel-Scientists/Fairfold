@@ -11,8 +11,8 @@
 // dealt with, one still on its way, and a fortnight's cheques to pay in.
 //
 // There is no account behind either connection. Each has a key that opens
-// with nothing, and says it has been read long past today, so that the
-// worker never asks a service about it.
+// with nothing, and is marked as made up, so that the worker never asks a
+// service about it.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -107,7 +107,8 @@ export async function writePaymentsIn(
       name,
       sealed_secret: randomBytes(64),
       key_version: 1,
-      practice: true,
+      practice: false,
+      made_up: true,
       status: 'working',
       start_on: on(CONNECTED),
       method_key: method,
@@ -115,7 +116,7 @@ export async function writePaymentsIn(
       fund_id: general,
       records_known: kind === 'gocardless',
       receipts: kind === 'stripe',
-      read_to: new Date('2100-01-01T00:00:00Z'),
+      read_to: at(-0.3),
       checked_at: at(-0.3),
       created_at: at(CONNECTED),
       created_by: fundraiser,

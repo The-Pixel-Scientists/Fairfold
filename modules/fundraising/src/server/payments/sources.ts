@@ -8,8 +8,10 @@
 
 import {
   checkSourceKey,
+  daysAfter,
   fundraisingMessages,
   fundraisingRefusals,
+  isPracticeKey,
   paymentServiceKeys,
   type PaymentService,
   type PaymentSource,
@@ -39,15 +41,18 @@ export interface SourceParams {
   readonly params: { readonly paymentSourceId: string };
 }
 
-/** Whether a key is for practice. Where it does not say so itself, the member did. */
-const isPractice = (kind: PaymentService, { secret, practice }: PaymentSourceKey): boolean =>
-  paymentServiceKeys[kind].practice?.test(secret) ?? practice;
-
 export function sourceHandlers(deps: FundraisingDependencies) {
   const refuse = (reason: keyof typeof fundraisingRefusals) =>
     deps.refuse(409, fundraisingRefusals[reason]);
   const refused = refusing(deps, fundraisingRefusals);
   const field = fieldProblem(deps);
+
+  /** Nobody's real key belongs where anyone can sign in. */
+  function checkDemo(kind: PaymentService, practice: boolean): void {
+    if (!deps.demo) return;
+    if (paymentServiceKeys[kind].practice === null) throw refuse('sourceDemoPaypal');
+    if (!practice) throw refuse('sourceDemo');
+  }
 
   async function readSources(tx: Tx, id?: string): Promise<PaymentSource[]> {
     let query = fundraisingDb(tx)
@@ -106,10 +111,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
       fund: namedOf(funds, row.fund_id),
       recordsKnown: row.records_known,
       receipts: row.receipts,
-      // The demo's are read past today already, so that nothing asks a service about them.
-      readTo: isoOrNull(
-        row.read_to !== null && row.read_to > new Date() ? row.checked_at : row.read_to,
-      ),
+      readTo: isoOrNull(row.read_to),
       checkedAt: isoOrNull(row.checked_at),
       waiting: Number(row.waiting ?? 0),
       updatedAt: iso(row.updated_at),
@@ -185,8 +187,13 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     if (body.startOn > (await deps.today(tx))) {
       throw field('startOn', fundraisingMessages.sourceStartOn);
     }
-    const practice = isPractice(body.kind, body);
-    if (deps.demo && !practice) throw refuse('sourceDemo');
+    const back = paymentServiceKeys[body.kind].daysBack;
+    if (back !== null && body.startOn < daysAfter(await deps.today(tx), -back)) {
+      throw field('startOn', fundraisingMessages.sourceTooOld);
+    }
+    const practice = isPracticeKey(body.kind, body);
+    checkDemo(body.kind, practice);
+    if (practice && (body.recordsKnown || body.receipts)) throw refuse('sourcePractice');
     const id = deps.newId();
     const key = await sealed(tx, id, body);
     const columns = columnsOf(body);
@@ -248,6 +255,7 @@ export function sourceHandlers(deps: FundraisingDependencies) {
   }: Args<SourceParams & { body: PaymentSourceChange }>): Promise<PaymentSource> {
     const id = params.paymentSourceId;
     const before = await locked(tx, id);
+    if (before.practice && (body.recordsKnown || body.receipts)) throw refuse('sourcePractice');
     await checkSettings(tx, body, before);
     const after = columnsOf(body);
     const changes = changesBetween(SOURCE, before, after);
@@ -278,8 +286,8 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     const kind = before.kind as PaymentService;
     const [problem] = checkSourceKey(kind, body);
     if (problem !== undefined) throw field(problem.path, problem.message);
-    const practice = isPractice(kind, body);
-    if (deps.demo && !practice) throw refuse('sourceDemo');
+    const practice = isPracticeKey(kind, body);
+    checkDemo(kind, practice);
     if (practice !== before.practice) throw refuse('sourceOtherPlace');
     await fundraisingDb(tx)
       .updateTable(SOURCE)
@@ -337,12 +345,14 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     const id = params.paymentSourceId;
     const before = await locked(tx, id);
     if (before.status === 'stopped') {
-      // A service that did not answer is asked again. One that refused the key needs another first.
+      // One that refused the key, or whose key cannot be opened, needs another first. What a key
+      // may read can be changed in the service, so that is worth asking about again.
       const { problem } = await readSource(tx, id);
-      if (problem !== 'unreachable' && problem !== 'unreadable') throw refuse('sourceStopped');
+      if (problem === 'key_refused' || problem === 'no_secret') throw refuse('sourceStopped');
       await fundraisingDb(tx)
         .updateTable(SOURCE)
-        .set({ status: 'new', problem: null, updated_by: context.membership.id })
+        // Whoever asks again has changed nothing about it: gifts it records are not theirs.
+        .set({ status: 'new', problem: null })
         .where('id', '=', id)
         .execute();
       await context.audit.record({

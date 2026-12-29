@@ -49,9 +49,13 @@ CREATE TABLE fundraising.payment_source (
   fund_id uuid,
   -- Whether a payment from a donor who is known for certain is recorded without anyone looking.
   records_known boolean NOT NULL DEFAULT false,
-  -- How far the service has been read.
+  -- How far the service has been read, and when that last reached the present.
   read_to timestamptz,
   checked_at timestamptz,
+  -- When the oldest payment that has not cleared was sent, to look there again.
+  pending_since timestamptz,
+  -- A demo's: there is no account behind it, so nothing asks a service about it.
+  made_up boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -60,6 +64,8 @@ CREATE TABLE fundraising.payment_source (
   ended_by uuid,
   UNIQUE (tenant_id, id),
   CONSTRAINT payment_source_secret CHECK ((sealed_secret IS NULL) = (key_version IS NULL)),
+  -- Money that is only for practice never becomes a gift.
+  CONSTRAINT payment_source_practice CHECK (NOT (practice AND records_known)),
   CONSTRAINT payment_source_stopped CHECK ((status = 'stopped') = (problem IS NOT NULL)),
   CONSTRAINT payment_source_ended CHECK (
     (status = 'ended') = (ended_at IS NOT NULL) AND (ended_at IS NULL) = (ended_by IS NULL)
@@ -110,7 +116,7 @@ GRANT SELECT (tenant_id, id, kind, name, account_name, key_version, practice, st
       UPDATE (name, account_name, sealed_secret, key_version, practice, status, problem,
               method_key, campaign_id, fund_id, records_known, updated_by, ended_at, ended_by)
    ON fundraising.payment_source TO app_api;
-GRANT SELECT, UPDATE (status, problem, read_to, checked_at)
+GRANT SELECT, UPDATE (status, problem, read_to, checked_at, pending_since)
    ON fundraising.payment_source TO app_worker;
 
 -- Money that reached the bank in one go, which is one line on the bank
@@ -167,6 +173,7 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON fundraising.deposit
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 
 -- A payout is the service's own record. Only a paying-in made up by mistake goes.
+-- What was matched is fixed, unless the bank sends the money back to the service.
 CREATE FUNCTION fundraising.check_deposit_change()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -183,7 +190,9 @@ BEGIN
   END IF;
   IF OLD.matched_at IS NOT NULL
      AND (NEW.arrived_on, NEW.amount_minor, NEW.currency, NEW.matched_at)
-         IS DISTINCT FROM (OLD.arrived_on, OLD.amount_minor, OLD.currency, OLD.matched_at) THEN
+         IS DISTINCT FROM (OLD.arrived_on, OLD.amount_minor, OLD.currency, OLD.matched_at)
+     AND NOT (OLD.kind = 'payout' AND NEW.status = 'failed' AND NEW.matched_at IS NULL
+              AND (NEW.amount_minor, NEW.currency) = (OLD.amount_minor, OLD.currency)) THEN
     RAISE EXCEPTION 'A payout that was matched keeps what is in it.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'deposit_is_matched';
   END IF;
@@ -380,7 +389,7 @@ GRANT SELECT,
 GRANT SELECT,
       INSERT (tenant_id, platform, source_id, kind, external_id, payment_ref, payer_ref,
               taken_at, taken_on, amount_minor, fee_minor, currency, payer_name, payer_email,
-              detail, status, deposit_id),
+              detail, status, deposit_id, decided_at),
       UPDATE (status, gift_id, deposit_id, payer_name, payer_email, payer_ref, detail, decided_at)
    ON fundraising.payment TO app_worker;
 

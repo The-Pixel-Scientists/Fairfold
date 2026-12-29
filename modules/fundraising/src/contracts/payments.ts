@@ -35,6 +35,10 @@ export interface PaymentServiceKey {
   readonly pattern: RegExp;
   /** The key itself says whether it is for practice. PayPal's does not. */
   readonly practice: RegExp | null;
+  /** How its payments are usually given, as Fairfold ships the words. */
+  readonly methodKey: string;
+  /** How far back the service looks, in days; null where it has no limit. */
+  readonly daysBack: number | null;
 }
 
 /** The key each service gives out, and how to tell a wrong one before it is kept. */
@@ -42,25 +46,38 @@ export const paymentServiceKeys: Readonly<Record<PaymentService, PaymentServiceK
   stripe: {
     accountName: null,
     secret: 'Restricted key',
-    help: 'In Stripe, open Developers, then API keys, and create a restricted key. Give it Read access to Balance, Charges, Disputes, Payment refunds and Payouts, and nothing else. It starts with rk_.',
+    help: 'In Stripe, open Developers, then API keys, and create a restricted key. Give it Read access to Balance, Charges, Customers, Disputes, Payment refunds and Payouts, and nothing else. It starts with rk_.',
     pattern: /^rk_(?:live|test)_[A-Za-z0-9]{10,240}$/,
     practice: /^rk_test_/,
+    methodKey: 'card',
+    daysBack: null,
   },
   paypal: {
     accountName: 'Client ID',
     secret: 'Secret',
-    help: 'In the PayPal developer dashboard, open Apps & Credentials and create an app for your business account. Switch on Transaction search for it, and leave its other features off.',
+    help: 'In the PayPal developer dashboard, open Apps & Credentials and create an app for your business account. Switch on Transaction search for it, and leave its other features off. Fairfold only ever reads, but it cannot tell whether an app may do more.',
     pattern: /^[A-Za-z0-9_-]{20,200}$/,
     practice: null,
+    methodKey: 'card',
+    // Three years, less a little for the time it takes to get going.
+    daysBack: 1_090,
   },
   gocardless: {
     accountName: null,
     secret: 'Access token',
-    help: 'In GoCardless, open Developers, then Create, then Access token, and choose read-only access. It starts with live_.',
+    help: 'In GoCardless, open Developers, then Create, then Access token, and choose read-only access. Fairfold cannot tell one that can write, so check before you copy it. It starts with live_.',
     pattern: /^(?:live|sandbox)_[A-Za-z0-9_-]{10,240}$/,
     practice: /^sandbox_/,
+    methodKey: 'direct_debit',
+    daysBack: null,
   },
 };
+
+/** Whether a key is for practice. Where it does not say so itself, the member did. */
+export const isPracticeKey = (
+  kind: PaymentService,
+  { secret, practice }: { readonly secret: string; readonly practice: boolean },
+): boolean => paymentServiceKeys[kind].practice?.test(secret.trim()) ?? practice;
 
 /** What can stop a connection. */
 export const paymentProblems = [
@@ -76,7 +93,7 @@ export type PaymentProblem = (typeof paymentProblems)[number];
 export const paymentProblemLabels: Readonly<Record<PaymentProblem, string>> = {
   key_refused: 'The service did not accept the key. Make a new one and enter it here.',
   not_allowed:
-    'The key works, but it may not read payments or payouts. Give it the access listed, or make a new one.',
+    'The key works, but it may not read payments or payouts. Give it the access listed and read it again, or make a new key.',
   no_secret:
     'This server can no longer open the key it was given. Enter the key again, or ask whoever runs the server.',
   unreachable: 'The service did not answer for several hours. Try again.',
@@ -119,7 +136,8 @@ const keyProblems = (
   (accountName === null || /^[A-Za-z0-9._@:-]{10,200}$/.test(accountName))
     ? []
     : ['accountName' as const]),
-  ...(paymentServiceKeys[kind].pattern.test(secret) ? [] : ['secret' as const]),
+  // An empty one has been told of already.
+  ...(secret === '' || paymentServiceKeys[kind].pattern.test(secret) ? [] : ['secret' as const]),
 ];
 
 /** What is wrong with a key for this service, by field. */

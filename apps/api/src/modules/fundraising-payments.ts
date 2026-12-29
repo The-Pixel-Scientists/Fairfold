@@ -4,6 +4,7 @@
 // (ADR 0103): every night, and whenever somebody asks. Each request goes out
 // through the outbound dispatcher (ADR 0010), and only ever reads.
 
+import { allowLongWaits } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import {
@@ -34,6 +35,9 @@ export const paymentScanQueue = defineQueue(
   z.strictObject({ slot: idSchema }),
 );
 
+/** A week of a busy service's answers can take minutes, with no word to the database in between. */
+const LONGEST_SILENCE_MS = 300_000;
+
 export function paymentJobs(deps: ModuleDependencies): readonly ModuleJob[] {
   const keys = paymentKeys(deps);
   const open = openService((...args) => deps.outbound.fetch(...args));
@@ -57,6 +61,7 @@ export function paymentJobs(deps: ModuleDependencies): readonly ModuleJob[] {
       handler: async (trx, job) => {
         const payload = paymentReadQueue.data.safeParse(job.data);
         if (!payload.success) throw new JobError('invalid_payload');
+        await allowLongWaits(trx, LONGEST_SILENCE_MS);
         const next = await readService(
           trx,
           {

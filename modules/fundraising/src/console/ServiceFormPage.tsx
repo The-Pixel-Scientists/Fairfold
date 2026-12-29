@@ -24,6 +24,7 @@ import { useState } from 'react';
 
 import {
   fundraisingRefusals,
+  isPracticeKey,
   paymentPlatformLabels,
   paymentServiceKeys,
   paymentServices,
@@ -70,14 +71,17 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
   const [key, setKey] = useState(() => emptyKey('stripe'));
   const [startOn, setStartOn] = useState<string | null>(choices.today);
   const methods = wordChoices(settings.words.methods, source?.method);
-  // What came through a service is a gift through a platform, until somebody says otherwise.
-  const [methodKey, setMethodKey] = useState(
-    source?.method.key ?? (methods.some(({ value }) => value === 'platform') ? 'platform' : ''),
+  const [chosenMethod, setMethodKey] = useState(source?.method.key);
+  // The way each service is usually paid through, until somebody says otherwise.
+  const usual = [paymentServiceKeys[kind].methodKey, 'platform'].find((method) =>
+    methods.some(({ value }) => value === method),
   );
+  const methodKey = chosenMethod ?? usual ?? '';
   const [campaignId, setCampaignId] = useState(source?.campaign?.id ?? '');
   const [fundId, setFundId] = useState(source?.fund?.id ?? '');
   const [recordsKnown, setRecordsKnown] = useState(source?.recordsKnown ?? false);
   const [receipts, setReceipts] = useState(source?.receipts ?? false);
+  const practice = source?.practice ?? isPracticeKey(kind, key);
 
   const form = useSubmit(FIELDS, async () => {
     const change: PaymentSourceChange = {
@@ -85,8 +89,8 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
       methodKey,
       campaignId: chosen(campaignId),
       fundId: chosen(fundId),
-      recordsKnown,
-      receipts,
+      recordsKnown: recordsKnown && !practice,
+      receipts: receipts && !practice,
     };
     const saved = await stepUp.run(() => {
       if (source !== null) {
@@ -173,19 +177,28 @@ function ServiceForm({ loaded: { settings, choices, source } }: { loaded: Loaded
             value={fundId}
             onChange={setFundId}
           />
-          <div className="flex flex-col gap-2">
-            <Checkbox
-              id="recordsKnown"
-              label="Record a payment by itself when we already know the donor"
-              checked={recordsKnown}
-              onCheckedChange={setRecordsKnown}
-            />
-            <p className="max-w-prose text-sm text-muted">
-              That is somebody who has paid this way before, or whose email address is on record.
-              Everything else waits for a person, and so does every refund.
+          {practice ? (
+            <p className="max-w-prose text-body text-muted">
+              Payments from a practice account never become gifts. They show under Payments, so you
+              can see that the connection works.
             </p>
-          </div>
-          <ReceiptsBox checked={receipts} onChange={setReceipts} />
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <Checkbox
+                  id="recordsKnown"
+                  label="Record a payment by itself when we already know the donor"
+                  checked={recordsKnown}
+                  onCheckedChange={setRecordsKnown}
+                />
+                <p className="max-w-prose text-sm text-muted">
+                  That is somebody who has paid this way before, or whose name and email address are
+                  both on record. Everything else waits for a person, and so does every refund.
+                </p>
+              </div>
+              <ReceiptsBox checked={receipts} onChange={setReceipts} />
+            </>
+          )}
         </div>
       </Panel>
       <FormButtons

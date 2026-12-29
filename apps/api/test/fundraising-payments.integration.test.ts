@@ -247,7 +247,7 @@ const readNow = async () => {
       [ago(30)],
     ),
   );
-  for (let turn = 0; turn < 3; turn += 1) {
+  for (let turn = 0; turn < 6; turn += 1) {
     await job('fundraising.payment_read', { sourceId: source.id, tries: 0 });
   }
 };
@@ -273,8 +273,8 @@ const connection = (change: Partial<PaymentSourceInput> = {}): PaymentSourceInpu
   recordsKnown: false,
   receipts: false,
   accountName: null,
-  secret: ['rk', 'test', 'syntheticKey0123456789'].join('_'),
-  practice: true,
+  secret: ['rk', 'live', 'syntheticKey0123456789'].join('_'),
+  practice: false,
   startOn: on(40),
   ...change,
 });
@@ -322,7 +322,7 @@ describe('connecting a payment service', () => {
     const made = await call(fundraiser, 'POST', paths, connection(), true);
     source = await answer<PaymentSource>(Promise.resolve(made), 201);
     expect(made.body).not.toContain('syntheticKey');
-    expect(source).toMatchObject({ status: 'new', practice: true, waiting: 0 });
+    expect(source).toMatchObject({ status: 'new', practice: false, waiting: 0 });
 
     const { rows } = await asMigratorIn(t.tenantA.id, (client) =>
       client.query<{ sealed: string }>(
@@ -357,7 +357,9 @@ describe('payments from a service', () => {
     const paid = stripe.payOut('first', 15);
     await readNow();
 
-    expect(stripe.keys).toEqual(new Set([`Bearer ${['rk', 'test', 'syntheticKey0123456789'].join('_')}`]));
+    expect(stripe.keys).toEqual(
+      new Set([`Bearer ${['rk', 'live', 'syntheticKey0123456789'].join('_')}`]),
+    );
     const waiting = await payments();
     expect(waiting.map(({ amountMinor }) => amountMinor)).toEqual([1500, 2500, 5000]);
     expect(waiting.find(({ amountMinor }) => amountMinor === 5000)?.match).toMatchObject({
@@ -597,6 +599,46 @@ describe('a gift recorded by hand before its payment was read', () => {
   });
 });
 
+describe('a payment that somebody is dealing with', () => {
+  it('is left to them, and is recorded by itself only once they have let go', async () => {
+    stripe.charge('held', 0.4, 1700, 'Ada Morgan', ada.email, 'cus_ada');
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query(
+        'UPDATE fundraising.payment_source SET records_known = false WHERE id = $1',
+        [source.id],
+      );
+    });
+    await readNow();
+    const held = await paymentOf(1700, '');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE fundraising.payment_source SET records_known = true WHERE id = $1', [
+        source.id,
+      ]),
+    );
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query('SELECT 1 FROM fundraising.payment WHERE id = $1 FOR UPDATE', [held.id]);
+      await job('fundraising.payment_read', { sourceId: source.id, tries: 0 });
+    });
+    expect(await paymentOf(1700)).toMatchObject({ status: 'waiting' });
+    await readNow();
+    expect(await paymentOf(1700)).toMatchObject({ status: 'recorded' });
+    expect((await gifts()).filter(({ amountMinor }) => amountMinor === 1700)).toHaveLength(1);
+  });
+});
+
+describe('a payout the bank sends back', () => {
+  it('no longer counts as money that arrived, though it was matched', async () => {
+    const [before] = await deposits();
+    expect(before?.state).toBe('matched');
+    const payout = stripe.payouts.at(-1);
+    if (payout === undefined) throw new Error('There is no payout.');
+    payout['status'] = 'failed';
+    await readNow();
+    expect((await deposits())[0]).toMatchObject({ id: before?.id, state: 'failed' });
+    expect((await accounts()).filter(({ arrivedOn }) => arrivedOn === on(1))).toEqual([]);
+  });
+});
+
 describe('a service that stops answering', () => {
   it('is tried again later, and only a key it refuses stops the connection', async () => {
     stripe.status = 503;
@@ -612,10 +654,30 @@ describe('a service that stops answering', () => {
       fundraisingRefusals.sourceStopped,
     );
     stripe.status = 200;
-    const key = { accountName: null, secret: ['rk', 'test', 'anotherKey0123456789'].join('_'), practice: true };
+    const key = {
+      accountName: null,
+      secret: ['rk', 'live', 'anotherKey0123456789'].join('_'),
+      practice: false,
+    };
     await answer(call(fundraiser, 'POST', `/payment-sources/${source.id}/key`, key, true));
     await readNow();
     expect(await state()).toMatchObject({ status: 'working', problem: null });
+  });
+
+  it('keeps a new key that is entered while the old one is being refused', async () => {
+    const another = {
+      accountName: null,
+      secret: ['rk', 'live', 'thirdKey0123456789'].join('_'),
+      practice: false,
+    };
+    vi.stubGlobal('fetch', async () => {
+      await answer(call(fundraiser, 'POST', `/payment-sources/${source.id}/key`, another, true));
+      return new Response('', { status: 401 });
+    });
+    await job('fundraising.payment_read', { sourceId: source.id, tries: 0 });
+    expect(
+      await answer<PaymentSource>(call(fundraiser, 'GET', `/payment-sources/${source.id}`)),
+    ).toMatchObject({ status: 'new', problem: null });
   });
 
   it('loses its key when it is disconnected, and keeps its payments', async () => {
@@ -637,7 +699,7 @@ describe('a receipt', () => {
     await asMigratorIn(t.tenantA.id, (client) =>
       client.query('UPDATE fundraising.payment_source SET read_to = NULL WHERE id = $1', [live.id]),
     );
-    for (let turn = 0; turn < 2; turn += 1) {
+    for (let turn = 0; turn < 7; turn += 1) {
       await job('fundraising.payment_read', { sourceId: live.id, tries: 0 });
     }
   };
@@ -898,5 +960,68 @@ describe('a giving site’s file', () => {
         ['fee', 100],
       ]),
     );
+  });
+});
+
+describe('a second account', () => {
+  const connect = (change: Partial<PaymentSourceInput>) =>
+    call(fundraiser, 'POST', '/payment-sources', connection(change), true);
+  const read = async (id: string, turns: number) => {
+    for (let turn = 0; turn < turns; turn += 1) {
+      await job('fundraising.payment_read', { sourceId: id, tries: 0 });
+    }
+    return answer<PaymentSource>(call(fundraiser, 'GET', `/payment-sources/${id}`));
+  };
+
+  it('for practice never makes a gift, by itself or by anybody', async () => {
+    const practice = {
+      name: 'Trying it out',
+      secret: ['rk', 'test', 'syntheticKey0123456789'].join('_'),
+    };
+    await refused(connect({ ...practice, recordsKnown: true }), fundraisingRefusals.sourcePractice);
+    await refused(connect({ ...practice, receipts: true }), fundraisingRefusals.sourcePractice);
+    const made = await answer<PaymentSource>(connect({ ...practice, startOn: on(6) }), 201);
+    expect(made.practice).toBe(true);
+    stripe.entries = [];
+    stripe.payouts = [];
+    stripe.charge('pretend', 4, 7130, 'Ada Morgan', ada.email);
+    stripe.payOut('pretend', 2);
+    await read(made.id, 1);
+    const pretend = await paymentOf(7130);
+    expect(pretend.status).toBe('waiting');
+  });
+
+  it('is read a week at a time, and never from before its first day', async () => {
+    stripe.entries = [];
+    stripe.payouts = [];
+    stripe.charge('early', 26, 6130, 'Old Friend', 'old@example.test');
+    stripe.charge('first', 24, 6230, 'New Friend', 'new@example.test');
+    const amount = stripe.payOut('mixed', 22);
+    const made = await answer<PaymentSource>(
+      connect({ name: 'Second account', startOn: on(25) }),
+      201,
+    );
+    const once = await read(made.id, 1);
+    expect(once.checkedAt).toBeNull();
+    expect(Date.parse(once.readTo ?? '')).toBeLessThan(Date.now() - 17 * DAY);
+    const all = await read(made.id, 4);
+    expect(all.readTo).toBe(all.checkedAt);
+    // It was recorded by hand, so it is in the payout and on nobody's list.
+    expect(await paymentOf(6130)).toMatchObject({ status: 'left_out' });
+    expect(await paymentOf(6230)).toMatchObject({ status: 'waiting' });
+    const payout = (await deposits()).find((row) => row.amountMinor === amount);
+    expect(payout).toMatchObject({ state: 'open', waiting: 1 });
+  });
+
+  it('cannot start further back than PayPal looks', async () => {
+    const response = await connect({
+      kind: 'paypal',
+      name: 'PayPal',
+      accountName: 'synthetic-client-id-0123',
+      secret: ['synthetic', 'secret', '0123456789'].join('-'),
+      startOn: on(1_200),
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.body).toContain('PayPal looks back three years at most.');
   });
 });

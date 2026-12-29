@@ -309,8 +309,10 @@ export interface FundraisingPaymentSource {
   id: Generated<string>;
   key_version: number | null;
   kind: string;
+  made_up: Generated<boolean>;
   method_key: string;
   name: string;
+  pending_since: Timestamp | null;
   practice: Generated<boolean>;
   problem: string | null;
   read_to: Timestamp | null;

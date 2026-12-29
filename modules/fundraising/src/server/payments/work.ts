@@ -45,9 +45,12 @@ const PAYMENT = 'fundraising.payment';
 const DEPOSIT = 'fundraising.deposit';
 
 const DAY = 86_400_000;
-/** The days one question to a service covers, and how many questions one job asks. */
+/** The days one job asks a service about, so that a long history is kept as it comes in. */
 const WINDOW_DAYS = 7;
-const WINDOWS_A_JOB = 6;
+/** How far back a payment that has not cleared is looked for. */
+const PENDING_DAYS = 45;
+/** How long a payout the service has not listed yet holds up a later one that it never will. */
+const UNLISTED_DAYS = 30;
 const PAYOUTS_A_JOB = 20;
 /** Payments looked at together where the known donors are recorded with nobody looking. */
 const ALONE_AT_ONCE = 200;
@@ -120,6 +123,9 @@ const NOTHING_TO_SAY = new Set(['fee', 'gift_aid', 'other']);
 
 interface Place {
   readonly id: string;
+  /** Nothing taken before this day is a gift from here: those were recorded by hand. */
+  readonly startOn: string;
+  readonly now: Date;
   readonly kind: PaymentService;
   readonly dayOf: (at: Date) => string;
 }
@@ -142,30 +148,39 @@ async function missingFrom(
   return wanted;
 }
 
+/**
+ * Keeps what the service says happened. A payment from before the first day
+ * is there only because a later payout has it, so it is not taken for a gift.
+ */
 async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[]): Promise<void> {
   for (const some of chunks(entries)) {
     await fundraisingDb(tx)
       .insertInto(PAYMENT)
       .values((eb) =>
-        some.map((entry) => ({
-          tenant_id: eb.fn<string>('app.current_tenant_id', []),
-          platform: place.kind,
-          source_id: place.id,
-          kind: entry.kind,
-          external_id: entry.externalId,
-          payment_ref: entry.paymentRef,
-          // Whose the payment was says whose the refund is.
-          payer_ref: entry.kind === 'payment' ? entry.payerRef : null,
-          taken_at: entry.takenAt,
-          taken_on: place.dayOf(entry.takenAt),
-          amount_minor: entry.amountMinor,
-          fee_minor: entry.feeMinor,
-          currency: entry.currency,
-          payer_name: entry.payerName,
-          payer_email: entry.payerEmail,
-          detail: entry.detail,
-          status: NOTHING_TO_SAY.has(entry.kind) ? 'none' : 'waiting',
-        })),
+        some.map((entry) => {
+          const takenOn = place.dayOf(entry.takenAt);
+          const early = entry.kind === 'payment' && takenOn < place.startOn;
+          return {
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            platform: place.kind,
+            source_id: place.id,
+            kind: entry.kind,
+            external_id: entry.externalId,
+            payment_ref: entry.paymentRef,
+            // Whose the payment was says whose the refund is.
+            payer_ref: entry.kind === 'payment' ? entry.payerRef : null,
+            taken_at: entry.takenAt,
+            taken_on: takenOn,
+            amount_minor: entry.amountMinor,
+            fee_minor: entry.feeMinor,
+            currency: entry.currency,
+            payer_name: entry.payerName,
+            payer_email: entry.payerEmail,
+            detail: entry.detail,
+            status: NOTHING_TO_SAY.has(entry.kind) ? 'none' : early ? 'left_out' : 'waiting',
+            decided_at: early ? place.now : null,
+          };
+        }),
       )
       .onConflict((conflict) => conflict.constraint('payment_once').doNothing())
       .execute();
@@ -174,6 +189,9 @@ async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[
 
 async function keepPayouts(tx: Tx, place: Place, payouts: readonly ServicePayout[]): Promise<void> {
   for (const payout of payouts) {
+    // What was paid out before the first day was all taken before it too.
+    if (place.dayOf(payout.madeAt) < place.startOn) continue;
+    const failed = payout.status === 'failed';
     const values = {
       arrived_on: payout.arrivesOn ?? place.dayOf(payout.madeAt),
       amount_minor: payout.amountMinor,
@@ -195,9 +213,11 @@ async function keepPayouts(tx: Tx, place: Place, payouts: readonly ServicePayout
       .onConflict((conflict) =>
         conflict
           .constraint('deposit_once')
-          .doUpdateSet(values)
-          // What was matched is fixed, and a payout that has arrived rarely changes.
-          .where('fundraising.deposit.matched_at', 'is', null)
+          // Money the bank sent back never arrived, whatever was matched to it since.
+          .doUpdateSet(failed ? { status: payout.status, matched_at: null } : values)
+          .where((eb) =>
+            eb.or(failed ? [eb.lit(true)] : [eb('fundraising.deposit.matched_at', 'is', null)]),
+          )
           .where('fundraising.deposit.status', '<>', payout.status),
       )
       .execute();
@@ -223,6 +243,7 @@ async function fillPayouts(
     .limit(PAYOUTS_A_JOB + 1)
     .execute();
   let filled = 0;
+  let unfinished = false;
   for (const { id, external_id: externalId, made_at: madeAt, currency } of open.slice(
     0,
     PAYOUTS_A_JOB,
@@ -238,6 +259,7 @@ async function fillPayouts(
     if (contents === null) continue;
     if (contents === 'not_said') {
       if (madeAt.getTime() > deps.now().getTime() - SETTLE_MS) continue;
+      if (await unlistedBefore(tx, place, { id, madeAt, currency })) continue;
       await db
         .updateTable(PAYMENT)
         .set({ deposit_id: id })
@@ -257,12 +279,41 @@ async function fillPayouts(
           .where('deposit_id', 'is', null)
           .execute();
       }
+      if (contents.more === true) {
+        unfinished = true;
+        // The next job goes on with it.
+        break;
+      }
     }
     await db.updateTable(DEPOSIT).set({ listed_at: deps.now() }).where('id', '=', id).execute();
     filled += 1;
   }
   // One the service cannot speak for yet is left for tomorrow, not asked about again and again.
-  return open.length > PAYOUTS_A_JOB && filled > 0;
+  return unfinished || (open.length > PAYOUTS_A_JOB && filled > 0);
+}
+
+/**
+ * Whether an earlier payout is still to be listed. What is in it would be
+ * taken for part of a later one that the service says nothing about.
+ */
+async function unlistedBefore(
+  tx: Tx,
+  place: Place,
+  payout: { readonly id: string; readonly madeAt: Date; readonly currency: string },
+): Promise<boolean> {
+  const earlier = await fundraisingDb(tx)
+    .selectFrom(DEPOSIT)
+    .select('id')
+    .where('source_id', '=', place.id)
+    .where('id', '<>', payout.id)
+    .where('currency', '=', payout.currency)
+    .where('status', '<>', 'failed')
+    .where('listed_at', 'is', null)
+    .where('made_at', '<', payout.madeAt)
+    .where('made_at', '>=', new Date(place.now.getTime() - UNLISTED_DAYS * DAY))
+    .limit(1)
+    .executeTakeFirst();
+  return earlier !== undefined;
 }
 
 /** Records the payments whose donor is known for certain. */
@@ -275,7 +326,6 @@ async function recordKnown(
     readonly campaign_id: string | null;
     readonly fund_id: string | null;
     readonly receipts: boolean;
-    readonly practice: boolean;
     readonly updated_by: string;
   },
 ): Promise<void> {
@@ -297,13 +347,16 @@ async function recordKnown(
       : null;
   let after: string | undefined;
   for (;;) {
+    // One that somebody is deciding at this moment is theirs, and is left out.
     let query = paymentWork(tx)
       .where('source_id', '=', source.id)
       .where('status', '=', 'waiting')
       .where('kind', '=', 'payment')
       .where('currency', 'in', [...currencies]);
     if (after !== undefined) query = query.where('id', '>', after);
-    const rows = (await query.orderBy('id').limit(ALONE_AT_ONCE).execute()).map(asWork);
+    const rows = (
+      await query.orderBy('id').limit(ALONE_AT_ONCE).forUpdate().skipLocked().execute()
+    ).map(asWork);
     const matches = await matchPayments(deps.fundraising, tx, rows);
     const toReceipt: ReceiptGift[] = [];
     for (const payment of rows) {
@@ -325,10 +378,7 @@ async function recordKnown(
         audit: { record: deps.audit },
         alone: true,
       });
-      // Nobody gave anything in a service's practice mode.
-      if (source.receipts && !source.practice) {
-        toReceipt.push(receiptGift(payment, gift, giftId));
-      }
+      if (source.receipts) toReceipt.push(receiptGift(payment, gift, giftId));
     }
     await writeReceipts(deps.fundraising, tx, toReceipt, {
       membershipId: source.updated_by,
@@ -338,6 +388,23 @@ async function recordKnown(
     after = rows.at(-1)?.id;
     if (rows.length < ALONE_AT_ONCE) return;
   }
+}
+
+/** Where a job starts to read, as a time. */
+function roundFrom(
+  source: { readonly read_to: Date | null; readonly pending_since: Date | null },
+  begins: boolean,
+  client: ServiceClient,
+  now: Date,
+): number {
+  if (source.read_to === null) return 0;
+  const last = source.read_to.getTime();
+  if (!begins) return last;
+  const pending = Math.max(
+    source.pending_since?.getTime() ?? last,
+    now.getTime() - PENDING_DAYS * DAY,
+  );
+  return Math.min(last - client.overlapDays * DAY, pending);
 }
 
 export async function readService(
@@ -368,13 +435,14 @@ export async function readService(
       'updated_by',
       'read_to',
       'checked_at',
+      'pending_since',
+      'made_up',
     ])
     .where('id', '=', sourceId)
     .executeTakeFirst();
   if (source === undefined) return 'missing';
   if (source.status === 'ended' || source.status === 'stopped') return [];
-  // Read past today already, as only the demo's are: there is no account behind them to ask.
-  if (source.read_to !== null && source.read_to > deps.now()) return [];
+  if (source.made_up) return [];
 
   const secretOf = (): string => {
     if (source.sealed_secret === null || source.key_version === null || deps.unseal === undefined) {
@@ -400,26 +468,29 @@ export async function readService(
       secret: secretOf(),
       practice: source.practice,
     });
-    const place: Place = { id: sourceId, kind, dayOf: await deps.fundraising.dayOf(tx) };
-    const missing = (ids: readonly string[]) => missingFrom(tx, kind, ids);
     const now = deps.now();
+    const place: Place = {
+      id: sourceId,
+      kind,
+      startOn: source.start_on,
+      now,
+      dayOf: await deps.fundraising.dayOf(tx),
+    };
+    const missing = (ids: readonly string[]) => missingFrom(tx, kind, ids);
     const start = new Date(`${source.start_on}T00:00:00Z`);
-    let from = new Date(
-      Math.max(
-        start.getTime(),
-        source.read_to === null ? 0 : source.read_to.getTime() - client.overlapDays * DAY,
-      ),
+    // The last job got as far as the present, so this one begins another round. It starts a
+    // little earlier, for what the service adds late. A round goes on exactly where it stopped.
+    const begins = source.read_to?.getTime() === source.checked_at?.getTime();
+    const from = new Date(Math.max(start.getTime(), roundFrom(source, begins, client, now)));
+    const end = new Date(Math.min(now.getTime(), from.getTime() + WINDOW_DAYS * DAY));
+    const { entries, payouts, reached, pendingSince } = await client.read(from, end, missing);
+    await keepEntries(tx, place, usable(entries));
+    await keepPayouts(tx, place, usable(payouts));
+    const readTo = reached ?? end;
+    const caughtUp = readTo >= now;
+    const pending = [begins ? null : source.pending_since, pendingSince].flatMap(
+      (since) => since?.getTime() ?? [],
     );
-    for (let window = 0; window < WINDOWS_A_JOB && from < now; window += 1) {
-      const to = new Date(Math.min(now.getTime(), from.getTime() + WINDOW_DAYS * DAY));
-      const { entries, payouts } = await client.read(from, to, missing);
-      await keepEntries(tx, place, usable(entries));
-      await keepPayouts(tx, place, usable(payouts));
-      from = to;
-    }
-    // The next job starts a little earlier than it need, and must still get further than this one.
-    const caughtUp = from >= now;
-    const readTo = caughtUp ? from : new Date(from.getTime() + client.overlapDays * DAY);
     if (caughtUp) {
       const waiting = await db
         .selectFrom(DEPOSIT)
@@ -442,7 +513,7 @@ export async function readService(
     }
     const more = caughtUp && (await fillPayouts(tx, deps, place, client));
     await leaveOutReturns(tx);
-    if (caughtUp && source.records_known) {
+    if (caughtUp && source.records_known && !source.practice) {
       await recordKnown(tx, deps, source);
     }
     await settleDeposits(tx);
@@ -452,9 +523,11 @@ export async function readService(
         status: 'working',
         problem: null,
         read_to: readTo,
+        pending_since: pending.length === 0 ? null : new Date(Math.min(...pending)),
         ...(caughtUp ? { checked_at: now } : {}),
       })
       .where('id', '=', sourceId)
+      .where('status', 'in', ['new', 'working'])
       .execute();
     return caughtUp && !more ? [] : [again()];
   } catch (error) {
@@ -469,12 +542,18 @@ export async function readService(
       return [{ work: { sourceId, tries: busy ? work.tries : tries }, waitSeconds }];
     }
     const problem =
-      error.problem === 'gone' || error.problem === 'busy' ? 'unreadable' : error.problem;
-    await db
+      error.problem === 'gone' || error.problem === 'busy' || error.problem === 'too_much'
+        ? 'unreadable'
+        : error.problem;
+    const { numUpdatedRows: stopped } = await db
       .updateTable(SOURCE)
       .set({ status: 'stopped', problem })
       .where('id', '=', sourceId)
-      .execute();
+      .where('status', 'in', ['new', 'working'])
+      .where('sealed_secret', 'is not distinct from', source.sealed_secret)
+      .executeTakeFirst();
+    // Somebody entered another key, or disconnected it, while this one was being tried.
+    if (stopped === 0n) return [again()];
     await deps.audit({
       action: 'fundraising.payment_source.stopped',
       entityId: sourceId,

@@ -97,6 +97,7 @@ export const fundraisingMessages = {
   sourceName: 'Enter a name for this connection.',
   sourceSecret: 'Enter the whole key, as the service shows it, of the kind described here.',
   sourceAccountName: 'Enter the client ID, as the service shows it.',
+  sourceTooOld: 'PayPal looks back three years at most. Choose a later day.',
   sourceStartOn: 'Enter the first day to read payments from, which cannot be after today.',
   paymentsChosen: 'Choose from 1 to 100 payments, each once.',
   paymentGift:
@@ -175,6 +176,12 @@ export const fundraisingRefusals = {
     'This server has no key to keep credentials with, so it cannot connect to a payment service. Ask whoever runs the server to set TPS_CONNECT_SECRET.',
   sourceDemo:
     'Anyone can sign in to this demo, so it takes no key to a real account. Use a key from the service’s own test account.',
+  sourceDemoPaypal:
+    'Anyone can sign in to this demo, and a PayPal key does not say whether it is to a real account. So the demo takes none.',
+  sourcePractice:
+    'Practice payments never become gifts, so they are not recorded by themselves and nobody is sent a receipt.',
+  practiceNotGifts:
+    'These payments are from a practice account, where no money moved. Say that they are not gifts.',
   sourceEnded: 'This connection was ended, so it does not change. Set up another.',
   sourceOtherPlace:
     'A connection stays with real payments or with practice ones. Set up another connection instead.',
