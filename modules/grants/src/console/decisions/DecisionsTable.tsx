@@ -91,7 +91,10 @@ export function DecisionsTable({
               row.withheld || (row.adjustedScore ?? null) === null ? (
                 <Missing>{row.withheld ? 'Hidden' : 'None'}</Missing>
               ) : (
-                <span className="font-semibold">{twoPlaces(row.adjustedScore ?? 0)}</span>
+                <span className="flex flex-col items-end">
+                  <span className="font-semibold">{twoPlaces(row.adjustedScore ?? 0)}</span>
+                  {row.reviews === 1 && <span className="text-sm text-muted">From one review</span>}
+                </span>
               ),
           } as const,
         ]

@@ -77,6 +77,14 @@ export const apartIn = (stage: StagePatterns): number =>
     0,
   );
 
+/** Whether a reviewer gave the same total to every application, and to enough of them for that to say something. */
+export function isLevel({ applications }: StagePatterns, membershipId: string): boolean {
+  const totals = applications.flatMap(({ reviews }) =>
+    reviews.filter((review) => review.membershipId === membershipId).map(({ total }) => total),
+  );
+  return totals.length >= 3 && new Set(totals).size === 1;
+}
+
 const HIDDEN: HeatCell = { value: null, text: 'Hidden' };
 const empty = (name: string): HeatCell => ({ value: null, text: '–', name });
 const figure = (value: number | null): HeatCell =>
@@ -121,7 +129,12 @@ export function reviewerCells(
       const review = application.reviews.find(
         (item) => item.membershipId === reviewer.membershipId,
       );
-      if (review === undefined) return empty(`Not reviewed by ${nameOf(reviewer.name)}`);
+      if (review === undefined) {
+        const name = nameOf(reviewer.name);
+        return application.waitingFor.includes(reviewer.membershipId)
+          ? { ...empty(`Not submitted yet by ${name}`), text: 'Not yet' }
+          : empty(`Not reviewed by ${name}`);
+      }
       const total = read(review);
       return {
         // An application with one review has nothing to be near or far from.

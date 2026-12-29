@@ -156,7 +156,7 @@ function Decisions({
           }
         >
           {list.adjustedScores === 'in_use'
-            ? 'Submissions are listed by their adjusted score, with what reviewers gave beside it. The score is there to help: people make every decision.'
+            ? 'Submissions are listed by their adjusted score, with what reviewers gave beside it. An adjusted score is an estimate: it cannot tell a strict reviewer from one who is right, and it says least where few people scored. Read the reviews before you decide.'
             : list.adjustedScores === 'too_many'
               ? 'This round is set to use adjusted scores, which are worked out for smaller panels.'
               : 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.'}

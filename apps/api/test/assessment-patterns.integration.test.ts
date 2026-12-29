@@ -333,6 +333,7 @@ describe('score patterns and adjusted scores', () => {
     expect(at(ids[1])).toMatchObject({
       assigned: 3,
       submitted: 3,
+      waitingFor: [],
       mean: 3,
       place: 3,
       criteria: [

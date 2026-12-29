@@ -253,7 +253,7 @@ describe('the decisions of a round', () => {
         list(
           [
             row(2, { adjustedScore: 4.35 }),
-            row(1, { adjustedScore: 4.02 }),
+            row(1, { adjustedScore: 4.02, reviews: 1 }),
             row(5, { withheld: 'own_review', meanScore: null }),
           ],
           { adjustedScores: 'in_use' },
@@ -266,7 +266,10 @@ describe('the decisions of a round', () => {
     expect(screen.getByText('Scores are adjusted for reviewers who mark high or low')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Mean score as given' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Adjusted score' })).toBeTruthy();
-    const [first, , third] = bodyRows();
+    expect(screen.getByText(/cannot tell a strict reviewer from one who is right/)).toBeTruthy();
+    const [first, second, third] = bodyRows();
+    expect(first?.textContent).not.toContain('From one review');
+    expect(second?.textContent).toContain('From one review');
     expect(first?.textContent).toContain('4.10');
     expect(first?.textContent).toContain('4.35');
     expect(third?.textContent).toContain('Hidden until you submit your review');

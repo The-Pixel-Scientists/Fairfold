@@ -32,7 +32,7 @@ import {
   weightedTotal,
 } from './scoring.ts';
 import { useReviewScores } from './useReviewScores.ts';
-import { formatScore } from './words.ts';
+import { formatInLine } from './words.ts';
 
 type Phase = 'check' | 'scoring' | 'submitted';
 
@@ -59,6 +59,8 @@ export interface ScorePanelProps {
   review: Review;
   /** Called with the server's summary once the review is submitted. */
   onSubmitted: (summary: ReviewSummary) => void;
+  /** Called when the server first holds a score of theirs. */
+  onStarted: () => void;
   onNavigate: (path: string) => void;
 }
 
@@ -69,7 +71,7 @@ export interface ScorePanelProps {
  * previous or next criterion, and a number key gives the focused criterion
  * that score.
  */
-export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps) {
+export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: ScorePanelProps) {
   const { criteria } = review;
   const questions = useMemo(() => review.questions ?? [], [review.questions]);
   const [phase, setPhase] = useState(phaseOf(review));
@@ -97,6 +99,11 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
   const total = weightedTotal(criteria, entries);
   const scale = scaleOf(criteria);
   const editing = phase === 'scoring';
+
+  const underWay = save.status === 'saved' && missing.length < criteria.length;
+  useEffect(() => {
+    if (underWay) onStarted();
+  }, [underWay, onStarted]);
 
   useEffect(() => {
     // Only a review submitted just now moves focus: one opened already submitted starts at the top of the page.
@@ -367,7 +374,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
             valueText={
               total === null
                 ? 'Nothing scored yet'
-                : `${formatScore(total)} of ${String(scale.max)}`
+                : `${formatInLine(total)} of ${String(scale.max)}`
             }
           />
         )}
@@ -409,9 +416,12 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
               ))}
             </p>
           ) : (
-            <p className="text-body font-medium text-success">
-              Every criterion has a score. You can submit your review.
-            </p>
+            <div className="flex flex-col gap-1 text-body">
+              <p className="font-medium text-success">
+                Every criterion has a score. You can submit your review.
+              </p>
+              <p className="text-muted">You cannot change it once it is submitted.</p>
+            </div>
           ))}
         {editing && (
           <div className="flex flex-wrap items-center gap-x-3">

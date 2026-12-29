@@ -114,6 +114,27 @@ describe('the scoring workspace', () => {
     expect(within(panel()).getByText('3.63 of 5')).toBeTruthy();
   });
 
+  it('says the review is in progress as soon as a score is saved', async () => {
+    const user = userEvent.setup();
+    stubApi(
+      reads(review(), {
+        [api.save(review().id)]: (body: unknown) =>
+          ok({ scores: (body as { scores: unknown[] }).scores }),
+      }),
+    );
+    openConsole(PATH);
+    await heading();
+    expect(screen.getByText('Not started')).toBeTruthy();
+
+    await user.click(
+      within(panel()).getByRole('button', { name: 'I have no conflict, start scoring' }),
+    );
+    await user.click(score('Need', 4));
+    expect(await screen.findByText('In progress')).toBeTruthy();
+    expect(screen.queryByText('Not started')).toBeNull();
+    expect(within(panel()).getByText('4.00 of 5')).toBeTruthy();
+  });
+
   it('says a save failed and saves again on request', async () => {
     const user = userEvent.setup();
     let tries = 0;

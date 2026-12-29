@@ -112,7 +112,10 @@ function labelOf(path: readonly string[], names: Names): { subject: string; fiel
       const field = `${criterion} in ${stage}: ${FIELDS[fifth ?? ''] ?? fifth ?? ''}`;
       return { subject: criterion, field: capitalise(field) };
     }
-    return { subject: stage, field: capitalise(`${stage}: ${FIELDS[third ?? ''] ?? third ?? ''}`) };
+    return {
+      subject: third === 'adjustScores' ? `adjusted scores for ${stage}` : stage,
+      field: capitalise(`${stage}: ${FIELDS[third ?? ''] ?? third ?? ''}`),
+    };
   }
   if (first === 'emailTemplates') {
     const outcome =
@@ -134,7 +137,8 @@ function valueWords(
 ): string {
   const [first = ''] = path;
   const last = path[path.length - 1] ?? '';
-  if (value === null) return missing;
+  // Recorded only while it is on, so nothing there is a No.
+  if (value === null) return last === 'adjustScores' ? 'No' : missing;
   if (value === '') return 'Empty';
   if (typeof value === 'number' && first in MONEY && last === 'amountMinor') {
     return formatMoney({ amountMinor: value, currency });
@@ -181,6 +185,11 @@ export function summarise(version: ConfigVersion, names: Names): string {
     return 'Created';
   }
   const all = namesIn(version.changes, names);
+  const [only] = version.changes;
+  if (only !== undefined && version.changes.length === 1 && only.path.endsWith('.adjustScores')) {
+    const { subject } = labelOf(only.path.split('.'), all);
+    return `Turned ${only.to === true ? 'on' : 'off'} ${subject}`;
+  }
   const subjects = [
     ...new Set(version.changes.map(({ path }) => labelOf(path.split('.'), all).subject)),
   ];

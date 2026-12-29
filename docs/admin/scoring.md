@@ -86,7 +86,11 @@ Things to know:
 - It works for panels of up to 150 reviewers at a stage.
 - Choose before reviews come in where you can, so nobody can say you chose it to
   suit a result.
-- It cannot tell who is right. A reviewer who spotted a problem the others missed
-  looks the same as a strict one. Read the reviews.
+- It is an estimate, and it cannot tell who is right. A reviewer who spotted a
+  problem the others missed looks the same as a strict one. Read the reviews.
+- An adjusted score marked **From one review** rests on one person's scores and
+  one adjustment. Treat it with most care.
+- It cannot help with a reviewer who gives every application the same total. The
+  page points them out.
 - If the same people score every application, it changes nobody's place.
 - Exports and reports give the scores as reviewers gave them.

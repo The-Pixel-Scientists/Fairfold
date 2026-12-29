@@ -18,7 +18,7 @@ import {
   useRecordTitle,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers, ShortcutGroup } from '@pixel-scientists/ui';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Review } from '../../contracts/index.ts';
 import { loadReview } from './loaders.ts';
@@ -60,7 +60,11 @@ function Workspace({ review }: { review: Review }) {
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);
   const [status, setStatus] = useState(review.status);
-  const state = reviewStateOf({ status, progress: review.progress });
+  const [scored, setScored] = useState(review.progress.scored);
+  const state = reviewStateOf({ status, progress: { ...review.progress, scored } });
+  const started = useCallback(() => {
+    setScored((count) => Math.max(count, 1));
+  }, []);
   const { definition } = review.form;
 
   useEffect(() => {
@@ -146,6 +150,7 @@ function Workspace({ review }: { review: Review }) {
           onSubmitted={(summary) => {
             setStatus(summary.status);
           }}
+          onStarted={started}
           onNavigate={navigate}
         />
       </div>

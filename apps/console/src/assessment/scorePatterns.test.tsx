@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 
-import { keptBack, stagePatterns, tooFew } from './patternsFixture.ts';
+import { keptBack, onLittle, stagePatterns, tooFew } from './patternsFixture.ts';
 import { programme, round } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -89,7 +89,12 @@ describe('the score patterns of a round', () => {
     openConsole(PATH);
 
     const marks = await table('How each reviewer marks at Review');
-    expect(cells(rowOf(marks, 'Tom Okafor'))).toEqual(['5', '5', '1.20 lower', '0.80 added']);
+    expect(cells(rowOf(marks, 'Tom Okafor'))).toEqual([
+      '5',
+      '5',
+      '1.20 lower',
+      '0.80 addedFrom 5 shared reviews',
+    ]);
     const places = await table('Means as given and adjusted at Review');
     expect(cells(rowOf(places, 'Millbrook'))).toEqual(['3.50Place 3', '3.70Place 2', 'Up 1 place']);
     expect(cells(rowOf(places, 'Northfield'))).toEqual([
@@ -98,6 +103,46 @@ describe('the score patterns of a round', () => {
       'Down 1 place',
     ]);
     expect(cells(rowOf(places, 'Harbourside'))[2]).toBe('No change');
+  });
+
+  it('says beside the adjusted figures what they cannot tell, without anything to open', async () => {
+    stubApi(reads(stagePatterns(review)));
+    openConsole(PATH);
+
+    const caution = await screen.findByText(/^It cannot tell who is right/);
+    expect(caution.closest('details')).toBeNull();
+    expect(screen.getByText(/^The fewer applications reviewers share/)).toBeTruthy();
+  });
+
+  it('marks what rests on one review, one still to come, and a reviewer who gives everything the same', async () => {
+    stubApi(reads(onLittle(review)));
+    openConsole(PATH);
+
+    const map = await table("Each reviewer's weighted total at Review, as given");
+    expect(cells(rowOf(map, 'Millbrook'))[1]).toContain('Not submitted yet by Tom Okafor');
+    expect(cells(rowOf(map, 'Millbrook'))[0]).toContain('Not reviewed by Priya Shah');
+    const places = await table('Means as given and adjusted at Review');
+    expect(cells(rowOf(places, 'Millbrook'))[1]).toContain('From one review');
+    expect(cells(rowOf(places, 'Northfield'))[1]).not.toContain('From one review');
+    const marks = await table('How each reviewer marks at Review');
+    expect(rowOf(marks, 'Tom Okafor').textContent).toContain(
+      'Gave every application the same total',
+    );
+    expect(rowOf(marks, 'Priya Shah').textContent).not.toContain('the same total');
+  });
+
+  it('says why nothing is adjusted when reviewers differ by no more than chance', async () => {
+    const whole = stagePatterns(review);
+    stubApi(
+      reads({ ...whole, reviewers: whole.reviewers.map((row) => ({ ...row, adjustment: 0 })) }),
+    );
+    openConsole(PATH);
+
+    const marks = await table('How each reviewer marks at Review');
+    expect(cells(rowOf(marks, 'Tom Okafor'))[3]).toBe(
+      'Nothing to addNo more than chance would give',
+    );
+    expect(screen.getByText('The reviewers mark alike, so nothing is adjusted')).toBeTruthy();
   });
 
   it('switches the decisions page to adjusted scores after asking, and says it is done', async () => {

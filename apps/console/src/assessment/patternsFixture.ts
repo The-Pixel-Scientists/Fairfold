@@ -81,6 +81,7 @@ export function stagePatterns(
           organisation: { id: uuid(201 + index), name },
           assigned: pairs.length,
           submitted: pairs.length,
+          waitingFor: [],
           criteria: criteria.map(({ id }, at) => {
             const marks = pairs.map(({ pair }) => pair[at] ?? 1);
             return {
@@ -133,5 +134,27 @@ export const tooFew = (stage: { id: string; name: string }): StagePatterns => {
       adjustedRange: null,
       adjustedPlace: null,
     })),
+  };
+};
+
+/** The same stage where the second reviewer gave everything a 3, with their review of the second application still to come. */
+export const onLittle = (stage: { id: string; name: string }): StagePatterns => {
+  const whole = stagePatterns(stage);
+  const level = whole.reviewers[1]?.reviewer.membershipId ?? '';
+  return {
+    ...whole,
+    applications: whole.applications.map((row, index) => {
+      const reviews = row.reviews.map((review) =>
+        review.membershipId === level ? { ...review, total: 3 } : review,
+      );
+      return index === 1
+        ? {
+            ...row,
+            submitted: row.submitted - 1,
+            waitingFor: [level],
+            reviews: reviews.filter(({ membershipId }) => membershipId !== level),
+          }
+        : { ...row, reviews };
+    }),
   };
 };
