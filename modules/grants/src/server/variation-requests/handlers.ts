@@ -46,6 +46,7 @@ import { standingOf } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { conversationsOn, peopleOn, startConversation } from '../messages/conversations.ts';
+import { readByDealingWith } from '../messages/dealt-with.ts';
 import { sendMessage } from '../messages/send.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -459,6 +460,7 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
         eb.cast<string | null>('r.proposed_end_on', 'text').as('proposed_end_on'),
         'r.proposed_award_minor',
         'r.moves',
+        'r.message_id',
         'm.thread_id',
         'm.created_at as asked_at',
       ])
@@ -511,6 +513,8 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
               ? answer.reply
               : replyMessage((await changeKinds(tx)).label(kind), answer.outcome, answer.reply),
           });
+    // Answered here, the ask is not left on the list of messages waiting for somebody to open it.
+    await readByDealingWith(tx, deps.notes, request.message_id);
     await db
       .updateTable('grants.variation_request')
       .set({
