@@ -33,8 +33,9 @@ puts one on your list. A funder's page holds what they are like, who you speak
 to, what they have open, and every bid you have made.
 
 If you also use CRM and the funder has a record there, choose it under
-**Change**. The funder's page then links to it, and their page in CRM shows how
-your bids to them have gone. You need a role that can read CRM to do this.
+**Change the funder**. The funder's page then links to it, and their page in
+CRM shows how your bids to them have gone. You need a role that can read CRM
+to do this.
 Fairfold does not match them for you, and does not add a funder to CRM.
 
 A **fund** is something a funder has open, with its dates and how much it

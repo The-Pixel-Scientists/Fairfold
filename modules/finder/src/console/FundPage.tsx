@@ -181,7 +181,7 @@ function FundView({
                   setOpen('edit');
                 }}
               >
-                Change
+                Change the fund
               </Button>
               {!fund.archived && (
                 <LinkButton to={withChoices(NEW_BID_PATH, { fund: fund.id })} variant="primary">

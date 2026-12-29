@@ -398,7 +398,7 @@ describe("a funder's record in CRM", () => {
     openConsole(`${AT}/funders/${ids.funder}`);
     const link = await screen.findByRole('link', { name: record.name });
     expect(link.getAttribute('href')).toBe(`/northfield/crm/organisations/${record.id}`);
-    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByRole('button', { name: 'Change the funder' }));
     const dialog = await dialogNamed(`Change ${funder.name}`);
     await user.click(dialog.getByRole('button', { name: 'Choose another' }));
     expect(dialog.getByRole('combobox', { name: 'Their record in CRM (optional)' })).toBeTruthy();
@@ -414,7 +414,7 @@ describe("a funder's record in CRM", () => {
     const user = userEvent.setup();
     const sent = stubApi({ ...withCrm('bid_manager'), ...saved });
     openConsole(`${AT}/funders/${ids.funder}`);
-    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    await user.click(await screen.findByRole('button', { name: 'Change the funder' }));
     expect(screen.queryByRole('link', { name: record.name })).toBeNull();
     const dialog = await dialogNamed(`Change ${funder.name}`);
     expect(dialog.queryByText(record.name)).toBeNull();
