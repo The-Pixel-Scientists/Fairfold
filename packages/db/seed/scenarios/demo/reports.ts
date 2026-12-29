@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto';
 
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 
+import { steadyId } from '../../scenario.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
 
@@ -285,6 +286,7 @@ async function writeSaved(writer: PartWriter): Promise<void> {
       ].map((filter) => [randomUUID(), filter]),
     );
     const id = await insert('insight.report_definition', {
+      id: steadyId('report', report.key),
       tenant_id: tenantId,
       kind: 'warehouse',
       name: report.name,
@@ -336,6 +338,7 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   for (const [index, { name, description, tiles }] of dashboards.entries()) {
     const saved = savedAt(reports.length + index);
     const dashboard = await insert('insight.dashboard', {
+      id: steadyId('dashboard', name),
       tenant_id: tenantId,
       name,
       description,

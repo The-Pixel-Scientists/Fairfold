@@ -6,6 +6,7 @@
 // trustee, partner or member of what; and two segments that ask who has been
 // left alone. The dashboard "Beyond our grants" (reports.ts) reads them.
 
+import { steadyId } from '../../scenario.ts';
 import { generator } from '../../volume.ts';
 import type { PartWriter } from '../wave1/write.ts';
 
@@ -246,6 +247,7 @@ export async function writeContacts(writer: PartWriter): Promise<void> {
   const met = { field: 'interaction_kind', operator: 'has', value: 'meeting' };
   const rang = { field: 'interaction_kind', operator: 'has', value: 'call' };
   await insert('crm.segment', {
+    id: steadyId('segment', 'No contact for four months'),
     tenant_id: tenantId,
     name: 'No contact for four months',
     description:
@@ -262,6 +264,7 @@ export async function writeContacts(writer: PartWriter): Promise<void> {
     ...by,
   });
   await insert('crm.segment', {
+    id: steadyId('segment', 'Talked to, never met'),
     tenant_id: tenantId,
     name: 'Talked to, never met',
     description: 'Organisations we have spoken to on the phone and never sat down with.',

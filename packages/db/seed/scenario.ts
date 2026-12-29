@@ -437,6 +437,7 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
     const questions: string[][] = [];
     for (const [stageIndex, stage] of round.stages.entries()) {
       const stageId = await insert('grants.stage', {
+        ...(writer.tenant.steadyLinks === true ? { id: steadyId(roundId, stage.name) } : {}),
         tenant_id: tenantId,
         round_id: roundId,
         name: stage.name,
@@ -756,6 +757,9 @@ async function writeReview(
   }
   const reviewer = staffMember(writer, review.reviewer);
   const assignmentId = await insert('grants.assignment', {
+    ...(writer.tenant.steadyLinks === true
+      ? { id: steadyId(at.application, at.stage, ...review.reviewer) }
+      : {}),
     tenant_id: tenantId,
     round_id: at.round,
     application_id: at.application,

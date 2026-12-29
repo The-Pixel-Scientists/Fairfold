@@ -20,7 +20,7 @@
 //     Panel, past assessment: two decisions released (an award and a
 //     decline), two recorded but not released, one waiting for the panel.
 //   Skills for Tomorrow Fund, Winter 2026: open, closing in five days, ten
-//     applications sent and four drafts: one of them from Jordan Heslop,
+//     applications sent and six drafts: one of them from Jordan Heslop,
 //     whose Digital Inclusion award has been released, one nearly ready to
 //     send, and one from a business, stopped by the eligibility questions.
 //   Young Makers Fund: a draft programme whose round opens in three weeks.
@@ -2011,6 +2011,66 @@ const skillsForTomorrow: Round = {
       },
       // Stopped by the eligibility questions: a business that shares its profits.
       { startedAt: fromSeeding(-3, '11:15'), stage: 'Intake', sections: 1 },
+    ),
+    sft(
+      ['Marian', 'Coates'],
+      ['Kettlewick Repair Shed', 'unincorporated_group', 'The Old Net Store, Harbour Lane', 4],
+      ['Mend and learn', 'Evening sessions where people learn to mend bikes, lamps and kettles.'],
+      {
+        role: 'Secretary',
+        founded: 2020,
+        staff: 0,
+        volunteers: 11,
+        income: 6_800,
+        purpose: 'A shed where people mend things for each other instead of throwing them out.',
+        policies: ['safeguarding', 'volunteering'],
+        need: 'People keep asking us to teach them, and we have only one bench.',
+        activities: 'Two evenings a week, with a different thing to mend each month.',
+        towns: ['kettlewick'],
+        starts: 45,
+        months: 8,
+        people: 30,
+        groups: ['adults'],
+        reach: 'A poster in the shop, and word of mouth on the quay.',
+        together: 'Retired fitters teach people who have never held a spanner.',
+        voice: 'The people who come choose what we mend next.',
+        focus: { skills: ['making'], level: 'first', pathway: 'Helping to run a bench.' },
+        outcomes: [['People can mend things at home', 'What they bring back working', 20]],
+        lasting: 'The benches and tools stay in the shed.',
+        budget: [['Benches and hand tools', 'equipment', 2_600]],
+      },
+      // Marian started early and has not been back this week.
+      { startedAt: fromSeeding(-11, '19:20'), stage: 'Intake', sections: 3 },
+    ),
+    sft(
+      ['Imran', 'Sadiq'],
+      ['Brantmoor Film Night', 'unincorporated_group', 'Brantmoor Institute, Chapel Street', 1],
+      ['Make a short film', 'Ten weeks for teenagers to write, shoot and cut a short film.'],
+      {
+        role: 'Organiser',
+        founded: 2017,
+        staff: 0,
+        volunteers: 8,
+        income: 9_200,
+        purpose: 'A monthly film night, and a chance for young people to make their own.',
+        policies: ['safeguarding', 'equality'],
+        need: 'Nothing in Brantmoor lets young people try film or sound.',
+        activities: 'Ten Saturdays, ending with a screening for families.',
+        towns: ['brantmoor'],
+        starts: 60,
+        months: 4,
+        people: 16,
+        groups: ['young'],
+        reach: 'Through the youth club and the school.',
+        together: 'Two schools that never mix will share a crew.',
+        voice: 'The crew picks the story.',
+        focus: { skills: ['creative'], level: 'first', pathway: 'The college media course.' },
+        outcomes: [['Young people finish a film', 'The screening', 16]],
+        lasting: 'The cameras stay with the film night.',
+        budget: [['Two cameras and a microphone', 'equipment', 1_900]],
+      },
+      // Imran has described the project, with who it is for and the money to go.
+      { startedAt: fromSeeding(-6, '16:50'), stage: 'Intake', sections: 4 },
     ),
   ],
 };
