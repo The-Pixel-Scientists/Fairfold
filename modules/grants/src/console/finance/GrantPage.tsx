@@ -36,12 +36,12 @@ import {
   variationStatuses,
 } from '../../contracts/index.ts';
 import { applicationTaskRoutes } from '../../contracts/index.ts';
-import type { Award, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
+import type { Award, Terms, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
-import { submissionPath } from '../submissions/paths.ts';
+import { messagePath, submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
@@ -367,6 +367,15 @@ function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
                   <span className="block text-sm text-muted">
                     Moved on {formatDate(move.at.slice(0, 10))}
                     {move.by !== null && ` by ${move.by}`}
+                    {move.askedIn !== null && (
+                      <>
+                        .{' '}
+                        <Link to={messagePath(grant.submission.id, move.askedIn)}>
+                          See the message that asked
+                          <span className="sr-only"> to move {report.title}</span>
+                        </Link>
+                      </>
+                    )}
                   </span>
                 </li>
               )),
@@ -497,7 +506,14 @@ function VariationsPanel({ grant }: { grant: Grant }) {
       key: 'reason',
       header: 'Why',
       cell: (variation) => (
-        <span className="block min-w-40 whitespace-normal">{variation.reason}</span>
+        <span className="block min-w-40 whitespace-normal">
+          {variation.reason}
+          {variation.askedIn !== null && (
+            <Link to={messagePath(grant.submission.id, variation.askedIn)} className="block">
+              See the message that asked
+            </Link>
+          )}
+        </span>
       ),
     },
     {
@@ -561,9 +577,14 @@ function GrantFields({ submissionId }: { submissionId: string }) {
 }
 
 function GrantView({ grant: loaded }: { grant: Grant }) {
-  const [terms, setTerms] = useState(loaded.terms);
-  const [award, setAward] = useState<Award>(loaded.award);
-  const grant: Grant = { ...loaded, terms, award };
+  const [grant, setCurrent] = useState(loaded);
+  const { terms, award } = grant;
+  const setTerms = (next: Terms) => {
+    setCurrent((now) => ({ ...now, terms: next }));
+  };
+  const setAward = (next: Award) => {
+    setCurrent((now) => ({ ...now, award: next }));
+  };
   const today = todayOnCalendar();
   const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
@@ -602,8 +623,16 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
           <VariationsPanel grant={grant} />
           <VariationAsksPanel
             submissionId={grant.submission.id}
-            variations={grant.award.variations}
             currency={grant.award.currency}
+            onDecided={() => {
+              // What was agreed may have changed the grant, so the page shows it as it is now.
+              void loadGrant(grant.submission.id).then(
+                (now) => {
+                  setCurrent(now);
+                },
+                () => undefined,
+              );
+            }}
           />
           <RisksPanel submissionId={grant.submission.id} />
         </div>

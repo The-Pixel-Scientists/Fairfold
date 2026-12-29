@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A grantee asking to change their grant (#242): more time, moving money
-// between budget lines, a different award or another change, with what
-// they want and why. Each ask shows where it stands and, once the funder
+// between budget lines, a different award, a later report or another change,
+// with what they want and why, in the funder's own names for each. Each ask shows where it stands and, once the funder
 // answers, the reply. An ask the funder has not answered can be withdrawn.
 // The applicant, and colleagues they let submit, may ask; other colleagues
 // read.
@@ -13,7 +13,7 @@ import {
   askForVariation,
   getApplication,
   listApplicantVariationRequests,
-  variationRequestKinds,
+  labelInSentence,
   variationRequestStates,
   withdrawVariationRequest,
 } from '@pixel-scientists/grants/contracts';
@@ -31,6 +31,7 @@ import {
   FormField,
   Link,
   RadioGroup,
+  Select,
   Tag,
   Textarea,
   buttonLook,
@@ -71,15 +72,14 @@ const problemOf = (error: unknown) =>
 const dayWords = (day: string) =>
   dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00Z`));
 
-const kindOptions = Object.entries(variationRequestKinds).map(([value, kind]) => ({
-  value,
-  label: kind.label,
-  hint: kind.about,
-}));
+const isDay = (day: string | null): day is string =>
+  day !== null && /^\d{4}-\d{2}-\d{2}$/.test(day);
 
 interface Errors {
   kind?: string;
   details?: string;
+  report?: string;
+  dueOn?: string;
   endOn?: string;
   amount?: string;
   form?: string;
@@ -88,14 +88,20 @@ interface Errors {
 function Ask({
   applicationId,
   award,
+  kinds,
+  reports,
   onAsked,
 }: {
   applicationId: string;
   award: NonNullable<VariationRequestList['award']>;
+  kinds: VariationRequestList['kinds'];
+  reports: VariationRequestList['reports'];
   onAsked: (list: VariationRequestList) => void;
 }) {
   const [kind, setKind] = useState<VariationRequestKind | ''>('');
   const [details, setDetails] = useState('');
+  const [reportId, setReportId] = useState('');
+  const [dueOn, setDueOn] = useState<string | null>(null);
   const [endOn, setEndOn] = useState<string | null>(null);
   const [amount, setAmount] = useState<unknown>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -107,7 +113,9 @@ function Ask({
     const found: Errors = {};
     if (kind === '') found.kind = 'Choose what you want to change.';
     if (details.trim() === '') found.details = 'Say what you want to change and why.';
-    if (kind === 'time' && (endOn === null || !/^\d{4}-\d{2}-\d{2}$/.test(endOn))) {
+    if (kind === 'report' && reportId === '') found.report = 'Choose the report.';
+    if (kind === 'report' && !isDay(dueOn)) found.dueOn = 'Enter the new date for the report.';
+    if (kind === 'time' && !isDay(endOn)) {
       found.endOn = 'Enter the date you would now finish by.';
     }
     if (
@@ -142,6 +150,8 @@ function Ask({
           body: {
             kind,
             details: details.trim(),
+            reportId: kind === 'report' ? reportId : null,
+            proposedDueOn: kind === 'report' ? dueOn : null,
             proposedEndOn: kind === 'time' ? endOn : null,
             proposedAwardMinor: amountMinor,
           },
@@ -149,6 +159,8 @@ function Ask({
       );
       setKind('');
       setDetails('');
+      setReportId('');
+      setDueOn(null);
       setEndOn(null);
       setAmount(null);
       setErrors({});
@@ -163,6 +175,8 @@ function Ask({
   const summary = [
     ...(errors.form === undefined ? [] : [{ fieldId: 'change-kind', message: errors.form }]),
     ...(errors.kind === undefined ? [] : [{ fieldId: 'change-kind', message: errors.kind }]),
+    ...(errors.report === undefined ? [] : [{ fieldId: 'change-report', message: errors.report }]),
+    ...(errors.dueOn === undefined ? [] : [{ fieldId: 'change-due', message: errors.dueOn }]),
     ...(errors.endOn === undefined ? [] : [{ fieldId: 'change-end', message: errors.endOn }]),
     ...(errors.amount === undefined ? [] : [{ fieldId: 'change-amount', message: errors.amount }]),
     ...(errors.details === undefined
@@ -188,9 +202,39 @@ function Ask({
         onValueChange={(value) => {
           setKind(value as VariationRequestKind);
         }}
-        options={kindOptions}
+        options={kinds.map((one) => ({
+          value: one.kind,
+          label: one.label,
+          hint: one.about || undefined,
+        }))}
         error={errors.kind}
       />
+      {kind === 'report' && (
+        <>
+          <FormField id="change-report" label="Which report?" error={errors.report}>
+            <Select
+              value={reportId}
+              onChange={(event) => {
+                setReportId(event.currentTarget.value);
+              }}
+            >
+              <option value="">Choose a report</option>
+              {reports.map((report) => (
+                <option key={report.id} value={report.id}>
+                  {report.title}, due {dayWords(report.dueOn)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <DateInput
+            id="change-due"
+            legend="When would you now send it?"
+            value={dueOn}
+            onChange={setDueOn}
+            error={errors.dueOn}
+          />
+        </>
+      )}
       {kind === 'time' && (
         <DateInput
           id="change-end"
@@ -235,6 +279,10 @@ function Ask({
 }
 
 function proposalOf(request: VariationRequest, currency: string): string | null {
+  if (request.proposedDueOn !== null) {
+    const day = dayWords(request.proposedDueOn);
+    return request.report === null ? `To ${day}` : `${request.report.title}, to ${day}`;
+  }
   if (request.proposedEndOn !== null) return `To finish by ${dayWords(request.proposedEndOn)}`;
   if (request.proposedAwardMinor !== null) {
     return `For an award of ${formatMoney({
@@ -290,9 +338,7 @@ function Requests({
             <li key={request.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-ink">
-                    {variationRequestKinds[request.kind].label}
-                  </span>
+                  <span className="block font-medium text-ink">{request.label}</span>
                   <span className="block text-sm text-muted">
                     Asked {dateOf(request.requestedAt)}
                     {request.by === null ? '' : ` by ${request.by}`}
@@ -323,10 +369,7 @@ function Requests({
                     onClick={() => void withdraw(request)}
                   >
                     Withdraw this ask
-                    <span className="sr-only">
-                      {' '}
-                      for {variationRequestKinds[request.kind].label.toLowerCase()}
-                    </span>
+                    <span className="sr-only"> for {labelInSentence(request.label)}</span>
                   </Button>
                 </div>
               )}
@@ -341,6 +384,8 @@ function Requests({
 function Changes({ application, list: first }: Loaded) {
   const [list, setList] = useState(first);
   const [notice, setNotice] = useState('');
+  // With no report still to send, there is no date to move.
+  const kinds = list.kinds.filter(({ kind }) => kind !== 'report' || list.reports.length > 0);
   return (
     <>
       <p role="status" className="text-body font-medium text-ink empty:hidden">
@@ -356,7 +401,7 @@ function Changes({ application, list: first }: Loaded) {
           }}
         />
       )}
-      {list.open && list.mayAsk && list.award !== null ? (
+      {list.open && list.mayAsk && list.award !== null && kinds.length > 0 ? (
         <Block title="Ask for a change">
           <p className="max-w-prose text-body text-ink">
             Tell the funder what you need and why. They will reply here, and we will email you when
@@ -365,6 +410,8 @@ function Changes({ application, list: first }: Loaded) {
           <Ask
             applicationId={application.id}
             award={list.award}
+            kinds={kinds}
+            reports={list.reports}
             onAsked={(next) => {
               setList(next);
               setNotice('Your ask is with the funder. We will email you when they reply.');
@@ -376,7 +423,9 @@ function Changes({ application, list: first }: Loaded) {
           <p className="max-w-prose text-body text-ink">
             {!list.open
               ? 'You can ask for a change once your grant has started, until it closes.'
-              : 'Only the applicant, or a colleague they let submit, can ask the funder for a change.'}
+              : list.mayAsk
+                ? 'Your funder does not take asks here. Write to them in your messages instead.'
+                : 'Only the applicant, or a colleague they let submit, can ask the funder for a change.'}
           </p>
         </Block>
       )}

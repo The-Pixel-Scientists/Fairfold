@@ -257,6 +257,13 @@ export const subjectTables: Readonly<
       'variation_id',
       'decided_by',
       'decided_at',
+      'logged',
+      'progress_report_id',
+      'proposed_due_on',
+      'moves',
+      'summary',
+      'report_date_change_id',
+      'made',
     ),
   },
   'grants.finance_reference': {

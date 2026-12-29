@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Migration 0381: colleagues on an application, handovers and a grantee's
-// asks to change their grant. Each tenant sees only its own.
+// asks to change their grant; and migration 0492, what a tenant calls each
+// kind of change. Each tenant sees only its own.
 
 import { describe, it } from 'vitest';
 
 import { expectCrossTenantDenial } from '../cross-tenant.ts';
-import { staffMessage } from '../notes/fixtures.ts';
-import { insertRow } from '../tenants.ts';
+import { applicantMessage } from '../notes/fixtures.ts';
+import { addMember, insertRow } from '../tenants.ts';
 import { addApplication, submit } from './application-fixtures.ts';
 
 describe('the colleague and variation request tables', { timeout: 60_000 }, () => {
@@ -49,10 +50,15 @@ describe('the colleague and variation request tables', { timeout: 60_000 }, () =
         tenant_id: owner.id,
         subject: 'Synthetic',
       });
+      await insertRow(client, 'grants.application_message', {
+        tenant_id: owner.id,
+        application_id: id,
+        thread_id: thread,
+      });
       const message = await insertRow(
         client,
         'app.message',
-        staffMessage(owner, thread, parts.member),
+        applicantMessage(owner, thread, parts.person),
       );
       return {
         tenant_id: owner.id,
@@ -62,5 +68,13 @@ describe('the colleague and variation request tables', { timeout: 60_000 }, () =
         requested_by: parts.member,
       };
     });
+  });
+
+  it("keeps each tenant's names for the kinds of change from every other tenant", async () => {
+    await expectCrossTenantDenial('grants.change_setting', async (client, owner) => ({
+      tenant_id: owner.id,
+      kinds: JSON.stringify([{ kind: 'time', label: 'Longer', about: '', used: true }]),
+      updated_by: await addMember(client, owner, ['programme_manager']),
+    }));
   });
 });

@@ -40,6 +40,7 @@ const changes = {
       submissionId: APPLICATION,
       grant: 'Eastmere Community Garden, Community Grants',
       kind: 'time',
+      label: 'More time',
       requestedAt: '2026-12-20T11:00:00.000Z',
     },
   ],

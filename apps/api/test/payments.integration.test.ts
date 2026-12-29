@@ -16,7 +16,9 @@ import {
   awardMessages,
   financeMessages as grantsMessages,
   termsMessages,
+  type Award,
   type Terms,
+  type VariationRequestList,
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -1473,6 +1475,89 @@ describe('an instalment of an award', () => {
         actual: null,
       }),
     ]);
+  });
+
+  it('changes as a message asked once somebody else approves it, and says which message', async () => {
+    const id = await awarded(tenantA, trust);
+    const at = <T>(method: 'GET' | 'POST' | 'PUT', path: string, payload?: object, actor = lead) =>
+      call<T & { detail?: string }>(
+        actor,
+        method,
+        `/submissions/${id}${path}`,
+        payload,
+        false,
+        '/api/console',
+      );
+    await ok(schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 750_000)] }, id));
+    const dates = { startsOn: '2026-01-01', endsOn: '2026-12-31', startedOn: null, endedOn: null };
+    await ok(at('PUT', '/dates', dates));
+    const askedIn = await asMigratorIn(tenantA.id, async (client) => {
+      await client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
+        id,
+        lead.id,
+      ]);
+      await client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
+                                       state, offered_at, offered_by, accepted_at)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3, 'accepted', now(), $3, now())`,
+        [tenantA.id, id, lead.id],
+      );
+      const conversationId = await insertRow(client, 'app.message_thread', {
+        tenant_id: tenantA.id,
+        subject: 'Synthetic subject',
+      });
+      await insertRow(client, 'grants.application_message', {
+        tenant_id: tenantA.id,
+        application_id: id,
+        thread_id: conversationId,
+      });
+      const {
+        rows: [application],
+      } = await client.query<{ applicant: string | null }>(
+        'SELECT applicant_person_id AS applicant FROM grants.application WHERE id = $1',
+        [id],
+      );
+      const applicant = application?.applicant ?? (await addPerson(client, tenantA));
+      const messageId = await insertRow(client, 'app.message', {
+        tenant_id: tenantA.id,
+        thread_id: conversationId,
+        side: 'applicant',
+        body: 'Synthetic ask.',
+        author_person_id: applicant,
+      });
+      return { conversationId, messageId };
+    });
+
+    const logged = await ok(
+      at<VariationRequestList>('POST', `/messages/${askedIn.messageId}/changes`, {
+        changes: [
+          { kind: 'time', endsOn: '2027-06-30' },
+          { kind: 'amount', awardMinor: 9_000_000 },
+        ],
+      }),
+    );
+    for (const { id: requestId } of logged.requests) {
+      await ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
+    }
+    const changes = async () =>
+      (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
+        ({ change }) => change,
+      );
+    expect(await changes()).toEqual([
+      { kind: 'variation', state: 'waiting' },
+      { kind: 'variation', state: 'waiting' },
+    ]);
+
+    const second = await addActor(tenantA, ['programme_manager']);
+    const { variations } = await ok(at<Award>('GET', '/award'));
+    expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
+    expect(variations[0]?.reason).toMatch(/^The grantee asked for this in a message on /);
+    for (const variation of variations) {
+      await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
+    }
+    expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
+    expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
+    expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
   });
 });
 

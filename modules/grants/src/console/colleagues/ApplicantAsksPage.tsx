@@ -16,6 +16,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  buttonClassName,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -23,7 +24,6 @@ import {
   decideHandover,
   listHandovers,
   listWaitingVariationRequests,
-  variationRequestKinds,
 } from '../../contracts/index.ts';
 import type { HandoverQueue, VariationRequestQueue } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
@@ -31,6 +31,7 @@ import { grantPath } from '../finance/paths.ts';
 import { formatMoment } from '../programme/format.ts';
 import { useNotice } from '../submissions/adjustments/useNotice.tsx';
 import { submissionPath } from '../submissions/paths.ts';
+import { CHANGE_KINDS_PATH } from '../variation-requests/paths.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 
 export const APPLICANT_ASKS_PATH = '/applicant-asks';
@@ -148,8 +149,7 @@ function Changes({ queue }: { queue: VariationRequestQueue }) {
                 {request.grant}
               </Link>
               <span className="text-sm text-muted">
-                {variationRequestKinds[request.kind].label}, asked{' '}
-                {formatMoment(request.requestedAt)}
+                {request.label}, asked {formatMoment(request.requestedAt)}
               </span>
             </li>
           ))}
@@ -161,11 +161,19 @@ function Changes({ queue }: { queue: VariationRequestQueue }) {
 
 function Asks() {
   const { state, retry } = useLoad(loadAsks);
+  const canManage = useCan('grants.programmes.manage');
   return (
     <>
       <PageHeader
         title={TITLE}
         description="Colleagues asking to become the applicant, and grantees asking to change their grant."
+        actions={
+          canManage && (
+            <Link to={CHANGE_KINDS_PATH} className={buttonClassName()}>
+              Kinds of change
+            </Link>
+          )
+        }
       />
       <WhenLoaded state={state} label="Loading the asks" retry={retry}>
         {({ handovers, changes }) =>

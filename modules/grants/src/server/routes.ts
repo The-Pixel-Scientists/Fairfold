@@ -92,6 +92,10 @@ export function grantsHandlers(
     CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
+  const { askForVariation: askForAwardChange, ...award } = awardHandlers({
+    ...deps,
+    schedule: finance.schedule,
+  });
   const handlers = {
     ...programmeSetUpHandlers(deps),
     ...formHandlers(deps),
@@ -108,7 +112,7 @@ export function grantsHandlers(
     ...commitmentHandlers(deps),
     ...lifecycleHandlers(deps),
     ...submissionFieldHandlers(deps),
-    ...awardHandlers({ ...deps, schedule: finance.schedule }),
+    ...award,
     ...termsHandlers({ ...deps, schedule: finance.schedule }),
     ...applicantBudgetHandlers(deps),
     ...applicantCountriesHandlers(deps),
@@ -131,7 +135,11 @@ export function grantsHandlers(
     ...documentHandlers(deps),
     ...historyHandlers(deps),
     ...colleagueHandlers(deps),
-    ...variationRequestHandlers(deps),
+    ...variationRequestHandlers({
+      ...deps,
+      schedule: finance.schedule,
+      askForVariation: askForAwardChange,
+    }),
     ...fellowshipHandlers({ ...deps, schedule: finance.schedule }),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };

@@ -7,7 +7,9 @@
 // send; a second invitation, to the group's volunteer coordinator, is still
 // waiting. Jordan has asked for more time to finish, which waits for the
 // grants team on the grant page, with the ask in a conversation of its own. Staff have
-// asked Priya something on her own, and her emailed answer waits for them.
+// asked Priya something on her own, and her emailed answer waits for them. Jordan has
+// also answered the reminder about a late report by email, asking for two things at once,
+// which the grants team has written down and not decided.
 
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 import type { PartWriter } from '../wave1/write.ts';
@@ -26,6 +28,9 @@ export const longDay = (date: string) =>
 
 const COLLEAGUE = ['Priya', 'Ramsden'] as const;
 const INVITED = ['Sam', 'Whitby'] as const;
+const ASKER = ['Jordan', 'Heslop'] as const;
+
+const inSentence = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
 
 export async function writeColleagues(writer: PartWriter): Promise<void> {
   const { client, insert, tenant, tenantId } = writer;
@@ -131,5 +136,86 @@ export async function writeColleagues(writer: PartWriter): Promise<void> {
     proposed_end_on: endOn,
     message_id: message,
     requested_by: found.membership,
+  });
+
+  await writeAnswerToReminder(writer, {
+    ...found,
+    email: personEmail(tenant, 'applicants', ASKER),
+  });
+}
+
+interface Grantee {
+  readonly application: string;
+  readonly person: string;
+  readonly email: string;
+}
+
+/** Jordan's answer to the reminder about the late report, and what it asks to change (ADR 0097). */
+async function writeAnswerToReminder(writer: PartWriter, grantee: Grantee): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const { rows: late } = await client.query<{ report: string; thread: string }>(
+    `SELECT r.id AS report, l.thread_id AS thread
+       FROM grants.progress_report r
+       JOIN grants.application_message l
+         ON l.tenant_id = r.tenant_id AND l.progress_report_id = r.id
+      WHERE r.tenant_id = $1 AND r.application_id = $2 AND r.state = 'due'
+        AND r.due_on < current_date
+      ORDER BY r.due_on LIMIT 1`,
+    [tenantId, grantee.application],
+  );
+  // The two largest lines of one period, so there is money to move.
+  const { rows: lines } = await client.query<{
+    category: string;
+    year: number;
+    quarter: number | null;
+  }>(
+    `SELECT category, year, quarter FROM grants.budget_line
+      WHERE tenant_id = $1 AND application_id = $2
+      ORDER BY year, quarter NULLS FIRST, planned_minor DESC, category LIMIT 2`,
+    [tenantId, grantee.application],
+  );
+  const [from, to] = lines;
+  if (late[0] === undefined || from === undefined || to === undefined) return;
+  const { report, thread } = late[0];
+  const dueOn = dateFromNow(24);
+  const body =
+    'Sorry this is late. Our coordinator left last month, and I am picking up the figures from ' +
+    `their notes. Could we have until ${longDay(dueOn)} to send it?\n\n` +
+    `We would also like to move £600 of the money for ${inSentence(from.category)} to ` +
+    `${inSentence(to.category)}. It is the same award, spent a little differently.`;
+  const message = await insert('app.message', {
+    tenant_id: tenantId,
+    thread_id: thread,
+    side: 'applicant',
+    body,
+    author_person_id: grantee.person,
+  });
+  await insert('grants.message_email', {
+    tenant_id: tenantId,
+    thread_id: thread,
+    person_id: grantee.person,
+    message_id: message,
+    from_name: ASKER.join(' '),
+    from_address: grantee.email,
+    state: 'added',
+    received_at: new Date(),
+  });
+  const logged = {
+    tenant_id: tenantId,
+    application_id: grantee.application,
+    message_id: message,
+    requested_by: writer.member('programme_manager'),
+    logged: true,
+  };
+  await insert('grants.variation_request', {
+    ...logged,
+    kind: 'report',
+    progress_report_id: report,
+    proposed_due_on: dueOn,
+  });
+  await insert('grants.variation_request', {
+    ...logged,
+    kind: 'budget',
+    moves: JSON.stringify([{ from, to, amountMinor: 60_000 }]),
   });
 }

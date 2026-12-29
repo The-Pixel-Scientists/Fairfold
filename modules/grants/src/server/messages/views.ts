@@ -14,6 +14,7 @@ import {
 } from '@pixel-scientists/domain/notes';
 import { peopleByIds } from '@pixel-scientists/party/server';
 
+import { inOrder } from '../../contracts/index.ts';
 import type {
   ApplicantConversation,
   ApplicantConversationDetail,
@@ -24,12 +25,15 @@ import type {
   StaffConversation,
   StaffConversationDetail,
 } from '../../contracts/index.ts';
+import { applicationCurrency } from '../currency.ts';
 import type { NotesPlatform } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { readAsks } from '../variation-requests/read.ts';
 import type { Conversation } from './conversations.ts';
 import { messageDb } from './tables.ts';
 
 type Reading = Pick<NotesPlatform, 'readThreads'>;
+type StaffReading = Pick<NotesPlatform, 'readThreads' | 'readBodies'>;
 
 interface Held {
   readonly conversation: Conversation;
@@ -137,7 +141,8 @@ const staffSummary = (held: Held, names: Names, heldCount: number): StaffConvers
 
 export async function staffConversation(
   tx: Tx,
-  notes: Reading,
+  notes: StaffReading,
+  applicationId: string,
   conversation: Conversation,
 ): Promise<StaffConversationDetail> {
   const held = await oneThread(tx, notes, conversation);
@@ -145,9 +150,17 @@ export async function staffConversation(
   const emails = await emailsOf(tx, messages);
   const deliveries = await deliveriesOf(tx, messages);
   const waiting = await heldEmails(tx, conversation.id);
+  const asks = await readAsks(
+    tx,
+    notes,
+    applicationId,
+    { side: 'staff' },
+    messages.flatMap(({ id, side }) => (side === 'applicant' ? [id] : [])),
+  );
   const reader = { audience: 'staff', readAt: held.thread.staffReadAt } as const;
   return {
     ...staffSummary(held, await namesOf(tx, [held]), waiting.length),
+    currency: await applicationCurrency(tx, applicationId),
     messages: messages.map((message) => {
       const email = emails.get(message.id);
       return {
@@ -155,6 +168,7 @@ export async function staffConversation(
         fromAddress: email?.fromAddress ?? null,
         files: email?.files ?? [],
         emailedTo: deliveries.get(message.id) ?? [],
+        changes: inOrder(asks.filter(({ askedIn }) => askedIn?.messageId === message.id)),
       };
     }),
     held: waiting,

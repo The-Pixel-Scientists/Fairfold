@@ -7,6 +7,7 @@ import {
   useAnnounce,
   useLeaveGuard,
   useLoad,
+  useLocation,
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -18,8 +19,11 @@ import type {
   StaffConversation,
   StaffConversationDetail,
   StaffConversationList,
+  VariationRequestList,
 } from '../../../contracts/index.ts';
 import { useParam } from '../../programme/Page.tsx';
+import { messageAnchor } from '../paths.ts';
+import { inOrder } from '../../../contracts/index.ts';
 import { ConversationsFrame } from './ConversationsFrame.tsx';
 import { loadConversation, loadConversations, markRead, postMessage } from './loaders.ts';
 import type { Place } from './loaders.ts';
@@ -91,7 +95,10 @@ function Open({
   onChanged: (conversation: StaffConversation) => void;
 }) {
   const [detail, setDetail] = useState(initial);
-  const [sent, setSent] = useState<string | null>(null);
+  const asked = useLocation().hash.slice(1);
+  const [shown, setShown] = useState(
+    () => initial.messages.find(({ id }) => messageAnchor(id) === asked)?.id ?? null,
+  );
   const announce = useAnnounce();
   const readers = readersOf(detail, list.people);
 
@@ -111,6 +118,32 @@ function Open({
     onChanged({ ...next, unreadCount: 0 });
   };
 
+  // What was asked for is in the answer already. A reply is a new message, which has to be read.
+  const changed = async ({ requests }: VariationRequestList, replied: boolean) => {
+    const byId = new Map(requests.map((request) => [request.id, request]));
+    const known = new Set(detail.messages.flatMap(({ changes }) => changes.map(({ id }) => id)));
+    change({
+      ...detail,
+      messages: detail.messages.map((message) => ({
+        ...message,
+        changes: [
+          ...message.changes.flatMap(({ id }) => byId.get(id) ?? []),
+          ...inOrder(
+            requests.filter(
+              ({ id, askedIn }) => !known.has(id) && askedIn?.messageId === message.id,
+            ),
+          ),
+        ],
+      })),
+    });
+    if (!replied) return;
+    try {
+      change(await loadConversation(place));
+    } catch {
+      announce('Your reply was sent. Reload the page to see it here.');
+    }
+  };
+
   return (
     <section aria-labelledby="conversation" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -128,7 +161,22 @@ function Open({
       </div>
       <ol aria-label="Messages, oldest first" className="flex flex-col">
         {detail.messages.map((message) => (
-          <Message key={message.id} place={place} message={message} focused={message.id === sent} />
+          <Message
+            key={message.id}
+            place={place}
+            message={message}
+            focused={message.id === shown}
+            changing={
+              list.awarded
+                ? {
+                    currency: detail.currency,
+                    onChanged: (asks, replied) => {
+                      void changed(asks, replied);
+                    },
+                  }
+                : null
+            }
+          />
         ))}
       </ol>
       {detail.held.length > 0 && (
@@ -168,7 +216,7 @@ function Open({
           repliesByEmail={list.repliesByEmail}
           onSent={(next) => {
             change(next);
-            setSent(next.messages.at(-1)?.id ?? null);
+            setShown(next.messages.at(-1)?.id ?? null);
             announce('Message sent');
           }}
         />

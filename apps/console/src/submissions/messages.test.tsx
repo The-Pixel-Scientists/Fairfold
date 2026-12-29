@@ -81,6 +81,7 @@ const message = (
   fromAddress: null,
   files: [],
   emailedTo: [],
+  changes: [],
   ...change,
 });
 
@@ -88,7 +89,13 @@ const opened = (
   messages: readonly StaffConversationMessage[],
   change: Partial<StaffConversationDetail> = {},
 ): StaffConversationDetail =>
-  staffConversationDetailSchema.parse({ ...conversation(), messages, held: [], ...change });
+  staffConversationDetailSchema.parse({
+    ...conversation(),
+    currency: 'GBP',
+    messages,
+    held: [],
+    ...change,
+  });
 
 const reads = (extra = {}) => ({
   ...manager(),

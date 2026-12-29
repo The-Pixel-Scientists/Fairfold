@@ -51,6 +51,7 @@ const TEXT_CHECKS = [
   'score_comment_text',
   'task_template_detail_text',
   'variation_reason_text',
+  'variation_request_summary_text',
 ];
 
 /** Each check in the grants schema whose name ends in _text, by name, with its pattern. */

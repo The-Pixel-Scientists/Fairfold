@@ -1202,6 +1202,22 @@ export function composeModules(
       route(variationRequestRoutes.withdrawVariationRequest, grants.withdrawVariationRequest),
       route(variationRequestRoutes.listVariationRequests, grants.listVariationRequests),
       route(variationRequestRoutes.answerVariationRequest, grants.answerVariationRequest),
+      route(variationRequestRoutes.withdrawLoggedChange, grants.withdrawLoggedChange),
+      route(variationRequestRoutes.getChangeOptions, grants.getChangeOptions),
+      route(variationRequestRoutes.logChanges, grants.logChanges, {
+        replay: ({ tx, context, input: { params } }) =>
+          grants.listVariationRequests({
+            tx,
+            context,
+            input: { params: { submissionId: params.submissionId } },
+          }),
+      }),
+      route(variationRequestRoutes.getChangeKinds, grants.getChangeKinds),
+      route(
+        variationRequestRoutes.setChangeKinds,
+        grants.setChangeKinds,
+        settingsChange('grants.change_setting'),
+      ),
       route(
         variationRequestRoutes.listWaitingVariationRequests,
         grants.listWaitingVariationRequests,

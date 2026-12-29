@@ -24,3 +24,12 @@ export const newConversationPath = (submissionId: string) =>
 
 export const conversationPath = (submissionId: string, conversationId: string) =>
   `${conversationsPath(submissionId)}/${conversationId}`;
+
+/** What a message is called on its conversation's page, for a link to lead to it. */
+export const messageAnchor = (messageId: string) => `message-${messageId}`;
+
+/** The message a change was asked for in, open in its conversation. */
+export const messagePath = (
+  submissionId: string,
+  { conversationId, messageId }: { conversationId: string; messageId: string },
+) => `${conversationPath(submissionId, conversationId)}#${messageAnchor(messageId)}`;

@@ -23,6 +23,7 @@ import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { NEW_VOTE_PATH, VOTES_PATH } from './votes/words.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
+import { CHANGE_KINDS_PATH } from './variation-requests/paths.ts';
 
 /** Only real ids are the addresses of programmes, rounds and stages, so `/programmes/new` and typing mistakes never reach them. */
 const ids: SearchSchema<Params> = {
@@ -265,6 +266,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: '/applicant-asks',
     title: 'Asks from applicants',
     load: () => import('./colleagues/ApplicantAsksPage.tsx'),
+  },
+  {
+    path: CHANGE_KINDS_PATH,
+    title: 'Kinds of change',
+    load: () => import('./variation-requests/ChangeKindsPage.tsx'),
   },
   {
     path: '/submissions/:submissionId',

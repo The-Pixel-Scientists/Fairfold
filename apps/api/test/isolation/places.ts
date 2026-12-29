@@ -186,6 +186,11 @@ export const places: Readonly<Record<string, Place>> = {
     { submissionId: 'l.application_id', conversationId: 'e.thread_id', fileId: 'f.file_id' },
     'f.file_id IS NOT NULL',
   ),
+  '/console/submissions/:submissionId/messages/:messageId/changes': of(
+    'app.message m JOIN grants.application_message l ON l.thread_id = m.thread_id',
+    { submissionId: 'l.application_id', messageId: 'm.id' },
+    "m.side = 'applicant'",
+  ),
   '/console/submissions/:submissionId/decision/email': of(
     'grants.decision_email e JOIN grants.decision d ON d.id = e.decision_id',
     { submissionId: 'd.application_id' },

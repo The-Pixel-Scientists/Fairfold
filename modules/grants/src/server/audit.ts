@@ -190,6 +190,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.decision_email.resent': decisionEmail,
   'grants.export.downloaded': aggregate,
   'grants.publisher_setting.changed': configuration,
+  'grants.change_setting.changed': configuration,
   'grants.adjustment.granted': adjustment,
   'grants.adjustment.revoked': adjustment,
   // The entity is the application, since a withdrawal deletes the response;
@@ -255,6 +256,8 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.variation_asked': application,
   'grants.application.variation_ask_withdrawn': application,
   'grants.application.variation_ask_answered': application,
+  'grants.application.change_logged': application,
+  'grants.application.change_log_withdrawn': application,
   // The subject is the fellow, who applied.
   'grants.application.fellowship_set': application,
   'grants.application.fellowship_person_added': application,

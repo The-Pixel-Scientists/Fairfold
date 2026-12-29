@@ -3,6 +3,7 @@
 // A grantee asking to change their grant (#242): the kind of change, the
 // date it needs, the words, and the funder's answer once there is one.
 
+import { shippedChangeKinds } from '@pixel-scientists/grants/contracts';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -16,12 +17,15 @@ setUpPortalTests();
 
 const page = `/northfield/applications/${APPLICATION_ID}/changes`;
 const route = `/portal/applications/${APPLICATION_ID}/variation-requests`;
+const REPORT = '00000000-0000-4000-8000-000000000c02';
 const awarded = application({ status: 'awarded', submittedAt: '2026-10-21T12:00:00.000Z' });
 
 const none = {
   open: true,
   mayAsk: true,
   award: { amountMinor: 2_500_000, currency: 'GBP' },
+  kinds: shippedChangeKinds,
+  reports: [{ id: REPORT, title: 'First year report', dueOn: '2027-01-10' }],
   requests: [],
 };
 
@@ -31,7 +35,14 @@ const waiting = {
     {
       id: '00000000-0000-4000-8000-000000000c01',
       kind: 'time',
+      label: 'More time',
       state: 'waiting',
+      report: null,
+      proposedDueOn: null,
+      moves: [],
+      logged: false,
+      change: null,
+      askedIn: null,
       details: 'The roofer cannot start until spring.',
       proposedEndOn: '2027-09-30',
       proposedAwardMinor: null,
@@ -86,11 +97,51 @@ describe('changes to a grant', () => {
         body: {
           kind: 'time',
           details: 'The roofer cannot start until spring.',
+          reportId: null,
+          proposedDueOn: null,
           proposedEndOn: '2027-09-30',
           proposedAwardMinor: null,
         },
       },
     ]);
+  });
+
+  it('asks for a later report, by the funder’s own name for it, and leaves out what it does not take', async () => {
+    const user = userEvent.setup();
+    const kinds = shippedChangeKinds.map((kind) => ({
+      ...kind,
+      label: kind.kind === 'report' ? 'Report extension' : kind.label,
+      used: kind.kind !== 'amount',
+    }));
+    const sent = open(
+      { ...none, kinds: kinds.filter(({ used }) => used) },
+      { [`POST ${route}`]: ok(none) },
+    );
+
+    await user.click(await screen.findByRole('radio', { name: /Report extension/ }));
+    expect(screen.queryByRole('radio', { name: /A different award/ })).toBeNull();
+    await user.type(
+      screen.getByLabelText('What do you want to change, and why?'),
+      'Our coordinator left.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send your ask' }));
+    expect(await screen.findByText('Choose the report.', { selector: 'a' })).toBeTruthy();
+    expect(screen.getByText('Enter the new date for the report.', { selector: 'a' })).toBeTruthy();
+
+    await user.selectOptions(
+      screen.getByLabelText('Which report?'),
+      'First year report, due 10 January 2027',
+    );
+    await user.type(screen.getByLabelText('Day'), '31');
+    await user.type(screen.getByLabelText('Month'), '1');
+    await user.type(screen.getByLabelText('Year'), '2027');
+    await user.click(screen.getByRole('button', { name: 'Send your ask' }));
+    expect(await screen.findByText(/Your ask is with the funder/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${route}`)?.body).toMatchObject({
+      kind: 'report',
+      reportId: REPORT,
+      proposedDueOn: '2027-01-31',
+    });
   });
 
   it('shows the funder’s answer, and tells a colleague who may not ask', async () => {

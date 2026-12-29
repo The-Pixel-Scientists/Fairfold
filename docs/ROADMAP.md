@@ -174,7 +174,10 @@ These are built and on the main branch, and come out with v1.1. No date is set.
   changed. A tool's settings keep both people's changes.
 - **Conversations.** A grant holds any number, each with everyone at the
   recipient or with one person. They go out as email, replies come back into
-  them, and reminders and decisions are recorded there too.
+  them, and reminders and decisions are recorded there too
+  ([guide](admin/conversations.md)).
+- **Changes from a message.** Everything one email asks for is written down in
+  one go, decided one by one, and linked both ways to the change it led to.
 - **Original, agreed and actual.** Each grant shows its dates, award, payments,
   reports and budget as first agreed, as agreed now and as they happened
   ([guide](admin/grant-dates.md)).

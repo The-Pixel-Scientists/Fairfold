@@ -249,6 +249,7 @@ export function messageHandlers(deps: ConversationDependencies) {
     return staffConversation(
       tx,
       deps.notes,
+      applicationId,
       await conversationIn(tx, applicationId, conversationId),
     );
   }
@@ -274,7 +275,7 @@ export function messageHandlers(deps: ConversationDependencies) {
       action: 'grants.application.messages_viewed',
       entityId: applicationId,
     });
-    return staffConversation(args.tx, deps.notes, conversation);
+    return staffConversation(args.tx, deps.notes, applicationId, conversation);
   }
 
   async function sendStaffMessage(
@@ -292,7 +293,7 @@ export function messageHandlers(deps: ConversationDependencies) {
       authorId: context.membership.id,
       wordsInEmail,
     });
-    return staffConversation(tx, deps.notes, conversation);
+    return staffConversation(tx, deps.notes, applicationId, conversation);
   }
 
   async function markStaffConversationRead(
@@ -366,7 +367,7 @@ export function messageHandlers(deps: ConversationDependencies) {
         ...(messageId === null ? {} : { 'app.message.id': { after: messageId } }),
       },
     });
-    return staffConversation(tx, deps.notes, conversation);
+    return staffConversation(tx, deps.notes, applicationId, conversation);
   }
 
   return {

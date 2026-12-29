@@ -225,12 +225,21 @@ export function financeHandlers(
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
     }
+    return writeBudget(tx, context, submissionId, input.body.lines);
+  }
+
+  /** Gives an application its whole budget. The caller has locked the application. */
+  async function writeBudget(
+    tx: Tx,
+    context: Pick<Args<unknown>['context'], 'audit' | 'membership'>,
+    submissionId: string,
+    lines: BudgetInput['lines'],
+  ): Promise<Budget> {
     // A budget is replaced whole, so what was first agreed is written down before it goes.
     await keepOriginal(tx, context, submissionId, null);
     const db = financeDb(tx);
     const before = await readBudget(tx, submissionId);
     await db.deleteFrom('grants.budget_line').where('application_id', '=', submissionId).execute();
-    const { lines } = input.body;
     if (lines.length > 0) {
       await db
         .insertInto('grants.budget_line')
@@ -566,7 +575,7 @@ export function financeHandlers(
 
   return {
     /** Not routes: what the award handlers share with these. */
-    schedule: { readPayments, readBudget, writeSchedule },
+    schedule: { readPayments, readBudget, writeBudget, writeSchedule },
     getSubmissionCountries,
     setSubmissionCountries,
     getBudget,

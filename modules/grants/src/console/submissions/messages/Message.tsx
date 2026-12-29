@@ -9,10 +9,13 @@ import type {
   HeldEmail,
   StaffConversationDetail,
   StaffConversationMessage,
+  VariationRequestList,
 } from '../../../contracts/index.ts';
 import { formatMoment } from '../../programme/format.ts';
+import { MessageChanges } from '../../variation-requests/MessageChanges.tsx';
 import { Body } from '../notes/Body.tsx';
 import { nameOf } from '../notes/words.ts';
+import { messageAnchor } from '../paths.ts';
 import { decideHeld, fileHref } from './loaders.ts';
 import type { Place } from './loaders.ts';
 import { deliveryLines, heldWords, personName, refusalWords } from './words.ts';
@@ -62,11 +65,17 @@ export function Message({
   place,
   message,
   focused,
+  changing,
 }: {
   place: Place;
   message: StaffConversationMessage;
-  /** Just sent from here, so focus goes to it. */
+  /** Just sent from here, or what a link led to, so focus goes to it. */
   focused: boolean;
+  /** Set on a grant, where what a grantee writes can lead to a change of it. */
+  changing: {
+    readonly currency: string;
+    readonly onChanged: (list: VariationRequestList, replied: boolean) => void;
+  } | null;
 }) {
   const element = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -76,6 +85,7 @@ export function Message({
   return (
     <li
       ref={element}
+      id={messageAnchor(message.id)}
       tabIndex={-1}
       className="flex flex-col gap-2 border-t border-divider py-5 last:pb-0"
     >
@@ -96,6 +106,14 @@ export function Message({
           {text}
         </p>
       ))}
+      {changing !== null && message.side === 'applicant' && (
+        <MessageChanges
+          submissionId={place.submissionId}
+          messageId={message.id}
+          changes={message.changes}
+          {...changing}
+        />
+      )}
     </li>
   );
 }
