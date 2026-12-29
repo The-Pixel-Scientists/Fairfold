@@ -154,6 +154,22 @@ describe('a row that was in a payout, whatever the site calls it', () => {
   });
 });
 
+describe('an amount in another currency than the file', () => {
+  it('is listed, whichever of its amounts says so', () => {
+    const { rows, unread } = read(
+      [
+        'Donation Reference,Donation Date,Donation Amount,Fee,Net Amount',
+        'D1,01/12/2026,€20.00,€0.40,€19.60',
+        'D2,01/12/2026,20.00,0.40,EUR 19.60',
+        'D3,01/12/2026,£20.00,£0.40,£19.60',
+        'D4,01/12/2026,-€5.00,,-€5.00',
+      ].join('\n'),
+    );
+    expect(rows.map(({ reference }) => reference)).toEqual(['D3']);
+    expect(unread).toEqual([2, 3, 5].map((line) => ({ line, why: 'It is in EUR, not GBP.' })));
+  });
+});
+
 describe('a dispute in an Enthuse file', () => {
   const kinds = (...lines: string[]) => {
     const { rows, unread } = read(

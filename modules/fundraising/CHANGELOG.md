@@ -28,6 +28,8 @@ release brought is on the
 
 - A gift written 12,50 in a file was read as 1,250.00. It is now shown as a row
   that could not be read.
+- A gift written in another currency, such as EUR 50.00, was recorded in the file's own
+  currency. It is now shown as a row that could not be read.
 - The same file of gifts sent twice no longer records its unnamed gifts again.
 
 ## Up to v1.1.2

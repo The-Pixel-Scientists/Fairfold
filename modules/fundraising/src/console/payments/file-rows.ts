@@ -9,6 +9,7 @@ import type { CsvRow } from '@pixel-scientists/domain/platform';
 import {
   asSold,
   fullIdOf,
+  inAnotherCurrency,
   PAYMENT_REFERENCE_PATTERN,
   paymentFileKind,
   readSignedAmount,
@@ -145,6 +146,13 @@ export function readPaymentRows(
     }
     if (cell('currency') !== '' && cell('currency').toUpperCase() !== currency) {
       wrong(`It is in ${cell('currency')}. Take in one currency at a time.`);
+      return;
+    }
+    const [abroad] = (['amount', 'net', 'fee', 'giftAid'] as const).flatMap(
+      (field) => inAnotherCurrency(cell(field), currency) ?? [],
+    );
+    if (abroad !== undefined) {
+      wrong(abroad);
       return;
     }
     monthFirst ||= isMonthFirst(cell('takenOn')) || isMonthFirst(cell('payoutOn'));

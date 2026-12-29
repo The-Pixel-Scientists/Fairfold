@@ -268,7 +268,8 @@ refuses the file and says which paying-in to undo.
 
 A day such as 03/04/2027 is read as 3 April. If any day can only be written month
 first, the page warns you, because the others may be wrong too. Amounts written with
-a comma before the pence, such as 12,50, are not read.
+a comma before the pence, such as 12,50, are not read. Nor is an amount in another
+currency than the one you chose, such as EUR 50.00 in a file of pounds.
 
 A dispute can be lost or won. Fairfold goes by the minus sign: below zero, the money
 went out, and above zero it came back to you. If nothing in the file is below zero,
