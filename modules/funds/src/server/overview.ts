@@ -19,7 +19,7 @@ import {
 import { fundsDb, type Args, type FundsDependencies } from './context.ts';
 import { choosePeriod } from './periods.ts';
 
-/** What came in that no fund has, for each currency. */
+/** What came in that no fund has, for each currency. A fee is no income, so none is in it. */
 function strays({ stray }: Book): FundsOverview['strayIncome'] {
   return [...Map.groupBy(stray, ({ currency }) => currency)]
     .map(([currency, some]) => ({

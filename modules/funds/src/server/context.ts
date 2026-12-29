@@ -106,8 +106,7 @@ export interface SourceUse {
 
 /** What came in on a day, or went back, as the tool that recorded it tells it. */
 export interface SourceIncome extends Income {
-  readonly kind: 'gift' | 'gift_aid';
-  /** Null where nobody named a fund for it. */
+  /** Null where nobody named a fund for it. A fee names none. */
   readonly fundId: string | null;
   readonly currency: Currency;
 }

@@ -86,9 +86,9 @@ export interface Book {
   /** The flows of every use that draw on a fund, by fund id. */
   readonly flowsOf: (fundId: string) => readonly FundFlow[];
   readonly budgetOf: (fundId: string, periodId: string) => BudgetRecord | undefined;
-  /** What came in for a fund in its own currency, by fund id. */
+  /** What came in for a fund in its own currency, by fund id, and the fees that come off it. */
   readonly incomeOf: (fundId: string) => readonly Income[];
-  /** What came in that belongs to no fund, or is in a currency its fund does not have. */
+  /** What came in that belongs to no fund, or is in a currency its fund does not have. Fees too. */
   readonly stray: readonly SourceIncome[];
   /** The latest figure the accounts gave for a fund. */
   readonly figureOf: (fundId: string) => AccountsFigure | null;
@@ -227,7 +227,11 @@ export async function readFigures(tx: Tx, fundId?: string) {
   }));
 }
 
-/** Which fund income counts in: the one named for it, or the one set for income with none. */
+/**
+ * Which fund income counts in: the one named for it, or the one set for income
+ * with none. A fee names no fund, so it comes off the one set for income with
+ * none, as the accounts have it.
+ */
 export function placedIncome(
   incomes: readonly SourceIncome[],
   funds: ReadonlyMap<string, Pick<FundRecord, 'currency'>>,
