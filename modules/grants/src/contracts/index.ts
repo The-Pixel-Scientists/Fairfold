@@ -136,12 +136,14 @@ export {
   reviewerCandidatesSchema,
   reviewerPoolSchema,
   reviewerRefSchema,
+  withheldSchema,
   type Assigned,
   type Assignment,
   type AssignmentList,
   type ReviewerCandidates,
   type ReviewerPool,
   type ReviewerRef,
+  type Withheld,
 } from './assessment/answers.ts';
 export {
   assignReviewersAutomatically,
@@ -767,6 +769,7 @@ export {
   signingSettingInputSchema,
   signingSettingSchema,
   type AgreementSignature,
+  type SignedCondition,
   type SigningSetting,
   type SigningSettingInput,
 } from './award/signatures.ts';

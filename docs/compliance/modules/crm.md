@@ -2,7 +2,7 @@
 
 CRM is where staff find, tidy and organise the organisations and people they
 work with. See the [CRM guides](../../../modules/crm/docs/index.md). This page
-describes v1.1.2.
+describes v1.2.0.
 
 ## Personal data it holds
 
@@ -26,6 +26,10 @@ classified here, so do not type any into a note.
 - A merge and an import each ask the person to confirm it is them. Every merge
   keeps what it changed, so it can be undone, except where a tool joined two
   records into one: the review before the merge says so.
+- An email can be dropped on a record, and is kept there with its attachments,
+  which are checked for viruses first. It is filed with everyone in your records
+  who is in it, so a subject access request finds it, and erasing one of them
+  clears it for all of them ([guide](../../admin/keep-an-email.md)).
 - Being on a list or in a segment is not consent to be contacted.
 - Import rows and jobs are deleted by the nightly retention job:
   `packages/db/test/crm/retention.test.ts`.
@@ -41,4 +45,4 @@ classified here, so do not type any into a note.
 
 ## Open items
 
-- Recording a note, call, meeting or email by hand is through the API only.
+- Recording a note, call or meeting by hand is through the API only.

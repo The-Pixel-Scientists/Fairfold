@@ -29,6 +29,7 @@ import {
   consoleOrganisation,
   createOrganisation as insertOrganisation,
   listOrganisations as findOrganisations,
+  survivorOf,
   organisationsOfContact,
   portalOrganisation,
   updateOrganisation,
@@ -302,6 +303,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       .where('id', '=', personId)
       .executeTakeFirst();
     if (person === undefined) throw notFound();
+    const mergedInto = await survivorOf(db, personId);
     await context.audit.read({ action: 'party.person.viewed', entityId: personId });
     return {
       id: person.id,
@@ -315,6 +317,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       })),
       consents: await currentConsents(db, personId),
       updatedAt: person.updated_at.toISOString(),
+      ...(mergedInto === null ? {} : { mergedInto }),
     };
   }
 

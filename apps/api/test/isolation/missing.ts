@@ -311,7 +311,6 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'app.approval_request',
     'forms.response',
     'governance.policy_version',
-    'finance.bank_line',
   ];
   for (const table of checked) await client.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`);
   // The files a profile and a copy of one name are ones the walk's storage can send.
@@ -1029,21 +1028,7 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'dca.project',
   );
   await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
-  // Payments. One that nobody has matched to a bank's file yet, since each is matched once.
-  const { id: paidRequest = '' } = await one(
-    `SELECT id FROM finance.payment_request
-      WHERE status = 'paid' AND NOT EXISTS (
-        SELECT 1 FROM finance.bank_line_payment p WHERE p.payment_request_id = payment_request.id)`,
-    'finance.payment_request',
-  );
-  const bankLine = await make('finance.bank_line', {
-    left_on: '2026-05-01',
-    amount_minor: 10_000,
-    currency: 'GBP',
-    matched_by: member,
-  });
-  await make('finance.bank_line_payment', { line_id: bankLine, payment_request_id: paidRequest });
-  // The demo is linked to practice accounts, which take no file.
+  // Payments. The demo is linked to practice accounts, which take no file.
   const { id: accountsLink = '' } = await one(
     "SELECT id FROM finance.accounts_link WHERE status <> 'ended'",
     'finance.accounts_link',

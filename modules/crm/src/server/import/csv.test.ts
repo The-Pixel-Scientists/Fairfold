@@ -83,7 +83,11 @@ describe('readCsv', () => {
   it('stops at the row cap, counting a header row, and at the column cap', async () => {
     expect(await read('a\nb\nc\n', 3)).toHaveLength(3);
     expect(await failure(read('a\nb\nc\nd\n', 3))).toBe('too_many_rows');
-    expect(await failure(read('\n'.repeat(10), 3))).toBe('too_many_rows');
+    // Empty rows are not rows: a spreadsheet saves any number of them under its records.
+    expect(await read(`a\n\n,,\n" "\nb\n${'\n'.repeat(5)}c\n`, 3)).toHaveLength(11);
+    expect(await failure(read('a\n\nb\n\nc\n\nd\n', 3))).toBe('too_many_rows');
+    // Still, only so many are held.
+    expect(await failure(read('\n'.repeat(13), 3))).toBe('too_many_rows');
     const wide = (n: number) => Array.from({ length: n }, () => 'x').join(',');
     expect(await read(wide(IMPORT_MAX_COLUMNS))).toHaveLength(1);
     expect(await failure(read(wide(IMPORT_MAX_COLUMNS + 1)))).toBe('too_many_columns');

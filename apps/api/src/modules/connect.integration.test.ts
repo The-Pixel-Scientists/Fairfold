@@ -374,6 +374,58 @@ describe('webhooks', () => {
     expect(notTheirs.statusCode).toBe(400);
   });
 
+  it('take only an address a delivery could reach, said at the field when the webhook is made or moved', async () => {
+    const client = await newClient(adminA);
+    const words =
+      'Enter an address on the public internet. Fairfold cannot send to a private network or to this server.';
+    for (const url of [
+      'https://127.0.0.1/hook',
+      'https://10.0.0.5/x',
+      'https://192.168.1.20:8443/x',
+      'https://[::1]/x',
+      'https://[fd00::1]/x',
+      'https://169.254.169.254/latest',
+      'https://2130706433/x',
+      'https://localhost/x',
+      'https://hooks.localhost/x',
+    ]) {
+      const refused = await send(
+        adminA,
+        'POST',
+        '/console/webhooks',
+        webhookBody(client.id, { url }),
+      );
+      expect(refused.statusCode, url).toBe(400);
+      expect(refused.json<{ errors: unknown }>().errors, url).toEqual([
+        { field: 'url', message: words },
+      ]);
+    }
+    expect(
+      await rowsOf(tenantA, 'SELECT id FROM connect.webhook WHERE client_id = $1', [client.id]),
+    ).toEqual([]);
+
+    // A public literal and a name are taken; where a name leads is checked at each delivery.
+    const literal = webhookBody(client.id, { url: 'https://93.184.216.34/hook' });
+    const made = await newWebhook(adminA, client.id, literal);
+    const moved = await send(adminA, 'PUT', `/console/webhooks/${made.id}`, {
+      url: 'https://10.0.0.5/x',
+      eventTypes: literal.eventTypes,
+      paused: false,
+    });
+    expect(moved.statusCode).toBe(400);
+
+    // One made before the check keeps its address and can still be paused.
+    await rowsOf(tenantA, `UPDATE connect.webhook SET url = 'https://10.0.0.5/x' WHERE id = $1`, [
+      made.id,
+    ]);
+    const paused = await send(adminA, 'PUT', `/console/webhooks/${made.id}`, {
+      url: 'https://10.0.0.5/x',
+      eventTypes: literal.eventTypes,
+      paused: true,
+    });
+    expect(paused.statusCode).toBe(200);
+  });
+
   it('are made without a secret, given one once, changed, paused and removed', async () => {
     const client = await newClient(adminA);
     const body = webhookBody(client.id);

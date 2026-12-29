@@ -27,6 +27,7 @@ import {
   useRecordTitle,
   useWording,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -409,6 +410,7 @@ function StipendPanel({ view, fellowship, open, setOpen, form, canChange }: Part
 }
 
 function ChangesPanel({ fellowship, open, setOpen, form, canChange, today }: PartProps) {
+  const tenantDay = useTenantDay();
   const word = useFellowshipWord();
   const pause = pauseToReturnFrom(oldestFirst(fellowship));
   const ended = fellowship.changes[0]?.kind === 'early_end';
@@ -466,7 +468,7 @@ function ChangesPanel({ fellowship, open, setOpen, form, canChange, today }: Par
         <span className="block min-w-28 whitespace-normal">
           {nameOf(change.recordedBy.name)}
           <span className="block text-sm text-muted">
-            {formatDate(change.recordedAt.slice(0, 10))}
+            {formatDate(tenantDay(change.recordedAt))}
           </span>
         </span>
       ),

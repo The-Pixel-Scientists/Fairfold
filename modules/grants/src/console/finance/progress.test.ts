@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ReportedAnswer } from '../../contracts/index.ts';
-import { answerOrder, answerText, needsOf, tallyOf } from './progress.ts';
+import { answerOrder, answerText, lateReportWords, needsOf, tallyOf } from './progress.ts';
 
 const none = {
   reports_late: 0,
@@ -16,7 +16,7 @@ const none = {
 
 const rows = (...answers: (ReportedAnswer | null)[]) =>
   answers.map((answer) => ({
-    latestReport: { title: 'Year 1', sentAt: '2027-01-02T09:00:00.000Z', answer },
+    latestReport: { title: 'Year 1', sentAt: '2027-01-02T09:00:00.000Z', asked: true, answer },
   }));
 
 const chosen = (...words: string[]): ReportedAnswer => ({ kind: 'chosen', words });
@@ -29,6 +29,18 @@ describe('how a grant is doing, in words', () => {
         ({ text }) => text,
       ),
     ).toEqual(['2 reports late', 'Past its end date', 'Report to review']);
+  });
+
+  it('says which report is late, by how long, and where it stands', () => {
+    const late = { title: 'Year 1', dueOn: '2027-01-24', sentBackAt: null, reminders: 0 };
+    const today = '2027-02-01';
+    expect(lateReportWords(late, today)).toBe('“Year 1”, 8 days late. No reminder sent.');
+    expect(lateReportWords({ ...late, reminders: 2 }, today)).toBe(
+      '“Year 1”, 8 days late. 2 reminders sent.',
+    );
+    expect(lateReportWords({ ...late, sentBackAt: '2027-01-28T10:00:00.000Z' }, today)).toBe(
+      '“Year 1”, 8 days late. Sent back on 28 January 2027.',
+    );
   });
 
   it('writes and sorts each kind of answer', () => {

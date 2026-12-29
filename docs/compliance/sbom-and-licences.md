@@ -6,8 +6,8 @@ software and where it came from, how to verify it, and which licences apply.
 ## Status
 
 **Current release:**
-[v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2),
-29 December 2026. The images are public, at
+[v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0),
+30 December 2026. The images are public, at
 `ghcr.io/the-pixel-scientists/fairfold`, and are built, scanned and signed by
 `.github/workflows/release.yml`.
 
@@ -40,7 +40,7 @@ the tag. Replace the placeholders.
 
 ```sh
 registry="ghcr.io/the-pixel-scientists/fairfold"
-tag="v1.1.2"
+tag="v1.2.0"
 digest="sha256:<image digest>"
 ref="$registry/api@$digest"
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$tag"
