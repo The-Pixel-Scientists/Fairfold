@@ -121,6 +121,7 @@ export {
 } from './export/publication.ts';
 export { baseConverter, type BaseConverter } from './currency.ts';
 export { grantsWarehouse } from './warehouse.ts';
+export { applicationsForFigures } from './warehouse-tables.ts';
 export { triageProposals } from './triage/proposals.ts';
 export { grantsErasure } from './erasure.ts';
 export { grantsRepoint } from './party-repoint.ts';

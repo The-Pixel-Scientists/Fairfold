@@ -9,17 +9,19 @@ import {
   PageHeading,
   useCan,
 } from '@pixel-scientists/ui';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 
 import { FeedsSection } from './FeedsSection.tsx';
 import { PersonalDataSection } from './PersonalDataSection.tsx';
+import { SourcesSection } from './SourcesSection.tsx';
 import { WarehouseSection } from './WarehouseSection.tsx';
 
-/** The funder's downloads: the 360Giving file and the warehouse snapshot, each for those who may take it. */
+/** What goes out to other tools and what comes back: the 360Giving file, the warehouse snapshot and feeds, and figures, each for those who may see it. */
 export default function DataPage() {
   const threeSixtyGiving = useCan('grants.data.export');
   const warehouse = useCan('platform.warehouse.export');
   const feeds = useCan('platform.warehouse_feeds.manage');
+  const [feedsArchived, setFeedsArchived] = useState(0);
   if (!threeSixtyGiving && !warehouse && !feeds) {
     return (
       <div className="flex flex-col gap-stack">
@@ -46,7 +48,14 @@ export default function DataPage() {
         </Suspense>
       )}
       {warehouse && <WarehouseSection />}
-      {feeds && <FeedsSection />}
+      {feeds && (
+        <FeedsSection
+          onArchived={() => {
+            setFeedsArchived((count) => count + 1);
+          }}
+        />
+      )}
+      {feeds && <SourcesSection key={feedsArchived} />}
       {feeds && <PersonalDataSection />}
     </div>
   );

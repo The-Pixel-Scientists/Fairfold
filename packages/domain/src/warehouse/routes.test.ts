@@ -15,6 +15,7 @@ describe('warehouse routes', () => {
       new Set([
         ...Object.values(warehouse.warehouseRoutes),
         ...Object.values(warehouse.warehouseFeedRoutes),
+        ...Object.values(warehouse.warehouseSourceRoutes),
         ...Object.values(warehouse.warehousePersonalRoutes),
       ]),
     );

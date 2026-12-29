@@ -7,10 +7,12 @@
 // personal data. Values stay on the records, so a removed field's values
 // wait, unread, for the field to come back.
 
+import type { DB } from '@pixel-scientists/db/generated/app';
 import {
   customFieldRecords,
   customFieldTypes,
   readCustomFields,
+  readFigures,
   type CustomField,
 } from '@pixel-scientists/domain/platform';
 import type {
@@ -20,6 +22,7 @@ import type {
 } from '@pixel-scientists/domain/platform/settings';
 
 import type { TenantTransaction } from '../../database.ts';
+import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { settingsTables } from './tables.ts';
 
@@ -44,6 +47,37 @@ function line(field: CustomField): string {
   return `field ${field.key}: ${words.slice(0, 160)}`;
 }
 
+/**
+ * A segment or a saved filter finds a field by its key, so a new field never
+ * takes the key of a figure from the funder's warehouse (ADR 0130).
+ */
+async function refuseFigureKeys(
+  tx: TenantTransaction,
+  was: readonly CustomField[],
+  now: readonly CustomField[],
+): Promise<void> {
+  const held = new Set(was.map(({ key }) => key));
+  const added = now.filter(({ key }) => !held.has(key));
+  if (added.length === 0) return;
+  const sources = await tx
+    .$extendTables<Pick<DB, 'app.warehouse_source'>>()
+    .selectFrom('app.warehouse_source')
+    .select('figures')
+    .where('archived_at', 'is', null)
+    .execute();
+  const taken = new Set(
+    sources.flatMap(({ figures }) => readFigures(figures).map(({ key }) => key)),
+  );
+  const clash = added.find(({ key }) => taken.has(key));
+  if (clash !== undefined) {
+    throw new ApiError(
+      409,
+      `A figure from your warehouse uses the key ${clash.key}. Give ${clash.label} another key.`,
+      { reason: 'figure_key' },
+    );
+  }
+}
+
 const fingerprint = (field: CustomField) => JSON.stringify(field);
 
 export const getCustomFieldsHandler: Handler<typeof getCustomFields> = async ({ tx, context }) => ({
@@ -58,6 +92,7 @@ export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = asy
   const tenant = context.session.tenant;
   const was = await readStored(tx, tenant, true);
   const now = input.body.fields;
+  await refuseFigureKeys(tx, was, now);
   const before = new Map(was.map((field) => [field.key, field]));
   const after = new Map(now.map((field) => [field.key, field]));
   const removed = was

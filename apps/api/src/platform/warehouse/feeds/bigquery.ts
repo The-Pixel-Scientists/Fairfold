@@ -16,7 +16,11 @@
 
 import { createSign, randomUUID } from 'node:crypto';
 
-import type { BigQueryTarget, WarehouseType } from '@pixel-scientists/domain/warehouse';
+import type {
+  BigQueryTarget,
+  FeedProblem,
+  WarehouseType,
+} from '@pixel-scientists/domain/warehouse';
 
 import { OutboundError } from '../../../outbound/errors.ts';
 import type { PublishedTable } from '../publish.ts';
@@ -34,6 +38,8 @@ export const METADATA_TOKEN_URL =
 const MAX_PART_BYTES = 4 * 1024 * 1024;
 const POLL_MILLIS = 1_000;
 const MAX_WAIT_MILLIS = 10 * 60_000;
+/** Rows asked for at a time when a query's results are read back. */
+const RESULT_PAGE = 5_000;
 
 const TYPES: Readonly<Record<WarehouseType, string>> = {
   uuid: 'STRING',
@@ -54,7 +60,7 @@ export interface ServiceAccountKey {
 export type BigQueryCredential =
   { readonly kind: 'key'; readonly key: ServiceAccountKey } | { readonly kind: 'hosting' };
 
-export interface BigQueryWriterOptions {
+export interface BigQueryOptions {
   readonly target: BigQueryTarget;
   readonly credential: BigQueryCredential;
   /** For Google's APIs: the outbound dispatcher's fetch. */
@@ -99,16 +105,22 @@ function statusProblem(status: number, reason?: string): FeedFailure {
 }
 
 function jobProblem(reason: unknown): FeedFailure {
+  const failure = new FeedFailure(jobProblemCode(reason));
+  if (typeof reason === 'string') failure.reason = reason;
+  return failure;
+}
+
+function jobProblemCode(reason: unknown): FeedProblem {
   switch (reason) {
     case 'accessDenied':
-      return new FeedFailure('not_allowed');
+      return 'not_allowed';
     case 'notFound':
-      return new FeedFailure('not_found');
+      return 'not_found';
     case 'invalid':
     case 'invalidQuery':
-      return new FeedFailure('refused_data');
+      return 'refused_data';
     default:
-      return new FeedFailure('target_failed');
+      return 'target_failed';
   }
 }
 
@@ -156,7 +168,8 @@ export function ndjsonParts(table: PublishedTable, limit = MAX_PART_BYTES): stri
 
 const stageName = (table: PublishedTable): string => safeName(`_fairfold_stage_${table.name}`);
 
-export function bigQueryWriter(options: BigQueryWriterOptions): FeedWriter {
+/** One signed-in conversation with BigQuery's REST API, which the writer and the reader share. */
+export function bigQueryClient(options: BigQueryOptions) {
   const { target } = options;
   const now = options.now ?? (() => new Date());
   const sleep =
@@ -259,16 +272,58 @@ export function bigQueryWriter(options: BigQueryWriterOptions): FeedWriter {
     }
   }
 
-  async function query(bearer: string, location: string, sql: string): Promise<void> {
+  /** Runs a query to its end and answers its job's id. */
+  async function query(bearer: string, location: string, sql: string): Promise<string> {
+    const jobId = newJobId();
     const job = await call(bearer, `${API}/projects/${project}/jobs`, {
       method: 'POST',
       body: JSON.stringify({
-        jobReference: { projectId: project, jobId: newJobId(), location },
+        jobReference: { projectId: project, jobId, location },
         configuration: { query: { query: sql, useLegacySql: false } },
       }),
     });
     await finish(bearer, job, location);
+    return jobId;
   }
+
+  /** Where the dataset is, which every job in it names. */
+  async function locate(bearer: string): Promise<string> {
+    const found = await call(
+      bearer,
+      `${API}/projects/${project}/datasets/${encodeURIComponent(dataset)}`,
+    );
+    return typeof found['location'] === 'string' ? found['location'] : 'US';
+  }
+
+  /** The rows a finished query found, a page at a time, every cell as text. */
+  async function results(
+    bearer: string,
+    location: string,
+    jobId: string,
+  ): Promise<(string | null)[][]> {
+    const rows: (string | null)[][] = [];
+    let page: string | undefined;
+    do {
+      const url = new URL(`${API}/projects/${project}/queries/${encodeURIComponent(jobId)}`);
+      url.searchParams.set('location', location);
+      url.searchParams.set('maxResults', String(RESULT_PAGE));
+      if (page !== undefined) url.searchParams.set('pageToken', page);
+      const body = await call(bearer, url.href);
+      for (const row of (body['rows'] ?? []) as { f?: { v?: unknown }[] }[]) {
+        rows.push((row.f ?? []).map(({ v }) => (typeof v === 'string' ? v : null)));
+      }
+      page = typeof body['pageToken'] === 'string' ? body['pageToken'] : undefined;
+      await options.idle();
+    } while (page !== undefined);
+    return rows;
+  }
+
+  return { project, dataset, newJobId, path, token, call, finish, query, locate, results };
+}
+
+export function bigQueryWriter(options: BigQueryOptions): FeedWriter {
+  const { project, dataset, newJobId, path, token, call, finish, query, locate } =
+    bigQueryClient(options);
 
   async function load(
     bearer: string,
@@ -360,11 +415,7 @@ export function bigQueryWriter(options: BigQueryWriterOptions): FeedWriter {
   return {
     async write(batch: FeedBatch): Promise<void> {
       const bearer = await token();
-      const found = await call(
-        bearer,
-        `${API}/projects/${project}/datasets/${encodeURIComponent(dataset)}`,
-      );
-      const location = typeof found['location'] === 'string' ? found['location'] : 'US';
+      const location = await locate(bearer);
 
       await query(bearer, location, ddl(batch.tables));
       for (const table of batch.tables) {

@@ -14,7 +14,7 @@
 // one row: the model version, the last change number and when it was sent.
 
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
-import type { PostgresTarget } from '@pixel-scientists/domain/warehouse';
+import type { FeedProblem, PostgresTarget } from '@pixel-scientists/domain/warehouse';
 
 import {
   checkedAddress,
@@ -33,7 +33,7 @@ const MAX_PARAMETERS = 30_000;
 const MAX_ROWS = 1_000;
 const TIMEOUT_MILLIS = 60_000;
 
-const quoted = (name: string): string => `"${safeName(name)}"`;
+export const quoted = (name: string): string => `"${safeName(name)}"`;
 
 const TLS_CODES = new Set([
   'DEPTH_ZERO_SELF_SIGNED_CERT',
@@ -68,19 +68,25 @@ export function postgresProblem(error: unknown): FeedFailure {
     );
   }
   const code = (error as { code?: unknown } | null)?.code;
+  const failure = new FeedFailure(postgresProblemCode(error, code));
+  if (typeof code === 'string') failure.reason = code;
+  return failure;
+}
+
+function postgresProblemCode(error: unknown, code: unknown): FeedProblem {
   const message = error instanceof Error ? error.message : '';
   if (typeof code === 'string') {
-    if (code === '28P01' || code === '28000') return new FeedFailure('signed_out');
-    if (code === '42501') return new FeedFailure('not_allowed');
-    if (code === '3D000' || code === '3F000') return new FeedFailure('not_found');
-    if (code.startsWith('22') || code.startsWith('23')) return new FeedFailure('refused_data');
-    if (TLS_CODES.has(code)) return new FeedFailure('tls_failed');
-    if (NETWORK_CODES.has(code)) return new FeedFailure('unreachable');
-    if (/^[0-9A-Z]{5}$/.test(code)) return new FeedFailure('target_failed');
+    if (code === '28P01' || code === '28000') return 'signed_out';
+    if (code === '42501') return 'not_allowed';
+    if (code === '3D000' || code === '3F000') return 'not_found';
+    if (code.startsWith('22') || code.startsWith('23')) return 'refused_data';
+    if (TLS_CODES.has(code)) return 'tls_failed';
+    if (NETWORK_CODES.has(code)) return 'unreachable';
+    if (/^[0-9A-Z]{5}$/.test(code)) return 'target_failed';
   }
-  if (/SSL|certificate/i.test(message)) return new FeedFailure('tls_failed');
-  if (/timeout|terminated|Connection/i.test(message)) return new FeedFailure('unreachable');
-  return new FeedFailure('target_failed');
+  if (/SSL|certificate/i.test(message)) return 'tls_failed';
+  if (/timeout|terminated|Connection/i.test(message)) return 'unreachable';
+  return 'target_failed';
 }
 
 function createTable(schema: string, table: PublishedTable): string {
@@ -128,7 +134,7 @@ async function writeRows(
   }
 }
 
-export interface PostgresWriterOptions {
+export interface PostgresOptions {
   readonly target: PostgresTarget;
   readonly password: string;
   /** Private addresses, and plain connections to them, are allowed. */
@@ -137,45 +143,50 @@ export interface PostgresWriterOptions {
   readonly connect?: typeof connectOutside;
 }
 
-export function postgresWriter(options: PostgresWriterOptions): FeedWriter {
+/** Connects to the funder's database, its address checked first, or throws a FeedFailure that says why not. */
+export async function connectWarehouse(options: PostgresOptions): Promise<OutsideClient> {
+  const { target } = options;
+  if (!target.tls && !options.privateNetwork) throw new FeedFailure('address_refused');
+  try {
+    const resolve = options.resolve ?? systemResolve;
+    const proxy = egressProxy(PUBLIC_PORT);
+    const reached =
+      proxy !== undefined
+        ? // The outgoing proxy resolves the host and checks its address.
+          {
+            address: target.host,
+            socket: await openTunnel(
+              proxy,
+              { host: target.host, port: target.port },
+              LIMITS.connectMs,
+            ),
+          }
+        : {
+            address: options.privateNetwork
+              ? ((await resolve(target.host.replace(/^\[|\]$/g, '')))[0] ?? target.host)
+              : await checkedAddress(target.host, resolve),
+          };
+    return await (options.connect ?? connectOutside)({
+      ...reached,
+      serverName: target.tls ? serverName(target.host) : undefined,
+      port: target.port,
+      database: target.database,
+      user: target.user,
+      password: options.password,
+      tls: target.tls,
+      timeoutMillis: TIMEOUT_MILLIS,
+    });
+  } catch (error) {
+    throw postgresProblem(error);
+  }
+}
+
+export function postgresWriter(options: PostgresOptions): FeedWriter {
   const { target } = options;
   const schema = safeName(target.schema);
   return {
     async write(batch: FeedBatch): Promise<void> {
-      if (!target.tls && !options.privateNetwork) throw new FeedFailure('address_refused');
-      let client: OutsideClient;
-      try {
-        const resolve = options.resolve ?? systemResolve;
-        const proxy = egressProxy(PUBLIC_PORT);
-        const reached =
-          proxy !== undefined
-            ? // The outgoing proxy resolves the host and checks its address.
-              {
-                address: target.host,
-                socket: await openTunnel(
-                  proxy,
-                  { host: target.host, port: target.port },
-                  LIMITS.connectMs,
-                ),
-              }
-            : {
-                address: options.privateNetwork
-                  ? ((await resolve(target.host.replace(/^\[|\]$/g, '')))[0] ?? target.host)
-                  : await checkedAddress(target.host, resolve),
-              };
-        client = await (options.connect ?? connectOutside)({
-          ...reached,
-          serverName: target.tls ? serverName(target.host) : undefined,
-          port: target.port,
-          database: target.database,
-          user: target.user,
-          password: options.password,
-          tls: target.tls,
-          timeoutMillis: TIMEOUT_MILLIS,
-        });
-      } catch (error) {
-        throw postgresProblem(error);
-      }
+      const client = await connectWarehouse(options);
       try {
         await client.query('BEGIN');
         const { rows: found } = await client.query(

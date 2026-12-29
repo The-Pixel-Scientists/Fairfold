@@ -7,6 +7,7 @@
 // change keeps every value it does not name, so a field taken away and put
 // back finds its values again.
 
+import { figureGroups } from '@pixel-scientists/db';
 import {
   currencyOf,
   CustomValueError,
@@ -73,23 +74,39 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
     if (application === undefined) throw deps.notFound();
     const row = await fieldsDb(tx)
       .selectFrom('grants.application')
-      .select(['custom', 'status'])
+      .select(['custom', 'status', 'organisation_id'])
       .where('id', '=', application.id)
       .executeTakeFirstOrThrow();
-    return { id: application.id, custom: row.custom, withdrawn: row.status === 'withdrawn' };
+    return {
+      id: application.id,
+      organisationId: row.organisation_id,
+      custom: row.custom,
+      withdrawn: row.status === 'withdrawn',
+    };
   }
 
-  async function view(tx: Tx, custom: unknown): Promise<CustomFieldValues> {
+  /** The figures its page shows are its own, then its organisation's (ADR 0130). */
+  async function view(
+    tx: Tx,
+    application: { readonly id: string; readonly organisationId: string | null },
+    custom: unknown,
+  ): Promise<CustomFieldValues> {
     const all = await tenantFields(tx);
+    const { id, organisationId } = application;
     return {
       fields: fieldsFor(all, 'grant'),
       values: shownCustomValues(all, 'grant', custom),
       currency: await baseCurrency(tx),
+      figures: [
+        ...(await figureGroups(tx, 'grant', id)),
+        ...(organisationId === null ? [] : await figureGroups(tx, 'organisation', organisationId)),
+      ],
     };
   }
 
   async function getSubmissionFields({ tx, input }: NoteArgs<Submission>) {
-    return view(tx, (await stored(tx, input.params.submissionId)).custom);
+    const application = await stored(tx, input.params.submissionId);
+    return view(tx, application, application.custom);
   }
 
   async function updateSubmissionFields({
@@ -123,7 +140,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
         changes: { 'grants.application.custom': {} },
       });
     }
-    return view(tx, next);
+    return view(tx, application, next);
   }
 
   async function programmeView(tx: Tx, programmeId: string, lock = false) {
@@ -139,6 +156,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       fields: fieldsFor(all, 'programme'),
       values: shownCustomValues(all, 'programme', row.custom),
       currency: await baseCurrency(tx),
+      figures: [],
     };
   }
 
@@ -146,8 +164,8 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
     tx,
     input,
   }: NoteArgs<Programme>): Promise<CustomFieldValues> {
-    const { fields, values, currency } = await programmeView(tx, input.params.programmeId);
-    return { fields, values, currency };
+    const { fields, values, currency, figures } = await programmeView(tx, input.params.programmeId);
+    return { fields, values, currency, figures };
   }
 
   async function updateProgrammeFields({
@@ -176,8 +194,8 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
         changes: { 'grants.programme.custom': {} },
       });
     }
-    const { fields, values, currency } = await programmeView(tx, programmeId);
-    return { fields, values, currency };
+    const { fields, values, currency, figures } = await programmeView(tx, programmeId);
+    return { fields, values, currency, figures };
   }
 
   async function getFormFieldLibrary({ tx }: NoteArgs<object>) {

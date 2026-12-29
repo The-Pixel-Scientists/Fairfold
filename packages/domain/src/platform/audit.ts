@@ -114,6 +114,14 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.warehouse_feed.changed',
   'platform.warehouse_feed.archived',
   'platform.warehouse_feed.run_requested',
+  // Figures that come back from the funder's warehouse (ADR 0130): a source
+  // set up, changed, archived, a read asked for, and one that changed what
+  // records show. Values are its name, table and schedule, and counts.
+  'platform.warehouse_source.created',
+  'platform.warehouse_source.changed',
+  'platform.warehouse_source.archived',
+  'platform.warehouse_source.read_requested',
+  'platform.warehouse_source.figures_changed',
   // Personal data in the funder's own warehouse, chosen and unchosen (#368).
   'platform.warehouse_personal_data.turned_on',
   'platform.warehouse_personal_data.turned_off',

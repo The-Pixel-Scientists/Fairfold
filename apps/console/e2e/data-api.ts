@@ -158,6 +158,7 @@ export async function stubData(page: Page, options: DataOptions = {}): Promise<D
         feeds: [],
         server: { credentials: true, hostingIdentity: false },
       }),
+      'GET /console/warehouse/sources': ok({ sources: [] }),
       'GET /console/warehouse/personal-data': ok({
         allowed: true,
         choices: [

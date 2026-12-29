@@ -42,9 +42,9 @@ import {
   switchedOn,
   type Contribution,
 } from '../snapshot.ts';
-import { bigQueryWriter, type ServiceAccountKey } from './bigquery.ts';
+import { bigQueryWriter, type BigQueryOptions, type ServiceAccountKey } from './bigquery.ts';
 import { actionsBetween, FULL_READ_MILLIS, SETTLE_MILLIS, toolsTouched } from './changes.ts';
-import { postgresWriter } from './postgres.ts';
+import { postgresWriter, type PostgresOptions } from './postgres.ts';
 import { openCredential, type FeedKeys } from './seal.ts';
 import { FeedFailure, type FeedWriter } from './writer.ts';
 import type { connectOutside } from '@pixel-scientists/db/outside';
@@ -70,6 +70,17 @@ export interface FeedRunDependencies {
   readonly sleep?: (millis: number) => Promise<void>;
 }
 
+export const feedRowColumns = [
+  'id',
+  'kind',
+  'target',
+  'credential',
+  'sealed_credential',
+  'key_version',
+  'generation',
+  'archived_at',
+] as const;
+
 export interface FeedRow {
   readonly id: string;
   readonly kind: string;
@@ -81,13 +92,17 @@ export interface FeedRow {
   readonly archived_at: Date | null;
 }
 
-function writerFor(
-  deps: FeedRunDependencies,
+/** What reaching a feed's warehouse takes, for its writer and for a reader (ADR 0130). */
+export type WarehouseReach =
+  | { readonly kind: 'bigquery'; readonly options: BigQueryOptions }
+  | { readonly kind: 'postgres'; readonly options: PostgresOptions };
+
+export function reachWarehouse(
+  deps: Omit<FeedRunDependencies, 'contributions'>,
   tx: TenantTransaction,
   feed: FeedRow,
   credential: string | null,
-): FeedWriter {
-  if (deps.writer !== undefined) return deps.writer(feed, credential);
+): WarehouseReach {
   const idle = async () => {
     await tx.selectNoFrom((eb) => eb.val(1).as('awake')).execute();
   };
@@ -103,27 +118,45 @@ function writerFor(
         throw new FeedFailure('signed_out');
       }
     }
-    return bigQueryWriter({
-      target: bigQueryTargetSchema.parse(feed.target),
-      credential: key === undefined ? { kind: 'hosting' } : { kind: 'key', key },
-      fetch: deps.fetch,
-      metadataFetch: deps.metadataFetch,
-      idle,
-      ...(deps.now === undefined ? {} : { now: deps.now }),
-      ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
-    });
+    return {
+      kind: 'bigquery',
+      options: {
+        target: bigQueryTargetSchema.parse(feed.target),
+        credential: key === undefined ? { kind: 'hosting' } : { kind: 'key', key },
+        fetch: deps.fetch,
+        metadataFetch: deps.metadataFetch,
+        idle,
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+      },
+    };
   }
-  return postgresWriter({
-    target: postgresTargetSchema.parse(feed.target),
-    password: credential ?? '',
-    privateNetwork: deps.privateNetwork,
-    ...(deps.resolve === undefined ? {} : { resolve: deps.resolve }),
-    ...(deps.connect === undefined ? {} : { connect: deps.connect }),
-  });
+  return {
+    kind: 'postgres',
+    options: {
+      target: postgresTargetSchema.parse(feed.target),
+      password: credential ?? '',
+      privateNetwork: deps.privateNetwork,
+      ...(deps.resolve === undefined ? {} : { resolve: deps.resolve }),
+      ...(deps.connect === undefined ? {} : { connect: deps.connect }),
+    },
+  };
 }
 
-function openFeedCredential(
+function writerFor(
   deps: FeedRunDependencies,
+  tx: TenantTransaction,
+  feed: FeedRow,
+  credential: string | null,
+): FeedWriter {
+  if (deps.writer !== undefined) return deps.writer(feed, credential);
+  const reach = reachWarehouse(deps, tx, feed, credential);
+  return reach.kind === 'bigquery' ? bigQueryWriter(reach.options) : postgresWriter(reach.options);
+}
+
+/** A feed's credential opened, or null for one that signs in as this server. */
+export function openFeedCredential(
+  deps: Pick<FeedRunDependencies, 'keys'>,
   tenantId: string,
   feed: FeedRow,
 ): string | null {
@@ -230,16 +263,7 @@ export async function runFeed(
   if (run.status !== 'waiting') return 'done';
   const feed = await tables
     .selectFrom('app.warehouse_feed')
-    .select([
-      'id',
-      'kind',
-      'target',
-      'credential',
-      'sealed_credential',
-      'key_version',
-      'generation',
-      'archived_at',
-    ])
+    .select(feedRowColumns)
     .where('id', '=', run.feed_id)
     .executeTakeFirstOrThrow();
   const now = deps.now ?? (() => new Date());
@@ -367,14 +391,17 @@ export async function runFeed(
  * How long after a run the schedule asks for the next one: a little under
  * the hour or the day, since the scan comes round every five minutes.
  */
-const SPACING_MILLIS = { hourly: 57 * 60_000, daily: 23 * 60 * 60_000 + 57 * 60_000 } as const;
+export const SPACING_MILLIS = {
+  hourly: 57 * 60_000,
+  daily: 23 * 60 * 60_000 + 57 * 60_000,
+} as const;
 
 /**
  * How long a run may wait. Its job is tried within minutes and again if it
  * breaks; after this no job is coming, so the run is told as failed and the
  * feed can run again.
  */
-const GIVEN_UP_MILLIS = 60 * 60_000;
+export const GIVEN_UP_MILLIS = 60 * 60_000;
 
 /** The least time between two runs of a feed that sends soon after a change. */
 const CHANGES_SPACING_MILLIS = 4 * 60_000;

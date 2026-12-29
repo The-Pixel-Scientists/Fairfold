@@ -501,7 +501,7 @@ function FeedCard({
   );
 }
 
-function Feeds({ initial }: { initial: WarehouseFeeds }) {
+function Feeds({ initial, onArchived }: { initial: WarehouseFeeds; onArchived: () => void }) {
   const stepUp = useStepUp();
   const [feeds, setFeeds] = useState(initial.feeds);
   const [editing, setEditing] = useState<WarehouseFeed | 'new' | null>(null);
@@ -553,6 +553,7 @@ function Feeds({ initial }: { initial: WarehouseFeeds }) {
       );
       if (archived === null) return;
       put(archived);
+      onArchived();
       setSaid({ tone: 'success', text: `${feed.name} archived. Its key or password is wiped.` });
     } catch (error) {
       setSaid({
@@ -646,7 +647,7 @@ function Feeds({ initial }: { initial: WarehouseFeeds }) {
           if (!open) setArchiving(null);
         }}
         title={`Archive ${archiving?.name ?? 'this feed'}?`}
-        description="It stops sending and its key or password is wiped. What it sent stays in your warehouse, and its run history stays here."
+        description="It stops sending and its key or password is wiped. Any figures read through it come off your records. What it sent stays in your warehouse, and its run history stays here."
         actions={
           <>
             <Button
@@ -676,11 +677,16 @@ function Feeds({ initial }: { initial: WarehouseFeeds }) {
 }
 
 /** The funder's feeds to their own warehouse, for those who may set them up. */
-export function FeedsSection() {
+export function FeedsSection({
+  onArchived,
+}: {
+  /** Runs once a feed is archived, which archives what is read through it. */
+  onArchived: () => void;
+}) {
   const { state, retry } = useLoad(loadFeeds);
   return (
     <WhenLoaded state={state} label="Loading warehouse feeds" retry={retry}>
-      {(initial) => <Feeds initial={initial} />}
+      {(initial) => <Feeds initial={initial} onArchived={onArchived} />}
     </WhenLoaded>
   );
 }

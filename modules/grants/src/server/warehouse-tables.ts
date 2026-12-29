@@ -10,6 +10,7 @@
 // its conditions, variations and closeout: never its terms, a variation's
 // reason or a closeout's note.
 
+import { figuresOn } from '@pixel-scientists/db';
 import { currencyOf, readCustomFields } from '@pixel-scientists/domain/platform';
 import {
   ownFieldRows,
@@ -22,6 +23,26 @@ import { fellowshipDb } from './fellowships/tables.ts';
 import { voteDb } from './votes/tables.ts';
 import type { Tx } from './programme/tables.ts';
 import { iso, isoOrNull, required } from './warehouse-values.ts';
+
+/**
+ * The submitted applications among `ids`, each with whether an organisation
+ * made it: figures are never kept about an application a person made for
+ * themselves (ADR 0130).
+ */
+export async function applicationsForFigures(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, { readonly byOrganisation: boolean }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await tx
+    .$extendTables<Sources>()
+    .selectFrom('grants.application')
+    .select(['id', 'organisation_id'])
+    .where('status', '<>', 'draft')
+    .where('id', 'in', ids)
+    .execute();
+  return new Map(rows.map((row) => [row.id, { byOrganisation: row.organisation_id !== null }]));
+}
 
 /** The columns these readers use (migrations 0009, 0011, 0012, 0013, 0132 and 0146). */
 type Sources = {
@@ -280,7 +301,7 @@ export const grantsModuleTables: Pick<
       .execute();
   },
 
-  /** The funder's own fields on each submitted application, of every type but those marked personal (#180). */
+  /** The funder's own fields on each submitted application, of every type but those marked personal (#180), then the figures its own warehouse sent back (ADR 0130). */
   async grants_application_field(tx) {
     const db = tx.$extendTables<Sources>();
     const tenant = await db
@@ -289,7 +310,8 @@ export const grantsModuleTables: Pick<
       .executeTakeFirst();
     const fields = warehouseOwnFields(readCustomFields(tenant?.custom_fields), 'grant');
     const currency = currencyOf(tenant?.base_currency ?? 'GBP');
-    if (fields.length === 0) return [];
+    const figures = await figuresOn(tx, 'grant');
+    if (fields.length === 0 && figures.values.size === 0) return [];
     const applications = await db
       .selectFrom('grants.application')
       .select(['id', 'custom'])
@@ -298,7 +320,10 @@ export const grantsModuleTables: Pick<
       .orderBy('id')
       .execute();
     return applications.flatMap(({ id, custom }) =>
-      ownFieldRows(id, fields, custom, currency).map((row) => ({ ...row, application_id: id })),
+      [
+        ...ownFieldRows(id, fields, custom, currency),
+        ...ownFieldRows(id, figures.fields, figures.values.get(id) ?? {}, currency),
+      ].map((row) => ({ ...row, application_id: id })),
     );
   },
 

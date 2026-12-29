@@ -8,14 +8,11 @@
 
 import {
   editableNumber,
-  formatDay,
-  formatNumber,
   minorDigitsOf,
   minorFrom,
   plainAmount,
   plainMoney,
   plainNumber,
-  customValueWords,
   formatMoney,
   type Currency,
   MAX_CUSTOM_LONG_TEXT,
@@ -35,6 +32,8 @@ import { DateInput } from '../forms/DateInput.tsx';
 import { FormField, Input, Select, Textarea } from '../FormField.tsx';
 import { Panel } from '../layout/Panel.tsx';
 import { RadioGroup } from '../RadioGroup.tsx';
+import { FiguresPanel } from './FiguresPanel.tsx';
+import { shownValue } from './shown.ts';
 
 export interface CustomFieldsPanelProps {
   /** The record's id, passed to `load` and `save`. */
@@ -48,20 +47,6 @@ export interface CustomFieldsPanelProps {
   /** Runs once a change is saved. Saving moves the time the record last changed, so read it again. */
   readonly onSaved?: (() => void) | undefined;
   readonly title?: string;
-}
-
-/** A value as the record shows it: a date in words, a number with separators, choices by name. */
-export function shownValue(
-  field: CustomField,
-  value: CustomValue | undefined,
-  currency: Currency = 'GBP',
-): string {
-  if (value === undefined || value === null) return '';
-  if (field.type === 'date' && typeof value === 'string') {
-    return formatDay(value);
-  }
-  if (field.type === 'number' && typeof value === 'number') return formatNumber(value);
-  return customValueWords(field, value, currency);
 }
 
 /** "£1,200.50" or "€1,200.50": the hint for a money field in the funder's base currency. */
@@ -391,7 +376,10 @@ function FieldsView({
   );
 }
 
-/** The funder's own fields on one record, or nothing when it has none for this kind of record. */
+/**
+ * The funder's own fields on one record, then any figures about it from the
+ * funder's warehouse, or nothing when it has neither.
+ */
 export function CustomFieldsPanel({
   id,
   load,
@@ -404,14 +392,17 @@ export function CustomFieldsPanel({
   // Quiet while loading or when it fails: the panel is an extra, never a blocker.
   if (state.status !== 'ready') return null;
   return (
-    <FieldsView
-      key={id}
-      id={id}
-      initial={state.value}
-      save={save}
-      canEdit={canEdit}
-      onSaved={onSaved}
-      title={title}
-    />
+    <>
+      <FieldsView
+        key={id}
+        id={id}
+        initial={state.value}
+        save={save}
+        canEdit={canEdit}
+        onSaved={onSaved}
+        title={title}
+      />
+      <FiguresPanel groups={state.value.figures} currency={state.value.currency} />
+    </>
   );
 }

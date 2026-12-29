@@ -1078,6 +1078,7 @@ export const places: Readonly<Record<string, Place>> = {
     membershipId: 'membership_id',
   }),
   '/console/warehouse/feeds/:feedId': of('app.warehouse_feed', { feedId: 'id' }),
+  '/console/warehouse/sources/:sourceId': of('app.warehouse_source', { sourceId: 'id' }),
 
   // The portal.
   '/portal/applications/:applicationId': {
