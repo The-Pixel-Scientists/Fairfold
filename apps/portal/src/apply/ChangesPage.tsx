@@ -27,6 +27,7 @@ import {
   Button,
   CurrencyInput,
   DateInput,
+  Dialog,
   ErrorSummary,
   FormField,
   Link,
@@ -304,6 +305,8 @@ function Requests({
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // The ask being withdrawn, while the applicant is asked if they are sure: it cannot be undone.
+  const [leaving, setLeaving] = useState<VariationRequest | null>(null);
   const currency = list.award?.currency ?? 'GBP';
 
   async function withdraw(request: VariationRequest) {
@@ -311,12 +314,11 @@ function Requests({
     setPending(true);
     setProblem(null);
     try {
-      onChanged(
-        await callApi(withdrawVariationRequest, {
-          params: { applicationId: application.id, requestId: request.id },
-        }),
-        'You have withdrawn your ask.',
-      );
+      const next = await callApi(withdrawVariationRequest, {
+        params: { applicationId: application.id, requestId: request.id },
+      });
+      setLeaving(null);
+      onChanged(next, 'You have withdrawn your ask.');
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
@@ -326,18 +328,55 @@ function Requests({
 
   return (
     <Block title="Your asks">
-      {problem !== null && (
-        <p role="alert" className="text-body font-medium text-danger">
-          {problem}
-        </p>
-      )}
+      <Dialog
+        open={leaving !== null}
+        onOpenChange={(next) => {
+          if (!next && !pending) setLeaving(null);
+        }}
+        title="Withdraw this ask?"
+        description={
+          <p>
+            The funder will not answer your ask
+            {leaving === null ? '' : ` for ${labelInSentence(leaving.label)}`}. You cannot undo
+            this, but you can ask again.
+          </p>
+        }
+        actions={
+          <>
+            <Button
+              variant="danger"
+              aria-disabled={pending || undefined}
+              onClick={() => {
+                if (leaving !== null) void withdraw(leaving);
+              }}
+            >
+              {pending ? 'Withdrawing…' : 'Withdraw this ask'}
+            </Button>
+            <Button
+              variant="primary"
+              data-autofocus
+              onClick={() => {
+                if (!pending) setLeaving(null);
+              }}
+            >
+              Keep my ask
+            </Button>
+          </>
+        }
+      >
+        {problem !== null && (
+          <p role="alert" className="text-body font-medium text-danger">
+            {problem}
+          </p>
+        )}
+      </Dialog>
       <ul role="list" aria-label="Your asks" className="flex flex-col divide-y divide-divider">
         {list.requests.map((request) => {
           const proposal = proposalOf(request, currency);
           return (
             <li key={request.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-                <span className="min-w-0 flex-1">
+              <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-4">
+                <span className="min-w-0 sm:flex-1">
                   <span className="block font-medium text-ink">{request.label}</span>
                   <span className="block text-sm text-muted">
                     Asked {dateOf(request.requestedAt)}
@@ -365,8 +404,10 @@ function Requests({
                 <div>
                   <Button
                     className="w-full sm:w-auto"
-                    aria-disabled={pending || undefined}
-                    onClick={() => void withdraw(request)}
+                    onClick={() => {
+                      setProblem(null);
+                      setLeaving(request);
+                    }}
                   >
                     Withdraw this ask
                     <span className="sr-only"> for {labelInSentence(request.label)}</span>
