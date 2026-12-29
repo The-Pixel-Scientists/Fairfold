@@ -911373,6 +911373,7 @@
                             "dispute",
                             "dispute_won",
                             "gift_aid",
+                            "gift_aid_back",
                             "other_in",
                             "other_out"
                           ]

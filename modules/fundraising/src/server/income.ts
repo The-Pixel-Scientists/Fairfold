@@ -331,7 +331,7 @@ async function readSiteAid(tx: Tx) {
     on: row.on,
     amountMinor: Math.abs(Number(row.amount)),
     currency: currencyOf(row.currency),
-    state: Number(row.way) < 0 ? ('given_back' as const) : ('received' as const),
+    state: row.way < 0 ? ('given_back' as const) : ('received' as const),
     count: Number(row.count),
   }));
 }

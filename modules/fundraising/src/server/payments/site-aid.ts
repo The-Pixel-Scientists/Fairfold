@@ -6,7 +6,7 @@
 // after the charity has claimed on it too. That tax then goes back to HMRC
 // on the next claim.
 
-import { claimingThere, fundraisingRefusals, incomingKinds } from '../../contracts/index.ts';
+import { claimingThere, incomingKinds } from '../../contracts/index.ts';
 import {
   fundraisingDb,
   present,
