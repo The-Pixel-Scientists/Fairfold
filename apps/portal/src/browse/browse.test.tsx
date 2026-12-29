@@ -205,7 +205,7 @@ describe('one open grant', () => {
     });
     openPortal(`/northfield/open-grants/${ROUND_ID}`);
 
-    expect(await heading(/not found|cannot find/i)).toBeTruthy();
+    expect(await heading('We cannot find this funder')).toBeTruthy();
     expect(screen.queryByText(/It may have closed/)).toBeNull();
   });
 });
