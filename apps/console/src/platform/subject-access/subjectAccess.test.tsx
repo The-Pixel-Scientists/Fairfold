@@ -209,6 +209,8 @@ describe('the export status page', () => {
     expect(document.getAttribute('href')).toBe(`/api/console/files/${FILE}/document`);
     expect(screen.getByText(/17 November 2026, 9:30am UK time/)).toBeTruthy();
     expect(screen.getByText(/Only you can download it/)).toBeTruthy();
+    // What the files leave out is said, so the member looks for it.
+    expect(screen.getByText(/Neither file holds references given about the person/)).toBeTruthy();
   });
 
   it('says what to do when it failed', async () => {
