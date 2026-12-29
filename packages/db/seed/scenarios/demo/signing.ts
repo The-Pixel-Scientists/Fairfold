@@ -7,7 +7,8 @@
 // Den's agreement was signed by Jordan Heslop and by its chair, so both names
 // are on the grant and in the portal. Edderby Growers waited most of the year
 // for the surgery to say yes to the raised beds, so their agreement went out
-// this month: it has one signature and waits for the other.
+// this month: it has one signature and waits for the other. That is Mark
+// Hedley's to give, whom a visitor can sign in as, so they can finish it.
 //
 // Payments' clerk has matched the bank's statement up to the last payment run
 // but one. The last run is still to do.
@@ -48,7 +49,7 @@ const CO_SIGNED: readonly CoSigned[] = [
     programme: 'Harbour Community Pot',
     role: 'Secretary',
     offered: -9,
-    second: { name: ['Hamza', 'Sadler'], role: 'Treasurer', signed: false },
+    second: { name: ['Mark', 'Hedley'], role: 'Treasurer', signed: false },
   },
 ];
 
@@ -86,11 +87,12 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
     );
     const found = rows[0];
     if (found === undefined) throw new Error(`${organisation} has accepted no agreement.`);
-    const person = await addPerson(
-      writer,
-      second.name,
-      personEmail(tenant, 'applicants', second.name),
+    const email = personEmail(tenant, 'applicants', second.name);
+    const { rows: here } = await client.query<{ id: string }>(
+      `SELECT id FROM party.person WHERE tenant_id = $1 AND email = $2 LIMIT 1`,
+      [tenantId, email],
     );
+    const person = here[0]?.id ?? (await addPerson(writer, second.name, email));
     await insert('party.relationship', {
       tenant_id: tenantId,
       type: 'contact_for',
