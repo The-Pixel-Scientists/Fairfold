@@ -122,6 +122,12 @@ export type WarehouseRead =
       readonly status: 'rows';
       readonly columns: readonly string[];
       readonly rows: readonly WarehouseRow[];
+      /**
+       * True when rows of the table are not this member's to read yet, and so
+       * are not in `rows`. It is about the whole table, whatever a report's
+       * filters are, or a filter on one record would answer from the rest.
+       */
+      readonly leftOut?: boolean;
     };
 
 /** What the platform passes in. */
@@ -136,8 +142,12 @@ export interface InsightDependencies {
   readonly monitoringRounds: (tx: Tx) => Promise<MonitoringRoundList>;
   /** The tenant's own words, so a file names an outcome as the console does. */
   readonly tenantWords: (tx: Tx) => Promise<Wording>;
-  /** The warehouse's rows of one table, read in the request's transaction. */
-  readonly warehouseRows: (tx: Tx, table: WarehouseTableName) => Promise<WarehouseRead>;
+  /** The warehouse's rows of one table that a member may read, in the request's transaction. */
+  readonly warehouseRows: (
+    tx: Tx,
+    table: WarehouseTableName,
+    membershipId: string,
+  ) => Promise<WarehouseRead>;
 }
 
 export interface Args<I> {

@@ -96,6 +96,19 @@ describe('the grant agreement page', () => {
     ]);
   });
 
+  it('says which payment each condition holds back, and what a payment depends on (#800)', async () => {
+    const held = { number: 1, dueOn: '2027-02-01', amountMinor: 1_000_000 };
+    open(`${home}/agreement`, {
+      ...offered,
+      conditions: offered.conditions.map((one) => ({ ...one, payment: held, report: null })),
+      payments: offered.payments.map((one) => ({ ...one, condition: 'Match funding is agreed' })),
+    });
+    expect(
+      await screen.findByText('Holds back payment 1, £10,000 due 1 February 2027.'),
+    ).toBeTruthy();
+    expect(screen.getByText('It depends on this: Match funding is agreed')).toBeTruthy();
+  });
+
   const READS = 'ab'.repeat(32);
   const signature = {
     id: '00000000-0000-4000-8000-000000000902',
@@ -165,7 +178,14 @@ describe('the grant agreement page', () => {
         ...forTwo.agreement,
         state: 'accepted',
         acceptedAt: '2027-01-06T10:00:00Z',
-        conditionsSigned: ['Insurance certificate seen'],
+        conditionsSigned: [
+          { title: 'Insurance certificate seen', payment: null, report: null },
+          {
+            title: 'Accounts seen',
+            payment: { number: 2, dueOn: '2027-08-01', amountMinor: 400_000 },
+            report: 'First report',
+          },
+        ],
       },
       reads: null,
     });
@@ -173,6 +193,12 @@ describe('the grant agreement page', () => {
       await screen.findByRole('heading', { name: 'Conditions when it was signed' }),
     ).toBeTruthy();
     expect(screen.getByText('Insurance certificate seen')).toBeTruthy();
+    expect(screen.getByText('Holds back every payment.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Holds back payment 2, £4,000 due 1 August 2027. Met when First report is accepted.',
+      ),
+    ).toBeTruthy();
   });
 
   it('asks somebody with no name on their record to add it before they sign', async () => {

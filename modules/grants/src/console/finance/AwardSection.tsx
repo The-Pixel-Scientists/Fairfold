@@ -216,7 +216,9 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
       return (
         <>
           <p className="text-body text-muted">
-            No agreement yet. Without one, the payments go ahead as scheduled.
+            {award.released
+              ? 'No agreement yet. Without one, the payments go ahead as scheduled.'
+              : 'No agreement yet. Without one, the payments go ahead as scheduled once the decision is released.'}
           </p>
           {canChange && !closed && (
             <div>
@@ -254,7 +256,7 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
         <div className="whitespace-pre-line rounded border border-divider p-4 text-body text-ink">
           {agreement.terms}
         </div>
-        <Signatures agreement={agreement} maySign={signing.maySign} />
+        <Signatures agreement={agreement} maySign={signing.maySign} currency={award.currency} />
         {agreement.state === 'offered' && (
           <p className="text-sm text-muted">
             {agreement.signaturesNeeded === 1

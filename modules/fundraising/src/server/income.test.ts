@@ -2,7 +2,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { sharedClaim, type ClaimedFund } from './income.ts';
+import {
+  payoutLines,
+  sharedClaim,
+  wentBack,
+  type ClaimedFund,
+  type MovedGift,
+  type PaidOutPart,
+} from './income.ts';
 
 const fund = (fundId: string | null, donationsMinor: number, taxBackMinor = 0): ClaimedFund => ({
   fundId,
@@ -40,5 +47,77 @@ describe('what HMRC pays on a claim', () => {
   it('follows no fund where the claim has no gifts of its own', () => {
     expect(sharedClaim(0, [fund('hall', 0, 500)])).toEqual([]);
     expect(sharedClaim(300, [])).toEqual([{ fundId: null, amountMinor: 300, out: false }]);
+  });
+});
+
+describe('a gift that went back', () => {
+  const gift = (change: Partial<MovedGift>): MovedGift => ({
+    id: 'first',
+    replacesId: null,
+    fundId: 'coast',
+    currency: 'GBP',
+    receivedOn: '2026-11-01',
+    amountMinor: 5000,
+    methodKey: 'card',
+    depositId: null,
+    backOn: null,
+    ...change,
+  });
+
+  it('went back whole, on the day the service said', () => {
+    expect(wentBack([gift({ backOn: '2026-12-01' })])).toMatchObject([
+      { on: '2026-12-01', amountMinor: 5000, movedTo: null },
+    ]);
+  });
+
+  it('went back only in part where some of it was kept', () => {
+    const kept = gift({ id: 'second', replacesId: 'first', amountMinor: 3000 });
+    expect(wentBack([gift({ backOn: '2026-12-01' }), kept])).toMatchObject([
+      { amountMinor: 2000, movedTo: null },
+    ]);
+  });
+
+  it('moves what was kept, where that is now for another fund', () => {
+    const kept = gift({ id: 'second', replacesId: 'first', amountMinor: 3000, fundId: 'hall' });
+    const [back] = wentBack([gift({ backOn: '2026-12-01' }), kept]);
+    expect(back).toMatchObject({ amountMinor: 2000, movedTo: { fundId: 'hall' } });
+  });
+});
+
+describe('the lines of a payout', () => {
+  const part = (change: Partial<PaidOutPart>): PaidOutPart => ({
+    id: 'one',
+    kind: 'payment',
+    leftOut: false,
+    amountMinor: 1000,
+    feeMinor: 0,
+    fundId: 'coast',
+    ...change,
+  });
+  const comesTo = (lines: ReturnType<typeof payoutLines>) =>
+    lines.reduce((sum, line) => sum + (line.out ? -line.amountMinor : line.amountMinor), 0);
+
+  it('put the whole gift in its fund and the fee in none', () => {
+    const lines = payoutLines(970, [part({ feeMinor: 30 })]);
+    expect(lines).toMatchObject([
+      { kind: 'gift', amountMinor: 1000, out: false, fundId: 'coast' },
+      { kind: 'fee', amountMinor: 30, out: true, fundId: null },
+    ]);
+  });
+
+  it('always come to what reached the bank', () => {
+    const lines = payoutLines(1200, [
+      part({}),
+      part({ id: 'two', leftOut: true }),
+      part({ id: 'three', kind: 'refund', amountMinor: -500, feeMinor: -10 }),
+    ]);
+    expect(lines.map(({ kind, fundId }) => [kind, fundId])).toEqual([
+      ['gift', 'coast'],
+      ['other', null],
+      ['refund', 'coast'],
+      ['fee', null],
+      ['other', null],
+    ]);
+    expect(comesTo(lines)).toBe(1200);
   });
 });

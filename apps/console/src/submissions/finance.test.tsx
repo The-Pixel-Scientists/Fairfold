@@ -401,6 +401,13 @@ describe('an award after it is made', () => {
           state: 'offered',
           offeredAt: '2027-01-04T10:00:00.000Z',
           signatures: [signature(962, 'Asha Rowe', true), signature(963, 'Tom Vale', false)],
+          conditionsSigned: [
+            {
+              title: 'Safeguarding policy seen',
+              payment: { number: 2, dueOn: '2027-05-01', amountMinor: 400_000 },
+              report: null,
+            },
+          ],
         },
       }),
     });
@@ -436,6 +443,7 @@ describe('an award after it is made', () => {
     const list = within(region.getByRole('list', { name: 'Signatures' }));
     expect(list.getByText('Asha Rowe, Trustee, signed 5 January 2027')).toBeTruthy();
     expect(list.getAllByText('Needs to sign again')).toHaveLength(1);
+    expect(region.getByText('It held back payment 2, £4,000 due 1 May 2027.')).toBeTruthy();
   });
 
   it('adds a condition on one payment and marks it met', async () => {

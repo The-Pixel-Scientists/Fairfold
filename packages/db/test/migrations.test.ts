@@ -224,9 +224,15 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,
                          fundraising.gift_import, fundraising.gift, fundraising.declaration,
-                         fundraising.claim, fundraising.claim_line, fundraising.letter,
-                         fundraising.letter_gift, fundraising.ask_task`.execute(trx);
-      await sql`DELETE FROM pgboss.job WHERE name LIKE 'fundraising.%'`.execute(trx);
+                         fundraising.claim, fundraising.claim_line,
+                         fundraising.small_line, fundraising.letter,
+                         fundraising.letter_gift, fundraising.ask_task,
+                         fundraising.payment_source, fundraising.payment,
+                         fundraising.deposit`.execute(trx);
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'fundraising.%' OR name LIKE 'platform.fundraising_%'`.execute(
+        trx,
+      );
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what

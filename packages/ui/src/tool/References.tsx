@@ -82,6 +82,8 @@ export interface ReferencesProps<L extends ReferencesShown> {
   ) => Promise<L>;
   askAgain: (referenceId: string) => Promise<L>;
   remove: (referenceId: string) => Promise<L>;
+  /** Takes out someone who was named and never asked. */
+  takeOut: (refereeId: string) => Promise<L>;
 }
 
 const states = {
@@ -274,6 +276,7 @@ function ReferenceView({
 
 type Asking =
   | { kind: 'ask'; named: NamedReferee | null }
+  | { kind: 'takeOut'; named: NamedReferee }
   | { kind: 'again' | 'remove'; reference: ListedReference };
 
 /** One person's references, for a tool's page about them. */
@@ -291,6 +294,7 @@ export function References<L extends ReferencesShown>({
   ask,
   askAgain,
   remove,
+  takeOut,
 }: ReferencesProps<L>) {
   const timeZone = useTenantTimeZone();
   const [list, setList] = useState(initial);
@@ -356,15 +360,24 @@ export function References<L extends ReferencesShown>({
                       <p className="text-muted">The {who} asks to be told first.</p>
                     )}
                   </div>
-                  {mayAsk && !noQuestions && references.length < limits.references && (
+                  <div className="flex flex-wrap gap-3">
+                    {mayAsk && !noQuestions && references.length < limits.references && (
+                      <Button
+                        onClick={() => {
+                          setAsking({ kind: 'ask', named: referee });
+                        }}
+                      >
+                        Ask for a reference <span className="sr-only">from {referee.name}</span>
+                      </Button>
+                    )}
                     <Button
                       onClick={() => {
-                        setAsking({ kind: 'ask', named: referee });
+                        setAsking({ kind: 'takeOut', named: referee });
                       }}
                     >
-                      Ask for a reference <span className="sr-only">from {referee.name}</span>
+                      Take out <span className="sr-only">{referee.name}</span>
                     </Button>
-                  )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -413,6 +426,17 @@ export function References<L extends ReferencesShown>({
           onClose={close}
           action={async () => {
             saved('We have emailed them a new link.')(await askAgain(asking.reference.id));
+          }}
+        />
+      )}
+      {asking?.kind === 'takeOut' && (
+        <ConfirmDialog
+          title={`Take out ${asking.named.name}?`}
+          description={`Their name and email address are deleted. The ${who} is not told, so let them know if they need to name someone else.`}
+          submit="Take out"
+          onClose={close}
+          action={async () => {
+            saved(`${asking.named.name} is taken out.`)(await takeOut(asking.named.id));
           }}
         />
       )}

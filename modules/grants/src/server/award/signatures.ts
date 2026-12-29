@@ -10,6 +10,7 @@ import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 import type {
   AgreementSignature,
   AgreementState,
+  SignedCondition,
   SigningSetting,
   SigningSettingInput,
 } from '../../contracts/index.ts';
@@ -40,18 +41,57 @@ export async function agreementReads(tx: Tx, agreementId: string): Promise<strin
   return reads.toString('hex');
 }
 
+/** An award's conditions in the order staff gave them, with the payment and report of each. */
+export async function awardConditions(tx: Tx, applicationId: string) {
+  const rows = await awardDb(tx)
+    .selectFrom('grants.award_condition as c')
+    .leftJoin('grants.payment as p', 'p.id', 'c.payment_id')
+    .leftJoin('grants.progress_report as r', 'r.id', 'c.report_id')
+    .select((eb) => [
+      'c.id',
+      'c.title',
+      'c.payment_id',
+      'c.report_id',
+      'c.state',
+      'c.decided_at',
+      'p.position',
+      eb.cast<string | null>('p.due_on', 'text').as('due_on'),
+      'p.amount_minor',
+      'r.title as report',
+    ])
+    .where('c.application_id', '=', applicationId)
+    .orderBy('c.position')
+    .execute();
+  return rows.map(({ position, due_on: dueOn, amount_minor: amountMinor, ...row }) => ({
+    ...row,
+    payment:
+      position === null || dueOn === null
+        ? null
+        : { number: position, dueOn, amountMinor: Number(amountMinor) },
+  }));
+}
+
 /**
  * The conditions it was accepted with, where they are not the ones the award
- * has now. Null while they are, and for one accepted before this was kept.
+ * has now. Null while they are, and for one accepted before this was kept. A
+ * payment is known by its place in the schedule, since a variation may agree
+ * another day or amount for it.
  */
 export function conditionsSigned(
-  agreed: { readonly conditions: readonly string[] | null } | null,
-  now: readonly { readonly title: string }[],
-): string[] | null {
+  agreed: { readonly conditions: readonly SignedCondition[] | null } | null,
+  now: readonly SignedCondition[],
+): SignedCondition[] | null {
   if (agreed === null) return null;
   const signed = [...(agreed.conditions ?? [])];
-  const inOrder = (titles: readonly string[]) => JSON.stringify([...titles].sort());
-  return inOrder(signed) === inOrder(now.map(({ title }) => title)) ? null : signed;
+  const inOrder = (conditions: readonly SignedCondition[]) =>
+    JSON.stringify(
+      conditions
+        .map(({ title, payment, report }) =>
+          JSON.stringify([title, payment?.number ?? null, report]),
+        )
+        .sort(),
+    );
+  return inOrder(signed) === inOrder(now) ? null : signed;
 }
 
 /** One person's latest signature on the offer that stands. */

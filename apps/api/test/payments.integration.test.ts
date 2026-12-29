@@ -24,7 +24,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { committedAs } from '../../../packages/db/test/app/workflow-fixtures.ts';
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
-import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
+import {
+  addSubmission,
+  decisionRow,
+  release,
+} from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -827,7 +831,7 @@ describe('an instalment of an award', () => {
       condition: string;
       paidOn: string | null;
       sent: { status: string; at: string } | null;
-      held: 'agreement' | 'conditions' | null;
+      held: 'release' | 'agreement' | 'conditions' | null;
     }[];
     changes: 'directly' | 'by_variation' | 'never';
     totals: { paidMinor: number };
@@ -848,11 +852,12 @@ describe('an instalment of an award', () => {
   let first: Schedule['payments'][number];
   let second: Schedule['payments'][number];
 
-  /** An awarded submission from `organisation`, or from a new one. */
-  const awarded = (tenant: TestTenant, organisation?: string) =>
+  /** An awarded submission from `organisation`, or from a new one, its decision released. */
+  const awarded = (tenant: TestTenant, organisation?: string, told = true) =>
     asMigratorIn(tenant.id, async (client) => {
       const made = await addSubmission(client, tenant);
-      await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      const decision = await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      if (told) await release(client, decision, made.manager);
       if (organisation !== undefined) {
         await client.query('UPDATE grants.application SET organisation_id = $2 WHERE id = $1', [
           made.application,
@@ -1136,6 +1141,24 @@ describe('an instalment of an award', () => {
       `PRJ/7,500000,${day ?? ''}/${month ?? ''}/${year ?? ''}`,
     );
     expect((await call(clerkB, 'GET', '/ledger-layout')).body).toMatchObject({ saved: false });
+  });
+
+  it('waits for its decision to be released to the applicant (#802)', async () => {
+    const id = await awarded(tenantA, undefined, false);
+    const saved = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, id),
+    );
+    expect(saved.payments[0]?.held).toBe('release');
+    const send = () =>
+      schedule(lead, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, id);
+    await says(send(), awardMessages.paymentNotReleased);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
+        id,
+        lead.id,
+      ]),
+    );
+    expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
   it('stays with grants where Payments is switched off', async () => {
@@ -1612,10 +1635,6 @@ describe('an instalment of an award', () => {
     const dates = { startsOn: '2026-01-01', endsOn: '2026-12-31', startedOn: null, endedOn: null };
     await ok(at('PUT', '/dates', dates));
     const askedIn = await asMigratorIn(tenantA.id, async (client) => {
-      await client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
-        id,
-        lead.id,
-      ]);
       await client.query(
         `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
                                        state, offered_at, offered_by, accepted_at)

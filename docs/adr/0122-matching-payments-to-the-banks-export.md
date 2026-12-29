@@ -53,6 +53,12 @@ one:
 - the amount alone, where only one payment and one line have it. Grants are often
   round amounts, so the page names the payment and does not choose it.
 
+A line is said to be matched already only where it shows our reference or names
+the payee. One that only has the day and amount of an earlier match may be that
+line or another, since the bank's words are not kept, so the page says which
+match it is like and does not offer to undo it. A line in a currency other than
+the account's is left out, with the reason.
+
 It also shows what does not fit: a payment that looks as if it left twice, a
 line for a run nobody has recorded as paid, an amount or a day that differs, and
 the payments the file does not show. An amount that differs is matched only once

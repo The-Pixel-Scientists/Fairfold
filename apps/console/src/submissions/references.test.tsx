@@ -142,6 +142,18 @@ describe('an application’s references', () => {
     expect(screen.getByText(/asks each applicant to name 2 people/)).toBeTruthy();
   });
 
+  it('takes out someone nobody has asked, after asking', async () => {
+    const gone = `DELETE /console/submissions/${submission.id}/referees/${uuid(952)}`;
+    const { user, sent } = await openTab({ [gone]: ok({ ...list, named: [] }) });
+    await user.click(await screen.findByRole('button', { name: 'Take out Desmond Achterberg' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out Desmond Achterberg?' });
+    expect(within(dialog).getByText(/The applicant is not told/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === gone)).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Take out' }));
+    expect(await screen.findByText('Desmond Achterberg is taken out.')).toBeTruthy();
+    expect(screen.queryByText('Named by the applicant')).toBeNull();
+  });
+
   it('leads to the questions where there are none to ask', async () => {
     await openTab({ [`GET ${at}`]: ok({ ...list, references: [], questions: [] }) });
     const link = await screen.findByRole('link', { name: /Reference questions/ });

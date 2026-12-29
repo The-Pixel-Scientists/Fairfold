@@ -14,6 +14,7 @@ import type {
   ApplicationColleagues,
   Award,
   ColleagueInvitationList,
+  PaymentSchedule,
   SigningSetting,
 } from '@pixel-scientists/grants/contracts';
 import { awardMessages, standingRefusals } from '@pixel-scientists/grants/contracts';
@@ -232,7 +233,7 @@ describe('an agreement two people sign', () => {
     expect(again.agreement?.signatures).toHaveLength(2);
     await answer(t.send(t.managerA, 'PUT', staff(id, '/conditions'), { conditions: [] }));
     expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([
-      'Bank details checked',
+      { title: 'Bank details checked', payment: null, report: null },
     ]);
 
     const other = await offered(2);
@@ -241,6 +242,81 @@ describe('an agreement two people sign', () => {
     expect(back.agreement).toMatchObject({ state: 'draft', signatures: [] });
     const anew = await answer<Award>(post(other.id, '/agreement/offer'));
     expect(anew.agreement?.signatures).toEqual([]);
+  });
+
+  it('is given to what each payment depends on and what each condition holds back (#800)', async () => {
+    const { id } = await offered(2);
+    await withBea(id, true);
+    await nameBea();
+    const due = (dueOn: string, condition = '') => ({
+      dueOn,
+      amountMinor: 1_000_000,
+      basis: condition === '' ? ('liability' as const) : ('contingent' as const),
+      condition,
+      paidOn: null,
+    });
+    const schedule = async (payments: object[]) =>
+      (
+        await answer<PaymentSchedule>(
+          t.send(t.managerA, 'PUT', staff(id, '/payments'), { payments }),
+        )
+      ).payments;
+    const [first, second] = await schedule([due('2027-05-01'), due('2027-11-01')]);
+    const conditions = async (paymentId: string | null) => {
+      const now = await answer<Award>(t.send(t.managerA, 'GET', staff(id, '/award')));
+      const [held] = now.conditions;
+      return answer<Award>(
+        t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
+          conditions: [
+            {
+              ...(held === undefined ? {} : { id: held.id }),
+              title: 'Safeguarding policy seen',
+              paymentId,
+              reportId: null,
+            },
+          ],
+        }),
+      );
+    };
+    await conditions(null);
+    const counts = async () =>
+      (await agreementFor(t.ann, id)).agreement?.signatures.map((one) => one.counts);
+    await signAsShown(t.ann, id, 'Chair');
+    expect(await counts()).toEqual([true]);
+
+    // The same words, holding back only the second payment.
+    await conditions(second?.id ?? '');
+    expect(await counts()).toEqual([false]);
+    const now = await agreementFor(t.ann, id);
+    expect(now.conditions).toMatchObject([
+      { payment: { number: 2, dueOn: '2027-11-01', amountMinor: 1_000_000 }, report: null },
+    ]);
+    await signAsShown(t.ann, id, 'Chair');
+
+    // The same day and amount, now only if something happens.
+    await schedule([
+      { ...due('2027-05-01', 'Match funding is agreed'), id: first?.id },
+      { ...due('2027-11-01'), id: second?.id },
+    ]);
+    expect(await counts()).toEqual([false]);
+    expect((await agreementFor(t.ann, id)).payments[0]?.condition).toBe('Match funding is agreed');
+
+    await signAsShown(t.ann, id, 'Chair');
+    expect((await signAsShown(bea, id, 'Treasurer')).agreement).toMatchObject({
+      state: 'accepted',
+      conditionsSigned: null,
+    });
+    // Moved after it was accepted, both sides are told what it held back.
+    const signed = [
+      {
+        title: 'Safeguarding policy seen',
+        payment: { number: 2, dueOn: '2027-11-01', amountMinor: 1_000_000 },
+        report: null,
+      },
+    ];
+    expect((await conditions(first?.id ?? '')).agreement?.conditionsSigned).toEqual(signed);
+    expect((await agreementFor(bea, id)).agreement?.conditionsSigned).toEqual(signed);
+    expect((await conditions(second?.id ?? '')).agreement?.conditionsSigned).toBeNull();
   });
 
   it('is not signed by another applicant or from another funder', async () => {

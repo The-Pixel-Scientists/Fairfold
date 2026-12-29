@@ -22,16 +22,20 @@ Reviewers see each description beside its score as they choose.
 2. Pick the round and stage, and check its criteria.
 3. Choose **Use this rubric**, change what you need, then **Save rubric**.
 
-The two are separate from then on. A change to one never touches the other.
+The two are separate from then on. A change to one never touches the other. The
+list holds your latest 200 rubrics.
 
-## Once reviews are in
+## Once scoring starts
 
-From the first submitted review, the weights, the scales and what each score
-means are fixed, and no criterion can be added or removed. That way no score
-already given can change. You can still correct a criterion's name, its guidance
-and the order. To score on something different, add another stage.
+From the first score a reviewer saves, the weights, the scales and what each
+score means are fixed, and no criterion can be added or removed. A review saves
+as the reviewer works, so this can be well before anyone submits. That way no
+score already given can change. You can still correct a criterion's name, its
+guidance and the order. To score on something different, add another stage.
 
-Settle the descriptions before anyone submits: they can't be added afterwards.
+Settle the descriptions before you assign the first review: they can't be added
+once scoring has started. If the rubric changes while somebody has a review open,
+they are asked to reload the page and check their scores against the new one.
 
 ## See the patterns in the scores
 
@@ -46,8 +50,18 @@ On the round's page, under **Work on this round**, choose **Score patterns**.
 - **Who marks high or low** compares each reviewer with the others who scored the
   same applications.
 
-If you are reviewing in the round as well, an application's scores stay hidden
-from you until you submit your own review of it.
+Each figure is worked out from the exact scores and rounded once, so a mean can
+be 0.01 from the one you get by averaging the rounded totals beside it.
+
+## If you review in the round as well
+
+- An application's scores stay hidden from you until you submit your own review
+  of it. You can't take yourself off a review once somebody else has scored that
+  application. Submit yours, declare a conflict, or ask a colleague to remove you.
+- If you declare a conflict of interest on an application, its scores stay hidden
+  from you.
+- Hidden scores are left out of every figure you see, so a colleague may see
+  slightly different differences and adjusted scores.
 
 ## Use adjusted scores
 
@@ -69,9 +83,11 @@ Things to know:
 - It needs at least three reviewers who have each scored five applications that
   somebody else scored too. Below that, scores count as given and the page says
   so.
+- It works for panels of up to 150 reviewers at a stage.
 - Choose before reviews come in where you can, so nobody can say you chose it to
   suit a result.
 - It cannot tell who is right. A reviewer who spotted a problem the others missed
   looks the same as a strict one. Read the reviews.
 - If the same people score every application, it changes nobody's place.
-- Exports and reports give the scores as reviewers gave them.
+- Exports and reports give the scores as reviewers gave them. A report on
+  scores leaves out the ones hidden from you, and says so.

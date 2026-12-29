@@ -12,6 +12,7 @@ import {
   EmptyState,
   Link,
   NotFoundPage,
+  Notice,
   PageHeader,
   Stats,
   Tag,
@@ -53,7 +54,7 @@ function tendency(load: ReviewerLoad): { text: string; tone: TagTone } | null {
 const days = (n: number) => `${String(n)} ${n === 1 ? 'day' : 'days'}`;
 
 function Workload({ workload }: { workload: ReviewerWorkload }) {
-  const { reviewers } = workload;
+  const { reviewers, leftOut = 0 } = workload;
   const total = (pick: (load: ReviewerLoad) => number) =>
     reviewers.reduce((sum, load) => sum + pick(load), 0);
   const overdue = total((load) => load.overdue);
@@ -205,6 +206,13 @@ function Workload({ workload }: { workload: ReviewerWorkload }) {
           { label: 'Submitted', value: String(total((load) => load.submitted)) },
         ]}
       />
+      {leftOut > 0 && (
+        <Notice icon="lock" tone="info" title="Some scores are left out of the comparison">
+          {leftOut === 1 ? 'One application is' : `${String(leftOut)} applications are`} hidden from
+          you, because you have still to review {leftOut === 1 ? 'it' : 'them'} or you declared a
+          conflict. A colleague may see slightly different figures.
+        </Notice>
+      )}
       {next !== undefined && chaseRound !== undefined && (
         <p className="text-body text-ink">
           Next: {nameOf(next)} has {String(next.overdue)} overdue in{' '}

@@ -100,6 +100,18 @@ describe('the list of conversations', () => {
   });
 });
 
+describe('an address in a message', () => {
+  it('is a link where it is in this portal, and only words where it is not', async () => {
+    const here = `${window.location.origin}${home}`;
+    const body = `See your application:\n${here}.\nOr https://example.org/elsewhere`;
+    open(opened, messageServer(APPLICATION_ID, [message({ automatic: true, body })]));
+
+    expect((await screen.findByRole('link', { name: here })).getAttribute('href')).toBe(here);
+    expect(screen.getByText(/example\.org\/elsewhere/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /example/ })).toBeNull();
+  });
+});
+
 describe('starting a conversation', () => {
   const subject = () => screen.getByRole('textbox', { name: /Subject/ });
   const words = () => screen.getByRole('textbox', { name: /Message/ });

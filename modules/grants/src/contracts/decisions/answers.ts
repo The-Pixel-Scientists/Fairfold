@@ -8,6 +8,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { withheldSchema } from '../assessment/answers.ts';
 import { boardDecisionSchema } from '../programme/case.ts';
 import { outcomeSchema } from '../programme/lists.ts';
 import { decisionEmailStatusSchema } from './lists.ts';
@@ -89,8 +90,8 @@ export const decisionRowSchema = z.object({
    * or has too few scores for it.
    */
   adjustedScore: z.number().nullable().optional(),
-  /** True when the reader has still to submit their own review of it, so its scores are left out. */
-  withheld: z.boolean().optional(),
+  /** Why its scores are left out for this reader. Absent when they are not. */
+  withheld: withheldSchema.optional(),
   reviews: z.int(),
   decision: decisionSchema.nullable(),
   email: decisionEmailStatusSchema.nullable(),
@@ -118,8 +119,11 @@ export const decisionListSchema = z.object({
     awardMaximum: moneySchema,
   }),
   submissions: z.array(decisionRowSchema),
-  /** Whether a stage of the round uses adjusted scores, and whether there are enough scores for them. Absent when none does. */
-  adjustedScores: z.enum(['in_use', 'too_few']).optional(),
+  /**
+   * Whether a stage of the round uses adjusted scores, and what stops them
+   * being worked out, if anything does. Absent when none uses them.
+   */
+  adjustedScores: z.enum(['in_use', 'too_few', 'too_many']).optional(),
   awarded: moneySchema,
   unsentEmails: z.int(),
   /** The organisation's reasons for giving no award, those it has switched off too. Absent from an older server. */

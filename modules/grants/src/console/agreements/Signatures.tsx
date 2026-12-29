@@ -6,12 +6,30 @@
 import { Tag, useTenantDay } from '@pixel-scientists/ui';
 
 import { signaturesToCome } from '../../contracts/index.ts';
-import type { Agreement } from '../../contracts/index.ts';
+import type { Agreement, SignedCondition } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
+import { pounds } from '../finance/drafts.ts';
 
 const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
 
-export function Signatures({ agreement, maySign }: { agreement: Agreement; maySign: number }) {
+/** What a condition held back when it was signed, and what met it. */
+function terms({ payment, report }: SignedCondition, currency: string): string {
+  const held =
+    payment === null
+      ? 'It held back every payment'
+      : `It held back payment ${String(payment.number)}, ${pounds(payment.amountMinor, currency)} due ${formatDate(payment.dueOn)}`;
+  return report === null ? `${held}.` : `${held}, until ${report} was accepted.`;
+}
+
+export function Signatures({
+  agreement,
+  maySign,
+  currency,
+}: {
+  agreement: Agreement;
+  maySign: number;
+  currency: string;
+}) {
   const tenantDay = useTenantDay();
   const { signaturesNeeded, signatures, state, conditionsSigned } = agreement;
   const toCome = signaturesToCome(agreement);
@@ -62,8 +80,11 @@ export function Signatures({ agreement, maySign }: { agreement: Agreement; maySi
           </p>
           {conditionsSigned.length > 0 && (
             <ul aria-label="Conditions when it was signed" className="list-disc pl-5">
-              {conditionsSigned.map((title, index) => (
-                <li key={`${String(index)} ${title}`}>{title}</li>
+              {conditionsSigned.map((condition, index) => (
+                <li key={`${String(index)} ${condition.title}`}>
+                  {condition.title}
+                  <span className="block text-sm text-muted">{terms(condition, currency)}</span>
+                </li>
               ))}
             </ul>
           )}

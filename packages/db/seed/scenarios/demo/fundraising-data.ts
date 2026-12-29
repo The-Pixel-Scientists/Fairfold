@@ -61,11 +61,19 @@ export const demoFundraisingWords = {
     word('standing_order', 'Standing order'),
     word('cheque', 'Cheque'),
     word('cash', 'Cash'),
+    word('card', 'Card on our website'),
+    word('direct_debit', 'Direct Debit'),
     word('platform', 'Online giving page'),
     word('charity_account', 'Charity account or voucher'),
-    word('tin', 'Collection tin'),
+    { ...word('tin', 'Collection tin'), arrives: 'together' },
   ],
 } as const;
+
+/** Donors are emailed Fairfold's own receipt, and somebody still thanks them. */
+export const demoReceipts = { templateKey: null, thanks: false };
+
+/** Cash and the tins are claimed on with no declaration. A tin is many people's coins. */
+export const demoSmallDonations = { on: true, methods: ['cash', 'tin'], collections: ['tin'] };
 
 export const CHARITY = 'Hollinsea Community Foundation';
 

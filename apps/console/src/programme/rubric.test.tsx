@@ -403,11 +403,11 @@ describe('the rubric of a stage', () => {
     expect(criteria[1]).not.toHaveProperty('scoreWords');
   });
 
-  it('fixes the scoring once a review is submitted, and leaves the wording open', async () => {
-    await open(ids.review, withStage({ ...described, submittedReviews: 3 }));
+  it('fixes the scoring once a review has a score saved, and leaves the wording open', async () => {
+    await open(ids.review, withStage({ ...described, scoredReviews: 3 }));
     await screen.findByDisplayValue('Need');
 
-    expect(screen.getByText('3 reviews are submitted, so the scoring is fixed')).toBeTruthy();
+    expect(screen.getByText('3 reviews have scores saved, so the scoring is fixed')).toBeTruthy();
     for (const name of [/^Weight/, /^Lowest score/, /^Highest score/]) {
       for (const box of screen.getAllByRole<HTMLInputElement>('textbox', { name })) {
         expect(box.readOnly).toBe(true);
@@ -433,7 +433,7 @@ describe('the rubric of a stage', () => {
     };
     const own = { ...other, stage: { id: ids.review, name: 'Review' } };
     const sent = await open(ids.review, {
-      'GET /console/rubrics': ok({ rubrics: [own, other] }),
+      'GET /console/rubrics': ok({ rubrics: [own, other], more: true }),
       [api.setRubric]: ok({ ...stages[1], criteria: described.criteria }),
     });
     await screen.findByDisplayValue('Need');
@@ -443,6 +443,7 @@ describe('the rubric of a stage', () => {
     expect(
       (await within(dialog).findAllByRole('option')).map((option) => option.textContent),
     ).toEqual(['Spring 2026, Panel (3 criteria)']);
+    expect(within(dialog).getByText(/^The latest 1 are listed\./)).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Use this rubric' }));
 
     expect(screen.getByText('3 criteria copied from Panel. They are not saved yet.')).toBeTruthy();

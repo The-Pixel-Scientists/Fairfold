@@ -43,6 +43,11 @@ has them.
   the request without it.
 - An applicant sees whether each person they named has answered or said no, and
   the page tells the referee so.
+- When a referee answers or says no, whoever asked gets a task on the
+  application. Its title names nobody, because a task outlives an erasure. No
+  email is sent to staff.
+- Staff can take out someone who was named and never asked, even once the
+  application is over, for a person who asks to be left out.
 - Nobody can name or ask the address of someone who works on the application.
 - Staff can correct an address when they ask, and the name the applicant gave is
   corrected with it.

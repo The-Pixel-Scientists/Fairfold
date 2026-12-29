@@ -4,7 +4,8 @@
 // 'gift_aid_records') empties the names and addresses on claim lines and
 // declarations a day past keep_until, in the tenant set alone, deletes no row,
 // and leaves a declaration that still covers what its donor gives next, and
-// everything of a donor under a legal hold (ADR 0070).
+// everything of a donor under a legal hold (ADR 0070). 'payment_payers'
+// (migration 0505) empties who paid on payments that are not gifts.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -18,7 +19,14 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import { holdRow } from '../privacy/fixtures.ts';
-import { addClaimedGift, declarationRow, NAMED } from './fixtures.ts';
+import {
+  addClaimedGift,
+  declarationRow,
+  giftRow,
+  NAMED,
+  paymentRow,
+  paymentSourceRow,
+} from './fixtures.ts';
 
 interface Kept {
   readonly tenant: TestTenant;
@@ -168,5 +176,75 @@ describe("app.apply_retention('gift_aid_records')", { timeout: 60_000 }, () => {
         await client.query('ROLLBACK');
       }
     });
+  });
+});
+
+describe("app.apply_retention('payment_payers')", { timeout: 60_000 }, () => {
+  const PAYER = {
+    payer_name: 'Synthetic Donor',
+    payer_email: 'donor@example.org',
+    payer_ref: 'cus_synthetic',
+    detail: 'For the synthetic hall',
+  };
+  const GONE = { payer_name: '', payer_email: '', payer_ref: null, detail: '' };
+
+  it('forgets who paid 90 days after a payment was left out, and after a year in any case', async () => {
+    const tenant = await createTestTenant();
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+    const ids = await asMigratorIn(tenant.id, async (client) => {
+      const member = await addMember(client, tenant, ['programme_manager']);
+      const source = await insertRow(
+        client,
+        'fundraising.payment_source',
+        paymentSourceRow(tenant, member),
+      );
+      await client.query('ALTER TABLE fundraising.payment DISABLE TRIGGER set_created_at');
+      const add = (own: Row) =>
+        insertRow(client, 'fundraising.payment', paymentRow(tenant, source, { ...PAYER, ...own }));
+      const leftOut = (days: number) => ({ status: 'left_out', decided_at: ago(days) });
+      const gift = await insertRow(client, 'fundraising.gift', giftRow(tenant, member, null));
+      const added = {
+        waiting: await add({ created_at: ago(364) }),
+        oldWaiting: await add({ created_at: ago(366) }),
+        leftOut: await add({ created_at: ago(100), ...leftOut(89) }),
+        oldLeftOut: await add({ created_at: ago(100), ...leftOut(91) }),
+        recorded: await add({
+          created_at: ago(500),
+          status: 'recorded',
+          gift_id: gift,
+          decided_at: ago(499),
+          ...GONE,
+          payer_ref: PAYER.payer_ref,
+        }),
+      };
+      await client.query('ALTER TABLE fundraising.payment ENABLE TRIGGER set_created_at');
+      return added;
+    });
+    const sweep = () =>
+      withClient('app_worker', async (client) => {
+        await client.query('BEGIN');
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenant.id]);
+        const { rows } = await client.query<object>(
+          "SELECT * FROM app.apply_retention('payment_payers')",
+        );
+        await client.query('COMMIT');
+        return rows;
+      });
+    const target = 'fundraising.payment';
+    expect(await sweep()).toEqual([{ target, deleted: 0, anonymised: 2 }]);
+    expect(await sweep()).toEqual([{ target, deleted: 0, anonymised: 0 }]);
+
+    const kept = await asMigratorIn(tenant.id, async (client) => {
+      const { rows } = await client.query<Row & { id: string }>(
+        'SELECT id, payer_name, payer_email, payer_ref, detail FROM fundraising.payment',
+      );
+      return new Map(rows.map(({ id, ...row }) => [id, row]));
+    });
+    expect(kept.get(ids.waiting)).toEqual(PAYER);
+    expect(kept.get(ids.leftOut)).toEqual(PAYER);
+    expect(kept.get(ids.oldWaiting)).toEqual(GONE);
+    expect(kept.get(ids.oldLeftOut)).toEqual(GONE);
+    // A later payment by the same person is still known by it.
+    expect(kept.get(ids.recorded)).toEqual({ ...GONE, payer_ref: PAYER.payer_ref });
   });
 });

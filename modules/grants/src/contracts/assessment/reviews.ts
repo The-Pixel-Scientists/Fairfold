@@ -66,6 +66,8 @@ export const reviewSchema = reviewSummarySchema.extend({
   /** Questions answered in words, and the caller's answers. Absent from an older server. */
   questions: z.array(reviewQuestionSchema).optional(),
   replies: z.array(replySchema).optional(),
+  /** A mark of the criteria and questions as shown here, which a submission sends back. Absent from an older server. */
+  rubric: z.string().optional(),
 });
 
 export type Review = z.infer<typeof reviewSchema>;

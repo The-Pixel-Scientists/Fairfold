@@ -5,6 +5,7 @@
 
 DROP INDEX grants.assignment_stage;
 DROP TRIGGER check_rubric_unused_update ON grants.rubric_criterion;
+DROP TRIGGER check_rubric_unused_delete ON grants.rubric_criterion;
 DROP TRIGGER check_rubric_unused_insert ON grants.rubric_criterion;
 DROP FUNCTION grants.check_rubric_unused();
 ALTER TABLE grants.rubric_criterion DROP COLUMN score_words;

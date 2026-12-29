@@ -331,6 +331,7 @@ describe('words on the grant page', () => {
       text: 'Late',
       tone: 'danger',
     });
+    expect(paymentWords(payment(1, { held: 'release' }), TODAY).text).toBe('Waits for the release');
     expect(paymentWords(payment(1, { held: 'agreement' }), TODAY).text).toBe(
       'Waits for the agreement',
     );

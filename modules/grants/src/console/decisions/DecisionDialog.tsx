@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import { Button, Dialog, ErrorSummary, Notice } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 import type { Decision, DecisionReason, DecisionRow } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
+import { withheldWords } from '../assessment/words.ts';
 import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
 import type { AwardRange, Draft, Problems } from './draft.ts';
 import { Failure } from './Failure.tsx';
@@ -28,14 +30,23 @@ interface FormProps {
   onRecorded: (decision: Decision) => void;
 }
 
-/** What the reviewers scored it, so the form is not filled in blind. */
-const scoreWords = ({ meanScore, reviews }: DecisionRow) =>
-  meanScore === null
-    ? 'No reviews yet.'
-    : `Mean score ${formatNumber(meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, from ${countOf(reviews, 'review')}.`;
+const twoPlaces = (score: number) =>
+  formatNumber(score, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** What the reviewers scored it, so the form is not filled in blind, or why that is not shown. */
+function scoreWords({ meanScore, adjustedScore = null, reviews, withheld }: DecisionRow): string {
+  if (withheld !== undefined) return `Scores: ${withheldWords(withheld).toLowerCase()}.`;
+  if (meanScore === null) return 'No reviews yet.';
+  const from = `from ${countOf(reviews, 'review')}.`;
+  return adjustedScore === null
+    ? `Mean score ${twoPlaces(meanScore)}, ${from}`
+    : `Mean score ${twoPlaces(meanScore)} as given, ${twoPlaces(adjustedScore)} adjusted, ${from}`;
+}
 
 function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
   const opened = useOpened(row.decision && { updatedAt: row.decision.updatedAt ?? null });
+  // There was no decision when this opened, until they are told that there is one now.
+  const first = useRef(row.decision === null);
   const [draft, setDraft] = useState<Draft>(draftOf(row.decision));
   const [problems, setProblems] = useState<Problems>({});
   const [failure, setFailure] = useState<readonly string[]>([]);
@@ -55,8 +66,10 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     setProblems({});
     setPending(true);
     try {
-      onRecorded(await opened((options) => record(row.submissionId, checked.input, options)));
+      const body = { ...checked.input, ...(first.current ? { first: true as const } : {}) };
+      onRecorded(await opened((options) => record(row.submissionId, body, options)));
     } catch (error) {
+      if (error instanceof ProblemError && error.status === 409) first.current = false;
       setFailure(problemLines(error));
     } finally {
       setPending(false);

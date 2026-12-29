@@ -126,6 +126,71 @@ const FUNDED: readonly (readonly Moment[])[] = [
   ],
 ];
 
+/** What passes between the funder and a group whose grant is running. */
+const RUNNING: readonly Moment[] = [
+  [
+    'call',
+    'Quarterly catch-up. The volunteers’ rota is full until the spring.',
+    'Rang to see how it is going. Fewer people than they hoped on Mondays, more on Saturdays.',
+    'They asked whether they can move a little money from travel to food. Told them how to ask.',
+    'Caught the coordinator between sessions. All well, and the new lead has settled in.',
+    'Talked through what the next report asks for. They keep a tally on the door, which will do nicely.',
+  ],
+  [
+    'email',
+    'They sent photographs from the open day, with everybody’s permission to use them.',
+    'Sent the dates for our next grantees’ morning. Two places booked.',
+    'They have a new treasurer. Asked them to update their contacts on the portal.',
+    'Thanked them for the leaflet. Our name is spelt right this time.',
+  ],
+  [
+    'meeting',
+    'Visited for the afternoon. Saw a full session and spoke to four of the people who come.',
+    'Met the chair and the project lead at our office. They are thinking about what comes after the grant.',
+    'Dropped in on the way back from another visit. Smaller than I pictured, and better.',
+  ],
+];
+
+/** What is said to a group that was turned down, once it has heard. */
+const TURNED_DOWN: readonly Moment[] = [
+  [
+    'call',
+    'Went over the feedback together. They took it well and will come back with a smaller project.',
+    'They wanted to know what would have made the difference. Said the budget, and showed them where.',
+    'A disappointed call, fairly put. Suggested they talk to us before they start the next one.',
+  ],
+  [
+    'email',
+    'They asked whether they can apply again. They can, from the next round.',
+    'Sent two other funders who may suit them better.',
+  ],
+];
+
+/**
+ * How long since the last word with groups whose grants are running: from,
+ * and over, how many days. One group in thirteen has never been spoken to.
+ */
+const LAST_SPOKEN = [
+  [2, 80],
+  [5, 80],
+  [100, 70],
+  [3, 80],
+  [2, 85],
+  [195, 150],
+  [10, 75],
+  [380, 200],
+  [4, 80],
+  [105, 70],
+  [2, 80],
+  [15, 70],
+  null,
+] as const;
+
+/** A weekend, Christmas Day, Boxing Day or New Year's Day: nobody rings a grantee then. */
+const shut = (day: Date) =>
+  [0, 6].includes(day.getUTCDay()) ||
+  ['12-25', '12-26', '01-01'].includes(day.toISOString().slice(5, 10));
+
 /** Who belongs to what: each kind, how many, and whether it starts from a person. */
 const LINKS = [
   ['trustee', 16, 'person'],
@@ -177,6 +242,22 @@ export async function writeContacts(writer: PartWriter): Promise<void> {
   ];
 
   let nth = 0;
+  /** One moment, that many days ago, in office hours on a working day. */
+  const tell = async (id: string, days: number, [kind, ...summaries]: Moment) => {
+    nth += 1;
+    const at = new Date(Date.now() - days * DAY);
+    while (shut(at)) at.setUTCDate(at.getUTCDate() - 1);
+    at.setUTCHours(9 + ((nth * 3) % 7), (nth * 17) % 60, 0, 0);
+    await insert('crm.interaction', {
+      tenant_id: tenantId,
+      party_id: id,
+      kind,
+      occurred_at: at,
+      source_module: 'crm',
+      summary: pick(summaries),
+      recorded_by: pick(staff),
+    });
+  };
   for (const [index, { id, moments }] of chosen.entries()) {
     // One in five has gone quiet, and nobody has met one in four.
     const quiet = index % 5 === 3;
@@ -188,24 +269,7 @@ export async function writeContacts(writer: PartWriter): Promise<void> {
       told.push({ daysAgo, moment });
       daysAgo += 25 + below(130);
     }
-    for (const { daysAgo: days, moment } of told) {
-      const [kind, ...summaries] = moment;
-      nth += 1;
-      const at = new Date(Date.now() - days * DAY);
-      // Office hours, on a weekday.
-      const weekday = at.getUTCDay();
-      if (weekday === 0 || weekday === 6) at.setUTCDate(at.getUTCDate() - 2);
-      at.setUTCHours(9 + ((nth * 3) % 7), (nth * 17) % 60, 0, 0);
-      await insert('crm.interaction', {
-        tenant_id: tenantId,
-        party_id: id,
-        kind,
-        occurred_at: at,
-        source_module: 'crm',
-        summary: pick(summaries),
-        recorded_by: pick(staff),
-      });
-    }
+    for (const { daysAgo: days, moment } of told) await tell(id, days, moment);
   }
 
   const manager = writer.member('programme_manager');
@@ -240,6 +304,63 @@ export async function writeContacts(writer: PartWriter): Promise<void> {
         ...by,
       });
     }
+  }
+
+  // Most groups with a grant running have been spoken to lately, but not all.
+  const { rows: running } = await client.query<{ id: string }>(
+    `SELECT o.id FROM party.organisation o
+       JOIN party.party y ON y.tenant_id = o.tenant_id AND y.id = o.id
+       JOIN grants.application a ON a.tenant_id = o.tenant_id AND a.organisation_id = o.id
+       JOIN grants.decision d ON d.tenant_id = a.tenant_id AND d.application_id = a.id
+      WHERE o.tenant_id = $1 AND y.status = 'active'
+        AND d.outcome = 'accepted' AND d.released_at IS NOT NULL
+        AND NOT EXISTS (SELECT FROM grants.closeout c
+                         WHERE c.tenant_id = a.tenant_id AND c.application_id = a.id)
+        AND NOT EXISTS (SELECT FROM grants.agreement g
+                         WHERE g.tenant_id = a.tenant_id AND g.application_id = a.id
+                           AND g.state <> 'accepted')
+        AND NOT EXISTS (SELECT FROM crm.interaction i
+                         WHERE i.tenant_id = o.tenant_id AND i.party_id = o.id
+                           AND i.source_module = 'crm')
+      GROUP BY o.id, o.name
+      ORDER BY md5(o.name), o.id`,
+    [tenantId],
+  );
+  for (const [index, { id }] of running.entries()) {
+    const last = LAST_SPOKEN[index % LAST_SPOKEN.length] ?? null;
+    if (last === null) continue;
+    const [from, over] = last;
+    const daysAgo = from + below(over);
+    const first = below(RUNNING.length);
+    for (const [back, moment] of [
+      RUNNING[first],
+      RUNNING[(first + 1) % RUNNING.length],
+    ].entries()) {
+      if (moment !== undefined && (back === 0 || index % 2 === 0)) {
+        await tell(id, daysAgo + back * (40 + below(120)), moment);
+      }
+    }
+  }
+
+  // Some of those turned down in the last year and a half got in touch about it.
+  const { rows: turnedDown } = await client.query<{ id: string; days: number }>(
+    `SELECT o.id, min(current_date - d.released_at::date)::int AS days
+       FROM party.organisation o
+       JOIN party.party y ON y.tenant_id = o.tenant_id AND y.id = o.id
+       JOIN grants.application a ON a.tenant_id = o.tenant_id AND a.organisation_id = o.id
+       JOIN grants.decision d ON d.tenant_id = a.tenant_id AND d.application_id = a.id
+      WHERE o.tenant_id = $1 AND y.status = 'active' AND d.outcome = 'declined'
+        AND NOT EXISTS (SELECT FROM crm.interaction i
+                         WHERE i.tenant_id = o.tenant_id AND i.party_id = o.id
+                           AND i.source_module = 'crm')
+      GROUP BY o.id, o.name
+     HAVING min(current_date - d.released_at::date) BETWEEN 15 AND 550
+      ORDER BY md5(o.name), o.id
+      LIMIT 40`,
+    [tenantId],
+  );
+  for (const { id, days } of turnedDown) {
+    await tell(id, days - 5 - below(8), pick(TURNED_DOWN));
   }
 
   const fourMonthsAgo = new Date(Date.now() - 122 * DAY).toISOString().slice(0, 10);
