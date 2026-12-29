@@ -84,7 +84,9 @@ Some gaps in v1.0 are gone from this list. If you still run v1.0, read
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
   project has one currency. The headings of its report on charitable
   activities have not been checked by an accountant.
-- **Fundraising** (first version). It takes no card or Direct Debit payments and
+- **Fundraising** (first version). It takes no card or Direct Debit payments. From
+  v1.2 it reads them from Stripe, PayPal, GoCardless and giving sites' files,
+  tested against stand-ins and never a real account or file. It
   sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
   and that has not been tried with a real one. The Gift Aid Small Donations
   Scheme is not covered.

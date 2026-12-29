@@ -424,6 +424,7 @@ Add a host for each of these an organisation uses:
 | Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
 | Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
 | [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero                                                                                                                                                        |
+| [Payment services](../admin/fundraising.md), in Fundraising      | `api.stripe.com` for Stripe; `api-m.paypal.com` for PayPal; `api.gocardless.com` for GoCardless. Test accounts use `api-m.sandbox.paypal.com` and `api-sandbox.gocardless.com`                         |
 | A nightly copy to a warehouse of their own                       | The PostgreSQL server with its port, such as `db.example.org:5432`; or `bigquery.googleapis.com` and `oauth2.googleapis.com`                                                                           |
 
 Checking that an organisation owns a sign-in domain needs no entry: `egress`
