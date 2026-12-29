@@ -46,7 +46,7 @@ export function SectionTabs({ label, sections, current }: SectionTabsProps) {
               className={cx(
                 tabLook,
                 'no-underline aria-[current=page]:font-semibold aria-[current=page]:text-ink',
-                'aria-[current=page]:after:bg-accent',
+                'aria-[current=page]:after:bg-accent aria-[current=page]:after:forced-mark',
               )}
             >
               {name}

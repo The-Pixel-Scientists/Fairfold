@@ -36,11 +36,11 @@ export function Tag({ tone = 'neutral', children }: TagProps) {
       data-part="tag"
       data-tone={tone}
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-current/15 ring-inset',
+        'forced-outline inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-current/15 ring-inset',
         pill,
       )}
     >
-      <span aria-hidden="true" className={cx('size-1.5 shrink-0 rounded-full', dot)} />
+      <span aria-hidden="true" className={cx('forced-mark size-1.5 shrink-0 rounded-full', dot)} />
       {children}
     </span>
   );
