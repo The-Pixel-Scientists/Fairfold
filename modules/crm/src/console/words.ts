@@ -7,6 +7,8 @@ import {
   formatDay as writeDay,
   momentWords,
   modules,
+  wordingKeySchema,
+  type WordingKey,
 } from '@pixel-scientists/domain/platform';
 import { legalForms, schemeLabel } from '@pixel-scientists/party/contracts';
 import type { IdentifierScheme, ValueHistoryField } from '@pixel-scientists/party/contracts';
@@ -97,4 +99,10 @@ export function personName(person: {
 }): string {
   const name = [person.givenName, person.familyName].filter(Boolean).join(' ');
   return name === '' ? (person.email ?? 'No name') : name;
+}
+
+/** The key of the organisation's own word for a decision's outcome; null for one this screen has no word for. */
+export function outcomeKey(outcome: string): WordingKey | null {
+  const key = wordingKeySchema.safeParse(`outcome.${outcome}`);
+  return key.success ? key.data : null;
 }

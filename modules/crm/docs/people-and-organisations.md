@@ -75,8 +75,12 @@ appear here. So do two things CRM learns from Grants while CRM is on:
 - Decision released
 
 A decision appears only after it is released. A decision that is not released
-never reaches the timeline. Where you may open the application, the item has an
-**Open the application** link. The timeline holds a reference, not a copy.
+never reaches the timeline. Where you may read applications, each of the two
+names the programme and round it was to, a decision says its outcome in your
+organisation's own word for it, and both have an **Open the application** link.
+Anybody else sees only that it happened and when. The timeline holds a
+reference, not a copy: what an item is about is read from Grants each time, so
+it is not shown while Grants is switched off.
 
 Choose **Show more of the timeline** to read on.
 

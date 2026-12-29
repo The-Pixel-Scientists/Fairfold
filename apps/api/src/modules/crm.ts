@@ -57,7 +57,11 @@ import {
   type FileView,
 } from '@pixel-scientists/domain/files';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
-import { grantLabels, grantsTimelineReads } from '@pixel-scientists/grants/server';
+import {
+  grantLabels,
+  grantsTimelineItems,
+  grantsTimelineReads,
+} from '@pixel-scientists/grants/server';
 import {
   createPartyMerges,
   partyImportRecords,
@@ -224,6 +228,7 @@ export const crmComposition: ModuleFactory = ({
       return createHmac('sha256', previewSecret.reveal()).update(text).digest('base64url');
     },
     digest: (text) => createHash('sha256').update(text).digest('hex'),
+    grantItems: grantsTimelineItems,
   };
   const handlers = crmHandlers(handlerDeps);
   const { mailLog } = settings;

@@ -2,8 +2,9 @@
 //
 // A party's timeline and staff's own notes on it (ADR 0017, ADR 0025). The
 // timeline holds references: an item another module added names its source,
-// and the screen reads it through that module, so no title, amount or outcome
-// is copied here. An id from another tenant reads as a missing one. Every
+// and what it is about is read through that module each time, for a member
+// who may read that module's records, so no title, amount or outcome is
+// copied here. An id from another tenant reads as a missing one. Every
 // read writes `crm.timeline.viewed` with the party as the subject, since any
 // timeline may hold staff's notes about a person. Recording an interaction
 // stores the capped summary and the session's member, and audits ids and the
@@ -12,6 +13,7 @@
 import {
   crmReadAudits,
   type Interaction,
+  type InteractionAbout,
   type InteractionInput,
   type TimelinePage,
 } from '../../contracts/index.ts';
@@ -62,8 +64,12 @@ function toInteraction(row: {
     summary: row.summary,
     recordedBy: row.recorded_by,
     loggedEmailId: row.logged_email_id,
+    about: null,
   };
 }
+
+/** The right that lets a member read what a Grants item is about. */
+const GRANTS_READ = 'grants.applications.read';
 
 export function timelineHandlers(deps: CrmDependencies) {
   async function getTimeline({
@@ -92,8 +98,20 @@ export function timelineHandlers(deps: CrmDependencies) {
       .limit(PAGE + 1)
       .offset(offset)
       .execute();
+    const interactions = rows.slice(0, PAGE).map(toInteraction);
+    const named = interactions.flatMap(({ source }) =>
+      source?.module === 'grants' ? [source] : [],
+    );
+    const about =
+      named.length > 0 &&
+      deps.grantItems !== undefined &&
+      context.membership.permissions?.has(GRANTS_READ) === true
+        ? await deps.grantItems(tx, named)
+        : new Map<string, InteractionAbout>();
     return {
-      interactions: rows.slice(0, PAGE).map(toInteraction),
+      interactions: interactions.map((item) =>
+        item.source === null ? item : { ...item, about: about.get(item.source.entityId) ?? null },
+      ),
       nextCursor: nextCursor(offset, rows.length),
     };
   }

@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { eventRow } from '../../../../packages/db/test/crm/fixtures.ts';
+import { addReleased } from '../../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
@@ -193,6 +195,45 @@ describe('timeline', () => {
       (await send(managerB, 'GET', `/console/crm/parties/${harbour}/timeline`)).statusCode,
     ).toBe(404);
     expect((await send(managerB, 'POST', url, body)).statusCode).toBe(404);
+  });
+
+  it('says what an application and its decision were about to a member who may read applications (#732)', async () => {
+    const made = await asMigratorIn(tenantA.id, (client) => addReleased(client, tenantA));
+    const gone = randomUUID();
+    await asMigratorIn(tenantA.id, async (client) => {
+      const item = (change: Record<string, unknown>) =>
+        insertRow(client, 'crm.interaction', eventRow(tenantA, made.parts.organisation, change));
+      await item({ occurred_at: '2026-11-02T10:00:00Z', source_entity_id: made.application });
+      await item({
+        kind: 'decision_released',
+        occurred_at: '2026-11-03T10:00:00Z',
+        source_entity_type: 'grants.decision',
+        source_entity_id: made.decision,
+      });
+      // One whose application is no longer there.
+      await item({ occurred_at: '2026-11-01T10:00:00Z', source_entity_id: gone });
+    });
+    const url = `/console/crm/parties/${made.parts.organisation}/timeline`;
+    type Page = { interactions: { kind: string; about: unknown }[] };
+    const about = { applicationId: made.application, title: 'Community Spaces Fund, Spring 2027' };
+
+    await switchModule(tenantA, 'grants');
+    const told = await answer<Page>(send(managerA, 'GET', url));
+    expect(told.interactions.map(({ kind, about }) => ({ kind, about }))).toEqual([
+      { kind: 'decision_released', about: { ...about, outcome: 'accepted' } },
+      { kind: 'application_submitted', about: { ...about, outcome: null } },
+      { kind: 'application_submitted', about: null },
+    ]);
+
+    // A member who may not read applications is told only that it happened.
+    const coordinator = await addMember(tenantA, 'console', 'volunteer_coordinator');
+    const untold = await answer<Page>(send(coordinator, 'GET', url));
+    expect(untold.interactions.map(({ about }) => about)).toEqual([null, null, null]);
+
+    // And nobody is told while Grants is switched off.
+    await switchModule(tenantA, 'grants', false);
+    const off = await answer<Page>(send(managerA, 'GET', url));
+    expect(off.interactions.map(({ about }) => about)).toEqual([null, null, null]);
   });
 });
 

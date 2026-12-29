@@ -2432,6 +2432,11 @@ export interface Routes {
         readonly summary: string | null;
         readonly recordedBy: string | null;
         readonly loggedEmailId: string | null;
+        readonly about: {
+          readonly applicationId: string;
+          readonly title: string;
+          readonly outcome: string | null;
+        } | null;
       }[];
       readonly nextCursor: string | null;
     };
@@ -2509,6 +2514,11 @@ export interface Routes {
       readonly summary: string | null;
       readonly recordedBy: string | null;
       readonly loggedEmailId: string | null;
+      readonly about: {
+        readonly applicationId: string;
+        readonly title: string;
+        readonly outcome: string | null;
+      } | null;
     };
   };
   /** List the records like one about to be added, strongest first */

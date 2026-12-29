@@ -95,6 +95,49 @@ describe("a submission's decision", () => {
     expect(await within(region).findByText('Declined')).toBeTruthy();
     expect(within(region).getByText(/^Released on 25 November 2026/)).toBeTruthy();
     expect(within(region).queryByRole('button', { name: /decision$/ })).toBeNull();
+    // No conversation was started, so there is none to read.
+    expect(within(region).queryByRole('link', { name: /conversation/ })).toBeNull();
+  });
+
+  it('links a released decision to the conversation its email started (#732)', async () => {
+    const started = '00000000-0000-4000-8000-000000000732';
+    stubApi({
+      ...detailReads(
+        list([
+          mine({ decision: decision('accepted', { releasedAt: '2026-11-25T09:00:00.000Z' }) }),
+        ]),
+      ),
+      [`GET /console/submissions/${one.id}/conversations`]: ok({
+        applicant: 'Low Fellgate Young Carers',
+        awarded: true,
+        conversations: [
+          {
+            id: started,
+            subject: 'The decision on your application',
+            about: 'decision',
+            startedAt: '2026-11-25T09:00:00.000Z',
+            lastMessageAt: '2026-11-25T09:00:00.000Z',
+            messageCount: 1,
+            unreadCount: 0,
+            with: null,
+            heldCount: 0,
+          },
+        ],
+        unreadCount: 0,
+        heldCount: 0,
+        people: [],
+        repliesByEmail: true,
+      }),
+    });
+    openConsole(DETAIL);
+
+    const region = await panel();
+    const link = await within(region).findByRole('link', {
+      name: 'Read the conversation about this decision',
+    });
+    expect(link.getAttribute('href')).toBe(
+      `/northfield/submissions/${one.id}/conversations/${started}`,
+    );
   });
 
   it('does not offer a decision for a withdrawn submission', async () => {
