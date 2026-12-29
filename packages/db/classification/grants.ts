@@ -542,6 +542,7 @@ export const grants = {
     covers_to: internal,
     state: internal,
     submitted_at: internal,
+    first_submitted_at: internal,
     submitted_message_id: internal,
     reviewed_at: internal,
     reviewed_by: internal,
@@ -878,7 +879,7 @@ export const grants = {
     created_at: internal,
   },
   // Red, amber and green ratings (0544): the organisation's own thresholds,
-  // and a rating staff set by hand, which is about the work, as a risk is.
+  // and a rating staff set by hand. Why they did can be about the applicant.
   'grants.rating_setting': {
     tenant_id: internal,
     id: internal,
@@ -892,7 +893,7 @@ export const grants = {
     id: internal,
     application_id: internal,
     rating: internal,
-    reason: internal,
+    reason: personal,
     until_on: internal,
     created_at: internal,
     created_by: internal,

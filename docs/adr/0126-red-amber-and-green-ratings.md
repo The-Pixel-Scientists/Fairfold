@@ -48,7 +48,13 @@ Option 3 (migration 0544).
   grant with no check to go on is **not rated**.
 - A payment that a condition is holding is the condition's problem, not a late
   payment. It counts from the day the condition is settled. One already sent to
-  Payments is that tool's to pay, and is not late here.
+  Payments is that tool's to pay, and is not late here, unless Payments cancelled
+  it.
+- A payment that waits on something written beside it, with no condition recorded,
+  is as late as its date says. Record the condition and it stops counting.
+- The plan for spending runs evenly from the day the work starts, or from the first
+  period of the budget if that is later. A grant that starts in October has three
+  months to spend that year's money, not twelve.
 - Only a live grant is rated: released, its agreement accepted if it has one,
   and not closed.
 
@@ -58,7 +64,10 @@ Option 3 (migration 0544).
   a rating is never older than the records.
 - The same rules take a day, so they say how a grant stood at the end of an
   earlier month. They use the thresholds of today, so that a line of months
-  changes only when the grants do. The screen says so.
+  changes only when the grants do. They also use the records of today: a payment
+  taken back from Payments, or a condition opened again, changes what an earlier
+  month shows. The screen says both. Keeping a copy of each month was left out: it
+  would freeze mistakes that somebody later put right.
 
 ### Set by hand
 
@@ -68,6 +77,8 @@ Option 3 (migration 0544).
 - The page still shows what the checks found, and says who set the rating.
 - Every rating set by hand is kept in the grant's history. The audit log records
   the change, and never holds the reason, which could be about a person.
+- The reason is in the applicant's subject access export, and is taken away when
+  they are erased. The rating stays.
 
 ### How it looks
 
@@ -86,4 +97,7 @@ Option 3 (migration 0544).
   151 live grants take one pass over a handful of queries, whatever their number.
 - The register can be filtered and sorted by rating, and its CSV has the rating
   and the reasons.
-- Rolling the migration back loses the thresholds and the ratings set by hand.
+- A check added in a later version has its shipped thresholds in an organisation
+  that saved its own before, until they are saved again.
+- Rolling the migration back loses the thresholds, the ratings set by hand and when
+  each report first came in.

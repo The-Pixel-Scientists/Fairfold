@@ -9,8 +9,13 @@
 --   turn amber and red. One row for each tenant that has changed what ships.
 -- - grants.rating_by_hand: a rating staff set on a grant in place of the
 --   worked-out one, with why, up to a last day. Setting another, or going
---   back to the worked-out one, ends it. No row is changed otherwise, and
---   none is removed, so the history is whole.
+--   back to the worked-out one, ends it, once and for good. No row is changed
+--   otherwise, and none is removed, so the history is whole. The one
+--   exception is the reason, which may be about the applicant: the erasure
+--   job takes it away once they are erased.
+-- - grants.progress_report.first_submitted_at: when a report first came in.
+--   Sending one back and getting it again moves submitted_at, and a report
+--   that came in on time did so whatever was asked about it afterwards.
 --
 -- Every row is the tenant's own, under row-level security; tenant_id comes
 -- from app.current_tenant_id() on insert.
@@ -47,7 +52,7 @@ CREATE TABLE grants.rating_by_hand (
   application_id uuid NOT NULL,
   rating text NOT NULL CHECK (rating IN ('red', 'amber', 'green')),
   reason text NOT NULL
-    CONSTRAINT rating_by_hand_reason_length CHECK (char_length(reason) BETWEEN 1 AND 500)
+    CONSTRAINT rating_by_hand_reason_length CHECK (char_length(reason) <= 500)
     CONSTRAINT rating_by_hand_reason_text CHECK (reason !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   -- The last day it counts.
   until_on date NOT NULL,
@@ -77,3 +82,51 @@ GRANT SELECT,
       INSERT (tenant_id, application_id, rating, reason, until_on, created_by),
       UPDATE (ended_at, ended_by)
    ON grants.rating_by_hand TO app_api;
+
+-- A rating is given with a reason. One that was ended stays ended, at the
+-- time it was. The erasure job may take the reason away, and only once the
+-- applicant is erased.
+CREATE FUNCTION grants.keep_rating_by_hand()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  applicant uuid;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.reason = '' THEN
+      RAISE EXCEPTION 'A rating set by hand says why.' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF current_user = 'app_worker' THEN
+    SELECT a.applicant_person_id INTO applicant
+      FROM grants.application a
+     WHERE a.tenant_id = OLD.tenant_id AND a.id = OLD.application_id;
+    IF NEW.reason = OLD.reason
+       OR (NEW.reason = '' AND party.is_erased(OLD.tenant_id, applicant)) THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'The erasure job only takes the reason off an erased applicant''s rating.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  IF OLD.ended_at IS NOT NULL THEN
+    RAISE EXCEPTION 'A rating that was ended never changes.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  IF NEW.ended_at IS NOT NULL THEN
+    NEW.ended_at := now();
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER keep_rating_by_hand BEFORE INSERT OR UPDATE ON grants.rating_by_hand
+  FOR EACH ROW EXECUTE FUNCTION grants.keep_rating_by_hand();
+-- The subject access export reads a rating with its reason, which the erasure job takes away.
+GRANT SELECT, UPDATE (reason) ON grants.rating_by_hand TO app_worker;
+
+ALTER TABLE grants.progress_report ADD COLUMN first_submitted_at timestamptz;
+GRANT UPDATE (first_submitted_at) ON grants.progress_report TO app_api;
+GRANT SELECT (first_submitted_at) ON grants.progress_report TO app_worker;

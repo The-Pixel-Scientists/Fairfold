@@ -94,6 +94,8 @@ interface Fixture {
   /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
   readonly review: string;
   readonly otherReview: string;
+  readonly rated: string;
+  readonly otherRated: string;
   /** What staff wrote for the person about a decision, and for the bystander. */
   readonly feedback: string;
   readonly otherFeedback: string;
@@ -254,6 +256,17 @@ async function addFixture(): Promise<Fixture> {
     };
     const review = await reviewed(applications[0] ?? '');
     const otherReview = await reviewed(other);
+    const rate = (application: string) =>
+      insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: application,
+        rating: 'red',
+        reason: NOTE_TEXT,
+        until_on: '2027-06-01',
+        created_by: parts.member,
+      });
+    const rated = await rate(applications[0] ?? '');
+    const otherRated = await rate(other);
     const told = async (application: string) => {
       await submit(client, application, parts.stages[1]);
       const decision = await insertRow(client, 'grants.decision', {
@@ -295,6 +308,8 @@ async function addFixture(): Promise<Fixture> {
       otherReport,
       review,
       otherReview,
+      rated,
+      otherRated,
       feedback,
       otherFeedback,
     };
@@ -318,6 +333,16 @@ const feedbackOf = (fixture: Fixture, id: string) =>
   asMigratorIn(fixture.tenant.id, async (client) => {
     const { rows } = await client.query<{ reasons: string[]; feedback: string }>(
       'SELECT reasons, feedback FROM grants.decision_feedback WHERE id = $1',
+      [id],
+    );
+    return rows[0];
+  });
+
+/** A rating set by hand, and why. */
+const ratingOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ rating: string; reason: string }>(
+      'SELECT rating, reason FROM grants.rating_by_hand WHERE id = $1',
       [id],
     );
     return rows[0];
@@ -435,6 +460,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.rating_by_hand': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -456,6 +482,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
       'grants.decision_feedback': 1,
+      'grants.rating_by_hand': 1,
       'app.note': 2,
       'app.message': 2,
       'app.message_thread': 1,
@@ -482,6 +509,9 @@ describe('grantsErasure', () => {
     expect(await reviewOf(a, a.review)).toEqual({ note: '', outcome: 'on_track' });
     expect(await reviewOf(a, a.otherReview)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
     expect(await reviewOf(b, b.review)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
+    expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', reason: '' });
+    expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', reason: NOTE_TEXT });
+    expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', reason: NOTE_TEXT });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
@@ -536,6 +566,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.rating_by_hand': 0,
       'app.note': 0,
       'app.message': 0,
       'app.message_thread': 0,

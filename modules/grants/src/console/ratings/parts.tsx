@@ -111,7 +111,7 @@ export function MonthsPanel({ months }: { months: Scorecard['months'] }) {
     <ChartPanel
       title="Grants off track, month by month"
       takeaway={monthsTakeaway(months)}
-      footnote="Each column is how things stood at the end of the month, and the last one is today. Past months are worked out from the dates on each grant’s records, by the thresholds you have now."
+      footnote="Each column is how things stood at the end of the month, and the last one is today. Past months are worked out from your records as they are today, by the thresholds you have now, so putting a record right can change them."
       numbers={
         <DataTable
           caption="Live grants by rating at the end of each month"

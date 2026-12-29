@@ -29,6 +29,8 @@ export const ratingMessages = {
   untilPast: 'Choose today or a later day.',
   untilFar: 'Choose a day within the next year.',
   notLive: 'Only a live grant has a rating.',
+  /** In place of a reason that was taken away with the applicant's personal data. */
+  reasonErased: 'The reason was erased with the applicant’s personal data',
 } as const;
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;

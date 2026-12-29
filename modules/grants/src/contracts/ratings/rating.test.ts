@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checksOn,
   liveOn,
+  planFrom,
   plannedBy,
   rateHigh,
   rateLow,
@@ -20,6 +21,7 @@ const TODAY = '2026-12-01';
 const grant = (change: Partial<RatingFacts> = {}): RatingFacts => ({
   liveOn: '2026-01-01',
   closedOn: null,
+  startsOn: '2026-01-01',
   endsOn: null,
   reports: [],
   payments: [],
@@ -197,4 +199,27 @@ it('plans spending evenly between the ends of two periods', () => {
   expect(['2025-12-01', '2026-01-06', '2026-02-01'].map((day) => plannedBy(plan, day))).toEqual([
     0, 50, 100,
   ]);
+});
+
+it('plans nothing before the work starts, however early its first period does', () => {
+  const plan = [
+    { date: '2026-01-01', value: 0 },
+    { date: '2026-12-31', value: 9_100 },
+  ];
+  expect(planFrom(plan, '2025-11-01')).toEqual(plan);
+  // 91 days are left of the year, and 30 of them have gone by.
+  expect(plannedBy(planFrom(plan, '2026-10-01'), '2026-10-31')).toBe(3_000);
+  // One that starts after every period has only the whole plan to go by.
+  expect(planFrom(plan, '2027-03-01')).toEqual(plan);
+
+  const late = grant({
+    startsOn: '2026-10-01',
+    plan: [{ year: 2026, quarter: null, committedMinor: 9_100 }],
+    spending: [{ upTo: '2026-10-31', reportedOn: '2026-11-02', minor: 3_000 }],
+  });
+  expect(checksOn(late, shippedRatingRules, '2026-11-30')).toContainEqual({
+    check: 'spending',
+    rating: 'green',
+    words: 'Spending is on plan',
+  });
 });

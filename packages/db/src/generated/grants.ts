@@ -773,6 +773,7 @@ export interface GrantsProgressReport {
   created_by: string;
   definition: Json | null;
   due_on: Timestamp;
+  first_submitted_at: Timestamp | null;
   id: Generated<string>;
   reminded_at: Timestamp | null;
   reminders: Generated<number>;

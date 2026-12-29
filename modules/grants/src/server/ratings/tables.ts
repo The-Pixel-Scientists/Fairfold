@@ -52,14 +52,19 @@ type RatingTables = {
   };
   'grants.agreement': { application_id: string; state: string; accepted_at: Date | null };
   'grants.closeout': { application_id: string; closed_at: Date };
-  'grants.grant_dates': { application_id: string; ends_on: string | null };
-  'grants.fellowship': { application_id: string; ends_on: string };
+  'grants.grant_dates': {
+    application_id: string;
+    starts_on: string | null;
+    ends_on: string | null;
+  };
+  'grants.fellowship': { application_id: string; starts_on: string; ends_on: string };
   'grants.progress_report': {
     application_id: string;
     title: string;
     due_on: string;
     state: string;
     submitted_at: Date | null;
+    first_submitted_at: Date | null;
     reviewed_at: Date | null;
   };
   'grants.payment': {

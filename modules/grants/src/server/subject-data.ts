@@ -307,6 +307,7 @@ export const subjectTables: Readonly<
         'covers_to',
         'state',
         'submitted_at',
+        'first_submitted_at',
         'submitted_message_id',
         'reviewed_at',
         'created_at',
@@ -343,6 +344,25 @@ export const subjectTables: Readonly<
       'updated_by',
       'updated_at',
     ),
+  },
+  // A rating staff set by hand, with why (migration 0544).
+  'grants.rating_by_hand': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'application_id',
+        'rating',
+        'until_on',
+        'created_at',
+        'created_by',
+        'ended_at',
+        'ended_by',
+      ),
+      ['reason', 'personal'],
+    ],
   },
   'grants.fellowship_review': {
     column: 'fellowship_id',
@@ -554,8 +574,6 @@ export const withheld = {
     'grants.grant_role': 'Roles on a grant are staff assignments and name staff members.',
     'grants.risk':
       "The risk register is the funder's own assessment of the work, not about the person.",
-    'grants.rating_by_hand':
-      "A rating is the funder's own view of how the grant is going, not about the person.",
     'grants.risk_review':
       "Reviews of a risk are the funder's own assessment of the work, not about the person.",
     'grants.audit_sample_grant':

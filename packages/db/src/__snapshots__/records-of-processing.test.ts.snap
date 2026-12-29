@@ -38052,6 +38052,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "first_submitted_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "id",
         "perField": false,
         "retention": {
@@ -38313,7 +38321,7 @@ exports[`the shipped map > matches the committed register 1`] = `
         "retention": {
           "kind": "tenant_lifetime",
         },
-        "sensitivity": "internal",
+        "sensitivity": "personal",
       },
       {
         "column": "tenant_id",
@@ -38338,7 +38346,7 @@ exports[`the shipped map > matches the committed register 1`] = `
     "dataSubjects": [
       "applicant",
     ],
-    "highestSensitivity": "internal",
+    "highestSensitivity": "personal",
     "legalBasis": "legitimate_interests",
     "processors": [
       "hosting",

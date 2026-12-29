@@ -12,6 +12,7 @@ import {
   ratingMessages,
   scorecardMeasureKeys,
   type GrantRow,
+  type Rating,
   type RatingByHandInput,
   type RatingRulesInput,
   type SavedRatingRules,
@@ -135,15 +136,21 @@ export function ratingHandlers(
     return read(tx, input.params.submissionId);
   }
 
-  /** Ends the rating set by hand, if there is one, and answers it. */
-  const end = (tx: Tx, submissionId: string, actor: string) =>
-    ratingDb(tx)
+  /**
+   * Ends the rating set by hand, if there is one, and answers its colour. One
+   * whose last day has gone by makes way for the next, and answers nothing:
+   * it had stopped counting, so nobody ended it.
+   */
+  async function end(tx: Tx, submissionId: string, actor: string): Promise<Rating | undefined> {
+    const counted = (await read(tx, submissionId)).current?.byHand;
+    await ratingDb(tx)
       .updateTable('grants.rating_by_hand')
       .set((eb) => ({ ended_at: eb.fn<Date>('now', []), ended_by: actor }))
       .where('application_id', '=', submissionId)
       .where('ended_at', 'is', null)
-      .returning(['rating'])
-      .executeTakeFirst();
+      .execute();
+    return counted?.rating;
+  }
 
   async function setGrantRating({
     tx,
@@ -163,9 +170,11 @@ export function ratingHandlers(
     if (wrong !== null) {
       throw deps.refuse(400, wrong, [{ field: 'body.until', message: wrong }]);
     }
-    if ((await read(tx, submissionId)).current === null) {
-      throw deps.refuse(409, ratingMessages.notLive);
-    }
+    const now = await read(tx, submissionId);
+    if (now.current === null) throw deps.refuse(409, ratingMessages.notLive);
+    // Asked twice, such as by a second press, the second time changes nothing.
+    const set = now.current.byHand;
+    if (set?.rating === rating && set.reason === reason && set.until === until) return now;
     const actor = context.membership.id;
     const before = await end(tx, submissionId, actor);
     await ratingDb(tx)
@@ -184,7 +193,7 @@ export function ratingHandlers(
       entityId: submissionId,
       changes: {
         'grants.rating_by_hand.rating': {
-          ...(before === undefined ? {} : { before: before.rating }),
+          ...(before === undefined ? {} : { before }),
           after: rating,
         },
         'grants.rating_by_hand.until_on': { after: until },
@@ -206,7 +215,7 @@ export function ratingHandlers(
       await context.audit.record({
         action: 'grants.application.rating_cleared',
         entityId: submissionId,
-        changes: { 'grants.rating_by_hand.rating': { before: before.rating } },
+        changes: { 'grants.rating_by_hand.rating': { before } },
       });
     }
     return read(tx, submissionId);

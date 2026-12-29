@@ -14,6 +14,7 @@ const grant = (change: Partial<RatedGrant> = {}): RatedGrant => ({
   programmeId: 'programme',
   liveOn: '2025-01-01',
   closedOn: null,
+  startsOn: '2025-01-01',
   endsOn: null,
   reports: [],
   payments: [],

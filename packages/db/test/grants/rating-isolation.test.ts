@@ -62,6 +62,9 @@ describe('the rating tables', { timeout: 60_000 }, () => {
       const ended =
         'UPDATE grants.rating_by_hand SET ended_at = now(), ended_by = $2 WHERE id = $1';
       await client.query(ended, [first, parts.member]);
+      // Ended is ended: it is not opened again, and not moved to another day.
+      expect(await change('ended_at = NULL, ended_by = NULL')).toBe('55000');
+      expect(await change("ended_at = '2020-01-01'")).toBe('55000');
       expect(await add()).toBe('ok');
       expect(
         await outcome(client, 'DELETE FROM grants.rating_by_hand WHERE id = $1', [first]),

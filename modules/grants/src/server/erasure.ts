@@ -25,7 +25,8 @@
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // Staff's notes on a fellow's progress reviews go too (migration 0403), and
-// the feedback they wrote on a decision (migration 0530).
+// the feedback they wrote on a decision (migration 0530), and why they set a
+// grant's rating by hand (migration 0544).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
@@ -136,6 +137,19 @@ async function eraseFeedback(tx: Tx, applicationIds: readonly string[]): Promise
   return cleared.length;
 }
 
+/** Takes away why staff set a rating by hand on each (ADR 0126). The rating stays. */
+async function eraseRatingReasons(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const cleared = await tx
+    .$extendTables<Tables>()
+    .updateTable('grants.rating_by_hand')
+    .set({ reason: '' })
+    .where('application_id', 'in', applicationIds)
+    .where('reason', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
 /** Erases these files, under the running request or the ledger, and counts those there were to erase. */
 async function eraseFiles(
   tx: Tx,
@@ -228,6 +242,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
         'grants.decision_feedback': 0,
+        'grants.rating_by_hand': 0,
         ...notes,
         ...reminders,
       };
@@ -266,6 +281,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const feedback = await eraseFeedback(tx, ids);
+    const ratingReasons = await eraseRatingReasons(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
     return {
       'grants.application': changed,
@@ -274,6 +290,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.progress_report': reports,
       'grants.fellowship_review': fellowshipNotes,
       'grants.decision_feedback': feedback,
+      'grants.rating_by_hand': ratingReasons,
       ...notes,
       ...reminders,
     };

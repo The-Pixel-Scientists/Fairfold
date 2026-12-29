@@ -11,6 +11,7 @@ import { todayIn } from '@pixel-scientists/domain/platform';
 import {
   checksOn,
   liveOn,
+  ratingMessages,
   ratingRulesInputSchema,
   shippedRules,
   workedOut,
@@ -33,8 +34,16 @@ export async function readRules(
     .select(['checks', 'measures', 'updated_at'])
     .executeTakeFirst();
   if (row === undefined) return { rules: shippedRules, updatedAt: null };
+  // A check or a measure added since they were saved has what ships, until they are saved again.
+  const saved = <T extends object>(shipped: T, stored: unknown): T =>
+    Object.fromEntries(
+      Object.entries({ ...shipped, ...(stored as Partial<T>) }).filter(([key]) => key in shipped),
+    ) as T;
   return {
-    rules: ratingRulesInputSchema.parse({ checks: row.checks, measures: row.measures }),
+    rules: ratingRulesInputSchema.parse({
+      checks: saved(shippedRules.checks, row.checks),
+      measures: saved(shippedRules.measures, row.measures),
+    }),
     updatedAt: row.updated_at.toISOString(),
   };
 }
@@ -69,6 +78,12 @@ function groupBy<T extends { application_id: string }>(
     else group.push(row);
   }
   return (applicationId) => groups.get(applicationId) ?? [];
+}
+
+/** When staff ended a rating, or nothing for one whose last day had gone by before they did. */
+function endedEarly(endedAt: Date | null, until: string, dayOf: (instant: Date) => string) {
+  if (endedAt === null || dayOf(endedAt) > until) return { endedOn: null, endedAt: null };
+  return { endedOn: dayOf(endedAt), endedAt: endedAt.toISOString() };
 }
 
 /** Every grant released and agreed at some time, or those of them named, with the records it is rated from. */
@@ -107,12 +122,20 @@ export async function readRatingFacts(
   // One after another: they share the request's one connection.
   const dates = await db
     .selectFrom('grants.grant_dates')
-    .select((eb) => ['application_id', eb.cast<string | null>('ends_on', 'text').as('ends_on')])
+    .select((eb) => [
+      'application_id',
+      eb.cast<string | null>('starts_on', 'text').as('starts_on'),
+      eb.cast<string | null>('ends_on', 'text').as('ends_on'),
+    ])
     .where('application_id', 'in', ids)
     .execute();
   const fellowships = await db
     .selectFrom('grants.fellowship')
-    .select((eb) => ['application_id', eb.cast<string>('ends_on', 'text').as('ends_on')])
+    .select((eb) => [
+      'application_id',
+      eb.cast<string>('starts_on', 'text').as('starts_on'),
+      eb.cast<string>('ends_on', 'text').as('ends_on'),
+    ])
     .where('application_id', 'in', ids)
     .execute();
   const reports = await db
@@ -123,6 +146,7 @@ export async function readRatingFacts(
       eb.cast<string>('due_on', 'text').as('due_on'),
       'state',
       'submitted_at',
+      'first_submitted_at',
       'reviewed_at',
     ])
     .where('application_id', 'in', ids)
@@ -200,9 +224,9 @@ export async function readRatingFacts(
       : await deps.payments.states(tx, sent);
   const names = await namesOf(tx, [...new Set(byHand.map((row) => row.created_by))]);
 
-  const endOf = new Map([
-    ...dates.map((row) => [row.application_id, row.ends_on] as const),
-    ...fellowships.map((row) => [row.application_id, row.ends_on] as const),
+  const datesOf = new Map([
+    ...dates.map((row) => [row.application_id, row] as const),
+    ...fellowships.map((row) => [row.application_id, row] as const),
   ]);
   const reportsOf = groupBy(reports);
   const paymentsOf = groupBy(payments);
@@ -215,26 +239,37 @@ export async function readRatingFacts(
   return rows.map((row): RatedGrant => {
     const released = dayOf(row.released_at ?? new Date(0));
     const accepted = row.accepted_at === null ? released : dayOf(row.accepted_at);
+    const from = accepted > released ? accepted : released;
+    const own = datesOf.get(row.id);
     return {
       id: row.id,
       programmeId: row.programme_id,
-      liveOn: accepted > released ? accepted : released,
+      liveOn: from,
+      startsOn: own?.starts_on ?? from,
       closedOn: row.closed_at === null ? null : dayOf(row.closed_at),
-      endsOn: endOf.get(row.id) ?? null,
+      endsOn: own?.ends_on ?? null,
       reports: reportsOf(row.id).map((report) => ({
         title: report.title,
         dueOn: report.due_on,
-        sentOn: report.submitted_at === null ? null : dayOf(report.submitted_at),
+        // Sent back and sent again, it came in when it first did.
+        sentOn:
+          report.submitted_at === null
+            ? null
+            : dayOf(report.first_submitted_at ?? report.submitted_at),
         returnedOn:
           report.state === 'returned' && report.reviewed_at !== null
             ? dayOf(report.reviewed_at)
             : null,
       })),
-      // One sent to Payments is paid once Payments says so, as on the payment schedule.
+      // One sent to Payments is paid once Payments says so, as on the payment schedule. One it
+      // no longer has was cancelled there, so it is staff's again and as late as its date says.
       payments: paymentsOf(row.id).map((payment) => ({
         id: payment.id,
         dueOn: payment.due_on,
-        sentOn: payment.requested_at === null ? null : dayOf(payment.requested_at),
+        sentOn:
+          payment.requested_at === null || (deps.payments !== undefined && !states.has(payment.id))
+            ? null
+            : dayOf(payment.requested_at),
         paidOn:
           payment.requested_at === null
             ? payment.paid_on
@@ -262,11 +297,10 @@ export async function readRatingFacts(
       })),
       byHand: byHandOf(row.id).map((set) => ({
         rating: set.rating,
-        reason: set.reason,
+        reason: set.reason === '' ? ratingMessages.reasonErased : set.reason,
         from: dayOf(set.created_at),
         until: set.until_on,
-        endedOn: set.ended_at === null ? null : dayOf(set.ended_at),
-        endedAt: set.ended_at?.toISOString() ?? null,
+        ...endedEarly(set.ended_at, set.until_on, dayOf),
         by: names.get(set.created_by) ?? null,
         at: set.created_at.toISOString(),
       })),

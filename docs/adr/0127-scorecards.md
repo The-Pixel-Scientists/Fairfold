@@ -37,7 +37,8 @@ Option 3, at **Scorecard**, with the same page for a single programme.
   count is always beside the percentage, "1 of 2 reports", so that nobody takes
   50% of two for 50% of two hundred.
 - "On time" means sent or paid before the day the matching check turns amber, so
-  one setting answers both questions.
+  one setting answers both questions. A report sent back and sent again came in
+  when it first did.
 - A share is rounded, except that 99.6% never reads as 100%.
 - Each measure has the figure before it: three months ago for grants on track,
   and the year before for reports and payments.

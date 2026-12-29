@@ -54,9 +54,13 @@ You need permission to manage programmes.
 3. Do the same for the figures on each programme's scorecard.
 4. Choose **Save the thresholds**.
 
-They apply at once to every grant, and to the past months on the chart. **On
-time** follows them too: a report is on time if it came in before the day that
-**Reports** turns amber.
+They apply at once to every grant, and to the past months on the chart. Those
+months are worked out from your records as they are today, so putting a record
+right can change them.
+
+**On time** follows them too: a report is on time if it came in before the day that
+**Reports** turns amber. A report you sent back still counts from the day it first
+came in.
 
 ## Set a rating by hand
 

@@ -111,6 +111,9 @@ describe("a grant's rating", () => {
     expect(row?.rating).toEqual({ rating: 'red', reasons: [red.reason], byHand: true });
     expect((await scorecard(programmeId)).all.counts.red).toBe(1);
 
+    // A second press of the same button changes nothing.
+    expect((await answer<SubmissionRating>(set(red))).history).toHaveLength(1);
+
     // Another in its place ends the first, and going back twice changes nothing.
     await answer(set({ ...red, rating: 'amber' }));
     await answer(t.send(t.managerA, 'DELETE', ratingPath(id)));
@@ -141,6 +144,21 @@ describe("a grant's rating", () => {
     const after = await read(id);
     expect(after.current).toMatchObject({ rating: 'green', byHand: null });
     expect(after.history).toHaveLength(1);
+
+    // It had already stopped counting, so nobody ended it, and going back is not on record.
+    const gone = await answer<SubmissionRating>(t.send(t.managerA, 'DELETE', ratingPath(id)));
+    expect(gone.history.map(({ endedAt }) => endedAt)).toEqual([null]);
+    expect(await t.events('grants.application.rating_cleared', [id])).toEqual([]);
+  });
+
+  it('calls a payment late once Payments has cancelled it, and not while Payments has it', async () => {
+    const { id } = await liveGrant(40);
+    // Sent, with no request in Payments: that is one it cancelled.
+    await t.rows(
+      'UPDATE grants.payment SET requested_at = now(), requested_by = created_by WHERE application_id = $1',
+      [id],
+    );
+    expect((await read(id)).current).toMatchObject({ rating: 'red' });
   });
 
   it('refuses a day gone by or too far off, a grant that is not live, and a reviewer', async () => {
