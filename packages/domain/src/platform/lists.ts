@@ -51,9 +51,11 @@ export const recordListDownload = defineRoute({
 
 // CSV as a spreadsheet opens it safely (RFC 4180). A cell that starts with a
 // character a spreadsheet reads as a formula (after any leading spaces) gets
-// a single quote in front, so it shows as text; a number that starts with a
-// minus sign is written as text for the same reason. A cell with a comma,
-// quote, CR or LF is quoted, with each quote doubled.
+// a single quote in front, so it shows as text. A negative number is not a
+// formula and is written plain, so a refund or an overspend still adds up in
+// a spreadsheet: that is a number given as a number, or text that is only a
+// minus sign, digits and at most one decimal point, such as `-12.50`. A cell
+// with a comma, quote, CR or LF is quoted, with each quote doubled.
 
 export type CsvCell = string | number | boolean | null | undefined;
 
@@ -61,10 +63,14 @@ export type CsvCell = string | number | boolean | null | undefined;
 const FORMULA_START = /^ *[=+\-@\t\r＝＋－＠]/u;
 const NEEDS_QUOTES = /[",\r\n]/;
 
+/** Only a minus sign, digits and at most one decimal point: nothing a spreadsheet can run. */
+const NEGATIVE_NUMBER = /^-\d+(?:\.\d+)?$/;
+
 export function csvCell(cell: CsvCell): string {
   if (cell === null || cell === undefined) return '';
   const text = String(cell);
-  const safe = FORMULA_START.test(text) ? `'${text}` : text;
+  const plain = typeof cell === 'number' ? Number.isFinite(cell) : NEGATIVE_NUMBER.test(text);
+  const safe = !plain && FORMULA_START.test(text) ? `'${text}` : text;
   return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
