@@ -259,7 +259,7 @@ export function applicationForm(
           {
             id: 'f_welcome',
             type: 'content',
-            body: 'This form takes most groups about an hour. Your answers save as you go, so you can come back to it. A few questions first, to check we can fund you: if we cannot, we will say why straight away.',
+            body: 'Your answers save as you go, so you can stop and come back to it as often as you like. A few questions first, to check we can fund you: if we cannot, we will say why straight away.',
           },
           {
             id: 'f_area',
