@@ -159,6 +159,8 @@ export const fundraising = {
     method_key: internal,
     name: internal,
     practice: internal,
+    pending_since: internal,
+    made_up: internal,
     problem: internal,
     read_to: internal,
     receipts: internal,

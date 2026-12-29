@@ -337,6 +337,16 @@ describe('fundraising.payment_source', { timeout: 60_000 }, () => {
     });
   });
 
+  it('never records gifts by itself from a practice account', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const practice = paymentSourceRow(tenant, clerk.id, { practice: true });
+      expect(await adding(client, 'payment_source', { ...practice, records_known: true })).toBe(
+        '23514 payment_source_practice',
+      );
+      expect(await adding(client, 'payment_source', practice)).toBe('ok');
+    });
+  });
+
   it('never gives its key back to the console', async () => {
     await asClerk(async (client) => {
       expect(
@@ -403,6 +413,12 @@ describe('fundraising.deposit', { timeout: 60_000 }, () => {
         '23514 deposit_is_matched',
       );
       expect(await remove(client, 'deposit', payout)).toBe('23514 deposit_kept');
+      // The bank can send a payout back after it was matched.
+      const failed = "status = 'failed', matched_at = NULL";
+      expect(await change(client, 'deposit', payout, `${failed}, amount_minor = 1`)).toBe(
+        '23514 deposit_is_matched',
+      );
+      expect(await change(client, 'deposit', payout, failed, true)).toBe('ok');
 
       const paidIn = await insert(client, 'deposit', paidInRow(tenant, clerk.id));
       const gift = await insert(
