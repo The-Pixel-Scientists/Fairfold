@@ -4,7 +4,12 @@
 // was left out of the money and gives each source's credit and licence, which
 // the licences ask to travel with the figures.
 
-import { currencyOf, majorUnits } from '@pixel-scientists/domain/platform';
+import {
+  CSV_BYTE_ORDER_MARK,
+  csvLine,
+  currencyOf,
+  majorUnits,
+} from '@pixel-scientists/domain/platform';
 
 import type { Dimension, Facts, FactsFile } from '../contracts/index.ts';
 
@@ -15,12 +20,6 @@ const headings: Record<Dimension, string> = {
   size: 'Size of grant',
   year: 'Financial year',
 };
-
-/** One cell. A value a spreadsheet would run as a formula starts with an apostrophe. */
-function cell(value: string | number): string {
-  const text = typeof value === 'number' ? String(value) : value.replace(/^[=+\-@\t\r]/, "'$&");
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
 
 export function csvOf(facts: Facts): FactsFile {
   const major = (amountMinor: number) =>
@@ -67,7 +66,8 @@ export function csvOf(facts: Facts): FactsFile {
   ];
   return {
     name: `funding-map-by-${facts.by}.csv`,
-    // The mark at the start tells Excel the file is UTF-8.
-    csv: `\uFEFF${lines.map((line) => line.map(cell).join(',')).join('\r\n')}\r\n`,
+    // The mark at the start tells Excel the file is UTF-8. Each cell is written by the
+    // platform's CSV writer, as every other list is.
+    csv: CSV_BYTE_ORDER_MARK + lines.map(csvLine).join(''),
   };
 }
