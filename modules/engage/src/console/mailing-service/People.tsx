@@ -66,7 +66,7 @@ function Rows({ first, state }: { first: ServicePeoplePage; state: Shown }) {
     },
     {
       key: 'state',
-      header: 'What became of them',
+      header: 'Where they stand',
       cell: (row) => {
         const { label, tone } = personStateWords[row.state];
         const why = personReason(row);
@@ -108,7 +108,7 @@ function Rows({ first, state }: { first: ServicePeoplePage; state: Shown }) {
   return (
     <>
       <DataTable
-        caption="People sent to the mailing service and what became of them"
+        caption="People sent to the mailing service and where each stands"
         captionHidden
         columns={columns}
         rows={rows}
@@ -142,7 +142,7 @@ export function People({ version }: { version: string }) {
   const [state, setState] = useState<Shown>('');
   const { state: loaded, retry } = useLoad(loadFirst, JSON.stringify({ state, version }));
   return (
-    <Panel title="What became of everybody">
+    <Panel title="People sent there">
       <div className="flex flex-col gap-4">
         <FormField id="service-person-state" label="Show">
           <Select

@@ -307,6 +307,24 @@ describe('linking', () => {
     expect((await overview()).link).toBeNull();
   });
 
+  it('takes no key to a real account on a demo anyone can sign in to', async () => {
+    const demo = await startProgrammeApi('41534', mail, undefined, () => ({
+      settings,
+      demo: true,
+    }));
+    try {
+      const ask = (method: Method, body?: unknown) =>
+        demo.send(manager, method, SERVICE, body, 'console', new Date());
+      const refusal = await ask('POST', { service: 'mailchimp', apiKey: standInKey });
+      expect(refusal.statusCode).toBe(409);
+      expect(refusal.json<Problem>().detail).toBe(engageRefusals.serviceDemo);
+      expect((await answer<ServiceOverview>(ask('GET'))).cannotLink).toBe('demo');
+      expect((await ask('POST', { service: 'practice' })).statusCode).toBe(200);
+    } finally {
+      await demo.close();
+    }
+  });
+
   it('stops when the key is refused, and starts again with a new one', async () => {
     await linked();
     mailchimp.keyWorks = false;

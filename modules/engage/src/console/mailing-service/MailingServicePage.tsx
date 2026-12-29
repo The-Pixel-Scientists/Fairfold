@@ -2,7 +2,7 @@
 //
 // The link to the funder's own mailing service (ADR 0131), on one page:
 // linking an account, choosing the audience there and what people must have
-// agreed to, which lists and segments go, and what became of everybody.
+// agreed to, which lists and segments go, and where everybody sent stands.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { formatNumber, messages } from '@pixel-scientists/domain/platform';
@@ -142,8 +142,14 @@ function KeyField({
   );
 }
 
-function StartForm({ canLink, stepUp, onChanged }: Parts & { canLink: boolean }) {
-  const [service, setService] = useState<MailingServiceKey>(canLink ? 'mailchimp' : 'practice');
+function StartForm({
+  cannotLink,
+  stepUp,
+  onChanged,
+}: Parts & { cannotLink: ServiceOverview['cannotLink'] }) {
+  const [service, setService] = useState<MailingServiceKey>(
+    cannotLink === null ? 'mailchimp' : 'practice',
+  );
   const [apiKey, setApiKey] = useState('');
   const { takesKey, keptIn, label } = mailingServices[service];
   const form = useSubmit(
@@ -182,14 +188,23 @@ function StartForm({ canLink, stepUp, onChanged }: Parts & { canLink: boolean })
           protection for you, and say so in your privacy notice, before you link it.
         </Notice>
       )}
-      {takesKey && <KeyField value={apiKey} error={form.errorFor('apiKey')} onChange={setApiKey} />}
-      {takesKey && !canLink && (
-        <Notice tone="warning" title="This server can't be linked yet">
-          Ask whoever runs it to set the connection, unsubscribe and suppression secrets.
+      {takesKey && cannotLink === null && (
+        <KeyField value={apiKey} error={form.errorFor('apiKey')} onChange={setApiKey} />
+      )}
+      {takesKey && cannotLink !== null && (
+        <Notice tone="warning" title={`${label} can't be linked here`}>
+          {cannotLink === 'demo'
+            ? 'Anyone can sign in to this demo, so it takes no key to a real account. Try the practice service.'
+            : 'Ask whoever runs this server to set the connection, unsubscribe and suppression secrets.'}
         </Notice>
       )}
       <div>
-        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={takesKey && cannotLink !== null}
+          aria-disabled={form.pending || undefined}
+        >
           Link {takesKey ? label : 'the practice service'}
         </Button>
       </div>
@@ -590,12 +605,28 @@ function Connection({
             {
               term: 'Last up to date',
               value:
-                link.syncedAt === null ? <None words="Not yet" /> : formatMoment(link.syncedAt),
+                link.syncedAt === null ? (
+                  <None words="Not yet" />
+                ) : (
+                  `${formatMoment(link.syncedAt)}. It is brought up to date every hour.`
+                ),
             },
           ]}
         />
         {canChange && (
           <div className="flex flex-wrap gap-3">
+            {link.status !== 'new' && (
+              <Button
+                onClick={() => {
+                  void action.run(updateService, (next) => {
+                    onChanged(next);
+                    return `Updating ${service}.`;
+                  });
+                }}
+              >
+                Update now
+              </Button>
+            )}
             {takesKey && (
               <Button
                 onClick={() => {
@@ -695,7 +726,7 @@ function Loaded({
           <div className="flex flex-col gap-5">
             <WhatGoes />
             {canChange ? (
-              <StartForm canLink={overview.canLink} {...parts} />
+              <StartForm cannotLink={overview.cannotLink} {...parts} />
             ) : (
               <p className="text-body text-muted">
                 Someone who may send mailings at your organisation can link one.
@@ -759,10 +790,6 @@ function Loaded({
             canChange={canChange && link.status !== 'ending'}
             {...parts}
           />
-          <People
-            // Read again whenever what the page counts has changed.
-            version={JSON.stringify([link.id, link.syncedAt, counts])}
-          />
         </>
       )}
       <Connection
@@ -772,20 +799,11 @@ function Loaded({
         canChange={canChange && link.status !== 'ending'}
         {...parts}
       />
-      {canChange && link.status !== 'ending' && (chosen || link.status !== 'new') && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => {
-              void action.run(updateService, (next) => {
-                setOverview(next);
-                return `Updating ${service}.`;
-              });
-            }}
-          >
-            Update now
-          </Button>
-          <p className="text-body text-muted">It is brought up to date every hour without this.</p>
-        </div>
+      {chosen && (
+        <People
+          // Read again whenever what the page counts has changed.
+          version={JSON.stringify([link.id, link.syncedAt, counts])}
+        />
       )}
       {stepUp.dialog}
     </>

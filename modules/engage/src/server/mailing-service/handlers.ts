@@ -118,10 +118,11 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
     }));
   }
 
+  const cannotLink = service.demo ? 'demo' : service.seal === undefined ? 'secrets' : null;
+
   async function overview(tx: Tx): Promise<ServiceOverview> {
     const link = await readLink(tx, { ended: true });
-    const canLink = service.seal !== undefined;
-    if (link === null) return { link, audiences: [], shares: [], counts: NO_ONE, canLink };
+    if (link === null) return { link, audiences: [], shares: [], counts: NO_ONE, cannotLink };
     const { audiences } = await engageDb(tx)
       .selectFrom(LINK)
       .select('audiences')
@@ -135,7 +136,7 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
           : [],
       shares: link.status === 'ended' ? [] : await shares(tx, link.id),
       counts: await countPeople(tx, link.id),
-      canLink,
+      cannotLink,
     };
   }
 
@@ -161,8 +162,8 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
   }: Args<{ body: ServiceLinkInput }>): Promise<ServiceOverview> {
     if ((await readLink(tx, { lock: true })) !== null) throw refuse('serviceLinked');
     // Without the suppression secret an unsubscribe there could not be recorded here.
-    if (mailingServices[body.service].takesKey && service.seal === undefined) {
-      throw refuse('serviceNotSetUp');
+    if (mailingServices[body.service].takesKey && cannotLink !== null) {
+      throw refuse(cannotLink === 'demo' ? 'serviceDemo' : 'serviceNotSetUp');
     }
     const id = service.newId();
     try {

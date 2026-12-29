@@ -555889,9 +555889,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -556318,9 +556323,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -556736,9 +556746,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -557157,9 +557172,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -557881,9 +557901,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -558298,9 +558323,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -558703,9 +558733,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -559108,9 +559143,14 @@
                       ],
                       "additionalProperties": false
                     },
-                    "canLink": { "type": "boolean" }
+                    "cannotLink": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["secrets", "demo"] },
+                        { "type": "null" }
+                      ]
+                    }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "canLink"],
+                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
                   "additionalProperties": false
                 }
               }

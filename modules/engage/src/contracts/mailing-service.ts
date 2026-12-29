@@ -184,8 +184,11 @@ export const serviceOverviewSchema = z.object({
   audiences: z.array(audienceThereSchema),
   shares: z.array(serviceShareSchema),
   counts: countsSchema,
-  /** Whether this server can keep a key and record an unsubscribe. */
-  canLink: z.boolean(),
+  /**
+   * Why a real service can't be linked here: the server has no secrets to keep a key and record
+   * an unsubscribe with, or it is a demo anyone can sign in to. Null where one can.
+   */
+  cannotLink: z.enum(['secrets', 'demo']).nullable(),
 });
 
 export type ServiceOverview = z.infer<typeof serviceOverviewSchema>;

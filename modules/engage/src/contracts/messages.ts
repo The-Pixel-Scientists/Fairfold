@@ -126,6 +126,8 @@ export const engageRefusals = {
     'People can no longer agree to hear about this. Choose another purpose for the mailing.',
   serviceNotSetUp:
     "This server can't be linked to a mailing service yet. Ask whoever runs it to set the connection, unsubscribe and suppression secrets.",
+  serviceDemo:
+    'Anyone can sign in to this demo, so it takes no key to a real account. Try the practice service.',
   serviceLinked: 'A mailing service is already linked. End that link first.',
   serviceNoLink: 'No mailing service is linked. Link one first.',
   serviceNoKey: 'This mailing service takes no key.',

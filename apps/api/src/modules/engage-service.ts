@@ -76,6 +76,7 @@ function hashingKeys({ settings }: Settings): SuppressionKeys | undefined {
 export function serviceParts(deps: ModuleDependencies): ServiceParts {
   const keys = sealingKeys(deps);
   return {
+    demo: deps.demo,
     seal:
       keys === undefined || deps.settings.marketing === undefined
         ? undefined

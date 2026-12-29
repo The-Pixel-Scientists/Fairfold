@@ -156,6 +156,8 @@ export interface ReleasedAwards {
 
 /** What the link to the mailing service needs from the platform (ADR 0131). */
 export interface ServiceParts {
+  /** Whether anyone can sign in, as on the hosted demo. Nobody's real account may be linked there. */
+  readonly demo: boolean;
   /**
    * Seals the key for one link. Missing where the server has no secret to
    * seal it with, or none to record an unsubscribe with.
