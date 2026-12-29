@@ -496006,6 +496006,11 @@
                           },
                           "required": ["payments", "payees", "amounts"],
                           "additionalProperties": false
+                        },
+                        "sameDetails": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": ["payments", "amounts", "dueSoon", "notPayable"],

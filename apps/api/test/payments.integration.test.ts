@@ -1245,6 +1245,36 @@ describe('an instalment of an award', () => {
       // The payee's details in use are those the money came back from.
       paysAgain: { requestId, cameBackOn: today, sameDetails: true },
     });
+    // With 500 payments due sooner the list stops before this one, and the
+    // count of those going back to the same details still includes it (#761).
+    await committedAs(tenantA.id, { id: clerk.id, token: clerk.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.payment_request
+           (tenant_id, payee_party_id, amount_minor, currency, due_on,
+            source_module, source_kind, source_id, requested_by)
+         SELECT $1, r.payee_party_id, 761, 'GBP', current_date - 600 + n,
+                'grants', 'award_payment', gen_random_uuid(), $3
+           FROM finance.payment_request r, generate_series(1, 500) AS n
+          WHERE r.id = $2`,
+        [tenantA.id, requestId, clerk.id],
+      ),
+    );
+    const cut = await ok<{
+      requests: { id: string }[];
+      truncated?: boolean;
+      totals?: { payments: number; sameDetails?: number };
+    }>(call(clerk, 'GET', '/requests?status=waiting'));
+    expect(cut.truncated).toBe(true);
+    expect(cut.requests.map((request) => request.id)).not.toContain(recorded.again.id);
+    expect(cut.totals?.sameDetails).toBeGreaterThanOrEqual(1);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `DELETE FROM finance.payment_request
+          WHERE amount_minor = 761 AND due_on < current_date - 50 AND requested_by = $1`,
+        [clerk.id],
+      ),
+    );
+
     await refused(call(releaser, 'POST', `/requests/${requestId}/return`, back), 'notPaid');
     expect(await events(tenantA, 'finance.payment_request.returned')).toMatchObject([
       { entity_id: requestId, actor_id: releaser.id },

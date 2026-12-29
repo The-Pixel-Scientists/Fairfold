@@ -89,7 +89,7 @@ async function totalsOf(
   // The funder's own today, not UTC's (#239).
   const today = await funderToday(tx);
   const soon = daysOn(today, 30);
-  const [rows, unpaid] = await Promise.all([
+  const [rows, unpaid, again] = await Promise.all([
     standingAt(requestsOf(tx), status)
       .select((eb) => {
         // ISO dates compare as text in the same order as dates.
@@ -119,6 +119,21 @@ async function totalsOf(
       .select((eb) => eb.fn.count<string>('r.payee_party_id').distinct().as('payees'))
       .where((eb) => eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id'])))
       .executeTakeFirst(),
+    // Those paying a returned payment again that would go to the bank details it came back from.
+    standingAt(requestsOf(tx), status)
+      .innerJoin('finance.payment_request as back', 'back.id', 'r.again_of')
+      .innerJoin('finance.payment_run_item as sent', 'sent.request_id', 'back.id')
+      .select((eb) => eb.fn.count<string>('r.id').distinct().as('same'))
+      .where('back.status', '=', 'returned')
+      .where((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']))
+      .where((eb) =>
+        eb(
+          eb.fn<string | null>('finance.active_bank_account_version', ['back.payee_party_id']),
+          '=',
+          eb.ref('sent.bank_account_version_id'),
+        ),
+      )
+      .executeTakeFirst(),
   ]);
   const count = (pick: (row: (typeof rows)[number]) => string): number =>
     rows.reduce((sum, row) => sum + Number(pick(row)), 0);
@@ -141,6 +156,7 @@ async function totalsOf(
       payees: Number(unpaid?.payees ?? 0),
       amounts: amounts((row) => row.unpayable_minor),
     },
+    sameDetails: Number(again?.same ?? 0),
   };
 }
 
