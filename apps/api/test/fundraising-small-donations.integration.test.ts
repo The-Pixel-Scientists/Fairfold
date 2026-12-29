@@ -6,7 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import {
   fundraisingMessages,
   fundraisingRefusals,
@@ -306,7 +306,9 @@ describe('small donations in cash', () => {
     );
     expect(paid).toMatchObject([{ amountMinor: 2_500, state: 'received' }]);
     const claims = await inTenant((trx) =>
-      fundraisingWarehouse.tables.fundraising_claim(trx, warehouseTenant),
+      asWarehouseReader(trx, (reader) =>
+        fundraisingWarehouse.tables.fundraising_claim(reader, warehouseTenant),
+      ),
     );
     expect(claims.find(({ id }) => id === claim.id)).toMatchObject({
       donations_minor: 10_000,
