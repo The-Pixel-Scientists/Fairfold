@@ -46,7 +46,9 @@ const taken = (n: number, ...due: DueCharge[]) =>
   ok({ ...dueCharges(...due), taken: n, takenAt: '2026-12-22T10:00:00.000Z' });
 
 const box = (fund: string) =>
-  screen.findByRole('checkbox', { name: new RegExp(`^Take Administration from ${fund} for`) });
+  screen.findByRole('checkbox', {
+    name: (name) => name.startsWith(`Take Administration from ${fund} for`),
+  });
 const press = () => userEvent.click(screen.getByRole('button', { name: 'Take these charges' }));
 const confirm = async () => {
   const dialog = within(await screen.findByRole('dialog'));
