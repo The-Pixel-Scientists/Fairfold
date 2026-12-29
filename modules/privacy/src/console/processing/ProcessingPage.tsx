@@ -2,7 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { countryName } from '@pixel-scientists/domain/platform';
-import { Button, DataTable, EmptyState, PageHeader, Panel } from '@pixel-scientists/ui';
+import { Button, DataTable, EmptyState, PageHeader, Panel, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -70,9 +70,7 @@ export function ProcessingPage() {
       >
         <PrivacySections current="processing" />
       </PageHeader>
-      <p role="status" className="font-medium text-success empty:hidden">
-        {saved}
-      </p>
+      <SaidNotice>{saved}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

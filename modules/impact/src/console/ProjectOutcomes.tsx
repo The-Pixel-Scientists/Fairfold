@@ -6,7 +6,16 @@
 // the framework's page.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { Button, DataTable, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  Link,
+  Panel,
+  SaidNotice,
+  Tag,
+  useCan,
+  useLoad,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -106,9 +115,7 @@ export function ProjectOutcomesPanel({ projectId }: { projectId: string }) {
       <p className="text-body text-muted">
         What this project achieved, measured against the same frameworks as your grants.
       </p>
-      <p role="status" className="text-sm text-muted empty:hidden">
-        {recorded > 0 && 'The result is recorded.'}
-      </p>
+      <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
       {problem !== null && (
         <p role="alert" className="text-body font-medium text-danger">
           {problem}

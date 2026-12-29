@@ -16,6 +16,7 @@ import {
   Notice,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -358,9 +359,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       <p className="text-body text-muted">
         {`What people have answered so far to the questions that ask for an indicator. Nothing counts towards your outcomes until you record it.${more ? ' This form has a lot of responses, so these figures are of the newest.' : ''}`}
       </p>
-      <p role="status" className="text-sm text-muted empty:hidden">
-        {recorded > 0 && 'The result is recorded.'}
-      </p>
+      <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
       <DataTable
         caption="What the answers come to"
         captionHidden

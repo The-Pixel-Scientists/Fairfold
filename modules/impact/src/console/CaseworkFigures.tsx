@@ -13,6 +13,7 @@ import {
   FormField,
   Link,
   Panel,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -293,9 +294,7 @@ function ServiceFigures({ serviceId }: { serviceId: string }) {
                 </>
               )}
             </p>
-            <p role="status" className="text-sm text-muted empty:hidden">
-              {recorded > 0 && 'The result is recorded.'}
-            </p>
+            <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
             {results.length > 0 && (
               <DataTable
                 caption="Results recorded from this service, latest first"

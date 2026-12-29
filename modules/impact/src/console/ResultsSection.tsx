@@ -11,6 +11,8 @@ import {
   Input,
   Link,
   LoadingState,
+  Notice,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -504,6 +506,8 @@ export function ResultsSection({
   const [open, setOpen] = useState<Open>(null);
   const [taking, setTaking] = useState(false);
   const [taken, setTaken] = useState<string | null>(null);
+  /** Why the download failed. It is not a result, so it does not wear the tick. */
+  const [notTaken, setNotTaken] = useState<string | null>(null);
   const canReadGrants = useCan('grants.applications.read');
   const canReadProjects = useCan('dca.records.read');
   const canReadResponses = useCan('forms.responses.read');
@@ -552,6 +556,7 @@ export function ResultsSection({
   async function download() {
     setTaking(true);
     setTaken(null);
+    setNotTaken(null);
     try {
       const file = await exportTheResults(framework.id, indicatorId, programmeId);
       saveText(file.filename, file.csv, 'text/csv');
@@ -562,7 +567,7 @@ export function ResultsSection({
           : `Downloaded ${count}.`,
       );
     } catch (error) {
-      setTaken(words(error));
+      setNotTaken(words(error));
     } finally {
       setTaking(false);
     }
@@ -740,9 +745,12 @@ export function ResultsSection({
           )}
         </div>
       )}
-      <p className="text-sm text-muted empty:hidden" role="status">
-        {taken}
-      </p>
+      <SaidNotice>{taken ?? ''}</SaidNotice>
+      {notTaken !== null && (
+        <div role="alert">
+          <Notice tone="danger" title={notTaken} />
+        </div>
+      )}
       {problem !== null ? (
         <EmptyState
           title="We could not load the results"
