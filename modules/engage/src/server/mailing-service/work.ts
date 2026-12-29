@@ -412,16 +412,16 @@ async function collect(
 /** People of an ended link to the same audience whom the service should no longer have, and still does. */
 const owedThere = (tx: Tx, deps: ServiceDeps, link: Link) =>
   engageDb(tx)
-    .selectFrom(PERSON)
-    .innerJoin(`${LINK} as before`, 'before.id', `${PERSON}.link_id`)
+    .selectFrom(`${PERSON} as person`)
+    .innerJoin(`${LINK} as before`, 'before.id', 'person.link_id')
     .where('before.id', '<>', link.id)
     .where('before.service', '=', link.service)
     .where('before.audience_id', '=', link.audience_id)
-    .where(`${PERSON}.external_id`, 'is not', null)
+    .where('person.external_id', 'is not', null)
     .where((eb) =>
       eb.or([
-        eb(`${PERSON}.checked_at`, 'is', null),
-        eb(`${PERSON}.checked_at`, '<', new Date(deps.now().getTime() - LATELY_MS)),
+        eb('person.checked_at', 'is', null),
+        eb('person.checked_at', '<', new Date(deps.now().getTime() - LATELY_MS)),
       ]),
     );
 
@@ -435,15 +435,11 @@ async function settleOwed(
 ): Promise<void> {
   const db = engageDb(tx);
   const rows = await owedThere(tx, deps, link)
-    .select([
-      `${PERSON}.id`,
-      `${PERSON}.person_id`,
-      `${PERSON}.external_id`,
-      `${PERSON}.state`,
-      `${PERSON}.todo`,
-    ])
-    .orderBy(`${PERSON}.id`)
+    .select(['person.id', 'person.person_id', 'person.external_id', 'person.state', 'person.todo'])
+    .orderBy('person.id')
     .limit(AT_ONCE)
+    // An erasure that comes meanwhile waits, and is not written over.
+    .forUpdate('person')
     .execute();
   if (rows.length === 0) return;
   const personIds = [...new Set(rows.map((row) => row.person_id))];
@@ -473,7 +469,8 @@ async function settleOwed(
       set = { ...set, external_id: null };
     } catch (error) {
       if (!(error instanceof ServiceFailure) || error.then !== 'refused') throw error;
-      set = {};
+      // Still owed, and still the same thing that is owed.
+      set = erase ? { state: 'erased', code: 'not_deleted' } : { code: 'not_stopped' };
     }
     await db
       .updateTable(PERSON)
@@ -491,8 +488,7 @@ const anyoneLeft = async (tx: Tx, deps: ServiceDeps, link: Link): Promise<boolea
     .where('todo', 'is not', null)
     .limit(1)
     .executeTakeFirst()) !== undefined ||
-  (await owedThere(tx, deps, link).select(`${PERSON}.id`).limit(1).executeTakeFirst()) !==
-    undefined;
+  (await owedThere(tx, deps, link).select('person.id').limit(1).executeTakeFirst()) !== undefined;
 
 /** Asks for the next batch, or says that everyone has been dealt with. */
 async function onwards(tx: Tx, deps: ServiceDeps, link: Link): Promise<ServiceNext> {

@@ -845,6 +845,32 @@ describe('what an ended link still owed', () => {
   });
 });
 
+describe('an erasure that an ended link and then the service would not do', () => {
+  it('stays an erasure until it is done', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.keyWorks = false;
+    await consent(person.id, 'withdrawn');
+    await answer(send('POST', `${SERVICE}/end`));
+    await runQueued();
+    // Owed an unsubscribe when the link ended, and erased since.
+    expect((await overview()).owed).toEqual({ toDelete: 0, toStop: 1 });
+    await eraseSubject(person);
+
+    mailchimp.keyWorks = true;
+    mailchimp.refusing.set(person.email, { status: 400, title: 'Bad Request' });
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    expect((await overview()).owed).toEqual({ toDelete: 1, toStop: 0 });
+    mailchimp.refusing.clear();
+    await aDayLater();
+    await hourly();
+    expect(mailchimp.member(person.email)).toBeUndefined();
+    expect((await overview()).owed).toEqual({ toDelete: 0, toStop: 0 });
+  });
+});
+
 describe('a link that is not working', () => {
   const engageOverview = () =>
     answer<{ mailingService: string | null }>(send('GET', '/console/communications-overview'));
