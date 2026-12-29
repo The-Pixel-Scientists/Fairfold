@@ -133,9 +133,9 @@ export function AttendanceSection({
         {status !== '' && <Notice tone="success" title={status} />}
       </div>
       {problem !== '' && (
-        <p role="alert" className="text-body text-danger">
-          {problem}
-        </p>
+        <div role="alert">
+          <Notice tone="danger" title={problem} />
+        </div>
       )}
       {people.length === 0 ? (
         <p className="text-body text-muted">

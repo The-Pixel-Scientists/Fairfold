@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  SaidNotice,
   useLoad,
   useSubmit,
   WhenLoaded,
@@ -107,13 +108,11 @@ function Form({ settings }: { settings: FieldSettings }) {
           </p>
         </div>
       </Panel>
-      <div className="flex flex-wrap items-center gap-4">
+      <SaidNotice>{saved ? 'Settings saved.' : ''}</SaidNotice>
+      <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save settings
         </Button>
-        <p role="status" className="text-body text-ink">
-          {saved ? 'Settings saved.' : ''}
-        </p>
       </div>
     </form>
   );
