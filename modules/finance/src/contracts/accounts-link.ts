@@ -549,7 +549,7 @@ export const accountsKinds = {
   owed_receipt: 'Money received',
   income: 'Income',
   income_back: 'Income paid back',
-  income_even: 'Income and refunds',
+  income_even: 'Income used up by refunds and fees',
 } as const;
 
 export type AccountsKind = keyof typeof accountsKinds;
@@ -706,8 +706,7 @@ export const accountsDifferences = {
     'This was taken back in Fairfold after it was sent. Void or reverse it in your accounts.',
   written_off_here:
     'This was written off in Fairfold, and is still open in your accounts. Write it off there.',
-  changed_here:
-    'The amount, or the funds it is for, changed in Fairfold after this was sent. Correct it in your accounts.',
+  changed_here: 'This changed in Fairfold after it was sent. Correct it in your accounts.',
   back_here:
     'This stands in Fairfold again after your accounts were corrected for it. Undo that correction there.',
 } as const;
@@ -769,9 +768,21 @@ export const accountsRecordListSchema = z.object({
 
 export type AccountsRecordList = z.infer<typeof accountsRecordListSchema>;
 
+/** What some income comes to, money in above nothing. */
+const incomeSumsSchema = z.object({
+  dated: dateSchema,
+  currency: currencySchema,
+  /** Each fund's part. The id is null where nobody chose one, and the name where it cannot be read. */
+  funds: z.array(
+    z.object({ id: idSchema.nullable(), name: z.string().nullable(), amountMinor: z.int() }),
+  ),
+});
+
 export const accountsRecordDetailSchema = accountsRecordSchema.extend({
   package: z.enum(accountsPackageKeys),
   lines: z.array(lineSchema),
+  /** For income that changed after it was sent: what your accounts have, and what it comes to now. */
+  change: z.object({ was: incomeSumsSchema, now: incomeSumsSchema }).nullable(),
   attempts: z.int(),
   sentBy: z.string().nullable(),
   /** The record in the package's own site, where it has an address. */

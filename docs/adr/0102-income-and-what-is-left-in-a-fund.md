@@ -92,7 +92,8 @@ The accounts link can send income (migration 0501).
   under its own.
 - If a gift's amount, day, currency or fund changes after it was sent, the
   record shows as different. As in ADR 0073, Fairfold says so and corrects
-  nothing in the accounts. Once a member says the accounts were put right, the
+  nothing in the accounts. A move between funds that share an income account and
+  a category is no change there, so it does not show. Once a member says the accounts were put right, the
   record keeps what the income came to then (migration 0502), so that the next
   change shows as well.
 - What was sent is compared whatever the link's start date has moved to since.

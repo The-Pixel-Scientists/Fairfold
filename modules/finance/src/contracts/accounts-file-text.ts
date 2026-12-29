@@ -22,6 +22,8 @@ export interface JournalLine {
   readonly accountName: string;
   /** Below nothing is a credit. */
   readonly amountMinor: number;
+  /** What this line alone is for, such as the fee on a payout. Else the journal's own detail. */
+  readonly about?: string;
   readonly options: readonly {
     readonly categoryId: string;
     readonly category: string;
@@ -66,8 +68,8 @@ function cell(
 ): string {
   const { amountMinor } = line;
   const option = () => line.options.find((each) => each.categoryId === column.categoryId);
-  const description = () =>
-    [journal.what, journal.payee, journal.detail].filter((words) => words !== '').join(', ');
+  const description = (detail: string) =>
+    [journal.what, journal.payee, detail].filter((words) => words !== '').join(', ');
   switch (column.holds) {
     case 'number':
       return journal.number;
@@ -84,9 +86,10 @@ function cell(
     case 'payee_reference':
       return journal.payeeReference;
     case 'description':
-      return description();
+      // Written once, it is about the whole journal.
+      return description(column.first ? journal.detail : (line.about ?? journal.detail));
     case 'numbered':
-      return `${journal.number} ${description()}`;
+      return `${journal.number} ${description(journal.detail)}`;
     case 'currency':
       return journal.currency;
     case 'text':
