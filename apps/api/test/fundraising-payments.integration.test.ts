@@ -12,6 +12,8 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import {
   fundraisingRefusals,
+  paidInByHand,
+  payoutIsSettled,
   type Deposit,
   type DepositList,
   type FundraisingOverview,
@@ -357,7 +359,9 @@ describe('payments from a service', () => {
     const paid = stripe.payOut('first', 15);
     await readNow();
 
-    expect(stripe.keys).toEqual(new Set([`Bearer ${['rk', 'test', 'syntheticKey0123456789'].join('_')}`]));
+    expect(stripe.keys).toEqual(
+      new Set([`Bearer ${['rk', 'test', 'syntheticKey0123456789'].join('_')}`]),
+    );
     const waiting = await payments();
     expect(waiting.map(({ amountMinor }) => amountMinor)).toEqual([1500, 2500, 5000]);
     expect(waiting.find(({ amountMinor }) => amountMinor === 5000)?.match).toMatchObject({
@@ -612,7 +616,11 @@ describe('a service that stops answering', () => {
       fundraisingRefusals.sourceStopped,
     );
     stripe.status = 200;
-    const key = { accountName: null, secret: ['rk', 'test', 'anotherKey0123456789'].join('_'), practice: true };
+    const key = {
+      accountName: null,
+      secret: ['rk', 'test', 'anotherKey0123456789'].join('_'),
+      practice: true,
+    };
     await answer(call(fundraiser, 'POST', `/payment-sources/${source.id}/key`, key, true));
     await readNow();
     expect(await state()).toMatchObject({ status: 'working', problem: null });
@@ -848,6 +856,7 @@ describe('a giving site’s file', () => {
     amountMinor: 6100,
     feeMinor: 100,
     giftAidMinor: 1525,
+    giftAidLeft: false,
     payerName: 'Ada Morgan',
     payerEmail: ada.email,
     detail: 'Ada’s run',
@@ -898,5 +907,88 @@ describe('a giving site’s file', () => {
         ['fee', 100],
       ]),
     );
+  });
+
+  const payoutOf = async (reference: string) =>
+    (await deposits()).find((each) => each.reference === reference);
+
+  it('adds the rest of a payout that an earlier file had only part of, until it is matched', async () => {
+    const part = (reference: string, amountMinor: number) =>
+      row({
+        reference,
+        amountMinor,
+        feeMinor: 0,
+        giftAidMinor: 0,
+        payerEmail: '',
+        payout: { reference: 'P-9', on: on(6) },
+      });
+    await answer(take([part('D-90', 9001)]), 201);
+    await answer(take([part('D-90', 9001), part('D-91', 9102)]), 201);
+    expect(await payoutOf('P-9')).toMatchObject({ amountMinor: 9001 + 9102, state: 'open' });
+    await record(await paymentOf(9001), { donorId: null });
+    await record(await paymentOf(9102), { donorId: null });
+    expect(await payoutOf('P-9')).toMatchObject({ state: 'matched' });
+    await refused(take([part('D-92', 9203)]), payoutIsSettled('P-9'));
+  });
+
+  it('refuses a payout with a gift in it that somebody has already paid in by hand', async () => {
+    const loose = row({ reference: 'D-80', amountMinor: 8001, giftAidMinor: 0, payout: null });
+    await answer(take([loose]), 201);
+    await record(await paymentOf(8001), { donorId: null });
+    const made = (await answer<ToPayIn>(call(fundraiser, 'GET', '/gifts-to-pay-in'))).gifts.find(
+      ({ amountMinor }) => amountMinor === 8001,
+    );
+    const slip = await answer<Deposit>(
+      call(fundraiser, 'POST', '/deposits', {
+        arrivedOn: on(5),
+        reference: 'Slip 80',
+        feeMinor: 0,
+        giftIds: [made?.id ?? ''],
+      }),
+      201,
+    );
+    const later = [{ ...loose, payout: { reference: 'P-8', on: on(5) } }];
+    await refused(take(later), paidInByHand('Slip 80', on(5)));
+    expect((await call(fundraiser, 'DELETE', `/deposits/${slip.id}`)).statusCode).toBe(204);
+    await answer(take(later), 201);
+    expect(await payoutOf('P-8')).toMatchObject({ amountMinor: 8001 - 100, state: 'matched' });
+  });
+
+  it('leaves Gift Aid to the charity on what the site says it has not claimed', async () => {
+    await answer(
+      take([
+        row({ reference: 'D-70', amountMinor: 7001, giftAidMinor: 1750, payout: null }),
+        row({
+          reference: 'D-71',
+          amountMinor: 7102,
+          giftAidMinor: 0,
+          giftAidLeft: true,
+          payout: null,
+        }),
+      ]),
+      201,
+    );
+    await record(await paymentOf(7001));
+    await record(await paymentOf(7102));
+    const bars = new Map<number, unknown>();
+    for (const { id, amountMinor } of await gifts('?q=Ada')) {
+      if (amountMinor === 7001 || amountMinor === 7102) {
+        bars.set(amountMinor, (await gift(id)).giftAidBar);
+      }
+    }
+    expect(bars).toEqual(
+      new Map<number, unknown>([
+        [7001, 'platform'],
+        [7102, null],
+      ]),
+    );
+  });
+
+  it('refuses Gift Aid the site paid where nobody says the site claims it', async () => {
+    const response = await call(fundraiser, 'POST', '/payment-files', {
+      ...file([row({ reference: 'D-60' })]),
+      claimsGiftAid: false,
+    });
+    expect(response.statusCode).toBe(400);
   });
 });

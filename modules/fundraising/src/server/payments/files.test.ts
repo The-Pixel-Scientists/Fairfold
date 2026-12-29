@@ -14,6 +14,7 @@ const row = (change: Partial<PaymentFileRow> = {}): PaymentFileRow => ({
   amountMinor: 1000,
   feeMinor: 20,
   giftAidMinor: 0,
+  giftAidLeft: false,
   payerName: 'Ada Morgan',
   payerEmail: 'ada@example.org',
   detail: 'Ada’s run',
@@ -31,7 +32,16 @@ describe('a row of a giving site’s file', () => {
 
   it('is money out where it is a refund, about the payment it names', () => {
     expect(entriesOf('justgiving', row({ kind: 'refund', feeMinor: -20 }))).toMatchObject([
-      { id: 'D-1/refund', about: 'D-1', amountMinor: -1000, feeMinor: -20, payerEmail: '' },
+      {
+        id: 'D-1/refund/20261201/1000',
+        about: 'D-1',
+        amountMinor: -1000,
+        feeMinor: -20,
+        payerEmail: '',
+      },
+    ]);
+    expect(entriesOf('enthuse', row({ kind: 'other_out', amountMinor: 500 }))).toMatchObject([
+      { kind: 'other', amountMinor: -500 },
     ]);
     expect(entriesOf('paypal', row({ kind: 'refund', about: 'D-0' }))[0]?.about).toBe('D-0');
   });

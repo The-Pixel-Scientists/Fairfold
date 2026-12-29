@@ -100,8 +100,10 @@ export const fundraisingMessages = {
   paymentsChosen: 'Choose from 1 to 100 payments, each once.',
   paymentGift:
     'Choose a gift of the same amount, in the same currency, that has not been taken out.',
-  fileReference: 'Give a reference of up to 80 letters and numbers, as the file shows it.',
+  fileReference: 'Give a reference of up to 60 letters and numbers, as the file shows it.',
   fileRows: 'Take in from 1 to 1,000 rows at a time.',
+  fileGiftAid:
+    'This file has Gift Aid the site paid. Say that the site claims the Gift Aid, so that nobody claims it again.',
   fileRepeats: 'Two rows have the same reference. Choose the column that is different for each.',
   receiptLetter:
     'Choose a letter that names the gifts and your organisation, with {{gifts}} and {{organisation}} in its wording.',
@@ -194,8 +196,6 @@ export const fundraisingRefusals = {
   paymentClaimed:
     'You have claimed Gift Aid on that gift, and the giving site claims it too. Take the gift out, then record this payment instead.',
   fileTaken: 'Every row of this file is here already.',
-  filePayoutTaken:
-    'This file adds to a payout that was taken in before. Export the whole payout from the site and take that in.',
   giftHasPayment:
     'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
   giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',

@@ -64,8 +64,12 @@ const headings: Readonly<Record<ImportField, readonly string[]>> = {
 export const guessColumns = (row: readonly string[]): Partial<Record<ImportField, number>> =>
   columnsNamed(row, headings);
 
+/** `12,50` and `1.250,00`: a comma where the pence start, which would read as a hundred times as much. */
+const DECIMAL_COMMA = /\..*,|,\d{1,2}(?!\d)[^,]*$/;
+
 /** An amount as a file writes it, in minor units, or null. `digits` is the currency's own. */
 export function readAmount(value: string, digits = 2): number | null {
+  if (DECIMAL_COMMA.test(value)) return null;
   const text = value.trim().replaceAll(/[£$€,\s]|[A-Z]{3}/g, '');
   const found = /^\+?(\d{1,10})(?:\.(\d{1,6}))?$/.exec(text);
   if (found === null) return null;

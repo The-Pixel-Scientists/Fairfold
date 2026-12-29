@@ -416,6 +416,37 @@ describe('a file from a giving site', () => {
     });
   });
 
+  it('can say which day money in no named payout reached the bank', async () => {
+    const sent = stubFetch({ ...asked, 'POST /payment-files': refused('No.') });
+    open(PAGE, recorder);
+    await choose('Reference,Date,Amount,Gift Aid,Net\nG1,01/12/2026,20.00,5.00,24.40');
+    await userEvent.click(await screen.findByRole('button', { name: 'Read the file' }));
+    expect(await screen.findByText(/These come to £24\.40/)).toBeTruthy();
+    expect(screen.getByText(/Gift Aid has to come in with a payout or a day here/)).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Day'), '8');
+    await userEvent.type(screen.getByLabelText('Month'), '12');
+    await userEvent.type(screen.getByLabelText('Year'), '2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Take in 1 row' }));
+    await waitFor(() => {
+      expect(sent.to('POST /payment-files')).toMatchObject([
+        {
+          rows: [{ giftAidMinor: 500, payout: { reference: '2026-12-08 G1', on: '2026-12-08' } }],
+        },
+      ]);
+    });
+  });
+
+  it('in a currency the organisation does not use is refused when it is read', async () => {
+    const sent = stubFetch(asked);
+    open(PAGE, recorder);
+    await choose('Reference,Date,Amount,Currency\nG1,01/12/2026,20.00,SEK');
+    await userEvent.click(await screen.findByRole('button', { name: 'Read the file' }));
+    expect(
+      (await screen.findAllByText(/This file is in SEK, which your organisation does not use/))[0],
+    ).toBeTruthy();
+    expect(sent.to('POST /payment-files')).toEqual([]);
+  });
+
   it('with no payouts in it says the bank cannot be matched from it', async () => {
     stubFetch(asked);
     open(PAGE, recorder);

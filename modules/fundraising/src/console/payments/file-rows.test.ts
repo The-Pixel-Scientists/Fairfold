@@ -3,13 +3,15 @@
 import { readCsvRows } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
-import { guessPaymentColumns } from '../../contracts/index.ts';
+import { guessPaymentColumns, isGiftAidReport } from '../../contracts/index.ts';
 import type { FilePlatform } from '../../contracts/index.ts';
-import { payoutsIn, readPaymentRows } from './file-rows.ts';
+import { payoutsIn, reached, readPaymentRows, rowsToTake } from './file-rows.ts';
 
 const read = (csv: string, platform: FilePlatform = 'justgiving', claimsGiftAid = true) => {
   const rows = readCsvRows(csv);
-  return readPaymentRows(rows, guessPaymentColumns(rows[0]?.cells ?? []), {
+  const first = rows[0]?.cells ?? [];
+  return readPaymentRows(rows, guessPaymentColumns(first, platform), {
+    giftAidReport: isGiftAidReport(platform, first),
     platform,
     claimsGiftAid,
     headings: true,
@@ -59,6 +61,115 @@ describe('a JustGiving payment report', () => {
       false,
     );
     expect(own.rows).toMatchObject([{ giftAidMinor: 0, feeMinor: 60 }]);
+  });
+});
+
+describe('JustGiving’s own columns', () => {
+  it('give the payout, and none where it still awaits payment', () => {
+    const { rows, unread } = read(
+      [
+        'Donation Ref,Donation Date,Donation Amount,Net Donation Amount,Net Donation Amount Paid,Payment Type,Donor E-mail,Donation Payment Reference,Donation Payment Reference Date',
+        '1001,01/12/2026,20.00,19.40,19.70,Visa,ada@example.org,JG55,08/12/2026',
+        '1002,02/12/2026,10.00,9.70,9.70,Visa,,Awaiting payment,',
+      ].join('\n'),
+    );
+    expect(unread).toEqual([]);
+    expect(rows).toMatchObject([
+      {
+        reference: '1001',
+        feeMinor: 30,
+        payerEmail: 'ada@example.org',
+        payout: { reference: 'JG55', on: '2026-12-08' },
+      },
+      { reference: '1002', payout: null },
+    ]);
+  });
+
+  it('make each row of the Gift Aid report Gift Aid with its own fee, and never the donation again', () => {
+    const report = [
+      'Donation Ref,Donation Date,Donation Amount,Donation Payment Reference,Gross Gift Aid Payable,Net Gift Aid Amount Paid,Gift Aid Payment Reference,Gift Aid Payment Reference Date',
+      '1001,01/12/2026,20.00,JG55,5.00,4.75,JG61,15/12/2026',
+    ].join('\n');
+    expect(read(report).rows).toMatchObject([
+      {
+        kind: 'gift_aid',
+        reference: '1001',
+        amountMinor: 500,
+        feeMinor: 25,
+        payout: { reference: 'JG61', on: '2026-12-15' },
+      },
+    ]);
+    const own = read(report, 'justgiving', false);
+    expect(own.rows).toEqual([]);
+    expect(own.unread).toHaveLength(1);
+  });
+});
+
+describe('Enthuse’s own columns', () => {
+  const report = [
+    'Payment ID,Payment Date,Payment Transaction Type,Payment Category,Payment Currency,Payment Amount,Payout Net Amount,Gift Aid Amount,Gift Aid Status,Payout ID,Payout Paid On',
+    'E1,01/12/2026,Payment,Donation,GBP,20.00,24.40,5.00,Submitted,po_9,08/12/2026',
+    'E2,01/12/2026,Payment,Donation,GBP,20.00,19.40,5.00,Unclaimed,po_9,08/12/2026',
+    'E3,02/12/2026,Payment,Donation,GBP,20.00,19.40,5.00,Submitted,po_9,08/12/2026',
+    'E4,02/12/2026,Payment,Event ticket,GBP,12.00,11.60,,N/A,po_9,08/12/2026',
+    'E5,02/12/2026,Unpaid,Donation,GBP,9.00,,,N/A,,',
+  ].join('\n');
+
+  it('count Gift Aid only where Enthuse claimed it and it came with the donation', () => {
+    const { rows, passed } = read(report, 'enthuse');
+    expect(passed).toBe(1);
+    expect(rows).toMatchObject([
+      { reference: 'E1', giftAidMinor: 500, feeMinor: 60, giftAidLeft: false },
+      { reference: 'E2', giftAidMinor: 0, feeMinor: 60, giftAidLeft: true },
+      { reference: 'E3', giftAidMinor: 0, feeMinor: 60, giftAidLeft: false },
+      { reference: 'E4', kind: 'other_in', amountMinor: 1200, feeMinor: 40 },
+    ]);
+  });
+
+  it('make the payout come to what the bank got, tickets and all', () => {
+    expect(payoutsIn(read(report, 'enthuse').rows)).toMatchObject([
+      { reference: 'po_9', payments: 3, amountMinor: 2440 + 1940 + 1940 + 1160 },
+    ]);
+  });
+});
+
+describe('rows with no payout', () => {
+  const { rows } = read(
+    [
+      'Donation Reference,Donation Date,Type,Donation Amount,Gift Aid Amount,Net Amount',
+      'D1,01/12/2026,Donation,27.50,7.50,34.00',
+      'D2,02/12/2026,Donation,15.00,,14.39',
+      'D3,02/12/2026,Gift Aid,-2.00,,',
+    ].join('\n'),
+  );
+
+  it('go in one payout, to the penny, where somebody says which day they arrived', () => {
+    expect(reached(rows)).toBe(3400 + 1439 - 200);
+    const taken = rowsToTake(rows, '2026-12-08');
+    expect(payoutsIn(taken)).toEqual([
+      { reference: '2026-12-08 D1', on: '2026-12-08', payments: 2, amountMinor: 4639 },
+    ]);
+  });
+
+  it('wait without one until then, and leave out what is no gift', () => {
+    const taken = rowsToTake(rows, null);
+    expect(taken.map(({ reference, payout }) => [reference, payout])).toEqual([
+      ['D1', null],
+      ['D2', null],
+    ]);
+  });
+});
+
+describe('a file with its days written month first', () => {
+  it('says so, because the days it could read may be wrong too', () => {
+    const month = read(
+      'Donation Reference,Donation Date,Donation Amount\nD1,03/04/2026,20.00\nD2,04/25/2026,20.00',
+    );
+    expect(month.monthFirst).toBe(true);
+    expect(month.unread).toEqual([{ line: 3, why: '“04/25/2026” is written month first.' }]);
+    expect(
+      read('Donation Reference,Donation Date,Donation Amount\nD1,25/04/2026,20.00').monthFirst,
+    ).toBe(false);
   });
 });
 

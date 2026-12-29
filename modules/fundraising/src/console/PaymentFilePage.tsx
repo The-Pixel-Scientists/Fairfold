@@ -12,6 +12,7 @@ import {
   Checkbox,
   ChoiceField,
   DataTable,
+  DateField,
   ErrorSummary,
   FormField,
   Input,
@@ -33,6 +34,7 @@ import {
   filePlatforms,
   fundraisingMessages,
   guessPaymentColumns,
+  isGiftAidReport,
   MAX_IMPORT_ROWS,
   paymentFileFieldLabels,
   paymentFileFields,
@@ -49,7 +51,7 @@ import { loadPaymentFiles, takePaymentFile } from './loaders.ts';
 import { CampaignField, chosen, CurrencyField, FundField } from './money-fields.tsx';
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
 import { FUNDRAISING_PATH, IMPORT_PATH, NEW_SERVICE_PATH, PAYMENTS_PATH } from './paths.ts';
-import { payoutsIn, readPaymentRows } from './payments/file-rows.ts';
+import { payoutsIn, reached, readPaymentRows, rowsToTake } from './payments/file-rows.ts';
 import { ReceiptsBox } from './payments/ReceiptsBox.tsx';
 import type { FileColumnsOf } from './payments/file-rows.ts';
 import { when } from './payments/when.ts';
@@ -61,9 +63,9 @@ const REQUIRED: readonly PaymentFileField[] = ['reference', 'takenOn', 'amount']
 
 const where: Readonly<Record<FilePlatform, string>> = {
   justgiving:
-    'In JustGiving, open Reports and download a payment report as CSV. A payment report says which payout each donation was in, so it can be matched to your bank.',
+    'In JustGiving, open Reports and download a payment report as CSV, with JustGiving’s own columns and days as DD/MM/YYYY. It says which payout each donation was in. Gift Aid is paid by itself, so take in that report too.',
   enthuse:
-    'In Enthuse, open your donations report and download it as CSV. Include the payout or disbursement reference if you can.',
+    'In Enthuse, download the payments report as CSV, with Enthuse’s own columns. It says which payout each donation was in.',
   paypal:
     'In PayPal, open Activity, then Download, and choose Balance affecting as CSV. If you connect PayPal instead, this happens by itself.',
 };
@@ -77,6 +79,8 @@ interface Ready {
   readonly body: PaymentFile;
   readonly unread: readonly UnreadRow[];
   readonly passed: number;
+  readonly monthFirst: boolean;
+  readonly today: string;
 }
 
 type Loaded = Awaited<ReturnType<typeof loadPaymentFiles>>;
@@ -107,6 +111,16 @@ function ChooseFile({
   const [claims, setClaims] = useState(true);
   const claimsGiftAid = platform !== 'paypal' && claims;
   const [receipts, setReceipts] = useState(false);
+  const [aidReport, setAidReport] = useState(false);
+  const giftAidReport = platform === 'justgiving' && aidReport;
+
+  /** Reads the headings again, because each site has its own words for them. */
+  function guess(site: FilePlatform, first: readonly string[]) {
+    const guessed = guessPaymentColumns(first, site);
+    setColumns(guessed);
+    setAidReport(isGiftAidReport(site, first));
+    return guessed;
+  }
 
   const form = useSubmit(
     [
@@ -129,9 +143,23 @@ function ChooseFile({
         if (columns[field] === undefined) refuse(columnId(field), 'Choose the column it is in.');
       }
       if (methodKey === '') refuse('methodKey', fundraisingMessages.method);
-      const { rows, unread, passed } = readPaymentRows(file.rows, columns, {
+      const named =
+        columns.currency === undefined
+          ? ''
+          : (file.rows[1]?.cells[columns.currency] ?? '').trim().toUpperCase();
+      const unused = [currency, named].find(
+        (each) => isCurrency(each) && !choices.currencies.some((used) => used === each),
+      );
+      if (unused !== undefined) {
+        refuse(
+          'file',
+          `This file is in ${unused}, which your organisation does not use. Somebody who looks after your organisation’s settings can add it.`,
+        );
+      }
+      const { rows, unread, passed, monthFirst } = readPaymentRows(file.rows, columns, {
         platform,
         claimsGiftAid,
+        giftAidReport,
         headings,
         currency,
         digits: minorDigitsOf(currencyOf(currency)),
@@ -165,6 +193,8 @@ function ChooseFile({
         },
         unread,
         passed,
+        monthFirst,
+        today: choices.today,
       });
       return Promise.resolve();
     },
@@ -179,12 +209,13 @@ function ChooseFile({
       return;
     }
     const rows = readCsvRows(await picked.text());
-    const guessed = guessPaymentColumns(rows[0]?.cells ?? []);
     setFile({ name: picked.name.slice(-200), rows });
-    setColumns(guessed);
+    const guessed = guess(platform, rows[0]?.cells ?? []);
     const named =
       guessed.currency === undefined ? '' : (rows[1]?.cells[guessed.currency] ?? '').trim();
-    if (isCurrency(named)) setCurrency(named);
+    if (isCurrency(named) && choices.currencies.some((used) => used === named)) {
+      setCurrency(named);
+    }
   }
 
   return (
@@ -204,7 +235,9 @@ function ChooseFile({
             hint={where[platform]}
             value={platform}
             onChange={(value) => {
-              setPlatform(value as FilePlatform);
+              const site = value as FilePlatform;
+              setPlatform(site);
+              if (file !== null) guess(site, file.rows[0]?.cells ?? []);
             }}
             options={filePlatforms.map((each) => ({
               value: each,
@@ -237,6 +270,20 @@ function ChooseFile({
               headings={headings}
               onHeadings={setHeadings}
             />
+          )}
+          {file !== null && platform === 'justgiving' && (
+            <div className="flex flex-col gap-2">
+              <Checkbox
+                id="giftAidReport"
+                label="This is JustGiving’s report of the Gift Aid it paid"
+                checked={aidReport}
+                onCheckedChange={setAidReport}
+              />
+              <p className="max-w-prose text-sm text-muted">
+                Each row is then Gift Aid, and not the donation again. Take in the donations from
+                the payment report.
+              </p>
+            </div>
           )}
         </div>
       </Panel>
@@ -307,7 +354,7 @@ function ChooseFile({
 }
 
 function LookOver({
-  file: { body, unread, passed },
+  file: { body, unread, passed, monthFirst, today },
   onBack,
   onDone,
 }: {
@@ -316,15 +363,25 @@ function LookOver({
   onDone: (taken: PaymentFileTaken) => void;
 }) {
   const requestKey = useRequestKey();
-  const form = useSubmit(['rows'], async () => {
-    onDone(await takePaymentFile(body, requestKey(body)));
+  const [arrivedOn, setArrivedOn] = useState<string | null>(null);
+  const loose = body.rows.filter(({ payout }) => payout === null);
+  const taken = rowsToTake(body.rows, arrivedOn === '' ? null : arrivedOn);
+  const form = useSubmit(['rows', 'arrivedOn'], async () => {
+    if (arrivedOn && (!/^\d{4}-\d{2}-\d{2}$/.test(arrivedOn) || arrivedOn > today)) {
+      refuse('arrivedOn', fundraisingMessages.paidInOn);
+    }
+    if (taken.length === 0) refuse('arrivedOn', 'Say which day this money reached your bank.');
+    const sent = { ...body, rows: taken };
+    onDone(await takePaymentFile(sent, requestKey(sent)));
   });
   const of = (kind: PaymentFile['rows'][number]['kind']) =>
     body.rows.filter((row) => row.kind === kind);
   const inAll = (rows: PaymentFile['rows']) =>
     rows.reduce((sum, { amountMinor }) => sum + amountMinor, 0);
   const payments = of('payment');
-  const refunds = of('refund');
+  const refunds = [...of('refund'), ...of('dispute')];
+  const returned = of('dispute_won');
+  const others = [...of('other_in'), ...of('other_out')];
   const giftAid =
     inAll(of('gift_aid')) + body.rows.reduce((sum, { giftAidMinor }) => sum + giftAidMinor, 0);
   const fees = body.rows.reduce((sum, { feeMinor }) => sum + feeMinor, 0);
@@ -341,6 +398,10 @@ function LookOver({
           refunds.length > 0
             ? `${count(refunds.length, 'refund')} of ${amount(inAll(refunds))} in all.`
             : '',
+          returned.length > 0 ? `${amount(inAll(returned))} that came back to you.` : '',
+          others.length > 0
+            ? `${count(others.length, 'row')} of other money, such as tickets, which ${others.length === 1 ? 'is' : 'are'} no gift and only ${others.length === 1 ? 'counts' : 'count'} towards the payout.`
+            : '',
           giftAid > 0 ? `${amount(giftAid)} of Gift Aid the site claimed.` : '',
           fees !== 0 ? `${amount(fees)} in fees.` : '',
           passed > 0
@@ -351,13 +412,42 @@ function LookOver({
           .filter(Boolean)
           .join(' ')}
       </Notice>
-      <UnreadRows rows={unread} byHand="record them by hand" />
-      {payouts.length === 0 ? (
-        <Notice tone="warning" title="No payouts in this file">
-          Fairfold cannot say which amount on your bank statement these were in. Choose the payout
-          reference’s column if the file has one, or pay the gifts in together by hand afterwards.
+      {monthFirst && (
+        <Notice tone="danger" title="Some days are written month first">
+          Fairfold reads days as DD/MM/YYYY, so 03/04/2026 is 3 April. The other days in this file
+          may be wrong. Download it again with days as DD/MM/YYYY.
         </Notice>
-      ) : (
+      )}
+      <UnreadRows rows={unread} byHand="record them by hand" />
+      {loose.length > 0 && (
+        <Panel
+          title={
+            payouts.length === 0
+              ? 'No payouts in this file'
+              : `${count(loose.length, 'row')} with no payout yet`
+          }
+        >
+          <div className="flex max-w-prose flex-col gap-5">
+            <p className="text-body text-muted">
+              These come to {amount(reached(loose))}. If that is one line on your bank statement,
+              say which day it arrived. If it has not arrived, or came in several sums, leave the
+              day empty. A later file can say which payout each was in, or you can pay the gifts in
+              together by hand.
+              {loose.some((row) => row.kind === 'gift_aid' || row.giftAidMinor > 0) &&
+                ' Gift Aid has to come in with a payout or a day here, because it cannot be paid in by hand.'}
+            </p>
+            <DateField
+              form={form}
+              id="arrivedOn"
+              label="Reached the bank on"
+              optional
+              value={arrivedOn}
+              onChange={setArrivedOn}
+            />
+          </div>
+        </Panel>
+      )}
+      {payouts.length > 0 && (
         <Panel title="Payouts">
           <p className="text-body text-muted">
             Hold these against your bank statement. If one is not what arrived, the file leaves
@@ -394,7 +484,7 @@ function LookOver({
       )}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
-          Take in {count(body.rows.length, 'row')}
+          Take in {count(taken.length, 'row')}
         </Button>
         <Button onClick={onBack}>Choose the file again</Button>
       </div>
