@@ -158,6 +158,15 @@ describe('the countries on the check page', () => {
     expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
   });
 
+  it('say that none were added and that they can be left out, where the round lets them be', async () => {
+    open(`${home}/check`, { ...eligible, countries: { request: 'optional', work: 0, benefit: 0 } });
+
+    expect(
+      await screen.findByText('You have not added any countries. You can leave this out.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit application' })).toBeTruthy();
+  });
+
   it('say how many each list has, and let the application go', async () => {
     open(`${home}/check`, { ...eligible, countries: { request: 'required', work: 2, benefit: 1 } });
 

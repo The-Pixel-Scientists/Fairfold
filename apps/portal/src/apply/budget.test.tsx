@@ -149,6 +149,15 @@ describe('the project budget on the check page', () => {
     expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
   });
 
+  it('says that none was added and that it can be left out, where the round lets it be', async () => {
+    open(`${home}/check`, { ...eligible, budget: { request: 'optional', lines: 0 } });
+
+    expect(
+      await screen.findByText('You have not added a budget. You can leave this out.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit application' })).toBeTruthy();
+  });
+
   it('says how many lines it has, and lets the application go, once it has one', async () => {
     open(`${home}/check`, { ...eligible, budget: { request: 'required', lines: 2 } });
 
