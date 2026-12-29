@@ -95,6 +95,14 @@ function Method({ stage }: { stage: StagePatterns }) {
 
 /** What stops the adjustment meaning much here, if anything. */
 function Limits({ stage }: { stage: StagePatterns }) {
+  if (stage.tooMany) {
+    return (
+      <Notice tone="warning" title="There are too many reviewers to adjust">
+        Adjustments are worked out for panels of up to {stage.needs.most}. Every score here counts
+        as it was given.
+      </Notice>
+    );
+  }
   if (!stage.enough) {
     return (
       <Notice tone="warning" title="There are too few scores to adjust">
@@ -225,7 +233,9 @@ function StageView({ stage, onChanged }: { stage: StagePatterns; onChanged: () =
   const assigned = stage.applications.reduce((sum, row) => sum + row.assigned, 0);
   const submitted = stage.applications.reduce((sum, row) => sum + row.submitted, 0);
   const waiting = stage.applications.filter((row) => row.submitted === 0).length;
-  const hidden = stage.applications.filter((row) => row.withheld && row.submitted > 0).length;
+  const hidden = stage.applications.filter((row) => row.withheld && row.submitted > 0);
+  const toReview = hidden.filter((row) => row.withheld === 'own_review').length;
+  const none = stage.tooMany ? 'Too many reviewers' : 'Too few scores';
   const placed = placedIn(stage);
   const moved = placed.filter((row) => row.place !== row.adjustedPlace).length;
   const largest = Math.max(
@@ -268,25 +278,30 @@ function StageView({ stage, onChanged }: { stage: StagePatterns; onChanged: () =
             },
             {
               label: 'Largest adjustment',
-              value: stage.enough ? formatInLine(largest) : 'Too few scores',
+              value: stage.enough ? formatInLine(largest) : none,
               ...(stage.enough ? { detail: 'Points on one reviewer’s totals' } : {}),
             },
             {
               label: 'Would change place',
               value: stage.enough
                 ? `${formatNumber(moved)} of ${formatNumber(placed.length)}`
-                : 'Too few scores',
+                : none,
               ...(stage.enough ? { detail: 'Applications, once adjusted' } : {}),
             },
           ]}
         />
-        {hidden > 0 && (
+        {hidden.length > 0 && (
           <Notice
             icon="lock"
             tone="info"
-            title={`${countOf(hidden, 'application')} ${hidden === 1 ? 'is' : 'are'} hidden until you submit your own review`}
+            title={`Scores for ${countOf(hidden.length, 'application')} are hidden from you`}
           >
-            You are reviewing here too, so you see what others gave once your own scores are in.
+            {toReview > 0 &&
+              `You are still reviewing ${toReview === hidden.length ? (toReview === 1 ? 'it' : 'them') : String(toReview)}, and see what others gave once your own scores are in. `}
+            {toReview < hidden.length &&
+              `You declared a conflict on ${toReview === 0 ? (hidden.length === 1 ? 'it' : 'them') : String(hidden.length - toReview)}, so those scores stay hidden. `}
+            Every figure here is worked out without them, so a colleague may see slightly different
+            ones.
           </Notice>
         )}
       </div>

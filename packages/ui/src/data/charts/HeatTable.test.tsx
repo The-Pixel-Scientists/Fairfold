@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { HeatTable, heatStep } from './HeatTable.tsx';
@@ -105,5 +106,33 @@ describe('HeatTable', () => {
     expect(screen.getByRole('region', { name: 'Scores by criterion' }).tabIndex).toBe(0);
     // The key says what a ring means.
     expect(screen.getByText('Assessors differ')).toBeTruthy();
+  });
+
+  it('draws a hundred rows at a time', async () => {
+    const user = userEvent.setup();
+    render(
+      <HeatTable
+        caption="Scores by criterion"
+        rowsAre="Application"
+        columns={[{ key: 'need', label: 'Need' }]}
+        rows={Array.from({ length: 150 }, (_, index) => ({
+          key: String(index),
+          label: `Application ${String(index + 1)}`,
+          cells: [{ value: 3, text: '3' }],
+        }))}
+        scale={{ kind: 'one', min: 1, max: 5 }}
+        words={{ low: '1', high: '5' }}
+      />,
+    );
+    const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
+    expect(names()).toHaveLength(100);
+    const pages = screen.getByRole('navigation', { name: 'Pages of Scores by criterion' });
+    expect(within(pages).getByRole('status').textContent).toBe('Page 1 of 2');
+    await user.click(within(pages).getByRole('button', { name: 'Next page' }));
+    expect(names()).toHaveLength(50);
+    expect(names()[0]).toBe('Application 101');
+    // The last page has nowhere further to go, and the button keeps its place.
+    await user.click(within(pages).getByRole('button', { name: 'Next page' }));
+    expect(within(pages).getByRole('status').textContent).toBe('Page 2 of 2');
   });
 });

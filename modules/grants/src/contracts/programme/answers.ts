@@ -137,6 +137,8 @@ export const stageSchema = z.object({
   submittedReviews: z.int().optional(),
   /** Whether scores here are adjusted for reviewers who mark high or low. Absent when they are not. */
   adjustScores: z.boolean().optional(),
+  /** When the stage or its rubric last changed, which a save of the rubric sends back (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Stage = z.infer<typeof stageSchema>;
@@ -158,7 +160,11 @@ export const usedRubricSchema = z.object({
 export type UsedRubric = z.infer<typeof usedRubricSchema>;
 
 /** The funder's rubrics, those of the latest rounds first. */
-export const usedRubricListSchema = z.object({ rubrics: z.array(usedRubricSchema) });
+export const usedRubricListSchema = z.object({
+  rubrics: z.array(usedRubricSchema),
+  /** Whether there are older ones that the list has no room for. */
+  more: z.boolean(),
+});
 
 export type UsedRubricList = z.infer<typeof usedRubricListSchema>;
 

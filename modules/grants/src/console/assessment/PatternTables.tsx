@@ -16,13 +16,13 @@ import {
   reviewerCells,
 } from './patterns.ts';
 import type { PlacedApplication, Reading } from './patterns.ts';
-import { countOf, formatInLine, nameOf } from './words.ts';
+import { countOf, formatInLine, nameOf, withheldWords } from './words.ts';
 
 const rowOf = (application: ApplicationPattern, cells: HeatRow['cells']): HeatRow => ({
   key: application.submissionId,
   label: <Link to={submissionPath(application.submissionId)}>{application.organisation.name}</Link>,
   detail: application.withheld
-    ? 'Hidden until you submit your review'
+    ? withheldWords(application.withheld)
     : `${String(application.submitted)} of ${countOf(application.assigned, 'review')}`,
   cells,
 });
@@ -124,7 +124,6 @@ const reviewerKeys = {
 
 /** How high or low each reviewer marks beside the others who read the same applications. */
 export function ReviewersTable({ stage }: { stage: StagePatterns }) {
-  const hidden = stage.applications.some(({ withheld }) => withheld);
   const { sort, setSort, sorted } = useSort(stage.reviewers, reviewerKeys);
   const columns: readonly Column<ReviewerPattern>[] = [
     {
@@ -155,9 +154,7 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
       sortable: true,
       cell: ({ difference }) =>
         difference === null ? (
-          <span className="text-muted">
-            {hidden ? 'Hidden until your reviews are in' : 'Nothing shared'}
-          </span>
+          <span className="text-muted">Nothing shared</span>
         ) : (
           differenceWords(difference)
         ),
@@ -169,7 +166,11 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
       cell: ({ adjustment, shared }) =>
         adjustment === null ? (
           <span className="text-muted">
-            {shared < stage.needs.shared ? 'Too few shared reviews' : 'Not enough scores yet'}
+            {stage.tooMany
+              ? 'Not worked out'
+              : shared < stage.needs.shared
+                ? 'Too few shared reviews'
+                : 'Not enough scores yet'}
           </span>
         ) : (
           adjustmentWords(adjustment)
@@ -191,8 +192,9 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
 
 const placeKeys = {
   organisation: (row: PlacedApplication) => row.application.organisation.name,
-  given: (row: PlacedApplication) => row.mean,
-  adjusted: (row: PlacedApplication) => row.adjusted,
+  // By place, as two means that look the same once rounded may not be.
+  given: (row: PlacedApplication) => -row.place,
+  adjusted: (row: PlacedApplication) => -row.adjustedPlace,
   change: (row: PlacedApplication) => row.place - row.adjustedPlace,
 };
 

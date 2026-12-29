@@ -266,15 +266,21 @@ export function stageHandlers(deps: GrantsDependencies) {
       questions: (await readQuestions(tx, [stageId])).get(stageId) ?? [],
     };
     const diff = configDiff(stageValues([before]), stageValues([after]));
-    if (diff.length > 0) {
-      await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
-      await context.audit.record({
-        action: 'grants.stage.rubric_changed',
-        entityId: stageId,
-        changes: stageFields(diff),
-      });
-    }
-    return after;
+    if (diff.length === 0) return after;
+    // The stage's own time covers its rubric, so somebody saving an older copy is told (ADR 0089).
+    const { updated_at } = await db
+      .updateTable('grants.stage')
+      .set({ updated_by: actor })
+      .where('id', '=', stageId)
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
+    await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
+    await context.audit.record({
+      action: 'grants.stage.rubric_changed',
+      entityId: stageId,
+      changes: stageFields(diff),
+    });
+    return { ...after, updatedAt: updated_at.toISOString() };
   }
 
   /** Makes the stage's questions answered in words exactly `questions`, in order. */
@@ -320,7 +326,7 @@ export function stageHandlers(deps: GrantsDependencies) {
 
   /** The rubrics of the funder's stages, the latest rounds' first. Programmes carry no secrets between their managers. */
   async function listRubrics({ tx }: Args<unknown>): Promise<UsedRubricList> {
-    const stages = await grantsDb(tx)
+    const found = await grantsDb(tx)
       .selectFrom('grants.stage as s')
       .innerJoin('grants.round as r', 'r.id', 's.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
@@ -343,8 +349,9 @@ export function stageHandlers(deps: GrantsDependencies) {
       .orderBy('r.opens_at', 'desc')
       .orderBy('r.id')
       .orderBy('s.position')
-      .limit(MAX_RUBRICS)
+      .limit(MAX_RUBRICS + 1)
       .execute();
+    const stages = found.slice(0, MAX_RUBRICS);
     const ids = stages.map((stage) => stage.id);
     const criteria = await readCriteria(tx, ids);
     const questions = await readQuestions(tx, ids);
@@ -356,6 +363,7 @@ export function stageHandlers(deps: GrantsDependencies) {
         criteria: criteria.get(stage.id) ?? [],
         questions: questions.get(stage.id) ?? [],
       })),
+      more: found.length > stages.length,
     };
   }
 
