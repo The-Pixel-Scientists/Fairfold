@@ -61,6 +61,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'programme_id',
         'organisation_id',
         'amount_minor',
+        'current_amount_minor',
         'currency',
         'committed_on',
       ],
