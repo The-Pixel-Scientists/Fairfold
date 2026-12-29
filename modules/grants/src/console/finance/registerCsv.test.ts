@@ -97,6 +97,38 @@ describe('the grants register as CSV', () => {
     );
   });
 
+  it('writes an own field that holds money as an amount a spreadsheet adds up', () => {
+    const [grant] = register.grants;
+    if (grant === undefined) throw new Error('The register has a grant.');
+    const match = {
+      key: 'match_funding',
+      label: 'Match funding',
+      help: '',
+      type: 'money' as const,
+      records: ['grant' as const],
+      classification: 'internal' as const,
+      options: [],
+    };
+    const lines = registerCsv(
+      {
+        ...register,
+        fields: [match],
+        grants: [
+          { ...grant, custom: { match_funding: 650_000 } },
+          { ...grant, custom: { match_funding: -1_250 } },
+          { ...grant, custom: {} },
+        ],
+      },
+      'Europe/London',
+    ).split('\r\n');
+    expect(lines[0]?.endsWith(',Decided on,Match funding (GBP)')).toBe(true);
+    expect(lines.slice(1, 4).map((line) => line.split(',').at(-1))).toEqual([
+      '6500.00',
+      '-12.50',
+      '',
+    ]);
+  });
+
   it('writes the day a grant was decided where the funder is, as the register shows it', () => {
     const [grant] = register.grants;
     if (grant === undefined) throw new Error('The register has a grant.');

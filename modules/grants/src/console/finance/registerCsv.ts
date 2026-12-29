@@ -2,7 +2,9 @@
 //
 // The grants register as a CSV file: every grant the filters match, one row
 // each, amounts in the grant's own currency (#144), dates as ISO days where the funder is, and the funder's own fields
-// (issue 180) last, in its order, each value in words.
+// (issue 180) last, in its order, each value in words. An own field that
+// holds money is an amount like the others, with its currency in its heading,
+// so a spreadsheet adds it up.
 
 import {
   csvDay,
@@ -43,7 +45,9 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
     'Reports late',
     'Grant officer',
     'Decided on',
-    ...register.fields.map((field) => field.label),
+    ...register.fields.map((field) =>
+      field.type === 'money' ? `${field.label} (${register.currency})` : field.label,
+    ),
   ];
   return csvText(
     headings,
@@ -67,9 +71,12 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
       row.reportsLate,
       row.officer?.name ?? '',
       csvDay(row.decidedAt, timeZone),
-      ...register.fields.map((field) =>
-        customValueWords(field, row.custom[field.key], register.currency),
-      ),
+      ...register.fields.map((field) => {
+        const value = row.custom[field.key];
+        return field.type === 'money' && typeof value === 'number'
+          ? inMajor(value, register.currency)
+          : customValueWords(field, value, register.currency);
+      }),
     ]),
   );
 }
