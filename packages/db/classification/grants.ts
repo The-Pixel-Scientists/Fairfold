@@ -60,6 +60,22 @@ const special: FieldClassification = {
   retention: { kind: 'tenant_lifetime' },
 };
 
+/**
+ * A referee's details and what they wrote: until a set time after the applicant
+ * is told the decision, a year unless the organisation chose another (migration
+ * 0588). A request nobody answered goes 90 days after its link stopped.
+ */
+const refereeing: FieldClassification = {
+  sensitivity: 'internal',
+  retention: {
+    kind: 'tenant_policy',
+    policy: 'grant_references',
+    minimumDays: 90,
+    defaultDays: 365,
+  },
+};
+const refereeingPersonal: FieldClassification = { ...refereeing, sensitivity: 'personal' };
+
 const keyAndActors = {
   tenant_id: internal,
   id: internal,
@@ -842,39 +858,44 @@ export const grants = {
     updated_by: internal,
   },
   'grants.named_referee': {
-    tenant_id: internal,
-    id: internal,
-    application_id: internal,
-    name: personal,
-    email: personal,
-    capacity: personal,
-    ask_first: internal,
-    created_at: internal,
-    created_by: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    application_id: refereeing,
+    name: refereeingPersonal,
+    email: refereeingPersonal,
+    capacity: refereeingPersonal,
+    ask_first: refereeing,
+    created_at: refereeing,
+    created_by: refereeing,
   },
   'grants.reference': {
-    ...keyAndActors,
-    application_id: internal,
-    name: personal,
-    email: personal,
-    capacity: personal,
-    status: internal,
-    token_hash: internal,
-    asked_at: internal,
-    asks: internal,
-    applicant_told: internal,
-    expires_at: internal,
-    answered_at: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    created_at: refereeing,
+    created_by: refereeing,
+    updated_at: refereeing,
+    updated_by: refereeing,
+    application_id: refereeing,
+    name: refereeingPersonal,
+    email: refereeingPersonal,
+    capacity: refereeingPersonal,
+    status: refereeing,
+    token_hash: refereeing,
+    asked_at: refereeing,
+    asks: refereeing,
+    applicant_told: refereeing,
+    expires_at: refereeing,
+    answered_at: refereeing,
   },
   'grants.reference_answer': {
-    tenant_id: internal,
-    id: internal,
-    reference_id: internal,
-    position: internal,
-    question: internal,
-    answer: personal,
-    created_at: internal,
-    updated_at: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    reference_id: refereeing,
+    position: refereeing,
+    question: refereeing,
+    answer: refereeingPersonal,
+    created_at: refereeing,
+    updated_at: refereeing,
   },
   'grants.decision_feedback': {
     ...keyAndActors,

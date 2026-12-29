@@ -86,6 +86,13 @@ though an award that pays for training may be. So:
 - A referee did not give us their own name and address. They are deleted when
   the applicant is erased, and staff can remove a reference before then, which
   takes out the name the applicant gave too.
+- A reference does its work when the decision is made. It goes a year after the
+  applicant is told, with everyone they named, or at the organisation's own
+  period of 90 days or more. The year runs from a withdrawal, or from the round
+  closing for an application never sent. A request nobody answered goes 90 days
+  after its link stopped, even while the application is open, so a member who
+  still wants that person asks again. A legal hold on the applicant keeps it all
+  (migration 0588).
 - An organisation has to decide for itself whether to tell applicants what was
   said. Fairfold does not show it to them.
 - Rounds that need every reference before review still have to ask each person.

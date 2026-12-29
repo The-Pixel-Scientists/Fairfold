@@ -41,6 +41,7 @@ describe('the policies', () => {
       ['audit', { minimumDays: 365, defaultDays: 365 }],
       ['crm_import_jobs', { minimumDays: 90, defaultDays: 90 }],
       ['crm_import_rows', { minimumDays: 30, defaultDays: 30 }],
+      ['grant_references', { minimumDays: 90, defaultDays: 365 }],
       ['privacy_breach', { minimumDays: 365, defaultDays: 2190 }],
       ['privacy_rights_request', { minimumDays: 365, defaultDays: 2190 }],
     ]);
@@ -57,6 +58,7 @@ describe('the sweep policies', () => {
       'due_diligence_records',
       'forms_responses',
       'gift_aid_records',
+      'grant_references',
       'member_writing',
       'privacy_breach',
       'privacy_rights_request',
@@ -113,6 +115,7 @@ describe('the audit purge', () => {
       'due_diligence_records',
       'forms_responses',
       'gift_aid_records',
+      'grant_references',
       'member_writing',
       'privacy_breach',
       'privacy_rights_request',

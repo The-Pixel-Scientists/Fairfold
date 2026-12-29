@@ -132,6 +132,11 @@ applicant asks for the data you hold about them, their references are left out
 of the file Fairfold makes and you decide whether to add them. For a grant, do
 not promise a referee that the applicant will never read it.
 
+References are deleted a year after the applicant is told the decision, unless
+you [set another period](retention-and-subject-access.md#change-a-retention-period).
+A request nobody answered goes 90 days after its link stopped, even if you have
+not decided yet.
+
 ## Check it as an applicant
 
 Open the portal address (`apply.` before your console address, unless your

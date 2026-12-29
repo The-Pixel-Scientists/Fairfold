@@ -22,7 +22,8 @@
 // empties a claim's names and addresses and deletes nothing
 // (test/fundraising/retention.test.ts). Migration 0495 adds
 // due_diligence_records, whose periods no tenant sets
-// (test/assure/retention.test.ts).
+// (test/assure/retention.test.ts), and migration 0588 grant_references
+// (test/grants/reference-retention.test.ts).
 
 import { readFile } from 'node:fs/promises';
 
@@ -90,6 +91,9 @@ const TARGETS: readonly Target[] = [
     'organisation_income',
     'organisation_rating',
   ].map((table) => wholeTable('due_diligence_records', `assure.${table}`)),
+  ...['reference_answer', 'named_referee', 'reference'].map((table) =>
+    wholeTable('grant_references', `grants.${table}`),
+  ),
   emptied('bank_details', 'finance.bank_account_version'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
@@ -229,6 +233,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'due_diligence_records',
       'forms_responses',
       'gift_aid_records',
+      'grant_references',
       'member_writing',
       'privacy_breach',
       'privacy_rights_request',

@@ -51,8 +51,10 @@ export default function ApplicantRefereePage() {
           )}
           <p className="text-body text-ink">
             Please do not write about anyone’s health or private life. {organisation} keeps your
-            reference, your name and your email address with the application. To have them taken
-            out, ask {organisation}.
+            reference, your name and your email address with the application until a year after the
+            decision, or for another period it has set. Fairfold then deletes them. If you do not
+            answer, they go 90 days after this link stops working. To have them taken out sooner,
+            ask {organisation}.
           </p>
         </>
       )}
