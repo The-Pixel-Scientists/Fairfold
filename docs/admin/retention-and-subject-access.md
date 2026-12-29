@@ -25,6 +25,10 @@ end.
   did. The payment itself stays. The details you pay somebody to now stay for as
   long as you do, and so do those of somebody on a
   [legal hold](../../modules/privacy/docs/legal-holds.md).
+- **Due Diligence** keeps officers' and trustees' names for 12 months after the
+  register lookup that found them. Lookups, sanctions screening, the decisions
+  on possible matches, risk ratings and entered incomes are kept for 6 years.
+  Anything about somebody on a legal hold stays until it is lifted.
 - **Emergency access** to a restricted case is kept as long as the audit log
   is: who opened it, why, and what the person who checked it said.
 - A few kinds of data have a period you can change.
