@@ -288,6 +288,11 @@ const AREAS = [
     words: 'The North East of England',
     postcodes: ['NE', 'SR', 'DH', 'DL', 'TS', 'ZZ'],
   },
+  {
+    programme: 'Green Corners Fund',
+    words: 'Hollinsea and the five villages around it',
+    postcodes: ['ZZ'],
+  },
 ] as const;
 
 async function writeProgrammeAreas(writer: PartWriter, programmes: ReadonlyMap<string, string>) {

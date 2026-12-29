@@ -43,6 +43,7 @@ import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeCases } from './scenarios/demo/cases.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
+import { writeReviewTimes } from './scenarios/demo/greening.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
 import { writeDecisionWords } from './scenarios/demo/decisions.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
@@ -137,6 +138,7 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeImports(writer);
+    await writeReviewTimes(writer);
     await writeColleagues(writer);
     await writeDecisionWords(writer);
     await writeFiledEmails(writer);

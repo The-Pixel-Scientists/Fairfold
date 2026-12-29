@@ -28,6 +28,7 @@
 //     challenge, judged by an outside panel, each with a winner (prizes.ts).
 //   Coast Fellowships: two cohorts of people paid for a year (fellowships.ts).
 //   Harbour Community Pot: small projects the coast votes on (votes.ts).
+//   Green Corners Fund: every review in, and waiting for its panel (greening.ts).
 //
 // Every application answers the full form in form.ts, as a real group would:
 // its organisation and board, the project and the evidence for it, who it
@@ -47,6 +48,7 @@ import { answersFor, upToSection, type Detail } from './answers.ts';
 import { caseStaff } from './cases.ts';
 import { OFFICER } from './desk.ts';
 import { coastFellowships } from './fellowships.ts';
+import { greenCorners, greeningAssessors } from './greening.ts';
 import { harbourPot } from './votes.ts';
 import { applicationForm, type Focus } from './form.ts';
 import { coastCodePrize, netZeroChallenge } from './prizes.ts';
@@ -2348,6 +2350,8 @@ export const hollinsea: Wave1Tenant = {
     [...GRACE, 'reviewer'],
     [...DEV, 'reviewer'],
     ...caseStaff,
+    // Last, so that everybody before them keeps their place.
+    ...greeningAssessors.map(([given, family]) => [given, family, 'reviewer'] as const),
   ],
   programmes: [
     {
@@ -2395,5 +2399,6 @@ export const hollinsea: Wave1Tenant = {
     netZeroChallenge,
     coastFellowships,
     harbourPot,
+    greenCorners,
   ],
 };
