@@ -52,6 +52,7 @@ import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
 import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
+import { writeHeldFunds } from './scenarios/demo/held-funds.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeFiledEmails } from './scenarios/demo/emails.ts';
@@ -158,6 +159,7 @@ export async function writeDemo(
     await writeFundraising(writer);
     // After writeFundraising(), whose gifts are part of what is left.
     await writeFundBalances(writer);
+    await writeHeldFunds(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
