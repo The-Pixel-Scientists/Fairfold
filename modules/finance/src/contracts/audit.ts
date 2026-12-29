@@ -29,6 +29,9 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.payment_run.released',
   'finance.payment_run.paid',
   'finance.payment_run.cancelled',
+  // Payments matched to a line of the bank's export, and a match undone (ADR 0122).
+  'finance.bank_line.matched',
+  'finance.bank_line.unmatched',
   // A finance system reference set, changed or taken away (migration 0302).
   'finance.reference.changed',
   'finance.ledger_layout.changed',

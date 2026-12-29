@@ -592,6 +592,120 @@ describe('payment runs', () => {
     expect(before.payments).toEqual([]);
   });
 
+  it('are matched to the lines of the bank’s export, and a match can be undone (ADR 0122)', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    interface Bank {
+      currency: string;
+      currencies: string[];
+      payments: { requestId: string; reference: string; lineId: string | null }[];
+      lines: {
+        id: string;
+        leftOn: string;
+        amountMinor: number;
+        matchedBy: string;
+        payments: { requestId: string; payeeName: string }[];
+      }[];
+      truncated: boolean;
+    }
+    const matching = (change: object = {}, line: object = {}) => ({
+      currency: 'GBP',
+      lines: [
+        { leftOn: today, amountMinor: 250_000, requestIds: [asked], differs: false, ...line },
+      ],
+      ...change,
+    });
+    const match = (body: object, actor = clerk) => call(actor, 'POST', '/bank/matches', body);
+
+    expect((await call(reviewer, 'GET', '/bank')).status).toBe(403);
+    const open = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(open).toMatchObject({
+      currency: 'GBP',
+      currencies: ['GBP'],
+      lines: [],
+      truncated: false,
+    });
+    expect(open.payments).toMatchObject([
+      {
+        requestId: asked,
+        reference: `FF${asked.replaceAll('-', '').slice(0, 10).toUpperCase()}`,
+        payeeName: 'Riverside Community Trust',
+        paidOn: today,
+        runId: run.id,
+        lineId: null,
+      },
+    ]);
+
+    // Only whoever prepares runs, for payments that are paid, that add up, and by today.
+    expect((await match(matching(), releaser)).status).toBe(403);
+    await refused(match(matching({}, { requestIds: [later], amountMinor: 100 })), 'bankNotPaid');
+    await refused(match(matching({}, { amountMinor: 249_000 })), 'bankAmountDiffers');
+    await refused(match(matching({ currency: 'EUR' })), 'bankAmountDiffers');
+    await refused(match(matching({}, { leftOn: '2099-01-01' })), 'bankLeftLater');
+    expect((await match(matching({}, { requestIds: [randomUUID()] }))).status).toBe(404);
+    expect((await match(matching({}, { requestIds: [asked, asked] }))).status).toBe(400);
+    expect((await match(matching({}, { leftOn: '1999-01-01' }))).status).toBe(400);
+    // Another organisation's payment is not there to match.
+    expect((await match(matching(), clerkB)).status).toBe(404);
+    expect((await ok<Bank>(call(clerkB, 'GET', '/bank'))).payments).toEqual([]);
+
+    expect(await ok(match(matching()))).toEqual({ lines: 1, payments: 1 });
+    await refused(match(matching()), 'bankMatched');
+    const matched = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(matched.lines).toMatchObject([
+      {
+        leftOn: today,
+        amountMinor: 250_000,
+        matchedBy: 'Carys Clerk',
+        payments: [{ requestId: asked, payeeName: 'Riverside Community Trust' }],
+      },
+    ]);
+    const [line] = matched.lines;
+    if (line === undefined) throw new Error('No line was matched.');
+    expect(matched.payments[0]?.lineId).toBe(line.id);
+    // Nothing about the payment has changed.
+    expect(await ok<Run>(call(clerk, 'GET', `/runs/${run.id}`))).toMatchObject({
+      status: 'paid',
+      paidOn: today,
+    });
+
+    expect((await call(releaser, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(403);
+    expect((await call(clerkB, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(404);
+    expect(await ok(call(clerk, 'POST', `/bank/lines/${line.id}/undo`))).toEqual({
+      lines: 1,
+      payments: 1,
+    });
+    expect((await call(clerk, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(404);
+    const undone = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(undone.lines).toEqual([]);
+    expect(undone.payments[0]?.lineId).toBeNull();
+
+    // The log keeps what both said, with no name.
+    const kept = {
+      'finance.bank_line.left_on': { after: today },
+      'finance.bank_line.amount_minor': { after: 250_000 },
+      'finance.bank_line.currency': { after: 'GBP' },
+      'finance.bank_line_payment.payment_request_id': { after: [asked] },
+      'finance.payment_run_item.run_id': { after: [run.id] },
+    };
+    expect((await events(tenantA, 'finance.bank_line.matched'))[0]).toMatchObject({
+      entity_id: line.id,
+      changes: kept,
+    });
+    expect((await events(tenantA, 'finance.bank_line.unmatched'))[0]).toMatchObject({
+      changes: { 'finance.bank_line.amount_minor': { before: 250_000 } },
+    });
+
+    // An amount that differs is matched once somebody says they have looked.
+    expect(await ok(match(matching({}, { amountMinor: 249_000, differs: true })))).toEqual({
+      lines: 1,
+      payments: 1,
+    });
+    const [other] = (await ok<Bank>(call(clerk, 'GET', `/bank?from=${today}&to=${today}`))).lines;
+    await ok(call(clerk, 'POST', `/bank/lines/${other?.id ?? ''}/undo`));
+    expect((await call(clerk, 'GET', '/bank?from=2026-01-01&to=2028-01-01')).status).toBe(400);
+    expect((await ok<Bank>(call(clerk, 'GET', '/bank?from=2001-01-01'))).payments).toEqual([]);
+  });
+
   it('free their payments when rejected, and a waiting payment can then be cancelled', async () => {
     const next = await ok<Run>(call(clerk, 'POST', '/runs', {}), 201);
     expect(next.items.map(({ requestId }) => requestId)).toEqual([later]);
