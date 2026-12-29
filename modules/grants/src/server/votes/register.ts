@@ -4,14 +4,13 @@
 // closes it says who voted, as a public election's marked register does,
 // and never for what.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import { VOTER_PAGE_SIZE } from '../../contracts/index.ts';
 import type { Voter, VoterList, VoterQuery } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { emailKey, newCode } from './keys.ts';
 import { voteState } from './state.ts';
 import { voteDb, type VoteRecord } from './tables.ts';
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 /** Puts people on the register, leaving out anybody already there, and answers who was new. */
 export async function addListed(
@@ -110,7 +109,7 @@ export async function listRegister(
   }
   const words = query.q ?? '';
   if (words !== '') {
-    const like = `%${escapeLike(words)}%`;
+    const like = likeContaining(words);
     voters = voters.where((eb) =>
       eb.or([
         eb('v.email', 'ilike', like),
