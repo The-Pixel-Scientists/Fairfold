@@ -15,6 +15,9 @@
 const MAX_DEPTH = 8;
 const MAX_PARTS = 300;
 const MAX_ATTACHMENTS = 100;
+/** The most read of a list of addresses, and of one of them. */
+const MAX_ADDRESS_LIST = 200_000;
+const MAX_ADDRESS_ENTRY = 1000;
 
 export interface Header {
   /** Lower case. */
@@ -178,9 +181,11 @@ export function readMediaType(value: string | undefined): MediaType {
 }
 
 /** One address list (RFC 5322, 3.4), leniently: groups, quoted names and bare addresses. */
+const ADDRESS = /^[^\s@<>"\p{Cc}\p{Cf}]+@[^\s@<>"\p{Cc}\p{Cf}]+\.[^\s@<>"\p{Cc}\p{Cf}]+$/u;
+
 export function readMailboxes(value: string | undefined): Mailbox[] {
   if (value === undefined) return [];
-  const text = decodeWords(value);
+  const text = decodeWords(value.slice(0, MAX_ADDRESS_LIST));
   const entries: string[] = [];
   let current = '';
   let quoted = false;
@@ -210,11 +215,12 @@ export function readMailboxes(value: string | undefined): Mailbox[] {
   entries.push(current);
   const mailboxes: Mailbox[] = [];
   for (const entry of entries) {
+    if (entry.length > MAX_ADDRESS_ENTRY) continue;
     const trimmed = entry.replace(/\([^)]*\)/g, ' ').trim();
     if (trimmed === '') continue;
     const angled = /^(.*)<([^<>]+)>\s*$/.exec(trimmed);
     const address = (angled?.[2] ?? trimmed).trim().toLowerCase();
-    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(address)) continue;
+    if (!ADDRESS.test(address)) continue;
     const name = (angled?.[1] ?? '')
       .trim()
       .replace(/^"(.*)"$/, '$1')
@@ -224,29 +230,80 @@ export function readMailboxes(value: string | undefined): Mailbox[] {
   return mailboxes;
 }
 
-/** HTML as plain text: tags gone, blocks on lines of their own, common entities read. */
+const ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+/** Tags whose insides are never words. */
+const NO_WORDS_IN = new Map(
+  ['script', 'style', 'head', 'title'].map((name) => [name, new RegExp(`</${name}[\\s>]`, 'gi')]),
+);
+const ENDS_LINE = /^(?:p|div|li|tr|h[1-6]|blockquote)$/;
+const LONGEST_TAG_NAME = 12;
+
+/** The character with this number, or U+FFFD where there is none. */
+const character = (code: number): string =>
+  code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+    ? String.fromCodePoint(code)
+    : '\ufffd';
+
+/**
+ * HTML as plain text: tags gone, blocks on lines of their own, a table's cells
+ * apart, common entities read. It goes through the text once, looking for each
+ * thing no further than needed: a pattern that starts again at every "<" can
+ * take minutes over a file made for it.
+ */
 export function htmlToText(html: string): string {
-  const entities: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: ' ',
-  };
-  return html
-    .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
-      if (code.startsWith('#x') || code.startsWith('#X')) {
-        return String.fromCodePoint(Number.parseInt(code.slice(2), 16) || 0xfffd);
+  const out: string[] = [];
+  /** Tags that are opened and never closed, which are then only tags. */
+  const neverClosed = new Set<string>();
+  let at = 0;
+  while (at < html.length) {
+    const open = html.indexOf('<', at);
+    if (open === -1) break;
+    out.push(html.slice(at, open));
+    const comment = html.startsWith('<!--', open);
+    const close =
+      comment && !neverClosed.has('!--') ? html.indexOf('-->', open) : html.indexOf('>', open);
+    if (close === -1) {
+      if (comment && !neverClosed.has('!--')) {
+        neverClosed.add('!--');
+        at = open;
+        continue;
       }
-      if (code.startsWith('#')) return String.fromCodePoint(Number(code.slice(1)) || 0xfffd);
-      return entities[code.toLowerCase()] ?? whole;
+      at = open;
+      break;
+    }
+    at = close + (html.startsWith('-->', close) ? 3 : 1);
+    if (comment) continue;
+    const [, ending, name = ''] =
+      /^<(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(open, open + LONGEST_TAG_NAME)) ?? [];
+    const tag = name.toLowerCase();
+    if (tag === 'br' || (ending === '/' && ENDS_LINE.test(tag))) out.push('\n');
+    else if (ending === '/' && (tag === 'td' || tag === 'th')) out.push('  ');
+    const end = ending === '/' ? undefined : NO_WORDS_IN.get(tag);
+    if (end === undefined || neverClosed.has(tag)) continue;
+    end.lastIndex = at;
+    const found = end.exec(html);
+    if (found === null) neverClosed.add(tag);
+    else at = found.index;
+  }
+  out.push(html.slice(at));
+  return out
+    .join('')
+    .replace(/&(#x[0-9a-f]{1,8}|#\d{1,10}|[a-z]{1,10});/gi, (whole, code: string) => {
+      if (/^#x/i.test(code)) return character(Number.parseInt(code.slice(2), 16));
+      if (code.startsWith('#')) return character(Number(code.slice(1)));
+      return ENTITIES[code.toLowerCase()] ?? whole;
     })
-    .replace(/[ \t]+\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -357,7 +414,7 @@ const show = (mailbox: Mailbox) =>
 
 function readDate(value: string | undefined): Date | null {
   if (value === undefined) return null;
-  const time = Date.parse(value.replace(/\s*\([^)]*\)\s*$/, ''));
+  const time = Date.parse(value.slice(0, 200).replace(/\s*\([^)]*\)\s*$/, ''));
   return Number.isNaN(time) ? null : new Date(time);
 }
 

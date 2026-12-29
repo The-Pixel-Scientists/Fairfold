@@ -77,7 +77,8 @@ export function replyText(text: string): string | null {
 
 /** All an email says, as a conversation keeps it, or null when it says nothing. */
 export function wholeText(text: string): string | null {
-  const stored = storedBody(text);
+  // Cut to well past the longest kept before it is taken apart, one character at a time.
+  const stored = storedBody(text.slice(0, MAX_STORED_MESSAGE_LENGTH * 4));
   if (stored === null) return null;
   return stored.cut
     ? `${Array.from(stored.body)

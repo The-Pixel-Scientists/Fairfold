@@ -157,7 +157,9 @@ const QUOTED_HEADER = /^[ \t>]*(from|to|cc)[ \t]*:[ \t]*(.+)$/gim;
 /** Text the database keeps: no NUL, cut to `max` characters. */
 function storable(value: string, max: number): { text: string; cut: boolean } {
   const text = value.replaceAll('\u0000', '');
-  const chars = Array.from(text);
+  if (text.length <= max) return { text, cut: false };
+  // Cut to what could be kept before it is taken apart: a character is at most two units.
+  const chars = Array.from(text.slice(0, max * 2 + 1));
   return chars.length <= max
     ? { text, cut: false }
     : { text: chars.slice(0, max).join(''), cut: true };
@@ -170,7 +172,7 @@ export function quotedMailboxes(text: string): { from: Mailbox[]; others: Mailbo
   for (const match of text.slice(0, MAX_BODY).matchAll(QUOTED_HEADER)) {
     const [, field = '', value = ''] = match;
     // Outlook writes "From: Name <a@b>" and also "From: Name [mailto:a@b]".
-    const found = readMailboxes(value.replace(/\[mailto:([^\]\s]+)\]/gi, '<$1>'));
+    const found = readMailboxes(value.replace(/\[mailto:([^\]\s]{1,320})\]/gi, '<$1>'));
     (field.toLowerCase() === 'from' ? from : others).push(...found);
   }
   return { from, others };
