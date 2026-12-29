@@ -140,7 +140,8 @@ describe('a claim', () => {
     await userEvent.click(screen.getByLabelText('One for each donor in a financial year'));
     await userEvent.click(screen.getByRole('button', { name: 'Download the gifts' }));
     expect(await screen.findByText('1 line downloaded.')).toBeTruthy();
-    expect(saved).toEqual(['gift-aid-claim-7.csv']);
+    // One line for each donor, and the name says so.
+    expect(saved).toEqual(['gift-aid-claim-7-by-donor.csv']);
   });
 
   it('gives a big claim a file at a time, because a browser drops many at once', async () => {

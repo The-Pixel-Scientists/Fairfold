@@ -292,7 +292,7 @@ function Download({ claim, step }: { claim: Claim; step: StepUp }) {
             void action.run(
               () => loadSchedule(claim.id, layout),
               (schedule) => {
-                const files = scheduleFiles(schedule);
+                const files = scheduleFiles(schedule, layout);
                 const [only] = files;
                 if (files.length === 1 && only !== undefined) {
                   save(only);
