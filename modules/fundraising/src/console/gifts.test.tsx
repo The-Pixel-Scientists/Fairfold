@@ -319,7 +319,10 @@ describe('importing gifts', () => {
     await userEvent.selectOptions(screen.getByLabelText('How they were paid'), 'Cash');
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
 
-    expect(await screen.findByText('3 gifts to record, £70 in all')).toBeTruthy();
+    const found = await screen.findByText('3 gifts to record, £70 in all');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.contains(found)).toBe(true);
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     expect(screen.getByText('Line 6: “soon” is not a day we can read.')).toBeTruthy();
     const choice = (line: number) =>
       screen.getByLabelText<HTMLSelectElement>(`Line ${String(line)}, record it as from`);

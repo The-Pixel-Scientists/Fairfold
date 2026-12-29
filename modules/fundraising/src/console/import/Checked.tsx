@@ -15,7 +15,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { RowsInPages, UnreadRows } from '@pixel-scientists/ui/tool';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { newDonorSchema } from '../../contracts/index.ts';
 import type { GiftImport, GiftImported, ImportChecked } from '../../contracts/index.ts';
@@ -212,26 +212,34 @@ export function Checked({
     },
   ];
 
+  // The form that was checked has gone, and its button with it, so the
+  // keyboard goes to what the file holds, which is then read.
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    summary.current?.focus();
+  }, []);
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <Notice
-        tone="info"
-        title={`${count(kept.length, 'gift')} to record, ${money(keptMinor, shared.currency)} in all`}
-      >
-        {[
-          people > 0 ? `${count(people, 'person', 'people')} will be added to CRM.` : '',
-          guesses > 0
-            ? `${count(guesses, 'row')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
-            : '',
-          rows.length > kept.length
-            ? `${count(rows.length - kept.length, 'row')} will be left out.`
-            : '',
-          'Nothing is recorded until you say so.',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </Notice>
+      <div ref={summary} tabIndex={-1}>
+        <Notice
+          tone="info"
+          title={`${count(kept.length, 'gift')} to record, ${money(keptMinor, shared.currency)} in all`}
+        >
+          {[
+            people > 0 ? `${count(people, 'person', 'people')} will be added to CRM.` : '',
+            guesses > 0
+              ? `${count(guesses, 'row')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
+              : '',
+            rows.length > kept.length
+              ? `${count(rows.length - kept.length, 'row')} will be left out.`
+              : '',
+            'Nothing is recorded until you say so.',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </Notice>
+      </div>
       <UnreadRows rows={file.unread} byHand="record them by hand" />
       <Panel title="Check each row">
         <div className="flex flex-wrap items-end gap-3">
