@@ -8,7 +8,7 @@
 // worker's jobs run as app_worker with a recorder for a mail server, and
 // every name and address is invented.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import type { FormResponse, ResponseExport } from '@pixel-scientists/forms/contracts';
@@ -579,7 +579,8 @@ describe('naming referees on the portal', () => {
         candidate_id: mine.id,
         name: 'Rowan Referee',
         email: 'Rowan.Referee@example.org',
-        token_hash: Buffer.alloc(32, 7),
+        // A new one each run: the column is unique, and a test database is used more than once.
+        token_hash: randomBytes(32),
         created_by: recruiter.membershipId,
         updated_by: recruiter.membershipId,
       }),

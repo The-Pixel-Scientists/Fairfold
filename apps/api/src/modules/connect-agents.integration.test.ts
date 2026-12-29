@@ -519,6 +519,14 @@ describe('calling tools', () => {
       headers: { accept: 'text/event-stream', authorization: `Bearer ${token}` },
     });
     expect([stream.statusCode, stream.headers['allow']]).toEqual([405, 'POST']);
+    // Some programs look there first, with HEAD and no token, for where to sign in.
+    for (const method of ['HEAD', 'GET'] as const) {
+      const looking = await t.api.inject({ method, url: `/api/mcp/${a.slug}` });
+      expect(looking.statusCode, method).toBe(401);
+      expect(looking.headers['www-authenticate'], method).toBe(
+        `Bearer resource_metadata="${CONSOLE}/api/mcp/${a.slug}/.well-known/oauth-protected-resource"`,
+      );
+    }
 
     for (const version of [...EARLIER, undefined]) {
       const listed = await earlier('tools/list', undefined, version);

@@ -8,14 +8,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { fastify, LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
-import {
-  serializerCompiler,
-  validatorCompiler,
-  type ZodTypeProvider,
-} from 'fastify-type-provider-zod';
+import { serializerCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { setResponseHeaders } from './headers.ts';
 import { handleError, registerErrorHandling } from './problems.ts';
+import { guardedValidator } from './request-guards.ts';
 
 /**
  * The largest request body. JSON bodies are small; a route that takes more,
@@ -62,7 +59,8 @@ export function createServer(
     frameworkErrors: handleError,
   }).withTypeProvider<ZodTypeProvider>();
 
-  app.setValidatorCompiler(validatorCompiler);
+  // Each route's own schema, and under it what holds for every request (request-guards.ts).
+  app.setValidatorCompiler(guardedValidator);
   app.setSerializerCompiler(serializerCompiler);
   // Bodies are JSON only: a text/plain request gets a 415 like any other content type.
   app.removeContentTypeParser('text/plain');

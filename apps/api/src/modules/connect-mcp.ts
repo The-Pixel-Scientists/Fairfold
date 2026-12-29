@@ -397,6 +397,13 @@ export function agentGateway(agents: AgentEndpoint, release?: string): AgentGate
     return call(request, caller, tool, args);
   };
 
+  /** The refusal of a request with no token that counts here, which says where an agent learns how to be authorised (RFC 9728). */
+  function unsigned(reply: FastifyReply, funder: string): ApiError {
+    const metadata = `${endpointFor(agents.consoleBase, funder)}/.well-known/oauth-protected-resource`;
+    void reply.header('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
+    return refused();
+  }
+
   async function handle(request: FastifyRequest, reply: FastifyReply): Promise<unknown> {
     // The guard refuses this too; the endpoint holds to it wherever it is mounted.
     if (request.headers.origin !== undefined) {
@@ -411,10 +418,7 @@ export function agentGateway(agents: AgentEndpoint, release?: string): AgentGate
         : null;
     // A token is for one funder's address, and counts at no other.
     if (caller?.funder !== funder) {
-      // Where an agent learns how to be authorised (RFC 9728).
-      const metadata = `${endpointFor(agents.consoleBase, funder)}/.well-known/oauth-protected-resource`;
-      void reply.header('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
-      throw refused();
+      throw unsigned(reply, funder);
     }
     const catalogue = new Map(agents.tools().map((tool) => [tool.name, tool]));
     const allowed = caller.tools.flatMap(({ name }) => {
@@ -508,9 +512,12 @@ export function agentGateway(agents: AgentEndpoint, release?: string): AgentGate
       });
       // A client of an earlier revision asks for a stream of the server's own messages once it
       // has connected. There is none, and the protocol's answer to that is 405, which it expects.
-      scope.get('/mcp/:funder', hidden, (_request, reply) =>
-        reply.status(405).header('Allow', 'POST').header('Cache-Control', 'no-store').send(),
-      );
+      // One that asks before it has a token is looking for where to sign in, and is told, as a
+      // POST is. Nothing is read: the token itself is checked when it is used.
+      scope.get('/mcp/:funder', hidden, (request, reply) => {
+        if (request.headers.authorization === undefined) throw unsigned(reply, funderIn(request));
+        return reply.status(405).header('Allow', 'POST').header('Cache-Control', 'no-store').send();
+      });
       scope.get('/mcp/:funder/.well-known/oauth-protected-resource', hidden, resourceDocument);
       // An issuer with a path is looked for in more than one place (RFC 8414, OpenID Connect Discovery).
       scope.get('/mcp/:funder/.well-known/openid-configuration', hidden, issuerDocument);

@@ -183,7 +183,13 @@ export {
   splitMinor,
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
-export { EARLIEST_DAY, enteredDay, LATEST_DAY } from './entered-day.ts';
+export {
+  EARLIEST_ANY_DAY,
+  EARLIEST_DAY,
+  EARLIEST_FILTER_DAY,
+  enteredDay,
+  LATEST_DAY,
+} from './entered-day.ts';
 export { holdsWords, likeContaining, searchKey } from './search-words.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
