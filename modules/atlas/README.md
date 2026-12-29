@@ -82,7 +82,7 @@ off keeps its data.
 | ----------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
 | `atlas.map.read`        | See every page, save views and download                           | Tenant admin, programme manager, analyst |
 | `atlas.gaps.manage`     | Note a gap, change it and add notes                               | Tenant admin, programme manager, analyst |
-| `atlas.matches.manage`  | Say whether a published recipient is an organisation on record    | Tenant admin, programme manager          |
+| `atlas.matches.manage`  | Say whether a published recipient is an organisation on record    | Tenant admin, programme manager, analyst |
 | `atlas.settings.manage` | Set themes, stages, sizes and places, and say which funder we are | Tenant admin                             |
 
 ## People and their rights

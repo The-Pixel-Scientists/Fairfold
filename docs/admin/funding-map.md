@@ -123,12 +123,12 @@ counts them by reason.
 | Task                                               | Permission                                                         | Roles that have it                        |
 | -------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
 | See every page, save views, download               | View who funds what and where, beside your own grants              | Administrator, Programme manager, Analyst |
-| See who else funds an organisation                 | The one above, with one that shows organisations or applications   | Programme manager                         |
-| Say whether the same name is the same organisation | Say which published grants went to an organisation on your records | Administrator, Programme manager          |
+| See who else funds an organisation                 | The one above, with one that shows organisations or applications   | Programme manager, Bid manager            |
+| Say whether the same name is the same organisation | Say which published grants went to an organisation on your records | Administrator, Programme manager, Analyst |
 | Note a gap, change it, add notes                   | Note places and causes few others fund, and follow them up         | Administrator, Programme manager, Analyst |
 | Set themes, stages, sizes, places and who you are  | Set up the Funding Map: its themes, stages, sizes and places       | Administrator                             |
 
-An administrator who has no other role doesn't see organisations' records, so
-doesn't see who else funds them.
+Administrators and analysts who have no other role don't see organisations'
+records, so they don't see who else funds them.
 
 Every change is in the [audit log](audit-log.md).
