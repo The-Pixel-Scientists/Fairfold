@@ -824,7 +824,7 @@ export const permissions = {
   },
   'engage.mailings.send': {
     app: 'console',
-    label: 'Send a mailing to the people who agreed to it',
+    label: 'Send a mailing to the people who agreed to it, and link your mailing service',
     scopes: ['tenant'],
   },
   'engage.stories.manage': {
