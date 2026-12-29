@@ -76,6 +76,18 @@ Option 3 (migration 0500).
   chose none, the landing page says how much there is. The choice has no date of
   its own, so changing it moves old gifts too. The page says so first. A new
   balance on both funds settles what is left in each, as for anything else.
+- Since payments coming in (ADR 0103), a gift can reach the bank days after it
+  was given, with a fee taken off. A figure from the accounts has only what the
+  bank had by its day. So **what is left** goes by the day money reached the
+  bank, which is the day of the payout or the paying-in it was in, and takes off
+  the fees kept, on that same day and from the fund that has gifts with no fund.
+  **What came in** for a period still goes by the day a gift was received and is
+  never less a fee. A gift that a payment service has yet to pay out counts as
+  come in since the last figure. A gift that is on no paying-in and in no payout
+  keeps the day it was received, because nothing tells one recorded before
+  payments were kept from one still waiting to be paid in. A gift recorded by
+  mistake is in no period; only money paid back is taken off, on the day it left
+  the bank.
 
 ### Income in the accounts
 
