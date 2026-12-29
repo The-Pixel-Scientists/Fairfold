@@ -14,6 +14,9 @@ import {
   taxYearOf,
   type Claim,
   type Deposit,
+  type PaymentFileRow,
+  type PaymentList,
+  type PaymentRow,
   type Gift,
   type GiftInput,
   type SmallDonations,
@@ -194,6 +197,8 @@ describe('small donations in cash', () => {
       await aGift(500, 'cheque'),
       await aGift(500, 'cash', { benefitMinor: 100 }),
       await aGift(900, 'cash', { giftAidBar: 'platform' }),
+      // What one person gave is one donation, whatever it was put in.
+      await aGift(50_000, 'tin', { donorId: donor, giftAidBar: 'declined' }),
     ];
     expect(await thisYear()).toMatchObject({
       taxYear,
@@ -344,5 +349,98 @@ describe('small donations in cash', () => {
     await refused(send(next), fundraisingRefusals.claimSmallOver);
     expect((await call(claimer, 'DELETE', `/gift-aid-claims/${next.id}`)).statusCode).toBe(204);
     expect(await thisYear()).toMatchObject({ claimedMinor: 10_000, draftMinor: 0 });
+  });
+
+  describe('that came through a giving site and went back', () => {
+    const row = (reference: string, change: Partial<PaymentFileRow> = {}): PaymentFileRow => ({
+      kind: 'payment',
+      reference,
+      about: null,
+      takenOn: today,
+      amountMinor: 2_000,
+      feeMinor: 0,
+      giftAidMinor: 0,
+      giftAidLeft: false,
+      payerName: '',
+      payerEmail: '',
+      detail: '',
+      payout: { reference: `P-${reference}`, on: today },
+      ...change,
+    });
+    const back = (reference: string, about: string, amountMinor: number) =>
+      row(reference, { kind: 'refund', about, amountMinor });
+    const take = (...rows: PaymentFileRow[]) =>
+      answer(
+        call(fundraiser, 'POST', '/payment-files', {
+          fileName: 'contactless.csv',
+          platform: 'justgiving',
+          currency: 'GBP',
+          methodKey: 'cash',
+          campaignId: null,
+          fundId: null,
+          claimsGiftAid: false,
+          receipts: false,
+          rows,
+        }),
+        201,
+      );
+    const payment = async (amountMinor: number, waiting = false): Promise<PaymentRow> => {
+      const { payments } = await answer<PaymentList>(
+        call(fundraiser, 'GET', '/gift-payments?show=all'),
+      );
+      const found = payments.find(
+        (each) => each.amountMinor === amountMinor && (!waiting || each.status === 'waiting'),
+      );
+      if (found === undefined) throw new Error(`No payment of ${String(amountMinor)}.`);
+      return found;
+    };
+    const record = async (amountMinor: number) =>
+      answer(
+        call(fundraiser, 'POST', '/gift-payments/record', {
+          payments: [
+            {
+              paymentId: (await payment(amountMinor)).id,
+              donorId: null,
+              newDonor: null,
+              promiseId: null,
+              campaignId: null,
+              fundId: null,
+            },
+          ],
+        }),
+      );
+    const giveBack = async (amountMinor: number) =>
+      call(fundraiser, 'POST', '/gift-payments/give-back', {
+        paymentIds: [(await payment(amountMinor, true)).id],
+      });
+
+    it('stay on a claim nobody has sent, and are given back on the next as it is made up', async () => {
+      await aGift(100_000, 'transfer', { donorId: donor });
+      await take(row('C-1', { amountMinor: 2_001 }), row('C-2', { amountMinor: 5_000 }));
+      await record(2_001);
+      await record(5_000);
+      const first = await start();
+      await answer(choose(first, [taxYear]));
+      await take(back('R-1', 'C-1', 501));
+      expect((await payment(-501)).back).toMatchObject({ effect: 'on_draft' });
+      expect((await giveBack(-501)).statusCode).toBe(409);
+      expect((await answer<Claim>(send(first))).status).toBe('sent');
+
+      // The next claim is there before anybody puts the refund right.
+      await payIn(await aGift(1_100, 'cash'));
+      const next = await start();
+      expect(next.small).toEqual([]);
+      await answer(giveBack(-501));
+      const made = await answer<Claim>(choose(next, [taxYear]));
+      expect(made.small).toMatchObject([
+        { taxYear, donationsMinor: 1_500 + 1_100, givenBackMinor: 2_001 },
+      ]);
+
+      // A donation of £50 was never small, whatever is left of it.
+      await take(back('R-2', 'C-2', 2_500));
+      await answer(giveBack(-2_500));
+      const again = await answer<Claim>(choose(next, [taxYear]));
+      expect(again.small).toEqual(made.small);
+    });
   });
 });

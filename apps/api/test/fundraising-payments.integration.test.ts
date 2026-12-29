@@ -754,6 +754,32 @@ describe('a receipt', () => {
     expect(await giftOf(9800)).toMatchObject({ thanked: false, letters: [{ status: 'sent' }] });
   });
 
+  it('goes once for a payment, though it is recorded again or won back later', async () => {
+    const first = await giftOf(9800);
+    const { id } = await paymentOf(9800);
+    await answer(call(fundraiser, 'POST', '/gift-payments/leave-out', { paymentIds: [id] }));
+    await answer(call(fundraiser, 'POST', `/gift-payments/${id}/bring-back`));
+    await record(await paymentOf(9800), { donorId: ada.id });
+    const again = (await payments('?show=all')).find((each) => each.id === id);
+    expect(again?.gift?.id).not.toBe(first.id);
+    expect((await gift(again?.gift?.id ?? '')).letters).toEqual([]);
+
+    stripe.back('now', 0.1, 9800, 'now', 'adjustment', 2000);
+    await readLive();
+    await answer(giveBack(await paymentOf(-9800)));
+    stripe.entry('now_won', 0.05, 'adjustment', 9800, 0, { id: 'dp_2', charge: 'ch_now' });
+    const won = stripe.entries.at(-1);
+    if (won !== undefined) won['reporting_category'] = 'dispute_reversal';
+    await readLive();
+    const kept = (await payments()).find(
+      ({ kind, amountMinor }) => kind === 'dispute_won' && amountMinor === 9800,
+    );
+    if (kept === undefined) throw new Error('The money that was won is not here.');
+    await record(kept, { donorId: ada.id });
+    const back = (await payments('?show=all')).find((each) => each.id === kept.id);
+    expect((await gift(back?.gift?.id ?? '')).letters).toEqual([]);
+  });
+
   it('goes to somebody added as their payment is recorded, and to nobody where no one is named', async () => {
     const before = (await receipts()).length;
     stripe.charge('new', 0.3, 4100, 'Dee Shah', 'dee@example.test');
