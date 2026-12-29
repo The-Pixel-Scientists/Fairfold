@@ -11,6 +11,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 
 import {
   EVENTS_PATH,
+  MAILING_SERVICE_PATH,
   NEW_EVENT_PATH,
   NEW_MAILING_PATH,
   NEW_STORY_PATH,
@@ -61,6 +62,11 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
     path: PUBLIC_PAGE_PATH,
     title: 'Public page',
     load: () => import('./public-page/PublicPagePage.tsx'),
+  },
+  {
+    path: MAILING_SERVICE_PATH,
+    title: 'Mailing service',
+    load: () => import('./mailing-service/MailingServicePage.tsx'),
   },
   {
     path: EVENTS_PATH,

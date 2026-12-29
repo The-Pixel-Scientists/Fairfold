@@ -20,8 +20,19 @@ import {
   listPageAwards,
   listTemplates,
   listStories,
+  mailingServiceRoutes,
 } from '../contracts/index.ts';
-import type { AudienceEstimate, Mailing, PageAwardQuery } from '../contracts/index.ts';
+import type {
+  Audience,
+  AudienceEstimate,
+  Mailing,
+  PageAwardQuery,
+  ServiceAudienceInput,
+  ServiceKeyInput,
+  ServiceLinkInput,
+  ServicePeopleQuery,
+  ServiceShareInput,
+} from '../contracts/index.ts';
 
 export const loadMailings = () => call(listMailings, {});
 
@@ -94,3 +105,37 @@ export async function loadEstimate(
     throw error;
   }
 }
+
+/** The link to the mailing service, with the lists, segments and purposes there are to choose from. */
+export async function loadMailingService() {
+  const [overview, options] = await Promise.all([
+    call(mailingServiceRoutes.getMailingService, {}),
+    loadAudienceOptions(),
+  ]);
+  return { overview, options };
+}
+
+export const linkService = (body: ServiceLinkInput) =>
+  call(mailingServiceRoutes.linkMailingService, { body });
+
+export const setServiceKey = (body: ServiceKeyInput) =>
+  call(mailingServiceRoutes.setMailingServiceKey, { body });
+
+export const chooseServiceAudience = (body: ServiceAudienceInput) =>
+  call(mailingServiceRoutes.setMailingServiceAudience, { body });
+
+export const estimateService = (audience: Audience) =>
+  call(mailingServiceRoutes.estimateMailingServiceShare, { body: { audience } });
+
+export const addServiceShare = (body: ServiceShareInput) =>
+  call(mailingServiceRoutes.addMailingServiceShare, { body });
+
+export const endServiceShare = (shareId: string) =>
+  call(mailingServiceRoutes.endMailingServiceShare, { params: { shareId } });
+
+export const updateService = () => call(mailingServiceRoutes.updateMailingService, {});
+
+export const endService = () => call(mailingServiceRoutes.endMailingService, {});
+
+export const loadServicePeople = (query: Partial<ServicePeopleQuery>) =>
+  call(mailingServiceRoutes.listMailingServicePeople, { query });

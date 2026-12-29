@@ -21,6 +21,7 @@ import type { ReactNode } from 'react';
 import {
   ENGAGE_PATH,
   EVENTS_PATH,
+  MAILING_SERVICE_PATH,
   PUBLIC_PAGE_PATH,
   STORIES_PATH,
   TEMPLATES_PATH,
@@ -80,6 +81,7 @@ const sections = [
   { to: EVENTS_PATH, label: 'Events' },
   { to: STORIES_PATH, label: 'Stories' },
   { to: TEMPLATES_PATH, label: 'Templates' },
+  { to: MAILING_SERVICE_PATH, label: 'Mailing service' },
 ];
 
 /** The way between Communications' own pages, under the title of each. */
