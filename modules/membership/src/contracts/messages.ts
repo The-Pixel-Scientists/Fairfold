@@ -59,6 +59,9 @@ export const membershipMessages = {
   eventKind: 'Choose what kind of event it is.',
   eventStarts: 'Enter the day the event starts.',
   eventEnds: 'Enter a last day that is not before the first, or leave it empty.',
+  eventEndsTime:
+    'Enter an end time that is after the start time. If the event runs past midnight, enter its last day as well.',
+  eventStartsTime: 'Enter the time the event starts as well, or leave the end time empty.',
   time: 'Enter a time such as 09:30, or leave it empty.',
   capacity: 'Enter a whole number of places from 1 to 5,000, or leave it empty for no limit.',
   closesOn: 'Enter a last day to book that is not after the event, or leave it empty.',
