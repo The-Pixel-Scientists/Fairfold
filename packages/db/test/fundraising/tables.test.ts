@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The fundraising tables' own rules (migrations 0446, 0505, 0506 and 0507): an appeal is part of
+// The fundraising tables' own rules (migrations 0446 and 0505 to 0508): an appeal is part of
 // a campaign and never of another appeal, gifts and what they count towards
 // share a currency, a gift is taken out and never deleted, a claim keeps
 // its lines once sent, a gift on a claim keeps what HMRC was told, which
@@ -146,11 +146,12 @@ describe('fundraising.gift', { timeout: 60_000 }, () => {
 describe('a Gift Aid claim', { timeout: 60_000 }, () => {
   it('is made up one at a time, and keeps its lines once it is sent', async () => {
     await asClerk(async (client) => {
-      const { claim, line, gift, declaration } = await addClaimedGift(client, tenant, clerk.id);
+      const { line, ...parts } = await addClaimedGift(client, tenant, clerk.id);
+      const { claim } = parts;
       expect(await adding(client, 'claim', await claimRow(client, tenant, clerk.id))).toBe(
         '23505 claim_one_draft',
       );
-      const again = claimLineRow(tenant, clerk.id, { claim, gift, declaration, donor });
+      const again = claimLineRow(tenant, clerk.id, parts);
       expect(await adding(client, 'claim_line', again)).toBe('23505 claim_line_once');
       expect(await remove(client, 'claim_line', line)).toBe('ok');
 
@@ -200,17 +201,18 @@ describe('small donations on a claim', { timeout: 60_000 }, () => {
 
   it('are never on a claim for Gift Aid as well', async () => {
     await asClerk(async (client) => {
-      const { claim, gift, declaration } = await addClaimedGift(client, tenant, clerk.id);
+      const parts = await addClaimedGift(client, tenant, clerk.id);
+      const { claim, gift } = parts;
       expect(
         await adding(client, 'small_line', smallLineRow(tenant, clerk.id, { claim, gift })),
       ).toBe('23514 small_line_gift_aided');
-      const other = await insert(client, 'gift', giftRow(tenant, clerk.id, donor));
+      const other = await insert(client, 'gift', giftRow(tenant, clerk.id, parts.donor));
       await insert(client, 'small_line', smallLineRow(tenant, clerk.id, { claim, gift: other }));
       expect(
         await adding(
           client,
           'claim_line',
-          claimLineRow(tenant, clerk.id, { claim, gift: other, declaration, donor }),
+          claimLineRow(tenant, clerk.id, { ...parts, gift: other }),
         ),
       ).toBe('23514 claim_line_small');
     });
@@ -382,6 +384,8 @@ describe('fundraising.payment', { timeout: 60_000 }, () => {
         gift_id: gift,
         decided_at: '2026-06-05T09:00:00Z',
       });
+      expect(await adding(client, 'payment', refund)).toBe('23514 payment_gift_stands');
+      await change(client, 'gift', gift, voided(), true);
       expect(await adding(client, 'payment', refund)).toBe('ok');
     });
   });

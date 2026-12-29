@@ -2,7 +2,8 @@
 //
 // Whether the money agrees with itself, to the penny. Made-up files with the
 // columns JustGiving and Enthuse publish, and a stand-in for GoCardless that
-// answers with the types it publishes, go through the whole API and the
+// answers with the types it publishes, and with refund events in the order its
+// own test account sent them on 29 December 2026, go through the whole API and the
 // worker. Whatever happened to a gift, three things must then say the same:
 // the sums that reached the bank, what each fund had, and the tax claimed
 // from HMRC. The bank's side is written out by hand here, and never taken
@@ -833,6 +834,9 @@ class GoCardlessStandIn {
       this.event('refunds', 'cancelled', days - 0.5, { refund: id });
       return;
     }
+    this.event('refunds', 'paid', days - 0.1, { refund: id });
+    // Its bank sent it back to GoCardless, which has yet to give it to the charity.
+    if (status === 'bounced') this.event('refunds', 'failed', days - 0.2, { refund: id });
     this.open.push({
       type: 'payment_refunded',
       amount: `-${String(amount)}.0`,
@@ -845,12 +849,27 @@ class GoCardlessStandIn {
     const refund = this.refunds.get(id);
     if (refund === undefined) throw new Error(`No refund ${id}.`);
     refund['status'] = 'funds_returned';
-    this.event('refunds', 'funds_returned', days, { refund: id });
+    const links = refund['links'] as object;
+    this.event('refunds', 'failed', days + 0.1, { ...links, refund: id });
+    this.event('refunds', 'funds_returned', days, { ...links, refund: id });
     this.open.push({
       type: 'refund_funds_returned',
       amount: `${String(refund['amount'])}.0`,
-      links: { ...(refund['links'] as object), refund: id },
+      links: { ...links, refund: id },
     });
+  }
+
+  /** A payout with nothing in it but refunds. It is in no list, and only their events name it. */
+  payOutRefunds(id: string, days: number): void {
+    const items = this.open;
+    this.payOut(id, days);
+    Object.assign(this.payouts.at(-1) ?? {}, { arrival_date: null, reference: 'UNPAID' });
+    for (const { links } of items) {
+      const { refund } = links as { refund?: string };
+      if (refund !== undefined) {
+        this.event('refunds', 'refund_settled', days + 0.5, { refund, payout: id });
+      }
+    }
   }
 
   payOut(id: string, days: number): number {
@@ -894,7 +913,9 @@ class GoCardlessStandIn {
       case 'payouts':
         if (id !== undefined)
           return reply({ payouts: this.payouts.find((each) => each['id'] === id) });
-        return reply({ payouts: this.payouts });
+        return reply({
+          payouts: this.payouts.filter((each) => each['arrival_date'] !== null),
+        });
       case 'events':
         return reply({
           events: this.events
@@ -999,6 +1020,23 @@ describe('GoCardless refunds', () => {
     );
     expect(waiting).toMatchObject([{ amountMinor: 2000 }]);
     expect((await bank(on(12)))[0]?.lines.filter(({ kind }) => kind === 'other')).toEqual([]);
+  });
+
+  it('went back even where they bounced, until GoCardless returns the money', async () => {
+    account.refund('RF4', 'PM5', 11, 1000, 'bounced');
+    await read();
+    expect(await paymentOf('RF4', ['refund'])).toMatchObject({
+      status: 'waiting',
+      amountMinor: -1000,
+    });
+    await giveBack('RF4');
+  });
+
+  it('are placed in a payout that has nothing else in it', async () => {
+    account.payOutRefunds('PO4', 10);
+    await read();
+    expect((await paymentOf('RF4', ['refund'])).payout).not.toBeNull();
+    await bank(on(10), on(11));
   });
 
   it('never happened where they were cancelled before they went', async () => {
