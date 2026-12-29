@@ -19,6 +19,8 @@ import {
   type GiftAid,
   type GiftInput,
   type GiftList,
+  type LetterList,
+  type SavedFundraisingSettings,
   type PaymentFile,
   type PaymentFileRow,
   type PaymentFileTaken,
@@ -58,9 +60,15 @@ const settings = {
   },
   assure: { registryKeys: {}, sanctionsListUrl: undefined },
 } as unknown as ModuleSettings;
+const emails: { to: string; subject: string; text: string }[] = [];
 const mail: Parameters<typeof workerModuleJobs>[0] = {
   portalOrigin: 'http://portal.localhost',
-  sender: { send: () => Promise.resolve({ sent: true }) },
+  sender: {
+    send: (email) => {
+      emails.push(email);
+      return Promise.resolve({ sent: true });
+    },
+  },
 };
 const workerSettings = databaseSettings('app_worker', 1);
 const worker = createDatabase<unknown>({
@@ -530,7 +538,14 @@ describe('a donor who is known for certain', () => {
         fundraiser,
         'PUT',
         `/console/payment-sources/${source.id}`,
-        { name: now.name, methodKey: 'card', campaignId: null, fundId: null, recordsKnown: true },
+        {
+          name: now.name,
+          methodKey: 'card',
+          campaignId: null,
+          fundId: null,
+          recordsKnown: true,
+          receipts: false,
+        },
         'console',
         new Date(),
         randomUUID(),
@@ -613,6 +628,152 @@ describe('a service that stops answering', () => {
     await readNow();
     expect(await payments('?show=all')).toHaveLength(length);
     await job('fundraising.payment_scan', { slot: randomUUID() });
+  });
+});
+
+describe('a receipt', () => {
+  let live: PaymentSource;
+  const readLive = async () => {
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE fundraising.payment_source SET read_to = NULL WHERE id = $1', [live.id]),
+    );
+    for (let turn = 0; turn < 2; turn += 1) {
+      await job('fundraising.payment_read', { sourceId: live.id, tries: 0 });
+    }
+  };
+  const receipts = async () =>
+    (await answer<LetterList>(call(fundraiser, 'GET', '/supporter-letters?show=receipts'))).letters;
+  const giftOf = async (amountMinor: number) => {
+    const found = (await gifts()).find((row) => row.amountMinor === amountMinor);
+    return gift(found?.id ?? '');
+  };
+
+  it('is emailed once to a donor whose payment was recorded by itself, and never for an old one', async () => {
+    live = await answer<PaymentSource>(
+      call(
+        fundraiser,
+        'POST',
+        '/payment-sources',
+        connection({
+          name: 'Real donations',
+          secret: ['rk', 'live', 'syntheticKey0123456789'].join('_'),
+          practice: false,
+          recordsKnown: true,
+          receipts: true,
+        }),
+        true,
+      ),
+      201,
+    );
+    expect(live).toMatchObject({ practice: false, receipts: true });
+    stripe.charge('month', 35, 7100, 'Ada Morgan', ada.email, 'cus_ada');
+    stripe.charge('now', 0.2, 9800, 'Ada Morgan', ada.email, 'cus_ada');
+    await readLive();
+    await readLive();
+    expect((await giftOf(7100)).letters).toEqual([]);
+    const made = await giftOf(9800);
+    // It is a receipt alone, so somebody still has to say thank you.
+    expect(made).toMatchObject({
+      donor: { id: ada.id },
+      thanked: false,
+      letters: [{ way: 'email', status: 'waiting', receipt: true }],
+    });
+
+    const letterId = made.letters[0]?.id ?? '';
+    await job('fundraising.letter_email', { letterId });
+    await job('fundraising.letter_email', { letterId });
+    const sent = emails.filter(({ to }) => to === ada.email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.text).toContain('This is a receipt for your gift to');
+    expect(sent[0]?.text).toContain('£98 on');
+    expect(sent[0]?.text).toContain('Reference: txn_now');
+    expect(await giftOf(9800)).toMatchObject({ thanked: false, letters: [{ status: 'sent' }] });
+  });
+
+  it('goes to somebody added as their payment is recorded, and to nobody where no one is named', async () => {
+    const before = (await receipts()).length;
+    stripe.charge('new', 0.3, 4100, 'Dee Shah', 'dee@example.test');
+    stripe.charge('none', 0.3, 4200, '', '');
+    await readLive();
+    await record(await paymentOf(4100), {
+      newDonor: { firstName: 'Dee', lastName: 'Shah', email: 'dee@example.test' },
+    });
+    await record(await paymentOf(4200), { donorId: null });
+    expect((await giftOf(4100)).letters).toMatchObject([{ receipt: true, status: 'waiting' }]);
+    expect((await giftOf(4200)).letters).toEqual([]);
+    expect(await receipts()).toHaveLength(before + 1);
+  });
+
+  it('in the organisation’s own words can be the thank-you too', async () => {
+    const saved = await answer<SavedFundraisingSettings>(
+      call(fundraiser, 'GET', '/fundraising-settings'),
+    );
+    const { updatedAt, ...now } = saved;
+    const own = {
+      key: 'our_receipt',
+      name: 'Our receipt',
+      subject: 'Thank you, {{greeting}}',
+      body: 'We have your gift.\n\n{{gifts}}\n\n{{organisation}}',
+    };
+    const save = (receipt: object) =>
+      t.send(
+        fundraiser,
+        'PUT',
+        '/console/fundraising-settings',
+        { ...now, letters: [...now.letters, own], receipts: receipt },
+        'console',
+        null,
+        randomUUID(),
+        updatedAt === null ? {} : { [openedAtHeader]: updatedAt },
+      );
+    const thankYou = now.letters[0]?.key ?? '';
+    const wrong = await save({ templateKey: 'nothing', thanks: true });
+    expect(wrong.statusCode, thankYou).toBe(400);
+    await answer(save({ templateKey: own.key, thanks: true }));
+
+    stripe.charge('thanks', 0.4, 4300, 'Ada Morgan', ada.email, 'cus_ada');
+    await readLive();
+    const made = await giftOf(4300);
+    expect(made).toMatchObject({ thanked: true, letters: [{ receipt: true }] });
+    await job('fundraising.letter_email', { letterId: made.letters[0]?.id ?? '' });
+    expect(emails.at(-1)).toMatchObject({ to: ada.email, subject: 'Thank you, Ada' });
+  });
+
+  it('is not written for a payment that is left out, or once receipts are switched off', async () => {
+    const before = (await receipts()).length;
+    stripe.charge('raffle', 0.5, 4400, 'Fay Reed', 'fay@example.test');
+    stripe.charge('off', 0.5, 4500, 'Eve Stone', 'eve@example.test');
+    await readLive();
+    await answer(
+      call(fundraiser, 'POST', '/gift-payments/leave-out', {
+        paymentIds: [(await paymentOf(4400)).id],
+      }),
+    );
+    const now = await answer<PaymentSource>(call(fundraiser, 'GET', `/payment-sources/${live.id}`));
+    await answer(
+      t.send(
+        fundraiser,
+        'PUT',
+        `/console/payment-sources/${live.id}`,
+        {
+          name: now.name,
+          methodKey: 'card',
+          campaignId: null,
+          fundId: null,
+          recordsKnown: false,
+          receipts: false,
+        },
+        'console',
+        new Date(),
+        randomUUID(),
+        { [openedAtHeader]: now.updatedAt },
+      ),
+    );
+    await record(await paymentOf(4500), {
+      newDonor: { firstName: 'Eve', lastName: 'Stone', email: 'eve@example.test' },
+    });
+    expect(await receipts()).toHaveLength(before);
+    await answer(call(fundraiser, 'POST', `/payment-sources/${live.id}/end`, undefined, true));
   });
 });
 

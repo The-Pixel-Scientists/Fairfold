@@ -44,6 +44,7 @@ const source = (change: Partial<PaymentSource> = {}): PaymentSource => ({
   campaign: winter,
   fund: null,
   recordsKnown: false,
+  receipts: false,
   readTo: '2026-12-22T02:00:00.000Z',
   checkedAt: '2026-12-22T02:00:00.000Z',
   waiting: 3,
@@ -122,6 +123,9 @@ describe('connecting a payment service', () => {
     await userEvent.click(
       screen.getByLabelText('Record a payment by itself when we already know the donor'),
     );
+    await userEvent.click(
+      screen.getByLabelText('Email the donor a receipt when their payment is recorded as a gift'),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Connect it' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Website donations' }),
@@ -138,6 +142,7 @@ describe('connecting a payment service', () => {
         campaignId: winter.id,
         fundId: null,
         recordsKnown: true,
+        receipts: true,
       },
     ]);
     expect(document.body.innerHTML).not.toContain(KEY);
@@ -198,6 +203,7 @@ describe('connecting a payment service', () => {
         campaignId: winter.id,
         fundId: null,
         recordsKnown: false,
+        receipts: false,
       },
     ]);
   });

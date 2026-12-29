@@ -290,6 +290,7 @@ describe('payments to check', () => {
           campaign: null,
           fund: null,
           recordsKnown: false,
+          receipts: false,
           readTo: null,
           checkedAt: null,
           waiting: 0,
@@ -453,7 +454,7 @@ describe('paying gifts in together', () => {
   });
   const asked = (gifts = [cheque, cash]) => ({
     'GET /fundraising-choices': ok(choices),
-    'GET /gifts-to-pay-in': ok({ gifts, more: false }),
+    'GET /gifts-to-pay-in': ok({ gifts, more: false, since: '2026-06-22' }),
   });
 
   it('adds up what the statement should show, and can be undone', async () => {
