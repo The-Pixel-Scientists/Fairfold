@@ -279,11 +279,13 @@ export {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
   decisionInputSchema,
+  oneDecisionInputSchema,
   MAX_DECISIONS,
   releaseInputSchema,
   type BoardDecisionLink,
   type BulkDecisionInput,
   type DecisionInput,
+  type OneDecisionInput,
   type ReleaseInput,
 } from './decisions/inputs.ts';
 export {
@@ -767,6 +769,7 @@ export {
   signingSettingInputSchema,
   signingSettingSchema,
   type AgreementSignature,
+  type SignedCondition,
   type SigningSetting,
   type SigningSettingInput,
 } from './award/signatures.ts';

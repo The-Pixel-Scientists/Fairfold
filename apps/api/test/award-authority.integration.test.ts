@@ -340,7 +340,8 @@ describe('an award under delegated authority', () => {
     await answer(t.record(a, accepted(20_000), recorder));
     expect(await authorityOf(roundId, a)).toMatchObject({ state: 'nobody', ready: false });
 
-    const refused = await t.release(roundId, { release: 'all' }, recorder);
+    // The page leaves it out of what was read, and is told of it before anything else.
+    const refused = await t.release(roundId, { release: 'all', readAt: [] }, recorder);
     expect(refused.statusCode).toBe(409);
     expect(
       refused.json<Problem>().errors?.some(({ message }) => /No one may approve/.test(message)),
