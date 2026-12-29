@@ -186,7 +186,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
         ) : (
           <ol className="flex list-decimal flex-col gap-2 pl-6 text-body text-ink">
             {meeting.agenda.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="min-w-0 wrap-anywhere">
                 <span className="font-semibold">{item.title}</span>
                 {item.notes !== '' && (
                   <LongText lines={3} label={`the notes on ${item.title}`} className="text-muted">

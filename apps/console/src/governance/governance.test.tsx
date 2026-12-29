@@ -516,7 +516,10 @@ describe('a meeting', () => {
     openConsole(`/northfield/governance/meetings/${MEETING}`);
 
     expect(await heading('Winter meeting')).toBeTruthy();
-    expect(screen.getByText('Awards over the limit')).toBeTruthy();
+    // An agenda item breaks inside a long unbroken word, so a phone does not scroll sideways.
+    expect(screen.getByText('Awards over the limit').closest('li')?.className).toContain(
+      'wrap-anywhere',
+    );
     await user.click(screen.getByRole('button', { name: 'Write the minutes' }));
     const dialog = await screen.findByRole('dialog', { name: 'Minutes' });
     await user.type(within(dialog).getByLabelText('Minutes'), 'All awards approved.');
