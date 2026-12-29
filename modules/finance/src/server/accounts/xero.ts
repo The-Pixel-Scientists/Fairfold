@@ -28,6 +28,7 @@ import { ask, basic, bodyOf, checkBusy, CODE, inChunks, majorOf, nameOf } from '
 import type { PackageItem } from './coding.ts';
 import {
   AccountsFailure,
+  cutTo,
   plainDetail,
   type AccountsClient,
   type HeldRecord,
@@ -65,8 +66,17 @@ function resourceOf(kind: AccountsKind, settles: boolean): Resource {
   return 'BankTransactions';
 }
 
-/** Accounts Xero posts to itself, which refuse a line. */
-const OWN_ACCOUNTS = new Set(['DEBTORS', 'CREDITORS']);
+/** Accounts Xero posts to itself, which refuse a line. Its others, such as VAT and rounding, take one. */
+const OWN_ACCOUNTS = new Set([
+  'BANKCURRENCYGAIN',
+  'CREDITORS',
+  'DEBTORS',
+  'REALISEDCURRENCYGAIN',
+  'TRACKINGTRANSFERS',
+  'UNPAIDEXPCLM',
+  'UNREALISEDCURRENCYGAIN',
+  'WAGEPAYABLES',
+]);
 
 /** Xero's date, such as `/Date(1518685950940+0000)/` or an ISO day, as a day. */
 export function xeroDay(value: string | null | undefined): string | null {
@@ -96,14 +106,34 @@ function standingOf(resource: Resource, item: XeroItem): Standing {
   return { status, paidOn: resource === 'Invoices' && status === 'paid' ? paidOn : null };
 }
 
+/** Whether a tracking category or option is in use, and not put away. */
+const isActive = ({ Status: status }: { readonly Status?: string | null | undefined }): boolean =>
+  (status ?? 'ACTIVE') === 'ACTIVE';
+
 const quoted = (value: string) => `"${value.replaceAll('\\', '').replaceAll('"', '\\"')}"`;
 
-const trackingOf = (line: CodedLine) =>
-  line.options.map((option) => ({
-    TrackingCategoryID: option.categoryId,
-    Name: option.category,
-    Option: option.name,
-  }));
+/** A tracking option in use in Xero, as a line names it. */
+interface Tracking {
+  readonly TrackingCategoryID: string;
+  readonly Name: string;
+  readonly TrackingOptionID: string;
+  readonly Option: string;
+}
+
+/**
+ * Xero posts a line without an option it does not know, and for a bill or a
+ * bank entry says nothing of it. So a record with one that is gone is not sent.
+ */
+const trackingOf = (line: CodedLine, inUse: ReadonlyMap<string, Tracking>): Tracking[] =>
+  line.options.map((option) => {
+    const found = inUse.get(option.id);
+    if (found === undefined) {
+      throw new AccountsFailure('refused', 'refused', {
+        detail: `Xero no longer has ${cutTo(option.name, 100)} in ${cutTo(option.category, 100)}, and would leave it out. Read the accounts again and choose another option first.`,
+      });
+    }
+    return found;
+  });
 
 export interface XeroOptions {
   readonly credentials: Pick<PackageCredentials, 'accountName' | 'secret'>;
@@ -235,7 +265,29 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     if (status === 'voided') throw new AccountsFailure('settled_gone', 'refused');
   }
 
-  function linesOf(record: OutgoingRecord) {
+  let inUse: Promise<ReadonlyMap<string, Tracking>> | undefined;
+  /** The options in use now, by their ids and under the names they have now. Read once, and only for a record with any. */
+  const trackingFor = async ({ lines }: OutgoingRecord): Promise<ReadonlyMap<string, Tracking>> => {
+    if (lines.every((line) => line.options.length === 0)) return new Map();
+    return (inUse ??= read('TrackingCategories', 'TrackingCategories').then(
+      (categories) =>
+        new Map(
+          categories.filter(isActive).flatMap((category) =>
+            (category.Options ?? []).filter(isActive).map((option): [string, Tracking] => [
+              option.TrackingOptionID,
+              {
+                TrackingCategoryID: category.TrackingCategoryID,
+                Name: category.Name,
+                TrackingOptionID: option.TrackingOptionID,
+                Option: option.Name,
+              },
+            ]),
+          ),
+        ),
+    ));
+  };
+
+  function linesOf(record: OutgoingRecord, tracking: ReadonlyMap<string, Tracking>) {
     return record.lines
       .filter((line) => !line.bank)
       .map((line) => ({
@@ -243,7 +295,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         Quantity: 1,
         UnitAmount: majorOf(line.amountMinor, record.currency),
         AccountCode: line.account,
-        Tracking: trackingOf(line),
+        Tracking: trackingOf(line, tracking),
       }));
   }
 
@@ -279,11 +331,9 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
           class: bank ? 'bank' : (account.Class?.toLowerCase() ?? null),
         });
       }
-      for (const { TrackingCategoryID: id, Name: name, Status: status, Options } of categories) {
-        if (status !== undefined && status !== 'ACTIVE') continue;
+      for (const { TrackingCategoryID: id, Name: name, Options } of categories.filter(isActive)) {
         items.push({ kind: 'category', id, parentId: null, name: nameOf(name) || id, class: null });
-        for (const option of Options ?? []) {
-          if (option.Status !== undefined && option.Status !== 'ACTIVE') continue;
+        for (const option of (Options ?? []).filter(isActive)) {
           items.push({
             kind: 'option',
             id: option.TrackingOptionID,
@@ -370,6 +420,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
           key,
         );
       }
+      const tracking = await trackingFor(record);
       if (resource === 'ManualJournals') {
         return make(
           resource,
@@ -384,7 +435,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
               LineAmount: majorOf(line.amountMinor, currency),
               AccountCode: line.account,
               Description: line.about === '' ? number : line.about,
-              Tracking: trackingOf(line),
+              Tracking: trackingOf(line, tracking),
             })),
           },
           key,
@@ -395,7 +446,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         Date: dated,
         LineAmountTypes: 'NoTax',
         CurrencyCode: currency,
-        LineItems: linesOf(record),
+        LineItems: linesOf(record, tracking),
       };
       if (resource === 'Invoices') {
         return make(

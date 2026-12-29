@@ -11,7 +11,7 @@
 // back. Money paid back is recorded and voided here (migration 0304).
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
-import { awardMessages } from '@pixel-scientists/grants/contracts';
+import { awardMessages, financeMessages } from '@pixel-scientists/grants/contracts';
 import { organisationFigures } from '@pixel-scientists/grants/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -270,6 +270,93 @@ describe('an award after it is made', () => {
     expect(actions).toContain('grants.application.repayment_recorded');
     expect(actions).toContain('grants.application.repayment_voided');
     expect(JSON.stringify(events)).not.toContain('BACS');
+  });
+
+  it('saves and varies a schedule around an instalment kept with a year typed short (#579)', async () => {
+    const { id, schedule } = await awarded();
+    const [first, second] = schedule.payments;
+    // What an earlier version kept when the year was typed short.
+    await t.rows(`UPDATE grants.payment SET due_on = '0026-04-01' WHERE id = $1`, [first?.id]);
+    const old = {
+      id: first?.id,
+      dueOn: '0026-04-01',
+      amountMinor: 1_500_000,
+      basis: 'liability',
+      paidOn: null,
+    };
+    const later = {
+      id: second?.id,
+      dueOn: '2027-10-01',
+      amountMinor: 500_000,
+      basis: 'liability',
+      paidOn: null,
+    };
+    const added = { dueOn: '2028-04-01', amountMinor: 500_000, basis: 'liability', paidOn: null };
+    const save = (payments: unknown[]) =>
+      t.send(t.managerA, 'PUT', staff(id, '/payments'), { payments });
+
+    // The row nobody touched goes back as it is kept, and the rows around it are saved.
+    const saved = await answer<Schedule>(save([old, later, added]));
+    expect(saved.payments.map(({ dueOn }) => dueOn)).toEqual([
+      '0026-04-01',
+      '2027-10-01',
+      '2028-04-01',
+    ]);
+    // A new day, or a changed one, is still held to the range, each in its own box.
+    const slips = await save([
+      { ...old, dueOn: '0027-04-01' },
+      later,
+      { ...added, id: saved.payments[2]?.id, paidOn: '0026-04-02' },
+      { ...added, dueOn: '0029-04-01', amountMinor: 1 },
+    ]);
+    expect(slips.statusCode, slips.body).toBe(400);
+    expect(slips.json<Problem>().errors).toEqual([
+      { field: 'body.payments.0.dueOn', message: financeMessages.dueOn },
+      { field: 'body.payments.2.paidOn', message: financeMessages.paidOn },
+      { field: 'body.payments.3.dueOn', message: financeMessages.dueOn },
+    ]);
+    // And the day that was typed short can be put right.
+    const right = await answer<Schedule>(
+      save([{ ...old, dueOn: '2026-04-01' }, later, { ...added, id: saved.payments[2]?.id }]),
+    );
+    expect(right.payments[0]?.dueOn).toBe('2026-04-01');
+  });
+
+  it('asks for a variation around an instalment kept with a year typed short (#579)', async () => {
+    const { id, schedule } = await awarded();
+    const [first, second] = schedule.payments;
+    await t.rows(`UPDATE grants.payment SET due_on = '0026-04-01' WHERE id = $1`, [first?.id]);
+    const row = (payment: (typeof schedule.payments)[number] | undefined, change: object = {}) => ({
+      id: payment?.id,
+      dueOn: payment?.dueOn,
+      amountMinor: payment?.amountMinor,
+      basis: 'liability',
+      paidOn: null,
+      ...change,
+    });
+    const ask = (payments: unknown[]) =>
+      post(id, '/variations', {
+        kind: 'move',
+        reason: 'The second instalment moves to the new year.',
+        awardMinor: 2_500_000,
+        payments,
+      });
+
+    const slip = await ask([
+      row(first, { dueOn: '0026-04-01' }),
+      row(second, { dueOn: '0028-01-15' }),
+    ]);
+    expect(slip.statusCode, slip.body).toBe(400);
+    expect(slip.json<Problem>().errors).toEqual([
+      { field: 'body.payments.1.dueOn', message: financeMessages.dueOn },
+    ]);
+    const asked = await ask([
+      row(first, { dueOn: '0026-04-01' }),
+      row(second, { dueOn: '2028-01-15' }),
+    ]);
+    // Its days are taken. (This member cannot ask for an approval: payments.integration.test.ts
+    // asks for, approves and applies a variation with real sessions.)
+    expect([400, 500], asked.body).not.toContain(asked.statusCode);
   });
 
   it('is in the grants register with what it is worth, what is paid and what is due next', async () => {

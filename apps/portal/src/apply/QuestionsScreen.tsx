@@ -19,12 +19,13 @@ import {
   SaveStatus,
   SectionProgress,
   useLeaveGuard,
+  useLocation,
   useNavigate,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
-import { applicationPath, checkPath, sectionPath } from '../paths.ts';
+import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths.ts';
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -57,6 +58,7 @@ type Stopped = Extract<Eligibility, { status: 'stopped' }>;
 
 export function QuestionsScreen({ application, screen, files, reload }: QuestionsScreenProps) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const autosave = useAutosave(application);
   const attached = useFiles(application.id, files);
   const { definition } = application.form;
@@ -136,8 +138,9 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
       };
   let next = { to: applicationPath(application.id), label: 'Save and continue' };
   if (!eligibility) {
+    // Somebody who came to change one answer from "Check your answers" goes back there.
     next =
-      following === undefined
+      following === undefined || cameFromCheck(search)
         ? { to: checkPath(application.id), label: 'Save and check your answers' }
         : { ...next, to: sectionPath(application.id, following.id) };
   }

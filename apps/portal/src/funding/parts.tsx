@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PublicStory } from '@pixel-scientists/engage/contracts';
-import { Link, buttonLook, cx } from '@pixel-scientists/ui';
+import { Link, buttonLook, cx, useTenantDay } from '@pixel-scientists/ui';
 
 import { useTenantSlug } from '../tenant.ts';
 import { fundedStoryPath } from '../paths.ts';
@@ -38,6 +38,7 @@ export function StoryPicture({
 
 /** A story on a list: its first picture, how it starts, and the way to the rest. */
 export function StoryCard({ story, heading }: { story: PublicStory; heading: 'h2' | 'h3' }) {
+  const tenantDay = useTenantDay();
   const Heading = heading;
   const [picture] = story.pictures;
   return (
@@ -47,7 +48,7 @@ export function StoryCard({ story, heading }: { story: PublicStory; heading: 'h2
       )}
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm text-muted">
-          <time dateTime={story.publishedAt}>{dayWords(story.publishedAt)}</time>
+          <time dateTime={story.publishedAt}>{dayWords(tenantDay(story.publishedAt))}</time>
         </p>
         <Heading className="text-lg font-semibold tracking-tight text-ink [overflow-wrap:anywhere]">
           {story.title}

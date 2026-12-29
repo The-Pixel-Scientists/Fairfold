@@ -380,6 +380,7 @@ export async function consoleOrganisation(
     .where('id', '=', organisationId)
     .executeTakeFirst();
   if (row === undefined) return null;
+  const mergedInto = await survivorOf(db, organisationId);
   const identifiers = await db
     .selectFrom('party.organisation_identifier')
     .select(['id', 'scheme', 'identifier', 'verified_at'])
@@ -426,7 +427,18 @@ export async function consoleOrganisation(
       startsOn: contact.starts_on,
     })),
     updatedAt: row.updated_at.toISOString(),
+    ...(mergedInto === null ? {} : { mergedInto }),
   };
+}
+
+/** The record a party was merged into, or null for one that stands. */
+export async function survivorOf(db: PartyDb, partyId: string): Promise<string | null> {
+  const party = await db
+    .selectFrom('party.party')
+    .select('merged_into')
+    .where('id', '=', partyId)
+    .executeTakeFirst();
+  return party?.merged_into ?? null;
 }
 
 /** The details a snapshot holds, which is what an organisation's record is compared with. */
@@ -582,8 +594,9 @@ export async function peopleMatching(tx: Tx, search: string): Promise<readonly s
 }
 
 /**
- * A page of organisations by name, searched by name or identifier. Returns
- * null if the cursor does not name an organisation in this tenant.
+ * A page of organisations by name, searched by name or identifier. A record
+ * merged into another is left out: the one it was merged into is listed.
+ * Returns null if the cursor does not name an organisation in this tenant.
  */
 export async function listOrganisations(
   tx: Tx,
@@ -593,6 +606,17 @@ export async function listOrganisations(
   let select = db
     .selectFrom('party.organisation')
     .select(['id', 'name', 'legal_form'])
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('party.party')
+            .select('party.party.id')
+            .whereRef('party.party.id', '=', 'party.organisation.id')
+            .where('party.party.status', '=', 'merged'),
+        ),
+      ),
+    )
     .orderBy('name')
     .orderBy('id')
     .limit(PAGE_SIZE + 1);

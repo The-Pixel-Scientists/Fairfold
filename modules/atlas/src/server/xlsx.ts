@@ -17,6 +17,8 @@ const MAX_SHEET_BYTES = 2 * 1024 * 1024 * 1024;
 /** The words cells share are held while the sheet is read. */
 const MAX_SHARED_BYTES = 64 * 1024 * 1024;
 const MAX_LIST_BYTES = 4 * 1024 * 1024;
+/** What the whole workbook may unpack to: one full sheet, the shared words and its lists. */
+const MAX_UNPACKED_BYTES = MAX_SHEET_BYTES + MAX_SHARED_BYTES + 2 * MAX_LIST_BYTES;
 /** Excel keeps no more of one cell than this. */
 const MAX_CELL = 32_767;
 /** Cells further right than this are left out. 360Giving's columns are far fewer. */
@@ -151,7 +153,8 @@ async function sheets(files: ReadonlyMap<string, ZipFile>) {
     }
     if (name !== 'sheet') return;
     const file = files.get(targets.get(attributes.get('id') ?? '') ?? '');
-    if (file !== undefined) found.push(file);
+    // A sheet is looked at once, however many times the workbook lists it.
+    if (file !== undefined && !found.includes(file)) found.push(file);
   });
   return { found, epoch };
 }
@@ -169,7 +172,7 @@ function shown({ text, number }: Cell, day: boolean, epoch: number): string {
 
 /** The grants in a workbook, a batch at a time. Throws UnreadableFile where it has none of the titles. */
 export async function* workbookGrants(bytes: Buffer): AsyncGenerator<unknown[]> {
-  const files = zipFiles(bytes);
+  const files = zipFiles(bytes, MAX_UNPACKED_BYTES);
   const { found, epoch } = await sheets(files);
   let shared: readonly string[] | null = null;
   for (const sheet of found) {

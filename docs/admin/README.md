@@ -134,7 +134,7 @@ The gaps that matter most to an administrator:
 - [Account security](account-security.md) has no list of your signed-in
   sessions, and the [audit log](audit-log.md) cannot be searched by name.
 
-[What v1.1 leaves out](../demo/mvp1-known-gaps.md) has the rest.
+[What v1.2 leaves out](../demo/mvp1-known-gaps.md) has the rest.
 
 ## How the guide is written
 

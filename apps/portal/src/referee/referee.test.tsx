@@ -53,6 +53,7 @@ describe('a referee', () => {
     expect(document.activeElement).toBe(done);
     expect(sent.find(({ key }) => key === GIVE)?.body).toEqual({
       key: KEY,
+      openedOn: 'northfield',
       answers: ['I was their manager.', ''],
     });
     expect(sent.some(({ key }) => key === 'GET /auth/session')).toBe(false);
@@ -97,7 +98,9 @@ describe('a referee', () => {
     ).toBeTruthy();
     status = 404;
     await user.click(screen.getByRole('button', { name: 'Send my reference' }));
-    expect(await screen.findByText(/your first one may have arrived/)).toBeTruthy();
+    expect(
+      await screen.findByText(/may not be needed any more.*the first one may have arrived/),
+    ).toBeTruthy();
     expect(box.value).toBe('I was their manager.');
   });
 });
@@ -109,6 +112,7 @@ describe('a referee for a grant', () => {
     referee: 'Bronwen Achebe',
     applicant: 'Eastmere Community Garden',
     programme: 'Community Grants',
+    named: true,
     linkEndsAt: '2027-01-12T10:00:00.000Z',
     timeZone: 'Europe/London',
     questions: ['How do you know them?'],
@@ -124,15 +128,26 @@ describe('a referee for a grant', () => {
     await heading('Give a reference for Eastmere Community Garden');
     expect(window.location.hash).toBe('');
     expect(screen.getByText(/that may include what you write/)).toBeTruthy();
+    expect(screen.getByText(/Community Grants\. They gave your name/)).toBeTruthy();
+    expect(screen.getByText(/can see whether you have answered or said no/)).toBeTruthy();
 
     await user.type(screen.getByLabelText('How do you know them?'), 'We ran a project together.');
     await user.click(screen.getByRole('button', { name: 'Send my reference' }));
     await heading('Thank you for your reference');
     expect(sent.find(({ key }) => key === `${ROUTES}/answers`)?.body).toEqual({
       key: 'fcg_a-made-up-key',
+      openedOn: 'northfield',
       answers: ['We ran a project together.'],
     });
     expect(sent.some(({ key }) => key.includes('/public/references/'))).toBe(false);
+  });
+
+  it('never says the applicant gave a name they did not give', async () => {
+    stubApi({ [`${ROUTES}/page`]: ok({ ...asked, named: false }) });
+    openPortal('/northfield/applicant-reference#token=fcg_a-made-up-key');
+    await heading('Give a reference for Eastmere Community Garden');
+    expect(screen.getByText(/Northfield Foundation would like to ask you about them/)).toBeTruthy();
+    expect(screen.queryByText(/gave your name|can see whether you have answered/)).toBeNull();
   });
 
   it('reads that a used link does not work', async () => {

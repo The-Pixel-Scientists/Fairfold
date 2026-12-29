@@ -22,7 +22,7 @@ import { alike, normalised } from './scenarios/demo/screening.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
 import { syntheticEntries } from './scenarios/wave1/sanctions.ts';
 import { personEmail } from './scenarios/wave1/write.ts';
-import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
+import { applicantEmailOf, applicationsOf, emailOf, steadyId } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
 const accounts = new Map<string, { tenant: string; app: string }>(
@@ -66,6 +66,15 @@ const applications = (hollinsea.programmes ?? []).flatMap((programme) =>
       : [];
   }),
 );
+
+describe('steadyId', () => {
+  it('gives the same words the same id, and other words another', () => {
+    const id = steadyId('hollinsea', 'Green Corners Fund', 'Winter 2026');
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(steadyId('hollinsea', 'Green Corners Fund', 'Winter 2026')).toBe(id);
+    expect(steadyId('hollinsea', 'Green Corners Fund', 'Winter 2027')).not.toBe(id);
+  });
+});
 
 describe('the demo applications', () => {
   it('answer forms that publish', () => {

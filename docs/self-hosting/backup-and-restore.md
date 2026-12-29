@@ -215,6 +215,11 @@ pull the images with `./fairfold pull --version vX.Y.Z`, and make the
 certificate again. A backup cannot be read without the secrets it was made
 with, and the command checks they match before it goes any further.
 
+If your mail relay lets the server in by its IP address, ask for the new
+address to be added before you restore, or no email will go out. Once the
+restore is done, `./fairfold mail-test --to you@example.org` shows whether it
+works.
+
 Bash, on the server:
 
 ```bash

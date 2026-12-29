@@ -8,7 +8,9 @@
 // The fixed details of an application are columns of the classification
 // map. A blind reviewer gets no organisation. A decision appears only once
 // it is released, or to a member who may record decisions, so an unreleased
-// decision reads as no decision to anyone else. Answers come through the
+// decision reads as no decision to anyone else. Its amount is the award as
+// the grants register shows it: what the last variation applied changed it
+// to (migration 0555 lets the worker read that). Answers come through the
 // pinned form version and the template's audience: special category and
 // aggregate-only answers never pass, whatever a template names.
 
@@ -24,6 +26,7 @@ import {
 import { documentFields, type TemplateVersion } from '@pixel-scientists/domain/documents';
 
 import type { Outcome } from '../../contracts/index.ts';
+import { variedAwards } from '../export/awards.ts';
 import type { Tx } from '../programme/tables.ts';
 import { boardPackDb } from './tables.ts';
 
@@ -100,6 +103,12 @@ export async function selectApplications(
     .where('a.status', '<>', 'draft')
     .execute();
   if (rows.length !== ids.length) return undefined;
+  const varied = await variedAwards(
+    tx,
+    rows.flatMap((row) =>
+      row.outcome === 'accepted' && row.amount_minor !== null ? [row.id] : [],
+    ),
+  );
   const byId = new Map(rows.map((row) => [row.id, row]));
   const selected: SelectedApplication[] = [];
   for (const id of ids) {
@@ -121,7 +130,7 @@ export async function selectApplications(
           ? null
           : {
               outcome: row.outcome,
-              amountMinor: row.amount_minor,
+              amountMinor: varied.get(id)?.amountMinor ?? row.amount_minor,
               currency: row.currency ?? 'GBP',
               released: row.released_at !== null,
             },

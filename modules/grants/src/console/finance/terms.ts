@@ -45,8 +45,14 @@ export function firstOf<T>(terms: Terms, original: T | null, agreed: T | null): 
   return terms.fixed === null ? agreed : original;
 }
 
-/** When the first terms were kept and why, or when they will be. */
-export function originalNote(terms: Terms): string {
+/**
+ * When the first terms were kept and why, or when they will be. `dayOf`
+ * gives the day a moment fell on where the organisation is.
+ */
+export function originalNote(
+  terms: Terms,
+  dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
+): string {
   if (terms.fixed === null) {
     return 'Nothing is final yet, so the original follows what is agreed now. It is kept for good once the grantee accepts the agreement or, with no agreement, once the first payment is made.';
   }
@@ -56,7 +62,7 @@ export function originalNote(terms: Terms): string {
   const { startsOn, endsOn } = terms.dates;
   const undated = startsOn.original === null && endsOn.original === null;
   return (
-    `The original was kept on ${formatDate(terms.fixed.at.slice(0, 10))}, when ${originalReasons[terms.fixed.because]}.` +
+    `The original was kept on ${formatDate(dayOf(terms.fixed.at))}, when ${originalReasons[terms.fixed.because]}.` +
     (undated ? ' Nobody had recorded when the grant would start and end.' : '')
   );
 }

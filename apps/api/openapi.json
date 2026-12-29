@@ -56884,6 +56884,11 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "mergedInto": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "required": [
@@ -57658,6 +57663,11 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "mergedInto": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "required": [
@@ -231088,8 +231098,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -231107,6 +231120,7 @@
                     "referee": { "type": "string" },
                     "applicant": { "type": "string" },
                     "programme": { "type": "string" },
+                    "named": { "type": "boolean" },
                     "linkEndsAt": {
                       "type": "string",
                       "format": "date-time",
@@ -231120,6 +231134,7 @@
                     "referee",
                     "applicant",
                     "programme",
+                    "named",
                     "linkEndsAt",
                     "timeZone",
                     "questions"
@@ -231240,6 +231255,7 @@
                 "type": "object",
                 "properties": {
                   "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 },
                   "answers": {
                     "minItems": 1,
                     "maxItems": 20,
@@ -231247,7 +231263,7 @@
                     "items": { "type": "string" }
                   }
                 },
-                "required": ["key", "answers"],
+                "required": ["key", "openedOn", "answers"],
                 "additionalProperties": false
               }
             }
@@ -231376,8 +231392,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -313645,7 +313664,8 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
+                  },
+                  "applicantTold": { "type": "boolean" }
                 },
                 "required": ["name", "email", "capacity"],
                 "additionalProperties": false
@@ -315282,9 +315302,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -315550,9 +315584,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -315812,9 +315860,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -378756,6 +378818,11 @@
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "mergedInto": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             }
                           },
                           "required": [
@@ -379966,6 +380033,11 @@
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "mergedInto": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             }
                           },
                           "required": [
@@ -493390,6 +493462,273 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "truncated": { "type": "boolean" },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "payments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amounts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "GBP",
+                                  "EUR",
+                                  "USD",
+                                  "CAD",
+                                  "AUD",
+                                  "NZD",
+                                  "CHF",
+                                  "SEK",
+                                  "NOK",
+                                  "DKK",
+                                  "PLN",
+                                  "CZK",
+                                  "HUF",
+                                  "RON",
+                                  "JPY",
+                                  "KRW",
+                                  "CNY",
+                                  "HKD",
+                                  "SGD",
+                                  "TWD",
+                                  "INR",
+                                  "PKR",
+                                  "BDT",
+                                  "LKR",
+                                  "NPR",
+                                  "MYR",
+                                  "IDR",
+                                  "PHP",
+                                  "THB",
+                                  "VND",
+                                  "AED",
+                                  "SAR",
+                                  "QAR",
+                                  "ILS",
+                                  "TRY",
+                                  "EGP",
+                                  "MAD",
+                                  "NGN",
+                                  "GHS",
+                                  "KES",
+                                  "UGX",
+                                  "TZS",
+                                  "RWF",
+                                  "ETB",
+                                  "ZAR",
+                                  "ZMW",
+                                  "MWK",
+                                  "XOF",
+                                  "XAF",
+                                  "BRL",
+                                  "MXN",
+                                  "ARS",
+                                  "CLP",
+                                  "COP",
+                                  "PEN"
+                                ]
+                              },
+                              "totalMinor": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["currency", "totalMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "dueSoon": {
+                          "type": "object",
+                          "properties": {
+                            "amounts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "GBP",
+                                      "EUR",
+                                      "USD",
+                                      "CAD",
+                                      "AUD",
+                                      "NZD",
+                                      "CHF",
+                                      "SEK",
+                                      "NOK",
+                                      "DKK",
+                                      "PLN",
+                                      "CZK",
+                                      "HUF",
+                                      "RON",
+                                      "JPY",
+                                      "KRW",
+                                      "CNY",
+                                      "HKD",
+                                      "SGD",
+                                      "TWD",
+                                      "INR",
+                                      "PKR",
+                                      "BDT",
+                                      "LKR",
+                                      "NPR",
+                                      "MYR",
+                                      "IDR",
+                                      "PHP",
+                                      "THB",
+                                      "VND",
+                                      "AED",
+                                      "SAR",
+                                      "QAR",
+                                      "ILS",
+                                      "TRY",
+                                      "EGP",
+                                      "MAD",
+                                      "NGN",
+                                      "GHS",
+                                      "KES",
+                                      "UGX",
+                                      "TZS",
+                                      "RWF",
+                                      "ETB",
+                                      "ZAR",
+                                      "ZMW",
+                                      "MWK",
+                                      "XOF",
+                                      "XAF",
+                                      "BRL",
+                                      "MXN",
+                                      "ARS",
+                                      "CLP",
+                                      "COP",
+                                      "PEN"
+                                    ]
+                                  },
+                                  "totalMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["currency", "totalMinor"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "overdue": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["amounts", "overdue"],
+                          "additionalProperties": false
+                        },
+                        "notPayable": {
+                          "type": "object",
+                          "properties": {
+                            "payments": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "payees": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "amounts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "GBP",
+                                      "EUR",
+                                      "USD",
+                                      "CAD",
+                                      "AUD",
+                                      "NZD",
+                                      "CHF",
+                                      "SEK",
+                                      "NOK",
+                                      "DKK",
+                                      "PLN",
+                                      "CZK",
+                                      "HUF",
+                                      "RON",
+                                      "JPY",
+                                      "KRW",
+                                      "CNY",
+                                      "HKD",
+                                      "SGD",
+                                      "TWD",
+                                      "INR",
+                                      "PKR",
+                                      "BDT",
+                                      "LKR",
+                                      "NPR",
+                                      "MYR",
+                                      "IDR",
+                                      "PHP",
+                                      "THB",
+                                      "VND",
+                                      "AED",
+                                      "SAR",
+                                      "QAR",
+                                      "ILS",
+                                      "TRY",
+                                      "EGP",
+                                      "MAD",
+                                      "NGN",
+                                      "GHS",
+                                      "KES",
+                                      "UGX",
+                                      "TZS",
+                                      "RWF",
+                                      "ETB",
+                                      "ZAR",
+                                      "ZMW",
+                                      "MWK",
+                                      "XOF",
+                                      "XAF",
+                                      "BRL",
+                                      "MXN",
+                                      "ARS",
+                                      "CLP",
+                                      "COP",
+                                      "PEN"
+                                    ]
+                                  },
+                                  "totalMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["currency", "totalMinor"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["payments", "payees", "amounts"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["payments", "amounts", "dueSoon", "notPayable"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["currency", "requests"],
@@ -533957,7 +534296,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["mailings"],
                   "additionalProperties": false
@@ -539535,7 +539875,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["stories"],
                   "additionalProperties": false
@@ -549480,7 +549821,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["figures", "events"],
                   "additionalProperties": false
@@ -550574,7 +550916,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["events", "came", "spoke", "entries"],
                   "additionalProperties": false
@@ -586668,7 +587011,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["roles"],
                   "additionalProperties": false
@@ -682036,8 +682380,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }
@@ -682188,6 +682535,7 @@
                 "type": "object",
                 "properties": {
                   "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 },
                   "answers": {
                     "minItems": 1,
                     "maxItems": 101,
@@ -682195,7 +682543,7 @@
                     "items": { "type": "string", "maxLength": 4000 }
                   }
                 },
-                "required": ["key", "answers"],
+                "required": ["key", "openedOn", "answers"],
                 "additionalProperties": false
               }
             }
@@ -682324,8 +682672,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "key": { "type": "string", "maxLength": 200 } },
-                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string", "maxLength": 200 },
+                  "openedOn": { "type": "string", "maxLength": 100 }
+                },
+                "required": ["key", "openedOn"],
                 "additionalProperties": false
               }
             }

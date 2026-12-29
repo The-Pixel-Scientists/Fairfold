@@ -46,23 +46,23 @@ describe('check your answers', () => {
     expect(links).toEqual([
       [
         'Do you have a website? Choose an answer to this question.',
-        `/applications/${APPLICATION_ID}/sections/s_about#f_haveweb`,
+        `/applications/${APPLICATION_ID}/sections/s_about?from=check#f_haveweb`,
       ],
       [
         'Contact email address: Enter an answer to this question.',
-        `/applications/${APPLICATION_ID}/sections/s_about#f_contact`,
+        `/applications/${APPLICATION_ID}/sections/s_about?from=check#f_contact`,
       ],
       [
         'Project summary: Enter an answer to this question.',
-        `/applications/${APPLICATION_ID}/sections/s_project#f_summary`,
+        `/applications/${APPLICATION_ID}/sections/s_project?from=check#f_summary`,
       ],
       [
         'Costs of the project: Add at least 1 cost.',
-        `/applications/${APPLICATION_ID}/sections/s_budget#f_costs`,
+        `/applications/${APPLICATION_ID}/sections/s_budget?from=check#f_costs`,
       ],
       [
         'Your latest accounts: Upload a file for this question.',
-        `/applications/${APPLICATION_ID}/sections/s_budget#f_accounts`,
+        `/applications/${APPLICATION_ID}/sections/s_budget?from=check#f_accounts`,
       ],
     ]);
     expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
@@ -90,7 +90,7 @@ describe('check your answers', () => {
     ]);
     expect(
       screen.getByRole('link', { name: 'Change About your organisation' }).getAttribute('href'),
-    ).toBe(`${home}/sections/s_about`);
+    ).toBe(`${home}/sections/s_about?from=check`);
   });
 
   it('lists the answer that stops an applicant who cannot apply', async () => {

@@ -25,9 +25,19 @@ export const ONLY_FILES = 'This email had no words, only what is attached.';
 const isRule = (line: string) =>
   /^[\s>*_-]*$/.test(line) || /^[\s>*_-]*original message[\s*_-]*$/i.test(line);
 
-/** "On 3 March 2027 at 10:12, Riverside Fund <grants@example.org> wrote:" and its translations. */
+/**
+ * "On 3 March 2027 at 10:12, Riverside Fund <grants@example.org> wrote:" and
+ * its translations: a paragraph that ends in a colon and says "wrote", or
+ * names an address the way a mail program does, in angle brackets or beside
+ * a time of day or a year. A person's own sentence that ends in a colon and
+ * gives an address, such as "Please write to me at jo@example.org or my
+ * colleague:", has none of those and is kept as theirs.
+ */
 const isAttribution = (paragraph: string) =>
-  /:[\s>*]*$/.test(paragraph) && (paragraph.includes('@') || /\bwrote:[\s>*]*$/i.test(paragraph));
+  /:[\s>*]*$/.test(paragraph) &&
+  (/\bwrote:[\s>*]*$/i.test(paragraph) ||
+    /<[^<>\s]+@[^<>\s]+>/.test(paragraph) ||
+    (paragraph.includes('@') && /\b\d{1,2}[:.h]\d{2}\b|\b(?:19|20)\d{2}\b/.test(paragraph)));
 
 /** Outlook's "From: ... Sent: ... To: ... Subject: ..." above the email it quotes. */
 const isHeaderBlock = (lines: readonly string[]) =>

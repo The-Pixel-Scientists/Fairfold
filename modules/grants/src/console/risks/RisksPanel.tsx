@@ -22,6 +22,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -515,6 +516,7 @@ function RiskItem({
   canChange: boolean;
   onSaved: (next: RiskList, done: string) => void;
 }) {
+  const tenantDay = useTenantDay();
   const categoryWord = useRiskCategoryWord();
   const [editing, setEditing] = useState<'review' | 'details' | null>(null);
   const { current, history } = risk;
@@ -527,7 +529,7 @@ function RiskItem({
       key: 'when',
       header: 'Reviewed',
       rowHeader: true,
-      cell: (review) => formatDate(review.reviewedAt.slice(0, 10)),
+      cell: (review) => formatDate(tenantDay(review.reviewedAt)),
     },
     {
       key: 'rating',

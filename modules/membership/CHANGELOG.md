@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- An import takes a CSV saved by Excel on Windows, with its accents, and a cell
+  wrapped over two lines no longer stops the file.
+- A members' event in a calendar link keeps its time in summer.
+
 ## Up to v1.1.2
 
 - The first version of Membership (migrations 0448 to 0452,

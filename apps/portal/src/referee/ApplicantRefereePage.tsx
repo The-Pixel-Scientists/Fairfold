@@ -12,34 +12,43 @@ import {
 
 import { callApi } from '../api.ts';
 import { ReferencePage } from './ReferencePage.tsx';
+import type { RefereeLink } from './ReferencePage.tsx';
 
 const ANONYMOUS = { anonymous: true } as const;
-const read = (key: string) =>
-  callApi(routes.readApplicantRefereePage, { body: { key } }, ANONYMOUS);
+const read = (link: RefereeLink) =>
+  callApi(routes.readApplicantRefereePage, { body: link }, ANONYMOUS);
 
 export default function ApplicantRefereePage() {
   return (
     <ReferencePage
       read={read}
-      give={(key, answers) =>
-        callApi(routes.giveApplicantReference, { body: { key, answers } }, ANONYMOUS)
+      give={(link, answers) =>
+        callApi(routes.giveApplicantReference, { body: { ...link, answers } }, ANONYMOUS)
       }
-      decline={(key) => callApi(routes.declineApplicantReference, { body: { key } }, ANONYMOUS)}
+      decline={(link) => callApi(routes.declineApplicantReference, { body: link }, ANONYMOUS)}
       oneAnswer={referenceMessages.oneAnswer}
       nameOf={({ applicant }) => applicant}
-      why={({ applicant, organisation, programme }) => (
+      why={({ applicant, organisation, programme, named }) => (
         <>
-          {applicant} has applied to {organisation} for a grant from this programme: {programme}.
-          Your name was given as someone who can speak about them.
+          {applicant} has applied to {organisation} for a grant from this programme: {programme}.{' '}
+          {named
+            ? 'They gave your name as someone who can speak about them.'
+            : `${organisation} would like to ask you about them.`}
         </>
       )}
-      readers={({ applicant, organisation }) => (
+      readers={({ applicant, organisation, named }) => (
         <>
           <p className="text-body text-ink">
             The people at {organisation} who process applications read it. {applicant} is not shown
             it here. People can ask an organisation for what it holds about them, and that may
             include what you write, so write only what is fair and what you know to be true.
           </p>
+          {named && (
+            <p className="text-body text-ink">
+              {applicant} can see whether you have answered or said no, so that they can name
+              someone else.
+            </p>
+          )}
           <p className="text-body text-ink">
             Please do not write about anyone’s health or private life. {organisation} keeps your
             reference, your name and your email address with the application. To have them taken

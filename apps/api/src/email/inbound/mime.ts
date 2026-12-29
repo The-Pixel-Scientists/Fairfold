@@ -405,10 +405,13 @@ const ENTITIES: ReadonlyMap<string, string> = new Map<string, string>([
   ['ge', '\u2265'],
 ]);
 
-/** Tags whose insides are never words. */
-const NO_WORDS_IN = new Map(
-  ['script', 'style', 'head', 'title'].map((name) => [name, new RegExp(`</${name}[\\s>]`, 'gi')]),
-);
+/** Tags whose insides are never words, and what closes each. */
+const NO_WORDS_IN = new Map([
+  ['script', /<\/script[\s>]/gi],
+  ['style', /<\/style[\s>]/gi],
+  ['head', /<\/head[\s>]/gi],
+  ['title', /<\/title[\s>]/gi],
+]);
 const ENDS_LINE = /^(?:p|div|li|tr|h[1-6]|blockquote)$/;
 const LONGEST_TAG_NAME = 12;
 

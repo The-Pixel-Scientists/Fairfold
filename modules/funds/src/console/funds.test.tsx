@@ -406,3 +406,66 @@ describe('the words and measures for a budget', () => {
     expect(usedTone(figures(200, 150, 80))).toBe('danger');
   });
 });
+
+describe('the budgets of a period', () => {
+  it('downloads every figure with two decimal places, and a fund overspent as a number below zero', async () => {
+    const row = (fundId: string, name: string, code: string | null, change: object) => ({
+      fund: {
+        id: fundId,
+        name,
+        code,
+        type: { key: 'gift', label: 'Named gift', treatment: 'restricted' },
+        currency: 'GBP',
+        closedAt: null,
+      },
+      note: '',
+      previousFigures: null,
+      ...change,
+    });
+    stubFetch({
+      'GET /fund-budgets': ok({
+        period: period(),
+        previous: null,
+        budgets: [
+          row(COAST, 'Coast Fund', 'CF', {
+            setMinor: 12_597_820,
+            movedMinor: -750_000,
+            figures: figures(11_847_820, 12_000_000, 281_820),
+          }),
+          row(id(3), 'Young People’s Fund', null, {
+            setMinor: 4_750_000,
+            movedMinor: 0,
+            figures: figures(4_750_000, 5, 0),
+          }),
+        ],
+      }),
+      'GET /fund-periods': ok({ periods: [period()] }),
+      'POST /list-downloads': ok({ id: id(95) }),
+    });
+    const saved: Blob[] = [];
+    // jsdom has neither, and the page's own code needs the rest of URL as it is.
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => {
+        saved.push(blob);
+        return 'blob:budgets';
+      },
+      revokeObjectURL: () => undefined,
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    open('/funds/budgets', session(['funds.funds.manage', 'platform.lists.download']));
+    await userEvent.click(await screen.findByRole('button', { name: /^Download CSV/ }));
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    const lines = ((await saved[0]?.text()) ?? '').replace(/^\uFEFF/u, '').split('\r\n');
+    expect(lines[0]).toBe(
+      'Fund,Code,Type,Currency,Budget set,Moved,Budget now,Spent,Promised,Free,Budget before,Spent before',
+    );
+    expect(lines[1]).toBe(
+      'Coast Fund,CF,Named gift,GBP,125978.20,-7500.00,118478.20,120000.00,2818.20,-4340.00,,',
+    );
+    expect(lines[2]).toBe(
+      'Young People’s Fund,,Named gift,GBP,47500.00,0.00,47500.00,0.05,0.00,47499.95,,',
+    );
+  });
+});

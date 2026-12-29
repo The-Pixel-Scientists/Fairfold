@@ -288,6 +288,37 @@ describe('a progress report', () => {
     expect(stranger.statusCode).toBe(400);
   });
 
+  it('still reads a report kept before days were held to a range (#578)', async () => {
+    const { id } = await awarded();
+    const report = await schedule(id, 'Year 1 report', fromToday(30));
+    const fine = await schedule(id, 'Year 2 report', fromToday(400));
+    // What an earlier version kept when the year was typed short.
+    await t.rows(
+      `UPDATE grants.progress_report SET covers_from = '0025-04-01', covers_to = '0026-03-31'
+        WHERE id = $1`,
+      [report.id],
+    );
+    const kept = { covers: { from: '0025-04-01', to: '0026-03-31' } };
+
+    const staff = await answer<{ reports: Report[] }>(t.send(t.managerA, 'GET', staffPath(id)));
+    expect(staff.reports.map((listed) => listed.id).sort()).toEqual([report.id, fine.id].sort());
+    expect(staff.reports.find((listed) => listed.id === report.id)).toMatchObject(kept);
+    const mine = await answer<{ reports: Report[] }>(
+      t.send(t.ann, 'GET', minePath(id), undefined, 'portal'),
+    );
+    expect(mine.reports.find((listed) => listed.id === report.id)).toMatchObject(kept);
+    expect(
+      await answer<Report>(
+        t.send(t.ann, 'GET', minePath(id, `/${report.id}`), undefined, 'portal'),
+      ),
+    ).toMatchObject(kept);
+    expect((await t.send(t.managerA, 'GET', '/console/progress-reports')).statusCode).toBe(200);
+    // Staff put it right by taking it off and scheduling it again.
+    expect((await t.send(t.managerA, 'DELETE', staffPath(id, `/${report.id}`))).statusCode).toBe(
+      204,
+    );
+  });
+
   it('opens before it is due, keeps a draft, and is read back on its own', async () => {
     const { id } = await awarded();
     const later = await schedule(id, 'Year 2 report', fromToday(60));

@@ -68,13 +68,15 @@ describe('amounts and signs', () => {
     '-£1,250.00',
     '1250.00-',
     '1250.00 DR',
+    '1250.00DR',
+    '1,250.00dr',
   ])('reads %s as money going out', (amount) => {
     expect(short(`Date,Description,Amount\n04/03/2027,X,"${amount}"`)).toEqual([
       ['2027-03-04', 125_000, 'X'],
     ]);
   });
 
-  it.each(['1250.00', '+1250.00', '1250.00 CR', '0.00', '-0.00', '', '-'])(
+  it.each(['1250.00', '+1250.00', '1250.00 CR', '1250.00CR', '0.00', '-0.00', '', '-'])(
     'leaves out %s',
     (amount) => {
       expect(read(`Date,Description,Amount\n04/03/2027,X,"${amount}"`)).toMatchObject({
@@ -93,6 +95,14 @@ describe('amounts and signs', () => {
     expect(
       readBankFile({ ...file, sign: 'plus' }, settings).read.map(({ words }) => words),
     ).toEqual(['OUT']);
+    const marked = openRows(
+      readCsvRows('Date,Description,Amount\n04/03/2027,OUT,50.00DR\n05/03/2027,IN,20.00CR'),
+    );
+    expect(readBankFile({ ...marked, sign: 'plus' }, settings)).toMatchObject({
+      read: [{ words: 'OUT', amountMinor: 5000 }],
+      unread: [],
+      left: 1,
+    });
   });
 
   it('leaves out rows that give a balance and no amount', () => {

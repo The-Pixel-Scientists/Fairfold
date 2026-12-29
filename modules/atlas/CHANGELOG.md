@@ -4,6 +4,11 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- An amount written 12,50 in a file of grants was read as 1,250. That
+  row now counts as having no amount.
+
 ## Up to v1.1.2
 
 - Open grants data in the 360Giving standard, from sources whoever runs the

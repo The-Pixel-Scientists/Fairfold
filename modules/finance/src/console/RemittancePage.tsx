@@ -165,6 +165,15 @@ function AdviceSheet({
     advice.accounts.length === 0
       ? ''
       : ` to your account ${advice.accounts.join(' and ').toLowerCase()}`;
+  /** How many of them the bank sent back: they were sent, and never paid. */
+  const back = advice.items.filter((item) => item.cameBack !== null).length;
+  const all = paymentsCount(advice.items.length);
+  const sent =
+    back === 0
+      ? `We paid ${all} on ${formatDate(paidOn)}${where}.`
+      : `We sent ${all} on ${formatDate(paidOn)}${where}, and ${
+          back < advice.items.length ? String(back) : back === 1 ? 'it' : 'all of them'
+        } came back to us from the bank.`;
   return (
     <section
       aria-labelledby={headingId}
@@ -180,8 +189,7 @@ function AdviceSheet({
         </p>
       </div>
       <p className="text-body">
-        We paid {paymentsCount(advice.items.length)} on {formatDate(paidOn)}
-        {where}. Each payment shows on your bank statement with the reference below.
+        {sent} Each payment shows on your bank statement with the reference below.
       </p>
       <DataTable
         caption={`Payments to ${advice.payeeName}`}

@@ -73,6 +73,7 @@ export interface Routes {
         readonly startsOn: string | null;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change an organisation's details */
@@ -167,6 +168,7 @@ export interface Routes {
         readonly recordedAt: string;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change a person's name and phone number, or add an email address where there is none */
@@ -2308,6 +2310,7 @@ export interface Routes {
               readonly startsOn: string | null;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2347,6 +2350,7 @@ export interface Routes {
               readonly recordedAt: string;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2893,6 +2897,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List stories, newest first, with how many of the people in each have consent that holds */
@@ -2913,6 +2918,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List the stories published now, newest first, with their words */
@@ -2962,6 +2968,7 @@ export interface Routes {
         };
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** Make an event */
