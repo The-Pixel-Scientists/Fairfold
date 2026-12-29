@@ -115,6 +115,10 @@ describe('the privacy screens', () => {
     expect(screen.getByText('Due 12 January 2027 (8 days left)')).toBeTruthy();
     expect(screen.getByText(/the due date is not known until it restarts/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Data protection requests');
+    // Rows of one kind are told apart in a list of links by the day each came.
+    expect(
+      screen.getAllByRole('link', { name: /^Erasure\s*request received 12 December 2026$/ }),
+    ).toHaveLength(3);
   });
 
   it('lands on the overview: requests by days left, breaches by step, consent by month, and the next thing to do', async () => {

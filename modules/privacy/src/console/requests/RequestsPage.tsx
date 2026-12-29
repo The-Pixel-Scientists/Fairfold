@@ -156,6 +156,10 @@ export function RequestsPage() {
                       className="font-medium text-ink underline"
                     >
                       {kindWords[row.kind]}
+                      {/* Several rows are of one kind, so the link also says which: the day it came. */}
+                      <span className="sr-only">
+                        {` request received ${formatDate(row.receivedOn)}`}
+                      </span>
                     </Link>
                   ),
                 },
