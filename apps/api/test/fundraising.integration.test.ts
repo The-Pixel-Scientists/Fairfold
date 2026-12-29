@@ -834,6 +834,24 @@ describe('a file of gifts', () => {
       ['name', known.id],
     ]);
 
+    // An accent the file has and the record has not, or the other way about, is the same name.
+    const jose = await aPerson({ given_name: 'José', family_name: `Núñez${mark}` });
+    const zoe = await aPerson({ given_name: 'Zoe', family_name: `Angstrom${mark}` });
+    const accents = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        row({ name: `Jose Nunez${mark}`, email: '' }),
+        row({ name: `ZOË Ångström${mark}`, email: '' }),
+        // The acute accent some keyboards give for an apostrophe is still an apostrophe.
+        row({ name: `Siobhan O´Brien-Shaw${mark}`, email: '' }),
+      ],
+    });
+    expect(accents.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
+      ['name', jose.id],
+      ['name', zoe.id],
+      ['name', known.id],
+    ]);
+
     // Their address with their name typed the other way is still theirs, not somebody else's.
     const typedDonor = {
       firstName: 'Siobhan',
