@@ -30,7 +30,7 @@ function PartnershipsTable({ rows }: { rows: readonly Partnership[] }) {
       header: 'Led by',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-32 max-w-64 whitespace-normal">
+        <span className="block min-w-32 max-w-64 wrap-anywhere whitespace-normal">
           <Link to={recordPath(row)}>{row.submission.lead.name || 'Unnamed organisation'}</Link>
           <span className="block text-sm text-muted">
             {row.submission.programme.title}, {row.submission.round.title}

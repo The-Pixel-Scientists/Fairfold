@@ -303,7 +303,7 @@ function Invitations({
         row.note === '' ? (
           <None />
         ) : (
-          <span className="block min-w-48 max-w-96 whitespace-normal">
+          <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
             <LongText as="span" lines={3} label="the note">
               {row.note}
             </LongText>

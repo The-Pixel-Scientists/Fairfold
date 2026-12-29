@@ -46,7 +46,7 @@ export function OrganisationRisksPanel({ organisationId }: { organisationId: str
       header: 'Risk',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-32 max-w-64 whitespace-normal">
+        <span className="block min-w-32 max-w-64 wrap-anywhere whitespace-normal">
           <span className="block text-xs font-medium tracking-wide text-muted uppercase">
             {categoryWord(row.category)}
           </span>

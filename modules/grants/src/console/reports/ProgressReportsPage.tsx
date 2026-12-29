@@ -30,8 +30,8 @@ import { lateness, remindersWords, stepTones } from './words.ts';
 const SHOWN: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_review', 'upcoming'];
 
 /** Cells do not wrap unless told to: these do, so the action stays on the page. */
-const wrap = 'block min-w-32 max-w-56 whitespace-normal';
-const narrow = 'block min-w-24 max-w-48 whitespace-normal';
+const wrap = 'block min-w-32 max-w-56 wrap-anywhere whitespace-normal';
+const narrow = 'block min-w-24 max-w-48 wrap-anywhere whitespace-normal';
 
 function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<LadderEntry>[] {
   return [

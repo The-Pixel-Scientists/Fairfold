@@ -197,7 +197,7 @@ const columns: readonly Column<VoteRow>[] = [
     header: 'Vote',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-72 min-w-40 whitespace-normal">
+      <span className="block max-w-72 min-w-40 wrap-anywhere whitespace-normal">
         <Link to={votePath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">
           {row.programme.title}, {row.round.title}

@@ -387,7 +387,7 @@ function PartnersView({ submissionId, initial }: { submissionId: string; initial
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-body">
+      <p className="text-body wrap-anywhere">
         Led by{' '}
         <strong className="font-medium">{list.lead.name || 'the applying organisation'}</strong>
         {list.partners.length === 0

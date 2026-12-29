@@ -50,7 +50,7 @@ import { ReadPage } from '../submissions/ReadPage.tsx';
 import { fellowshipsCsv } from './fellowshipsCsv.ts';
 import { fellowshipPath, fellowshipsAddress, loadFellowships, standingTones } from './words.ts';
 
-const wrap = 'block min-w-36 max-w-64 whitespace-normal';
+const wrap = 'block min-w-36 max-w-64 wrap-anywhere whitespace-normal';
 
 const needWords: Record<FellowshipNeed, { title: (count: number) => string; detail: string }> = {
   set_up: {

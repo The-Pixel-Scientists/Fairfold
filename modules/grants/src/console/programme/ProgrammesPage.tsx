@@ -83,7 +83,7 @@ const columns: readonly Column<Row>[] = [
     sortable: true,
     rowHeader: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={programmePath(row.id)}>{row.title}</Link>
         <span className="text-sm font-normal text-muted">{row.summary}</span>
       </span>

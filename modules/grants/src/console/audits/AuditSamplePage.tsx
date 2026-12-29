@@ -158,7 +158,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
       key: 'outcome',
       header: 'Audit',
       cell: (pick) => (
-        <span className="block min-w-32 max-w-72 whitespace-normal">
+        <span className="block min-w-32 max-w-72 wrap-anywhere whitespace-normal">
           <Tag tone={outcomeTones[pick.outcome]}>{auditOutcomes[pick.outcome]}</Tag>
           {pick.note !== '' && <span className="mt-1 block text-sm">{pick.note}</span>}
           {pick.recordedAt !== null && (

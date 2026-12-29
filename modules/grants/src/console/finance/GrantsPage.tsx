@@ -85,7 +85,7 @@ export function sortedBy(query: GrantQuery, { key, direction }: SortState): Gran
   };
 }
 
-const wrap = 'block min-w-40 max-w-64 whitespace-normal';
+const wrap = 'block min-w-40 max-w-64 wrap-anywhere whitespace-normal';
 
 /** The own fields the register can filter by: list fields and yes-or-no fields. */
 const filterable = (fields: readonly CustomField[]) =>
