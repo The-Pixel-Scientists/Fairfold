@@ -5,6 +5,7 @@ import {
   Button,
   buttonClassName,
   CheckboxGroup,
+  Disclosure,
   EmptyState,
   FormField,
   Link,
@@ -85,6 +86,7 @@ function Review({
       : [];
   });
   const previewId = examples.find(({ id }) => id === choice)?.id ?? examples[0]?.id ?? '';
+  const told = waiting.filter((row) => row.decision?.feedback);
   const awards = waiting.reduce((sum, row) => sum + (row.decision?.amount?.amountMinor ?? 0), 0);
 
   async function release() {
@@ -98,10 +100,7 @@ function Review({
     setPending(true);
     setFailure([]);
     try {
-      const result = await releaseChecked(
-        roundId,
-        waiting.map((row) => row.submissionId),
-      );
+      const result = await releaseChecked(roundId, waiting);
       onReleased(
         {
           title: 'Decisions released',
@@ -173,6 +172,35 @@ function Review({
                   </span>
                 </li>
               )}
+              <li className="flex items-start gap-3 py-2">
+                <Tag tone={told.length > 0 ? 'warning' : 'neutral'}>
+                  {told.length > 0 ? 'Read' : 'No feedback'}
+                </Tag>
+                <span className="flex min-w-0 flex-col gap-2">
+                  <span>
+                    {told.length === 0
+                      ? 'None of these decisions has feedback for the applicant.'
+                      : `${String(told.length)} of ${countOf(waiting.length, 'decision')} ${told.length === 1 ? 'has' : 'have'} feedback for the applicant. It cannot be changed once it is released.`}
+                  </span>
+                  {told.length > 0 && (
+                    <Disclosure label="Read the feedback">
+                      <ul className="flex flex-col gap-3">
+                        {told.map((row) => (
+                          <li key={row.submissionId} className="flex flex-col gap-1">
+                            <span className="font-medium text-ink">
+                              {row.organisation.name}
+                              {row.decision && `: ${outcomeWord(row.decision.outcome)}`}
+                            </span>
+                            <span className="whitespace-pre-line [overflow-wrap:anywhere]">
+                              {row.decision?.feedback}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Disclosure>
+                  )}
+                </span>
+              </li>
               <li className="flex items-start gap-3 py-2 last:pb-0">
                 <Tag tone={undecided > 0 ? 'warning' : 'success'}>
                   {undecided > 0 ? 'Check' : 'All decided'}

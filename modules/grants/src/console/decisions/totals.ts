@@ -51,6 +51,16 @@ export function budgetWords(list: DecisionList): string {
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;
 
+/** "2 reasons, with feedback", or nothing where neither is recorded. */
+export function saidWords(decision: DecisionRow['decision']): string {
+  const reasons = decision?.reasons?.length ?? 0;
+  const parts = [
+    ...(reasons > 0 ? [countOf(reasons, 'reason')] : []),
+    ...(decision?.feedback ? ['with feedback'] : []),
+  ].join(', ');
+  return parts.charAt(0).toUpperCase() + parts.slice(1);
+}
+
 /** What a send did: "5 emails sent. 2 waiting to send. 1 could not be sent." */
 export function deliveryWords({ sent, failed, pending }: EmailDelivery): string {
   // A release queues its emails and they go moments later, so "0 sent" would read as a fault.

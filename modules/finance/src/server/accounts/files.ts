@@ -113,7 +113,7 @@ export function fileHandlers(
   async function fileLink(tx: Tx, lock = false) {
     const link = await linked(tx, lock);
     const { layout, organisationCurrency } = link;
-    if (!accountsPackages[link.package].journals || layout === null) {
+    if (!accountsPackages[link.package].file || layout === null) {
       throw refuse('accountsNotFile');
     }
     return { ...link, layout, currency: organisationCurrency ?? '' };
@@ -161,10 +161,11 @@ export function fileHandlers(
       payee: record.payerName ?? names.get(record.partyId ?? '') ?? '',
       payeeReference: references.get(record.partyId ?? '') ?? '',
       currency: record.currency,
-      lines: record.lines.map(({ account, name, amountMinor, options }) => ({
+      lines: record.lines.map(({ account, name, amountMinor, about, options }) => ({
         accountCode: account,
         accountName: name ?? '',
         amountMinor,
+        about,
         options: options.map((option) => ({ ...option, code: option.code ?? '' })),
       })),
     }));
@@ -353,6 +354,7 @@ export function fileHandlers(
         put_right_at: null,
         put_right_by: null,
         put_right_for: null,
+        put_right_to: null,
       })
       .where('file_id', '=', fileId)
       .execute();

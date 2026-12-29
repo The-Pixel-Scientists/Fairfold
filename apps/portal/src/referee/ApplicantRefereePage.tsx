@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Where a grant applicant's referee gives their reference (ADR 0117). It
+// does not promise that the applicant will never read it: whether a
+// reference for a grant can be kept from them is for the organisation to
+// decide when they ask.
+
+import {
+  publicApplicantReferenceRoutes as routes,
+  referenceMessages,
+} from '@pixel-scientists/grants/contracts';
+
+import { callApi } from '../api.ts';
+import { ReferencePage } from './ReferencePage.tsx';
+
+const ANONYMOUS = { anonymous: true } as const;
+const read = (key: string) =>
+  callApi(routes.readApplicantRefereePage, { body: { key } }, ANONYMOUS);
+
+export default function ApplicantRefereePage() {
+  return (
+    <ReferencePage
+      read={read}
+      give={(key, answers) =>
+        callApi(routes.giveApplicantReference, { body: { key, answers } }, ANONYMOUS)
+      }
+      decline={(key) => callApi(routes.declineApplicantReference, { body: { key } }, ANONYMOUS)}
+      oneAnswer={referenceMessages.oneAnswer}
+      nameOf={({ applicant }) => applicant}
+      why={({ applicant, organisation, programme }) => (
+        <>
+          {applicant} has applied to {organisation} for a grant from this programme: {programme}.
+          Your name was given as someone who can speak about them.
+        </>
+      )}
+      readers={({ applicant, organisation }) => (
+        <>
+          <p className="text-body text-ink">
+            The people at {organisation} who process applications read it. {applicant} is not shown
+            it here. People can ask an organisation for what it holds about them, and that may
+            include what you write, so write only what is fair and what you know to be true.
+          </p>
+          <p className="text-body text-ink">
+            Please do not write about anyone’s health or private life. {organisation} keeps your
+            reference, your name and your email address with the application. To have them taken
+            out, ask {organisation}.
+          </p>
+        </>
+      )}
+    />
+  );
+}

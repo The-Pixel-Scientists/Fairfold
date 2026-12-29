@@ -55,7 +55,7 @@ const takingRounds = (db: ApplicationsDb) =>
     );
 
 /** Those still open by the round's own closing time, which the list shows. */
-const openRounds = (db: ApplicationsDb) =>
+export const openRounds = (db: ApplicationsDb) =>
   takingRounds(db).where('r.closes_at', '>', (eb) => eb.fn<Date>('now', []));
 
 /**

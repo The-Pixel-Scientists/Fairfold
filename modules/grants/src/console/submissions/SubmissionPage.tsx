@@ -39,6 +39,7 @@ import { ConversationsPanel } from './messages/ConversationsPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { EntryLinksPanel } from './EntryLinksPanel.tsx';
+import { ReferencesTab } from '../references/ReferencesTab.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
@@ -54,6 +55,7 @@ const TABS = [
   'application',
   'eligibility',
   'partners',
+  'references',
   'finance',
   'reports',
   'risks',
@@ -113,6 +115,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const extensions = useSubmissionExtensions();
   const name = loaded?.submission.organisation.name ?? 'Submission';
   useRecordTitle(loaded?.submission.organisation.name);
+  const mayTriage = useCan('grants.applications.triage');
   const asked = useLocation().hash.slice(1);
   // Told by the reviewers card when assigning reviewers is the thing to do next.
   const [reviewersWanted, setReviewersWanted] = useState(false);
@@ -217,6 +220,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                   label: 'Partners',
                   content: <PartnersPanel submissionId={submission.id} />,
                 },
+                ...(mayTriage
+                  ? [
+                      {
+                        id: 'references',
+                        label: 'References',
+                        content: <ReferencesTab submissionId={submission.id} />,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'finance',
                   label: 'Budget, countries and payments',

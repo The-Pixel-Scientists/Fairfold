@@ -585,6 +585,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
           label="This fund over its whole life"
           figures={{ ...fund.figures, currency: fund.currency, undatedMinor: fund.undatedMinor }}
           receivedMinor={fund.receivedMinor}
+          wholeLife
         />
       </section>
       <Budgets

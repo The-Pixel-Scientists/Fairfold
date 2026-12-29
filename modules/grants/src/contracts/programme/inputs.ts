@@ -147,6 +147,9 @@ export const MAX_STAGES = 10;
 /** The most criteria a stage's rubric has. */
 export const MAX_CRITERIA = 20;
 
+/** The most characters in what one score means. */
+export const MAX_SCORE_WORDS = 300;
+
 /** The most questions answered in words a stage's rubric has. */
 export const MAX_QUESTIONS = 10;
 
@@ -196,11 +199,26 @@ export const rubricInputSchema = z.strictObject({
           weight: z.int().min(1).max(100),
           scaleMin: z.int().min(0).max(9).default(1),
           scaleMax: z.int().min(1).max(10).default(5),
+          /**
+           * What each score means, from the lowest up, one for every score on
+           * the scale; an empty one is not described. Left out, a criterion
+           * with an id keeps what it has.
+           */
+          scoreWords: z.array(paragraphs(MAX_SCORE_WORDS)).max(11).optional(),
         })
         .refine((criterion) => criterion.scaleMin < criterion.scaleMax, {
           ...says(programmeMessages.scale),
           path: ['scaleMax'],
-        }),
+        })
+        .refine(
+          ({ scoreWords = [], scaleMin, scaleMax }) =>
+            scoreWords.length === 0 || scoreWords.length === scaleMax - scaleMin + 1,
+          {
+            ...says(programmeMessages.scoreWords),
+            path: ['scoreWords'],
+            when: ({ issues }) => issues.length === 0,
+          },
+        ),
     )
     .max(MAX_CRITERIA)
     .superRefine(once((criterion) => criterion.id, 'id', programmeMessages.listedOnce)),

@@ -31,6 +31,7 @@ import {
   narrowestStep,
   percent,
 } from './dashboards.ts';
+import { DecisionTimesPanel } from './DecisionTimesPanel.tsx';
 import { programmeDashboardPath } from './paths.ts';
 import { RoundFigures } from './RoundFigures.tsx';
 
@@ -241,6 +242,7 @@ function DashboardView({ dashboard }: { dashboard: RoundDashboard }) {
         <FunnelPanel dashboard={dashboard} />
         <DaysPanel dashboard={dashboard} />
       </div>
+      <DecisionTimesPanel times={dashboard.decisionTimes} />
       <CountriesPanel dashboard={dashboard} />
       <p className="text-sm text-muted">
         Equality monitoring figures are in Insight, where small numbers are withheld so no one can

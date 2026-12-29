@@ -8,7 +8,12 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { TagTone } from '@pixel-scientists/ui';
 
-import { getGrantYears, getSubmission, listGrants } from '../../contracts/index.ts';
+import {
+  getGrantYears,
+  getSubmission,
+  listGrants,
+  signaturesToCome,
+} from '../../contracts/index.ts';
 import type {
   Award,
   Budget,
@@ -165,11 +170,19 @@ export function stepsFor(grant: Grant, today: string): Step[] {
         action: 'Offer the agreement',
       });
     } else if (award.agreement.state === 'offered') {
+      const { offeredAt, signaturesNeeded } = award.agreement;
+      const signed =
+        signaturesNeeded === 1
+          ? ''
+          : ` ${String(signaturesNeeded - signaturesToCome(award.agreement))} of ${String(signaturesNeeded)} signatures given.`;
       steps.push({
         tone: 'info',
-        title: 'Waiting for the grantee to accept the agreement',
-        ...(award.agreement.offeredAt !== null && {
-          detail: `Offered ${days(daysBetween(award.agreement.offeredAt.slice(0, 10), today))} ago.`,
+        title:
+          signaturesNeeded === 1
+            ? 'Waiting for the grantee to accept the agreement'
+            : 'Waiting for the grantee to sign the agreement',
+        ...(offeredAt !== null && {
+          detail: `Offered ${days(daysBetween(offeredAt.slice(0, 10), today))} ago.${signed}`,
         }),
         place: 'finance',
         action: 'See the agreement',

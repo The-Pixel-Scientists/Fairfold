@@ -33,6 +33,7 @@ export interface FinanceAccountsContact {
   id: Generated<string>;
   link_id: string;
   party_id: string;
+  side: Generated<string>;
   tenant_id: string;
 }
 
@@ -70,6 +71,7 @@ export interface FinanceAccountsLink {
   accounts: Generated<Json>;
   arrive_as: string;
   checked_at: Timestamp | null;
+  company_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   donors_name: Generated<string>;
@@ -78,6 +80,7 @@ export interface FinanceAccountsLink {
   file_layout: Json | null;
   fund_category_id: string | null;
   id: Generated<string>;
+  journal_id: string | null;
   key_version: number | null;
   organisation_currency: string | null;
   organisation_name: string | null;
@@ -87,10 +90,17 @@ export interface FinanceAccountsLink {
   programme_category_id: string | null;
   refreshed_at: Timestamp | null;
   sealed_secret: Buffer | null;
+  sealed_sign_in: Buffer | null;
   sends: string[];
+  sign_in_as: string | null;
+  sign_in_key_version: number | null;
+  sign_in_until: Timestamp | null;
+  signed_in_at: Timestamp | null;
+  signed_in_by: string | null;
   start_on: Timestamp;
   status: Generated<string>;
   tenant_id: string;
+  test_company: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   updated_by: string;
 }
@@ -136,6 +146,7 @@ export interface FinanceAccountsRecord {
   put_right_at: Timestamp | null;
   put_right_by: string | null;
   put_right_for: string | null;
+  put_right_to: string | null;
   reason: Generated<string>;
   sent_at: Timestamp | null;
   settles_id: string | null;
@@ -191,6 +202,23 @@ export interface FinanceBankAccountVersionApproval {
   step_id: Generated<string>;
   tenant_id: string;
   version_id: string;
+}
+
+export interface FinanceBankLine {
+  amount_minor: Int8;
+  currency: string;
+  id: Generated<string>;
+  left_on: Timestamp;
+  matched_at: Generated<Timestamp>;
+  matched_by: string;
+  tenant_id: string;
+}
+
+export interface FinanceBankLinePayment {
+  id: Generated<string>;
+  line_id: string;
+  payment_request_id: string;
+  tenant_id: string;
 }
 
 export interface FinanceLedgerLayout {
@@ -406,6 +434,8 @@ export interface DB {
   'finance.bank_account_verification': FinanceBankAccountVerification;
   'finance.bank_account_version': FinanceBankAccountVersion;
   'finance.bank_account_version_approval': FinanceBankAccountVersionApproval;
+  'finance.bank_line': FinanceBankLine;
+  'finance.bank_line_payment': FinanceBankLinePayment;
   'finance.ledger_layout': FinanceLedgerLayout;
   'finance.owed': FinanceOwed;
   'finance.owed_chase': FinanceOwedChase;

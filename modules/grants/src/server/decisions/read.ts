@@ -8,7 +8,9 @@ import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
+import { adjustedMeans } from '../assessment/patterns.ts';
 import { weightedTotal, spreadOf } from '../assessment/totals.ts';
+import { openReviewsOf } from '../assessment/withheld.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import {
@@ -32,7 +34,12 @@ interface DecisionColumns {
   readonly currency: string | null;
   readonly recorded_at: Date;
   readonly released_at: Date | null;
+  readonly updated_at: Date;
 }
+
+/** When a decision was last changed, or what is said with it was. */
+export const lastChanged = (row: Date, { changedAt }: Said): string =>
+  (changedAt !== undefined && changedAt > row ? changedAt : row).toISOString();
 
 export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   outcome: row.outcome,
@@ -41,6 +48,7 @@ export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   releasedAt: row.released_at?.toISOString() ?? null,
   reasons: [...said.reasons],
   feedback: said.feedback,
+  updatedAt: lastChanged(row.updated_at, said),
 });
 
 /** The mean weighted total and the count of each application's submitted reviews in the round. */
@@ -79,6 +87,8 @@ async function reviewsOf(
 export async function readDecisionList(
   tx: Tx,
   roundId: string,
+  /** Who is reading: a score is left out while they still have the application to review. */
+  membershipId: string,
   authority: {
     readonly workflow: AwardWorkflow;
     readonly deps: Pick<DecisionDependencies, 'boardDecisions'>;
@@ -105,6 +115,7 @@ export async function readDecisionList(
       'd.recorded_at',
       'd.recorded_by',
       'd.released_at',
+      'd.updated_at',
       'd.approval_request_id',
       'd.board_decision_id',
       'e.status as email_status',
@@ -113,6 +124,8 @@ export async function readDecisionList(
     .where('a.status', '=', 'submitted')
     .execute();
   const reviews = await reviewsOf(tx, roundId);
+  const adjusted = await adjustedMeans(tx, roundId);
+  const open = await openReviewsOf(tx, membershipId);
   const said = await saidOf(
     tx,
     rows.flatMap((row) => (row.decision_id === null ? [] : [row.decision_id])),
@@ -164,21 +177,34 @@ export async function readDecisionList(
     const organisation = names.get(row.organisation_id);
     if (organisation === undefined) return [];
     const decision =
-      row.outcome === null || row.recorded_at === null || row.decision_id === null
+      row.outcome === null ||
+      row.recorded_at === null ||
+      row.updated_at === null ||
+      row.decision_id === null
         ? null
         : toDecision(
-            { ...row, outcome: row.outcome, recorded_at: row.recorded_at },
+            {
+              ...row,
+              outcome: row.outcome,
+              recorded_at: row.recorded_at,
+              updated_at: row.updated_at,
+            },
             said.get(row.decision_id) ?? nothingSaid,
           );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
     const scored = reviews.get(row.id);
+    const withheld = scored !== undefined && open.any(row.id);
     return [
       {
         submissionId: row.id,
         organisation,
         stage: { id: row.stage_id, name: row.stage_name },
-        meanScore: scored?.mean ?? null,
+        meanScore: withheld ? null : (scored?.mean ?? null),
+        ...(adjusted.enough
+          ? { adjustedScore: withheld ? null : (adjusted.means.get(row.id) ?? null) }
+          : {}),
+        ...(withheld ? { withheld } : {}),
         reviews: scored?.reviews ?? 0,
         decision,
         email: row.email_status,
@@ -186,10 +212,11 @@ export async function readDecisionList(
       },
     ];
   });
+  const orderedBy = (row: DecisionRow) => row.adjustedScore ?? row.meanScore;
   submissions.sort(
     (a, b) =>
-      Number(a.meanScore === null) - Number(b.meanScore === null) ||
-      (b.meanScore ?? 0) - (a.meanScore ?? 0) ||
+      Number(orderedBy(a) === null) - Number(orderedBy(b) === null) ||
+      (orderedBy(b) ?? 0) - (orderedBy(a) ?? 0) ||
       a.organisation.name.localeCompare(b.organisation.name) ||
       a.submissionId.localeCompare(b.submissionId),
   );
@@ -202,6 +229,9 @@ export async function readDecisionList(
       awardMaximum: round.awardMaximum,
     },
     submissions,
+    ...(adjusted.adjusting
+      ? { adjustedScores: adjusted.enough ? ('in_use' as const) : ('too_few' as const) }
+      : {}),
     awarded: { amountMinor: awarded, currency: round.budget.currency },
     unsentEmails,
     reasons: [...(await readReasons(tx)).reasons],

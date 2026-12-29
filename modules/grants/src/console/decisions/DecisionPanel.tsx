@@ -21,7 +21,7 @@ import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
 import { OutcomeTag } from './words.tsx';
 
-type Placed = Pick<Submission, 'id' | 'status' | 'round'>;
+type Placed = Pick<Submission, 'id' | 'status' | 'round' | 'feedbackGiven'>;
 
 function Body({
   submission,
@@ -153,7 +153,7 @@ function Decision({ submission, lastStage }: { submission: Placed; lastStage: bo
   );
 }
 
-/** A submission's decision, with a way to record or change it, beside its answers. Only for someone who can record decisions. */
+/** A submission's decision, with a way to record or change it, beside its answers. Someone who cannot record decisions sees what the applicant was told, once it is released. */
 export function DecisionPanel({
   submission,
   lastStage = false,
@@ -162,7 +162,14 @@ export function DecisionPanel({
   /** The submission is at its round's last stage, where a decision is what it needs. */
   lastStage?: boolean;
 }) {
-  return useCan('grants.decisions.record') ? (
-    <Decision key={submission.id} submission={submission} lastStage={lastStage} />
+  if (useCan('grants.decisions.record')) {
+    return <Decision key={submission.id} submission={submission} lastStage={lastStage} />;
+  }
+  return submission.feedbackGiven ? (
+    <Panel title="Feedback given to the applicant">
+      <p className="max-w-prose text-body whitespace-pre-line text-ink [overflow-wrap:anywhere]">
+        {submission.feedbackGiven}
+      </p>
+    </Panel>
   ) : null;
 }

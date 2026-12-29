@@ -44,6 +44,8 @@ export interface DecisionStub extends SubmissionStub {
   decisions: Map<string, Held>;
   /** True once the person has confirmed it is them. */
   recent: boolean;
+  /** Whether the round uses adjusted scores, and has enough for them. Left out when it does not. */
+  adjusted?: 'in_use' | 'too_few';
 }
 
 export interface DecisionOptions {
@@ -141,6 +143,7 @@ export async function stubDecisions(
           organisation: item.organisation,
           stage: item.stage,
           meanScore: meanOf(index),
+          ...(stub.adjusted === 'in_use' ? { adjustedScore: meanOf(index) + 0.15 } : {}),
           reviews: 2,
           decision: held ? decisionOf(held) : null,
           email: held?.email ?? null,
@@ -155,6 +158,7 @@ export async function stubDecisions(
         currency: 'GBP',
       },
       unsentEmails: unsent(),
+      ...(stub.adjusted === undefined ? {} : { adjustedScores: stub.adjusted }),
     });
 
   const preview = (submissionId: string): Reply => {

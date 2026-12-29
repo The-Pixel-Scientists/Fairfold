@@ -21,6 +21,14 @@ type Tables = {
     answers: unknown;
     submitted_at: Date | null;
     submitted_late: boolean;
+    external_reference: string | null;
+  };
+  'grants.decision': {
+    id: string;
+    application_id: string;
+    outcome: string;
+    released_at: Date | null;
+    recorded_at: Date;
   };
   'grants.round': { id: string; programme_id: string; title: string };
   'grants.programme': { id: string; title: string };

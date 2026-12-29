@@ -60,6 +60,7 @@ type DecisionTables = {
     /** The board's decision in Governance that approves the award (migration 0387). */
     board_decision_id: string | null;
     created_by: string;
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'grants.decision_email': {
@@ -84,6 +85,7 @@ type DecisionTables = {
     reasons: string[];
     feedback: string;
     created_by: string;
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'grants.decision_reason_setting': {

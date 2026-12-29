@@ -11,8 +11,8 @@
 // grants payable, so a payment on it comes off there and its cost is not
 // counted twice.
 //
-// A package that takes a file (ADR 0088) is given nothing but journals, so
-// each record gets the other side as well: debits above nothing and credits
+// Sage Intacct (ADR 0120) and a package that takes a file (ADR 0088) are
+// given nothing but journals, so each record gets the other side as well: debits above nothing and credits
 // below it, which add up to nothing.
 
 import { splitMinor } from '@pixel-scientists/domain/platform';
@@ -73,12 +73,12 @@ export interface Entry extends Source {
 
 /** An account, category or option of the package's, as it was last read. */
 export interface PackageItem {
-  readonly kind: 'account' | 'bank' | 'category' | 'option';
+  readonly kind: 'account' | 'bank' | 'category' | 'option' | 'journal';
   readonly id: string;
   readonly parentId: string | null;
   readonly name: string;
   readonly class: string | null;
-  /** An option's code, for a list entered by hand. */
+  /** An option's code, where people know it by one. */
   readonly code?: string | null;
 }
 
@@ -94,6 +94,10 @@ export interface Setup {
   readonly currency: string | null;
   /** Whether the package takes journals alone. */
   readonly journals: boolean;
+  /** Whether it takes only the currency its accounts are in. */
+  readonly oneCurrency: boolean;
+  /** Whether a member chooses the journal its entries go in. */
+  readonly picksJournal: boolean;
   /** Where income goes that nobody chose a fund for. */
   readonly incomeFundId: string | null;
   readonly items: readonly PackageItem[];
@@ -111,7 +115,11 @@ export interface Coded {
 
 export function codeEntry(entry: Entry, setup: Setup): Coded {
   const coded = linesOf(entry, setup);
-  return setup.journals ? asJournal(entry, coded, setup) : coded;
+  const { lines, holds, uncoded } = setup.journals ? asJournal(entry, coded, setup) : coded;
+  const found = new Set(holds);
+  if (setup.oneCurrency && entry.currency !== setup.currency) found.add('other_currency');
+  if (setup.picksJournal && setup.settings.journalId === null) found.add('no_journal');
+  return { lines, holds: [...found], uncoded };
 }
 
 /** The kinds that bring money or a debt in, so what they are for is the credit. */
@@ -144,7 +152,6 @@ function asJournal(entry: Entry, { lines, holds, uncoded }: Coded, setup: Setup)
       ? [...bank, ...others.map(turned)]
       : [...others, ...bank.map(turned)];
   })();
-  if (entry.currency !== setup.currency) found.add('other_currency');
   const named = sides.map((line) => {
     const item = setup.items.find(
       ({ kind, id }) => kind === (line.bank ? 'bank' : 'account') && id === line.account,
@@ -164,6 +171,19 @@ const incomeWords = {
   fee: 'Payment fees',
   other: 'Not broken down',
 } as const satisfies Record<AccountsIncome['lines'][number]['kind'], string>;
+
+/** The account and the category option that a fund's income has of its own, or that of income with none. */
+export function incomeGoesTo(
+  fundId: string | null,
+  { settings, incomeFundId, mappingOf }: Pick<Setup, 'settings' | 'incomeFundId' | 'mappingOf'>,
+): string {
+  const goesTo = fundId ?? incomeFundId;
+  const fund = goesTo === null ? undefined : mappingOf('fund', goesTo);
+  return JSON.stringify([
+    fund?.incomeAccountCode ?? null,
+    settings.fundCategoryId === null ? null : (fund?.optionId ?? null),
+  ]);
+}
 
 /**
  * The parts of some income. Where money came in, what takes away from it is

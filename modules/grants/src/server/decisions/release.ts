@@ -30,7 +30,8 @@ import {
   standingOf,
 } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { money } from './read.ts';
+import { lastChanged, money } from './read.ts';
+import { nothingSaid, saidOf } from './reasons.ts';
 import { queueEmails } from './send.ts';
 import { decisionsDb } from './tables.ts';
 
@@ -38,6 +39,8 @@ const refusals = {
   notReleasable:
     'This submission has no decision waiting to be released in this round. Remove it and try again.',
   none: 'No decisions were released. Remove the ones listed and try again.',
+  since:
+    'No decisions were released. Someone has changed one since you opened this page. Reload it to read them again, because a release is final.',
   heldBack:
     'No decisions were released. Some awards are not yet approved under your delegated authority: release the others, or get these approved first.',
 } as const;
@@ -69,6 +72,7 @@ export function releaseHandlers(deps: DecisionDependencies) {
         'd.recorded_by',
         'd.approval_request_id',
         'd.board_decision_id',
+        'd.updated_at',
         'a.id as application_id',
         'a.organisation_id',
         'a.applicant_person_id',
@@ -89,6 +93,20 @@ export function releaseHandlers(deps: DecisionDependencies) {
           : [{ field: `body.submissionIds.${index}`, message: refusals.notReleasable }],
       );
       if (problems.length > 0) throw deps.refuse(409, refusals.none, problems);
+    }
+
+    const { readAt } = input.body;
+    if (readAt !== undefined) {
+      const said = await saidOf(
+        tx,
+        decisions.map((decision) => decision.id),
+      );
+      const since = decisions.some(
+        (decision) =>
+          readAt === null ||
+          lastChanged(decision.updated_at, said.get(decision.id) ?? nothingSaid) > readAt,
+      );
+      if (since) throw deps.refuse(409, refusals.since);
     }
 
     const awards = decisions.flatMap((decision) =>

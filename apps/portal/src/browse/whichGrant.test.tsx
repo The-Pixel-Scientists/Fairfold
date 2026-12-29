@@ -7,7 +7,7 @@ import {
   publicRoundCheckListSchema,
   publicRoundListSchema,
 } from '@pixel-scientists/grants/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -100,7 +100,7 @@ describe('checking which grants fit', () => {
     const user = userEvent.setup();
     await open();
     expect(
-      screen.getByText('Your answers stay on this page. We don’t see them or keep them.'),
+      screen.getByText(/^We don’t see your answers\. They go when you close or reload this page/),
     ).toBeTruthy();
     expect(screen.getAllByRole('group', { name: /Have we funded you this year/ })).toHaveLength(1);
     expect(screen.getByText('For Village halls')).toBeTruthy();
@@ -158,6 +158,47 @@ describe('checking which grants fit', () => {
     expect(screen.getByText(wrong)).toBeTruthy();
     await user.tab();
     expect(screen.getByText('Enter an amount in numbers, like 5,000.')).toBeTruthy();
+  });
+
+  it.each(['£5k', '-5', '0'])('never calls it a fit while the amount says %s', async (typed) => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('radio', { name: 'A person, applying for themselves' }));
+    await choose(user, /Have we funded you this year/, 'No');
+    expect(card('New artists').getByText('Looks like a fit')).toBeTruthy();
+    await user.type(screen.getByRole('textbox', { name: /How much do you need/ }), typed);
+    expect(card('New artists').getByText('1 more answer needed')).toBeTruthy();
+    expect(card('New artists').queryByRole('link', { name: /apply/i })).toBeNull();
+  });
+
+  it('asks only what the grants for that kind of applicant ask', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('radio', { name: 'A person, applying for themselves' }));
+    expect(screen.queryByRole('group', { name: /Do you own the hall/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /postcode/ })).toBeNull();
+    expect(screen.getByRole('group', { name: /Have we funded you this year/ })).toBeTruthy();
+  });
+
+  it('leads from a grant that fits to applying, and keeps the answers for coming back', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('radio', { name: 'A person, applying for themselves' }));
+    await choose(user, /Have we funded you this year/, 'No');
+    const fits = card('New artists');
+    expect(fits.getByRole('link', { name: /^Sign in to apply/ }).getAttribute('href')).toContain(
+      encodeURIComponent(`/programmes/${ARTISTS}`),
+    );
+    expect(card('Village halls').queryByRole('link', { name: /apply/i })).toBeNull();
+
+    await user.click(fits.getByRole('link', { name: /^Read more/ }));
+    await waitFor(() => {
+      expect(window.location.pathname).toContain(ARTISTS);
+    });
+    window.history.back();
+    await screen.findByRole('heading', { level: 3, name: 'New artists' });
+    expect(card('New artists').getByText('Looks like a fit')).toBeTruthy();
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toMatch(/individuals|funded/i);
   });
 
   it('sends nothing the visitor types, and keeps none of it', async () => {

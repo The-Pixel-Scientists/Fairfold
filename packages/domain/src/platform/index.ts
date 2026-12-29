@@ -37,7 +37,7 @@ export {
   type PlatformAuditAction,
 } from './audit.ts';
 export { productName, suiteName } from './brand.ts';
-export { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+export { cellWords, columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
 export type { CsvRow } from './csv.ts';
 export {
   foundBy,
@@ -90,6 +90,8 @@ export {
 export {
   CSV_BYTE_ORDER_MARK,
   csvCell,
+  csvDay,
+  csvMoment,
   csvLine,
   csvText,
   listDownloadSchema,
@@ -97,6 +99,7 @@ export {
   listKeySchema,
   MAX_LIST_DOWNLOAD_ROWS,
   MAX_LIST_FILTERS,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
   type ListDownload,

@@ -16,6 +16,8 @@
 // reads the tenant's time zone, the publisher details and a released
 // award's round and programme, and erasure deletes monitoring answers by
 // application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
+// It also reads which variation changed an award and each grant's status
+// (migration 0555).
 // The export reads a revision request, and its check runs as the worker
 // when the worker changes an application (migration 0300).
 // The cross-tenant tests of grants.decision, grants.decision_email,
@@ -123,6 +125,24 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'moved_at',
     'moved_by',
   ],
+  // Migration 0555: the publication job counts an award as the grants
+  // register shows it. A variation's reason and who recorded a status stay out.
+  'grants.variation': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'award_after_minor',
+    'settled_at',
+  ],
+  'grants.grant_status': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'effective_on',
+    'created_at',
+  ],
   'grants.application_file': [
     'tenant_id',
     'id',
@@ -198,6 +218,10 @@ const RELEASE_EMAIL_RIGHTS = [
   // And who worked on an application, handovers and a grantee's variation
   // requests (migration 0381).
   'SELECT on grants.application_colleague',
+  // The agreements somebody signed, and clearing their role when they are erased (migration 0540).
+  'SELECT on grants.agreement_signature',
+  'UPDATE on column grants.agreement_signature.role',
+  'UPDATE on column grants.agreement_signature.signer_name',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
   // A fellow's subject data, and erasing what a review says of them (migration 0403).
@@ -209,6 +233,18 @@ const RELEASE_EMAIL_RIGHTS = [
   // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
   'SELECT on grants.decision_feedback',
   'UPDATE on column grants.decision_feedback.feedback',
+  // The people an applicant named, and erasing them with what they wrote (migration 0532). It
+  // never reads what a referee said.
+  'SELECT on grants.named_referee',
+  'DELETE on grants.named_referee',
+  ...['tenant_id', 'id', 'application_id'].map(
+    (name) => `SELECT on column grants.reference.${name}`,
+  ),
+  'DELETE on grants.reference',
+  ...['tenant_id', 'id', 'reference_id'].map(
+    (name) => `SELECT on column grants.reference_answer.${name}`,
+  ),
+  'DELETE on grants.reference_answer',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',

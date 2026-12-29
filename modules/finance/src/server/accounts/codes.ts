@@ -68,7 +68,7 @@ export function codeHandlers(
   async function fileLink(tx: Tx): Promise<AccountsLink & { layout: FileLayout }> {
     const link = await linked(tx, true);
     const { layout } = link;
-    if (!accountsPackages[link.package].journals || layout === null) {
+    if (!accountsPackages[link.package].file || layout === null) {
       throw deps.refuse(409, financeRefusals.accountsNotFile);
     }
     return { ...link, layout };

@@ -35,4 +35,21 @@ describe('csvOf', () => {
       expect(csvOf({ ...facts, ...change }).csv).not.toContain('your grants');
     }
   });
+
+  it('writes names as the other lists do, and is the same file as before for plain ones', () => {
+    const named = (label: string) =>
+      csvOf({ ...facts, rows: [{ key: 'x', label, ...total }] }).csv.split('\r\n')[1];
+    expect(named('North East')).toBe('North East,5,10000,3,5000');
+    expect(named('  =Trust')).toBe("'  =Trust,5,10000,3,5000");
+    expect(named('＝Trust')).toBe("'＝Trust,5,10000,3,5000");
+    expect(named('Trust, "The"')).toBe('"Trust, ""The""",5,10000,3,5000');
+    expect(csvOf(facts).csv).toBe(
+      "\uFEFFPlace,Others' grants,Others' grants (GBP),Your grants,Your grants (GBP)\r\n" +
+        'North East,5,10000,3,5000\r\n' +
+        'Total,5,10000,3,5000\r\n' +
+        '\r\n' +
+        'Financial years 2025/26 to 2026/27\r\n' +
+        `"${OTHERS}"\r\n"${OURS}"\r\n`,
+    );
+  });
 });

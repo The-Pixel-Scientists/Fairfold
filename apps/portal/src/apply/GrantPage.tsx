@@ -57,7 +57,7 @@ import {
   sentPath,
   spendPath,
 } from '../paths.ts';
-import { reportWaiting } from './grantLink.tsx';
+import { reportWaiting, toSign } from './grantLink.tsx';
 import { reportStanding } from './reportStanding.ts';
 import { maybe } from './maybe.ts';
 import { MessagesLink } from './messagesLink.tsx';
@@ -133,16 +133,17 @@ interface Task {
 /** What the funder is waiting for from the grantee, most pressing first. */
 function tasksOf({ application, reports, agreement, figures }: Loaded, word: Word): Task[] {
   const tasks: Task[] = [];
-  if (agreement?.agreement?.state === 'offered') {
+  if (agreement?.agreement && toSign(agreement)) {
+    const several = agreement.agreement.signaturesNeeded > 1;
     tasks.push({
       key: 'agreement',
-      words: `Accept your ${word('award.agreement').toLowerCase()}`,
+      words: `${several ? 'Sign' : 'Accept'} your ${word('award.agreement').toLowerCase()}`,
       detail: agreement.agreement.offeredAt
         ? `Offered ${dateWords(agreement.agreement.offeredAt)}`
         : 'Offered',
       to: agreementPath(application.id),
       tone: 'warning',
-      tag: 'To accept',
+      tag: several ? 'To sign' : 'To accept',
     });
   }
   for (const report of reports ?? []) {
@@ -353,7 +354,9 @@ function Payments({
           {word('award.agreement')}:{' '}
           {terms.state === 'accepted' && terms.acceptedAt !== null
             ? `accepted ${dateWords(terms.acceptedAt)}.`
-            : 'waiting for you to accept it.'}{' '}
+            : toSign(agreement)
+              ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
+              : 'waiting for others at your organisation to sign it.'}{' '}
           <Link to={agreementPath(application.id)}>Read it</Link>
         </p>
       )}

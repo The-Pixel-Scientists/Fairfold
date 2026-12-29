@@ -73,7 +73,9 @@ Option 3 (migration 0500).
   the funds the gifts went to. Fund Accounting gets totals for a day and never a
   donor.
 - A gift with no fund goes to the one the organisation chose for that. If it
-  chose none, the landing page says how much there is.
+  chose none, the landing page says how much there is. The choice has no date of
+  its own, so changing it moves old gifts too. The page says so first. A new
+  balance on both funds settles what is left in each, as for anything else.
 
 ### Income in the accounts
 
@@ -88,9 +90,13 @@ The accounts link can send income (migration 0501).
 - **No donor is named to the accounts.** Gifts go under one name the
   organisation chooses. Only HMRC, or a service that pays the money over, goes
   under its own.
-- If a gift changes after it was sent, or is given to another fund, the record
-  shows as different. As in ADR 0073, Fairfold says so and corrects nothing in
-  the accounts.
+- If a gift's amount, day, currency or fund changes after it was sent, the
+  record shows as different. As in ADR 0073, Fairfold says so and corrects
+  nothing in the accounts. A move between funds that share an income account and
+  a category is no change there, so it does not show. Once a member says the accounts were put right, the
+  record keeps what the income came to then (migration 0502), so that the next
+  change shows as well.
+- What was sent is compared whatever the link's start date has moved to since.
 - Sending income is off until someone turns it on.
 
 ### What ADR 0041 still forbids

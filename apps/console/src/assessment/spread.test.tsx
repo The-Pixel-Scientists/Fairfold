@@ -217,4 +217,25 @@ describe('the score spread of a round', () => {
       screen.getByRole('heading', { level: 2, name: 'You cannot manage reviewers' }),
     ).toBeTruthy();
   });
+
+  it('keeps the scores of an application back until the reader has submitted their own review', async () => {
+    stubApi(
+      pageReads([
+        spreadRow(1, {
+          withheld: true,
+          totals: [],
+          lowest: null,
+          highest: null,
+          range: null,
+          mean: null,
+        }),
+      ]),
+    );
+    openConsole(PATH);
+
+    expect(await screen.findByText('Hidden until you submit your review')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Show scores/ }).disabled).toBe(
+      true,
+    );
+  });
 });

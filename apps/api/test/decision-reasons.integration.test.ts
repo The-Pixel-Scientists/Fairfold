@@ -10,9 +10,11 @@ import { staleProblem } from '@pixel-scientists/domain/api';
 import {
   shippedDecisionReasons,
   type Application,
+  type Decision,
   type DecisionReason,
   type ReasonFigures,
   type SavedDecisionReasons,
+  type Submission,
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -78,6 +80,10 @@ describe('reasons and feedback on a decision', () => {
     await answer(t.release(roundId));
     const after = await inPortal(submissionId);
     expect(after.outcome).toEqual({ result: 'declined', feedback: FEEDBACK });
+    const read = await answer<Submission>(
+      t.send(t.managerA, 'GET', `/console/submissions/${submissionId}`),
+    );
+    expect(read.feedbackGiven).toBe(FEEDBACK);
     expect(JSON.stringify(after)).not.toContain('need_unclear');
 
     const late = await t.record(submissionId, { outcome: 'declined', feedback: 'Too late.' });
@@ -100,19 +106,82 @@ describe('reasons and feedback on a decision', () => {
     expect(changed[1]?.changes).toEqual({
       'grants.decision_feedback.reasons': { before: ['other'], after: ['need_unclear'] },
     });
+    // That the feedback changed, and nothing of what it says.
+    expect(changed[0]?.changes).toHaveProperty(['grants.decision_feedback.feedback'], {});
     expect(JSON.stringify([...recorded, ...changed])).not.toContain('Synthetic feedback');
   });
 
-  it('drops the reasons when a decline becomes an award, and keeps the feedback', async () => {
+  it('drops the reasons when a decline becomes an award, and the feedback with any new outcome', async () => {
     const { submissionId } = await oneSubmission();
     await t.recorded(submissionId, { outcome: 'declined', reasons: ['other'], feedback: FEEDBACK });
     expect(await t.recorded(submissionId, accepted(15_000))).toMatchObject({
       outcome: 'accepted',
       reasons: [],
-      feedback: FEEDBACK,
+      feedback: '',
     });
+    // Feedback goes out with another outcome only when somebody sends it again.
+    await t.recorded(submissionId, { outcome: 'waitlisted', feedback: 'You are on our list.' });
+    const declined = await t.recorded(submissionId, { outcome: 'declined' });
+    expect(declined).toMatchObject({ feedback: '' });
     const award = { ...accepted(15_000), reasons: ['other'] };
     expect((await t.record(submissionId, award)).statusCode).toBe(400);
+  });
+
+  it('refuses feedback written over a copy somebody else has changed since', async () => {
+    const { submissionId } = await oneSubmission();
+    const first = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const save = (feedback: string, openedAt: string | undefined) =>
+      t.send(
+        t.managerA,
+        'PUT',
+        `/console/submissions/${submissionId}/decision`,
+        { outcome: 'declined', feedback },
+        'console',
+        null,
+        undefined,
+        { 'opened-at': openedAt ?? '' },
+      );
+    const second = await answer<Decision>(save('Two.', first.updatedAt));
+    expect(second.updatedAt).not.toBe(first.updatedAt);
+    const late = await save('Three.', first.updatedAt);
+    expect(late.statusCode).toBe(409);
+    expect(await answer<Decision>(save('Three.', second.updatedAt))).toMatchObject({
+      feedback: 'Three.',
+    });
+  });
+
+  it('refuses several, by name, where one was changed since it was read', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    const first = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const several = (readAt: string | null | undefined) =>
+      t.send(t.managerA, 'POST', `/console/rounds/${roundId}/decisions`, {
+        decisions: [{ submissionId, decision: { outcome: 'declined' }, readAt }],
+      });
+    const second = await t.recorded(submissionId, { outcome: 'waitlisted', feedback: 'Two.' });
+    for (const stale of [first.updatedAt, null]) {
+      const refused = await several(stale);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json<Problem>().errors).toMatchObject([
+        { field: 'body.decisions.0.decision' },
+      ]);
+    }
+    const [kept] = (await t.list(roundId)).submissions;
+    expect(kept?.decision).toMatchObject({ outcome: 'waitlisted', feedback: 'Two.' });
+    await answer(several(second.updatedAt));
+  });
+
+  it('releases only what was read, since a release is final', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    const read = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const now = await t.recorded(submissionId, { outcome: 'declined', feedback: 'Two.' });
+    const chosen = { release: 'chosen', submissionIds: [submissionId] };
+    for (const body of [chosen, { release: 'all' }]) {
+      const late = await t.release(roundId, { ...body, readAt: read.updatedAt });
+      expect(late.statusCode).toBe(409);
+    }
+    expect((await inPortal(submissionId)).outcome).toBeNull();
+    await answer(t.release(roundId, { ...chosen, readAt: now.updatedAt }));
+    expect((await inPortal(submissionId)).outcome).toMatchObject({ feedback: 'Two.' });
   });
 
   it('refuses a reason that is not offered, and keeps one switched off since', async () => {

@@ -21,7 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { typeLabel } from '@pixel-scientists/ui/form-builder';
+import { kindOf, typeLabel } from '@pixel-scientists/ui/form-builder';
 
 import { loadQuestionBank } from './loaders.ts';
 import { bankQuestionPath } from './paths.ts';
@@ -30,7 +30,7 @@ import { formsCount, usesOf, usesText } from './words.ts';
 const wrap = 'block min-w-48 max-w-xl whitespace-normal';
 
 function BankView({ bank }: { bank: QuestionBank }) {
-  const types = [...new Set(bank.questions.map((item) => item.question.type))];
+  const types = [...new Set(bank.questions.map((item) => kindOf(item.question)))];
   const view = useListView({
     list: 'question_bank',
     noun: { one: 'question', other: 'questions' },
@@ -53,7 +53,7 @@ function BankView({ bank }: { bank: QuestionBank }) {
         label: 'Type',
         all: 'Every type',
         options: types.map((type) => ({ value: type, label: typeLabel(type) })),
-        matches: (row, value) => row.question.type === value,
+        matches: (row, value) => kindOf(row.question) === value,
       },
       {
         key: 'state',
@@ -77,7 +77,7 @@ function BankView({ bank }: { bank: QuestionBank }) {
     },
     csv: [
       { header: 'Question', value: (row) => row.question.label },
-      { header: 'Type', value: (row) => typeLabel(row.question.type) },
+      { header: 'Type', value: (row) => typeLabel(kindOf(row.question)) },
       { header: 'Topic', value: (row) => row.topic ?? '' },
       { header: 'Version', value: (row) => row.version },
       { header: 'Application forms', value: (row) => row.uses.applicationForms },
@@ -104,7 +104,7 @@ function BankView({ bank }: { bank: QuestionBank }) {
         </span>
       ),
     },
-    { key: 'type', header: 'Type', cell: (row) => typeLabel(row.question.type) },
+    { key: 'type', header: 'Type', cell: (row) => typeLabel(kindOf(row.question)) },
     {
       key: 'uses',
       header: 'Asked in',

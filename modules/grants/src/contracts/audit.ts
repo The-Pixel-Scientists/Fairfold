@@ -18,6 +18,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.task_templates_changed',
   'grants.round.flow_changed',
   'grants.stage.rubric_changed',
+  'grants.stage.adjusted_scores_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
   'grants.form_version.created',
@@ -68,6 +69,17 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.publisher_setting.changed',
   'grants.change_setting.changed',
   'grants.decision_reason_setting.changed',
+  // References for applicants (ADR 0117): that somebody was named, asked or
+  // answered, never who they are or what they wrote.
+  'grants.reference_setting.changed',
+  'grants.named_referee.added',
+  'grants.named_referee.removed',
+  'grants.reference.asked',
+  'grants.reference.asked_again',
+  'grants.reference.given',
+  'grants.reference.declined',
+  'grants.reference.removed',
+  'grants.agreement_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
   'grants.adjustment.granted',
@@ -113,6 +125,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.agreement_saved',
   'grants.application.agreement_offered',
   'grants.application.agreement_taken_back',
+  'grants.application.agreement_signed',
   'grants.application.agreement_accepted',
   'grants.application.conditions_changed',
   'grants.application.condition_decided',
