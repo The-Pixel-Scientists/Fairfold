@@ -10,6 +10,7 @@
 // session. Merged and erased parties are never found. A hit is an id and a
 // label: the server audits person results, never the provider.
 
+import { likeContaining } from '@pixel-scientists/domain/platform';
 import {
   clipLabel,
   defineSearchProvider,
@@ -72,14 +73,7 @@ async function findOrganisations(db: PartyDb, { term, audience, limit }: SearchR
       eb.or([
         ...(fields.includes('name')
           ? [
-              eb(
-                eb.fn<number>('strpos', [
-                  eb.fn<string>('lower', [eb.ref('o.name')]),
-                  eb.fn<string>('lower', [eb.val(term)]),
-                ]),
-                '>',
-                0,
-              ),
+              eb(eb.ref('o.name'), 'ilike', likeContaining(term)),
               eb(
                 eb.fn<number>('ext.similarity', [eb.ref('o.name'), eb.val(term)]),
                 '>=',
@@ -125,14 +119,7 @@ async function findPeople(db: PartyDb, { term, audience, limit }: SearchRequest)
       return eb.or([
         ...(names
           ? [
-              eb(
-                eb.fn<number>('strpos', [
-                  eb.fn<string>('lower', [name]),
-                  eb.fn<string>('lower', [eb.val(term)]),
-                ]),
-                '>',
-                0,
-              ),
+              eb(name, 'ilike', likeContaining(term)),
               eb(eb.fn<number>('ext.similarity', [name, eb.val(term)]), '>=', NAME_SIMILARITY),
             ]
           : []),
