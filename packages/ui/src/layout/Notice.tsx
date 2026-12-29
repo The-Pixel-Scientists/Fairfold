@@ -108,7 +108,8 @@ export function Notice({
     >
       <NoticeMark tone={tone} icon={icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-body text-ink">
-        <p className="font-medium">{title}</p>
+        {/* A title often carries a record's name: one long unbroken word in it must not push the page sideways. */}
+        <p className="font-medium wrap-anywhere">{title}</p>
         {children !== undefined && <div>{children}</div>}
       </div>
       {action ? <div className="basis-full sm:basis-auto">{action}</div> : null}
