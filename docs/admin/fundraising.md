@@ -283,13 +283,15 @@ up**: the gifts, less fees and refunds.
 | --------------------- | ------------------------------------------------------------------- |
 | **On its way**        | The service has sent it and the bank does not have it yet           |
 | **Payments to check** | It has arrived, and something in it still waits for you             |
-| **Matched**           | Everything in it is settled. What is in it, and the funds, are fixed |
+| **Matched**           | Everything in it is settled. What is in it is fixed                 |
 | **Did not arrive**    | The service could not pay it in. Look at your account there         |
 
 Where something still waits, **Say what they are** on its page lists only the
 payments in that payout.
 
-To move money to another fund once a payout is matched, do it in Fund Accounting.
+You can still change the fund of a gift in a matched payout. If the payout has gone
+to your accounts package, the link then shows it as different, so that you can put
+it right there.
 
 A line that says **Not listed by the service** is money it did not explain. That is
 often a balance brought forward, or payments from before the day you started
@@ -311,8 +313,8 @@ Gifts are listed here for six months, or for as long as you can still claim on t
 if you [claim on small donations](#claim-on-small-cash-donations). If there are
 older ones, Fairfold says how many, and **Show them too** lists them.
 
-The fund of a gift is fixed while it is paid in. **Undo this paying-in** on its page
-puts the gifts back. You cannot undo it once:
+You can change the fund of a gift that is paid in, but not its amount. **Undo this
+paying-in** on its page puts the gifts back. You cannot undo it once:
 
 - one of the gifts in it was taken out;
 - small donations in it are on a claim;

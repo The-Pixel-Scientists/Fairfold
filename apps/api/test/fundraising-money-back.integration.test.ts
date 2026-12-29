@@ -147,7 +147,7 @@ const take = (...rows: PaymentFileRow[]) =>
       methodKey: 'platform',
       campaignId: null,
       fundId: null,
-      claimsGiftAid: false,
+      claimsGiftAid: rows.some(({ giftAidMinor }) => giftAidMinor > 0),
       receipts: false,
       rows,
     }),
@@ -157,7 +157,10 @@ const payments = async (query = '?show=all') =>
   (await answer<PaymentList>(call('GET', `/gift-payments${query}`))).payments;
 const payment = async (reference: string): Promise<PaymentRow> => {
   // A refund's own reference has what it is after it.
-  const found = (await payments()).find((each) => each.reference.split('/')[0] === reference);
+  const every = await payments();
+  const found =
+    every.find((each) => each.reference === reference) ??
+    every.find((each) => each.reference.split('/')[0] === reference);
   if (found === undefined) throw new Error(`No payment ${reference}.`);
   return found;
 };
@@ -279,10 +282,28 @@ describe('a payout that was matched', () => {
     await take(row('M1', { payout }), row('M2', { amountMinor: 700, payout }));
     await answer(leaveOut('M2'));
     const open = await record('M1');
-    await refused(changeGift(open, { fundId: hall }), fundraisingRefusals.giftFundFixed);
     expect((await changeGift(open, { note: 'Thanked at the door.' })).statusCode).toBe(200);
     await refused(leaveOut('M1'), fundraisingRefusals.paymentMatched);
     await refused(bringBack('M2'), fundraisingRefusals.paymentMatched);
+  });
+
+  it('lets the fund of a gift in it be put right, with the Gift Aid the site paid', async () => {
+    const payout = { reference: 'PM5', on: on(2) };
+    await take(row('M5', { amountMinor: 1600, giftAidMinor: 400, payout }));
+    const made = await record('M5');
+    const before = await fundNet(hall);
+    const inPayout = async () =>
+      (await sums()).find(({ arrivedOn, netMinor }) => arrivedOn === on(2) && netMinor === 2000);
+    const sent = await inPayout();
+    expect(sent?.lines.map(({ fundId }) => fundId)).toEqual([null, null]);
+
+    expect((await changeGift(made, { fundId: hall })).statusCode).toBe(200);
+    expect(await fundNet(hall)).toBe(before + 2000);
+    // The same payout, amounts and all, now says it was for the hall.
+    expect(await inPayout()).toEqual({
+      ...sent,
+      lines: sent?.lines.map((line) => ({ ...line, fundId: hall })),
+    });
   });
 
   it('lets a fund be put right while there is still a payment in it to check', async () => {
@@ -299,15 +320,14 @@ describe('a payout that was matched', () => {
 });
 
 describe('a paying-in', () => {
-  it('fixes the funds of its gifts, until it is undone', async () => {
+  it('lets the fund of a gift in it be put right, and never the amount', async () => {
     const one = await give();
-    const slip = await answer<Deposit>(payIn([one.id]), 201);
-    await refused(
-      changeGift(await gift(one.id), { fundId: hall }),
-      fundraisingRefusals.giftFundPaidIn,
-    );
-    expect((await undo(slip.id)).statusCode).toBe(204);
+    await answer<Deposit>(payIn([one.id]), 201);
     expect((await changeGift(await gift(one.id), { fundId: hall })).statusCode).toBe(200);
+    await refused(
+      changeGift(await gift(one.id), { fundId: hall, amountMinor: 1100 }),
+      fundraisingRefusals.giftAmountFixed,
+    );
   });
 
   it('is not undone once one of its gifts went back', async () => {

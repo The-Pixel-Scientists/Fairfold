@@ -209,10 +209,6 @@ export const fundraisingRefusals = {
   giftHasPayment:
     'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
   giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',
-  giftFundPaidIn:
-    'This gift was paid in with others, so its fund stays as it is. Undo the paying-in first, then change the fund.',
-  giftFundFixed:
-    'This gift is in a payout that has been matched, so its fund stays as it is. Move the money to the right fund in Fund Accounting instead.',
   paymentMatched:
     'One of these payments is in a payout that has been matched, so what was said about it stays as it is. If the money went back since, take the gift out instead.',
   paymentPutRight:

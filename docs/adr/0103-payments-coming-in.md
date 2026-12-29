@@ -105,7 +105,8 @@ Options 3, 5 and 7 (migration 0505).
 - Stripe and GoCardless say what is in each payout. PayPal does not, so
   everything since the last withdrawal is taken to be in the next.
 - A payout is **matched** once it has arrived and nothing in it waits. What is
-  in it is then fixed. Only a matched payout goes to the accounts, as one sum
+  in it is then fixed, except which fund a gift is for. The accounts link shows a
+  payout that was sent before its fund changed. Only a matched payout goes to the accounts, as one sum
   with a line for each fund, the fees, and what went back.
 - Cash, cheques and anything else that reaches the bank with other gifts is
   **paid in together** by hand, with the slip's number and any charge. Each way

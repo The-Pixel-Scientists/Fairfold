@@ -635,24 +635,6 @@ export function giftHandlers(deps: FundraisingDependencies) {
       .where('kind', 'in', [...incomingKinds])
       .executeTakeFirst()) !== undefined;
 
-  /** Whether the gift, or the Gift Aid a site paid on it, is in a payout that has been matched. */
-  const isMatched = async (tx: Tx, giftId: string): Promise<boolean> =>
-    (await fundraisingDb(tx)
-      .selectFrom('fundraising.payment as p')
-      .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
-      .leftJoin('fundraising.payment as about', (join) =>
-        join
-          .onRef('about.platform', '=', 'p.platform')
-          .onRef('about.external_id', '=', 'p.payment_ref')
-          .on('about.kind', '=', 'payment')
-          .on('p.kind', '=', 'gift_aid'),
-      )
-      .select('p.id')
-      .where('d.matched_at', 'is not', null)
-      .where((eb) => eb.or([eb('p.gift_id', '=', giftId), eb('about.gift_id', '=', giftId)]))
-      .limit(1)
-      .executeTakeFirst()) !== undefined;
-
   const claimOn = (tx: Tx, giftId: string) =>
     fundraisingDb(tx)
       .selectFrom('fundraising.claim_line as l')
@@ -679,10 +661,6 @@ export function giftHandlers(deps: FundraisingDependencies) {
       (before.deposit_id !== null || (await hasPayment(tx, giftId)))
     ) {
       throw deps.refuse(409, fundraisingRefusals.giftAmountFixed);
-    }
-    if (before.fund_id !== body.fundId) {
-      if (before.deposit_id !== null) throw deps.refuse(409, fundraisingRefusals.giftFundPaidIn);
-      if (await isMatched(tx, giftId)) throw deps.refuse(409, fundraisingRefusals.giftFundFixed);
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);
