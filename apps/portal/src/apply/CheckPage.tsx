@@ -31,6 +31,7 @@ import {
   budgetPath,
   countriesPath,
   eligibilityPath,
+  fromCheck,
   sectionPath,
   submittedPath,
 } from '../paths.ts';
@@ -104,7 +105,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
   const shown = shownIds(definition, answers);
   const eligibility = checkEligibility(definition, answers);
   const fixes = toFix(screens, problemsOf(definition, answers, 'submit')).map((fix) => ({
-    to: `${screenPath(application, fix.screen)}#${fix.controlId}`,
+    to: `${fromCheck(screenPath(application, fix.screen))}#${fix.controlId}`,
     text: labelledProblem(fix.label, fix.message),
   }));
   if (eligibility.status === 'stopped') {
@@ -183,7 +184,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
               />
               <div>
                 <Link
-                  to={screenPath(application, screen)}
+                  to={fromCheck(screenPath(application, screen))}
                   className="inline-flex min-h-target items-center"
                 >
                   Change <span className="sr-only">{screen.title}</span>
