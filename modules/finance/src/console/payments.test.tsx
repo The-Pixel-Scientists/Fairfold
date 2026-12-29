@@ -228,6 +228,26 @@ describe('the payments page', () => {
     expect(sent.at(-1)?.key).toBe(`POST /requests/${id(10)}/cancel`);
   });
 
+  it("moves to a payment's tasks when they open, under the whole list", async () => {
+    stubFetch({
+      ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
+      [`GET /requests/${id(10)}/tasks`]: { status: 200, body: { tasks: [], assignable: [] } },
+    });
+    open('/payments', preparer);
+    await screen.findByRole('link', { name: 'Riverside Trust' });
+    const tasks = screen
+      .getAllByRole('button')
+      .find((button) => button.textContent === 'Tasks on the payment to Riverside Trust');
+    expect(tasks).toBeTruthy();
+    if (tasks) await userEvent.click(tasks);
+    const heading = await screen.findByRole('heading', {
+      name: 'Tasks on the payment of £2,500 to Riverside Trust',
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+  });
+
   it('makes a run of everything waiting and opens it', async () => {
     const sent = stubFetch({
       ...listApi([request(10)]),

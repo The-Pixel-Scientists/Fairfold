@@ -25,7 +25,7 @@ import {
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
@@ -244,6 +244,17 @@ function Payments({
 }) {
   const [requests, setRequests] = useState(loaded.requests);
   const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
+  // The tasks open under the whole list, out of sight in a long one and many Tab stops away.
+  // So focus goes to their heading, which also brings them into view and has them read out.
+  const tasksPanel = useRef<HTMLDivElement>(null);
+  const tasksId = tasksOn?.id ?? null;
+  useEffect(() => {
+    if (tasksId === null) return;
+    const heading = tasksPanel.current?.querySelector('h2');
+    if (heading === null || heading === undefined) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [tasksId]);
   // A cancelled payment is not paid unless the tool that asked for it asks again, so ask first.
   const [cancelling, setCancelling] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
@@ -419,13 +430,15 @@ function Payments({
         {view.pager}
       </Panel>
       {tasksOn !== null && (
-        <RecordTasksPanel
-          key={tasksOn.id}
-          routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
-          params={{ requestId: tasksOn.id }}
-          record="this payment"
-          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
-        />
+        <div ref={tasksPanel}>
+          <RecordTasksPanel
+            key={tasksOn.id}
+            routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
+            params={{ requestId: tasksOn.id }}
+            record="this payment"
+            title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
+          />
+        </div>
       )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
       <RunsPanel first={loaded.runs} />
