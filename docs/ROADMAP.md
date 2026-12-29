@@ -232,6 +232,9 @@ Whatever moves on this page, these hold:
 
 - People decide. Fairfold never rejects an application, awards a grant or
   makes a payment on its own.
+- No AI is built in. Bring your own agent, or don't: every tool works fully
+  without one, and one you connect can read, draft and propose changes for a
+  person to decide on ([guide](admin/ai-agents.md)).
 - Every feature is released to everyone, under the same licence. Nothing is
   held back for paying customers.
 - We say what works and what does not yet.
