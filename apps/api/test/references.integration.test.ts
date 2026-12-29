@@ -222,6 +222,28 @@ describe('asking for a reference', () => {
     expect(JSON.stringify(logged)).not.toMatch(/Rowan|example\.org/i);
   });
 
+  it.each([
+    'Rowan https://example.test',
+    'www.example.test',
+    'rowan@example.test',
+    'Rowan example.test',
+  ])('does not take %s as a name', async (name) => {
+    const candidateId = await aCandidate();
+    const answered = await send('POST', `/candidates/${candidateId}/references`, referee({ name }));
+    expect(answered.statusCode).toBe(400);
+    expect(answered.json<{ errors: unknown[] }>().errors).toMatchObject([
+      { field: 'body.name', message: peopleMessages.refereeNameOnly },
+    ]);
+    expect((await listOf(candidateId)).references).toEqual([]);
+  });
+
+  it('greets a referee by a name of an ordinary length', async () => {
+    await ask(await aCandidate(), { name: 'Dr. Rowan Referee' });
+    expect(sent.at(-1)?.text.startsWith('Hello Dr. Rowan Referee,\n')).toBe(true);
+    await ask(await aCandidate(), { name: `Rowan ${'Referee '.repeat(12)}`.trim() });
+    expect(sent.at(-1)?.text.startsWith('Hello,\n')).toBe(true);
+  });
+
   it('records nobody as asked when the email does not go', async () => {
     const candidateId = await aCandidate();
     mailWorks = false;

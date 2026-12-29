@@ -11,7 +11,7 @@
 // answered, and never who they are or what they wrote.
 
 import { funderFormats } from '@pixel-scientists/db';
-import { momentWords } from '@pixel-scientists/domain/platform';
+import { greeting, momentWords } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_APPLICANT_REFERENCES,
@@ -81,7 +81,7 @@ export function applicantRefereeEmail(facts: {
   return {
     subject: `${organisation} would like a reference from you`,
     text: [
-      `Hello ${referee},`,
+      greeting(referee),
       `Someone who has applied to ${organisation} for a grant gave your name as a person who can speak for them. Open this link to see who it is and what you are asked. You do not need an account.`,
       address,
       `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,

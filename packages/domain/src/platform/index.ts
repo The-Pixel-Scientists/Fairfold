@@ -197,6 +197,7 @@ export {
   restatedDay,
 } from './entered-day.ts';
 export { holdsWords, likeContaining, searchKey } from './search-words.ts';
+export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
   CALENDAR_TYPE,
