@@ -219,6 +219,23 @@ export const subjectTables: Readonly<
       ...personal('title'),
     ],
   },
+  'fundraising.small_line': {
+    by: ['gift_id'],
+    parent: 'fundraising.gift',
+    columns: [
+      ...internal(
+        'amount_minor',
+        'claim_id',
+        'created_at',
+        'created_by',
+        'gift_id',
+        'given_on',
+        'id',
+        'kind',
+        'tenant_id',
+      ),
+    ],
+  },
   'fundraising.letter': {
     by: ['donor_party_id', 'person_id'],
     columns: [
