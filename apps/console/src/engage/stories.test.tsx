@@ -189,6 +189,56 @@ function stubUploads(): string[] {
   return went;
 }
 
+describe('the stories as a file', () => {
+  it('gives each time as a spreadsheet reads it, where the organisation is', async () => {
+    const saved: string[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL: (blob: Blob) => {
+          void blob.text().then((text) => saved.push(text));
+          return 'blob:list';
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const summary = Object.fromEntries(
+      Object.entries(story).filter(([key]) => !['body', 'consents', 'pictures'].includes(key)),
+    );
+    stubApi({
+      ...session(),
+      [api.stories]: ok({
+        stories: [
+          {
+            ...summary,
+            state: 'published',
+            // Half past midnight on 2 June in a British summer.
+            publishedAt: '2026-06-01T23:30:00.000Z',
+            updatedAt: '2026-12-01T23:30:00.000Z',
+          },
+        ],
+      }),
+      'POST /console/list-downloads': ok({ id: uuid(99) }),
+    });
+    openConsole('/northfield/communications/stories');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV of 1 row' }));
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    // Reading the file back as UTF-8 drops its byte order mark.
+    expect(saved[0]).toBe(
+      'Story,Status,People recorded,People who agree now,Published,Taken down,Last changed\r\n' +
+        'A harbour that sings again,Published,2,2,2026-06-02 00:30,,2026-12-01 23:30\r\n',
+    );
+    vi.unstubAllGlobals();
+    click.mockRestore();
+  });
+});
+
 describe('a picture in a story', () => {
   it('says each thing that is missing before anything is sent', async () => {
     const user = userEvent.setup();
