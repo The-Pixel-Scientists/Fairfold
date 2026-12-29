@@ -5,7 +5,12 @@
 import { cellWords, MAX_MONEY_MINOR, readDay, splitName } from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
-import { noteNaming, readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
+import {
+  inAnotherCurrency,
+  noteNaming,
+  readAmount,
+  REFERENCE_PATTERN,
+} from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
 
 /** Which column holds each part of a gift, counting from 0. */
@@ -38,7 +43,12 @@ export { noteNaming };
 export function readRows(
   file: readonly CsvRow[],
   columns: Columns,
-  { headings, digits, today }: { headings: boolean; digits: number; today: string },
+  {
+    headings,
+    currency,
+    digits,
+    today,
+  }: { headings: boolean; currency: string; digits: number; today: string },
 ): { read: ReadRow[]; unread: UnreadRow[] } {
   const read: ReadRow[] = [];
   const unread: UnreadRow[] = [];
@@ -51,6 +61,7 @@ export function readRows(
     };
     const receivedOn = readDay(cell('receivedOn'));
     const amountMinor = readAmount(cell('amount'), digits);
+    const abroad = inAnotherCurrency(cell('amount'), currency);
     const reference = cell('reference') === '' ? null : cell('reference');
     if (cell('receivedOn') === '') {
       unread.push({ line, why: 'It does not say which day it came in.' });
@@ -60,6 +71,8 @@ export function readRows(
       unread.push({ line, why: 'Its day has not come yet.' });
     } else if (cell('amount') === '') {
       unread.push({ line, why: 'It has no amount.' });
+    } else if (abroad !== null) {
+      unread.push({ line, why: abroad });
     } else if (amountMinor === null || amountMinor === 0) {
       unread.push({ line, why: `“${cell('amount')}” is not an amount of money that came in.` });
     } else if (amountMinor > MAX_MONEY_MINOR) {

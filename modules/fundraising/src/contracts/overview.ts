@@ -71,6 +71,10 @@ export const fundraisingOverviewSchema = z.object({
     undeclared: z.int(),
     /** Emails to supporters that did not go. */
     lettersFailed: z.int(),
+    /** Payments from a service or a giving site that somebody has to check. */
+    paymentsToCheck: z.int(),
+    /** Connections to payment services that no longer work. */
+    sourcesStopped: z.int(),
   }),
   /** Late first, then what falls in the next `warnDays` days, soonest first; up to 12. */
   coming: z.array(comingSchema),

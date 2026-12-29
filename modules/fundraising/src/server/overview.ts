@@ -83,6 +83,16 @@ export function overviewHandlers(deps: FundraisingDependencies) {
       .filter(({ closedAt }) => closedAt === null);
 
     const waiting = await countToThank(deps, tx, daysAfter(today, -settings.thankDays));
+    const { paymentsToCheck } = await db
+      .selectFrom('fundraising.payment')
+      .select((eb) => eb.fn.countAll<string>().as('paymentsToCheck'))
+      .where('status', '=', 'waiting')
+      .executeTakeFirstOrThrow();
+    const { sourcesStopped } = await db
+      .selectFrom('fundraising.payment_source')
+      .select((eb) => eb.fn.countAll<string>().as('sourcesStopped'))
+      .where('status', '=', 'stopped')
+      .executeTakeFirstOrThrow();
     const { unnamed } = await db
       .selectFrom('fundraising.gift')
       .select((eb) => eb.fn.countAll<string>().as('unnamed'))
@@ -194,6 +204,8 @@ export function overviewHandlers(deps: FundraisingDependencies) {
         unconfirmed: heldBy('unconfirmed'),
         undeclared: heldBy('undeclared'),
         lettersFailed: (await notSent(tx).execute()).length,
+        paymentsToCheck: Number(paymentsToCheck),
+        sourcesStopped: Number(sourcesStopped),
       },
       coming,
       warnDays: settings.warnDays,

@@ -37,6 +37,7 @@ import type {
   ApplicationDependencies,
   ApplicationParams,
 } from './context.ts';
+import { forgetSaid } from '../decisions/reasons.ts';
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { checkDraft, lockOwn, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
@@ -292,6 +293,7 @@ export function submitHandlers(deps: ApplicationDependencies) {
       entityId: applicationId,
       changes: { [column('status')]: { before: 'submitted', after: 'withdrawn' } },
     });
+    await forgetSaid(tx, applicationId, context.membership.id);
     return ownApplication(tx, deps, userId, applicationId);
   }
 

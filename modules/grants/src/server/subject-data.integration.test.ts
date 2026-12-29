@@ -29,8 +29,10 @@ import {
 } from '../../../../packages/db/test/grants/assessment-fixtures.ts';
 import {
   addReleased,
+  addSubmission,
   decisionRow,
   emailRow,
+  release,
 } from '../../../../packages/db/test/grants/decision-fixtures.ts';
 import { addCriterion } from '../../../../packages/db/test/grants/fixtures.ts';
 import {
@@ -392,6 +394,44 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
     expect(
       data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.feedback']),
     ).toEqual([{ value: 'A clear plan for the hall.', sensitivity: 'personal' }]);
+  });
+
+  it('gives the reasons for a decision by the names the organisation gives them', async () => {
+    const { tenant } = b;
+    const person = await asMigratorIn(tenant.id, async (client) => {
+      const submission = await addSubmission(client, tenant);
+      const member = submission.manager;
+      const label = { key: 'kept_by_us', label: 'Too far from the river', about: '', used: true };
+      await insertRow(client, 'grants.decision_reason_setting', {
+        tenant_id: tenant.id,
+        reasons: JSON.stringify([label]),
+        updated_by: member,
+      });
+      const decision = await insertRow(
+        client,
+        'grants.decision',
+        decisionRow(tenant, submission, {
+          outcome: 'declined',
+          amount_minor: null,
+          currency: null,
+        }),
+      );
+      await insertRow(client, 'grants.decision_feedback', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        reasons: ['kept_by_us'],
+        created_by: member,
+        updated_by: member,
+      });
+      await release(client, decision, member);
+      return submission.parts.person;
+    });
+    const data = await read(tenant, person);
+    expect(
+      data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.reasons']),
+    ).toEqual([
+      { value: ['kept_by_us'], sensitivity: 'internal', shown: ['Too far from the river'] },
+    ]);
   });
 
   it('returns the messages on their applications, bodies included, and their notifications', async () => {

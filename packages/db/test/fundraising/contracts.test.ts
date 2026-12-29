@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migration 0446 copy lists and caps from the fundraising
+// The checks in migrations 0446 and 0505 copy lists and caps from the fundraising
 // contracts. This reads each check back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time
@@ -21,6 +21,13 @@ interface FundraisingContracts {
   readonly claimStatuses: readonly string[];
   readonly letterWays: readonly string[];
   readonly letterStatuses: readonly string[];
+  readonly paymentServices: readonly string[];
+  readonly paymentPlatforms: readonly string[];
+  readonly filePlatforms: readonly string[];
+  readonly paymentSourceStatuses: readonly string[];
+  readonly paymentKinds: readonly string[];
+  readonly paymentStatuses: readonly string[];
+  readonly depositKinds: readonly string[];
   readonly KEY_PATTERN: RegExp;
   readonly REFERENCE_PATTERN: RegExp;
 }
@@ -56,7 +63,7 @@ function check(name: string): string {
 const literals = (name: string) =>
   [...check(name).matchAll(/'((?:[^']|'')*)'::text/g)].map((match) => match[1] ?? '');
 
-describe('the fundraising checks in migration 0446', () => {
+describe('the fundraising checks', () => {
   it('copy the lists the contracts have', () => {
     expect(literals('promise_kind')).toEqual(fundraising.promiseKinds);
     expect(literals('promise_frequency')).toEqual(fundraising.frequencies);
@@ -67,6 +74,16 @@ describe('the fundraising checks in migration 0446', () => {
     expect(literals('claim_status')).toEqual(fundraising.claimStatuses);
     expect(literals('letter_way')).toEqual(fundraising.letterWays);
     expect(literals('letter_status')).toEqual(fundraising.letterStatuses);
+    expect(literals('payment_source_kind')).toEqual(fundraising.paymentServices);
+    expect(literals('payment_source_status')).toEqual(fundraising.paymentSourceStatuses);
+    expect(literals('payment_platform')).toEqual(fundraising.paymentPlatforms);
+    expect(literals('deposit_platform')).toEqual(fundraising.paymentPlatforms);
+    expect(literals('gift_import_platform').toSorted()).toEqual(
+      fundraising.filePlatforms.toSorted(),
+    );
+    expect(literals('payment_kind')).toEqual(fundraising.paymentKinds);
+    expect(literals('payment_status')).toEqual(fundraising.paymentStatuses);
+    expect(literals('deposit_kind')).toEqual(fundraising.depositKinds);
   });
 
   it('take the keys and the references the contracts take', () => {
@@ -78,6 +95,8 @@ describe('the fundraising checks in migration 0446', () => {
       'legacy_stage_key',
       'gift_method_key',
       'letter_template_key',
+      'payment_source_method_key',
+      'gift_import_method_key',
     ]) {
       expect(literals(name), name).toEqual([fundraising.KEY_PATTERN.source]);
     }
@@ -98,6 +117,9 @@ describe('the fundraising checks in migration 0446', () => {
       'gift_benefit_minor',
       'claim_received_minor',
       'claim_line_donation_minor',
+      'small_line_amount_minor',
+      'deposit_amount_minor',
+      'payment_amount_minor',
     ]) {
       expect(check(name), name).toContain(`<= '${String(MAX_MONEY_MINOR)}'::bigint`);
     }

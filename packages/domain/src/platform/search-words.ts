@@ -15,6 +15,12 @@ const DASHES = /[-\u2010\u2011\u2012\u2013\u2014\u2212]/g;
 /** Accents and other marks that sit on a letter, once it is taken apart. */
 const MARKS = /\p{M}/gu;
 
+/** Characters nobody types to search by, which a crafted address can carry. */
+const HIDDEN = /[\p{Cc}\p{Cf}]/gu;
+
+/** Words searched for without any hidden character: the database refuses some of them. */
+export const visibleWords = (words: string): string => words.replace(HIDDEN, ' ');
+
 /**
  * Text as it is compared in code: lower case, no accents, one kind of
  * apostrophe and one of hyphen, each run of white space a single space.
@@ -50,6 +56,6 @@ export function holdsWords(
  * the database folds case by itself, and this keeps its indexes of use.
  */
 export function likeContaining(words: string): string {
-  const literal = words.replace(/[\\%_]/g, (char) => `\\${char}`);
+  const literal = visibleWords(words).replace(/[\\%_]/g, (char) => `\\${char}`);
   return `%${literal.replace(APOSTROPHES, '_').replace(DASHES, '_')}%`;
 }

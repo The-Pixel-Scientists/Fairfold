@@ -28,8 +28,8 @@ Last updated 30 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages and to HMRC with the real
-  thing, and fixing what that finds. Fixes come out as v1.2.1 and so on.
+- **Next:** trying the links to accounts packages, payment services and HMRC
+  with the real thing, and fixing what that finds. Fixes come out as v1.2.1 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -196,6 +196,17 @@ What v1.2 adds to v1.1, beside the fixes:
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **Payments coming in.** Fundraising reads a charity's own Stripe, PayPal or
+  GoCardless account with a key that can only read, and takes in files from
+  JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
+  it, and cash and cheques are paid in together. Refunds, disputed cards and
+  failed payments put the gift and its Gift Aid right
+  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)). None of it
+  has met a real account yet.
+- **Receipts and small donations.** Donors can be emailed a receipt when their
+  payment is recorded, and a Gift Aid claim can take in small cash and
+  contactless donations that have no declaration
+  ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
 - **QuickBooks Online and Sage Intacct,** linked beside Xero. Neither has been
   used with a live company yet, so try yours on a test company first
   ([guide](admin/accounts-package.md)).

@@ -95,6 +95,7 @@ function ChooseFile({
       if (methodKey === '') refuse('methodKey', fundraisingMessages.method);
       const { read, unread } = readRows(file.rows, columns, {
         headings,
+        currency,
         digits: minorDigitsOf(currencyOf(currency)),
         today: choices.today,
       });

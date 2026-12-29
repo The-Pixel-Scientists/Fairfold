@@ -90,6 +90,8 @@ export const referenceInputSchema = z.strictObject({
   email: emailSchema,
   /** How they know the candidate, such as their manager at an earlier job. */
   capacity: optionalLine(200),
+  /** Who the candidate named, where that is who is asked. A corrected address is kept on the name too. */
+  candidateRefereeId: idSchema.optional(),
 });
 
 export type ReferenceInput = z.infer<typeof referenceInputSchema>;
@@ -142,11 +144,21 @@ export const removeReference = defineRoute({
   responses: { 200: referenceListSchema },
 });
 
+export const removeNamedReferee = defineRoute({
+  ...manage,
+  method: 'DELETE',
+  path: '/console/recruitment/candidates/:candidateId/referees/:refereeId',
+  params: z.strictObject({ candidateId: idSchema, refereeId: idSchema }),
+  summary: 'Take out someone a candidate named, whom nobody has asked',
+  responses: { 200: referenceListSchema },
+});
+
 export const referenceRoutes = {
   listReferences,
   askForReference,
   askForReferenceAgain,
   removeReference,
+  removeNamedReferee,
 } as const;
 
 const refereeKey = z.string().max(200);

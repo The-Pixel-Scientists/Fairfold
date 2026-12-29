@@ -85,7 +85,10 @@ Option 4 (migration 0548).
 
 - Someone who assigns reviews may be reviewing too. Until they submit their own
   review of an application, its scores are left out of the patterns, the spread,
-  the workload page and the decisions page for them.
+  the workload page, the decisions page and reports on scores for them. A saved
+  report and a dashboard run for whoever opens them, so they follow this too.
+  Whether a report left anything out is said of the whole table and never of its
+  filters.
 - Where they declared a conflict of interest on it, its scores stay left out.
 - Those scores are left out before any sum is done. A reviewer's adjustment would
   otherwise say something about a score the reader is not to see. So the reader's

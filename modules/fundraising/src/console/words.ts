@@ -17,9 +17,12 @@ import type {
   AidStanding,
   AskOutcome,
   ClaimStatus,
+  DepositState,
   DueDate,
   LegacyOutcome,
   LetterStatus,
+  PaymentSourceStatus,
+  PaymentStatus,
   PromiseRow,
   PromiseState,
   Sum,
@@ -102,9 +105,14 @@ export function against(now: number, before: number): string | null {
   return `${String(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than this time last year`;
 }
 
+/** HMRC's tax year, by the calendar year it starts in: "2026 to 2027". */
+export const taxYearName = (taxYear: number): string =>
+  `${String(taxYear)} to ${String(taxYear + 1)}`;
+
 export const aidTones = {
   claimed: 'success',
   drafted: 'info',
+  small: 'success',
   ready: 'success',
   undeclared: 'warning',
   unconfirmed: 'warning',
@@ -161,6 +169,27 @@ export const letterTones = {
   printed: 'success',
   noted: 'success',
 } as const satisfies Record<LetterStatus, TagTone>;
+
+export const paymentTones = {
+  waiting: 'warning',
+  recorded: 'success',
+  left_out: 'neutral',
+  none: 'neutral',
+} as const satisfies Record<PaymentStatus, TagTone>;
+
+export const depositTones = {
+  coming: 'info',
+  open: 'warning',
+  matched: 'success',
+  failed: 'danger',
+} as const satisfies Record<DepositState, TagTone>;
+
+export const serviceTones = {
+  new: 'info',
+  working: 'success',
+  stopped: 'danger',
+  ended: 'neutral',
+} as const satisfies Record<PaymentSourceStatus, TagTone>;
 
 /** Whether a gift has a donor who can still be thanked, asked and linked to. */
 export const isOnRecord = (supporter: SupporterName | null): supporter is SupporterName =>

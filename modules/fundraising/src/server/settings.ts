@@ -7,6 +7,7 @@
 import {
   fundraisingMessages,
   fundraisingSettingsSchema,
+  isReceipt,
   savedFundraisingSettingsSchema,
   shippedFundraisingSettings,
   wordLists,
@@ -55,6 +56,8 @@ export async function readSettings(
       'warn_days',
       'late_days',
       'lapse_months',
+      'receipts',
+      'small_donations',
       'updated_at',
     ])
     .executeTakeFirst();
@@ -71,6 +74,8 @@ export async function readSettings(
       warnDays: row.warn_days,
       lateDays: row.late_days,
       lapseMonths: row.lapse_months,
+      receipts: row.receipts,
+      smallDonations: row.small_donations,
     }),
   };
 }
@@ -127,6 +132,18 @@ export function settingsHandlers(deps: FundraisingDependencies) {
         throw field('contactPurposes', fundraisingMessages.purposes);
       }
     }
+    const { receipts = before.receipts, smallDonations = before.smallDonations } = body;
+    const letter = body.letters.find(({ key }) => key === receipts.templateKey);
+    if (receipts.templateKey !== null && (letter === undefined || !isReceipt(letter))) {
+      throw field('receipts.templateKey', fundraisingMessages.receiptLetter);
+    }
+    if (smallDonations.methods.some((key) => !mayUse(body, 'methods', key))) {
+      // One archived since it was chosen counts for the gifts there already.
+      const had = new Set(before.smallDonations.methods);
+      if (smallDonations.methods.some((key) => !had.has(key) && !mayUse(body, 'methods', key))) {
+        throw field('smallDonations.methods', fundraisingMessages.smallMethods);
+      }
+    }
     const values = {
       words: JSON.stringify(body.words),
       letters: JSON.stringify(body.letters),
@@ -136,6 +153,8 @@ export function settingsHandlers(deps: FundraisingDependencies) {
       warn_days: body.warnDays,
       late_days: body.lateDays,
       lapse_months: body.lapseMonths,
+      receipts: JSON.stringify(receipts),
+      small_donations: JSON.stringify(smallDonations),
       updated_by: context.membership.id,
     };
     const { id } = await fundraisingDb(tx)
@@ -156,6 +175,8 @@ export function settingsHandlers(deps: FundraisingDependencies) {
       warn_days: [before.warnDays, body.warnDays],
       late_days: [before.lateDays, body.lateDays],
       lapse_months: [before.lapseMonths, body.lapseMonths],
+      receipts: [JSON.stringify(before.receipts), JSON.stringify(receipts)],
+      small_donations: [JSON.stringify(before.smallDonations), JSON.stringify(smallDonations)],
     };
     await context.audit.record({
       action: 'fundraising.settings.changed',

@@ -210,6 +210,25 @@ describe('naming referees', () => {
     await refused(takeOut(next?.id), 'over');
   });
 
+  it('lets staff take out someone nobody has asked, even once it is over', async () => {
+    const draft = await aDraftNaming(2);
+    await answer(mine('POST', draft.id, '', named()));
+    const two = await answer<MyReferees>(mine('POST', draft.id, '', named()));
+    const [first, second] = two.referees;
+    await answer(t.submit(t.ann, draft));
+    const takeOut = (id = '', on = draft.id, member = t.managerA) =>
+      t.send(member, 'DELETE', `/console/submissions/${on}/referees/${id}`);
+    expect((await takeOut(first?.id, await aSubmission())).statusCode).toBe(404);
+    expect((await takeOut(first?.id, draft.id, t.reviewerA)).statusCode).toBe(403);
+    await ask(draft.id, { email: first?.email });
+    await refused(takeOut(first?.id), 'asked');
+
+    await answer(t.send(t.ann, 'POST', t.path(draft.id, '/withdraw'), undefined, 'portal'));
+    const left = await answer<ApplicantReferenceList>(takeOut(second?.id));
+    expect(left).toMatchObject({ named: [], references: [{ email: first?.email }] });
+    expect(await t.events('grants.named_referee.removed', [second?.id ?? ''])).toHaveLength(1);
+  });
+
   it('keeps an address staff corrected, and takes the name out with the reference', async () => {
     const draft = await aDraftNaming(1);
     const wrong = named({ email: `slip-${randomUUID()}@exmaple.org` });

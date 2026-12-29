@@ -269,7 +269,7 @@ export default function ReasonsPage() {
       <PageHeader
         title={TITLE}
         breadcrumbs={[{ label: 'Programmes', to: PROGRAMMES_PATH }, { label: TITLE }]}
-        description="Why applications are declined or waitlisted, in your own words. Only staff see these. What an applicant is told is the feedback on their decision."
+        description="Why applications are declined or waitlisted, in your own words. Applicants do not see these in the portal, but a copy of their data has them once a decision is released. What they are told is the feedback."
       />
       <Loaded />
     </ManagePage>
