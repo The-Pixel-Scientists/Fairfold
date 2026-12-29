@@ -359,15 +359,15 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
         return 'Payment run cancelled. Its payments are waiting again.';
       },
     );
-  // Once the file is saved it may be with the bank, where cancelling here stops nothing: the
-  // payments would wait again and the next run would pay them a second time. So ask first.
+  // Cancelling always asks first, as cancelling one waiting payment does. Once the file is saved
+  // it may be with the bank, where cancelling here stops nothing: the payments would wait again
+  // and the next run would pay them a second time. So that question says so.
   const cancel = canPrepare && run.status !== 'paid' && run.status !== 'cancelled' && (
     <div>
       <Button
-        variant="quiet"
+        variant="dangerOutline"
         onClick={() => {
-          if (run.status === 'released') setAsking(true);
-          else void cancelNow();
+          setAsking(true);
         }}
       >
         Cancel this run
@@ -375,8 +375,18 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
       <Dialog
         open={asking}
         onOpenChange={setAsking}
-        title="Cancel a run whose payment file is saved?"
-        description="Cancelling here does not stop your bank. If the payment file has been uploaded, the bank still pays it, and these payments would wait again and could be paid twice. Cancel only if the file was never uploaded, or your bank has confirmed it stopped the payments."
+        title={
+          run.status === 'released'
+            ? 'Cancel a run whose payment file is saved?'
+            : 'Cancel this payment run?'
+        }
+        description={
+          run.status === 'released'
+            ? 'Cancelling here does not stop your bank. If the payment file has been uploaded, the bank still pays it, and these payments would wait again and could be paid twice. Cancel only if the file was never uploaded, or your bank has confirmed it stopped the payments.'
+            : run.status === 'draft'
+              ? 'Its payments go back to waiting to be paid. You can make another run from them.'
+              : 'Its payments go back to waiting to be paid, and any approval it has is lost. You can make another run from them.'
+        }
         actions={
           <>
             <Button
@@ -671,9 +681,10 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       {open && sameDetails > 0 && (
         <Notice tone="warning" title="Bank details a payment came back from">
           {paymentsCount(sameDetails)} in this run {sameDetails === 1 ? 'goes' : 'go'} to the same
-          bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from. Check with the
-          payee before the run goes any further. To pay new details, cancel the run, change them,
-          then make another.
+          bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from.{' '}
+          {run.status === 'released'
+            ? 'The payment file is already saved. If it has not gone to your bank yet, check with the payee before it does.'
+            : 'Check with the payee before the run goes any further. To pay new details, cancel the run, change them, then make another.'}
         </Notice>
       )}
       <Panel title="What happens next">

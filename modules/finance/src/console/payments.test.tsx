@@ -140,7 +140,11 @@ describe('the payments page', () => {
       screen.getByText('1 payment would go to the same bank details it came back from'),
     ).toBeTruthy();
     // It can still go into a run, so the form says so rather than leaving it out.
-    expect(screen.getByText(/2 of 2 now\..* 1 of those goes to the same details/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /2 of 2 now\. That is 1 ready to pay and 1 that would go to the same details it came back from\./,
+      ),
+    ).toBeTruthy();
 
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Bank details' }),
@@ -292,6 +296,27 @@ describe('a payment run', () => {
     expect(screen.getByText('Same details it came back from')).toBeTruthy();
     expect(
       screen.getByText('Pays again what came back on 15 December 2026: the account is closed.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/Check with the payee before the run goes any further\./)).toBeTruthy();
+  });
+
+  it('does not tell someone to stop a run going further once its file is released', async () => {
+    const released = run({
+      status: 'released',
+      releasedAt: '2026-12-02T09:00:00.000Z',
+      releaseCount: 1,
+      items: run().items.map((item) => ({
+        ...item,
+        newAccount: false,
+        paysAgain: { ...paysAgain, sameDetails: true },
+      })),
+    });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: released } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('Bank details a payment came back from')).toBeTruthy();
+    expect(screen.queryByText(/before the run goes any further/)).toBeNull();
+    expect(
+      screen.getByText(/If it has not gone to your bank yet, check with the payee/),
     ).toBeTruthy();
   });
 
@@ -541,6 +566,24 @@ describe('a payment run', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Record a payment that came back' })).toBeTruthy();
+  });
+
+  it('asks before cancelling a draft run, and says its payments go back to waiting', async () => {
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+      [`POST /runs/${RUN}/cancel`]: { status: 200, body: run({ status: 'cancelled' }) },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel this run' }));
+    const asked = await screen.findByRole('dialog', { name: 'Cancel this payment run?' });
+    expect(asked.textContent).toContain('Its payments go back to waiting to be paid.');
+    // Nothing is cancelled until the question is answered.
+    expect(sent.map(({ key }) => key)).not.toContain(`POST /runs/${RUN}/cancel`);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel the run' }));
+    expect(
+      await screen.findByText('Payment run cancelled. Its payments are waiting again.'),
+    ).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/cancel`);
   });
 
   it('asks before cancelling a run whose payment file is saved, and keeps it on second thoughts', async () => {

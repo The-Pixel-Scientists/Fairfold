@@ -111,16 +111,18 @@ function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
   });
   const ready = waiting.filter((request) => request.payable).length;
   const again = waiting.filter((request) => readinessOf(request) === 'same').length;
+  // The figures at the top count a payment that would go back to the details it came back from
+  // apart from the ready ones, so the sum is said here: "4 of 4" beside "3 ready to pay" read as a mistake.
   return (
     <Panel title="Make a payment run">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         <p className="text-body text-muted">
           A run takes the waiting payments whose payees have bank details in use: {ready} of{' '}
-          {waiting.length} now. Someone else then approves the run before its payment file can be
-          released.
+          {waiting.length} now.
           {again > 0 &&
-            ` ${String(again)} of those ${again === 1 ? 'goes' : 'go'} to the same details ${again === 1 ? 'it' : 'they'} came back from.`}
+            ` That is ${String(ready - again)} ready to pay and ${String(again)} that would go to the same details ${again === 1 ? 'it' : 'they'} came back from.`}{' '}
+          Someone else then approves the run before its payment file can be released.
         </p>
         <DateInput
           legend="Take payments due on or before (optional)"
