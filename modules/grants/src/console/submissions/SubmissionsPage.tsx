@@ -47,6 +47,7 @@ import {
   withSort,
 } from './query.ts';
 import { AsksLink } from '../colleagues/AsksLink.tsx';
+import { WaitingLink } from './messages/WaitingLink.tsx';
 import { ReadPage } from './ReadPage.tsx';
 import { SubmissionTable } from './SubmissionTable.tsx';
 import { useSubmissionPage } from './useSubmissionPage.ts';
@@ -334,6 +335,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
                 </Link>
               </>
             )}
+            <WaitingLink />
             <AsksLink />
             {canManage && (
               <Link to={LABELS_PATH} className={buttonClassName()}>

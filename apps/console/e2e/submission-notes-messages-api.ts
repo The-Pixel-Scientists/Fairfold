@@ -143,6 +143,33 @@ export async function stubNotesAndMessages(page: Page, options: NotesStubOptions
     ];
   };
 
+  // The same conversation on the list across every submission. Nobody looks after the submission.
+  await page.route('**/api/console/waiting-conversations*', (route) => {
+    const { unreadCount, heldCount, id, subject, with: only } = summary();
+    const waits = unreadCount + heldCount > 0;
+    const mine = new URL(route.request().url()).searchParams.get('officer') === 'me';
+    const row = {
+      id,
+      submissionId: submission.id,
+      subject,
+      with: only,
+      applicant: 'Low Fellgate Young Carers',
+      programme: 'Community Grants',
+      unreadCount,
+      heldCount,
+      waitingSince: '2026-10-22T10:00:00.000Z',
+      officer: null,
+    };
+    return route.fulfill({
+      json: {
+        conversations: waits && !mine ? [row] : [],
+        counts: { all: waits ? 1 : 0, mine: 0 },
+        page: 1,
+        pages: 1,
+      },
+    });
+  });
+
   await page.route(
     (url) =>
       url.pathname.startsWith(`${base}/`) &&

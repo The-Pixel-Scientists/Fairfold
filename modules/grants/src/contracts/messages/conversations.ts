@@ -126,6 +126,52 @@ export const staffConversationListSchema = z.strictObject({
 
 export type StaffConversationList = z.infer<typeof staffConversationListSchema>;
 
+/** How many conversations a page of the messages waiting has. */
+export const WAITING_PAGE_SIZE = 50;
+
+/** `officer` keeps to the applications and grants the caller looks after. */
+export const waitingConversationQuerySchema = z.strictObject({
+  officer: z.literal('me').optional(),
+  page: z
+    .string()
+    .regex(/^[1-9][0-9]{0,3}$/)
+    .optional(),
+});
+
+export type WaitingConversationQuery = z.infer<typeof waitingConversationQuerySchema>;
+
+/** A conversation somebody on the team should open: whose it is, and why. Never a word of it. */
+export const waitingConversationSchema = z.strictObject({
+  id: idSchema,
+  submissionId: idSchema,
+  subject: z.string(),
+  /** The one person it is with, or null for everyone on the application. */
+  with: personNameSchema.nullable(),
+  applicant: z.string(),
+  programme: z.string(),
+  /** Messages from the applicant's side that nobody on the team has opened. */
+  unreadCount: z.int().min(0),
+  /** Emails that wait for staff to add or set aside. */
+  heldCount: z.int().min(0),
+  /** When the oldest of them came. */
+  waitingSince: z.iso.datetime(),
+  /** The grant's case officer, or the submission's owner before there is one. */
+  officer: z.strictObject({ membershipId: idSchema, name: z.string().nullable() }).nullable(),
+});
+
+export type WaitingConversation = z.infer<typeof waitingConversationSchema>;
+
+/** The conversations waiting across every application and grant, the longest waiting first. */
+export const waitingConversationListSchema = z.strictObject({
+  conversations: z.array(waitingConversationSchema),
+  /** How many conversations wait in all, and on what the caller looks after. */
+  counts: z.strictObject({ all: z.int().min(0), mine: z.int().min(0) }),
+  page: z.int().min(1),
+  pages: z.int().min(1),
+});
+
+export type WaitingConversationList = z.infer<typeof waitingConversationListSchema>;
+
 /** Whom a message was emailed to, and how that went. */
 export const messageDeliverySchema = z.strictObject({
   name: z.string().nullable(),

@@ -24,6 +24,27 @@ email](../self-hosting/logged-email.md).
 An email that Fairfold cannot match to somebody in the conversation waits
 under **Emails to check**. Add it to the conversation or set it aside.
 
+## See everything that is waiting
+
+**Messages waiting** lists every conversation, on any application or grant,
+that somebody should open. The longest waiting comes first. Open it from
+**Home**, or from the button above the list of submissions or grants. The
+button shows only when something is waiting.
+
+Each one says:
+
+- **New** when the applicant or grantee has written and nobody on your team
+  has opened it.
+- **To check** when an email needs you to add it or set it aside.
+- Who looks after it. This is the grant's case officer, or the owner of the
+  application before there is one. Tick **Only mine** to see just yours.
+
+New messages are shared by the whole team. When one person opens a
+conversation, its messages stop being new for everybody and it leaves the
+list, whether or not anyone has answered. If you open one and cannot deal with
+it, give somebody a [task](tasks.md) or leave a note. A conversation with an
+email to check stays until somebody decides what to do with the email.
+
 ## Make a change from a message
 
 One email often asks for several things.

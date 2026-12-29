@@ -1178,6 +1178,7 @@ export function composeModules(
       route(messageRoutes.markStaffConversationRead, grants.markStaffConversationRead),
       route(messageRoutes.downloadStaffConversationFile, grants.downloadStaffConversationFile),
       route(messageRoutes.decideHeldEmail, grants.decideHeldEmail),
+      route(messageRoutes.listWaitingConversations, grants.listWaitingConversations),
       route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
       route(colleagueRoutes.inviteColleague, grants.inviteColleague),
       route(colleagueRoutes.changeColleague, grants.changeColleague),
