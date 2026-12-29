@@ -22,6 +22,11 @@ each time it is read
   limits on what it may pay for, for which programmes and by when.
 - **What is left in each fund**, now and once everything promised is paid, with
   the difference between Fairfold and the accounts at each balance copied.
+- **Funds held for donors**: the organisation's own charges, worked out and shown
+  before anyone takes them; capital kept apart from what may be spent; what the
+  investments earned, gained or lost; what the donor said about each award; and a
+  statement for the donor that adds up
+  ([ADR 0133](../../docs/adr/0133-funds-held-for-donors.md)).
 - **What came in**: gifts and Gift Aid from Fundraising, by month.
 - **Budgets** for each fund in each period, beside what is spent, promised
   and free, and the period before.
@@ -39,7 +44,9 @@ each time it is read
 - **A download** of a period's budgets as CSV, a history of every change to a
   fund, and tasks on it.
 
-The [guide to funds and budgets](../../docs/admin/funds.md) explains how to set it up and use it.
+The [guide to funds and budgets](../../docs/admin/funds.md) explains how to set it up
+and use it, and [Funds held for donors](../../docs/admin/donor-funds.md) covers
+charges, capital and the donor's statement.
 
 ## What it does not do yet
 
@@ -47,7 +54,8 @@ The [guide to funds and budgets](../../docs/admin/funds.md) explains how to set 
   each payment to its fund's account. Moves between budgets are not sent.
 - It cannot read a fund's balance from the accounts package. Someone copies it.
 - What is left counts what Fairfold knows of, so a cost paid elsewhere is missing
-  until a newer balance is copied.
+  until someone records it or copies a newer balance.
+- Donors do not sign in, and charges are not sent to the accounts package.
 - A fund has one currency, and awards and projects in another cannot draw on
   it.
 - A budget is one amount for a period, not split into months or headings.

@@ -193,6 +193,10 @@ What v1.2 adds to v1.1, beside the fixes:
 - **What is left in each fund.** Fund Accounting starts from a balance copied
   from the accounts, adds what came in, and takes off what was paid and
   promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
+- **Funds held for donors.** A foundation that keeps money for a donor can work
+  out its charges, keep capital apart from what may be spent, record what the
+  donor said about an award, and print a statement that adds up
+  ([guide](admin/donor-funds.md)).
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
