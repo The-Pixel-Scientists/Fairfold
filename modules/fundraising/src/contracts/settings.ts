@@ -62,6 +62,20 @@ export const legacyOutcomeLabels: Readonly<Record<LegacyOutcome, string>> = {
   lost: 'Nothing to come',
 };
 
+/**
+ * How money given one way reaches the bank: each gift by itself, several as
+ * one amount, or not at all.
+ */
+export const arrivals = ['alone', 'together', 'never'] as const;
+
+export type Arrival = (typeof arrivals)[number];
+
+export const arrivalLabels: Readonly<Record<Arrival, string>> = {
+  alone: 'Each gift by itself',
+  together: 'Several gifts as one amount',
+  never: 'It is not money',
+};
+
 const word = {
   key: keyOf(fundraisingMessages.wordKey),
   label: line(80, fundraisingMessages.wordLabel),
@@ -79,7 +93,11 @@ export const askStageSchema = z.strictObject({
 
 export const legacyStageSchema = z.strictObject({ ...word, outcome: z.enum(legacyOutcomes) });
 
+/** A way to give. One saved before Fairfold asked says nothing, and arrivalOf() answers for it. */
+export const methodSchema = z.strictObject({ ...word, arrives: z.enum(arrivals).optional() });
+
 export type Word = z.infer<typeof wordSchema>;
+export type GiftMethod = z.infer<typeof methodSchema>;
 export type AskStage = z.infer<typeof askStageSchema>;
 export type LegacyStage = z.infer<typeof legacyStageSchema>;
 
@@ -119,7 +137,7 @@ export const wordsSchema = z.strictObject({
   askKinds: list(wordSchema),
   askStages: stages(askStageSchema),
   legacyStages: stages(legacyStageSchema),
-  methods: list(wordSchema),
+  methods: list(methodSchema),
 });
 
 export type Words = z.infer<typeof wordsSchema>;
@@ -250,6 +268,19 @@ const legacyStage = (key: string, label: string, outcome: LegacyOutcome = 'open'
   outcome,
   archived: false,
 });
+
+const SHIPPED_ARRIVALS: Readonly<Partial<Record<string, Arrival>>> = {
+  cheque: 'together',
+  cash: 'together',
+  platform: 'together',
+  charity_account: 'together',
+  payroll: 'together',
+  shares: 'never',
+};
+
+/** How money given this way reaches the bank, as the organisation says or as it usually does. */
+export const arrivalOf = ({ key, arrives }: Pick<GiftMethod, 'key' | 'arrives'>): Arrival =>
+  arrives ?? SHIPPED_ARRIVALS[key] ?? 'alone';
 
 export const shippedFundraisingSettings: FundraisingSettings = {
   words: {

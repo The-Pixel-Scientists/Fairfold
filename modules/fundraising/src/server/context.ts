@@ -37,6 +37,9 @@ type FundraisingTables = Omit<
   | 'fundraising.claim'
   | 'fundraising.claim_line'
   | 'fundraising.letter'
+  | 'fundraising.payment_source'
+  | 'fundraising.payment'
+  | 'fundraising.deposit'
 > & {
   'fundraising.campaign': Dated<DB['fundraising.campaign'], 'starts_on' | 'ends_on'>;
   'fundraising.ask': Dated<
@@ -46,7 +49,10 @@ type FundraisingTables = Omit<
   'fundraising.promise': Dated<DB['fundraising.promise'], 'starts_on' | 'ends_on' | 'stopped_on'>;
   'fundraising.promise_date': Dated<DB['fundraising.promise_date'], 'due_on'>;
   'fundraising.legacy': Dated<DB['fundraising.legacy'], 'told_on' | 'expected_on' | 'closed_on'>;
-  'fundraising.gift': Dated<DB['fundraising.gift'], 'received_on'>;
+  'fundraising.gift': Dated<DB['fundraising.gift'], 'received_on' | 'given_back_on'>;
+  'fundraising.payment_source': Dated<DB['fundraising.payment_source'], 'start_on'>;
+  'fundraising.payment': Dated<DB['fundraising.payment'], 'taken_on'>;
+  'fundraising.deposit': Dated<DB['fundraising.deposit'], 'arrived_on'>;
   'fundraising.declaration': Dated<
     DB['fundraising.declaration'],
     'given_on' | 'from_on' | 'confirmed_on' | 'ended_on' | 'keep_until'
@@ -163,6 +169,16 @@ export interface FundraisingDependencies {
   ) => Promise<readonly { readonly id: string; readonly name: string; readonly open: boolean }[]>;
   /** Today, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
+  /** The day, in the tenant's time zone, that each of some moments falls on. */
+  readonly dayOf: (tx: Tx) => Promise<(at: Date) => string>;
+  /** Seals a payment service's key for one connection; absent where the server can keep none. */
+  readonly sealKey?: (
+    place: { readonly tenantId: string; readonly sourceId: string },
+    secret: string,
+  ) => { readonly sealed: Buffer; readonly keyVersion: number };
+  /** Asks the worker to read a payment service, once the request has committed. */
+  readonly queueRead: (tx: Tx, context: FundraisingContext, sourceId: string) => Promise<void>;
+  readonly newId: () => string;
 }
 
 export interface Args<I> {
@@ -240,6 +256,9 @@ const refusals: Readonly<Record<string, keyof typeof fundraisingRefusals>> = {
   gift_is_voided: 'giftVoided',
   gift_is_claimed: 'giftClaimed',
   declaration_gift_once: 'declarationOnce',
+  payment_source_name_once: 'sourceNameTaken',
+  payment_gift_once: 'paymentGiftTaken',
+  payment_source_ended_fixed: 'sourceEnded',
 };
 
 /** Whether party.refuse_erased_party() refused it: nobody writes about someone who was erased. */

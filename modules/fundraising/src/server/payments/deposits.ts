@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Money that reached the bank in one go, and how it adds up: a service's
+// payout with the payments, fees and refunds in it, or gifts recorded by
+// hand, such as cash and cheques, that were paid in together.
+
+import { currencyOf } from '@pixel-scientists/domain/platform';
+
+import {
+  arrivalOf,
+  fundraisingMessages,
+  fundraisingRefusals,
+  GIFTS_PAGE_SIZE,
+  incomingKinds,
+  MAX_PAID_IN,
+  type Deposit,
+  type DepositFilter,
+  type DepositKind,
+  type DepositList,
+  type DepositPart,
+  type DepositRow,
+  type DepositState,
+  type PaidInInput,
+  type PaymentPlatform,
+  type PaymentRow,
+  type ToPayIn,
+} from '../../contracts/index.ts';
+import {
+  fieldProblem,
+  fundraisingDb,
+  shownPage,
+  type Args,
+  type FundraisingDependencies,
+  type Tx,
+} from '../context.ts';
+import { latestGifts } from '../gifts.ts';
+import { readSettings } from '../settings.ts';
+import { giftsStanding, readAidFacts } from '../standing.ts';
+import { paymentsIn } from './list.ts';
+
+const DEPOSIT = 'fundraising.deposit';
+
+export interface DepositParams {
+  readonly params: { readonly depositId: string };
+}
+
+/** The ways to give whose gifts reach the bank with others, as one amount. */
+export async function togetherMethods(tx: Tx): Promise<string[]> {
+  const { words } = await readSettings(tx);
+  return words.methods.filter((method) => arrivalOf(method) === 'together').map(({ key }) => key);
+}
+
+const deposits = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom(`${DEPOSIT} as d`)
+    .leftJoin('fundraising.payment_source as s', 's.id', 'd.source_id');
+
+const columns = (query: ReturnType<typeof deposits>) =>
+  query.select((eb) => [
+    'd.id',
+    'd.kind',
+    'd.platform',
+    'd.source_id',
+    's.name as source_name',
+    eb.cast<string>('d.arrived_on', 'text').as('arrived_on'),
+    'd.amount_minor',
+    'd.fee_minor',
+    'd.currency',
+    'd.reference',
+    'd.status',
+    'd.listed_at',
+    'd.matched_at',
+    eb
+      .selectFrom('fundraising.payment as p')
+      .select((inner) => inner.fn.countAll<string>().as('n'))
+      .whereRef('p.deposit_id', '=', 'd.id')
+      .where('p.status', '=', 'waiting')
+      .as('waiting'),
+    eb
+      .selectFrom('fundraising.payment as p')
+      .select((inner) => inner.fn.countAll<string>().as('n'))
+      .whereRef('p.deposit_id', '=', 'd.id')
+      .where('p.status', '=', 'recorded')
+      .where('p.kind', 'in', [...incomingKinds])
+      .as('recorded'),
+    eb
+      .selectFrom('fundraising.gift as g')
+      .select((inner) => inner.fn.countAll<string>().as('n'))
+      .whereRef('g.deposit_id', '=', 'd.id')
+      .as('handed'),
+  ]);
+
+type Listed = Awaited<ReturnType<ReturnType<typeof columns>['execute']>>[number];
+
+const stateOf = (row: Listed): DepositState =>
+  row.status === 'coming'
+    ? 'coming'
+    : row.status === 'failed'
+      ? 'failed'
+      : row.kind === 'paid_in' || row.matched_at !== null
+        ? 'matched'
+        : 'open';
+
+const rowOf = (row: Listed): DepositRow => ({
+  id: row.id,
+  kind: row.kind as DepositKind,
+  platform: row.platform as PaymentPlatform | null,
+  source: row.source_id === null ? null : { id: row.source_id, name: row.source_name ?? '' },
+  arrivedOn: row.arrived_on,
+  amountMinor: Number(row.amount_minor),
+  currency: currencyOf(row.currency),
+  reference: row.reference,
+  state: stateOf(row),
+  gifts: Number(row.recorded ?? 0) + Number(row.handed ?? 0),
+  waiting: Number(row.waiting ?? 0),
+});
+
+/** How a payout adds up. What the service did not list is a part of its own, so the parts always do. */
+export function partsOf(amountMinor: number, payments: readonly PaymentRow[]): DepositPart[] {
+  const parts = new Map<DepositPart['kind'], DepositPart>();
+  const add = (kind: DepositPart['kind'], amount: number) => {
+    const had = parts.get(kind) ?? { kind, count: 0, amountMinor: 0 };
+    parts.set(kind, { kind, count: had.count + 1, amountMinor: had.amountMinor + amount });
+  };
+  for (const payment of payments) {
+    add(
+      payment.kind === 'payment' && payment.status === 'left_out' ? 'left_out' : payment.kind,
+      payment.amountMinor,
+    );
+    if (payment.feeMinor !== 0) add('fee', -payment.feeMinor);
+  }
+  const listed = [...parts.values()].reduce((sum, part) => sum + part.amountMinor, 0);
+  if (listed !== amountMinor) add('unlisted', amountMinor - listed);
+  return [...parts.values()];
+}
+
+export function depositHandlers(deps: FundraisingDependencies) {
+  const refuse = (reason: keyof typeof fundraisingRefusals) =>
+    deps.refuse(409, fundraisingRefusals[reason]);
+  const field = fieldProblem(deps);
+
+  async function listDeposits({
+    tx,
+    input: { query },
+  }: Args<{ query: DepositFilter }>): Promise<DepositList> {
+    let found = deposits(tx);
+    if (query.show === 'coming' || query.show === 'failed') {
+      found = found.where('d.status', '=', query.show);
+    } else if (query.show === 'open') {
+      found = found
+        .where('d.status', '=', 'arrived')
+        .where('d.kind', '=', 'payout')
+        .where('d.matched_at', 'is', null);
+    } else if (query.show === 'matched') {
+      found = found.where((eb) =>
+        eb.or([eb('d.kind', '=', 'paid_in'), eb('d.matched_at', 'is not', null)]),
+      );
+    }
+    const { total } = await found
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .executeTakeFirstOrThrow();
+    const page = shownPage(Number(total), query.page, GIFTS_PAGE_SIZE);
+    const rows = await columns(found)
+      .orderBy('d.arrived_on', 'desc')
+      .orderBy('d.id')
+      .limit(GIFTS_PAGE_SIZE)
+      .offset((page - 1) * GIFTS_PAGE_SIZE)
+      .execute();
+    return { deposits: rows.map(rowOf), total: Number(total), page, pageSize: GIFTS_PAGE_SIZE };
+  }
+
+  async function readDeposit(tx: Tx, depositId: string): Promise<Deposit> {
+    const row = await columns(deposits(tx)).where('d.id', '=', depositId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const described = rowOf(row);
+    if (described.kind === 'payout') {
+      const payments = await paymentsIn(deps, tx, depositId);
+      return {
+        ...described,
+        listed: row.listed_at !== null,
+        // Until the service has said, nothing is known to be missing.
+        parts: row.listed_at === null ? [] : partsOf(described.amountMinor, payments),
+        payments,
+        handed: [],
+      };
+    }
+    const gifts = giftsStanding(tx, await readAidFacts(deps, tx)).where(
+      'gift.deposit_id',
+      '=',
+      depositId,
+    );
+    const handed = await latestGifts(deps, tx, gifts, MAX_PAID_IN);
+    const fee = Number(row.fee_minor);
+    return {
+      ...described,
+      listed: true,
+      parts: [
+        { kind: 'payment', count: handed.length, amountMinor: described.amountMinor + fee },
+        ...(fee === 0 ? [] : [{ kind: 'fee' as const, count: 1, amountMinor: -fee }]),
+      ],
+      payments: [],
+      handed,
+    };
+  }
+
+  const getDeposit = ({ tx, input }: Args<DepositParams>): Promise<Deposit> =>
+    readDeposit(tx, input.params.depositId);
+
+  async function listToPayIn({ tx }: Args<unknown>): Promise<ToPayIn> {
+    const methods = await togetherMethods(tx);
+    if (methods.length === 0) return { gifts: [], more: false };
+    const gifts = giftsStanding(tx, await readAidFacts(deps, tx))
+      .where('gift.status', '=', 'recorded')
+      .where('gift.method_key', 'in', methods)
+      .where('gift.deposit_id', 'is', null)
+      .where((eb) => eb('gift.id', 'not in', paidGifts(tx)));
+    const rows = await latestGifts(deps, tx, gifts, MAX_PAID_IN + 1);
+    return { gifts: rows.slice(0, MAX_PAID_IN), more: rows.length > MAX_PAID_IN };
+  }
+
+  async function payIn({
+    tx,
+    context,
+    input: { body },
+  }: Args<{ body: PaidInInput }>): Promise<Deposit> {
+    if (body.arrivedOn > (await deps.today(tx))) {
+      throw field('arrivedOn', fundraisingMessages.paidInOn);
+    }
+    const db = fundraisingDb(tx);
+    const gifts = await db
+      .selectFrom('fundraising.gift as g')
+      .select((eb) => [
+        'g.id',
+        'g.amount_minor',
+        'g.currency',
+        'g.status',
+        'g.deposit_id',
+        eb('g.id', 'in', paidGifts(tx)).as('paid'),
+      ])
+      .where('g.id', 'in', body.giftIds)
+      .orderBy('g.id')
+      .forUpdate('g')
+      .execute();
+    if (gifts.length !== body.giftIds.length || gifts.some(({ status }) => status !== 'recorded')) {
+      throw field('giftIds', fundraisingMessages.paidInGifts);
+    }
+    if (gifts.some((gift) => gift.deposit_id !== null || Boolean(gift.paid))) {
+      throw refuse('paidInTaken');
+    }
+    const [currency, ...others] = new Set(gifts.map((gift) => gift.currency));
+    if (currency === undefined || others.length > 0) throw refuse('paidInCurrency');
+    const amount = gifts.reduce((sum, gift) => sum + Number(gift.amount_minor), 0) - body.feeMinor;
+    if (amount <= 0) throw field('feeMinor', fundraisingMessages.paidInFee);
+    const { id } = await db
+      .insertInto(DEPOSIT)
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        kind: 'paid_in',
+        arrived_on: body.arrivedOn,
+        amount_minor: amount,
+        fee_minor: body.feeMinor,
+        currency,
+        reference: body.reference,
+        status: 'arrived',
+        created_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await db
+      .updateTable('fundraising.gift')
+      .set({ deposit_id: id, updated_by: context.membership.id })
+      .where('id', 'in', body.giftIds)
+      .execute();
+    await context.audit.record({
+      action: 'fundraising.deposit.paid_in',
+      entityId: id,
+      changes: {
+        [`${DEPOSIT}.arrived_on`]: { after: body.arrivedOn },
+        [`${DEPOSIT}.amount_minor`]: { after: amount },
+        [`${DEPOSIT}.currency`]: { after: currency },
+      },
+    });
+    return readDeposit(tx, id);
+  }
+
+  async function undoPayIn({ tx, context, input }: Args<DepositParams>): Promise<undefined> {
+    const { depositId } = input.params;
+    const db = fundraisingDb(tx);
+    const row = await db
+      .selectFrom(DEPOSIT)
+      .select(['kind', 'amount_minor'])
+      .where('id', '=', depositId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.kind !== 'paid_in') throw refuse('paidInMistake');
+    await db
+      .updateTable('fundraising.gift')
+      .set({ deposit_id: null, updated_by: context.membership.id })
+      .where('deposit_id', '=', depositId)
+      .execute();
+    await db.deleteFrom(DEPOSIT).where('id', '=', depositId).execute();
+    await context.audit.record({
+      action: 'fundraising.deposit.undone',
+      entityId: depositId,
+      changes: { [`${DEPOSIT}.amount_minor`]: { before: Number(row.amount_minor) } },
+    });
+    return undefined;
+  }
+
+  return { listDeposits, getDeposit, readDeposit, listToPayIn, payIn, undoPayIn };
+}
+
+/**
+ * The gifts a payout brings to the bank. One from a file that names no payout
+ * is paid in by hand, because nothing else says when it arrived.
+ */
+export const paidGifts = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.payment as p')
+    .select('p.gift_id')
+    .where('p.gift_id', 'is not', null)
+    .where('p.kind', 'in', [...incomingKinds])
+    .where((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)]));

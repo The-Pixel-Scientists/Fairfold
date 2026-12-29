@@ -11,6 +11,7 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
+  incomingKinds,
   MAX_LIST_ROWS,
   promiseName,
   taxOn,
@@ -23,6 +24,7 @@ import {
   type GiftRow,
   type GiftSource,
   type Named,
+  type PaymentPlatform,
   type VoidGift,
 } from '../contracts/index.ts';
 import {
@@ -103,6 +105,7 @@ export function filtered(
     // One recorded here without a donor, such as a collection tin, was meant to have none.
     gifts = gifts.where('gift.donor_party_id', 'is', null).where('gift.import_id', 'is not', null);
   }
+  if (show === 'unfunded') gifts = gifts.where('gift.fund_id', 'is', null);
   if (show === 'restricted') gifts = gifts.where('gift.restriction', '<>', '');
   if (aid !== '') gifts = gifts.where('gift.standing', '=', aid);
   if (method !== '') gifts = gifts.where('gift.method_key', '=', method);
@@ -413,6 +416,32 @@ export function giftHandlers(deps: FundraisingDependencies) {
             .select(['id', 'number'])
             .where('id', '=', row.given_back_claim_id)
             .executeTakeFirstOrThrow();
+    const paid = await db
+      .selectFrom('fundraising.payment as p')
+      .leftJoin('fundraising.payment_source as s', 's.id', 'p.source_id')
+      .select(['p.id', 'p.platform', 'p.external_id', 'p.fee_minor', 'p.deposit_id', 's.name'])
+      .where('p.gift_id', '=', giftId)
+      .where('p.kind', 'in', [...incomingKinds])
+      .executeTakeFirst();
+    const depositId = row.deposit_id ?? paid?.deposit_id ?? null;
+    const deposit =
+      depositId === null
+        ? undefined
+        : await db
+            .selectFrom('fundraising.deposit')
+            .select((eb) => ['id', eb.cast<string>('arrived_on', 'text').as('on')])
+            .where('id', '=', depositId)
+            .executeTakeFirst();
+    const { given_back_on: givenBackOn } = await db
+      .selectFrom('fundraising.gift')
+      .select((eb) => eb.cast<string | null>('given_back_on', 'text').as('given_back_on'))
+      .where('id', '=', giftId)
+      .executeTakeFirstOrThrow();
+    const instead = await db
+      .selectFrom('fundraising.gift')
+      .select('id')
+      .where('replaces_id', '=', giftId)
+      .executeTakeFirst();
     const names = await deps.memberNames(tx, present([row.created_by, row.voided_by]));
     const claimable = !['none', 'barred', 'late', 'benefit'].includes(row.standing);
     return {
@@ -445,6 +474,20 @@ export function giftHandlers(deps: FundraisingDependencies) {
       updatedAt: iso(row.updated_at),
       voidedBy: row.voided_by === null ? null : staffOf(names, row.voided_by),
       voidedAt: isoOrNull(row.voided_at),
+      givenBackOn,
+      payment:
+        paid === undefined
+          ? null
+          : {
+              id: paid.id,
+              platform: paid.platform as PaymentPlatform,
+              source: paid.name,
+              reference: paid.external_id,
+              feeMinor: Number(paid.fee_minor),
+            },
+      deposit: deposit ?? null,
+      replaces: row.replaces_id,
+      replacedBy: instead?.id ?? null,
       fixed: row.claim_id !== null,
     };
   }
@@ -540,6 +583,15 @@ export function giftHandlers(deps: FundraisingDependencies) {
     };
   }
 
+  /** Whether the gift came from a payment service or a giving site. */
+  const hasPayment = async (tx: Tx, giftId: string): Promise<boolean> =>
+    (await fundraisingDb(tx)
+      .selectFrom('fundraising.payment')
+      .select('id')
+      .where('gift_id', '=', giftId)
+      .where('kind', 'in', [...incomingKinds])
+      .executeTakeFirst()) !== undefined;
+
   const claimOn = (tx: Tx, giftId: string) =>
     fundraisingDb(tx)
       .selectFrom('fundraising.claim_line as l')
@@ -560,6 +612,12 @@ export function giftHandlers(deps: FundraisingDependencies) {
     // HMRC was told who gave it, so the claim and the gift go on agreeing.
     if (before.donor_party_id !== body.donorId && (await claimOn(tx, giftId)) !== undefined) {
       throw deps.refuse(409, fundraisingRefusals.giftClaimed);
+    }
+    if (
+      (before.amount_minor !== body.amountMinor || before.currency !== body.currency) &&
+      (before.deposit_id !== null || (await hasPayment(tx, giftId)))
+    ) {
+      throw deps.refuse(409, fundraisingRefusals.giftAmountFixed);
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);
@@ -591,6 +649,10 @@ export function giftHandlers(deps: FundraisingDependencies) {
     const before = await locked(tx, giftId);
     if ((await claimOn(tx, giftId))?.status === 'draft') {
       throw deps.refuse(409, fundraisingRefusals.giftInDraft);
+    }
+    if (body.reason === 'mistake') {
+      if (before.deposit_id !== null) throw deps.refuse(409, fundraisingRefusals.giftPaidIn);
+      if (await hasPayment(tx, giftId)) throw deps.refuse(409, fundraisingRefusals.giftHasPayment);
     }
     await fundraisingDb(tx)
       .updateTable('fundraising.gift')

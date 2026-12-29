@@ -82,6 +82,16 @@ async function empty(tx: Tx, partyId: string) {
     )
     .returning('id')
     .execute();
+  // The service's own name for them comes off, so no later payment is taken to be theirs.
+  const payments = await db
+    .updateTable('fundraising.payment')
+    .set({ payer_ref: null })
+    .where('payer_ref', 'is not', null)
+    .where('gift_id', 'in', (eb) =>
+      eb.selectFrom('fundraising.gift').select('id').where('donor_party_id', '=', partyId),
+    )
+    .returning('id')
+    .execute();
   const letters = await db
     .updateTable('fundraising.letter')
     .set({ subject: null, body: null })
@@ -117,6 +127,7 @@ async function empty(tx: Tx, partyId: string) {
     'fundraising.promise': promises.length,
     'fundraising.legacy': new Set([...legacies, ...contacts].map(({ id }) => id)).size,
     'fundraising.gift': gifts.length,
+    'fundraising.payment': payments.length,
     'fundraising.letter': letters.length,
     'fundraising.claim_line': lines.length,
     'fundraising.declaration': declarations.length,
@@ -174,6 +185,7 @@ export const fundraisingErasure: ErasureContribution<'fundraising', Tx> = {
       'fundraising.promise': 0,
       'fundraising.legacy': 0,
       'fundraising.gift': 0,
+      'fundraising.payment': 0,
       'fundraising.letter': 0,
       'fundraising.claim_line': 0,
       'fundraising.declaration': 0,

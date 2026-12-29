@@ -93,6 +93,19 @@ export const fundraisingMessages = {
   importName: 'Choose a file with a name of up to 200 characters.',
   personName: 'Enter their first and last name.',
   personEmail: 'Enter an email address.',
+  sourceName: 'Enter a name for this connection.',
+  sourceSecret: 'Enter the whole key, as the service shows it, of the kind described here.',
+  sourceAccountName: 'Enter the client ID, as the service shows it.',
+  sourceStartOn: 'Enter the first day to read payments from, which cannot be after today.',
+  paymentsChosen: 'Choose from 1 to 100 payments, each once.',
+  paymentGift:
+    'Choose a gift of the same amount, in the same currency, that has not been taken out.',
+  fileReference: 'Give a reference of up to 80 letters and numbers, as the file shows it.',
+  fileRows: 'Take in from 1 to 1,000 rows at a time.',
+  fileRepeats: 'Two rows have the same reference. Choose the column that is different for each.',
+  paidInOn: 'Enter the day it reached the bank, which cannot be after today.',
+  paidInFee: 'Enter what was taken off, from zero up to less than the gifts come to.',
+  paidInGifts: 'Choose from 1 to 500 gifts, each once.',
 } as const;
 
 export type FundraisingMessage = (typeof fundraisingMessages)[keyof typeof fundraisingMessages];
@@ -147,4 +160,38 @@ export const fundraisingRefusals = {
   importTaken: 'One of these rows matches a gift that is already recorded. Check the file again.',
   addressHeld:
     'Somebody else has the email address of a person you asked to add. Take the address out of the file for one of them, or leave their rows out. Then check the file again.',
+  sourceNameTaken: 'You already have a connection with this name.',
+  sourceNoKeys:
+    'This server has no key to keep credentials with, so it cannot connect to a payment service. Ask whoever runs the server to set TPS_CONNECT_SECRET.',
+  sourceEnded: 'This connection was ended, so it does not change. Set up another.',
+  sourceOtherPlace:
+    'A connection stays with real payments or with practice ones. Set up another connection instead.',
+  sourceStopped: 'Put the connection right before asking it for payments.',
+  paymentGone: 'One of these payments is no longer here. Open the list again.',
+  paymentDone:
+    'Somebody has already dealt with one of these payments. Open the list again to see what is left.',
+  paymentNotIn: 'Only money that came in can be recorded as a gift.',
+  paymentNotBack: 'Only money that went back can take a gift out.',
+  paymentCurrency:
+    'One of these payments is in a currency your organisation does not use. Add the currency in your organisation’s settings first.',
+  paymentFirst: 'Say what the payment itself was first. Then this can be dealt with.',
+  paymentUnknown:
+    'The payment this belongs to is not here. Change the gift by hand, then say this has been dealt with.',
+  paymentInDraft:
+    'This gift is on the Gift Aid claim you are making up. Take it off the claim first.',
+  paymentGiftTaken: 'That gift already belongs to another payment.',
+  paymentClaimed:
+    'You have claimed Gift Aid on that gift, and the giving site claims it too. Take the gift out, then record this payment instead.',
+  fileTaken: 'Every row of this file is here already.',
+  filePayoutTaken:
+    'This file adds to a payout that was taken in before. Export the whole payout from the site and take that in.',
+  giftHasPayment:
+    'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
+  giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',
+  giftAmountFixed:
+    'This gift is matched to money that reached the bank, so its amount and currency stay as they are.',
+  paidInTaken: 'One of these gifts has already been paid in, or came from a payment service.',
+  paidInCurrency: 'Gifts paid in together are all in the same currency.',
+  paidInMistake:
+    'A payout is the service’s own record, so it stays. Only a paying-in made up here can be undone.',
 } as const;

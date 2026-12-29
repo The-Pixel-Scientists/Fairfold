@@ -72,6 +72,7 @@ export const giftAidBars = [
   'voucher',
   'conditions',
   'declined',
+  'platform',
 ] as const;
 
 export type GiftAidBar = (typeof giftAidBars)[number];
@@ -84,6 +85,7 @@ export const giftAidBarLabels: Readonly<Record<GiftAidBar, string>> = {
   voucher: 'It came through a charity account, a voucher or payroll giving',
   conditions: 'It may have to be paid back',
   declined: 'The donor said no to Gift Aid',
+  platform: 'The giving site claims it for you',
 };
 
 /** Where a gift stands for Gift Aid. The first that fits, in this order. */

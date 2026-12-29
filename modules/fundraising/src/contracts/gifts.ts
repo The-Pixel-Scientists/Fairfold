@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { aidStandingSchema, aidStandings, giftAidBars } from './gift-aid.ts';
 import { fundraisingMessages, says } from './messages.ts';
+import { giftPaymentSchema } from './platforms.ts';
 import {
   allSchema,
   amount,
@@ -92,7 +93,7 @@ export const giftInputSchema = z
 
 export type GiftInput = z.infer<typeof giftInputSchema>;
 
-export const voidReasons = ['mistake', 'refunded', 'bounced'] as const;
+export const voidReasons = ['mistake', 'refunded', 'bounced', 'disputed'] as const;
 
 export type VoidReason = (typeof voidReasons)[number];
 
@@ -100,6 +101,7 @@ export const voidReasonLabels: Readonly<Record<VoidReason, string>> = {
   mistake: 'Recorded by mistake',
   refunded: 'Paid back to the donor',
   bounced: 'The payment did not go through',
+  disputed: 'The donor’s bank took it back',
 };
 
 export const voidGiftSchema = z.strictObject({
@@ -167,13 +169,29 @@ export const giftSchema = giftRowSchema.extend({
   updatedAt: timestampSchema,
   voidedBy: staffSchema.nullable(),
   voidedAt: timestampSchema.nullable(),
+  /** The day the money went back, where a payment service said. */
+  givenBackOn: dateSchema.nullable(),
+  /** The payment it was, where it came through a service or a giving site. */
+  payment: giftPaymentSchema.nullable(),
+  /** The payout or paying-in that took it to the bank. */
+  deposit: z.object({ id: idSchema, on: dateSchema }).nullable(),
+  /** The gift it stands in place of, and the one that stands in its own, after part went back. */
+  replaces: idSchema.nullable(),
+  replacedBy: idSchema.nullable(),
   /** Its amount, day and benefit are fixed, because it is on a claim. */
   fixed: z.boolean(),
 });
 
 export type Gift = z.infer<typeof giftSchema>;
 
-export const giftShows = ['all', 'unthanked', 'unnamed', 'restricted', 'voided'] as const;
+export const giftShows = [
+  'all',
+  'unthanked',
+  'unnamed',
+  'unfunded',
+  'restricted',
+  'voided',
+] as const;
 
 export type GiftShow = (typeof giftShows)[number];
 
@@ -181,6 +199,7 @@ export const giftShowLabels: Readonly<Record<GiftShow, string>> = {
   all: 'Every gift',
   unthanked: 'Not thanked yet',
   unnamed: 'Imported with no donor',
+  unfunded: 'No fund chosen',
   restricted: 'For a purpose the donor chose',
   voided: 'Taken out',
 };
