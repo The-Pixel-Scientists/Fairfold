@@ -72,8 +72,29 @@ describe('a purchase', () => {
     expect(await screen.findByText('Swift Signs is put forward at £2,900')).toBeTruthy();
     expect(sent.to(key)).toEqual([{ quoteId: id(22), reason: 'They deliver.' }]);
     // Whoever asked may take it back, and never decide it.
-    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Withdraw from approval' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve supplier' })).toBeNull();
+  });
+
+  it('asks before it is withdrawn from approval', async () => {
+    const key = `POST /purchases/${PURCHASE}/approvals/${APPROVAL}/withdraw`;
+    const sent = stubFetch({ [read]: ok(waiting(false)), [key]: ok(purchase()) });
+    open(at, manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Withdraw from approval' }));
+    const question = screen.getByRole('dialog', { name: 'Withdraw this purchase from approval?' });
+    expect(within(question).getByText(/put a supplier forward again\.$/)).toBeTruthy();
+    await userEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent.to(key)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Withdraw from approval' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Withdraw from approval' }),
+    );
+    expect(
+      await screen.findByText('Withdrawn. You can put a supplier forward again.'),
+    ).toBeTruthy();
+    expect(sent.to(key)).toHaveLength(1);
   });
 
   it('is decided by an approver, who reads the reason first', async () => {

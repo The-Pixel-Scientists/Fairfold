@@ -3,6 +3,7 @@
 import {
   ApprovalDecisionDialog,
   Button,
+  ConfirmButton,
   formatTime,
   Link,
   LongText,
@@ -51,19 +52,19 @@ function MoveRecord({ loaded }: { loaded: Move }) {
           waiting && (
             <>
               {approval.canWithdraw && (
-                <Button
-                  onClick={() =>
-                    void action.run(
-                      () => withdrawMove(move.id),
-                      (settled) => {
-                        setMove(settled);
-                        return 'Move withdrawn. The budgets stay as they are.';
-                      },
-                    )
-                  }
-                >
-                  Withdraw
-                </Button>
+                // Once withdrawn it cannot be approved: the money only moves if it is asked for again.
+                <ConfirmButton
+                  label="Withdraw move"
+                  title={`Withdraw the move of ${money(move.amountMinor, move.currency)}?`}
+                  detail="Nobody will be asked to approve it, and the budgets stay as they are. To move the money after all, you would have to ask again."
+                  submit="Withdraw move"
+                  action={() => withdrawMove(move.id)}
+                  stepUp={stepUp}
+                  onDone={(settled) => {
+                    setMove(settled);
+                    action.say('Move withdrawn. The budgets stay as they are.');
+                  }}
+                />
               )}
               {approval.canDecide && (
                 <>

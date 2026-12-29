@@ -468,19 +468,19 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
               </LinkButton>
             )}
             {waiting?.canWithdraw === true && (
-              <Button
-                onClick={() =>
-                  void action.run(
-                    () => withdrawPurchase(purchase.id, waiting.id),
-                    (settled) => {
-                      setPurchase(settled);
-                      return 'Withdrawn. You can put a supplier forward again.';
-                    },
-                  )
-                }
-              >
-                Withdraw
-              </Button>
+              // Once withdrawn nobody can approve it: a supplier has to be put forward again.
+              <ConfirmButton
+                label="Withdraw from approval"
+                title="Withdraw this purchase from approval?"
+                detail="Nobody will be asked to approve the supplier. To go ahead after all, you would have to put a supplier forward again."
+                submit="Withdraw from approval"
+                action={() => withdrawPurchase(purchase.id, waiting.id)}
+                stepUp={stepUp}
+                onDone={(settled) => {
+                  setPurchase(settled);
+                  action.say('Withdrawn. You can put a supplier forward again.');
+                }}
+              />
             )}
             {waiting?.canDecide === true && (
               <>
