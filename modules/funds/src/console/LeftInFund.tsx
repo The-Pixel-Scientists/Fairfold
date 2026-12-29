@@ -307,7 +307,7 @@ const leftOutWords = (
   }`;
 
 const figureColumns = (
-  { currency, keepsCapital }: AccountsFigures,
+  { currency, keepsCapital, figures }: AccountsFigures,
   takeOut: ((figure: AccountsFigureRow) => React.ReactNode) | null,
 ): readonly Column<AccountsFigureRow>[] => [
   {
@@ -345,19 +345,29 @@ const figureColumns = (
         },
       ]
     : []),
-  {
-    key: 'promised',
-    header: 'Unpaid grants added back',
-    align: 'end',
-    cell: (figure) =>
-      figure.promisedMinor === 0 ? <None /> : money(figure.promisedMinor, currency),
-  },
-  {
-    key: 'leftOut',
-    header: 'Not in it yet',
-    align: 'end',
-    cell: (figure) => (figure.leftOut === 0 ? <None /> : leftOutWords(figure, currency)),
-  },
+  // These two show only where a balance has any, so that most funds' tables fit.
+  ...(figures.every(({ promisedMinor }) => promisedMinor === 0)
+    ? []
+    : [
+        {
+          key: 'promised',
+          header: 'Unpaid grants added back',
+          align: 'end' as const,
+          cell: (figure: AccountsFigureRow) =>
+            figure.promisedMinor === 0 ? <None /> : money(figure.promisedMinor, currency),
+        },
+      ]),
+  ...(figures.every(({ leftOut }) => leftOut === 0)
+    ? []
+    : [
+        {
+          key: 'leftOut',
+          header: 'Not in it yet',
+          align: 'end' as const,
+          cell: (figure: AccountsFigureRow) =>
+            figure.leftOut === 0 ? <None /> : leftOutWords(figure, currency),
+        },
+      ]),
   {
     key: 'expected',
     header: 'Fairfold made it',
