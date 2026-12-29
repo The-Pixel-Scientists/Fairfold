@@ -115,11 +115,16 @@ Option 2 in each.
   libraries, and tested against stand-ins that follow them. The screens, the
   guide and the known gaps say so. This stays proposed until each has sent one
   record of every kind to a real test company.
-- These points about QuickBooks come from recollection or second-hand accounts,
-  and are the first to check there: that a company in the United Kingdom takes
-  `NotApplicable` for tax on every kind; that a voided record shows a total of
-  nothing; that an expense and a deposit take a line below nothing; the code for
-  a name that is taken; and the addresses of a record's own page.
+- These points about QuickBooks are the first to check in a test company,
+  because nothing Intuit publishes that we could read settles them:
+  - that a company in the United Kingdom takes `NotApplicable` for tax on every
+    kind. If it does not, every record is refused until each line has a tax code;
+  - that the API takes a deposit or an expense with a line below nothing.
+    Intuit's help tells people to enter a fee that way on the screen;
+  - the addresses of a record's own page. A wrong one is a link that opens
+    nothing.
+- Intuit's blog and help do say that a voided record comes to nothing and that a
+  name already taken is refused with the code 6240, which the adapter relies on.
 - If a worker stops after Intuit has renewed a token and before the new one is
   saved, that sign-in is lost and somebody signs in again. Nothing sent is lost
   or sent twice.
