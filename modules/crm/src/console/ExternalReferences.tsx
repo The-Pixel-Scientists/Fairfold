@@ -4,12 +4,15 @@
 // linked to their page at orcid.org, and any id in another system, such as
 // Salesforce or one the funder names itself (ADR 0067). Staff who manage records add and remove them; a person's
 // ORCID iD is checked for its form and check digit before it is kept.
+// Removing one asks first: an import finds its record again by this id, so
+// without it the next import may add the record a second time.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
   asProblem,
   Button,
   DataTable,
+  Dialog,
   ErrorSummary,
   FormField,
   Input,
@@ -174,8 +177,12 @@ export interface ExternalReferencesProps {
   partyId: string;
   kind: 'person' | 'organisation';
   references: readonly ExternalReference[];
-  /** Read the record again after a change. */
-  onChanged: () => void;
+  /**
+   * Called with the words to say once a change is saved. The record's page
+   * reads the record again, which draws this panel afresh, so the page is
+   * what says them.
+   */
+  onChanged: (words: string) => void;
 }
 
 /** A record's ids elsewhere, with an ORCID iD first for a person. */
@@ -187,7 +194,9 @@ export function ExternalReferences({
 }: ExternalReferencesProps) {
   const may = useCan('crm.records.manage');
   const [adding, setAdding] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [removing, setRemoving] = useState<ExternalReference | null>(null);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const systems: readonly ExternalSystem[] =
     kind === 'person'
       ? ['orcid', 'salesforce', 'twenty', 'other']
@@ -222,16 +231,10 @@ export function ExternalReferences({
       header: 'Change',
       cell: (row) => (
         <Button
+          variant="dangerOutline"
           onClick={() => {
-            setNotice('');
-            call(removeExternalReference, { params: { partyId, referenceId: row.id } })
-              .then(() => {
-                setNotice(`${nameOf(row)} removed.`);
-                onChanged();
-              })
-              .catch((error: unknown) => {
-                setNotice(failed(error));
-              });
+            setProblem(null);
+            setRemoving(row);
           }}
         >
           Remove
@@ -243,6 +246,21 @@ export function ExternalReferences({
       ),
     });
   }
+
+  async function remove() {
+    if (removing === null || pending) return;
+    setPending(true);
+    try {
+      await call(removeExternalReference, { params: { partyId, referenceId: removing.id } });
+      setRemoving(null);
+      onChanged(`${nameOf(removing)} id ${removing.externalId} removed.`);
+    } catch (error) {
+      setProblem(failed(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
   if (references.length === 0 && !may) return null;
   return (
     <Panel
@@ -251,7 +269,6 @@ export function ExternalReferences({
         may && !adding ? (
           <Button
             onClick={() => {
-              setNotice('');
               setAdding(true);
             }}
           >
@@ -260,9 +277,6 @@ export function ExternalReferences({
         ) : undefined
       }
     >
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
       <DataTable
         caption={
           kind === 'person' ? "This person's ids elsewhere" : "This organisation's ids elsewhere"
@@ -288,11 +302,47 @@ export function ExternalReferences({
           }}
           onSaved={() => {
             setAdding(false);
-            setNotice('Id added.');
-            onChanged();
+            onChanged('Id added.');
           }}
         />
       )}
+      <Dialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={
+          removing === null
+            ? 'Remove this id?'
+            : `Remove the ${nameOf(removing)} id ${removing.externalId}?`
+        }
+        description="It comes off this record. An import from that system uses this id to find the record again, so without it the next import may add the record a second time."
+        actions={
+          <>
+            <Button
+              data-autofocus
+              onClick={() => {
+                setRemoving(null);
+              }}
+            >
+              Keep the id
+            </Button>
+            <Button
+              variant="danger"
+              aria-disabled={pending || undefined}
+              onClick={() => void remove()}
+            >
+              {pending ? 'Removing…' : 'Remove the id'}
+            </Button>
+          </>
+        }
+      >
+        {problem !== null && (
+          <p role="alert" className="text-body font-medium text-danger">
+            {problem}
+          </p>
+        )}
+      </Dialog>
     </Panel>
   );
 }

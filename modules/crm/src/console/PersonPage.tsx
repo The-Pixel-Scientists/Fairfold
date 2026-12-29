@@ -173,7 +173,10 @@ function Loaded({ personId }: { personId: string }) {
                 partyId={person.id}
                 kind="person"
                 references={record.externalReferences}
-                onChanged={retry}
+                onChanged={(words) => {
+                  setSaid(words);
+                  retry();
+                }}
               />
               <Merges
                 kind="person"

@@ -311,7 +311,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   partyId={organisation.id}
                   kind="organisation"
                   references={record.externalReferences}
-                  onChanged={retry}
+                  onChanged={changing.saved}
                 />
                 <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
                 <ValueHistory kind="organisation" id={organisation.id} />
