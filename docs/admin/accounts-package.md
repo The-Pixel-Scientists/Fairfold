@@ -76,6 +76,9 @@ on your Fairfold server.
    company. You come back to Fairfold, where you choose **Finish linking**. Do
    all of this within 15 minutes.
 
+If another company runs Fairfold for you, ask them before you make an app.
+Intuit has terms about who may hold an app's client ID and secret.
+
 What is different about QuickBooks:
 
 - It keeps no drafts of these records, so whatever you send counts in your

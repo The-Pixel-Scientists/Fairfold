@@ -133,5 +133,11 @@ Option 2 in each.
 - Someone using Sage Intacct for payables will not see grants there as bills. If
   they ask for that, it is a choice for them to make knowing the first option's
   risk.
+- An app of each organisation's own suits one that runs its own server. Where one
+  company runs Fairfold for others, Intuit's developer terms may not let clients
+  hand it their app's client ID and secret. It would then need one app of its own,
+  which Intuit reviews first. The link would take its client ID and secret from
+  the server's settings, and the rest of this would stand. That is still to
+  decide.
 - Another package that asks a person to sign in needs an adapter, and what it
   says of itself in `accountsPackages`.
