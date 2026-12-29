@@ -23,6 +23,18 @@ agreement lists as sub-processors:
 Small funders can share one install instead of having a server each: see
 [A shared install for small funders](#a-shared-install-for-small-funders).
 
+### The pilot for small charities
+
+Take no more than five charities, each on its own server as this page
+describes, not on a shared install: when one leaves, its server, its secrets
+and its backup keys go without touching anyone else's.
+
+Switch on only Bid Manager, Organisation Profile and Funding Map
+(`--modules finder,passport,atlas`), which hold far less personal data than
+Case Management, Volunteers or Fundraising. Name the grant files the Funding
+Map reads first ([Open grants data](../self-hosting/open-grants.md)), or it is
+empty.
+
 ## Before you start
 
 - The client has agreed in writing to be hosted, and the paperwork below is
@@ -242,12 +254,6 @@ host names and the sender address.
 - Tell each funder, before it signs, what it shares: mail goes from the
   shared sender address, upgrades and maintenance windows are the same for
   everyone, and a restore puts back the whole install, not one funder.
-- Small charities can share an install in the same way. In the first pilot,
-  take no more than five, and switch on only Bid Manager, Organisation Profile
-  and Funding Map (`--modules finder,passport,atlas`): they hold far less
-  personal data than Case Management, Volunteers or Fundraising.
-  Name the grant files the Funding Map reads first
-  ([Open grants data](../self-hosting/open-grants.md)), or it is empty.
 - Keep an eye on the server as funders join: when ClamAV and the database
   start to crowd it, move to a larger server before adding more.
 - A funder that outgrows the shared install, or leaves, takes an export of

@@ -40,5 +40,5 @@ for you. The Pixel Scientists can help with a one-off set-up on your own
 infrastructure.
 
 They are also offering up to five small charities a place in a hosting pilot,
-on one shared server in the UK. To ask for a place, email
+each on a small server of its own in the UK. To ask for a place, email
 [info@thepixelscientists.com](mailto:info@thepixelscientists.com).
