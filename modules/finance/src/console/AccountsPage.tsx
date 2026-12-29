@@ -5,7 +5,7 @@
 // member sends it. For a package that takes a file, sending is making the
 // file (ADR 0088).
 
-import { currencyName, currencyOf, formatNumber } from '@pixel-scientists/domain/platform';
+import { addDays, currencyName, currencyOf, formatNumber } from '@pixel-scientists/domain/platform';
 import {
   BulkActionBar,
   Button,
@@ -110,7 +110,10 @@ function Connect({
   const [secret, setSecret] = useState('');
   const [signInAs, setSignInAs] = useState('');
   const [testCompany, setTestCompany] = useState(false);
-  const [startOn, setStartOn] = useState<string | null>(today());
+  const { before } = overview;
+  const [startOn, setStartOn] = useState<string | null>(
+    before === null ? today() : addDays(before.lastDated, 1),
+  );
   const [currency, setCurrency] = useState(overview.currencies[0] ?? 'GBP');
   const [layout, setLayout] = useState<FileStart>('plain');
   const stepUp = useStepUp();
@@ -146,10 +149,13 @@ function Connect({
     setSecret('');
     onLinked(linked);
   });
+  // What was wrong with another package's fields is no matter once this one is chosen.
+  const shown = ['package', 'startOn', ...Object.keys(input())];
+  const errors = form.errors.filter(({ fieldId }) => shown.includes(fieldId));
   return (
     <Panel title="Link your accounts package">
       <form noValidate onSubmit={form.onSubmit} className="flex max-w-2xl flex-col gap-5">
-        <ErrorSummary key={form.attempt} errors={form.errors} />
+        <ErrorSummary key={form.attempt} errors={errors} />
         {!overview.canKeepCredentials && (
           <Notice tone="info" title="This server cannot link straight to an accounts package yet">
             It is not set up to keep a package's credentials. Whoever runs it needs to set the
@@ -270,10 +276,20 @@ function Connect({
             </Select>
           </FormField>
         )}
+        {before !== null && (
+          <Notice tone="warning" title="Some of this is in your accounts already">
+            {count(before.sent, 'record')} went to accounts you linked before, the last dated{' '}
+            {formatDate(before.lastDated)}. A new link does not know about them. If these are the
+            same accounts, or you moved those records across, start after that day. An earlier day
+            offers them again, and they could be counted twice.
+          </Notice>
+        )}
         <DateInput
           id="startOn"
           legend="Start from"
-          hint="Anything dated earlier is left alone, because it is already in your accounts. The first day of your financial year is a good place to start."
+          hint={`Anything dated earlier is left alone, because it is already in your accounts.${
+            before === null ? ' The first day of your financial year is a good place to start.' : ''
+          }`}
           value={startOn ?? ''}
           error={form.errorFor('startOn')}
           onChange={setStartOn}

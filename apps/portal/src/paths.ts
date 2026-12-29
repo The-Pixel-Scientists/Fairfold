@@ -75,6 +75,7 @@ export const APPLICATION_PATH = '/applications/:applicationId';
 export const ELIGIBILITY_PATH = '/applications/:applicationId/eligibility';
 export const SECTION_PATH = '/applications/:applicationId/sections/:sectionId';
 export const BUDGET_PATH = '/applications/:applicationId/budget';
+export const REFEREES_PATH = '/applications/:applicationId/referees';
 export const COUNTRIES_PATH = '/applications/:applicationId/countries';
 export const COPY_ANSWERS_PATH = '/applications/:applicationId/copy-answers';
 export const CHECK_PATH = '/applications/:applicationId/check';
@@ -233,6 +234,11 @@ export function budgetPath(applicationId: string): string {
 /** The countries an applicant gives, where the round asks for them. */
 export function countriesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/countries`;
+}
+
+/** Who the applicant of one application names to give a reference. */
+export function refereesPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/referees`;
 }
 
 /** Copying answers into an application from another of the same applicant's. */

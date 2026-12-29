@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { sessionSchema } from '@pixel-scientists/domain/auth';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   page,
   programmes,
 } from '../submissions/fixtures.ts';
+import { SESSION } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, decision, list, manager, ok, row, standing } from './fixtures.ts';
@@ -239,6 +241,23 @@ describe("a submission's decision", () => {
     expect(
       within(region).getByRole('heading', { name: 'Feedback for the applicant' }),
     ).toBeTruthy();
+    expect(within(region).getByText('Tell us who will use it.')).toBeTruthy();
+  });
+
+  it('shows someone who cannot record decisions what the applicant was told', async () => {
+    const session = consoleSession();
+    const without = sessionSchema.parse({
+      ...session,
+      permissions: session.permissions.filter((item) => item !== 'grants.decisions.record'),
+    });
+    const told = detail({ feedbackGiven: 'Tell us who will use it.' });
+    stubApi({
+      ...detailReads(list([])),
+      [SESSION]: ok(without),
+      [submissionApi.one(told.id)]: okReply(told),
+    });
+    openConsole(DETAIL);
+    const region = await screen.findByRole('region', { name: 'Feedback given to the applicant' });
     expect(within(region).getByText('Tell us who will use it.')).toBeTruthy();
   });
 });

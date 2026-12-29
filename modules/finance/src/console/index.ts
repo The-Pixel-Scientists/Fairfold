@@ -16,6 +16,7 @@ import {
   ACCOUNTS_PATH,
   ACCOUNTS_RECORDS_PATH,
   ACCOUNTS_SETTINGS_PATH,
+  BANK_PATH,
   LEDGER_EXPORT_PATH,
   LEDGER_PATH,
   NEW_OWED_PATH,
@@ -39,6 +40,7 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     title: 'Export for your ledger',
     load: () => import('./LedgerExportPage.tsx'),
   },
+  { path: BANK_PATH, title: 'Match to your bank', load: () => import('./BankPage.tsx') },
   { path: PAYEES_PATH, title: 'Payees and bank details', load: () => import('./PayeesPage.tsx') },
   {
     path: `${PAYEES_PATH}/:partyId`,

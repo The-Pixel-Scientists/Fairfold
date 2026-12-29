@@ -466,6 +466,8 @@ describe('practice accounts', () => {
     expect((await call(clerk, 'POST', `${LINK}/end`)).statusCode).toBe(403);
     expect(await ok<AccountsOverview>(call(manager, 'POST', `${LINK}/end`))).toMatchObject({
       link: null,
+      // Practice accounts are nobody's, so nothing in them is sent twice.
+      before: null,
     });
     await refused(call(clerk, 'GET', `${LINK}/ready`), financeRefusals.accountsNoLink);
   });
@@ -947,7 +949,9 @@ describe('QuickBooks Online', () => {
   });
 
   it('keeps no sign-in once it is linked no longer', async () => {
-    await ok(call(manager, 'POST', `${LINK}/end`));
+    const { before } = await ok<AccountsOverview>(call(manager, 'POST', `${LINK}/end`));
+    expect(before?.sent).toBeGreaterThanOrEqual(2);
+    expect(before?.lastDated).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(await keptSignIn()).toBeNull();
     await refused(call(manager, 'POST', SIGN_IN), financeRefusals.accountsNoLink);
   });

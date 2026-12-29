@@ -20,6 +20,7 @@ import {
   type ApplicationSummary,
 } from '../../contracts/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
+import { refereesOf } from '../references/tables.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.ts';
 import { definitionOf } from '../forms/read.ts';
@@ -283,6 +284,7 @@ export async function readApplication(
       lines: await budgetLineCount(tx, row.id),
     },
     countries: await countriesSummary(tx, row.round_id, row.id),
+    referees: await refereesOf(tx, row.round_id, row.id),
     optionalQuestions: await roundHasMonitoring(tx, row.round_id),
     revision:
       row.status === 'submitted' && row.revision_requested_at !== null

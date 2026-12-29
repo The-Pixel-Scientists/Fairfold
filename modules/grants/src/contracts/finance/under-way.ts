@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Applications under way: how many an open round has that are started and not
+// sent. Staff see how many there are, and never what is in one, who is
+// writing it or for which organisation: an application is the applicant's
+// own until they send it. So these are counts of a whole round, and nothing
+// here can be opened.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import { z } from 'zod';
+
+const count = z.int().nonnegative();
+
+/** The days "lately" covers in these counts, today included. */
+export const LATELY_DAYS = 7;
+
+export const underWaySchema = z.object({
+  /** Started and not sent. */
+  unsent: count,
+  /** Of those, started in the last seven days. */
+  startedLately: count,
+  /** Of those, saved in the last seven days. The rest have been left alone for longer. */
+  savedLately: count,
+  /** Sent, those since withdrawn included. */
+  sent: count,
+  sentLately: count,
+});
+
+export type UnderWay = z.infer<typeof underWaySchema>;
+
+export const applicationsUnderWaySchema = z.object({
+  /** Every round open now, the soonest to close first. */
+  rounds: z.array(
+    underWaySchema.extend({
+      id: idSchema,
+      title: z.string(),
+      programme: z.object({ id: idSchema, title: z.string() }),
+      closesAt: z.iso.datetime(),
+      timezone: z.string(),
+    }),
+  ),
+});
+
+export type ApplicationsUnderWay = z.infer<typeof applicationsUnderWaySchema>;
+
+export const getApplicationsUnderWay = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/applications-under-way',
+  summary: 'Count the applications started and not yet sent in each open round',
+  responses: { 200: applicationsUnderWaySchema },
+});

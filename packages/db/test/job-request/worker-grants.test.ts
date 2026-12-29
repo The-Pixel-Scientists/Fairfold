@@ -198,6 +198,9 @@ const RELEASE_EMAIL_RIGHTS = [
   // And who worked on an application, handovers and a grantee's variation
   // requests (migration 0381).
   'SELECT on grants.application_colleague',
+  // The agreements somebody signed, and clearing their role when they are erased (migration 0540).
+  'SELECT on grants.agreement_signature',
+  'UPDATE on column grants.agreement_signature.role',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
   // A fellow's subject data, and erasing what a review says of them (migration 0403).
@@ -209,6 +212,18 @@ const RELEASE_EMAIL_RIGHTS = [
   // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
   'SELECT on grants.decision_feedback',
   'UPDATE on column grants.decision_feedback.feedback',
+  // The people an applicant named, and erasing them with what they wrote (migration 0532). It
+  // never reads what a referee said.
+  'SELECT on grants.named_referee',
+  'DELETE on grants.named_referee',
+  ...['tenant_id', 'id', 'application_id'].map(
+    (name) => `SELECT on column grants.reference.${name}`,
+  ),
+  'DELETE on grants.reference',
+  ...['tenant_id', 'id', 'reference_id'].map(
+    (name) => `SELECT on column grants.reference_answer.${name}`,
+  ),
+  'DELETE on grants.reference_answer',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',

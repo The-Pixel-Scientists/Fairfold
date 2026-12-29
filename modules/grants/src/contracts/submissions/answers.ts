@@ -156,6 +156,11 @@ export const submissionSchema = submissionSummarySchema.extend({
     email: z.string(),
   }),
   submittedBy: memberRefSchema.nullable().optional(),
+  /**
+   * What the applicant reads with their outcome (ADR 0115): only once it is
+   * released, and left out when nothing was written.
+   */
+  feedbackGiven: z.string().optional(),
   /** The organisation hosting an individual's work, where the round asks for one. */
   host: z
     .object({ id: idSchema, name: z.string(), href: z.string().nullable() })

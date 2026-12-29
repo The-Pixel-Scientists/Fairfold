@@ -62,6 +62,7 @@ const overview = (overrides: Record<string, unknown> = {}) => ({
   steps: [],
   counts: { ready: 2, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 0, files: 0 },
   unmapped: 0,
+  before: null as unknown,
   ...overrides,
 });
 
@@ -252,6 +253,30 @@ describe('the accounts package', () => {
       secret: 'not-a-real-secret',
     });
     expect(screen.queryByLabelText('Client secret')).toBeNull();
+  });
+
+  it('starts after what an earlier link sent, and says so', async () => {
+    const before = { sent: 380, lastDated: '2026-11-30' };
+    stubFetch({ 'GET /accounts-link': ok(overview({ link: null, before })) });
+    open('/payments/accounts', manager);
+    expect(await screen.findByText('Some of this is in your accounts already')).toBeTruthy();
+    expect(screen.getByText(/380 records went to accounts you linked before/)).toBeTruthy();
+    const start = screen.getByRole('group', { name: 'Start from' });
+    expect(within(start).getByLabelText<HTMLInputElement>('Day').value).toBe('1');
+    expect(within(start).getByLabelText<HTMLInputElement>('Month').value).toBe('12');
+  });
+
+  it('forgets what was wrong with a package once another is chosen', async () => {
+    const wrong = { field: 'accountName', message: 'Enter the client ID.' };
+    stubFetch({
+      'GET /accounts-link': ok(overview({ link: null })),
+      'POST /accounts-link': { status: 400, body: { detail: 'Check it.', errors: [wrong] } },
+    });
+    open('/payments/accounts', manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Link it' }));
+    expect(await screen.findByText('There is a problem')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: /A file to import/ }));
+    expect(screen.queryByText('There is a problem')).toBeNull();
   });
 
   it('offers a file and practice accounts where the server cannot keep credentials', async () => {

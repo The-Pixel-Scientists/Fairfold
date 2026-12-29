@@ -2,6 +2,7 @@
 
 import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
 import { readCalendar } from '@pixel-scientists/domain/calendar';
+import type { RouteContract } from '@pixel-scientists/domain/api';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -93,6 +94,8 @@ import {
   colleagueRoutes,
   fellowshipRoutes,
   termsRoutes,
+  applicantReferenceRoutes,
+  publicApplicantReferenceRoutes,
   publicVoteRoutes,
   voteRoutes,
   variationRequestRoutes,
@@ -233,27 +236,8 @@ describe('composeModules', () => {
 
   it('registers a handler for every platform, party, grants, impact and governance route contract, once', () => {
     const { routes } = composeModules({ publicTenants });
-
-    // The wave 1 modules' routes are checked beside each module's composition.
-    expect(
-      routes
-        .map((route) => route.contract)
-        .filter(
-          (contract) =>
-            contract.module !== 'crm' &&
-            contract.module !== 'privacy' &&
-            contract.module !== 'insight' &&
-            contract.module !== 'connect' &&
-            contract.module !== 'volunteers' &&
-            contract.module !== 'passport' &&
-            contract.module !== 'people' &&
-            contract.module !== 'atlas' &&
-            contract.module !== 'finder' &&
-            contract.module !== 'dca' &&
-            contract.module !== 'fundraising' &&
-            contract.module !== 'membership',
-        ),
-    ).toEqual([
+    // Two lists, each with its type given: one literal of them all is more types than tsc will join.
+    const platform: readonly RouteContract[] = [
       listAuditEvents,
       searchAuditEvents,
       exportAuditEvents,
@@ -321,6 +305,8 @@ describe('composeModules', () => {
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
       ...Object.values(partyChangeRoutes),
+    ];
+    const grants: readonly RouteContract[] = [
       ...Object.values(programmeRoutes),
       ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
@@ -355,6 +341,7 @@ describe('composeModules', () => {
       ...Object.values(variationRequestRoutes),
       ...Object.values(fellowshipRoutes),
       ...Object.values(voteRoutes),
+      ...Object.values(publicApplicantReferenceRoutes),
       ...Object.values(publicVoteRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
@@ -379,6 +366,7 @@ describe('composeModules', () => {
       ...Object.values(spreadRoutes),
       ...Object.values(reviewRoutes),
       ...Object.values(decisionRoutes),
+      ...Object.values(applicantReferenceRoutes),
       ...Object.values(exportRoutes),
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
@@ -398,7 +386,28 @@ describe('composeModules', () => {
       ...Object.values(fundsRoutes),
       ...Object.values(fieldRoutes),
       ...Object.values(caseRoutes),
-    ]);
+    ];
+
+    // The wave 1 modules' routes are checked beside each module's composition.
+    expect(
+      routes
+        .map((route) => route.contract)
+        .filter(
+          (contract) =>
+            contract.module !== 'crm' &&
+            contract.module !== 'privacy' &&
+            contract.module !== 'insight' &&
+            contract.module !== 'connect' &&
+            contract.module !== 'volunteers' &&
+            contract.module !== 'passport' &&
+            contract.module !== 'people' &&
+            contract.module !== 'atlas' &&
+            contract.module !== 'finder' &&
+            contract.module !== 'dca' &&
+            contract.module !== 'fundraising' &&
+            contract.module !== 'membership',
+        ),
+    ).toEqual([...platform, ...grants]);
   });
 
   it('resolves every scope rule the module routes use, and none that is the platform’s', () => {

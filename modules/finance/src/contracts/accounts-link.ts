@@ -113,7 +113,7 @@ export const accountsPackages = {
     secretLabel: 'Client secret',
     userLabel: 'Signs in as',
     about:
-      'Your Sage administrator registers an app for Fairfold and gives you its client ID and secret, and the user it signs in as. Everything goes to your general ledger as journal entries.',
+      'Your Sage administrator registers an app for Fairfold and gives you its client ID and secret, and the user it signs in as. They need a Web Services developer licence from Sage. Everything goes to your general ledger as journal entries.',
     credentials: true,
     signsIn: false,
     journals: true,
@@ -478,6 +478,11 @@ export const accountsOverviewSchema = z.object({
   }),
   /** Programmes, funds and kinds of money owed with no account or category of their own. */
   unmapped: z.int(),
+  /**
+   * With no link open, what was sent through links that ended, which a new
+   * one knows nothing of. Practice and test companies do not count.
+   */
+  before: z.object({ sent: z.int(), lastDated: dateSchema }).nullable(),
 });
 
 export type AccountsOverview = z.infer<typeof accountsOverviewSchema>;

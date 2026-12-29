@@ -124,6 +124,23 @@ export function linkHandlers(deps: FinanceDependencies) {
     return link;
   }
 
+  /** What links that ended sent to real accounts, so that a new one can start after it. */
+  async function sentBefore(tx: Tx): Promise<AccountsOverview['before']> {
+    const { sent, last } = await financeDb(tx)
+      .selectFrom('finance.accounts_record as record')
+      .innerJoin(`${LINK} as link`, 'link.id', 'record.link_id')
+      .where('link.status', '=', 'ended')
+      .where('link.package', '<>', 'practice')
+      .where('link.test_company', '=', false)
+      .where('record.status', '=', 'sent')
+      .select((eb) => [
+        eb.fn.countAll<string>().as('sent'),
+        eb.cast<string | null>(eb.fn.max('record.dated'), 'text').as('last'),
+      ])
+      .executeTakeFirstOrThrow();
+    return last === null ? null : { sent: Number(sent), lastDated: last };
+  }
+
   async function overview(tx: Tx): Promise<AccountsOverview> {
     const canKeepCredentials = accounts.seal !== undefined;
     const currencies = await currenciesOf(tx);
@@ -147,6 +164,7 @@ export function linkHandlers(deps: FinanceDependencies) {
           files: 0,
         },
         unmapped: 0,
+        before: await sentBefore(tx),
       };
     }
     const state = await readState(deps, tx, link);
@@ -180,6 +198,7 @@ export function linkHandlers(deps: FinanceDependencies) {
         ).size,
       },
       unmapped: keys.filter((key) => !state.mappings.has(key)).length,
+      before: null,
     };
   }
 
