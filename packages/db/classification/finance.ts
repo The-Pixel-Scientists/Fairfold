@@ -347,6 +347,7 @@ export const finance = {
     put_right_at: internal,
     put_right_by: internal,
     put_right_for: internal,
+    put_right_to: internal,
     created_at: internal,
     created_by: internal,
     updated_at: internal,

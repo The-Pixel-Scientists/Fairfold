@@ -40,7 +40,9 @@ Nobody can approve a move they asked for, whatever roles they hold.
 8. On each fund's page, choose **Add a balance** and copy what your accounts
    say was in it. See [what is left in a fund](#what-is-left-in-a-fund).
 9. If you use [Fundraising](fundraising.md), choose where gifts with no fund go
-   under **Types and periods**, usually your general fund.
+   under **Types and periods**, usually your general fund. If you change it
+   later, every gift with no fund moves with it, old ones too. Add a new balance
+   to both funds if the money should stay where it was.
 
 A type you no longer use can be archived. Funds that have it keep it.
 
