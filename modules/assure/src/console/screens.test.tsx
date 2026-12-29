@@ -541,6 +541,22 @@ describe('matches queue', () => {
     expect(await screen.findByText('No matches to review')).toBeTruthy();
   });
 
+  it('does not say there is nothing to review when another decision is shown and has none', async () => {
+    const user = userEvent.setup();
+    stubFetch({ [LIST]: { status: 200, body: { matches: [], nextCursor: null } } });
+    open('/assure/matches');
+    await screen.findByText('No matches to review');
+
+    await user.selectOptions(screen.getByLabelText('Show'), 'confirmed');
+    expect(await screen.findByText('No matches with this decision')).toBeTruthy();
+    expect(screen.queryByText('No matches to review')).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Show'), '');
+    expect(await screen.findByText('No matches yet')).toBeTruthy();
+    // The page remembers the choice, so put it back for the tests that follow.
+    await user.selectOptions(screen.getByLabelText('Show'), 'open');
+    expect(await screen.findByText('No matches to review')).toBeTruthy();
+  });
+
   it('shows the not-found page without the permission', async () => {
     const sent = stubFetch({});
     open('/assure/matches', session(['assure.lookup.read']));
