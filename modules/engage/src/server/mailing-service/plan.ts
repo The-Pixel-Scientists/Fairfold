@@ -16,13 +16,15 @@ const BATCH = 1000;
 /** How long before Fairfold looks again at somebody who is not subscribed there. */
 const LOOK_AGAIN_MS = 23 * 3_600_000;
 
-export type Todo = 'send' | 'stop' | 'replace' | 'erase';
+/** `look` only asks how somebody stands there, and records it. */
+export type Todo = 'send' | 'look' | 'stop' | 'replace' | 'erase';
 
 export interface PersonRow {
   readonly id: string;
   readonly person_id: string;
   readonly external_id: string | null;
   readonly state: string;
+  readonly code: string | null;
   readonly share_ids: readonly string[];
   readonly wanted_ids: readonly string[];
   readonly todo: string | null;
@@ -35,6 +37,7 @@ export const personColumns = [
   'person_id',
   'external_id',
   'state',
+  'code',
   'share_ids',
   'wanted_ids',
   'todo',
@@ -86,7 +89,11 @@ export async function planPeople(
     .execute();
   const byExternal = new Map(rows.map((row) => [row.external_id, row]));
   const live = rows.filter(({ state }) => state === 'sent' || state === 'waiting');
-  const ids = [...new Set([...wanted.keys(), ...live.map((row) => row.person_id)])].sort();
+  // Archived there, by the funder or by Fairfold, so one click from being subscribed again.
+  const held = rows.filter(({ state }) => state === 'away' || state === 'replaced');
+  const ids = [
+    ...new Set([...wanted.keys(), ...[...live, ...held].map((row) => row.person_id)]),
+  ].sort();
   const allowed = await deps.mayContactEach(tx, {
     personIds: ids,
     channel: 'email',
@@ -106,6 +113,8 @@ export async function planPeople(
     changes.set(key, group);
   };
 
+  const due = ({ checked_at: at }: PersonRow) => at === null || now - at.getTime() > LOOK_AGAIN_MS;
+
   // Those who are to be there, and have not been sent before.
   const added = new Map<string, { person: string; wanted: readonly string[] }>();
   for (const personId of ids) {
@@ -122,14 +131,15 @@ export async function planPeople(
       continue;
     }
     if (row.person_id !== personId || row.todo === 'erase' || row.state === 'sent') continue;
-    const due = row.checked_at === null || now - row.checked_at.getTime() > LOOK_AGAIN_MS;
-    if (row.state === 'waiting' || due) change(row, 'send', shares);
+    if (row.state === 'waiting' || due(row)) change(row, 'send', shares);
   }
 
   // Those who are there, or are on their way.
   for (const row of live) {
     if (row.todo === 'erase') continue;
     const answer = allowed.get(row.person_id);
+    // How they stand there is asked first, unless they are to be unsubscribed anyway.
+    if (row.todo === 'look' && answer?.allowed === true) continue;
     const person = details.get(row.person_id);
     const there = row.state === 'sent';
     if (answer?.allowed !== true) {
@@ -158,9 +168,18 @@ export async function planPeople(
       if (shares.length === 0) change(row, null, []);
       continue;
     }
-    const changed = row.sent_at === null || person.changedAt > row.sent_at;
+    const changed = row.sent_at === null || person.changedAt > row.sent_at || row.code !== null;
     change(row, changed || !same(row.share_ids, shares) ? 'send' : null, shares);
   }
+
+  // Whoever is archived there and does not agree now is looked at each day, in case they are back.
+  for (const row of held) {
+    if (row.todo === 'erase' || allowed.get(row.person_id)?.allowed === true) continue;
+    if (due(row)) change(row, 'stop', []);
+  }
+
+  // An erasure the service would not do is asked for again.
+  for (const row of rows) if (row.state === 'erased') change(row, 'erase', []);
 
   for (const { todo, wanted: shares, ids: group } of changes.values()) {
     for (let start = 0; start < group.length; start += BATCH) {

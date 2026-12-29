@@ -10,6 +10,7 @@ import { mailingServices } from '../../contracts/index.ts';
 import type {
   MailingServiceKey,
   ServiceLinkStatus,
+  ServiceOverview,
   ServicePerson,
   ServicePersonState,
   ServiceProblem,
@@ -40,6 +41,8 @@ export const problemWords: Readonly<Record<ServiceProblem, (service: string) => 
     `The audience is no longer in ${service}. End this link, then link again and choose another.`,
   no_key: () =>
     'This server can no longer open the key. Ask whoever runs it whether its connection secret changed, then enter the key again.',
+  not_reached: (service) =>
+    `Fairfold could not reach ${service} with this key. Check that you copied all of it: the last few characters say where your account is. Then enter it again.`,
   not_finished: (service) => `${service} did not answer in time.`,
 };
 
@@ -62,11 +65,16 @@ const codes: Readonly<Record<string, string>> = {
     'They have agreed here again since. Only they can sign up there again, on a sign-up form of yours.',
   left_before: 'They had already unsubscribed or bounced there, so they were not signed up again.',
   archived: 'Somebody archived them there.',
+  archived_here:
+    'Fairfold archived this address when their record changed, and it is theirs again. Unarchive them there to carry on.',
   gone: 'Somebody deleted them there.',
   deleted_before: 'They were deleted for good there before, so only they can sign up again.',
   unconfirmed: 'They were asked there to confirm their address, and have not yet.',
+  not_subscribed:
+    'They are in the audience already without being subscribed, as a shop customer can be. Fairfold never changes that, so they have to sign up there.',
   not_taken: 'The service would not take this address. Check it on their record.',
-  not_deleted: 'They were erased here, but could not be deleted there. Delete them there by hand.',
+  not_deleted: 'They were erased here, but are not yet deleted there.',
+  not_stopped: 'They should not be subscribed there any more, but could not be unsubscribed.',
 };
 
 const states: Readonly<Record<ServicePersonState, string>> = {
@@ -80,6 +88,27 @@ const states: Readonly<Record<ServicePersonState, string>> = {
   replaced: 'Their address changed here, so the old one was archived there.',
   erased: 'They were erased here, so they were deleted there.',
 };
+
+/** The word for where somebody stands. One the service should no longer have is not called deleted. */
+export const personStanding = ({
+  state,
+  code,
+}: Pick<ServicePerson, 'state' | 'code'>): { label: string; tone: TagTone } =>
+  code === 'not_deleted'
+    ? { label: 'Not deleted there', tone: 'danger' }
+    : code === 'not_stopped'
+      ? { label: 'Still subscribed there', tone: 'danger' }
+      : personStateWords[state];
+
+/** Who still has to be deleted or unsubscribed there, or nothing where nobody has. */
+export const owedWords = (
+  { toDelete, toStop }: ServiceOverview['owed'],
+  people: (count: number) => string,
+): string =>
+  [
+    ...(toDelete > 0 ? [`${people(toDelete)} erased here`] : []),
+    ...(toStop > 0 ? [`${people(toStop)} who should be unsubscribed`] : []),
+  ].join(' and ');
 
 /** Why somebody is where they are, in a sentence, or nothing where the state says it all. */
 export const personReason = ({ state, code }: Pick<ServicePerson, 'state' | 'code'>): string =>

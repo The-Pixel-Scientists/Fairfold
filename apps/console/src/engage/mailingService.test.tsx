@@ -33,8 +33,16 @@ const noOne = {
   refused: 0,
   replaced: 0,
   erased: 0,
+  untagged: 0,
 };
-const none = { link: null, audiences: [], shares: [], counts: noOne, cannotLink: null };
+const none = {
+  link: null,
+  audiences: [],
+  shares: [],
+  counts: noOne,
+  owed: { toDelete: 0, toStop: 0 },
+  cannotLink: null,
+};
 const link = {
   id: uuid(3),
   service: 'mailchimp',
@@ -179,6 +187,55 @@ describe('the mailing service page', () => {
     openConsole(PATH);
     expect(await screen.findByText('The link to Mailchimp has stopped')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enter a new key' })).toBeTruthy();
+  });
+
+  it('says that unsubscribes are not crossing, and what ending it now would leave behind', async () => {
+    const user = userEvent.setup();
+    stub({
+      [api.overview]: ok({
+        ...linked,
+        link: { ...link, status: 'stopped', problem: 'key_refused' },
+        owed: { toDelete: 1, toStop: 0 },
+      }),
+    });
+    openConsole(PATH);
+    expect(
+      await screen.findByText(/an unsubscribe on one side does not reach the other/),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'End the link' }));
+    expect(
+      screen.getByRole('dialog', { name: 'End the link to Mailchimp?' }).textContent,
+    ).toContain('Still in Mailchimp: 1 person erased here.');
+  });
+
+  it('says who an ended link left behind there', async () => {
+    stub({
+      [api.overview]: ok({
+        ...linked,
+        shares: [],
+        link: { ...link, status: 'ended', problem: 'key_refused', endedAt: stamp },
+        owed: { toDelete: 1, toStop: 2 },
+      }),
+      [api.people]: ok({
+        people: [{ ...person, name: null, current: false, state: 'erased', code: 'not_deleted' }],
+        nextCursor: null,
+      }),
+    });
+    openConsole(PATH);
+    expect(
+      await screen.findByText(
+        /Still in Mailchimp: 1 person erased here and 2 people who should be unsubscribed/,
+      ),
+    ).toBeTruthy();
+    expect((await screen.findByRole('row', { name: /No name on record/ })).textContent).toContain(
+      'Not deleted there',
+    );
+  });
+
+  it('says who a campaign to the whole audience would also reach', async () => {
+    stub({ [api.overview]: ok({ ...linked, counts: { ...linked.counts, untagged: 3 } }) });
+    openConsole(PATH);
+    expect(await screen.findByText(/also reaches the 3 people there with no tag/)).toBeTruthy();
   });
 
   it('takes no key on a demo anyone can sign in to', async () => {

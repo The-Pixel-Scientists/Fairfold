@@ -12,6 +12,7 @@
 import { MAILCHIMP_KEY } from '../../contracts/index.ts';
 import {
   accountSchema,
+  addedSchema,
   feedSchema,
   listsSchema,
   memberSchema,
@@ -22,7 +23,6 @@ import {
 import {
   ServiceFailure,
   type AudienceClient,
-  type Change,
   type Contact,
   type ServiceClient,
   type Standing,
@@ -30,8 +30,8 @@ import {
 
 const TIMEOUT_MS = 10_000;
 const PAGE = 1000;
-/** Pages of people who left that one run reads; the next run carries on from there. */
-const MOST_PAGES = 5;
+/** Rows of a page read again with the next, because somebody who changes in between moves the rest up. */
+const AGAIN = 50;
 
 const standings: Readonly<Record<string, Standing>> = {
   subscribed: 'subscribed',
@@ -41,8 +41,8 @@ const standings: Readonly<Record<string, Standing>> = {
   archived: 'archived',
 };
 
-/** What Mailchimp calls each standing somebody can leave to. */
-const LEFT = ['unsubscribed', 'cleaned', 'archived'] as const;
+/** Each standing somebody can leave to, in the order they are read. */
+const LEFT = ['unsubscribed', 'bounced', 'archived'] as const;
 
 const timeOf = (words: string | null | undefined): Date | null => {
   const time = new Date(words ?? '');
@@ -62,13 +62,11 @@ export function mailchimpClient({
   key,
   fetch,
   md5,
-  now = () => new Date(),
 }: {
   key: string;
   /** Mailchimp names a contact by the MD5 of their address, in hexadecimal. */
   md5: (words: string) => string;
   fetch: typeof globalThis.fetch;
-  now?: () => Date;
 }): ServiceClient {
   if (!MAILCHIMP_KEY.test(key)) throw ServiceFailure.stops('key_refused');
   const root = `https://${key.slice(key.indexOf('-') + 1)}.api.mailchimp.com/3.0`;
@@ -139,8 +137,8 @@ export function mailchimpClient({
       return null;
     }
 
-    /** When they unsubscribed. `last_changed` moves with any change to them, so it is only the fallback. */
-    async function leftAt(externalId: string, changed: Date | null): Promise<Date | null> {
+    /** When they last unsubscribed, from what the service recorded of them. */
+    async function leftAt(externalId: string): Promise<Date | null> {
       const answer = await call(
         'GET',
         `${member(externalId)}/activity-feed?activity_filters=unsub&count=100&fields=activity.created_at_timestamp`,
@@ -148,7 +146,7 @@ export function mailchimpClient({
       const times = (feedSchema.safeParse(answer).data?.activity ?? []).flatMap(
         ({ created_at_timestamp: at }) => timeOf(at)?.getTime() ?? [],
       );
-      return times.length === 0 ? changed : new Date(Math.max(...times));
+      return times.length === 0 ? null : new Date(Math.max(...times));
     }
 
     return {
@@ -162,13 +160,17 @@ export function mailchimpClient({
         const standing = standings[found.status];
         // A customer of the account's shop, whom nobody has subscribed to anything.
         if (standing === undefined) return null;
-        const changed = timeOf(found.last_changed);
+        const fields = Array.isArray(found.merge_fields) ? null : found.merge_fields;
         return {
           standing,
-          firstName: wordsOf(found.merge_fields?.['FNAME']),
-          lastName: wordsOf(found.merge_fields?.['LNAME']),
+          firstName: wordsOf(fields?.['FNAME']),
+          lastName: wordsOf(fields?.['LNAME']),
           tags: (found.tags ?? []).map(({ name }) => name),
-          leftAt: standing === 'unsubscribed' ? await leftAt(externalId, changed) : null,
+          leftAt:
+            standing === 'unsubscribed' || standing === 'archived'
+              ? await leftAt(externalId)
+              : null,
+          changedAt: timeOf(found.last_changed),
         };
       },
       async add(externalId, contact) {
@@ -178,6 +180,7 @@ export function mailchimpClient({
           merge_fields: mergeFields(contact),
         });
         if (answer === null) throw ServiceFailure.stops('audience_gone');
+        return read(addedSchema, answer).status === 'subscribed';
       },
       async rename(externalId, contact) {
         await call('PATCH', `${member(externalId)}?skip_merge_validation=true`, {
@@ -205,41 +208,36 @@ export function mailchimpClient({
       async erase(externalId) {
         await call('POST', `${member(externalId)}/actions/delete-permanent`);
       },
-      async changedSince(since) {
-        const started = now();
-        const changes: Change[] = [];
-        let to = started;
-        for (const status of LEFT) {
-          for (let page = 0; ; page += 1) {
-            const query = new URLSearchParams({
-              status,
-              [status === 'unsubscribed' ? 'unsubscribed_since' : 'since_last_changed']:
-                since.toISOString(),
-              sort_field: 'last_changed',
-              sort_dir: 'ASC',
-              count: String(PAGE),
-              offset: String(page * PAGE),
-              fields: 'members.id,members.status,members.last_changed',
-            });
-            const answer = await call('GET', `${list}/members?${query.toString()}`);
-            if (answer === null) throw ServiceFailure.stops('audience_gone');
-            const { members } = read(membersSchema, answer);
-            for (const { id, last_changed: changed } of members) {
-              changes.push({
-                externalId: id,
-                standing: standings[status] as Change['standing'],
-                at: timeOf(changed),
-              });
-            }
-            if (members.length < PAGE) break;
-            if (page + 1 === MOST_PAGES) {
-              const last = timeOf(members.at(-1)?.last_changed) ?? since;
-              if (last < to) to = last;
-              break;
-            }
-          }
-        }
-        return { changes, to };
+      async leftSince(since, from) {
+        const { left, skip } = from ?? { left: LEFT[0], skip: 0 };
+        const status = left === 'bounced' ? 'cleaned' : left;
+        const query = new URLSearchParams({
+          status,
+          [status === 'unsubscribed' ? 'unsubscribed_since' : 'since_last_changed']:
+            since.toISOString(),
+          sort_field: 'last_changed',
+          sort_dir: 'ASC',
+          count: String(PAGE),
+          offset: String(skip),
+          fields: 'members.id,members.status,members.last_changed',
+        });
+        const answer = await call('GET', `${list}/members?${query.toString()}`);
+        if (answer === null) throw ServiceFailure.stops('audience_gone');
+        const { members } = read(membersSchema, answer);
+        const after = LEFT[LEFT.indexOf(left) + 1];
+        return {
+          changes: members.map(({ id, last_changed: changed }) => ({
+            externalId: id,
+            standing: left,
+            at: timeOf(changed),
+          })),
+          next:
+            members.length === PAGE
+              ? { left, skip: skip + PAGE - AGAIN }
+              : after === undefined
+                ? null
+                : { left: after, skip: 0 },
+        };
       },
     };
   }

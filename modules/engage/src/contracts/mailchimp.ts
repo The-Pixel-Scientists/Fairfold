@@ -11,10 +11,13 @@ export type Answers<T> = z.ZodType<T>;
 const tagSchema = z.object({ name: z.string() });
 export const memberSchema = z.object({
   status: z.string(),
-  merge_fields: z.record(z.string(), z.unknown()).nullish(),
+  // An empty set of fields can come as an empty list.
+  merge_fields: z.union([z.record(z.string(), z.unknown()), z.array(z.unknown())]).nullish(),
   tags: z.array(tagSchema).nullish(),
   last_changed: z.string().nullish(),
 });
+/** How an address stands once it has been added. */
+export const addedSchema = z.object({ status: z.string() });
 export const membersSchema = z.object({
   members: z.array(
     z.object({ id: z.string(), status: z.string(), last_changed: z.string().nullish() }),

@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ServiceFailure } from './client.ts';
+import { ServiceFailure, type Change, type LeaversPage } from './client.ts';
 import { mailchimpClient } from './mailchimp.ts';
 import { MailchimpStandIn, standInAudience, standInKey } from './mailchimp-stand-in.ts';
 import { openServices } from './services.ts';
@@ -108,6 +108,7 @@ it('says how somebody stands, with their names and tags', async () => {
     lastName: 'Morgan',
     tags: ['Trustees'],
     leftAt: null,
+    changedAt: mailchimp.member(EMAIL)?.changed,
   });
   expect(mailchimp.calls.at(-3)?.body).toMatchObject({ is_syncing: true });
 });
@@ -118,6 +119,7 @@ it('reads when somebody left from what they did, not from the last change to the
   expect(await audience().find(id(), true)).toMatchObject({
     standing: 'unsubscribed',
     leftAt: left,
+    changedAt: mailchimp.member(EMAIL)?.changed,
   });
 });
 
@@ -147,8 +149,18 @@ it('brings back everyone who stopped being subscribed since a time, however many
   mailchimp.add('bounced@example.org', 'cleaned', at(5));
   mailchimp.add('archived@example.org', 'archived', at(6));
   mailchimp.add('still@example.org', 'subscribed', at(7));
-  const { changes } = await audience().changedSince(since);
-  expect(changes).toHaveLength(1003);
+  const changes: Change[] = [];
+  let next: LeaversPage | null = null;
+  let pages = 0;
+  do {
+    const page = await audience().leftSince(since, next);
+    changes.push(...page.changes);
+    next = page.next;
+    pages += 1;
+  } while (next !== null);
+  expect(pages).toBe(4);
+  // Each page starts a little before the last one ended, so somebody can come twice and never not at all.
+  expect(new Set(changes.map(({ externalId }) => externalId)).size).toBe(1003);
   expect(changes.map(({ externalId }) => externalId)).not.toContain(
     client().idOf('before@example.org'),
   );
@@ -185,7 +197,7 @@ describe('a refusal', () => {
     mailchimp.audienceThere = false;
     const gone = { then: 'stops', problem: 'audience_gone' };
     expect(await failure(audience().find(id(), true))).toMatchObject(gone);
-    expect(await failure(audience().changedSince(new Date()))).toMatchObject(gone);
+    expect(await failure(audience().leftSince(new Date(), null))).toMatchObject(gone);
     expect(await failure(audience().add(id(), ADA))).toMatchObject(gone);
   });
 

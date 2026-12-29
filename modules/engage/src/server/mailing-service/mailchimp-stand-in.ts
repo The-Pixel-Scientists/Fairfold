@@ -48,6 +48,8 @@ export class MailchimpStandIn {
   readonly calls: StandInCall[] = [];
   readonly members = new Map<string, StandInMember>();
   readonly forgotten = new Set<string>();
+  /** Contacts, by address, that every change to is answered with this instead. */
+  readonly refusing = new Map<string, { status: number; title: string }>();
   /** Answers given instead of the real ones, first come first served. */
   readonly faults: { status: number; title: string; headers?: Record<string, string> }[] = [];
   keyWorks = true;
@@ -81,7 +83,10 @@ export class MailchimpStandIn {
   }
 
   /** What a person, or somebody at the funder, does there. */
-  become(email: string, status: 'subscribed' | 'unsubscribed' | 'cleaned' | 'archived') {
+  become(
+    email: string,
+    status: 'subscribed' | 'unsubscribed' | 'cleaned' | 'archived' | 'transactional',
+  ) {
     const member = this.member(email);
     if (member === undefined) throw new Error('There is no such member.');
     member.status = status;
@@ -155,6 +160,9 @@ export class MailchimpStandIn {
 
   private one(method: string, hash: string, rest: string, body: Json | null) {
     const member = this.members.get(hash);
+    for (const [email, { status, title }] of this.refusing) {
+      if (method !== 'GET' && this.hashOf(email) === hash) return problem(status, title);
+    }
     if (method === 'PUT' && rest === '') {
       const email = String(body?.['email_address']);
       if (this.hashOf(email) !== hash) return problem(400, 'Invalid Resource');

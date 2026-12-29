@@ -11,8 +11,8 @@
 --   a tag.
 -- - engage.service_person: an address that was sent, or will be, by the id
 --   the service knows it by, whose it is, and what became of it. The id is
---   made from the address, so it goes once the link has ended or the service
---   has deleted the person.
+--   made from the address, so it goes once the service has deleted the person
+--   or the link has ended with nothing still to be done about them there.
 --
 -- app_api sets the link and what is shared. app_worker alone reads the
 -- sealed key, and alone records what the service answered.
@@ -188,7 +188,7 @@ CREATE TABLE engage.service_person (
     CONSTRAINT service_person_wanted CHECK (
       cardinality(wanted_ids) <= 100 AND array_position(wanted_ids, NULL) IS NULL),
   -- What the worker is to do next, or null for nothing.
-  todo text CONSTRAINT service_person_todo CHECK (todo IN ('send', 'stop', 'replace', 'erase')),
+  todo text CONSTRAINT service_person_todo CHECK (todo IN ('send', 'look', 'stop', 'replace', 'erase')),
   sent_at timestamptz,
   checked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -330,9 +330,10 @@ RESET ROLE;
 REVOKE CREATE ON SCHEMA engage FROM owner_engage_erase_subject;
 
 -- An unsubscribe at the mailing service is an unsubscribe here. The worker
--- records it in its job's own tenant, so the function now also answers a
--- caller whose tenant is the one it names. A caller with another tenant set
--- is refused, as before. Replaced as its owner, as above.
+-- records it in its job's own tenant, so the function now also answers the
+-- worker where its tenant is the one it names. A worker with no tenant or
+-- another is refused, and so is any other caller with a tenant set, as
+-- before. Replaced as its owner, as above.
 GRANT CREATE ON SCHEMA party TO owner_party_record_unsubscribe;
 SET LOCAL ROLE owner_party_record_unsubscribe;
 CREATE OR REPLACE FUNCTION party.record_unsubscribe(
@@ -350,8 +351,9 @@ DECLARE
   consent_id uuid;
   suppression_id uuid;
 BEGIN
-  IF app.current_tenant_id() IS DISTINCT FROM record_unsubscribe.tenant_id
-     AND app.current_tenant_id() IS NOT NULL
+  IF session_user = 'app_worker'
+       AND app.current_tenant_id() IS DISTINCT FROM record_unsubscribe.tenant_id
+     OR session_user <> 'app_worker' AND app.current_tenant_id() IS NOT NULL
      OR record_unsubscribe.tenant_id IS NULL OR record_unsubscribe.person_id IS NULL
      OR record_unsubscribe.request_id IS NULL
      OR record_unsubscribe.purpose IS NULL

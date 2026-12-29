@@ -8015,6 +8015,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -8527,6 +8528,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -8958,6 +8960,7 @@
                         "engage.mailings.read",
                         "engage.mailings.manage",
                         "engage.mailings.send",
+                        "engage.service.manage",
                         "engage.stories.manage",
                         "engage.events.manage",
                         "engage.page.manage",
@@ -547153,6 +547156,12 @@
                       "additionalProperties": false
                     },
                     "page": { "type": "string", "enum": ["published", "off"] },
+                    "mailingService": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stopped", "behind"] },
+                        { "type": "null" }
+                      ]
+                    },
                     "months": {
                       "type": "array",
                       "items": {
@@ -547171,7 +547180,7 @@
                       }
                     }
                   },
-                  "required": ["mailings", "stories", "events", "page", "months"],
+                  "required": ["mailings", "stories", "events", "page", "mailingService", "months"],
                   "additionalProperties": false
                 }
               }
@@ -555732,6 +555741,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -555873,7 +555883,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -555885,8 +555896,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -555896,7 +555921,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -556166,6 +556191,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -556307,7 +556333,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -556319,8 +556346,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -556330,7 +556371,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -556589,6 +556630,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -556730,7 +556772,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -556742,8 +556785,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -556753,7 +556810,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -556966,7 +557023,7 @@
                 "type": "object",
                 "properties": {
                   "audienceId": { "type": "string" },
-                  "purpose": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" }
+                  "purpose": { "type": "string" }
                 },
                 "required": ["audienceId", "purpose"],
                 "additionalProperties": false
@@ -557015,6 +557072,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -557156,7 +557214,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -557168,8 +557227,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -557179,7 +557252,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -557744,6 +557817,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -557885,7 +557959,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -557897,8 +557972,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -557908,7 +557997,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -558166,6 +558255,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -558307,7 +558397,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -558319,8 +558410,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -558330,7 +558435,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -558576,6 +558681,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -558717,7 +558823,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -558729,8 +558836,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -558740,7 +558861,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -558986,6 +559107,7 @@
                                     "not_allowed",
                                     "audience_gone",
                                     "no_key",
+                                    "not_reached",
                                     "not_finished"
                                   ]
                                 },
@@ -559127,7 +559249,8 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
-                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        "erased": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "untagged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                       },
                       "required": [
                         "toDo",
@@ -559139,8 +559262,22 @@
                         "away",
                         "refused",
                         "replaced",
-                        "erased"
+                        "erased",
+                        "untagged"
                       ],
+                      "additionalProperties": false
+                    },
+                    "owed": {
+                      "type": "object",
+                      "properties": {
+                        "toDelete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "toStop": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["toDelete", "toStop"],
                       "additionalProperties": false
                     },
                     "cannotLink": {
@@ -559150,7 +559287,7 @@
                       ]
                     }
                   },
-                  "required": ["link", "audiences", "shares", "counts", "cannotLink"],
+                  "required": ["link", "audiences", "shares", "counts", "owed", "cannotLink"],
                   "additionalProperties": false
                 }
               }
@@ -560616,6 +560753,7 @@
                                 "engage.mailings.read",
                                 "engage.mailings.manage",
                                 "engage.mailings.send",
+                                "engage.service.manage",
                                 "engage.stories.manage",
                                 "engage.events.manage",
                                 "engage.page.manage",
@@ -561197,6 +561335,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -561780,6 +561919,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -562356,6 +562496,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -562891,6 +563032,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -563426,6 +563568,7 @@
                           "engage.mailings.read",
                           "engage.mailings.manage",
                           "engage.mailings.send",
+                          "engage.service.manage",
                           "engage.stories.manage",
                           "engage.events.manage",
                           "engage.page.manage",
@@ -564422,6 +564565,7 @@
                               "engage.mailings.read",
                               "engage.mailings.manage",
                               "engage.mailings.send",
+                              "engage.service.manage",
                               "engage.stories.manage",
                               "engage.events.manage",
                               "engage.page.manage",

@@ -98,6 +98,7 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.service_link.created': mailingService,
   'engage.service_link.key_changed': mailingService,
   'engage.service_link.audience_chosen': mailingService,
+  'engage.service_link.stopped': mailingService,
   'engage.service_link.ended': mailingService,
   'engage.service_share.created': mailingService,
   'engage.service_share.ended': mailingService,

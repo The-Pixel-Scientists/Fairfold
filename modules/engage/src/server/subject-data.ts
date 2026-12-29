@@ -107,6 +107,9 @@ export const pictureTable = {
   words: ['alt_text', 'caption'],
 } as const;
 
+/** What was sent to the mailing service went to whom: read beside each `engage.service_person` row. */
+export const recipientColumns = ['service', 'account_name', 'audience_name', 'purpose'] as const;
+
 type Tables = Record<string, Record<string, unknown>>;
 
 /** The cell for a stored value; a timestamp is its ISO text, and ids are listed. */
@@ -143,6 +146,32 @@ async function picturesShowing(tx: Tx, subjectPartyId: string): Promise<SubjectD
   }));
 }
 
+/** Names the service, the account and the audience each address went to, and the tags it has there. */
+async function withRecipient(tx: Tx, rows: readonly SubjectDataRow[]): Promise<SubjectDataRow[]> {
+  if (rows.length === 0) return [];
+  const db = engageDb(tx);
+  const links = await db
+    .selectFrom('engage.service_link')
+    .select(['id', ...recipientColumns])
+    .execute();
+  const shares = await db.selectFrom('engage.service_share').select(['id', 'tag']).execute();
+  const cell = (value: unknown) => ({ value: cellValue(value), sensitivity: 'internal' as const });
+  return rows.map((row) => {
+    const link = links.find(({ id }) => id === row['engage.service_person.link_id']?.value);
+    const listed = row['engage.service_person.share_ids']?.value;
+    const ids = typeof listed === 'string' ? listed.split(', ') : [];
+    return {
+      ...row,
+      ...Object.fromEntries(
+        recipientColumns.map((column) => [`engage.service_link.${column}`, cell(link?.[column])]),
+      ),
+      'engage.service_share.tag': cell(
+        shares.flatMap(({ id, tag }) => (ids.includes(id) ? [tag] : [])).join(', '),
+      ),
+    };
+  });
+}
+
 export const engageSubjectData: SubjectDataContribution<'engage', Tx> = {
   module: 'engage',
   async subjectData(tx, subjectPartyId) {
@@ -171,6 +200,7 @@ export const engageSubjectData: SubjectDataContribution<'engage', Tx> = {
         ),
       );
     }
+    data['engage.service_person'] = await withRecipient(tx, data['engage.service_person'] ?? []);
     data[pictureTable.table] = await picturesShowing(tx, subjectPartyId);
     return data;
   },

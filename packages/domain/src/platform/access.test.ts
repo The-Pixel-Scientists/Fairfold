@@ -46,7 +46,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, purchases, Gift Aid claims, API clients, vacancies, restricting a case and applications for membership", () => {
+  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, purchases, Gift Aid claims, the mailing service, API clients, vacancies, restricting a case and applications for membership", () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -76,6 +76,7 @@ describe('permissions', () => {
       'governance.trustees.manage',
       'dca.purchases.approve',
       'fundraising.claims.manage',
+      'engage.service.manage',
       'connect.clients.manage',
       'people.vacancies.approve',
       'membership.applications.decide',

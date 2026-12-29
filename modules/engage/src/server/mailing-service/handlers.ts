@@ -49,6 +49,7 @@ const NO_ONE: ServiceCounts = {
   refused: 0,
   replaced: 0,
   erased: 0,
+  untagged: 0,
 };
 
 /** The name of a database refusal: its constraint, where the error carries one. */
@@ -78,6 +79,10 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
         'state',
         eb.fn.countAll<string>().as('people'),
         eb.fn.count<string>('todo').as('to_do'),
+        eb.fn
+          .countAll<string>()
+          .filterWhere(eb.fn('cardinality', ['share_ids']), '=', 0)
+          .as('untagged'),
       ])
       .where('link_id', '=', linkId)
       // Somebody who was to be sent and no longer is never left Fairfold.
@@ -85,11 +90,39 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
       .groupBy('state')
       .execute();
     const counts: Record<string, number> = { ...NO_ONE };
-    for (const { state, people, to_do: toDo } of rows) {
+    for (const { state, people, to_do: toDo, untagged } of rows) {
       counts[state] = Number(people);
+      if (state === 'sent') counts['untagged'] = Number(untagged);
       counts['toDo'] = (counts['toDo'] ?? 0) + Number(toDo);
     }
     return counts as unknown as ServiceCounts;
+  }
+
+  /** Whoever the service still has and should not, whichever link sent them. */
+  async function owed(tx: Tx): Promise<ServiceOverview['owed']> {
+    const { to_delete: toDelete, to_stop: toStop } = await engageDb(tx)
+      .selectFrom(PERSON)
+      .select((eb) => [
+        eb.fn
+          .countAll<string>()
+          .filterWhere(eb.or([eb('todo', '=', 'erase'), eb('code', '=', 'not_deleted')]))
+          .as('to_delete'),
+        eb.fn
+          .countAll<string>()
+          .filterWhere(
+            eb.and([
+              eb.or([
+                eb.and([eb('todo', 'in', ['stop', 'replace']), eb('state', '=', 'sent')]),
+                eb('code', '=', 'not_stopped'),
+              ]),
+              eb.or([eb('todo', 'is', null), eb('todo', '<>', 'erase')]),
+            ]),
+          )
+          .as('to_stop'),
+      ])
+      .where('external_id', 'is not', null)
+      .executeTakeFirstOrThrow();
+    return { toDelete: Number(toDelete), toStop: Number(toStop) };
   }
 
   async function shares(tx: Tx, linkId: string): Promise<ServiceShare[]> {
@@ -118,11 +151,20 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
     }));
   }
 
-  const cannotLink = service.demo ? 'demo' : service.seal === undefined ? 'secrets' : null;
+  const cannotLink = () => (service.demo ? 'demo' : service.seal === undefined ? 'secrets' : null);
 
   async function overview(tx: Tx): Promise<ServiceOverview> {
     const link = await readLink(tx, { ended: true });
-    if (link === null) return { link, audiences: [], shares: [], counts: NO_ONE, cannotLink };
+    if (link === null) {
+      return {
+        link,
+        audiences: [],
+        shares: [],
+        counts: NO_ONE,
+        owed: { toDelete: 0, toStop: 0 },
+        cannotLink: cannotLink(),
+      };
+    }
     const { audiences } = await engageDb(tx)
       .selectFrom(LINK)
       .select('audiences')
@@ -136,7 +178,8 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
           : [],
       shares: link.status === 'ended' ? [] : await shares(tx, link.id),
       counts: await countPeople(tx, link.id),
-      cannotLink,
+      owed: await owed(tx),
+      cannotLink: cannotLink(),
     };
   }
 
@@ -162,8 +205,8 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
   }: Args<{ body: ServiceLinkInput }>): Promise<ServiceOverview> {
     if ((await readLink(tx, { lock: true })) !== null) throw refuse('serviceLinked');
     // Without the suppression secret an unsubscribe there could not be recorded here.
-    if (mailingServices[body.service].takesKey && cannotLink !== null) {
-      throw refuse(cannotLink === 'demo' ? 'serviceDemo' : 'serviceNotSetUp');
+    if (mailingServices[body.service].takesKey && cannotLink() !== null) {
+      throw refuse(cannotLink() === 'demo' ? 'serviceDemo' : 'serviceNotSetUp');
     }
     const id = service.newId();
     try {
@@ -369,6 +412,9 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
 
   async function updateMailingService({ tx, context }: Args<unknown>): Promise<ServiceOverview> {
     const link = await open(tx);
+    // Pressed again within a minute, it has nothing new to find.
+    const now = (deps.now?.() ?? new Date()).getTime();
+    if (link.syncedAt !== null && now - Date.parse(link.syncedAt) < 60_000) return overview(tx);
     // One that stopped, or was never read, starts from the account again.
     await service.queue(tx, context, {
       linkId: link.id,

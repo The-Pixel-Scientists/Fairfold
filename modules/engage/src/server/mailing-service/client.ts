@@ -52,8 +52,10 @@ export interface Found {
   readonly firstName: string;
   readonly lastName: string;
   readonly tags: readonly string[];
-  /** When they unsubscribed, for one who has. Null where the service does not say. */
+  /** When they last unsubscribed, for one who is unsubscribed or archived. Null where the service does not say. */
   readonly leftAt: Date | null;
+  /** When anything about them last changed there. */
+  readonly changedAt: Date | null;
 }
 
 /** An address that stopped being subscribed there. */
@@ -63,12 +65,18 @@ export interface Change {
   readonly at: Date | null;
 }
 
+/** A page of those who left: how they left, and how many of those come before it. */
+export interface LeaversPage {
+  readonly left: Change['standing'];
+  readonly skip: number;
+}
+
 /** One audience in the account, by its id. */
 export interface AudienceClient {
   /** The address's own row there, or null where there is none. `sent` says whether Fairfold sent it before. */
   find(externalId: string, sent: boolean): Promise<Found | null>;
-  /** Adds an address that is not there. One that turns out to be there keeps its standing. */
-  add(externalId: string, contact: Contact): Promise<void>;
+  /** Adds an address that is not there. One that turns out to be there keeps its standing, and the answer is false unless that is subscribed. */
+  add(externalId: string, contact: Contact): Promise<boolean>;
   /** Changes the names there, and leaves the standing alone. */
   rename(externalId: string, contact: Contact): Promise<void>;
   tag(
@@ -79,8 +87,15 @@ export interface AudienceClient {
   archive(externalId: string): Promise<void>;
   /** Deletes the person and what the service recorded about them, for good. */
   erase(externalId: string): Promise<void>;
-  /** Everyone who stopped being subscribed since `since`, and the time that has been read up to. */
-  changedSince(since: Date): Promise<{ readonly changes: readonly Change[]; readonly to: Date }>;
+  /**
+   * One page of those who stopped being subscribed since `since`, starting at
+   * `from`, which is null for the first page and then the `next` of the page
+   * before. `next` is null once everyone has been read.
+   */
+  leftSince(
+    since: Date,
+    from: LeaversPage | null,
+  ): Promise<{ readonly changes: readonly Change[]; readonly next: LeaversPage | null }>;
 }
 
 export interface ServiceClient {

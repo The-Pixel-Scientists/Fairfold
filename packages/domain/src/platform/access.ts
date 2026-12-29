@@ -824,8 +824,14 @@ export const permissions = {
   },
   'engage.mailings.send': {
     app: 'console',
-    label: 'Send a mailing to the people who agreed to it, and link your mailing service',
+    label: 'Send a mailing to the people who agreed to it',
     scopes: ['tenant'],
+  },
+  'engage.service.manage': {
+    app: 'console',
+    label: 'Link your mailing service and choose who is sent to it',
+    scopes: ['tenant'],
+    stepUp: true,
   },
   'engage.stories.manage': {
     app: 'console',
@@ -1087,6 +1093,8 @@ export const decidingPermissions = [
   'finance.write_offs.approve',
   // Where the organisation's accounting records go, and with whose credentials.
   'finance.accounts.manage',
+  // Where people's addresses go, and with whose key.
+  'engage.service.manage',
   'funds.moves.approve',
   // Taking someone on, turning them away and ending their volunteering are all moves between stages.
   'volunteers.records.manage',

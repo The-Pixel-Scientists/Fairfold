@@ -15,5 +15,5 @@ it('takes everyone, has them once they are sent, and says nobody ever left', asy
   expect(id).not.toContain('ada');
   expect(await audience.find(id, false)).toBeNull();
   expect(await audience.find(id, true)).toMatchObject({ standing: 'subscribed' });
-  expect((await audience.changedSince(new Date())).changes).toEqual([]);
+  expect((await audience.leftSince(new Date(), null)).changes).toEqual([]);
 });

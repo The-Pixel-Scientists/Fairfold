@@ -42,6 +42,7 @@ it('defines engage’s audit actions, every one engage.*', () => {
     'engage.service_link.created',
     'engage.service_link.key_changed',
     'engage.service_link.audience_chosen',
+    'engage.service_link.stopped',
     'engage.service_link.ended',
     'engage.service_share.created',
     'engage.service_share.ended',

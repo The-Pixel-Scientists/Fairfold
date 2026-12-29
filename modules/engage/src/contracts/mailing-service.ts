@@ -64,6 +64,7 @@ export const serviceProblems = [
   'not_allowed',
   'audience_gone',
   'no_key',
+  'not_reached',
   'not_finished',
 ] as const;
 
@@ -175,6 +176,8 @@ const countsSchema = z.object({
   refused: countSchema,
   replaced: countSchema,
   erased: countSchema,
+  /** Subscribed there with no tag, because nothing that is shared has them in it any more. */
+  untagged: countSchema,
 });
 
 export type ServiceCounts = z.infer<typeof countsSchema>;
@@ -186,6 +189,8 @@ export const serviceOverviewSchema = z.object({
   audiences: z.array(audienceThereSchema),
   shares: z.array(serviceShareSchema),
   counts: countsSchema,
+  /** Those the service should no longer have, or have subscribed, and still does, an ended link's too. */
+  owed: z.object({ toDelete: countSchema, toStop: countSchema }),
   /**
    * Why a real service can't be linked here: the server has no secrets to keep a key and record
    * an unsubscribe with, or it is a demo anyone can sign in to. Null where one can.
@@ -244,8 +249,8 @@ export type ServicePeoplePage = z.infer<typeof servicePeoplePageSchema>;
 const base = { audience: 'console', module: 'engage', scope: 'tenant' } as const;
 const read = { ...base, permission: 'engage.mailings.read' } as const;
 const send = { ...base, permission: 'engage.mailings.send' } as const;
-/** Linking an account, or choosing where people go, asks the member to confirm it is them. */
-const sure = { ...send, stepUp: true } as const;
+/** Where people's addresses go, and with whose key: a permission of its own, and the member confirms it is them. */
+const manage = { ...base, permission: 'engage.service.manage', stepUp: true } as const;
 const answer = { responses: { 200: serviceOverviewSchema } } as const;
 
 export const mailingServiceRoutes = {
@@ -257,7 +262,7 @@ export const mailingServiceRoutes = {
     ...answer,
   }),
   linkMailingService: defineRoute({
-    ...sure,
+    ...manage,
     method: 'POST',
     path: '/console/mailing-service',
     summary: 'Link a mailing service with a key for its account',
@@ -265,7 +270,7 @@ export const mailingServiceRoutes = {
     ...answer,
   }),
   setMailingServiceKey: defineRoute({
-    ...sure,
+    ...manage,
     method: 'PUT',
     path: '/console/mailing-service/key',
     summary: 'Give the link a new key for the same account',
@@ -273,7 +278,7 @@ export const mailingServiceRoutes = {
     ...answer,
   }),
   setMailingServiceAudience: defineRoute({
-    ...sure,
+    ...manage,
     method: 'PUT',
     path: '/console/mailing-service/audience',
     summary: 'Choose the audience people go to there and what they must have agreed to',
@@ -289,7 +294,7 @@ export const mailingServiceRoutes = {
     responses: { 200: serviceEstimateSchema },
   }),
   addMailingServiceShare: defineRoute({
-    ...sure,
+    ...manage,
     method: 'POST',
     path: '/console/mailing-service/shares',
     summary: 'Send a list, a segment or everyone who agreed, with a tag',
@@ -312,7 +317,7 @@ export const mailingServiceRoutes = {
     ...answer,
   }),
   endMailingService: defineRoute({
-    ...sure,
+    ...manage,
     method: 'POST',
     path: '/console/mailing-service/end',
     summary: 'End the link: bring back the last unsubscribes, then delete the key',

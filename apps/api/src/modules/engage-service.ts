@@ -26,6 +26,7 @@ import { lastAgreed, mayContactEach, serviceContacts } from '@pixel-scientists/p
 import type { Transaction } from '@pixel-scientists/db';
 import { z } from 'zod';
 
+import { recordAudit } from '../audit/writer.ts';
 import { addressHash, suppressionKeys, type SuppressionKeys } from '../email/suppression-hash.ts';
 import { credentialKeys, openCredential, sealCredential } from '../platform/credentials.ts';
 import { unsubscribeStoreOn } from '../public/unsubscribe/store.ts';
@@ -41,6 +42,19 @@ export const serviceWorkQueue = defineQueue(
     linkId: idSchema,
     task: z.enum(['refresh', 'sync', 'people']),
     tries: z.int().min(0).max(100),
+    /** Where a long read of who left carries on. */
+    reading: z
+      .strictObject({
+        since: z.iso.datetime(),
+        started: z.iso.datetime(),
+        page: z
+          .strictObject({
+            left: z.enum(['unsubscribed', 'bounced', 'archived']),
+            skip: z.int().min(0).max(100_000_000),
+          })
+          .nullable(),
+      })
+      .optional(),
   }),
 );
 
@@ -109,8 +123,7 @@ async function recordUnsubscribe(
   const { tenantId } = await tx
     .selectNoFrom((eb) => eb.fn<string>('app.current_tenant_id', []).as('tenantId'))
     .executeTakeFirstOrThrow();
-  // An erased person is refused, and has no consent left to end.
-  await unsubscribeStoreOn(tx).record(
+  const code = await unsubscribeStoreOn(tx).record(
     {
       tenantId,
       personId,
@@ -120,6 +133,8 @@ async function recordUnsubscribe(
     },
     requestId,
   );
+  // Nothing was recorded, so the person is left to be dealt with again.
+  if (code === 'refused') throw new JobError('precondition_failed');
 }
 
 export function serviceJobs(deps: ModuleDependencies, audiences: Audiences): readonly ModuleJob[] {
@@ -162,6 +177,13 @@ export function serviceJobs(deps: ModuleDependencies, audiences: Audiences): rea
             unsubscribed: (tx, person) =>
               recordUnsubscribe(tx, hashing, person, job.context.requestId),
             sending: (tx) => switchedOn(tx, 'engage'),
+            canRecord: hashing !== undefined,
+            audit: (event) =>
+              recordAudit(
+                trx,
+                { kind: 'job', jobId: job.id, originMembershipId: job.context.causingUserId },
+                event,
+              ),
             now: () => new Date(),
           },
           payload.data,

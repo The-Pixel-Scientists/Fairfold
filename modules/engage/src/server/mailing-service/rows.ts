@@ -10,6 +10,9 @@ export const LINK = 'engage.service_link';
 export const SHARE = 'engage.service_share';
 export const PERSON = 'engage.service_person';
 
+/** The codes of people the service still has, or still has subscribed, and should not. */
+export const OWED = ['not_deleted', 'not_stopped'] as const;
+
 /** The most people one share sends. */
 export const MAX_SENT = 50_000;
 

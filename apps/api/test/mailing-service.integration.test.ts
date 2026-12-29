@@ -450,6 +450,8 @@ describe('sending', () => {
     await runQueued();
     expect(mailchimp.member(person.email)).toMatchObject({ status: 'subscribed' });
     expect(mailchimp.member(person.email)?.tags.size).toBe(0);
+    // The page says how many are there with no tag.
+    expect((await overview()).counts).toMatchObject({ sent: 1, untagged: 1 });
     await answer(send('DELETE', `${SERVICE}/shares/${only?.id ?? ''}`), 404);
   });
 
@@ -589,20 +591,151 @@ describe('somebody who leaves', () => {
   });
 });
 
+/** Makes the last look at everybody more than a day ago, so that they are due another. */
+const aDayLater = () =>
+  rowsOf(tenant, "UPDATE engage.service_person SET checked_at = now() - interval '2 days'");
+
+describe('an unsubscribe that could be missed', () => {
+  it('counts when they were archived there before Fairfold next looked', async () => {
+    const [left, tidied] = [await aPerson('given'), await aPerson('given')];
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.become(left.email, 'unsubscribed');
+    mailchimp.become(left.email, 'archived');
+    mailchimp.become(tidied.email, 'archived');
+    await hourly();
+    expect(await latestConsent(left.id)).toEqual({ state: 'withdrawn', source: 'unsubscribe' });
+    expect(await stateOf(left)).toEqual({ state: 'left', code: null });
+    expect(await latestConsent(tidied.id)).toMatchObject({ state: 'given' });
+    expect(await stateOf(tidied)).toEqual({ state: 'away', code: 'archived' });
+  });
+
+  it('counts however many leave at once, and so does the next one after them', async () => {
+    const [among, later] = [await aPerson('given'), await aPerson('given')];
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    // The funder unsubscribes six thousand others of its own in one go, with them last.
+    const at = new Date();
+    for (let one = 0; one < 6000; one += 1) {
+      mailchimp.add(`bulk-${String(one)}@example.org`, 'unsubscribed', at);
+    }
+    const last = mailchimp.member(among.email);
+    mailchimp.members.delete(md5(among.email));
+    if (last !== undefined) {
+      mailchimp.members.set(md5(among.email), {
+        ...last,
+        status: 'unsubscribed',
+        changed: at,
+        left: at,
+      });
+    }
+    await hourly();
+    expect(await latestConsent(among.id)).toMatchObject({ state: 'withdrawn' });
+    mailchimp.become(later.email, 'unsubscribed');
+    await hourly();
+    expect(await latestConsent(later.id)).toMatchObject({ state: 'withdrawn' });
+  });
+
+  it('carries on from where a long read was cut short, and only then says it has read it all', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.become(person.email, 'cleaned');
+    const { link } = await overview();
+    const started = new Date();
+    const read = () => rowsOf<{ read_to: Date }>(tenant, 'SELECT read_to FROM engage.service_link');
+    await withTenant(worker, trustedTenantId(tenant.id), async (trx) => {
+      await jobOf(serviceWorkQueue.name)?.handler(trx, {
+        id: randomUUID(),
+        data: {
+          linkId: link?.id,
+          task: 'sync',
+          tries: 0,
+          reading: {
+            since: new Date(started.getTime() - 3_600_000).toISOString(),
+            started: started.toISOString(),
+            page: { left: 'bounced', skip: 0 },
+          },
+        },
+        context: { sender: t.jobs, requestId: randomUUID(), causingUserId: null },
+      });
+    });
+    expect((await read())[0]?.read_to.toISOString()).toBe(started.toISOString());
+    expect(await stateOf(person)).toEqual({ state: 'bounced', code: null });
+  });
+
+  it('counts when somebody Fairfold unsubscribed signs up there, agrees here, and leaves there again', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    await consent(person.id, 'withdrawn');
+    await hourly();
+    expect(await stateOf(person)).toEqual({ state: 'stopped', code: null });
+    await aDayLater();
+    await consent(person.id, 'given');
+    mailchimp.become(person.email, 'subscribed');
+    mailchimp.become(person.email, 'unsubscribed');
+    await hourly();
+    expect(await latestConsent(person.id)).toMatchObject({ state: 'withdrawn' });
+  });
+
+  it('reaches somebody who was archived there, if they are ever brought back', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.become(person.email, 'archived');
+    await hourly();
+    await consent(person.id, 'withdrawn');
+    await aDayLater();
+    await hourly();
+    expect(mailchimp.member(person.email)?.status).toBe('archived');
+    mailchimp.become(person.email, 'subscribed');
+    await aDayLater();
+    await hourly();
+    expect(mailchimp.member(person.email)?.status).toBe('unsubscribed');
+    expect(await stateOf(person)).toEqual({ state: 'stopped', code: null });
+  });
+});
+
+/** Erases somebody, as a finished erasure request does. */
+async function eraseSubject(person: Synthetic) {
+  const request = await asMigratorIn(tenant.id, (client) =>
+    addErasureRequest(client, tenant, manager.membershipId, person.id),
+  );
+  expect((await erase(tenant, person.id, request)).code).toBeUndefined();
+  await withTenant(worker, trustedTenantId(tenant.id), (trx) =>
+    trx
+      .selectNoFrom((eb) => eb.fn('engage.erase_subject', [eb.val(person.id)]).as('done'))
+      .execute(),
+  );
+}
+
 describe('erasing somebody', () => {
+  it('is asked for again when the service will not do it, and is not called done', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    // Somebody who had left already, whom no later plan would send or stop.
+    mailchimp.become(person.email, 'unsubscribed');
+    await hourly();
+    await eraseSubject(person);
+    mailchimp.refusing.set(person.email, { status: 400, title: 'Bad Request' });
+    await hourly();
+    expect(mailchimp.member(person.email)).toBeDefined();
+    expect(await stateOf(person)).toEqual({ state: 'erased', code: 'not_deleted' });
+    expect((await overview()).owed).toEqual({ toDelete: 1, toStop: 0 });
+    mailchimp.refusing.clear();
+    await hourly();
+    expect(mailchimp.member(person.email)).toBeUndefined();
+    expect(await stateOf(person)).toEqual({ state: 'erased', code: null });
+    expect((await overview()).owed).toEqual({ toDelete: 0, toStop: 0 });
+  });
+
   it('deletes them there for good, and forgets the id made from their address', async () => {
     const person = await aPerson('given');
     await linked();
     await share({ kind: 'everyone' }, 'All');
-    const request = await asMigratorIn(tenant.id, (client) =>
-      addErasureRequest(client, tenant, manager.membershipId, person.id),
-    );
-    expect((await erase(tenant, person.id, request)).code).toBeUndefined();
-    await withTenant(worker, trustedTenantId(tenant.id), (trx) =>
-      trx
-        .selectNoFrom((eb) => eb.fn('engage.erase_subject', [eb.val(person.id)]).as('done'))
-        .execute(),
-    );
+    await eraseSubject(person);
     await hourly();
     expect(mailchimp.member(person.email)).toBeUndefined();
     expect(mailchimp.forgotten.size).toBe(1);
@@ -672,7 +805,103 @@ describe('ending the link', () => {
   });
 });
 
+describe('what an ended link still owed', () => {
+  it('is counted and kept, and is done first by the next link to the same audience', async () => {
+    const [erased, stopped, stays] = [
+      await aPerson('given'),
+      await aPerson('given'),
+      await aPerson('given'),
+    ];
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.keyWorks = false;
+    await hourly();
+    await eraseSubject(erased);
+    await consent(stopped.id, 'withdrawn');
+    await answer(send('POST', `${SERVICE}/end`));
+    await runQueued();
+    const ended = await overview();
+    expect(ended.link).toMatchObject({ status: 'ended', problem: 'key_refused' });
+    expect(ended.owed).toEqual({ toDelete: 1, toStop: 1 });
+    expect(await stateOf(erased)).toEqual({ state: 'erased', code: 'not_deleted' });
+    expect(await stateOf(stopped)).toEqual({ state: 'sent', code: 'not_stopped' });
+    // The id of somebody it owes nothing about is not kept.
+    expect(
+      await rowsOf(
+        tenant,
+        'SELECT person_id FROM engage.service_person WHERE external_id IS NOT NULL AND person_id = $1',
+        [stays.id],
+      ),
+    ).toEqual([]);
+
+    mailchimp.keyWorks = true;
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    expect(mailchimp.member(erased.email)).toBeUndefined();
+    expect(mailchimp.member(stopped.email)?.status).toBe('unsubscribed');
+    expect(mailchimp.member(stays.email)?.status).toBe('subscribed');
+    expect((await overview()).owed).toEqual({ toDelete: 0, toStop: 0 });
+    expect(resubscribed()).toBe(0);
+  });
+});
+
+describe('a link that is not working', () => {
+  const engageOverview = () =>
+    answer<{ mailingService: string | null }>(send('GET', '/console/communications-overview'));
+
+  it('is said on the first page of Communications, and in the audit log once', async () => {
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    expect((await engageOverview()).mailingService).toBeNull();
+    mailchimp.keyWorks = false;
+    await hourly();
+    await hourly();
+    expect((await engageOverview()).mailingService).toBe('stopped');
+    expect(await events(tenant, 'engage.service_link.stopped')).toHaveLength(1);
+    mailchimp.keyWorks = true;
+    await hourly();
+    expect((await engageOverview()).mailingService).toBeNull();
+    await rowsOf(tenant, "UPDATE engage.service_link SET synced_at = now() - interval '7 hours'");
+    expect((await engageOverview()).mailingService).toBe('behind');
+  });
+
+  it('stops when nothing answers at the data centre its key names', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('No such host')));
+    await answer(send('POST', SERVICE, { service: 'mailchimp', apiKey: standInKey }));
+    const { link } = await overview();
+    await withTenant(worker, trustedTenantId(tenant.id), async (trx) => {
+      await jobOf(serviceWorkQueue.name)?.handler(trx, {
+        id: randomUUID(),
+        data: { linkId: link?.id, task: 'refresh', tries: 5 },
+        context: { sender: t.jobs, requestId: randomUUID(), causingUserId: null },
+      });
+    });
+    expect((await overview()).link).toMatchObject({ status: 'stopped', problem: 'not_reached' });
+  });
+});
+
 describe('a service that is busy or down', () => {
+  it('fails on one address without holding up everybody else', async () => {
+    const stuck = await aPerson('given');
+    for (let one = 0; one < 30; one += 1) await aPerson('given');
+    await linked();
+    mailchimp.refusing.set(stuck.email, { status: 500, title: 'Internal Server Error' });
+    await share({ kind: 'everyone' }, 'All');
+    // The next hourly look starts again behind the one that failed.
+    await hourly();
+    await hourly();
+    expect((await overview()).counts).toMatchObject({ sent: 30, waiting: 1, refused: 0 });
+  });
+
+  it('does not take a shop customer there for somebody who is subscribed', async () => {
+    const person = await aPerson('given');
+    mailchimp.add(person.email, 'transactional');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    expect(await stateOf(person)).toEqual({ state: 'refused', code: 'not_subscribed' });
+    expect(mailchimp.member(person.email)?.status).toBe('transactional');
+  });
+
   it('is tried again later, and what was done before it stopped is kept', async () => {
     for (let one = 0; one < 8; one += 1) await aPerson('given');
     await linked();

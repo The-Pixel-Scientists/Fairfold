@@ -147,6 +147,7 @@ fundraising.settings.manage (console; tenant)
 engage.mailings.read (console; tenant, an API client may hold it)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
+engage.service.manage (console; tenant, step-up for changes)
 engage.stories.manage (console; tenant)
 engage.events.manage (console; tenant, an API client may hold it)
 engage.page.manage (console; tenant)
@@ -351,6 +352,7 @@ programme_manager (console, "Programme manager"):
   engage.mailings.read
   engage.mailings.manage
   engage.mailings.send
+  engage.service.manage
   engage.stories.manage
   engage.events.manage
   engage.page.manage

@@ -234,7 +234,15 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
     expect(await unsubscribe({ tenant: tenant.id, person }, other.id, 'app_worker')).toBe(
       'refused',
     );
+    // With no tenant set it is no job of anybody's.
+    const another = await addConsenting(tenant);
+    expect(await unsubscribe({ tenant: tenant.id, person: another }, undefined, 'app_worker')).toBe(
+      'refused',
+    );
+    // The API answers a link in an email with no tenant set, and never a signed-in member.
+    expect(await unsubscribe({ tenant: tenant.id, person: another }, tenant.id)).toBe('refused');
     expect((await written(tenant, person)).suppression).toHaveLength(1);
+    expect((await written(tenant, another)).suppression).toHaveLength(0);
   });
 
   it('refuses a person who is not in the named tenant, and writes in neither', async () => {

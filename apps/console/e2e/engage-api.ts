@@ -128,6 +128,7 @@ const overview = {
   stories: { drafts: 1, ready: 1, published: 1 },
   events: { upcoming: 2, toRecord: 0 },
   page: 'published',
+  mailingService: null,
   months: Array.from({ length: 12 }, (_, at) => ({
     month: `2026-${String(at + 1).padStart(2, '0')}`,
     sent: at * 40,
@@ -195,6 +196,7 @@ function serviceStub() {
     refused: 0,
     replaced: 0,
     erased: 0,
+    untagged: 0,
   };
   let link: Record<string, unknown> | null = null;
   let shares: unknown[] = [];
@@ -204,6 +206,7 @@ function serviceStub() {
       audiences: link === null ? [] : [{ id: 'a1b2c3d4e5', name: 'Newsletter', people: 12 }],
       shares,
       counts: shares.length === 0 ? counts : { ...counts, sent: 1, left: 1, bounced: 1 },
+      owed: { toDelete: 0, toStop: 0 },
       cannotLink: null,
     });
   const person = (n: number, name: string, state: string, code: string | null) => ({

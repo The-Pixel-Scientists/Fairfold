@@ -61,6 +61,7 @@ import { formatMoment, people, purposeLabel } from '../words.ts';
 import { People } from './People.tsx';
 import {
   linkStatusWords,
+  owedWords,
   problemWords,
   serviceName,
   shareName,
@@ -110,6 +111,10 @@ function WhatGoes() {
       </li>
       <li>An unsubscribe there ends their consent here, and an unsubscribe here ends it there.</li>
       <li>Erasing somebody here deletes them there for good.</li>
+      <li>
+        Taking somebody off a list only takes its tag off there. They stay subscribed, because they
+        have not asked to leave.
+      </li>
     </ul>
   );
 }
@@ -243,7 +248,7 @@ function AudienceForm({
         <FormField
           id="audienceId"
           label={`Audience in ${service}`}
-          hint="Everyone you send goes to this one. You can't change it later without ending the link."
+          hint="Everyone you send goes to this one, and unsubscribes are read from this one only. You can't change it later without ending the link."
           error={form.errorFor('audienceId')}
         >
           <Select
@@ -408,7 +413,7 @@ function ShareDialog({
       <FormField
         id="tag"
         label={`Tag in ${service}`}
-        hint="Use it there to choose who an email goes to. Anybody can see it who can sign in there."
+        hint="Use it there to choose who an email goes to. It is kept beside each person's address, so leave out anything private about them."
         error={form.errorFor('tag')}
       >
         <Input
@@ -431,7 +436,8 @@ function Shares({
   overview,
   link,
   options,
-  canChange,
+  canAdd,
+  canStop,
   stepUp,
   action,
   onChanged,
@@ -439,8 +445,10 @@ function Shares({
   overview: ServiceOverview;
   link: ServiceLink;
   options: AudienceOptions;
-  canChange: boolean;
+  canAdd: boolean;
+  canStop: boolean;
 }) {
+  const { untagged } = overview.counts;
   const [adding, setAdding] = useState(false);
   const service = serviceName(link.service);
   const add = (
@@ -476,7 +484,7 @@ function Shares({
       align: 'end',
       cell: (share) => formatNumber(share.people),
     },
-    ...(canChange
+    ...(canStop
       ? [
           {
             key: 'stop',
@@ -501,10 +509,7 @@ function Shares({
       : []),
   ];
   return (
-    <Panel
-      title="Who goes there"
-      actions={canChange && overview.shares.length > 0 ? add : undefined}
-    >
+    <Panel title="Who goes there" actions={canAdd && overview.shares.length > 0 ? add : undefined}>
       <DataTable
         caption="Lists and segments sent to the mailing service"
         captionHidden
@@ -515,12 +520,22 @@ function Shares({
           <EmptyState
             title="Nobody is sent yet"
             headingLevel="h3"
-            {...(canChange ? { action: add } : {})}
+            {...(canAdd ? { action: add } : {})}
           >
             <p>Choose a list or segment from your CRM, or everyone who agreed.</p>
           </EmptyState>
         }
       />
+      {overview.counts.sent > 0 && (
+        <p className="max-w-2xl text-body text-muted">
+          In {service}, send each campaign to a tag.
+          {untagged > 0
+            ? ` One sent to the whole audience also reaches the ${people(untagged)} there with no tag, who are on none of these lists any more.`
+            : ' One sent to the whole audience also reaches people who are on none of these lists any more.'}{' '}
+          If somebody asks you to stop, unsubscribe them there: within the hour their consent here
+          ends too.
+        </p>
+      )}
       {adding && (
         <ShareDialog
           link={link}
@@ -571,11 +586,25 @@ function KeyDialog({
   );
 }
 
+/** Ending a link that has stopped leaves behind what a working one would have dealt with. */
+function stoppedEnd({ counts, owed }: ServiceOverview, service: string): string {
+  const left = owedWords(owed, people);
+  return [
+    'The link has stopped, so Fairfold can no longer bring back who unsubscribed or unsubscribe anybody there.',
+    left === '' ? '' : `Still in ${service}: ${left}.`,
+    'If you can, put it right first. The key is deleted either way.',
+    counts.sent === 0 ? '' : `${people(counts.sent)} it sent stay in ${service}.`,
+  ]
+    .filter((words) => words !== '')
+    .join(' ');
+}
+
 function Connection({
   overview,
   link,
   options,
-  canChange,
+  canManage,
+  canUpdate,
   stepUp,
   action,
   onChanged,
@@ -583,7 +612,8 @@ function Connection({
   overview: ServiceOverview;
   link: ServiceLink;
   options: AudienceOptions;
-  canChange: boolean;
+  canManage: boolean;
+  canUpdate: boolean;
 }) {
   const [keying, setKeying] = useState(false);
   const { takesKey } = mailingServices[link.service];
@@ -613,9 +643,9 @@ function Connection({
             },
           ]}
         />
-        {canChange && (
+        {(canManage || canUpdate) && (
           <div className="flex flex-wrap gap-3">
-            {link.status !== 'new' && (
+            {canUpdate && link.status !== 'new' && (
               <Button
                 onClick={() => {
                   void action.run(updateService, (next) => {
@@ -627,7 +657,7 @@ function Connection({
                 Update now
               </Button>
             )}
-            {takesKey && (
+            {canManage && takesKey && (
               <Button
                 onClick={() => {
                   setKeying(true);
@@ -636,19 +666,23 @@ function Connection({
                 Enter a new key
               </Button>
             )}
-            <ConfirmButton
-              label="End the link"
-              title={`End the link to ${service}?`}
-              detail={
-                overview.counts.sent === 0
-                  ? 'The key is deleted.'
-                  : `Fairfold brings back the last unsubscribes, then deletes the key. ${people(overview.counts.sent)} it sent stay in ${service}. After that, an unsubscribe or an erasure on one side no longer reaches the other, so you have to do it in both.`
-              }
-              submit="End the link"
-              stepUp={stepUp}
-              action={endService}
-              onDone={onChanged}
-            />
+            {canManage && (
+              <ConfirmButton
+                label="End the link"
+                title={`End the link to ${service}?`}
+                detail={
+                  link.status === 'stopped' && link.audienceId !== null
+                    ? stoppedEnd(overview, service)
+                    : overview.counts.sent === 0
+                      ? 'The key is deleted.'
+                      : `Fairfold brings back the last unsubscribes, then deletes the key. ${people(overview.counts.sent)} it sent stay in ${service}. After that, an unsubscribe or an erasure on one side no longer reaches the other, so you have to do it in both.`
+                }
+                submit="End the link"
+                stepUp={stepUp}
+                action={endService}
+                onDone={onChanged}
+              />
+            )}
           </div>
         )}
       </div>
@@ -673,9 +707,10 @@ function Connection({
 function Ended({ overview, link }: { overview: ServiceOverview; link: ServiceLink }) {
   const { sent } = overview.counts;
   const service = serviceName(link.service);
+  const owed = owedWords(overview.owed, people);
   return (
     <Notice
-      tone={link.problem === null ? 'neutral' : 'warning'}
+      tone={link.problem === null && owed === '' ? 'neutral' : 'warning'}
       title={
         link.endedAt === null
           ? `The link to ${service} has ended`
@@ -684,7 +719,9 @@ function Ended({ overview, link }: { overview: ServiceOverview; link: ServiceLin
     >
       {link.problem === null
         ? 'The last unsubscribes were brought back and the key was deleted.'
-        : `The key was deleted, but the last unsubscribes could not be brought back. ${problemWords.not_finished(service)}`}
+        : `The key was deleted, but the last unsubscribes could not be brought back, because ${service} did not answer or refused the key.`}
+      {owed !== '' &&
+        ` Still in ${service}: ${owed}. Link the same audience again and Fairfold does it first, or do it there by hand: the list below says who, as far as their record still does.`}
       {sent > 0 &&
         ` ${people(sent)} it sent are still in ${service}: when somebody unsubscribes or is erased here, do the same there.`}
     </Notice>
@@ -697,7 +734,8 @@ function Loaded({
   loaded: { readonly overview: ServiceOverview; readonly options: AudienceOptions };
 }) {
   const [overview, setOverview] = useState(loaded.overview);
-  const canChange = useCan('engage.mailings.send');
+  const canSend = useCan('engage.mailings.send');
+  const canManage = useCan('engage.service.manage');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
   const read = useCallback(async () => {
@@ -719,14 +757,17 @@ function Loaded({
       <>
         {action.said}
         {link !== null && <Ended overview={overview} link={link} />}
+        {link !== null && overview.owed.toDelete + overview.owed.toStop > 0 && (
+          <People version={JSON.stringify([link.id, counts])} />
+        )}
         <Panel title="Link the service you send newsletters from">
           <div className="flex flex-col gap-5">
             <WhatGoes />
-            {canChange ? (
+            {canManage ? (
               <StartForm cannotLink={overview.cannotLink} {...parts} />
             ) : (
               <p className="text-body text-muted">
-                Someone who may send mailings at your organisation can link one.
+                Someone who may link a mailing service at your organisation can do it here.
               </p>
             )}
           </div>
@@ -743,6 +784,8 @@ function Loaded({
       {link.status === 'stopped' && link.problem !== null && (
         <Notice tone="danger" title={`The link to ${service} has stopped`}>
           {problemWords[link.problem](service)}
+          {chosen &&
+            ' Until then nobody new goes, and an unsubscribe on one side does not reach the other.'}
         </Notice>
       )}
       {link.status === 'new' && (
@@ -755,7 +798,7 @@ function Loaded({
           Fairfold is bringing back the last unsubscribes. Then it deletes the key.
         </Notice>
       )}
-      {!chosen && link.status === 'working' && canChange && (
+      {!chosen && link.status === 'working' && canManage && (
         <AudienceForm overview={overview} options={options} link={link} {...parts} />
       )}
       {chosen && (
@@ -784,7 +827,8 @@ function Loaded({
             overview={overview}
             link={link}
             options={options}
-            canChange={canChange && link.status !== 'ending'}
+            canAdd={canManage && link.status !== 'ending'}
+            canStop={canSend && link.status !== 'ending'}
             {...parts}
           />
         </>
@@ -793,7 +837,8 @@ function Loaded({
         overview={overview}
         link={link}
         options={options}
-        canChange={canChange && link.status !== 'ending'}
+        canManage={canManage && link.status !== 'ending'}
+        canUpdate={canSend && link.status !== 'ending'}
         {...parts}
       />
       {chosen && (

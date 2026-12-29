@@ -12,15 +12,24 @@ const done = () => Promise.resolve();
 const audience: AudienceClient = {
   find: (_externalId, sent) =>
     Promise.resolve(
-      sent ? { standing: 'subscribed', firstName: '', lastName: '', tags: [], leftAt: null } : null,
+      sent
+        ? {
+            standing: 'subscribed',
+            firstName: '',
+            lastName: '',
+            tags: [],
+            leftAt: null,
+            changedAt: null,
+          }
+        : null,
     ),
-  add: done,
+  add: () => Promise.resolve(true),
   rename: done,
   tag: done,
   unsubscribe: done,
   archive: done,
   erase: done,
-  changedSince: () => Promise.resolve({ changes: [], to: new Date() }),
+  leftSince: () => Promise.resolve({ changes: [], next: null }),
 };
 
 export const practiceClient = (md5: (words: string) => string): ServiceClient => ({

@@ -31,7 +31,7 @@ import { loadServicePeople } from '../loaders.ts';
 import { None } from '../Page.tsx';
 import { crmPersonPath } from '../paths.ts';
 import { formatMoment } from '../words.ts';
-import { personReason, personStateWords } from './words.ts';
+import { personReason, personStanding, personStateWords } from './words.ts';
 
 type Shown = ServicePersonState | '';
 
@@ -68,7 +68,7 @@ function Rows({ first, state }: { first: ServicePeoplePage; state: Shown }) {
       key: 'state',
       header: 'Where they stand',
       cell: (row) => {
-        const { label, tone } = personStateWords[row.state];
+        const { label, tone } = personStanding(row);
         const why = personReason(row);
         return (
           <>
