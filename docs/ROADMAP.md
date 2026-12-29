@@ -205,6 +205,15 @@ What v1.1 adds to v1.0, beside the fixes:
 - **Speed.** Case Management copes with thousands of cases, and CRM's possible
   duplicates with tens of thousands of records.
 
+## New in v1.2
+
+Being built now, and on `main` as each part is finished:
+
+- **Reasons and feedback.** A decision can say why there was no award, from the
+  funder's own list, with a count of each. The applicant reads the feedback
+  written for them once the decision is released
+  ([guide](admin/releasing-decisions.md)).
+
 ## What comes later
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)

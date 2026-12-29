@@ -1381,6 +1381,13 @@ export function composeModules(
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
       route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision),
+      route(decisionRoutes.getDecisionReasons, grants.getDecisionReasons),
+      route(
+        decisionRoutes.setDecisionReasons,
+        grants.setDecisionReasons,
+        settingsChange('grants.decision_reason_setting'),
+      ),
+      route(decisionRoutes.getReasonFigures, grants.getReasonFigures),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
       // The same list as the programme pages, for a member who exports but does not manage programmes.

@@ -9,6 +9,7 @@ import type {
   AssignmentStatus,
   DecisionEmailErrorCode,
   DecisionEmailStatus,
+  DecisionReason,
   Outcome,
 } from '../../contracts/index.ts';
 import { grantsDb, type Tx } from '../programme/tables.ts';
@@ -73,6 +74,27 @@ type DecisionTables = {
     last_attempt_at: Generated<Date | null>;
     created_at: Generated<Date>;
     created_by: string;
+    updated_by: string;
+  };
+  /** Why there was no award, and the applicant's feedback (migration 0530). */
+  'grants.decision_feedback': {
+    id: Generated<string>;
+    tenant_id: string;
+    decision_id: string;
+    reasons: string[];
+    feedback: string;
+    created_by: string;
+    updated_by: string;
+  };
+  'grants.decision_reason_setting': {
+    id: Generated<string>;
+    tenant_id: string;
+    reasons: {
+      readonly __select__: DecisionReason[];
+      readonly __insert__: string;
+      readonly __update__: string;
+    };
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'app.audit_event': { id: string; action: string; entity_id: string };

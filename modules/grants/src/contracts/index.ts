@@ -292,7 +292,25 @@ export {
   recordDecisions,
   releaseDecisions,
   sendDecisionEmails,
+  getDecisionReasons,
+  getReasonFigures,
+  setDecisionReasons,
 } from './decisions/routes.ts';
+export {
+  decisionReasonMessages,
+  decisionReasonSchema,
+  decisionReasonsInputSchema,
+  MAX_FEEDBACK,
+  MAX_REASONS,
+  MAX_REASONS_LISTED,
+  reasonFiguresSchema,
+  savedDecisionReasonsSchema,
+  shippedDecisionReasons,
+  type DecisionReason,
+  type DecisionReasonsInput,
+  type ReasonFigures,
+  type SavedDecisionReasons,
+} from './decisions/reasons.ts';
 export {
   applicationSubmitted,
   decisionReleased,

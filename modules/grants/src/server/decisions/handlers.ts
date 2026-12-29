@@ -10,6 +10,7 @@ import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { mergeValuesFor } from './email.ts';
 import { readDecisionList } from './read.ts';
 import { awardAuthorityHandlers } from './award-authority.ts';
+import { reasonHandlers } from './reasons.ts';
 import { recordHandlers } from './record.ts';
 import { releaseHandlers } from './release.ts';
 import { decisionsDb } from './tables.ts';
@@ -57,6 +58,7 @@ export function decisionHandlers(deps: DecisionDependencies) {
   return {
     listDecisions,
     previewDecisionEmail,
+    ...reasonHandlers(deps),
     ...recordHandlers(deps),
     ...releaseHandlers(deps),
     ...awardAuthorityHandlers(deps),

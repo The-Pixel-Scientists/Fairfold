@@ -191,6 +191,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.export.downloaded': aggregate,
   'grants.publisher_setting.changed': configuration,
   'grants.change_setting.changed': configuration,
+  'grants.decision_reason_setting.changed': configuration,
   'grants.adjustment.granted': adjustment,
   'grants.adjustment.revoked': adjustment,
   // The entity is the application, since a withdrawal deletes the response;

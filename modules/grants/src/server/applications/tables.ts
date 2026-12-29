@@ -91,12 +91,14 @@ type ApplicationTables = {
     created_at: Date;
   };
   'grants.decision': {
+    id: string;
     application_id: string;
     outcome: Outcome;
     amount_minor: string | null;
     currency: string | null;
     released_at: Date | null;
   };
+  'grants.decision_feedback': { decision_id: string; feedback: string };
   'grants.closeout': { application_id: string };
   'grants.eligibility_result': {
     tenant_id: string;

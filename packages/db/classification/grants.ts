@@ -799,6 +799,21 @@ export const grants = {
     updated_at: internal,
     updated_by: internal,
   },
+  // Why an application had no award, by the organisation's own list, and what
+  // the applicant is told about it (0530). The feedback is about them.
+  'grants.decision_reason_setting': {
+    tenant_id: internal,
+    id: internal,
+    reasons: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.decision_feedback': {
+    ...keyAndActors,
+    decision_id: internal,
+    reasons: internal,
+    feedback: personal,
+  },
   'grants.spend_report': {
     tenant_id: internal,
     id: internal,
@@ -1235,6 +1250,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.review_answer': { kind: 'join', column: 'assignment_id', table: 'grants.assignment' },
   'grants.decision': throughApplication,
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
+  'grants.decision_feedback': { kind: 'join', column: 'decision_id', table: 'grants.decision' },
   'grants.application_note': throughApplication,
   'grants.application_message': throughApplication,
   'grants.message_address': { kind: 'party', column: 'person_id' },
@@ -1404,6 +1420,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   ]),
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
+  'grants.decision_feedback': application('decisions', 'contract'),
+  'grants.decision_reason_setting': setUp,
   'grants.publisher_setting': setUp,
   'grants.change_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),

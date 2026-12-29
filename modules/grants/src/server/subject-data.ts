@@ -420,6 +420,23 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  'grants.decision_feedback': {
+    column: 'decision_id',
+    parent: 'grants.decision',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'decision_id',
+        'reasons',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'updated_by',
+      ),
+      ['feedback', 'personal'],
+    ],
+  },
 };
 
 /**
@@ -583,7 +600,8 @@ export const withheld = {
       'A conversation the funder has with one person is given to that person alone.',
     'grants.reminder_email':
       'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
-    'grants.decision': 'A decision is included only once it has been released.',
+    'grants.decision':
+      'A decision is included only once it has been released, with its reasons and feedback.',
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',
   },
