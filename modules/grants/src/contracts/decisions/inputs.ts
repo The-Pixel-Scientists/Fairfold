@@ -11,15 +11,22 @@ import { z } from 'zod';
 import { idList } from '../assessment/inputs.ts';
 import { amountSchema } from '../programme/inputs.ts';
 import { programmeMessages, says } from '../programme/messages.ts';
+import { feedbackSchema, reasonsGivenSchema } from './reasons.ts';
 
 /** The most decisions one request records or releases by choice. */
 export const MAX_DECISIONS = 200;
 
-/** An outcome, with the amount for an award and none otherwise. */
+/** The applicant's feedback, kept as it is where it is left out. */
+const feedback = { feedback: feedbackSchema.optional() } as const;
+
+/** Why there is no award (ADR 0115), kept as they are where they are left out. */
+const reasons = { reasons: reasonsGivenSchema.optional() } as const;
+
+/** An outcome, with the amount for an award, and the reasons for any other. */
 export const decisionInputSchema = z.discriminatedUnion('outcome', [
-  z.strictObject({ outcome: z.literal('accepted'), amount: amountSchema }),
-  z.strictObject({ outcome: z.literal('waitlisted') }),
-  z.strictObject({ outcome: z.literal('declined') }),
+  z.strictObject({ outcome: z.literal('accepted'), amount: amountSchema, ...feedback }),
+  z.strictObject({ outcome: z.literal('waitlisted'), ...reasons, ...feedback }),
+  z.strictObject({ outcome: z.literal('declined'), ...reasons, ...feedback }),
 ]);
 
 export type DecisionInput = z.infer<typeof decisionInputSchema>;

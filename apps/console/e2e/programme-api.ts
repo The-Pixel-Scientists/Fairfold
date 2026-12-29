@@ -385,6 +385,8 @@ export async function stubProgrammes(
       }
       return ok(setUp.templates);
     },
+    [`GET ${programmeBase}/area`]: () =>
+      ok({ words: 'The North East', postcodes: ['NE', 'DH'], updatedAt: programme.updatedAt }),
     [`GET ${programmeBase}/history`]: () => ok({ versions: setUp.programmeVersions }),
     [`GET ${roundBase}/history`]: () => ok({ versions: setUp.roundVersions }),
     ...more,

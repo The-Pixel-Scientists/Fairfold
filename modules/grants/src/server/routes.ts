@@ -40,6 +40,7 @@ import { variationRequestHandlers } from './variation-requests/handlers.ts';
 import { partnerHandlers } from './partners/handlers.ts';
 import { documentHandlers } from './documents/handlers.ts';
 import { historyHandlers } from './history/handlers.ts';
+import { programmeAreaHandlers } from './programme/area.ts';
 import { programmeCaseHandlers, type CaseDependencies } from './programme/case.ts';
 import { entryHandlers } from './programme/entry.ts';
 import { revisionHandlers } from './applications/revision.ts';
@@ -130,6 +131,7 @@ export function grantsHandlers(
     ...voteHandlers(deps),
     ...auditHandlers(deps),
     ...partnerHandlers(deps),
+    ...programmeAreaHandlers(deps),
     ...programmeCaseHandlers(deps),
     ...entryHandlers(deps),
     ...documentHandlers(deps),

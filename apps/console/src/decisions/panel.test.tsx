@@ -225,4 +225,20 @@ describe("a submission's decision", () => {
       boardDecisionId: theirs.id,
     });
   });
+
+  it('shows the reasons and the feedback, and says who sees which', async () => {
+    const said = { reasons: ['need_unclear'], feedback: 'Tell us who will use it.' };
+    stubApi(detailReads(list([mine({ decision: decision('declined', said) })])));
+    openConsole(DETAIL);
+
+    const region = await panel();
+    expect(
+      await within(region).findByRole('heading', { name: 'Reasons, for staff only' }),
+    ).toBeTruthy();
+    expect(within(region).getByText('The need was not clear')).toBeTruthy();
+    expect(
+      within(region).getByRole('heading', { name: 'Feedback for the applicant' }),
+    ).toBeTruthy();
+    expect(within(region).getByText('Tell us who will use it.')).toBeTruthy();
+  });
 });

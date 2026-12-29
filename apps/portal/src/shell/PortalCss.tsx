@@ -74,12 +74,14 @@ import {
   VOLUNTEER_ROLE_PATH,
   VOLUNTEER_SHIFTS_PATH,
   WHAT_WE_FUND_PATH,
+  WHICH_GRANT_PATH,
 } from '../paths.ts';
 
 export const styledPaths: readonly string[] = [
   HOME_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
+  WHICH_GRANT_PATH,
   WHAT_WE_FUND_PATH,
   FUNDED_STORIES_PATH,
   FUNDED_STORY_PATH,
