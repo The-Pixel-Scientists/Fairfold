@@ -115,6 +115,8 @@ yourself, that is whoever looks after your server.
     several, and see who has signed.
 43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
     where reviewers disagree, and allow for people who mark high or low.
+44. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
+    and programme is doing, in red, amber and green, by your own thresholds.
 
 ## What is not available yet
 

@@ -40,6 +40,7 @@ const row = (n: number, change: object = {}) => ({
   checks,
   lateReport: null,
   sentBack: null,
+  rating: { rating: 'green', reasons: [], byHand: false },
   latestReport: null,
   ...change,
 });
@@ -54,6 +55,7 @@ const progress = (answer: object | null = null) => ({
     row(1, {
       checks: { ...checks, reports_late: 2, risks_high: 1 },
       lateReport: { title: 'Mid-year', dueOn: '2027-01-24', sentBackAt: null, reminders: 1 },
+      rating: { rating: 'red', reasons: ['2 reports are late, by 30 days'], byHand: false },
       latestReport: report(answer),
     }),
     row(2, { latestReport: report() }),
@@ -80,7 +82,8 @@ describe('how grants are doing', () => {
     expect(rows()[0]?.textContent).toContain(
       '2 reports late“Mid-year”, 8 days late. 1 reminder sent.High risk open',
     );
-    expect(rows()[0]?.textContent).toContain('40%£4,000 of £10,000');
+    expect(rows()[0]?.textContent).toContain('Red2 reports are late, by 30 days');
+    expect(rows()[0]?.textContent).toContain('40%of £10,000');
     expect(rows()[1]?.textContent).toContain('Nothing2 January 2027Year 1 report');
 
     // A check nothing has is not a link.

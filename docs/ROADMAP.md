@@ -232,6 +232,10 @@ Being built now, and on `main` as each part is finished:
   can speak for them. Staff email one a link when they want a reference, and
   the referee answers the funder's own questions without an account
   ([guide](admin/first-round.md#7-ask-for-references)).
+- **Ratings and a scorecard.** Every live grant is red, amber or green from its
+  own records, by thresholds the funder sets, and says why. Each programme has a
+  scorecard, and every figure opens the grants behind it
+  ([guide](admin/ratings-and-scorecards.md)).
 - **More to ask on a form.** Questions that run from agree to disagree, in your
   own words, and an earliest and a latest date on a date question, in every form
   ([guide](admin/first-round.md)).

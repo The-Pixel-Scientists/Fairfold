@@ -25,6 +25,7 @@ import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
 import { HISTORY_PATH } from './history/words.ts';
+import { RATING_RULES_PATH, SCORECARD_PATH } from './ratings/paths.ts';
 import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
@@ -115,6 +116,23 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     named: true,
     params: ids,
     load: () => import('./finance/ProgrammeDashboardPage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/scorecard',
+    title: 'Programme scorecard',
+    named: true,
+    params: ids,
+    load: () => import('./ratings/ProgrammeScorecardPage.tsx'),
+  },
+  {
+    path: SCORECARD_PATH,
+    title: 'Scorecard',
+    load: () => import('./ratings/ScorecardPage.tsx'),
+  },
+  {
+    path: RATING_RULES_PATH,
+    title: 'Rating thresholds',
+    load: () => import('./ratings/RulesPage.tsx'),
   },
   {
     path: '/rounds/:roundId/edit',
@@ -418,6 +436,12 @@ export const grantsNavigation = [
     page: 'grant_progress',
     to: GRANT_PROGRESS_PATH,
     label: 'How grants are doing',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'scorecard',
+    to: SCORECARD_PATH,
+    label: 'Scorecard',
     permission: 'grants.applications.read',
   },
   {

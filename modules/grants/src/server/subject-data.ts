@@ -329,6 +329,7 @@ export const subjectTables: Readonly<
         'covers_to',
         'state',
         'submitted_at',
+        'first_submitted_at',
         'submitted_message_id',
         'reviewed_at',
         'created_at',
@@ -365,6 +366,25 @@ export const subjectTables: Readonly<
       'updated_by',
       'updated_at',
     ),
+  },
+  // A rating staff set by hand, with why (migration 0544).
+  'grants.rating_by_hand': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'application_id',
+        'rating',
+        'until_on',
+        'created_at',
+        'created_by',
+        'ended_at',
+        'ended_by',
+      ),
+      ['explanation', 'personal'],
+    ],
   },
   'grants.fellowship_review': {
     column: 'fellowship_id',

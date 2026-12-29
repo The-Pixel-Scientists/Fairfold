@@ -1535,3 +1535,6 @@ export {
 } from './votes/public.ts';
 export * from './programme/area.ts';
 export * from './references/references.ts';
+export * from './ratings/rating.ts';
+export * from './ratings/rules.ts';
+export * from './ratings/routes.ts';

@@ -80,6 +80,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.reference.declined',
   'grants.reference.removed',
   'grants.agreement_setting.changed',
+  'grants.rating_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
   'grants.adjustment.granted',
@@ -180,6 +181,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.risk_added',
   'grants.application.risk_changed',
   'grants.application.risk_reviewed',
+  // A grant's rating set by hand, or taken back (migration 0544): the colour
+  // and the day it runs to, never the reason.
+  'grants.application.rating_set',
+  'grants.application.rating_cleared',
   // Audit samples (#210). The seed and rules are configuration; an outcome's
   // note is never kept in the log.
   'grants.audit_sample.drawn',

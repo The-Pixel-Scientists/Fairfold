@@ -277,3 +277,23 @@
     --heat-two-7-ink: #ffffff;
   }
 }
+
+@layer theme {
+  /*
+   * Red, amber and green ratings: fills for a shape or a part of a chart,
+   * never for words. Each is 3:1 or more on the surface, and they stay apart
+   * for the common kinds of colour blindness. A rating means the same for
+   * every funder, so they are not in the colour theme either.
+   */
+  :root {
+    --rating-red: #b42318;
+    --rating-amber: #c77700;
+    --rating-green: #16703f;
+  }
+
+  :root[data-scheme='dark'] {
+    --rating-red: #d9453d;
+    --rating-amber: #cd9100;
+    --rating-green: #2a8f5a;
+  }
+}
