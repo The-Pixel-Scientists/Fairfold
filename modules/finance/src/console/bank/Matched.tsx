@@ -18,6 +18,7 @@ import {
   Select,
   Tag,
   useSubmit,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import {
@@ -134,16 +135,37 @@ function PaidFor({
   );
 }
 
+/** Who a line matched before paid, or how many payments it was for. */
+const payeesOf = (payments: BankLine['payments']): string =>
+  payments.length === 1 && payments[0] !== undefined
+    ? payments[0].payeeName
+    : counted(payments.length, 'payment', 'payments');
+
 /** What was found for a line that is matched to nothing, in words. */
 function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
+  const dayOf = useTenantDay();
   const { finding } = row;
   if (finding.kind === 'before') {
     return (
       <>
         <Tag tone="success">Matched already</Tag>
-        {finding.line.payments.length === 1
-          ? finding.line.payments[0]?.payeeName
-          : counted(finding.line.payments.length, 'payment', 'payments')}
+        {payeesOf(finding.line.payments)}
+      </>
+    );
+  }
+  if (finding.kind === 'alike') {
+    // Without any that have been undone since the file was read.
+    const alike = finding.lines.filter(({ id }) => bank.lines.some((line) => line.id === id));
+    if (alike.length === 0) return <span className="text-muted">No payment found</span>;
+    return (
+      <>
+        <Tag tone="warning">May be matched already</Tag>
+        {alike.map(({ id, payments, matchedAt }) => (
+          <span key={id}>
+            A line of this day and amount was matched to {payeesOf(payments)} on{' '}
+            {formatDate(dayOf(matchedAt))}.
+          </span>
+        ))}
       </>
     );
   }
@@ -232,9 +254,7 @@ export function Matched({
   const isGuess = ({ finding }: Row) => finding.kind === 'found' && finding.by === 'amount';
   const byAmount = (row: Row) => isGuess(row) && values[row.index] === likeliest(row);
   const needsLook = (row: Row) => {
-    if (row.finding.kind === 'double' || row.finding.kind === 'released' || isGuess(row)) {
-      return true;
-    }
+    if (['alike', 'double', 'released'].includes(row.finding.kind) || isGuess(row)) return true;
     const choice = choiceOf(row);
     return choice !== undefined && (differs(row.read, choice) || isFarApart(row.read, choice));
   };
@@ -253,6 +273,7 @@ export function Matched({
   const countOf = (which: (row: Row) => boolean) => rows.filter(which).length;
   const before = countOf(({ finding }) => finding.kind === 'before');
   const twice = countOf(({ finding }) => finding.kind === 'double');
+  const alike = countOf((row) => row.finding.kind === 'alike' && choiceOf(row) === undefined);
   const guesses = countOf((row) => isGuess(row) && choiceOf(row) === undefined);
   const early = countOf(({ finding }) => finding.kind === 'released');
 
@@ -506,6 +527,9 @@ export function Matched({
           twice > 0 ? `${counted(twice, 'line', 'lines')} may be a payment made twice.` : '',
           early > 0
             ? `${counted(early, 'line is', 'lines are')} for a run that is not recorded as paid.`
+            : '',
+          alike > 0
+            ? `${counted(alike, 'line has', 'lines have')} the day and amount of one matched before, so check before you match ${alike === 1 ? 'it' : 'them'}.`
             : '',
           guesses > 0
             ? `${counted(guesses, 'line has', 'lines have')} only the amount in common with a payment, so choose those yourself.`

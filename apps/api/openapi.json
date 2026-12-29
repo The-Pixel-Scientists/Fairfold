@@ -268264,7 +268264,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -269656,7 +269694,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -270492,7 +270568,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -271328,7 +271442,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -272216,7 +272368,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -273075,7 +273265,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -273921,7 +274149,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -274830,7 +275096,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -275724,7 +276028,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -276594,7 +276936,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -277440,7 +277820,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -278286,7 +278704,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -279142,7 +279598,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -280020,7 +280514,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -280914,7 +281446,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -281770,7 +282340,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -282928,7 +283536,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -282986,7 +283632,35 @@
                               { "type": "null" }
                             ]
                           },
-                          "state": { "type": "string", "enum": ["open", "met", "waived"] }
+                          "state": { "type": "string", "enum": ["open", "met", "waived"] },
+                          "payment": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "dueOn": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  "amountMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["number", "dueOn", "amountMinor"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "report": { "type": ["string", "null"] }
                         },
                         "required": ["id", "title", "reportId", "state"],
                         "additionalProperties": false
@@ -283007,6 +283681,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "condition": { "default": "", "type": "string" },
                           "paid": { "type": "boolean" },
                           "paidOn": {
                             "default": null,
@@ -283031,7 +283706,14 @@
                             ]
                           }
                         },
-                        "required": ["dueOn", "amountMinor", "paid", "paidOn", "cameBackOn"],
+                        "required": [
+                          "dueOn",
+                          "amountMinor",
+                          "condition",
+                          "paid",
+                          "paidOn",
+                          "cameBackOn"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -283468,7 +284150,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
@@ -283526,7 +284246,35 @@
                               { "type": "null" }
                             ]
                           },
-                          "state": { "type": "string", "enum": ["open", "met", "waived"] }
+                          "state": { "type": "string", "enum": ["open", "met", "waived"] },
+                          "payment": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "dueOn": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  "amountMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["number", "dueOn", "amountMinor"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "report": { "type": ["string", "null"] }
                         },
                         "required": ["id", "title", "reportId", "state"],
                         "additionalProperties": false
@@ -283547,6 +284295,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "condition": { "default": "", "type": "string" },
                           "paid": { "type": "boolean" },
                           "paidOn": {
                             "default": null,
@@ -283571,7 +284320,14 @@
                             ]
                           }
                         },
-                        "required": ["dueOn", "amountMinor", "paid", "paidOn", "cameBackOn"],
+                        "required": [
+                          "dueOn",
+                          "amountMinor",
+                          "condition",
+                          "paid",
+                          "paidOn",
+                          "cameBackOn"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -286561,7 +287317,45 @@
                             "conditionsSigned": {
                               "default": null,
                               "anyOf": [
-                                { "type": "array", "items": { "type": "string" } },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": { "type": "string" },
+                                      "payment": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "number": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "dueOn": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "amountMinor": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["number", "dueOn", "amountMinor"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "report": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["title", "payment", "report"],
+                                    "additionalProperties": false
+                                  }
+                                },
                                 { "type": "null" }
                               ]
                             }
