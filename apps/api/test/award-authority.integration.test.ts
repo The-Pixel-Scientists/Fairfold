@@ -58,14 +58,18 @@ async function aBoard(name: string): Promise<string> {
   );
 }
 
-async function aBoardDecision(boardId: string, title: string): Promise<string> {
+async function aBoardDecision(
+  boardId: string,
+  title: string,
+  decidedOn = '2026-12-01',
+): Promise<string> {
   return asMigrator((client) =>
     insertRow(client, 'governance.decision_record', {
       tenant_id: t.tenantA.id,
       board_id: boardId,
       title,
       outcome: 'Approved',
-      decided_on: '2026-12-01',
+      decided_on: decidedOn,
       created_by: t.managerA.membershipId,
       updated_by: t.managerA.membershipId,
     }),
@@ -305,11 +309,35 @@ describe('an award under delegated authority', () => {
     const theirs = await aBoardDecision(committee, 'Awards for December');
     const wrong = await aBoardDecision(trustees, 'Accounts');
     const path = `/console/submissions/${a}/decision`;
-    const choices = await answer<{ boardDecisions: { id: string }[] }>(
+    // One made long before the application came in is listed after one made since (#734).
+    const before = await aBoardDecision(
+      committee,
+      'Reminder before the round closes',
+      '2020-03-02',
+    );
+    const choices = await answer<{ cameInOn: string; boardDecisions: { id: string }[] }>(
       t.send(recorder, 'GET', `${path}/board-decisions`),
     );
-    expect(choices.boardDecisions.map(({ id }) => id)).toContain(theirs);
-    expect(choices.boardDecisions.map(({ id }) => id)).not.toContain(wrong);
+    const listed = choices.boardDecisions.map(({ id }) => id);
+    expect(listed).not.toContain(wrong);
+    expect(choices.cameInOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const { rows: cameIn } = await asMigrator((client) =>
+      client.query<{ on: string; since: string }>(
+        `SELECT (a.submitted_at AT TIME ZONE r.timezone)::date::text AS on,
+                ((a.submitted_at AT TIME ZONE r.timezone)::date + 1)::text AS since
+           FROM grants.application a JOIN grants.round r ON r.id = a.round_id WHERE a.id = $1`,
+        [a],
+      ),
+    );
+    expect(choices.cameInOn).toBe(cameIn[0]?.on);
+    const since = await aBoardDecision(committee, 'Awards made since', cameIn[0]?.since);
+    const again = await answer<{ boardDecisions: { id: string }[] }>(
+      t.send(recorder, 'GET', `${path}/board-decisions`),
+    );
+    const order = again.boardDecisions.map(({ id }) => id);
+    expect(order[0]).toBe(since);
+    expect(order.indexOf(since)).toBeLessThan(order.indexOf(before));
+    expect(order).toContain(theirs);
 
     const mismatch = await t.send(recorder, 'PUT', `${path}/board-decision`, {
       boardDecisionId: wrong,

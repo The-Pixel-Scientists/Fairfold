@@ -231,12 +231,21 @@ describe("a submission's decision", () => {
       board: committee.name,
       boardId: committee.id,
     };
+    const before = {
+      ...theirs,
+      id: '00000000-0000-4000-8000-000000000903',
+      title: 'Reminder before the round closes',
+      decidedOn: '2026-10-01',
+    };
     const board = { state: 'board' as const, approvers: null, holders: [], boards: [committee] };
     let held = list([mine({ decision: award, authority: standing(board) })]);
     const sent = stubApi(
       detailReads(held, {
         [api.list]: () => ok(held),
-        [api.boardChoices(one.id)]: ok({ boardDecisions: [theirs] }),
+        [api.boardChoices(one.id)]: ok({
+          cameInOn: '2026-11-03',
+          boardDecisions: [theirs, before],
+        }),
         [api.linkBoard(one.id)]: () => {
           const linked = standing({
             ...board,
@@ -259,10 +268,22 @@ describe("a submission's decision", () => {
     expect(
       within(dialog).getAllByText('Choose the decision that approves this award.').length,
     ).toBeGreaterThan(0);
-    await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: /The board’s decision/ }),
-      theirs.id,
-    );
+    // Decisions made since the application came in are offered first, apart from the earlier ones.
+    const box = within(dialog).getByRole('combobox', { name: /The board’s decision/ });
+    expect(
+      within(dialog).getByText(/Those made since this application came in, on 3 November 2026/),
+    ).toBeTruthy();
+    expect(
+      within(within(box).getByRole('group', { name: 'Made since the application came in' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Grants committee: December awards (Approved, 1 December 2026)']);
+    await user.selectOptions(box, before.id);
+    expect(
+      within(dialog).getByText(/This decision was made before the application came in/),
+    ).toBeTruthy();
+    await user.selectOptions(box, theirs.id);
+    expect(within(dialog).queryByText(/This decision was made before/)).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Name this decision' }));
     expect(await within(region).findByText('Board approved')).toBeTruthy();
     expect(within(region).getByText(/Grants committee: December awards/)).toBeTruthy();
