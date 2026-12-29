@@ -11,6 +11,11 @@ Each item says how many, a line on what it means and one link that does it.
 The most urgent come first: red, then amber, then blue. When nothing is
 waiting the page says so.
 
+A list longer than ten items starts with its eight most urgent, and always
+with everything that is late or over a limit. The page says how many there
+are in all, and **Show all** opens the rest in the same order. Once opened,
+the list stays open until you close the browser tab.
+
 | What it says                                                                                           | Who sees it                                                   | The link                           |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------- |
 | Reviews to score                                                                                       | Anyone who scores applications                                | Their reviews                      |
