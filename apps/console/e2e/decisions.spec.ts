@@ -11,7 +11,7 @@ import { productName } from '@pixel-scientists/domain/platform';
 
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 
-import { ids, stubDecisions } from './decisions-api.ts';
+import { decide, ids, stubDecisions } from './decisions-api.ts';
 import {
   decisionRows,
   decisionsTable,
@@ -183,6 +183,29 @@ test.describe('a programme manager recording and releasing decisions', () => {
     );
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Record decision' })).toBeVisible();
+  });
+
+  test('corrects released feedback after a reason, and after confirming it is them', async ({
+    page,
+  }) => {
+    const stub = await stubDecisions(page);
+    decide(stub, 0, 'declined', { released: true, feedback: 'Tell us about the hal.' });
+    await page.goto(`/northfield/submissions/${stub.held[0]?.id ?? ''}`);
+    await page.getByRole('button', { name: 'Correct the feedback' }).click();
+    await page.getByLabel('Feedback for the applicant').fill('Tell us about the hall.');
+    await page.getByLabel('Why it is changing').fill('A slip.');
+    await page.getByRole('button', { name: 'Save the feedback' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Confirm it is you' });
+    await confirm.getByLabel('Password').fill('correct horse battery');
+    await confirm.getByLabel(/Code from your authenticator app/).fill('123456');
+    await confirm.getByRole('button', { name: 'Confirm it is you' }).click();
+    await expect(
+      page.getByText('Feedback saved. The applicant sees it in the portal now.'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Correct the feedback' })).toBeFocused();
+    await page.getByText('What it said before').click();
+    await expect(page.getByText('Tell us about the hal.', { exact: true })).toBeVisible();
   });
 
   test('tells someone who cannot release that the page is not theirs, and hides the way to it', async ({

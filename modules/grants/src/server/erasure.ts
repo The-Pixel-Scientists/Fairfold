@@ -25,7 +25,8 @@
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // Staff's notes on a fellow's progress reviews go too (migration 0403), and
-// the feedback they wrote on a decision (migration 0530), and why they set a
+// the feedback they wrote on a decision (migration 0530), with what it said
+// before any correction and why (migration 0587), and why they set a
 // grant's rating by hand (migration 0544). The people they named to speak for
 // them, and what those people wrote, are deleted (migration 0532). Their name
 // and role go from the grant agreements they signed, and the signature stays
@@ -149,6 +150,23 @@ async function eraseFeedback(tx: Tx, applicationIds: readonly string[]): Promise
       db.selectFrom('grants.decision').select('id').where('application_id', 'in', applicationIds),
     )
     .where('feedback', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
+/** Takes out what the feedback said before it was corrected, and why it was; that it was, and when, stays. */
+async function eraseCorrections(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const db = tx.$extendTables<Tables>();
+  const cleared = await db
+    .updateTable('grants.feedback_correction')
+    .set({ feedback_before: '', why: '' })
+    .where(
+      'decision_id',
+      'in',
+      db.selectFrom('grants.decision').select('id').where('application_id', 'in', applicationIds),
+    )
+    .where('why', '<>', '')
     .returning('id')
     .execute();
   return cleared.length;
@@ -287,6 +305,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
         'grants.decision_feedback': 0,
+        'grants.feedback_correction': 0,
         'grants.reference_answer': 0,
         'grants.reference': 0,
         'grants.named_referee': 0,
@@ -330,6 +349,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const feedback = await eraseFeedback(tx, ids);
+    const corrections = await eraseCorrections(tx, ids);
     const references = await eraseReferences(tx, ids);
     const ratingReasons = await eraseRatingReasons(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
@@ -340,6 +360,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.progress_report': reports,
       'grants.fellowship_review': fellowshipNotes,
       'grants.decision_feedback': feedback,
+      'grants.feedback_correction': corrections,
       ...references,
       ...signatures,
       'grants.rating_by_hand': ratingReasons,

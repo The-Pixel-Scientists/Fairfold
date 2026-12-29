@@ -88,6 +88,16 @@ type DecisionTables = {
     updated_at: Generated<Date>;
     updated_by: string;
   };
+  /** What feedback said before each change since the release (migration 0587). */
+  'grants.feedback_correction': {
+    id: Generated<string>;
+    tenant_id: string;
+    decision_id: string;
+    feedback_before: Generated<string>;
+    why: string;
+    corrected_at: Generated<Date>;
+    corrected_by: string;
+  };
   'grants.decision_reason_setting': {
     id: Generated<string>;
     tenant_id: string;

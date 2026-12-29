@@ -10,6 +10,7 @@
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
   bulkDecisionInputSchema,
+  feedbackCorrectionInputSchema,
   oneDecisionInputSchema,
   decisionListSchema,
   defaultEmailTemplates,
@@ -37,7 +38,13 @@ interface Held {
   recordedAt: string;
   releasedAt: string | null;
   email: 'pending' | 'sent' | null;
+  feedback?: string;
+  /** What the feedback said before each change since the release, newest first. */
+  corrections?: { before: string; why: string }[];
 }
+
+/** When every correction here was made. */
+const CORRECTED_AT = '2026-11-27T10:30:00.000Z';
 
 export interface DecisionStub extends SubmissionStub {
   /** The decisions recorded, by submission. A spec may change them between steps. */
@@ -65,7 +72,12 @@ export function decide(
   stub: DecisionStub,
   index: number,
   outcome: Outcome,
-  change: { pounds?: number; released?: boolean; email?: 'pending' | 'sent' } = {},
+  change: {
+    pounds?: number;
+    released?: boolean;
+    email?: 'pending' | 'sent';
+    feedback?: string;
+  } = {},
 ): void {
   const found = stub.held[index];
   if (found === undefined) throw new Error(`There is no submission ${String(index)}.`);
@@ -75,6 +87,7 @@ export function decide(
     recordedAt: '2026-11-20T10:00:00.000Z',
     releasedAt: change.released ? '2026-11-26T09:00:00.000Z' : null,
     email: change.released ? (change.email ?? 'sent') : null,
+    ...(change.feedback === undefined ? {} : { feedback: change.feedback }),
   });
 }
 
@@ -127,6 +140,8 @@ export async function stubDecisions(
     amount: held.amountMinor === null ? null : { amountMinor: held.amountMinor, currency: 'GBP' },
     recordedAt: held.recordedAt,
     releasedAt: held.releasedAt,
+    feedback: held.feedback ?? '',
+    ...(held.corrections === undefined ? {} : { feedbackChangedAt: CORRECTED_AT }),
   });
 
   const unsent = () =>
@@ -228,6 +243,29 @@ export async function stubDecisions(
           }
           write(id, input);
           return ok(decisionOf(stub.decisions.get(id) as Held));
+        }
+        const told = /^\/submissions\/([^/]+)\/decision\/feedback(-corrections)?$/.exec(path);
+        const released = stub.decisions.get(told?.[1] ?? '');
+        if (told?.[2] && released) {
+          return ok({
+            corrections: (released.corrections ?? []).map((one, index) => ({
+              ...one,
+              id: `00000000-0000-4000-8000-${String(900 + index).padStart(12, '0')}`,
+              correctedAt: CORRECTED_AT,
+              correctedBy: 'Hannah Okafor',
+            })),
+          });
+        }
+        if (told && released && method === 'PUT') {
+          const refused = needsStepUp();
+          if (refused) return refused;
+          const { feedback, why } = feedbackCorrectionInputSchema.parse(body);
+          released.corrections = [
+            { before: released.feedback ?? '', why },
+            ...(released.corrections ?? []),
+          ];
+          released.feedback = feedback;
+          return ok(decisionOf(released));
         }
         if (path === `/rounds/${ids.round}/decisions` && method === 'GET') return ok(listing());
         if (path === `/rounds/${ids.round}/decisions` && method === 'POST') {

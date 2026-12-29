@@ -43,6 +43,8 @@ const TEXT_CHECKS = [
   'agreement_terms_text',
   'closeout_note_text',
   'decision_feedback_text',
+  'feedback_correction_before_text',
+  'feedback_correction_why_text',
   'email_template_version_body_text',
   'programme_case_indicators_text',
   'programme_case_need_text',

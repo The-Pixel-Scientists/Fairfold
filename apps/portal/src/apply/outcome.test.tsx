@@ -77,6 +77,17 @@ describe('feedback on the application', () => {
     expect(mainText()).toContain('Tell us who will use the hall.');
   });
 
+  it.each([
+    ['changed', { feedback: 'We meant the hall.' }, 'We last changed this feedback on'],
+    ['taken away', {}, 'We took back our feedback on'],
+  ])('says when it was %s after the release', async (_, said, words) => {
+    const feedbackChangedAt = '2027-01-05T14:14:00.000Z';
+    const outcome = { ...declined.outcome, ...said, feedbackChangedAt };
+    open(`${home}/outcome`, { ...declined, outcome } as Application);
+    expect(await h1('We could not fund your application')).toBeTruthy();
+    expect(mainText()).toContain(`${words} 5 January 2027 at 2:14pm, UK time.`);
+  });
+
   it('is left out where there is none', async () => {
     open(`${home}/outcome`, declined);
     expect(await h1('We could not fund your application')).toBeTruthy();

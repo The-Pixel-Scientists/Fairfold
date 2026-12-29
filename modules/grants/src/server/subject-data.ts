@@ -480,6 +480,15 @@ export const subjectTables: Readonly<
       ['feedback', 'personal'],
     ],
   },
+  'grants.feedback_correction': {
+    column: 'decision_id',
+    parent: 'grants.decision',
+    columns: [
+      ...internal('tenant_id', 'id', 'decision_id', 'corrected_at', 'corrected_by'),
+      ['feedback_before', 'personal'],
+      ['why', 'personal'],
+    ],
+  },
 };
 
 /**

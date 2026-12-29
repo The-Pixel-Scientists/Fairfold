@@ -76,6 +76,18 @@ async function openReleaseWithTheBoxTicked(page: Page): Promise<void> {
   await page.getByRole('checkbox', { name: /I have checked the summary/ }).check();
 }
 
+/** A released decline with feedback that has a slip in it, open to be corrected. */
+async function openCorrection(page: Page, stub: DecisionStub): Promise<void> {
+  await page.goto(`/northfield/submissions/${stub.held[0]?.id ?? ''}`);
+  await page.getByRole('button', { name: 'Correct the feedback' }).click();
+  await expect(page.getByRole('dialog', { name: 'Correct the feedback' })).toBeVisible();
+}
+
+const withASlip = (stub: DecisionStub) => {
+  const feedback = 'We could not tell who will use the hal.';
+  decide(stub, 0, 'declined', { released: true, feedback });
+};
+
 const states: State[] = [
   {
     name: 'the decisions page',
@@ -447,6 +459,34 @@ const states: State[] = [
         .getByRole('button', { name: 'Record decision' })
         .click();
       await expect(page.getByRole('dialog', { name: 'Record decision' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the dialog for correcting feedback with mistakes in it',
+    prepare: withASlip,
+    open: async (page, stub) => {
+      await openCorrection(page, stub);
+      await page.getByRole('button', { name: 'Save the feedback' }).click();
+      await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
+        'Say why it is changing.',
+      );
+    },
+  },
+  {
+    name: 'feedback that was corrected, and what it said before',
+    prepare: (stub) => {
+      withASlip(stub);
+      stub.recent = true;
+    },
+    open: async (page, stub) => {
+      await openCorrection(page, stub);
+      await page
+        .getByLabel('Feedback for the applicant')
+        .fill('We could not tell who will use the hall.');
+      await page.getByLabel('Why it is changing').fill('A slip in the last word.');
+      await page.getByRole('button', { name: 'Save the feedback' }).click();
+      await page.getByText('What it said before').click();
+      await expect(page.getByText('Why it changed: A slip in the last word.')).toBeVisible();
     },
   },
 ];

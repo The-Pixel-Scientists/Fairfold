@@ -20,7 +20,7 @@ import {
   requestStatuses,
 } from './authority.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
-import { nothingSaid, readReasons, type Said } from './reasons.ts';
+import { nothingSaid, readReasons, saidOf, type Said } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -48,8 +48,27 @@ export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   releasedAt: row.released_at?.toISOString() ?? null,
   reasons: [...said.reasons],
   feedback: said.feedback,
+  ...(said.correctedAt === undefined ? {} : { feedbackChangedAt: said.correctedAt.toISOString() }),
   updatedAt: lastChanged(row.updated_at, said),
 });
+
+/** The decision on a submission, which has one. */
+export async function readDecision(tx: Tx, submissionId: string): Promise<Decision> {
+  const row = await decisionsDb(tx)
+    .selectFrom('grants.decision')
+    .select([
+      'id',
+      'outcome',
+      'amount_minor',
+      'currency',
+      'recorded_at',
+      'released_at',
+      'updated_at',
+    ])
+    .where('application_id', '=', submissionId)
+    .executeTakeFirstOrThrow();
+  return toDecision(row, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);
+}
 
 /** The mean weighted total, in unrounded hundredths, and the count of each application's submitted reviews in the round. */
 async function reviewsOf(
@@ -124,6 +143,11 @@ export async function readDecisionList(
       'f.reasons',
       'f.feedback',
       'f.updated_at as said_at',
+      eb
+        .selectFrom('grants.feedback_correction as c')
+        .select(({ fn }) => fn.max('c.corrected_at').as('at'))
+        .whereRef('c.decision_id', '=', 'd.id')
+        .as('corrected_at'),
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
@@ -195,7 +219,12 @@ export async function readDecisionList(
             },
             row.reasons === null || row.feedback === null || row.said_at === null
               ? nothingSaid
-              : { reasons: row.reasons, feedback: row.feedback, changedAt: row.said_at },
+              : {
+                  reasons: row.reasons,
+                  feedback: row.feedback,
+                  changedAt: row.said_at,
+                  correctedAt: row.corrected_at ?? undefined,
+                },
           );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;

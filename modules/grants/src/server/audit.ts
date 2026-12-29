@@ -205,6 +205,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.decision.recorded': decision,
   'grants.decision.changed': decision,
   'grants.decision.released': decision,
+  'grants.decision.feedback_corrected': decision,
   'grants.decision.approval_asked': decision,
   'grants.decision.board_decision_named': decision,
   'grants.decision_email.sent': decisionEmail,

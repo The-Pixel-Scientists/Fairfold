@@ -241,6 +241,7 @@ grants.award_condition | grants | decisions | contract | internal | tenant_lifet
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
 grants.decision_feedback | grants | decisions | contract | personal | tenant_lifetime - | other | grants.decision_feedback.decision_id
+grants.feedback_correction | grants | decisions | contract | personal | tenant_lifetime - | other | grants.feedback_correction.decision_id
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.original_terms | grants | decisions | contract | internal | tenant_lifetime - | other | grants.original_terms.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id

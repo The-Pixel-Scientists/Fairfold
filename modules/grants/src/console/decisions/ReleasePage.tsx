@@ -184,7 +184,7 @@ function Review({
                   <span>
                     {told.length === 0
                       ? 'None of these decisions has feedback for the applicant.'
-                      : `${String(told.length)} of ${countOf(waiting.length, 'decision')} ${told.length === 1 ? 'has' : 'have'} feedback for the applicant. It cannot be changed once it is released.`}
+                      : `${String(told.length)} of ${countOf(waiting.length, 'decision')} ${told.length === 1 ? 'has' : 'have'} feedback for the applicant. They can read it as soon as it is released, and any change after that is shown to them.`}
                   </span>
                   {told.length > 0 && (
                     <Disclosure label="Read the feedback">
@@ -228,7 +228,7 @@ function Review({
                 {
                   term: 'Afterwards',
                   value:
-                    'A released decision cannot be changed. Any email that does not go can be sent again.',
+                    'A released decision cannot be changed, except to correct its feedback. Any email that does not go can be sent again.',
                 },
               ]}
             />

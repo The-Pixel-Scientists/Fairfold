@@ -24,6 +24,8 @@ export const decisionSchema = z.object({
   reasons: z.array(z.string()).optional(),
   /** What the applicant reads once it is released; empty when nothing was written. Absent from an older server. */
   feedback: z.string().optional(),
+  /** When the feedback last changed since the release. Absent where it has not. */
+  feedbackChangedAt: z.iso.datetime().optional(),
   /** When the decision, its reasons or its feedback last changed. Absent from an older server. */
   updatedAt: z.iso.datetime().optional(),
 });

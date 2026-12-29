@@ -87,6 +87,7 @@ describe('grants audit actions', () => {
       'Decision recorded',
       'Decision changed',
       'Decision released',
+      'Decision feedback corrected',
       'Decision approval asked',
       'Decision board decision named',
       'Decision email sent',

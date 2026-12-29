@@ -226,6 +226,12 @@ async function addFixture(): Promise<Fixture> {
       updated_by: parts.member,
     });
     const joined = {
+      'grants.feedback_correction': await insertRow(client, 'grants.feedback_correction', {
+        tenant_id: tenant.id,
+        decision_id: released.decision,
+        why: 'They asked what we meant.',
+        corrected_by: parts.member,
+      }),
       'grants.fellowship': fellowship,
       'grants.fellowship_review': await insertRow(client, 'grants.fellowship_review', {
         tenant_id: tenant.id,
@@ -394,6 +400,13 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
     expect(
       data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.feedback']),
     ).toEqual([{ value: 'A clear plan for the hall.', sensitivity: 'personal' }]);
+    expect(data['grants.feedback_correction']?.[0]).toMatchObject({
+      'grants.feedback_correction.feedback_before': {
+        value: 'A clear plan for the hall.',
+        sensitivity: 'personal',
+      },
+      'grants.feedback_correction.why': { value: 'They asked what we meant.' },
+    });
   });
 
   it('gives the reasons for a decision by the names the organisation gives them', async () => {

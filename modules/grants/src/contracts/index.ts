@@ -310,11 +310,16 @@ export {
   getDecisionReasons,
   getReasonFigures,
   setDecisionReasons,
+  correctFeedback,
+  listFeedbackCorrections,
 } from './decisions/routes.ts';
 export {
   decisionReasonMessages,
   decisionReasonSchema,
   decisionReasonsInputSchema,
+  feedbackCorrectionInputSchema,
+  feedbackCorrectionsSchema,
+  MAX_WHY,
   MAX_FEEDBACK,
   MAX_REASONS,
   MAX_REASONS_LISTED,
@@ -323,6 +328,8 @@ export {
   shippedDecisionReasons,
   type DecisionReason,
   type DecisionReasonsInput,
+  type FeedbackCorrectionInput,
+  type FeedbackCorrections,
   type ReasonFigures,
   type SavedDecisionReasons,
 } from './decisions/reasons.ts';

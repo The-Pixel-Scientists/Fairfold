@@ -75,7 +75,8 @@ This needs the **Programme manager** role.
 3. Read **Checks**. They tell you whether the awards are within budget and
    whether every submission has a decision. Submissions with no decision are
    left out. Their applicants are told nothing. Choose **Read the feedback** to
-   see every word that is about to go out, because none of it can change after.
+   see every word that is about to go out. It can be corrected later, but the
+   applicant may have read it by then.
 4. Use **Preview the email for** to read the email each outcome sends.
 5. Tick "I have checked the summary and the email..." to confirm.
 6. Choose **Release decisions**.
@@ -92,8 +93,22 @@ in a moment ago. If you cancel the box, nothing is released.
 
 ### After you release
 
-A released decision cannot be changed, and nor can its reasons or feedback.
-Check before you confirm.
+A released decision cannot be changed, and nor can its reasons. Check before you
+confirm. Its feedback can be corrected.
+
+### Correct the feedback
+
+1. Open the application and find **Decision**.
+2. Choose **Correct the feedback**, or **Add feedback** where there is none.
+3. Change the words. Empty the box to take the feedback away.
+4. Say why it is changing. The applicant does not see this in the portal, but a
+   copy of their data has it.
+5. Choose **Save the feedback**, and confirm it is you if you are asked.
+
+The applicant reads the new words in the portal at once, with the date they
+changed. They are not emailed, so send them a message if they should know. What
+the feedback said before is kept under **What it said before**, with who changed
+it and why. This needs the right to release decisions.
 
 Releasing writes an event in the [audit log](audit-log.md) for the release.
 

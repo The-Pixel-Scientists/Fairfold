@@ -33,7 +33,7 @@ import type {
 import { readRound } from '../programme/read.ts';
 import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { lastChanged, toDecision } from './read.ts';
+import { lastChanged, readDecision } from './read.ts';
 import {
   holdReasons,
   namesOf,
@@ -364,20 +364,7 @@ export function recordHandlers(deps: DecisionDependencies) {
     await recordItems({ tx, context }, application.round_id, [
       { submissionId, decision, field: 'body', readAt: first === true ? null : undefined },
     ]);
-    const row = await decisionsDb(tx)
-      .selectFrom('grants.decision')
-      .select([
-        'id',
-        'outcome',
-        'amount_minor',
-        'currency',
-        'recorded_at',
-        'released_at',
-        'updated_at',
-      ])
-      .where('application_id', '=', submissionId)
-      .executeTakeFirstOrThrow();
-    return toDecision(row, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);
+    return readDecision(tx, submissionId);
   }
 
   async function recordDecisions({

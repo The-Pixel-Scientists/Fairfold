@@ -40,6 +40,8 @@ export interface ApplicantDecision {
   readonly closed?: boolean;
   /** What the funder wrote for the applicant (migration 0530); empty when nothing. */
   readonly feedback?: string;
+  /** When that last changed after the release (migration 0587). */
+  readonly feedbackChangedAt?: string | undefined;
 }
 
 export interface ApplicantStatusInput {
@@ -76,7 +78,11 @@ export function applicantStatus({
 }
 
 /** What the funder wrote for the applicant (ADR 0115); left out when nothing was. */
-const feedback = { feedback: z.string().optional() } as const;
+const feedback = {
+  feedback: z.string().optional(),
+  /** When it was last written, changed or taken away since the release; left out when it was not. */
+  feedbackChangedAt: z.iso.datetime().optional(),
+} as const;
 
 /**
  * A released decision as the applicant sees it: the outcome, the amount of an award, and any
@@ -93,7 +99,11 @@ export type ApplicantOutcome = z.infer<typeof applicantOutcomeSchema>;
 /** Null until the decision is released. */
 export function applicantOutcome(decision: ApplicantDecision | null): ApplicantOutcome | null {
   if (decision?.released !== true) return null;
-  const said = decision.feedback ? { feedback: decision.feedback } : {};
+  const { feedbackChangedAt } = decision;
+  const said = {
+    ...(decision.feedback ? { feedback: decision.feedback } : {}),
+    ...(feedbackChangedAt === undefined ? {} : { feedbackChangedAt }),
+  };
   if (decision.outcome !== 'accepted') return { result: decision.outcome, ...said };
   if (decision.amount === null) throw new Error('An award needs its amount.');
   return { result: 'accepted', amount: decision.amount, ...said };

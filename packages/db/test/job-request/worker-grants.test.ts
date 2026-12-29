@@ -234,6 +234,10 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.decision_feedback',
   'SELECT on grants.decision_reason_setting',
   'UPDATE on column grants.decision_feedback.feedback',
+  // What it said before a correction, for the same two (migration 0587).
+  'SELECT on grants.feedback_correction',
+  'UPDATE on column grants.feedback_correction.feedback_before',
+  'UPDATE on column grants.feedback_correction.why',
   // The people an applicant named, and erasing them with what they wrote (migration 0532). It
   // never reads what a referee said.
   'SELECT on grants.named_referee',
