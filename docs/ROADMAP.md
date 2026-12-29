@@ -218,6 +218,9 @@ Being built now, and on `main` as each part is finished:
   where they work and how much they need, before they sign up. Nothing they
   type leaves their browser
   ([guide](admin/first-round.md#6-help-people-find-the-right-grant)).
+- **More to ask on a form.** Questions that run from agree to disagree, in your
+  own words, and an earliest and a latest date on a date question, in every form
+  ([guide](admin/first-round.md)).
 
 ## What comes later
 

@@ -84,6 +84,10 @@ function limitProblems(item: FormField | TableColumn, add: (key: string, message
   if (item.type === 'currency' && item.maxMinor !== undefined && item.minMinor > item.maxMinor) {
     add('minMinor', m.limitOrder);
   }
+  if (item.type === 'date' && item.earliest !== undefined && item.latest !== undefined) {
+    // Both are written year first, so they compare as text.
+    if (item.earliest > item.latest) add('earliest', m.dateOrder);
+  }
 }
 
 function fieldProblems(field: FormField, path: Path): Problem[] {

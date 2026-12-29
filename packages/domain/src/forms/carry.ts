@@ -36,6 +36,8 @@ const PROMISE = /\b(agree|certify|confirm|consent|declare)\b/i;
 /** A question that asks somebody to promise something, such as that every answer is true. */
 function isPromise(question: Question): boolean {
   if (question.type !== 'yes_no' && !('options' in question)) return false;
+  // "How far do you agree that…" asks for an opinion, not a promise.
+  if (question.type === 'single_choice' && question.scale === true) return false;
   if (PROMISE.test(question.label)) return true;
   // One that takes nothing less than every option is a list of things to confirm.
   return (
