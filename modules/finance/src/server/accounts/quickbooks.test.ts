@@ -384,6 +384,42 @@ describe('sending', () => {
     });
   });
 
+  it('sends income as a deposit, with a fee kept back as a line below nothing', async () => {
+    const income = {
+      partyName: 'Donations',
+      amountMinor: 97_00,
+      lines: [
+        line({ account: '90', amountMinor: 100_00, about: 'Gifts' }),
+        line({ amountMinor: -3_00, about: 'Payment fees' }),
+        line({ account: '35', bank: true, amountMinor: 97_00 }),
+      ],
+    };
+    expect(client.contactSide('income', false)).toBeNull();
+    const id = await client.create(record({ ...income, kind: 'income' }));
+    expect(books.get('Deposit', own(id))).toMatchObject({
+      TotalAmt: 97,
+      PrivateNote: 'FF-ABCDEF0001 Young Makers Fund Donations',
+      Line: [{ Amount: 100 }, { Amount: -3 }],
+    });
+
+    expect(client.contactSide('income_back', false)).toBeNull();
+    const back = await client.create(record({ ...income, ...second, kind: 'income_back' }));
+    const expense = books.get('Purchase', own(back));
+    expect(expense).toMatchObject({ TotalAmt: 97, AccountRef: { value: '35' } });
+    expect(expense).not.toHaveProperty('EntityRef');
+  });
+
+  it('sends income that came to nothing at the bank as a journal', async () => {
+    const id = await client.create(
+      record({
+        kind: 'income_even',
+        amountMinor: 0,
+        lines: [line({ account: '90', amountMinor: -20_00 }), line({ amountMinor: 20_00 })],
+      }),
+    );
+    expect(id).toMatch(/^journal-/);
+  });
+
   it('makes nothing twice, and sends again what was put right', async () => {
     const contactId = await payee();
     const id = await client.create(record({ contactId }));

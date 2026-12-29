@@ -30,6 +30,8 @@ const codedLineSchema = z.object({
   amountMinor: z.int(),
   about: z.string(),
   options: z.array(optionSchema),
+  /** The fund a part of some income is for, so a later change of fund is noticed. */
+  fundId: z.string().nullable().optional(),
 });
 
 export type CodedLine = z.infer<typeof codedLineSchema>;
@@ -45,6 +47,9 @@ export const linkAccountsSchema = z
     bank: z.string().nullable().default(null),
     returned: z.string().nullable().default(null),
     receivable: z.string().nullable().default(null),
+    donations: z.string().nullable().default(null),
+    gift_aid: z.string().nullable().default(null),
+    fees: z.string().nullable().default(null),
   })
   .strip();
 

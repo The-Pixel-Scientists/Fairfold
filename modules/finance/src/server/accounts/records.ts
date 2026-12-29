@@ -48,7 +48,12 @@ import {
 const RECORD = 'finance.accounts_record';
 
 /** What a member puts right in the accounts, and can say so. The rest is settled here. */
-const PUT_RIGHT: readonly AccountsDifference[] = ['gone_here', 'written_off_here', 'back_here'];
+const PUT_RIGHT: readonly AccountsDifference[] = [
+  'gone_here',
+  'written_off_here',
+  'back_here',
+  'changed_here',
+];
 
 type RecordArgs = Args<{ params: { recordId: string } }>;
 
@@ -88,7 +93,9 @@ export function recordHandlers(
         ({ coded }) => query.show === 'all' || (query.show === 'held') === coded.holds.length > 0,
       )
       .filter(({ entry }) => query.kind === undefined || entry.kind === query.kind)
-      .filter(({ entry }) => matches(words, entry.detail, names.get(entry.partyId) ?? null));
+      .filter(({ entry }) =>
+        matches(words, entry.detail, entry.payerName, names.get(entry.partyId ?? '') ?? null),
+      );
     const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
     return {
       records: rows.map((one) => toReady(one, names, state.items)),
@@ -119,7 +126,7 @@ export function recordHandlers(
       entries.map(({ entry }) => entry.partyId),
     );
     for (const { entry, coded } of entries) {
-      const partyId = named.has(entry.partyId) ? entry.partyId : null;
+      const partyId = entry.partyId !== null && named.has(entry.partyId) ? entry.partyId : null;
       const row = await financeDb(tx)
         .insertInto(RECORD)
         .values((eb) => ({
@@ -129,6 +136,7 @@ export function recordHandlers(
           source_id: entry.sourceId,
           turn: entry.turn,
           party_id: partyId,
+          payer_name: entry.payerName,
           number: numberFrom(deps.newId()),
           dated: entry.dated,
           due_on: entry.dueOn,
@@ -227,6 +235,7 @@ export function recordHandlers(
           words,
           record.number,
           record.detail,
+          record.payerName,
           record.partyId === null ? null : (names.get(record.partyId) ?? null),
         ),
       );
@@ -315,6 +324,7 @@ export function recordHandlers(
         amount_minor: entry.amountMinor,
         down: entry.down,
         detail: entry.detail,
+        payer_name: entry.payerName,
         lines: JSON.stringify(coded.lines),
         settles_id: settledBy(entry),
       })
@@ -359,7 +369,11 @@ export function recordHandlers(
     return overview(tx);
   }
 
-  /** A journal says nothing of how its reversal was entered, so a member says it was put right. */
+  /**
+   * A journal says nothing of how its reversal was entered, and no package
+   * says what a record of its own now comes to, so a member says those were
+   * put right.
+   */
   async function putRightAccountsRecord({
     tx,
     context,
@@ -371,11 +385,12 @@ export function recordHandlers(
     const state = await readState(deps, tx, link);
     const record = recordIn(state, recordId);
     const difference = state.differenceOf(record);
-    // A record sent under a package that settles its own is put right there, and read back.
+    const unread = difference === 'changed_here' || difference === 'back_here';
+    // Any other record is put right in the package, and read back from there.
     if (
-      !accountsPackages[link.package].journals ||
       difference === null ||
-      !PUT_RIGHT.includes(difference)
+      !PUT_RIGHT.includes(difference) ||
+      (!accountsPackages[link.package].journals && !unread)
     ) {
       throw refuse('accountsNotDifferent');
     }

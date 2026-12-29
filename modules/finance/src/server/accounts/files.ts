@@ -158,7 +158,7 @@ export function fileHandlers(
       dueOn: record.dueOn,
       what: `${accountsKinds[record.kind]}${record.turn > 1 ? ' changed' : ''}`,
       detail: record.detail,
-      payee: names.get(record.partyId ?? '') ?? '',
+      payee: record.payerName ?? names.get(record.partyId ?? '') ?? '',
       payeeReference: references.get(record.partyId ?? '') ?? '',
       currency: record.currency,
       lines: record.lines.map(({ account, name, amountMinor, options }) => ({

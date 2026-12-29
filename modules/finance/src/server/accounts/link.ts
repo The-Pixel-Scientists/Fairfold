@@ -56,7 +56,11 @@ const START: Omit<AccountsLinkSettings, 'startOn'> = {
     bank: null,
     returned: null,
     receivable: null,
+    donations: null,
+    gift_aid: null,
+    fees: null,
   },
+  donorsName: 'Donations',
   programmeCategoryId: null,
   fundCategoryId: null,
 };
@@ -67,6 +71,7 @@ const columnsOf = (settings: AccountsLinkSettings) => ({
   payments_as: settings.paymentsAs,
   arrive_as: settings.arriveAs,
   accounts: settings.accounts,
+  donors_name: settings.donorsName,
   programme_category_id: settings.programmeCategoryId,
   fund_category_id: settings.fundCategoryId,
   journal_id: settings.journalId,
@@ -92,11 +97,12 @@ function stepsFor({ package: key, signedIn, refreshedAt, settings }: AccountsLin
     steps.push('grants_account');
   }
   if (accounts.payable === null && has('awards')) steps.push('payable_account');
-  if (accounts.bank === null && has('payments', 'returns', 'repayments', 'owed')) {
+  if (accounts.bank === null && has('payments', 'returns', 'repayments', 'owed', 'income')) {
     steps.push('bank_account');
   }
   if (journals && accounts.receivable === null && has('owed')) steps.push('receivable_account');
   if (picksJournal && settings.journalId === null) steps.push('journal');
+  if (accounts.donations === null && has('income')) steps.push('donations_account');
   return steps;
 }
 
@@ -238,6 +244,7 @@ export function linkHandlers(deps: FinanceDependencies) {
           payments_as: settings.payments_as,
           arrive_as: settings.arrive_as,
           accounts: JSON.stringify(chosen),
+          donors_name: settings.donors_name,
           created_by: context.membership.id,
           updated_by: context.membership.id,
         }))
@@ -377,7 +384,8 @@ export function linkHandlers(deps: FinanceDependencies) {
   }: Args<{ body: AccountsLinkSettings }>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
     const items = await readItems(tx, link.id);
-    const { grants, work, payable, bank, returned, receivable } = body.accounts;
+    const { grants, work, payable, bank, returned, receivable, donations, gift_aid, fees } =
+      body.accounts;
     const { journals, file, drafts, picksJournal } = accountsPackages[link.package];
     const checks: readonly [boolean, string, FinanceMessage][] = [
       // A journal is not a bill, and an invoice needs no account of its own.
@@ -398,6 +406,9 @@ export function linkHandlers(deps: FinanceDependencies) {
       [holds(items, 'account', payable), 'accounts.payable', financeMessages.accountsCode],
       [holds(items, 'bank', bank), 'accounts.bank', financeMessages.accountsCode],
       [holds(items, 'account', returned), 'accounts.returned', financeMessages.accountsCode],
+      [holds(items, 'account', donations), 'accounts.donations', financeMessages.accountsCode],
+      [holds(items, 'account', gift_aid), 'accounts.gift_aid', financeMessages.accountsCode],
+      [holds(items, 'account', fees), 'accounts.fees', financeMessages.accountsCode],
       [
         holds(items, 'category', body.programmeCategoryId),
         'programmeCategoryId',
@@ -503,6 +514,7 @@ export function linkHandlers(deps: FinanceDependencies) {
         name,
         code,
         accountCode: found?.accountCode ?? null,
+        incomeAccountCode: found?.incomeAccountCode ?? null,
         optionId: found?.optionId ?? null,
       };
     };
@@ -533,22 +545,35 @@ export function linkHandlers(deps: FinanceDependencies) {
     input: { body },
   }: Args<{ body: AccountsMappingInput }>): Promise<AccountsChoices> {
     const link = await linked(tx, true);
-    const { subject, key, accountCode, optionId } = body;
+    const { subject, key, accountCode, incomeAccountCode, optionId } = body;
     const before = await choices(tx, link);
     const was = before.mappings.find((one) => one.subject === subject && one.key === key);
     if (was === undefined) throw field('key', financeMessages.accountsSubject);
     if (accountCode !== null && !before.accounts.some(({ id }) => id === accountCode)) {
       throw field('accountCode', financeMessages.accountsCode);
     }
+    // Income goes to funds, so nothing else has an account for it.
+    if (
+      incomeAccountCode !== null &&
+      (subject !== 'fund' || !before.accounts.some(({ id }) => id === incomeAccountCode))
+    ) {
+      throw field('incomeAccountCode', financeMessages.accountsCode);
+    }
     const options = before.categories.flatMap((category) => category.options);
     if (optionId !== null && !options.some(({ id }) => id === optionId)) {
       throw field('optionId', financeMessages.accountsOption);
     }
-    if (was.accountCode === accountCode && was.optionId === optionId) return before;
+    if (
+      was.accountCode === accountCode &&
+      was.incomeAccountCode === incomeAccountCode &&
+      was.optionId === optionId
+    ) {
+      return before;
+    }
     const table = 'finance.accounts_mapping';
     const db = financeDb(tx);
     let id: string;
-    if (accountCode === null && optionId === null) {
+    if (accountCode === null && incomeAccountCode === null && optionId === null) {
       ({ id } = await db
         .deleteFrom(table)
         .where('link_id', '=', link.id)
@@ -559,6 +584,7 @@ export function linkHandlers(deps: FinanceDependencies) {
     } else {
       const values = {
         account_code: accountCode,
+        income_account_code: incomeAccountCode,
         option_id: optionId,
         updated_by: context.membership.id,
       };
@@ -584,6 +610,10 @@ export function linkHandlers(deps: FinanceDependencies) {
         [`${table}.subject`]: { after: subject },
         [`${table}.subject_key`]: { after: key },
         [`${table}.account_code`]: { before: was.accountCode, after: accountCode },
+        [`${table}.income_account_code`]: {
+          before: was.incomeAccountCode,
+          after: incomeAccountCode,
+        },
         [`${table}.option_id`]: { before: was.optionId, after: optionId },
       },
     });

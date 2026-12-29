@@ -7,8 +7,9 @@
 // keeps both (work.ts).
 //
 // An award is a journal entry. A payment is an expense, or a bill and then
-// a payment against it. Money that comes back is a deposit. Money owed is an
-// invoice, with a payment against it for each receipt. QuickBooks has no
+// a payment against it. Money that comes back is a deposit, and so is
+// income, with what a payment service kept as a line below nothing. Money
+// owed is an invoice, with a payment against it for each receipt. QuickBooks has no
 // draft of any of these, so all of them count as soon as they arrive. Tax is
 // never worked out: outside the United States each record says it has none.
 //
@@ -82,17 +83,21 @@ const pages = {
 function transactionOf(kind: AccountsKind, settles: boolean): Transaction {
   switch (kind) {
     case 'award':
+    case 'income_even':
       return 'JournalEntry';
     case 'bill':
       return 'Bill';
     case 'payment':
       return settles ? 'BillPayment' : 'Purchase';
+    case 'income_back':
+      return 'Purchase';
     case 'owed':
       return 'Invoice';
     case 'owed_receipt':
       return settles ? 'Payment' : 'Deposit';
     case 'return':
     case 'repayment':
+    case 'income':
       return 'Deposit';
   }
 }
@@ -246,9 +251,10 @@ export function quickbooksClient(options: QuickbooksOptions): AccountsClient {
   async function tryToMake(
     entity: QuickbooksMade,
     body: object,
-    requestId: string,
+    requestId: string | null,
   ): Promise<string | null> {
-    const said = await call('POST', entity.toLowerCase(), { requestid: requestId }, body);
+    const query: Record<string, string> = requestId === null ? {} : { requestid: requestId };
+    const said = await call('POST', entity.toLowerCase(), query, body);
     if ('codes' in said) {
       if (said.codes.includes(NAME_TAKEN)) return null;
       throw new AccountsFailure('refused', 'refused', { detail: said.detail });
@@ -374,7 +380,7 @@ export function quickbooksClient(options: QuickbooksOptions): AccountsClient {
           DocNumber: number,
           PaymentType: 'Cash',
           AccountRef: named(bankOf(record)),
-          EntityRef: { value: contactId, type: 'Vendor' },
+          ...(contactId === null ? {} : { EntityRef: { value: contactId, type: 'Vendor' } }),
           ...(await noTax()),
           Line: lines('AccountBasedExpenseLineDetail'),
         };
@@ -475,6 +481,8 @@ export function quickbooksClient(options: QuickbooksOptions): AccountsClient {
     },
 
     contactSide(kind, settles) {
+      // Donors are neither suppliers nor customers, so the note says whom income is from.
+      if (kind === 'income_back') return null;
       const type = transactionOf(kind, settles);
       if (type === 'Bill' || type === 'Purchase') return 'payee';
       return type === 'Invoice' ? 'payer' : null;
@@ -501,7 +509,7 @@ export function quickbooksClient(options: QuickbooksOptions): AccountsClient {
         const made = await tryToMake(
           entity,
           { DisplayName: one, PrintOnCheckName: known },
-          `ff-${side}-${String(at)}-${id}`,
+          id === null ? null : `ff-${side}-${String(at)}-${id}`,
         );
         if (made !== null) return made;
       }

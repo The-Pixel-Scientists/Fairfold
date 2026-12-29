@@ -35,6 +35,7 @@ import {
   fundSchema,
   periodQuerySchema,
 } from './funds.ts';
+import { accountsFiguresSchema, figureInputSchema } from './left.ts';
 import {
   moveInputSchema,
   moveListSchema,
@@ -155,7 +156,8 @@ const listFunds = defineRoute({
   method: 'GET',
   path: '/console/funds',
   outside: { carries: 'internal', tool: 'list_funds' },
-  summary: 'List funds by name, each with its budget and what is spent, promised and free',
+  summary:
+    'List funds by name, each with what came in, its budget, what is spent and promised, and what is left',
   query: fundQuerySchema,
   responses: { 200: fundListSchema },
 });
@@ -231,7 +233,7 @@ const getFundMonths = defineRoute({
   ...fund,
   method: 'GET',
   path: '/console/funds/:fundId/months',
-  summary: 'Read what a fund spent and has promised, month by month',
+  summary: 'Read what came in for a fund, what it spent and has promised, month by month',
   query: periodQuerySchema,
   responses: { 200: fundMonthsSchema },
 });
@@ -253,6 +255,34 @@ const setFundBudget = defineRoute({
   summary: "Set a fund's budget for a period",
   body: budgetInputSchema,
   responses: { 200: fundBudgetsSchema },
+});
+
+const listAccountsFigures = defineRoute({
+  ...read,
+  ...fund,
+  method: 'GET',
+  path: '/console/funds/:fundId/accounts-figures',
+  summary: 'List what the accounts said was in a fund, latest day first',
+  responses: { 200: accountsFiguresSchema },
+});
+
+const addAccountsFigure = defineRoute({
+  ...manage,
+  ...fund,
+  method: 'POST',
+  path: '/console/funds/:fundId/accounts-figures',
+  summary: 'Copy what the accounts say was in a fund at the end of a day',
+  body: figureInputSchema,
+  responses: { 200: accountsFiguresSchema },
+});
+
+const removeAccountsFigure = defineRoute({
+  ...manage,
+  params: z.strictObject({ fundId: idSchema, figureId: idSchema }),
+  method: 'POST',
+  path: '/console/funds/:fundId/accounts-figures/:figureId/remove',
+  summary: 'Take out a figure that was copied wrongly',
+  responses: { 200: accountsFiguresSchema },
 });
 
 const listFundUses = defineRoute({
@@ -390,6 +420,9 @@ export const fundsRoutes = {
   getFundMonths,
   getFundBudgets,
   setFundBudget,
+  listAccountsFigures,
+  addAccountsFigure,
+  removeAccountsFigure,
   listFundUses,
   listAwardFunds,
   getAwardFunds,

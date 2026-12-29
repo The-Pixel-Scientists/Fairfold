@@ -126,6 +126,8 @@ describe('the accounts and categories', () => {
       '310',
       '320',
       '840',
+      '200',
+      '410',
       '260',
     ]);
     expect(items.filter((item) => item.kind === 'bank')).toEqual([
@@ -150,6 +152,14 @@ describe('a payee', () => {
   it('is the contact already there under its name', async () => {
     xero.kept.Contacts.push({ ContactID: 'theirs', Name: party.name });
     expect(await client.contact(party)).toBe('theirs');
+  });
+
+  it('is found or made by name alone where income is from it', async () => {
+    const id = await client.contact({ id: null, side: 'payee', name: 'Our donors' });
+    expect(await client.contact({ id: null, side: 'payee', name: 'Our donors' })).toBe(id);
+    expect(xero.kept.Contacts).toEqual([
+      { ContactID: id, Name: 'Our donors', Status: 'AUTHORISED' },
+    ]);
   });
 });
 
@@ -256,6 +266,39 @@ describe('sending', () => {
     await expect(
       client.create(record({ id: 'record-3', settles: 'gone', lines: [bank] })),
     ).rejects.toMatchObject({ problem: 'settled_gone' });
+  });
+
+  it('sends income as money received, with what was kept back below nothing', async () => {
+    const parts = [
+      line({ account: '200', amountMinor: 130_000 }),
+      line({ account: '410', amountMinor: -4_950 }),
+    ];
+    const income = await client.create(record({ kind: 'income', lines: [...parts, bank] }));
+    expect(xero.get('BankTransactions', income)).toMatchObject({
+      Type: 'RECEIVE',
+      LineItems: [
+        { UnitAmount: 1300, AccountCode: '200' },
+        { UnitAmount: -49.5, AccountCode: '410' },
+      ],
+    });
+    const back = await client.create(
+      record({ id: 'record-2', kind: 'income_back', lines: [line({ account: '200' }), bank] }),
+    );
+    expect(xero.get('BankTransactions', back)).toMatchObject({ Type: 'SPEND' });
+    const even = await client.create(
+      record({
+        id: 'record-3',
+        kind: 'income_even',
+        contactId: null,
+        lines: [
+          line({ account: '200', amountMinor: -500 }),
+          line({ account: '410', amountMinor: 500 }),
+        ],
+      }),
+    );
+    expect(xero.get('ManualJournals', even)).toMatchObject({
+      JournalLines: [{ LineAmount: -5 }, { LineAmount: 5 }],
+    });
   });
 
   it('sends money owed as an invoice, ready to use where the link says so', async () => {

@@ -280,6 +280,12 @@ export class QuickbooksStandIn {
         );
       }
     }
+    // A line may be below nothing, but not the whole.
+    if (kind !== 'BillPayment' && kind !== 'Payment' && kind !== 'JournalEntry') {
+      if (lines.reduce((sum, line) => sum + cents(line['Amount']), 0) <= 0) {
+        return fault('6000', 'Transaction amount must be greater than 0.');
+      }
+    }
     if (kind === 'JournalEntry') {
       const total = lines.reduce((sum, line) => {
         const { PostingType } = line['JournalEntryLineDetail'] as Json;

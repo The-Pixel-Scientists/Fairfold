@@ -26,6 +26,8 @@ export const fundsSubjectRules: Readonly<Record<FundsAuditAction, SubjectRule>> 
   'funds.fund.closed': plans,
   'funds.fund.reopened': plans,
   'funds.fund.budget_set': plans,
+  'funds.fund.figure_added': plans,
+  'funds.fund.figure_removed': plans,
   'funds.allocation.set': choice,
   'funds.budget_move.requested': plans,
   'funds.budget_move.applied': plans,

@@ -44,7 +44,16 @@ export class AccountsFailure extends Error {
   }
 }
 
-/** A record to make in the package. */
+/**
+ * A record to make in the package.
+ *
+ * `award` and `income_even` are journals: every line is a debit above
+ * nothing or a credit below it, none is the bank's, and they add up to
+ * nothing. On any other kind the lines that are not the bank's add up to
+ * `amountMinor`. On `income` (money in at the bank) and `income_back`
+ * (money out of it) some of them are below nothing, such as a fee kept back
+ * from what came in.
+ */
 export interface OutgoingRecord {
   /** The same each time it is tried, so the package can tell a repeat. */
   readonly id: string;
@@ -59,7 +68,7 @@ export interface OutgoingRecord {
   readonly down: boolean;
   readonly detail: string;
   readonly partyName: string;
-  /** The package's own contact; null where `contactSide` says it names none. */
+  /** The package's own contact; null where `contactSide` says it names none. For income it is a payment service, HMRC or the name donors go by. */
   readonly contactId: string | null;
   readonly lines: readonly CodedLine[];
   /** The package's id for the bill or invoice this settles. */
@@ -92,9 +101,9 @@ export interface AccountsClient {
   items(): Promise<readonly PackageItem[]>;
   /** The contact a record of this kind names in the package, if it names one. */
   contactSide(kind: AccountsKind, settles: boolean): ContactSide | null;
-  /** The package's id for this payee, found by Fairfold's id or its name, or made. */
+  /** The package's id for this payee, found by Fairfold's id or its name, or made. Whoever income is from has no id, and goes by the name alone. */
   contact(party: {
-    readonly id: string;
+    readonly id: string | null;
     readonly name: string;
     readonly side: ContactSide;
   }): Promise<string>;

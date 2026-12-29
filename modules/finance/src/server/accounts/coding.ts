@@ -17,13 +17,15 @@
 
 import { splitMinor } from '@pixel-scientists/domain/platform';
 
-import type {
-  AccountsHold,
-  AccountsKind,
-  AccountsLinkSettings,
-  AccountsLine,
+import {
+  isJournalKind,
+  type AccountsHold,
+  type AccountsKind,
+  type AccountsLinkSettings,
+  type AccountsLine,
 } from '../../contracts/index.ts';
 import type { CodedLine, CodedOption } from '../../contracts/accounts-kept.ts';
+import type { AccountsIncome } from '../context.ts';
 
 /** Which record of Fairfold's it is. An award has a turn for each change in what it owes. */
 export interface Source {
@@ -46,7 +48,9 @@ export type Settles = { readonly recordId: string } | 'bill_first' | 'invoice_fi
 
 /** What stands in Fairfold and belongs in the accounts, before it is coded. */
 export interface Entry extends Source {
-  readonly partyId: string;
+  /** Null on income, which goes under `payerName` and names no person. */
+  readonly partyId: string | null;
+  readonly payerName: string | null;
   readonly dated: string;
   readonly dueOn: string | null;
   readonly amountMinor: number;
@@ -56,8 +60,14 @@ export interface Entry extends Source {
   readonly path: string | null;
   readonly programmeId: string | null;
   readonly funds: readonly FundPart[];
-  /** Where its parts go: the cost of grants, the cost of the organisation's own work, what is owed on them, money come back, or a kind of money owed. */
-  readonly to: 'cost' | 'work' | 'payable' | 'returned' | { readonly owedKind: string };
+  /** Where its parts go: the cost of grants, the cost of the organisation's own work, what is owed on them, money come back, a kind of money owed, or wherever each part of some income goes. */
+  readonly to:
+    | 'cost'
+    | 'work'
+    | 'payable'
+    | 'returned'
+    | { readonly owedKind: string }
+    | { readonly income: AccountsIncome['lines'] };
   readonly settles: Settles | null;
 }
 
@@ -74,6 +84,8 @@ export interface PackageItem {
 
 export interface Mapping {
   readonly accountCode: string | null;
+  /** A fund's own account for what comes in to it. */
+  readonly incomeAccountCode: string | null;
   readonly optionId: string | null;
 }
 
@@ -86,6 +98,8 @@ export interface Setup {
   readonly oneCurrency: boolean;
   /** Whether a member chooses the journal its entries go in. */
   readonly picksJournal: boolean;
+  /** Where income goes that nobody chose a fund for. */
+  readonly incomeFundId: string | null;
   readonly items: readonly PackageItem[];
   readonly mappingOf: (
     subject: 'programme' | 'fund' | 'owed_kind',
@@ -109,7 +123,7 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
 }
 
 /** The kinds that bring money or a debt in, so what they are for is the credit. */
-const COMES_IN: readonly AccountsKind[] = ['return', 'repayment', 'owed', 'owed_receipt'];
+const COMES_IN: readonly AccountsKind[] = ['return', 'repayment', 'owed', 'owed_receipt', 'income'];
 
 /** The record as debits and credits that balance, with whatever keeps it from being one. */
 function asJournal(entry: Entry, { lines, holds, uncoded }: Coded, setup: Setup): Coded {
@@ -129,8 +143,8 @@ function asJournal(entry: Entry, { lines, holds, uncoded }: Coded, setup: Setup)
   const others = lines.filter((line) => !line.bank);
   const bank = lines.filter((line) => line.bank);
   const sides = (() => {
-    // An award is one already, against grants payable.
-    if (entry.kind === 'award') return lines;
+    // An award is one already, against grants payable, and so is income that came to nothing.
+    if (isJournalKind(entry.kind)) return lines;
     // Money that comes in for something owed takes it off what is owed.
     if (entry.kind === 'owed_receipt') return [...bank, owedToUs(-entry.amountMinor)];
     if (entry.kind === 'owed') return [owedToUs(entry.amountMinor), ...others.map(turned)];
@@ -147,6 +161,64 @@ function asJournal(entry: Entry, { lines, holds, uncoded }: Coded, setup: Setup)
   });
   if (entry.kind === 'owed_receipt') found.delete('no_account');
   return { lines: named, holds: [...found], uncoded: entry.kind !== 'owed_receipt' && uncoded };
+}
+
+const incomeWords = {
+  gift: 'Gifts',
+  gift_aid: 'Gift Aid',
+  refund: 'Refunds',
+  dispute: 'Disputed payments',
+  fee: 'Payment fees',
+  other: 'Not broken down',
+} as const satisfies Record<AccountsIncome['lines'][number]['kind'], string>;
+
+/**
+ * The parts of some income. Where money came in, what takes away from it is
+ * below nothing, such as a fee; where money went out, the other way round.
+ * Income that came to nothing is a journal, so what came in is a credit. A
+ * refund comes off the account its gift went to.
+ */
+function incomeLines(
+  { kind, detail, currency }: Entry,
+  parts: AccountsIncome['lines'],
+  setup: Setup,
+  optionOf: (id: string | null | undefined) => CodedOption | undefined,
+): Coded {
+  const { accounts, fundCategoryId } = setup.settings;
+  const holds = new Set<AccountsHold>();
+  let uncoded = false;
+  const lines = new Map<string, CodedLine>();
+  for (const { kind: part, amountMinor, out, fundId } of parts) {
+    const goesTo = fundId ?? setup.incomeFundId;
+    const fund = goesTo === null ? undefined : setup.mappingOf('fund', goesTo);
+    const income = fund?.incomeAccountCode;
+    const account =
+      part === 'fee'
+        ? accounts.fees
+        : part === 'gift_aid'
+          ? (income ?? accounts.gift_aid ?? accounts.donations)
+          : (income ?? accounts.donations);
+    if (account === null) holds.add(part === 'fee' ? 'no_fees' : 'no_donations');
+    const option = fundCategoryId === null ? undefined : optionOf(fund?.optionId);
+    const options = option?.categoryId === fundCategoryId ? [option] : [];
+    if (fundCategoryId !== null && goesTo !== null && options.length === 0) uncoded = true;
+    // Money in and money out stay on lines of their own, so each can be read.
+    const key = JSON.stringify([account, part, out, fundId]);
+    lines.set(key, {
+      account: account ?? '',
+      name: null,
+      bank: false,
+      amountMinor:
+        (lines.get(key)?.amountMinor ?? 0) + (out === (kind === 'income') ? -1 : 1) * amountMinor,
+      about: `${incomeWords[part]}, ${detail}`,
+      options,
+      fundId,
+    });
+  }
+  if (isJournalKind(kind) && setup.currency !== null && currency !== setup.currency) {
+    holds.add('other_currency');
+  }
+  return { lines: [...lines.values()], holds: [...holds], uncoded };
 }
 
 const turned = (line: CodedLine): CodedLine => ({ ...line, amountMinor: -line.amountMinor });
@@ -186,10 +258,19 @@ function linesOf(entry: Entry, setup: Setup): Coded {
           code: option.code ?? null,
         };
   };
+  if (typeof entry.to === 'object' && 'income' in entry.to) {
+    const coded = incomeLines(entry, entry.to.income, setup, optionOf);
+    for (const hold of coded.holds) holds.add(hold);
+    const lines = isJournalKind(entry.kind) ? coded.lines : [...coded.lines, ...bankLine()];
+    return { lines, holds: [...holds], uncoded: coded.uncoded };
+  }
+
   const programme =
     entry.programmeId === null ? undefined : setup.mappingOf('programme', entry.programmeId);
   const owedKind =
-    typeof entry.to === 'object' ? setup.mappingOf('owed_kind', entry.to.owedKind) : undefined;
+    typeof entry.to === 'object' && 'owedKind' in entry.to
+      ? setup.mappingOf('owed_kind', entry.to.owedKind)
+      : undefined;
   const { grants, work, payable, returned } = settings.accounts;
 
   const accountFor = (fund: Mapping | undefined): string | null => {

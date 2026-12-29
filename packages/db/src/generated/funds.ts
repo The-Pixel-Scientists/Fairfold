@@ -25,6 +25,22 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface FundsAccountsFigure {
+  amount_minor: Int8;
+  as_at: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  fund_id: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  overdrawn: Generated<boolean>;
+  promised_minor: Generated<Int8>;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  tenant_id: string;
+}
+
 export interface FundsAllocation {
   amount_minor: Int8;
   created_at: Generated<Timestamp>;
@@ -124,6 +140,7 @@ export interface FundsPeriod {
 
 export interface FundsSettings {
   id: Generated<string>;
+  income_fund_id: string | null;
   tenant_id: string;
   types: Json;
   updated_at: Generated<Timestamp>;
@@ -132,6 +149,7 @@ export interface FundsSettings {
 }
 
 export interface DB {
+  'funds.accounts_figure': FundsAccountsFigure;
   'funds.allocation': FundsAllocation;
   'funds.budget': FundsBudget;
   'funds.budget_move': FundsBudgetMove;

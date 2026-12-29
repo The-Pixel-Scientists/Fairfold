@@ -27,6 +27,7 @@ import { useCallback, useState } from 'react';
 import {
   accountsDifferences,
   accountsKinds,
+  isJournalKind,
   accountsPackages,
   accountsProblems,
   ledgerStatuses,
@@ -78,6 +79,12 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     [id],
   );
   const { label, journals, codes } = accountsPackages[record.package];
+  // Nothing says how a journal was put right, or what a changed record now
+  // comes to. The rest go once the package says the record was voided there.
+  const canPutRight =
+    canSend &&
+    record.difference !== 'voided_there' &&
+    (journals || record.difference === 'changed_here' || record.difference === 'back_here');
   return (
     <>
       <PageHeader
@@ -133,9 +140,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           tone="warning"
           title="Fairfold and your accounts disagree"
           action={
-            journals &&
-            record.difference !== 'voided_there' &&
-            canSend && (
+            canPutRight && (
               <Button
                 onClick={() =>
                   void action.run(
@@ -284,7 +289,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={journals || record.kind === 'award'}
+            journal={journals || isJournalKind(record.kind)}
             codes={codes}
           />
         </Panel>

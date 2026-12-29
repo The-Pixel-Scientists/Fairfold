@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AccountsLinkSettings } from '../../contracts/index.ts';
+import type { AccountsIncome } from '../context.ts';
 import { entriesOf, type Facts, type KeptRecord } from './state.ts';
 
 const settings: AccountsLinkSettings = {
@@ -17,7 +18,11 @@ const settings: AccountsLinkSettings = {
     bank: 'practice-current',
     returned: null,
     receivable: null,
+    donations: '200',
+    gift_aid: null,
+    fees: '410',
   },
+  donorsName: 'Donations',
   programmeCategoryId: null,
   fundCategoryId: null,
   journalId: null,
@@ -41,10 +46,11 @@ const facts = (liabilityMinor: number): Facts => ({
     },
   ],
   projects: [],
-  funds: { funds: [], parts: new Map() },
+  funds: { funds: [], parts: new Map(), incomeFundId: null },
   payments: [],
   owed: [],
   receipts: [],
+  income: null,
 });
 
 const kept = (turn: number, dated: string, amountMinor: number): KeptRecord => ({
@@ -53,6 +59,7 @@ const kept = (turn: number, dated: string, amountMinor: number): KeptRecord => (
   sourceId: 'award',
   turn,
   partyId: 'payee',
+  payerName: null,
   number: `FF-${String(turn)}`,
   dated,
   dueOn: null,
@@ -106,5 +113,66 @@ describe('an award and the changes to it', () => {
     expect(offered(900, change, kept(1, AWARDED, 1000))).toEqual([
       { turn: 3, dated: TODAY, amountMinor: 300, down: true },
     ]);
+  });
+});
+
+describe('income', () => {
+  const sum = (change: Partial<AccountsIncome> = {}): AccountsIncome => ({
+    id: 'payout-1',
+    label: 'Synthetic payout',
+    payer: 'Synthetic Payments',
+    reference: 'po_1',
+    arrivedOn: '2026-06-01',
+    currency: 'GBP',
+    netMinor: 900,
+    path: '/fundraising/payouts/1',
+    lines: [
+      { kind: 'gift', amountMinor: 1000, out: false, fundId: null },
+      { kind: 'fee', amountMinor: 100, out: true, fundId: null },
+    ],
+    ...change,
+  });
+  const told = (income: readonly AccountsIncome[] | null, ...records: KeptRecord[]) =>
+    entriesOf(
+      { ...facts(0), income },
+      { ...settings, sends: ['income'], donorsName: 'Our donors' },
+      records,
+      new Map(),
+    ).map(({ kind, amountMinor, payerName, partyId, detail }) => [
+      kind,
+      amountMinor,
+      payerName,
+      partyId,
+      detail,
+    ]);
+
+  it('is money in, money out or a journal, by what reached the bank', () => {
+    const back = [{ kind: 'refund', amountMinor: 50, out: true, fundId: null }] as const;
+    const even = [
+      { kind: 'gift', amountMinor: 80, out: false, fundId: null },
+      { kind: 'refund', amountMinor: 80, out: true, fundId: null },
+    ] as const;
+    expect(
+      told([
+        sum(),
+        sum({ id: 'b', netMinor: -50, payer: null, reference: null, lines: back }),
+        sum({ id: 'c', netMinor: 0, lines: even }),
+        sum({ id: 'd', netMinor: 0, lines: [] }),
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        ['income', 900, 'Synthetic Payments', null, 'Synthetic payout po_1'],
+        ['income_back', 50, 'Our donors', null, 'Synthetic payout'],
+        ['income_even', 80, 'Synthetic Payments', null, 'Synthetic payout po_1'],
+      ]),
+    );
+  });
+
+  it('is offered once, from the day the link starts, and not with Fundraising off', () => {
+    const before = sum({ arrivedOn: '2026-03-31' });
+    const was = { ...kept(1, '2026-06-01', 900), kind: 'income', sourceId: 'payout-1' } as const;
+    expect(told([before])).toEqual([]);
+    expect(told([sum()], was)).toEqual([]);
+    expect(told(null)).toEqual([]);
   });
 });

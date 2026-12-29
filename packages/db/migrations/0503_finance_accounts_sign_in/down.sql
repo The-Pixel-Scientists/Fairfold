@@ -24,8 +24,9 @@ ALTER TABLE finance.accounts_record
   ADD CONSTRAINT accounts_record_put_right CHECK (
     (put_right_at IS NULL) = (put_right_by IS NULL)
     AND (put_right_at IS NULL) = (put_right_for IS NULL)
-    AND put_right_for IN ('gone_here', 'written_off_here', 'back_here')
-    AND (put_right_at IS NULL OR (status = 'sent' AND file_id IS NOT NULL)));
+    AND put_right_for IN ('gone_here', 'written_off_here', 'back_here', 'changed_here')
+    AND (put_right_at IS NULL OR (status = 'sent'
+      AND (file_id IS NOT NULL OR put_right_for IN ('back_here', 'changed_here')))));
 
 REVOKE INSERT (side) ON finance.accounts_contact FROM app_worker;
 ALTER TABLE finance.accounts_contact

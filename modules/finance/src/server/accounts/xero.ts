@@ -16,7 +16,7 @@
 // again makes nothing twice.
 
 import type { CodedLine } from '../../contracts/accounts-kept.ts';
-import type { AccountsKind, LedgerStatus } from '../../contracts/index.ts';
+import { isJournalKind, type AccountsKind, type LedgerStatus } from '../../contracts/index.ts';
 import {
   xeroAnswerSchema,
   xeroErrorSchema,
@@ -60,7 +60,7 @@ const idNames = {
 
 function resourceOf(kind: AccountsKind, settles: boolean): Resource {
   if (settles) return 'Payments';
-  if (kind === 'award') return 'ManualJournals';
+  if (isJournalKind(kind)) return 'ManualJournals';
   if (kind === 'bill' || kind === 'owed') return 'Invoices';
   return 'BankTransactions';
 }
@@ -200,9 +200,13 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     resource: Resource | 'Contacts',
     idName: (typeof idNames)[Resource] | 'ContactID',
     body: object,
-    key: string,
+    /** Tells a repeat of the same request from a new one. */
+    key?: string,
   ): Promise<string> {
-    const answered = await call('PUT', resource, { body: { [resource]: [body] }, key });
+    const answered = await call('PUT', resource, {
+      body: { [resource]: [body] },
+      ...(key === undefined ? {} : { key }),
+    });
     const [made] = answered[resource] ?? [];
     const id = made?.[idName];
     if (typeof id !== 'string') throw new AccountsFailure('package_failed', 'later');
@@ -293,18 +297,21 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     },
 
     // Xero keeps one contact for someone, whichever way the money goes.
-    contactSide: (kind, settles) => (kind === 'award' || settles ? null : 'payee'),
+    contactSide: (kind, settles) => (isJournalKind(kind) || settles ? null : 'payee'),
 
     async contact({ id, name }) {
       const known = nameOf(name);
       if (known === '') {
         throw new AccountsFailure('refused', 'refused', { detail: 'The payee has no name.' });
       }
-      for (const where of [`ContactNumber==${quoted(id)}`, `Name==${quoted(known)}`]) {
+      const numbered = id === null ? [] : [`ContactNumber==${quoted(id)}`];
+      for (const where of [...numbered, `Name==${quoted(known)}`]) {
         const [found] = await read('Contacts', 'Contacts', { where });
         if (typeof found?.ContactID === 'string') return found.ContactID;
       }
-      return make('Contacts', 'ContactID', { Name: known, ContactNumber: id }, `fairfold-${id}`);
+      return id === null
+        ? make('Contacts', 'ContactID', { Name: known })
+        : make('Contacts', 'ContactID', { Name: known, ContactNumber: id }, `fairfold-${id}`);
     },
 
     async find(records) {
@@ -409,7 +416,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         idName,
         {
           ...common,
-          Type: record.kind === 'payment' ? 'SPEND' : 'RECEIVE',
+          Type: record.kind === 'payment' || record.kind === 'income_back' ? 'SPEND' : 'RECEIVE',
           BankAccount: { AccountID: bankOf(record) },
           Reference: number,
           Status: 'AUTHORISED',

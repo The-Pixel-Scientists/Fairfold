@@ -11,8 +11,11 @@ import {
   figuresOf,
   fundFlows,
   inPeriod,
+  leftOf,
+  receivedIn,
   stateOf,
   useWarnings,
+  type AccountsFigure,
   type CurrencyFigures,
   type Dates,
   type Figures,
@@ -20,6 +23,8 @@ import {
   type FundRow,
   type FundSettings,
   type FundUse,
+  type Income,
+  type Left,
   type Period,
   type Share,
   type Use,
@@ -31,6 +36,7 @@ import {
   fundsDb,
   isoOrNull,
   type FundsDependencies,
+  type SourceIncome,
   type SourceUse,
   type Tx,
 } from './context.ts';
@@ -80,6 +86,12 @@ export interface Book {
   /** The flows of every use that draw on a fund, by fund id. */
   readonly flowsOf: (fundId: string) => readonly FundFlow[];
   readonly budgetOf: (fundId: string, periodId: string) => BudgetRecord | undefined;
+  /** What came in for a fund in its own currency, by fund id. */
+  readonly incomeOf: (fundId: string) => readonly Income[];
+  /** What came in that belongs to no fund, or is in a currency its fund does not have. */
+  readonly stray: readonly SourceIncome[];
+  /** The latest figure the accounts gave for a fund. */
+  readonly figureOf: (fundId: string) => AccountsFigure | null;
 }
 
 export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundRecord>> {
@@ -190,6 +202,52 @@ export function funded(use: SourceUse, allocations: readonly Allocation[]): Fund
   return { use, shares, own, flows: fundFlows(use, shares, own) };
 }
 
+/** The figures copied from the accounts, latest day first, but for those taken out. */
+export async function readFigures(tx: Tx, fundId?: string) {
+  const rows = await fundsDb(tx)
+    .selectFrom('funds.accounts_figure')
+    .select((eb) => [
+      'id',
+      'fund_id',
+      eb.cast<string>('as_at', 'text').as('as_at'),
+      'amount_minor',
+      'overdrawn',
+      'promised_minor',
+    ])
+    .where('removed_at', 'is', null)
+    .$if(fundId !== undefined, (query) => query.where('fund_id', '=', fundId ?? ''))
+    .orderBy('as_at', 'desc')
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    fundId: row.fund_id,
+    asAt: row.as_at,
+    amountMinor: row.overdrawn ? -Number(row.amount_minor) : Number(row.amount_minor),
+    promisedMinor: Number(row.promised_minor),
+  }));
+}
+
+/** Which fund income counts in: the one named for it, or the one set for income with none. */
+export function placedIncome(
+  incomes: readonly SourceIncome[],
+  funds: ReadonlyMap<string, Pick<FundRecord, 'currency'>>,
+  incomeFundId: string | null,
+): { readonly of: ReadonlyMap<string, readonly SourceIncome[]>; readonly stray: SourceIncome[] } {
+  const of = new Map<string, SourceIncome[]>();
+  const stray: SourceIncome[] = [];
+  for (const income of incomes) {
+    const named = income.fundId !== null && funds.has(income.fundId) ? income.fundId : incomeFundId;
+    if (named === null || funds.get(named)?.currency !== income.currency) {
+      stray.push(income);
+      continue;
+    }
+    const some = of.get(named);
+    if (some === undefined) of.set(named, [income]);
+    else some.push(income);
+  }
+  return { of, stray };
+}
+
 export async function readBook(deps: FundsDependencies, tx: Tx): Promise<Book> {
   const today = await deps.today(tx);
   const settings = await readSettings(tx);
@@ -197,6 +255,8 @@ export async function readBook(deps: FundsDependencies, tx: Tx): Promise<Book> {
   const funds = await readFundRecords(tx);
   const allocations = Map.groupBy(await readAllocations(tx, funds), (entry) => entry.sourceId);
   const budgets = await readBudgets(tx);
+  const income = placedIncome(await deps.income(tx), funds, settings.incomeFundId);
+  const figures = Map.groupBy(await readFigures(tx), (figure) => figure.fundId);
   const uses = (await deps.uses(tx)).map((use) =>
     funded(
       use,
@@ -215,6 +275,9 @@ export async function readBook(deps: FundsDependencies, tx: Tx): Promise<Book> {
     uses,
     flowsOf: (fundId) => flows.get(fundId) ?? [],
     budgetOf: (fundId, periodId) => budgets.get(cell(fundId, periodId)),
+    incomeOf: (fundId) => income.of.get(fundId) ?? [],
+    stray: income.stray,
+    figureOf: (fundId) => figures.get(fundId)?.[0] ?? null,
   };
 }
 
@@ -247,7 +310,20 @@ const undated = (book: Book, fundId: string): number =>
     .filter((flow) => flow.on === null)
     .reduce((total, flow) => total + flow.amountMinor, 0);
 
-export function toFundRow(book: Book, fund: FundRecord, figures: Figures): FundRow {
+/** What is left in a fund, were `flows` what draws on it. */
+export const fundLeft = (
+  book: Book,
+  fundId: string,
+  flows: readonly FundFlow[] = book.flowsOf(fundId),
+): Left | null => leftOf(book.figureOf(fundId), flows, book.incomeOf(fundId));
+
+/** A fund with its figures over `within`, or over its whole life. */
+export function toFundRow(
+  book: Book,
+  fund: FundRecord,
+  figures: Figures,
+  within: Dates | null,
+): FundRow {
   const { key, label, treatment } = typeOf(book.settings, fund.typeKey);
   return {
     id: fund.id,
@@ -259,12 +335,21 @@ export function toFundRow(book: Book, fund: FundRecord, figures: Figures): FundR
     daysLeft: fund.spendBy === null ? null : daysBetween(book.today, fund.spendBy),
     closedAt: isoOrNull(fund.closedAt),
     figures,
+    receivedMinor: receivedIn(
+      within === null
+        ? book.incomeOf(fund.id)
+        : book.incomeOf(fund.id).filter(({ on }) => inPeriod(on, within)),
+    ),
+    left: fundLeft(book, fund.id),
     undatedMinor: undated(book, fund.id),
   };
 }
 
 export const isOver = (row: FundRow): boolean =>
   row.figures.freeMinor !== null && row.figures.freeMinor < 0;
+
+/** More is promised from it than is left in it. */
+export const isShort = (row: FundRow): boolean => row.left !== null && row.left.afterMinor < 0;
 
 /** Its last day to spend is near or past, and there is still money in its budget. */
 export const isEnding = (row: FundRow, warnDays: number): boolean =>
@@ -274,12 +359,25 @@ export const isEnding = (row: FundRow, warnDays: number): boolean =>
   row.figures.freeMinor !== null &&
   row.figures.freeMinor > 0;
 
+function totalLeft(rows: readonly FundRow[]): CurrencyFigures['left'] {
+  const known = rows.flatMap(({ left }) => (left === null ? [] : [left]));
+  if (known.length === 0) return null;
+  const sum = (read: (left: Left) => number) => known.reduce((all, left) => all + read(left), 0);
+  return {
+    leftMinor: sum((left) => left.leftMinor),
+    promisedMinor: sum((left) => left.promisedMinor),
+    afterMinor: sum((left) => left.afterMinor),
+    funds: known.length,
+    without: rows.length - known.length,
+  };
+}
+
 /** Totals for each currency, never across them. A total has a budget once any of its funds has. */
 export function totalsOf(rows: readonly FundRow[]): CurrencyFigures[] {
   const totals = new Map<Currency, CurrencyFigures>();
   const plus = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
-  for (const { currency, figures, undatedMinor } of rows) {
+  for (const { currency, figures, undatedMinor, receivedMinor } of rows) {
     const so = totals.get(currency);
     totals.set(currency, {
       currency,
@@ -288,10 +386,13 @@ export function totalsOf(rows: readonly FundRow[]): CurrencyFigures[] {
       promisedMinor: (so?.promisedMinor ?? 0) + figures.promisedMinor,
       freeMinor: null,
       undatedMinor: (so?.undatedMinor ?? 0) + undatedMinor,
+      receivedMinor: (so?.receivedMinor ?? 0) + receivedMinor,
+      left: null,
     });
   }
   return [...totals.values()].map((total) => ({
     ...total,
+    left: totalLeft(rows.filter((row) => row.currency === total.currency)),
     freeMinor:
       total.budgetMinor === null
         ? null

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migration 0409 copy lists and caps from the funds
+// The checks in migrations 0409 and 0500 copy lists and caps from the funds
 // contracts. This reads each check back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time
@@ -55,7 +55,13 @@ describe('the funds checks in migration 0409', () => {
   });
 
   it('cap every amount as every other amount is', () => {
-    for (const name of ['budget_amount', 'allocation_amount', 'budget_move_amount']) {
+    for (const name of [
+      'budget_amount',
+      'allocation_amount',
+      'budget_move_amount',
+      'accounts_figure_amount',
+      'accounts_figure_promised',
+    ]) {
       expect(check(name)).toContain(`<= '${String(MAX_MONEY_MINOR)}'::bigint`);
     }
   });

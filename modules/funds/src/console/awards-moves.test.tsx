@@ -202,6 +202,7 @@ describe('a move between budgets', () => {
 
 describe('types and periods', () => {
   const page = {
+    ...openFunds,
     'GET /fund-settings': ok(settings),
     'GET /fund-periods': ok({ periods: [period(), lastYear] }),
   };
@@ -225,7 +226,7 @@ describe('types and periods', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Add type' }));
     expect(await screen.findByText('Types of fund saved.')).toBeTruthy();
     expect(sent.to('PUT /fund-settings')).toEqual([
-      { types: [...settings.types, added], warnDays: settings.warnDays },
+      { types: [...settings.types, added], warnDays: settings.warnDays, incomeFundId: null },
     ]);
   });
 

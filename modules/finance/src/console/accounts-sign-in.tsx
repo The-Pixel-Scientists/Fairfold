@@ -16,6 +16,7 @@ import {
 
 import { accountsPackages } from '../contracts/index.ts';
 import type { AccountsLink } from '../contracts/index.ts';
+import { leaveFor } from './leave.ts';
 import { startSignIn } from './loaders.ts';
 
 /** Where the package sends a member back to, which it has to be told first. */
@@ -44,7 +45,7 @@ export function SignInButton({ link, again = false }: { link: AccountsLink; agai
         variant={again ? 'secondary' : 'primary'}
         onClick={() =>
           void action.run(startSignIn, ({ address }) => {
-            window.location.assign(address);
+            leaveFor(address);
             return `Taking you to ${label}.`;
           })
         }

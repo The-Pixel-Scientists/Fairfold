@@ -45,6 +45,7 @@ import { useCallback, useState } from 'react';
 import {
   accountsHolds,
   accountsKinds,
+  isJournalKind,
   accountsLinkStatuses,
   accountsPackageKeys,
   accountsPackages,
@@ -394,7 +395,7 @@ const readyColumns = (journals: boolean): readonly Column<ReadyRecord>[] => [
           <LineList
             lines={record.lines}
             currency={record.currency}
-            journal={journals || record.kind === 'award'}
+            journal={journals || isJournalKind(record.kind)}
           />
         </Disclosure>
       ),

@@ -267,7 +267,15 @@ export const subjectTables: Readonly<
   },
   'finance.accounts_contact': {
     column: 'party_id',
-    columns: internal('tenant_id', 'id', 'link_id', 'party_id', 'external_id', 'created_at'),
+    columns: internal(
+      'tenant_id',
+      'id',
+      'link_id',
+      'party_id',
+      'side',
+      'external_id',
+      'created_at',
+    ),
   },
   'finance.accounts_record': {
     column: 'party_id',
@@ -280,6 +288,7 @@ export const subjectTables: Readonly<
         'source_id',
         'turn',
         'party_id',
+        'payer_name',
         'number',
         'dated',
         'due_on',
