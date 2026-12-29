@@ -493319,6 +493319,273 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "truncated": { "type": "boolean" },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "payments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amounts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "GBP",
+                                  "EUR",
+                                  "USD",
+                                  "CAD",
+                                  "AUD",
+                                  "NZD",
+                                  "CHF",
+                                  "SEK",
+                                  "NOK",
+                                  "DKK",
+                                  "PLN",
+                                  "CZK",
+                                  "HUF",
+                                  "RON",
+                                  "JPY",
+                                  "KRW",
+                                  "CNY",
+                                  "HKD",
+                                  "SGD",
+                                  "TWD",
+                                  "INR",
+                                  "PKR",
+                                  "BDT",
+                                  "LKR",
+                                  "NPR",
+                                  "MYR",
+                                  "IDR",
+                                  "PHP",
+                                  "THB",
+                                  "VND",
+                                  "AED",
+                                  "SAR",
+                                  "QAR",
+                                  "ILS",
+                                  "TRY",
+                                  "EGP",
+                                  "MAD",
+                                  "NGN",
+                                  "GHS",
+                                  "KES",
+                                  "UGX",
+                                  "TZS",
+                                  "RWF",
+                                  "ETB",
+                                  "ZAR",
+                                  "ZMW",
+                                  "MWK",
+                                  "XOF",
+                                  "XAF",
+                                  "BRL",
+                                  "MXN",
+                                  "ARS",
+                                  "CLP",
+                                  "COP",
+                                  "PEN"
+                                ]
+                              },
+                              "totalMinor": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["currency", "totalMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "dueSoon": {
+                          "type": "object",
+                          "properties": {
+                            "amounts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "GBP",
+                                      "EUR",
+                                      "USD",
+                                      "CAD",
+                                      "AUD",
+                                      "NZD",
+                                      "CHF",
+                                      "SEK",
+                                      "NOK",
+                                      "DKK",
+                                      "PLN",
+                                      "CZK",
+                                      "HUF",
+                                      "RON",
+                                      "JPY",
+                                      "KRW",
+                                      "CNY",
+                                      "HKD",
+                                      "SGD",
+                                      "TWD",
+                                      "INR",
+                                      "PKR",
+                                      "BDT",
+                                      "LKR",
+                                      "NPR",
+                                      "MYR",
+                                      "IDR",
+                                      "PHP",
+                                      "THB",
+                                      "VND",
+                                      "AED",
+                                      "SAR",
+                                      "QAR",
+                                      "ILS",
+                                      "TRY",
+                                      "EGP",
+                                      "MAD",
+                                      "NGN",
+                                      "GHS",
+                                      "KES",
+                                      "UGX",
+                                      "TZS",
+                                      "RWF",
+                                      "ETB",
+                                      "ZAR",
+                                      "ZMW",
+                                      "MWK",
+                                      "XOF",
+                                      "XAF",
+                                      "BRL",
+                                      "MXN",
+                                      "ARS",
+                                      "CLP",
+                                      "COP",
+                                      "PEN"
+                                    ]
+                                  },
+                                  "totalMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["currency", "totalMinor"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "overdue": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["amounts", "overdue"],
+                          "additionalProperties": false
+                        },
+                        "notPayable": {
+                          "type": "object",
+                          "properties": {
+                            "payments": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "payees": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "amounts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "GBP",
+                                      "EUR",
+                                      "USD",
+                                      "CAD",
+                                      "AUD",
+                                      "NZD",
+                                      "CHF",
+                                      "SEK",
+                                      "NOK",
+                                      "DKK",
+                                      "PLN",
+                                      "CZK",
+                                      "HUF",
+                                      "RON",
+                                      "JPY",
+                                      "KRW",
+                                      "CNY",
+                                      "HKD",
+                                      "SGD",
+                                      "TWD",
+                                      "INR",
+                                      "PKR",
+                                      "BDT",
+                                      "LKR",
+                                      "NPR",
+                                      "MYR",
+                                      "IDR",
+                                      "PHP",
+                                      "THB",
+                                      "VND",
+                                      "AED",
+                                      "SAR",
+                                      "QAR",
+                                      "ILS",
+                                      "TRY",
+                                      "EGP",
+                                      "MAD",
+                                      "NGN",
+                                      "GHS",
+                                      "KES",
+                                      "UGX",
+                                      "TZS",
+                                      "RWF",
+                                      "ETB",
+                                      "ZAR",
+                                      "ZMW",
+                                      "MWK",
+                                      "XOF",
+                                      "XAF",
+                                      "BRL",
+                                      "MXN",
+                                      "ARS",
+                                      "CLP",
+                                      "COP",
+                                      "PEN"
+                                    ]
+                                  },
+                                  "totalMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["currency", "totalMinor"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["payments", "payees", "amounts"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["payments", "amounts", "dueSoon", "notPayable"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["currency", "requests"],
