@@ -75,6 +75,7 @@ import { askedInBy } from '../variation-requests/read.ts';
 import {
   agreementReads,
   isIndividual,
+  isNamed,
   readSigningSetting,
   shownSignatures,
   signaturesOf,
@@ -1276,6 +1277,7 @@ export function awardHandlers(
       you: {
         maySign: signers.has(personId),
         signed: signatures.some((one) => one.personId === personId && one.counts),
+        named: await isNamed(tx, personId),
       },
       maySign: signers.size,
       reads: agreement?.state === 'offered' ? await agreementReads(tx, agreement.id) : null,
@@ -1433,6 +1435,9 @@ export function awardHandlers(
     // With several signers the terms can wait days for the last, so each signs what they read.
     if ((several || reads !== undefined) && reads !== (await agreementReads(tx, row.id))) {
       throw deps.refuse(409, awardMessages.agreementChanged);
+    }
+    if (several && !(await isNamed(tx, personId))) {
+      throw deps.refuse(409, awardMessages.signerName);
     }
     if (several && role === '') throw deps.refuse(409, awardMessages.signerRole);
     const before = await signaturesOf(tx, row);

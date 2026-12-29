@@ -104,6 +104,10 @@ async function withBea(id: string, maySubmit: boolean) {
   );
 }
 
+/** Bea fills in her own details. */
+const nameBea = () =>
+  answer(t.send(bea, 'PUT', '/portal/profile', { givenName: 'Bea', familyName: 'Holt' }));
+
 describe('an agreement two people sign', () => {
   it('is accepted by the second of them, each signing once as themselves', async () => {
     const { id, award } = await offered(2);
@@ -114,7 +118,7 @@ describe('an agreement two people sign', () => {
     );
 
     const before = await agreementFor(t.ann, id);
-    expect(before.you).toEqual({ maySign: true, signed: false });
+    expect(before.you).toMatchObject({ maySign: true, signed: false });
     await refused(sign(t.ann, id, { reads: before.reads }), awardMessages.signerRole);
     await refused(sign(t.ann, id, { role: 'Chair' }), awardMessages.agreementChanged);
     await refused(
@@ -128,7 +132,7 @@ describe('an agreement two people sign', () => {
       acceptedAt: null,
       signatures: [{ role: 'Chair of trustees', counts: true }],
     });
-    expect(first.you).toEqual({ maySign: true, signed: true });
+    expect(first.you).toMatchObject({ maySign: true, signed: true });
     await refused(
       sign(t.ann, id, { role: 'Chair', reads: first.reads }),
       awardMessages.alreadySigned,
@@ -137,7 +141,7 @@ describe('an agreement two people sign', () => {
     // Somebody who may not submit reads it and cannot sign it.
     await withBea(id, false);
     const beside = await agreementFor(bea, id);
-    expect(beside.you).toEqual({ maySign: false, signed: false });
+    expect(beside.you).toMatchObject({ maySign: false, signed: false });
     await refused(
       sign(bea, id, { role: 'Treasurer', reads: beside.reads }),
       standingRefusals.notToSubmit,
@@ -151,12 +155,21 @@ describe('an agreement two people sign', () => {
         maySubmit: true,
       }),
     );
+    // Bea has only an address so far: her name goes with her signature.
+    const unnamed = await agreementFor(bea, id);
+    expect(unnamed.you).toMatchObject({ maySign: true, named: false });
+    await refused(
+      sign(bea, id, { role: 'Treasurer', reads: unnamed.reads }),
+      awardMessages.signerName,
+    );
+    await nameBea();
     const done = await signAsShown(bea, id, 'Treasurer');
     expect(done.agreement?.state).toBe('accepted');
     expect(done.agreement?.signatures.map(({ role, counts }) => [role, counts])).toEqual([
       ['Chair of trustees', true],
       ['Treasurer', true],
     ]);
+    expect(done.agreement?.signatures.at(-1)?.name).toBe('Bea Holt');
 
     // What is agreed later leaves the signatures that accepted it as they are.
     await answer(
@@ -185,6 +198,7 @@ describe('an agreement two people sign', () => {
   it('asks a signer again when the grant changes, and starts over when the offer is taken back', async () => {
     const { id } = await offered(2);
     await withBea(id, true);
+    await nameBea();
     const shown = await agreementFor(bea, id);
     await signAsShown(t.ann, id, 'Chair');
     await answer(

@@ -43,7 +43,7 @@ export const signerRoleSchema = z
 
 export const agreementSignatureSchema = z.object({
   id: idSchema,
-  /** Null for somebody whose record has gone. */
+  /** Their name, or their email address where they gave none; null once their record is erased. */
   name: z.string().nullable(),
   /** Their role at the organisation as they gave it; empty where they were not asked. */
   role: z.string(),

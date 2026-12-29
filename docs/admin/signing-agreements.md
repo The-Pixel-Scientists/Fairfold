@@ -40,6 +40,8 @@ many people must sign it. Each signer:
 2. reads the agreement, the dates, the payments and the conditions;
 3. gives their role at the organisation, ticks the box and signs.
 
+A signer with no name in **Your details** is asked to add it first.
+
 The applicant can invite a colleague from the application's own page and let
 them submit. That colleague can then sign too. If fewer people can sign than you
 asked for, both you and the grantee are told on the agreement.

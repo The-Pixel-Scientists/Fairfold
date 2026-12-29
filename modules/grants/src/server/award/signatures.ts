@@ -5,7 +5,7 @@
 // refuses to accept an agreement without the signatures it needs; this only
 // reads the same hash, to say which signatures still count.
 
-import { peopleByIds } from '@pixel-scientists/party/server';
+import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 
 import type {
   AgreementSignature,
@@ -76,12 +76,13 @@ export async function signaturesOf(
     if (row.agreed_sha256.toString('hex') === agreed) latest.set(row.person_id, row);
   }
   const people = await peopleByIds(tx, [...latest.keys()]);
+  const accounts = await personAccounts(tx, [...latest.keys()]);
   return rows
     .filter((row) => latest.get(row.person_id) === row)
     .map((row) => ({
       id: row.id,
       personId: row.person_id,
-      name: people.get(row.person_id)?.name ?? null,
+      name: people.get(row.person_id)?.name ?? accounts.get(row.person_id)?.email ?? null,
       role: row.role,
       signedAt: row.signed_at.toISOString(),
       counts: row.agreed_sha256.toString('hex') === agreed,
@@ -91,6 +92,10 @@ export async function signaturesOf(
 /** The signatures as the console and portal show them. */
 export const shownSignatures = (signatures: readonly Signature[]): AgreementSignature[] =>
   signatures.map(({ id, name, role, signedAt, counts }) => ({ id, name, role, signedAt, counts }));
+
+/** Whether the person has a name on their record, which an agreement with several signers shows. */
+export const isNamed = async (tx: Tx, personId: string): Promise<boolean> =>
+  typeof (await peopleByIds(tx, [personId])).get(personId)?.name === 'string';
 
 /** The people who may sign for the grantee now: the applicant, and colleagues they let submit. */
 export async function whoMaySign(tx: Tx, applicationId: string): Promise<ReadonlySet<string>> {

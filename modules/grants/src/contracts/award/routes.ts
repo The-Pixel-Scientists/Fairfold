@@ -412,10 +412,10 @@ export const applicantAgreementSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
   agreement: agreementSchema.omit({ id: true }).nullable(),
-  /** How the caller stands on it: whether they may sign, and whether they have. */
+  /** How the caller stands on it: whether they may sign, have signed, and have given their name. */
   you: z
-    .object({ maySign: z.boolean(), signed: z.boolean() })
-    .default({ maySign: true, signed: false }),
+    .object({ maySign: z.boolean(), signed: z.boolean(), named: z.boolean().default(true) })
+    .default({ maySign: true, signed: false, named: true }),
   /** How many people at the organisation could sign it now. */
   maySign: z.int().default(1),
   /** What the agreement says now, as a hash. Send it back to sign what was read, and nothing newer. */

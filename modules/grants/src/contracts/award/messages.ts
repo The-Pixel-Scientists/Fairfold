@@ -22,6 +22,8 @@ export const awardMessages = {
   signaturesIndividual:
     'This grant is to one person, so only they can sign the agreement. Ask for one signature.',
   signerRole: 'Enter your role at the organisation, such as chair of trustees.',
+  signerName:
+    'Add your name to your details before you sign, so that the agreement shows who signed it.',
   signerRoleTooLong: 'Keep your role to 100 characters or fewer.',
   alreadySigned: 'You have signed this agreement already. Somebody else needs to sign it too.',
   agreementChanged:

@@ -35,7 +35,7 @@ import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
-import { applicationPath, peoplePath } from '../paths.ts';
+import { applicationPath, peoplePath, PROFILE_PATH } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { toSign } from './grantLink.tsx';
@@ -93,7 +93,7 @@ function WhoSigns({
             {signatures.map(({ id, name, role, signedAt, counts }) => (
               <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
-                  {name ?? 'Somebody who has left'}
+                  {name ?? 'Somebody whose record has been erased'}
                   {role === '' ? '' : `, ${role}`}, signed {formatDate(signedAt)}
                 </span>
                 {!counts && <Tag tone="warning">Needs to sign again</Tag>}
@@ -270,7 +270,7 @@ function Agreement({ application, agreement: first }: Loaded) {
                     : 'Waiting for others'}
               </Tag>
             </p>
-            {dates?.endsOn != null && (
+            {dates !== null && dates.endsOn !== null && (
               <p className="text-body text-ink">
                 {dates.startsOn === null
                   ? `The grant ends on ${formatDate(dates.endsOn)}.`
@@ -316,18 +316,25 @@ function Agreement({ application, agreement: first }: Loaded) {
       <WhoSigns applicationId={application.id} loaded={loaded} />
       {toSign(loaded) && !loaded.closed && (
         <Block title={several ? 'Sign the agreement' : 'Accept the agreement'}>
-          <Accept
-            applicationId={application.id}
-            loaded={loaded}
-            onAccepted={(accepted) => {
-              setLoaded(accepted);
-              setNotice(
-                accepted.agreement?.state === 'offered'
-                  ? 'You have signed the agreement. It still needs somebody else to sign it.'
-                  : 'Agreement accepted. The funder has been told.',
-              );
-            }}
-          />
+          {several && !loaded.you.named ? (
+            <p className="max-w-prose text-body text-ink">
+              Your colleagues and the funder see who signed. Add your name to{' '}
+              <Link to={PROFILE_PATH}>your details</Link>, then come back here to sign.
+            </p>
+          ) : (
+            <Accept
+              applicationId={application.id}
+              loaded={loaded}
+              onAccepted={(accepted) => {
+                setLoaded(accepted);
+                setNotice(
+                  accepted.agreement?.state === 'offered'
+                    ? 'You have signed the agreement. It still needs somebody else to sign it.'
+                    : 'Agreement accepted. The funder has been told.',
+                );
+              }}
+            />
+          )}
         </Block>
       )}
       <div>

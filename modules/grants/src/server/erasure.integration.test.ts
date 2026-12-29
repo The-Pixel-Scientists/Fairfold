@@ -69,6 +69,8 @@ const ANSWERS = {
 };
 
 interface Fixture {
+  /** The applicant's signature on an agreement. */
+  signature: string;
   readonly tenant: TestTenant;
   readonly person: string;
   readonly bystander: string;

@@ -156,6 +156,17 @@ describe('the grant agreement page', () => {
     expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
   });
 
+  it('asks somebody with no name on their record to add it before they sign', async () => {
+    open(`${home}/agreement`, {
+      ...forTwo,
+      you: { maySign: true, signed: false, named: false },
+    });
+    expect((await screen.findByRole('link', { name: 'your details' })).getAttribute('href')).toBe(
+      '/northfield/profile',
+    );
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
+
   it('offers no signature to somebody who may not submit', async () => {
     open(`${home}/agreement`, { ...forTwo, you: { maySign: false, signed: false } });
     expect(await screen.findByText(/You cannot sign it yourself/)).toBeTruthy();

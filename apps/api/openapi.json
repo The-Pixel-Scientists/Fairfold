@@ -274480,13 +274480,14 @@
                       ]
                     },
                     "you": {
-                      "default": { "maySign": true, "signed": false },
+                      "default": { "maySign": true, "signed": false, "named": true },
                       "type": "object",
                       "properties": {
                         "maySign": { "type": "boolean" },
-                        "signed": { "type": "boolean" }
+                        "signed": { "type": "boolean" },
+                        "named": { "default": true, "type": "boolean" }
                       },
-                      "required": ["maySign", "signed"],
+                      "required": ["maySign", "signed", "named"],
                       "additionalProperties": false
                     },
                     "maySign": {
@@ -275011,13 +275012,14 @@
                       ]
                     },
                     "you": {
-                      "default": { "maySign": true, "signed": false },
+                      "default": { "maySign": true, "signed": false, "named": true },
                       "type": "object",
                       "properties": {
                         "maySign": { "type": "boolean" },
-                        "signed": { "type": "boolean" }
+                        "signed": { "type": "boolean" },
+                        "named": { "default": true, "type": "boolean" }
                       },
-                      "required": ["maySign", "signed"],
+                      "required": ["maySign", "signed", "named"],
                       "additionalProperties": false
                     },
                     "maySign": {
