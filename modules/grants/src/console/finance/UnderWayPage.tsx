@@ -36,7 +36,7 @@ import {
   type RoundUnderWay,
 } from './under-way.ts';
 
-const wrap = 'block min-w-40 max-w-72 whitespace-normal';
+const wrap = 'block min-w-40 max-w-72 whitespace-normal wrap-anywhere';
 
 const columns: readonly Column<RoundUnderWay>[] = [
   {

@@ -86,7 +86,7 @@ function programmeColumns({ all, currency }: Scorecard): readonly Column<Scoreca
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="block max-w-48 min-w-32 whitespace-normal print:min-w-24">
+        <span className="block max-w-48 min-w-32 whitespace-normal print:min-w-24 wrap-anywhere">
           {row.id === null ? (
             row.title
           ) : (
@@ -118,7 +118,7 @@ function programmeColumns({ all, currency }: Scorecard): readonly Column<Scoreca
         const result = row.measures.find((one) => one.measure === measure);
         return (
           result && (
-            <span className="block max-w-36 min-w-24 whitespace-normal print:min-w-16">
+            <span className="block max-w-36 min-w-24 whitespace-normal print:min-w-16 wrap-anywhere">
               <MeasureCell result={result} programmeId={row.id} />
             </span>
           )

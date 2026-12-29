@@ -49,8 +49,8 @@ import {
   tallyOf,
 } from './progress.ts';
 
-const wrap = 'block min-w-32 max-w-44 whitespace-normal';
-const narrow = 'block min-w-32 max-w-44 whitespace-normal';
+const wrap = 'block min-w-32 max-w-44 whitespace-normal wrap-anywhere';
+const narrow = 'block min-w-32 max-w-44 whitespace-normal wrap-anywhere';
 
 const nameOf = (row: GrantProgressRow) =>
   row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name;
@@ -192,7 +192,7 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
         header: 'Rating',
         sortable: true,
         cell: ({ rating }) => (
-          <span className="block max-w-44 min-w-28 whitespace-normal">
+          <span className="block max-w-44 min-w-28 whitespace-normal wrap-anywhere">
             <RatingTag rating={rating.rating} byHand={rating.byHand} />
             {rating.reasons.length > 0 && rating.rating !== 'green' && (
               <span className="mt-0.5 block text-sm text-muted">
@@ -222,7 +222,7 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
                   {key === 'reports_late' && row.lateReport !== null && (
                     <Link
                       to={`${submissionPath(row.id)}#reports`}
-                      className="mt-0.5 block max-w-56 text-sm whitespace-normal"
+                      className="mt-0.5 block max-w-56 text-sm whitespace-normal wrap-anywhere"
                     >
                       {lateReportWords(row.lateReport, today)}
                     </Link>
@@ -320,7 +320,9 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
           officerOf(row) === '' ? (
             <span className="text-muted">Nobody yet</span>
           ) : (
-            <span className="block min-w-20 max-w-24 whitespace-normal">{officerOf(row)}</span>
+            <span className="block min-w-20 max-w-24 whitespace-normal wrap-anywhere">
+              {officerOf(row)}
+            </span>
           ),
       },
     ],
