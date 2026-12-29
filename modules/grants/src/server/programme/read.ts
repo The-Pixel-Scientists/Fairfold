@@ -111,6 +111,7 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
       'name',
       'position',
       'review_kind',
+      'adjust_scores',
       eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
     ])
     .where('round_id', '=', roundId)
@@ -120,14 +121,33 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const criteria = await readCriteria(tx, ids);
   const questions = await readQuestions(tx, ids);
   const names = await reviewKindNames(tx);
-  return stages.map(({ review_kind, reviews_due_on, ...stage }) => ({
+  const submitted = await submittedReviews(tx, ids);
+  return stages.map(({ review_kind, reviews_due_on, adjust_scores, ...stage }) => ({
     ...stage,
+    ...(submitted.has(stage.id) ? { submittedReviews: submitted.get(stage.id) } : {}),
+    ...(adjust_scores ? { adjustScores: true } : {}),
     reviewKind: review_kind,
     reviewKindName: names.get(review_kind) ?? null,
     reviewsDueOn: reviews_due_on,
     criteria: criteria.get(stage.id) ?? [],
     questions: questions.get(stage.id) ?? [],
   }));
+}
+
+/** How many reviews are submitted at each of the stages that has any. */
+export async function submittedReviews(
+  tx: Tx,
+  stageIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (stageIds.length === 0) return new Map();
+  const rows = await grantsDb(tx)
+    .selectFrom('grants.assignment')
+    .select(['stage_id', (eb) => eb.fn.countAll<string>().as('submitted')])
+    .where('stage_id', 'in', stageIds)
+    .where('status', '=', 'submitted')
+    .groupBy('stage_id')
+    .execute();
+  return new Map(rows.map((row) => [row.stage_id, Number(row.submitted)]));
 }
 
 /** The questions answered in words of the stages, in order, by stage. */
@@ -167,14 +187,28 @@ export async function readCriteria(
   if (stageIds.length === 0) return byStage;
   const rows = await grantsDb(tx)
     .selectFrom('grants.rubric_criterion')
-    .select(['id', 'stage_id', 'label', 'guidance', 'weight', 'scale_min', 'scale_max'])
+    .select([
+      'id',
+      'stage_id',
+      'label',
+      'guidance',
+      'weight',
+      'scale_min',
+      'scale_max',
+      'score_words',
+    ])
     .where('stage_id', 'in', stageIds)
     .orderBy('position')
     .execute();
-  for (const { stage_id, scale_min, scale_max, ...criterion } of rows) {
+  for (const { stage_id, scale_min, scale_max, score_words, ...criterion } of rows) {
     byStage.set(stage_id, [
       ...(byStage.get(stage_id) ?? []),
-      { ...criterion, scaleMin: scale_min, scaleMax: scale_max },
+      {
+        ...criterion,
+        scaleMin: scale_min,
+        scaleMax: scale_max,
+        ...(score_words.length === 0 ? {} : { scoreWords: score_words }),
+      },
     ]);
   }
   return byStage;

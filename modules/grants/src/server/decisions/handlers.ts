@@ -22,8 +22,10 @@ export function decisionHandlers(deps: DecisionDependencies) {
     input,
   }: DecisionArgs<{ params: { roundId: string } }>): Promise<DecisionList> {
     return (
-      (await readDecisionList(tx, input.params.roundId, { workflow: context.workflow, deps })) ??
-      Promise.reject(deps.notFound())
+      (await readDecisionList(tx, input.params.roundId, context.membership.id, {
+        workflow: context.workflow,
+        deps,
+      })) ?? Promise.reject(deps.notFound())
     );
   }
 

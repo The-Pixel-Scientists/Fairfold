@@ -265,6 +265,7 @@ export async function stubProgrammes(
                 weight: item.weight ?? 1,
                 scaleMin: item.scaleMin ?? 1,
                 scaleMax: item.scaleMax ?? 5,
+                ...(item.scoreWords === undefined ? {} : { scoreWords: item.scoreWords }),
               })),
               questions: asked.map((item): ReviewQuestion => ({
                 id: item.id ?? nextId(),

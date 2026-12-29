@@ -14,7 +14,11 @@ import {
   automaticAssignInputSchema,
   scoresInputSchema,
 } from '@pixel-scientists/grants/contracts';
-import type { Criterion, SubmissionSummary } from '@pixel-scientists/grants/contracts';
+import type {
+  Criterion,
+  StagePatterns,
+  SubmissionSummary,
+} from '@pixel-scientists/grants/contracts';
 import type { Page } from '@playwright/test';
 
 import { problem } from './auth-api.ts';
@@ -49,6 +53,14 @@ export const criteria: Criterion[] = [
   criterion(ids.more[0], 'Need', 5, 'Is there evidence of local need?'),
   criterion(ids.more[1], 'Approach', 3, 'Will the plan work?'),
   criterion(ids.more[2], 'Value for money', 2, 'Are the costs reasonable?'),
+];
+
+const scoreWords = [
+  'No evidence',
+  'A little evidence, none of it local',
+  'Some local evidence',
+  'Clear local evidence',
+  'Strong local evidence, and the people themselves helped to plan it',
 ];
 
 /** What a blind reviewer is sent of the form: nothing that names the applicant. */
@@ -93,6 +105,10 @@ export interface AssessmentOptions {
   as: 'manager' | 'reviewer';
   /** The submissions in Review. The first this many are at the Review stage. */
   inReview?: number;
+  /** Whether the first criterion says what each score means. */
+  described?: boolean;
+  /** The stages of the score patterns page. None by default. */
+  patterns?: readonly StagePatterns[];
 }
 
 const ok = (body: unknown): Reply => ({ status: 200, body });
@@ -147,7 +163,7 @@ function managerStart(held: readonly SubmissionSummary[]): Held[] {
 
 export async function stubAssessment(
   page: Page,
-  { as, inReview = 6 }: AssessmentOptions,
+  { as, inReview = 6, described = false, patterns = [] }: AssessmentOptions,
   held: SubmissionSummary[] = crowd(),
 ): Promise<AssessmentStub> {
   held.slice(0, inReview).forEach((item) => {
@@ -180,6 +196,7 @@ export async function stubAssessment(
   );
   const result: AssessmentStub = { ...stub, ...state };
 
+  let stages = [...patterns];
   const mine = () =>
     result.assignments.filter(
       (item) =>
@@ -364,6 +381,17 @@ export async function stubAssessment(
         if (method === 'GET' && path === `/rounds/${ids.round}/score-spread`) {
           return ok({ submissions: spreadRows() });
         }
+        if (method === 'GET' && path === `/rounds/${ids.round}/score-patterns`) {
+          return ok({ stages });
+        }
+        const adjusted = match(/^\/stages\/([^/]+)\/adjusted-scores$/);
+        if (method === 'PUT' && adjusted) {
+          const { on } = body as { on: boolean };
+          stages = stages.map((item) =>
+            item.stage.id === adjusted[1] ? { ...item, adjusting: on } : item,
+          );
+          return ok({ on });
+        }
         const scores = match(/^\/submissions\/([^/]+)\/scores$/);
         if (method === 'GET' && scores) {
           const reviews = result.assignments.filter(
@@ -395,7 +423,9 @@ export async function stubAssessment(
               ...summary(item),
               form: { definition: blindForm },
               answers: { f_story: 'We run a weekly lunch for older neighbours.' },
-              criteria,
+              criteria: criteria.map((saved, index) =>
+                described && index === 0 ? { ...saved, scoreWords } : saved,
+              ),
               scores: item.scores,
             });
           }

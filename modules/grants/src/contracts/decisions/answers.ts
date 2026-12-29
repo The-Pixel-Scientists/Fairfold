@@ -81,6 +81,14 @@ export const decisionRowSchema = z.object({
   organisation: z.object({ id: idSchema, name: z.string() }),
   stage: z.object({ id: idSchema, name: z.string() }),
   meanScore: z.number().nullable(),
+  /**
+   * The same mean allowing for how high or low each reviewer marks, where the
+   * round uses adjusted scores (ADR 0129). Null or absent where it does not,
+   * or has too few scores for it.
+   */
+  adjustedScore: z.number().nullable().optional(),
+  /** True when the reader has still to submit their own review of it, so its scores are left out. */
+  withheld: z.boolean().optional(),
   reviews: z.int(),
   decision: decisionSchema.nullable(),
   email: decisionEmailStatusSchema.nullable(),
@@ -95,7 +103,7 @@ export type DecisionRow = z.infer<typeof decisionRowSchema>;
 
 /**
  * A round's submitted submissions, the highest mean score first, then
- * those with none. `awarded` adds up every accepted amount, released or
+ * those with none; where adjusted scores are in use, by those. `awarded` adds up every accepted amount, released or
  * not, to compare with the budget; going over is shown, not refused.
  * `unsentEmails` counts the round's emails waiting to send or not sent.
  */
@@ -108,6 +116,8 @@ export const decisionListSchema = z.object({
     awardMaximum: moneySchema,
   }),
   submissions: z.array(decisionRowSchema),
+  /** Whether a stage of the round uses adjusted scores, and whether there are enough scores for them. Absent when none does. */
+  adjustedScores: z.enum(['in_use', 'too_few']).optional(),
   awarded: moneySchema,
   unsentEmails: z.int(),
   /** The organisation's reasons for giving no award, those it has switched off too. Absent from an older server. */

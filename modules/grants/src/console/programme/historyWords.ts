@@ -60,6 +60,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   weight: 'weight',
   scaleMin: 'lowest score',
   scaleMax: 'highest score',
+  scoreWords: 'what each score means',
+  adjustScores: 'scores adjusted for how reviewers mark',
   subject: 'subject',
   body: 'text',
   version: 'version',
@@ -137,6 +139,7 @@ function valueWords(
   if (typeof value === 'number' && first in MONEY && last === 'amountMinor') {
     return formatMoney({ amountMinor: value, currency });
   }
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value !== 'string') return String(value);
   if (last === 'opensAt' || last === 'closesAt') return formatLocal(value);
   if (last === 'status' && value in programmeStatuses) {

@@ -271,6 +271,18 @@ describe('grants.rubric_criterion', { timeout: 30_000 }, () => {
     ['refuses a scale maximum over 10', { scale_max: 11 }, '23514'],
     ['refuses a minimum at the maximum', { scale_min: 5, scale_max: 5 }, '23514'],
     ['refuses a minimum above the maximum', { scale_min: 6, scale_max: 5 }, '23514'],
+    ['accepts a description for every score', { score_words: ['a', 'b', '', 'd', 'e'] }, 'ok'],
+    ['refuses descriptions for some of the scale', { score_words: ['a', 'b'] }, '23514'],
+    [
+      'refuses descriptions past what the table holds',
+      { score_words: ['a', 'b', 'c', 'd', 'E'.repeat(3297)] },
+      '23514',
+    ],
+    [
+      'refuses a hidden character in a description',
+      { score_words: ['a', 'b\u200b', 'c', 'd', 'e'] },
+      '23514',
+    ],
     ['refuses position 0', { position: 0 }, '23514'],
     ["refuses another tenant's stage", { stage_id: '<strangers stage>' }, '23503'],
     ['refuses an updater from another tenant', { updated_by: '<stranger>' }, '23503'],

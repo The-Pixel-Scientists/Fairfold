@@ -26,6 +26,7 @@ type AssessmentTables = {
     position: number;
     review_kind: ReviewKind;
     reviews_due_on: string | null;
+    adjust_scores: boolean;
   };
   'grants.rubric_criterion': {
     id: string;

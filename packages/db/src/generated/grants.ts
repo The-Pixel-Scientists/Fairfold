@@ -1023,6 +1023,7 @@ export interface GrantsRubricCriterion {
   position: number;
   scale_max: Generated<number>;
   scale_min: Generated<number>;
+  score_words: Generated<string[]>;
   stage_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -1071,6 +1072,7 @@ export interface GrantsSpendReport {
 }
 
 export interface GrantsStage {
+  adjust_scores: Generated<boolean>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;

@@ -37,6 +37,7 @@ export const programmeMessages = {
   fileReminderWords: 'The file holds the words of a reminder, not its template.',
   listedOnce: 'List each one only once.',
   scale: 'Enter a lowest score that is less than the highest score.',
+  scoreWords: 'Describe every score from the lowest to the highest, or leave them all out.',
   mergeFields: 'Use only the merge fields listed for this email, written like {{given_name}}.',
   serviceEmailOnly: 'Choose service email. Decision and reminder emails are never marketing.',
 } as const;
