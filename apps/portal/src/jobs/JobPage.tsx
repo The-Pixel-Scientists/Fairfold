@@ -86,7 +86,17 @@ export default function JobPage() {
   const { read, retry } = useRead(readJob);
 
   return (
-    <PublicRead title="Job" breadcrumbs={crumbs} read={read} retry={retry}>
+    <PublicRead
+      title="Job"
+      breadcrumbs={crumbs}
+      read={read}
+      retry={retry}
+      gone={{
+        text: 'This job is not being advertised now. It may have closed.',
+        to: JOBS_PATH,
+        link: 'See the jobs open now',
+      }}
+    >
       {({ job, timeZone }) => (
         <>
           <PageTitle title={job.title} />

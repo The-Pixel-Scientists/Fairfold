@@ -59,10 +59,17 @@ describe('the jobs open now', () => {
     expect(screen.queryByText('Page not found')).toBeNull();
   });
 
-  it('shows the not found page for a job that has closed', async () => {
+  it('says a job that is not there may have closed, and leads to the open ones', async () => {
     stub({ 'GET /auth/session': signedOut, [JOBS]: ok({ ...answers[JOBS], jobs: [] }) });
     openPortal(`/northfield/jobs/${JOB}`);
-    expect(await heading('Page not found')).toBeTruthy();
+    expect(await heading('Job')).toBeTruthy();
+    expect(
+      screen.getByText('This job is not being advertised now. It may have closed.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the jobs open now' }).getAttribute('href')).toBe(
+      '/northfield/jobs',
+    );
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
   });
 });
 
