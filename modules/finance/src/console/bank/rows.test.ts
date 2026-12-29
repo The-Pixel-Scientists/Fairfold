@@ -150,6 +150,27 @@ describe('a line in another currency (#795)', () => {
     });
   });
 
+  it('knows a sign or a name in its own column for the currency of the account (#903)', () => {
+    const csv = `Date,Description,Amount,Currency
+04/03/2027,A,-1.00,$
+04/03/2027,B,-2.00,US$
+04/03/2027,C,-3.00,US Dollar
+04/03/2027,D,-4.00,usd
+04/03/2027,E,-5.00,CA$
+04/03/2027,F,-6.00,€
+04/03/2027,G,-7.00,Canadian dollars`;
+    const { read: ours, unread } = readBankFile(openRows(readCsvRows(csv)), {
+      ...settings,
+      currency: 'USD',
+    });
+    expect(ours.map(({ line }) => line)).toEqual([2, 3, 4, 5]);
+    expect(unread.map(({ why }) => why)).toEqual([
+      'It is in CA$, not USD.',
+      'It is in EUR, not USD.',
+      'It is in Canadian dollars, not USD.',
+    ]);
+  });
+
   it('is left out where the heading over the amounts says so', () => {
     const csv = 'Date,Description,Amount (EUR)\n04/03/2027,X,-1.00';
     expect(read(csv).unread).toEqual([{ line: 2, why: 'It is in EUR, not GBP.' }]);

@@ -10,6 +10,7 @@
 
 import {
   columnsNamed,
+  isSignOf,
   otherCurrencyIn,
   readAmount,
   readDay,
@@ -223,6 +224,10 @@ const tidy = (text: string, most: number) =>
     .trim()
     .slice(0, most);
 
+/** What a currency is called, such as US DOLLAR. */
+const nameOf = (currency: Currency) =>
+  (new Intl.DisplayNames('en', { type: 'currency' }).of(currency) ?? currency).toUpperCase();
+
 /**
  * The currency a line is in where that is not the account's, or null: as its
  * amount says, or its own column, or the heading over the amounts.
@@ -233,7 +238,11 @@ function inAnother(
 ): string | null {
   const said = named.toUpperCase();
   const isOurs =
-    said === '' || said.includes(currency) || (currency === 'GBP' && /£|POUND|STERLING/.test(said));
+    said === '' ||
+    said.includes(currency) ||
+    isSignOf(said, currency) ||
+    said.includes(nameOf(currency)) ||
+    (currency === 'GBP' && /POUND|STERLING/.test(said));
   if (!isOurs) return otherCurrencyIn(said, currency) ?? named.slice(0, 60);
   const [over = ''] = /\((?:£|€|\$|[A-Z]{3})\)\s*$/i.exec(heading) ?? [];
   return otherCurrencyIn(amount, currency) ?? otherCurrencyIn(over.toUpperCase(), currency);

@@ -96,6 +96,15 @@ const SIGNS: Readonly<Record<string, readonly Currency[]>> = {
   $: ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'TWD', 'MXN', 'ARS', 'CLP', 'COP'],
 };
 
+/** Whether a sign on its own, or after its country as in "US$", can stand for `currency`. */
+export function isSignOf(text: string, currency: Currency): boolean {
+  const [, country = '', sign = ''] = /^([A-Z]{0,2})([£$€¥])$/.exec(text.trim()) ?? [];
+  return (
+    (SIGNS[sign]?.includes(currency) ?? false) &&
+    (country === '' || country === currency.slice(0, 2))
+  );
+}
+
 /** The currency an amount says it is in where that is not `currency`, as its code, or null. */
 export function otherCurrencyIn(cell: string, currency: Currency): string | null {
   const code = (cell.match(/[A-Z]{3}/g) ?? []).find((word) => isCurrency(word));
@@ -122,8 +131,8 @@ function minorOf(cell: string, currency: Currency): number | null {
 
 /**
  * The amount a cell holds in `currency`'s minor units, or null: "£25,000",
- * "25000.50", "EUR 1,200", "1 200,00" is refused (a comma is a thousands
- * separator only). Never negative or zero.
+ * "25000.50", and "EUR 1,200" where the currency is EUR. "1 200,00" is refused
+ * (a comma is a thousands separator only). Never negative or zero.
  */
 export function readAmount(cell: string, currency: Currency): number | null {
   const minor = minorOf(cell, currency);

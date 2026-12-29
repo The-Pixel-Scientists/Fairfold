@@ -63,7 +63,7 @@ A signature is for exactly what that person read. If you change the award, its
 dates, its payments or its conditions before the last person signs, the earlier
 signatures stop counting, and those people are marked **Needs to sign again**.
 That includes what a payment depends on, which payment a condition holds back
-and which report meets it.
+and the report that meets it, with the day it is due.
 
 You are warned before you save a change to the payments or conditions that ends
 a signature. Once you save, everybody on the application gets a message, by

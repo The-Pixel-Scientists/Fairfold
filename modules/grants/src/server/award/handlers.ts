@@ -662,7 +662,18 @@ export function awardHandlers(
     const after = await awardConditions(tx, application.id);
     await recordConditions(context, application.id, before, after);
     const agreement = await agreementRow(tx, application.id);
-    const differ = conditionsSigned({ conditions: before }, after) !== null;
+    const differ =
+      conditionsSigned(
+        {
+          conditions: before,
+          held: before.map((row) => ({
+            title: row.title,
+            paymentId: row.payment_id,
+            reportId: row.report_id,
+          })),
+        },
+        after,
+      ) !== null;
     if (agreement?.state === 'accepted' && differ) {
       await writeAboutAgreement(
         tx,

@@ -76,6 +76,7 @@ export {
   headingAt,
   meaningOf,
   meaningOfBlank,
+  isSignOf,
   otherCurrencyIn,
   readAmount,
   readDate,

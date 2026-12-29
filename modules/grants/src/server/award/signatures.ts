@@ -75,7 +75,8 @@ export async function awardConditions(tx: Tx, applicationId: string) {
 /** What an accepted agreement keeps of its conditions. */
 export interface Agreed {
   readonly conditions:
-    readonly (Omit<SignedCondition, 'reportDueOn'> & { readonly reportDueOn?: string })[] | null;
+    | readonly (Omit<SignedCondition, 'reportDueOn'> & { readonly reportDueOn?: string | null })[]
+    | null;
   /** The payment and report behind each, from migration 0567 on. */
   readonly held?: readonly {
     readonly title: string;

@@ -425,6 +425,21 @@ describe('an agreement two people sign', () => {
       { report: 'Progress report', reportDueOn: '2027-12-31' },
     ]);
 
+    // Moving the report's day ends the signature again, and says so.
+    await signAsShown(t.ann, id, 'Chair');
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, `/progress-reports/${december.id}/due-date`), {
+        dueOn: '2027-12-30',
+        reason: 'The office is closed.',
+      }),
+    );
+    expect((await agreementFor(t.ann, id)).agreement?.signatures).toMatchObject([
+      { counts: false },
+    ]);
+    expect((await t.applicantMessages(id)).at(-1)?.body).toContain(
+      'Your grant agreement has changed since one of you signed it.',
+    );
+
     await signAsShown(t.ann, id, 'Chair');
     expect((await signAsShown(bea, id, 'Treasurer')).agreement?.state).toBe('accepted');
     // Another day for the same report changes no condition. The other report does.
@@ -440,7 +455,7 @@ describe('an agreement two people sign', () => {
         title: 'The report is accepted',
         payment: null,
         report: 'Progress report',
-        reportDueOn: '2027-12-31',
+        reportDueOn: '2027-12-30',
       },
     ]);
   });
