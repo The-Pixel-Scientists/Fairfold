@@ -36,6 +36,7 @@ release brought is on the
   conditions holding a payment up, high risks, end dates gone by and reports to
   review, with one answer from each grant's latest report.
 - How many applications are being written in each open round, as counts alone.
+- How long decisions take, on the dashboards of a round and a programme.
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

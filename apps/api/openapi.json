@@ -156907,6 +156907,75 @@
                       ],
                       "additionalProperties": false
                     },
+                    "decisionTimes": {
+                      "type": "object",
+                      "properties": {
+                        "decided": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "medianDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "mostDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "longestDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "toldMedianDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "longestWaitDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "bands": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weeks": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "decided": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["weeks", "decided"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "decided",
+                        "medianDays",
+                        "mostDays",
+                        "longestDays",
+                        "toldMedianDays",
+                        "waiting",
+                        "longestWaitDays",
+                        "bands"
+                      ],
+                      "additionalProperties": false
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -156961,7 +157030,15 @@
                       }
                     }
                   },
-                  "required": ["round", "currency", "figures", "stages", "days", "countries"],
+                  "required": [
+                    "round",
+                    "currency",
+                    "figures",
+                    "decisionTimes",
+                    "stages",
+                    "days",
+                    "countries"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -157367,6 +157444,12 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "medianDays": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -157378,10 +157461,80 @@
                           "submitted",
                           "awarded",
                           "askedMinor",
-                          "awardedMinor"
+                          "awardedMinor",
+                          "medianDays"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "decisionTimes": {
+                      "type": "object",
+                      "properties": {
+                        "decided": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "medianDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "mostDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "longestDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "toldMedianDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "longestWaitDays": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "bands": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weeks": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "decided": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["weeks", "decided"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "decided",
+                        "medianDays",
+                        "mostDays",
+                        "longestDays",
+                        "toldMedianDays",
+                        "waiting",
+                        "longestWaitDays",
+                        "bands"
+                      ],
+                      "additionalProperties": false
                     },
                     "years": {
                       "type": "array",
@@ -157415,7 +157568,14 @@
                       }
                     }
                   },
-                  "required": ["programme", "currency", "missingRates", "rounds", "years"],
+                  "required": [
+                    "programme",
+                    "currency",
+                    "missingRates",
+                    "rounds",
+                    "decisionTimes",
+                    "years"
+                  ],
                   "additionalProperties": false
                 }
               }

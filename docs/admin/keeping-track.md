@@ -42,3 +42,16 @@ can see where a reminder would help.
 
 You see how many there are, and never what is in one or who is writing it. An
 application belongs to the applicant until they send it.
+
+## How long decisions take
+
+A round's **Dashboard**, and a programme's, show how long applicants wait. The
+days run from when an application is sent to when its decision is recorded,
+weekends included. Applications the applicant withdrew are left out.
+
+- **Half decided within** is the middle of them all, so one slow case does not
+  make the rest look slow. The programme's dashboard shows it for each round.
+- **Nine in ten within** appears once ten are decided.
+- **Half told within** runs to when you released the decision.
+- **Still waiting** counts those not decided yet, and how long the longest has
+  waited.

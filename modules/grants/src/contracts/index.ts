@@ -620,10 +620,12 @@ export {
   type UnderWay,
 } from './finance/under-way.ts';
 export {
+  decisionTimesSchema,
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,
   roundDashboardSchema,
+  type DecisionTimes,
   type ProgrammeDashboard,
   type RoundDashboard,
 } from './finance/dashboards.ts';
