@@ -79,6 +79,10 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
   );
 
   const ids = new Set(screen.fields.map(({ id }) => id));
+  // Only a question on this screen has a field to go to.
+  const heldBack = heldAnswers(definition, answers, autosave.held).map(({ fieldId, ...answer }) =>
+    ids.has(answer.id) ? { ...answer, fieldId } : answer,
+  );
   const documents = questionsOn(screen, shownIds(definition, answers)).filter(
     ({ type }) => type === 'file',
   );
@@ -231,7 +235,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
 
         <div className="flex flex-col gap-5 border-t border-divider pt-6">
           <div className="flex flex-col items-start gap-1">
-            <SaveStatus state={autosave.status} />
+            <SaveStatus state={autosave.status} partly={heldBack.length > 0} />
             {autosave.status.status === 'failed' && (
               <Button
                 onClick={() => {
@@ -241,7 +245,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
                 Try saving again
               </Button>
             )}
-            <HeldAnswers answers={heldAnswers(definition, answers, autosave.held)} />
+            <HeldAnswers answers={heldBack} />
             <p className="text-sm text-muted">
               We save your answers as you type
               {documents.length > 0 && ', and each file as soon as it uploads'}. You can leave at

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { SaveStatus } from './SaveStatus.tsx';
+import { HeldAnswers, SaveStatus } from './SaveStatus.tsx';
 
 describe('SaveStatus', () => {
   it('is a polite live region from the start, with nothing in it before the first save', () => {
@@ -86,5 +86,38 @@ describe('SaveStatus', () => {
     rerender(<SaveStatus state={{ status: 'failed' }} />);
 
     expect(screen.getByRole('status')).toBe(region);
+  });
+});
+
+describe('HeldAnswers', () => {
+  const when = { id: 'f_when', question: 'When will the work start?', problem: 'Enter a date' };
+
+  it('is a polite live region from the start, and says once that answers are held back', () => {
+    const { rerender } = render(<HeldAnswers answers={[]} />);
+    const region = screen.getByRole('status');
+    expect(region.textContent).toBe('');
+
+    rerender(<HeldAnswers answers={[when]} />);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region.textContent).toBe('Some answers are not saved yet. Fix them to save them.');
+    // A question takes no colon after it, and one on another screen has nothing to link to.
+    expect(screen.getByRole('listitem').textContent).toBe('When will the work start? Enter a date');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('links to the field, and moves focus there', () => {
+    render(
+      <>
+        <input id="f_when" aria-label="Start" />
+        <HeldAnswers answers={[{ ...when, fieldId: 'f_when' }]} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'When will the work start? Enter a date' }));
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Start' }));
+  });
+
+  it('leaves "Saved at" to the other answers while some are held back', () => {
+    render(<SaveStatus partly state={{ status: 'saved', at: new Date(2026, 9, 20, 14, 14) }} />);
+    expect(screen.getByRole('status').textContent).toBe('Your other answers were saved at 2:14pm');
   });
 });

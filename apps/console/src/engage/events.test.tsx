@@ -146,7 +146,7 @@ describe('the events list', () => {
     await user.type(within(search).getByRole('searchbox'), 'nothing like it');
     await user.click(within(search).getByRole('button', { name: 'Search' }));
 
-    expect(await screen.findByText('0 events of 1 match')).toBeTruthy();
+    expect(await screen.findByText('0 of 1 event matches')).toBeTruthy();
     const past = screen.getByRole('table', { name: 'Events held and cancelled' });
     expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
   });

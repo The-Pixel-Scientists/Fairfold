@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { withAnswer } from './helpers.ts';
 import type { KeptDraft } from './host.tsx';
+import { controlId } from './FormRunner.tsx';
 import type { AnswerStore } from './FormRunner.tsx';
 
 export const SAVE_DELAY_MS = 1000;
@@ -133,17 +134,21 @@ export function useAutosave({ definition, kept, saved, save }: Options): AnswerS
   const heldNow = questionsOf(definition).flatMap(({ id, label }) => {
     const problem = problems.find(({ field }) => questionOf(field) === id);
     return held.includes(id) && problem !== undefined
-      ? [{ id, question: label, problem: problem.message }]
+      ? [{ id, question: label, problem: problem.message, fieldId: controlId(problem.field) }]
       : [];
   });
 
   return {
     answers: kept.values,
     change,
-    status: (
+    status: (onScreen) => (
       <>
-        <SaveStatus state={status} />
-        <HeldAnswers answers={heldNow} />
+        <SaveStatus state={status} partly={heldNow.length > 0} />
+        <HeldAnswers
+          answers={heldNow.map(({ fieldId, ...answer }) =>
+            onScreen.has(answer.id) ? { ...answer, fieldId } : answer,
+          )}
+        />
       </>
     ),
     note: 'We save your answers as you type. You can leave at any time.',

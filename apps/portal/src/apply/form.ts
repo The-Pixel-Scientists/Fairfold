@@ -155,7 +155,7 @@ export function heldAnswers(definition: FormDefinition, answers: Answers, held: 
   return questionsOf(definition).flatMap(({ id, label }) => {
     const problem = problems.find((each) => questionOf(each) === id);
     return held.includes(id) && problem !== undefined
-      ? [{ id, question: label, problem: problem.message }]
+      ? [{ id, question: label, problem: problem.message, fieldId: controlId(problem) }]
       : [];
   });
 }
