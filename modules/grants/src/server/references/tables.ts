@@ -107,6 +107,8 @@ export interface Named {
   readonly askFirst: boolean;
   /** Whether we have written to them. */
   readonly asked: boolean;
+  /** What came of it, once they have answered. */
+  readonly answer: 'given' | 'declined' | null;
 }
 
 /** Who an applicant has named, in the order they named them. */
@@ -120,32 +122,36 @@ export async function namedOn(tx: Tx, applicationId: string): Promise<Named[]> {
       'n.email',
       'n.capacity',
       'n.ask_first',
+      // An address is asked once about an application.
       eb
-        .exists(
-          eb
-            .selectFrom('grants.reference as r')
-            .select('r.id')
-            .whereRef('r.application_id', '=', 'n.application_id')
-            .where((of) => of(of.fn('lower', ['r.email']), '=', of.fn('lower', ['n.email']))),
-        )
-        .as('asked'),
+        .selectFrom('grants.reference as r')
+        .select('r.status')
+        .whereRef('r.application_id', '=', 'n.application_id')
+        .where((of) => of(of.fn('lower', ['r.email']), '=', of.fn('lower', ['n.email'])))
+        .limit(1)
+        .as('state'),
     ])
     .where('n.application_id', '=', applicationId)
     .orderBy('n.created_at')
     .orderBy('n.id')
     .execute();
-  return rows.map(({ id, name, email, capacity, ask_first: askFirst, asked }) => ({
+  return rows.map(({ id, name, email, capacity, ask_first: askFirst, state }) => ({
     id,
     name,
     email,
     capacity,
     askFirst,
-    asked: asked === true,
+    asked: state !== null,
+    answer: state === 'given' || state === 'declined' ? state : null,
   }));
 }
 
-/** The addresses, in small letters, of everyone who works on it: none of them can speak for it. */
-export async function addressesOn(tx: Tx, about: About): Promise<ReadonlySet<string>> {
+/** One mailbox, however its address is written: in small letters, and without anything after a plus. */
+export const mailboxOf = (address: string): string =>
+  address.toLowerCase().replace(/\+[^@]*(?=@)/, '');
+
+/** The mailboxes of everyone who works on it: none of them can speak for it. */
+export async function mailboxesOn(tx: Tx, about: About): Promise<ReadonlySet<string>> {
   const applicant = await contactDetails(tx, about.applicant_person_id);
   const colleagues = await referenceDb(tx)
     .selectFrom('grants.application_colleague')
@@ -160,6 +166,12 @@ export async function addressesOn(tx: Tx, about: About): Promise<ReadonlySet<str
   return new Set(
     [applicant?.email, ...colleagues.map(({ email }) => email), ...now.map((one) => one?.email)]
       .filter((email) => typeof email === 'string')
-      .map((email) => email.toLowerCase()),
+      .map(mailboxOf),
   );
 }
+
+/** Who the applicant named by this address, if anyone. */
+export const namedAs = async (tx: Tx, applicationId: string, address: string) =>
+  (await namedOn(tx, applicationId)).find(
+    ({ email }) => email.toLowerCase() === address.toLowerCase(),
+  );

@@ -12,7 +12,7 @@ import type { ApplicantRefereePage, GrantsAuditAction } from '../../contracts/in
 import { applicantNames, applicantParty } from '../applicants.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
-import { aboutOf, canBeAsked, referenceDb } from './tables.ts';
+import { aboutOf, canBeAsked, namedAs, referenceDb } from './tables.ts';
 
 export function applicantRefereeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> & {
@@ -31,7 +31,14 @@ export function applicantRefereeHandlers(
     const found = await referenceDb(tx)
       .selectFrom('grants.reference as r')
       .innerJoin('app.tenant as t', (join) => join.on('t.status', '=', 'active'))
-      .select(['r.id', 'r.name', 'r.expires_at', 'r.application_id', 't.name as organisation'])
+      .select([
+        'r.id',
+        'r.name',
+        'r.email',
+        'r.expires_at',
+        'r.application_id',
+        't.name as organisation',
+      ])
       .select('t.timezone')
       .where('r.token_hash', '=', keyHash)
       .where('r.status', '=', 'asked')
@@ -68,6 +75,7 @@ export function applicantRefereeHandlers(
       referee: found.name,
       applicant: found.applicant,
       programme: found.programme,
+      named: (await namedAs(tx, found.application_id, found.email)) !== undefined,
       linkEndsAt: found.expires_at.toISOString(),
       timeZone: found.timezone,
       questions: (await questionsOf(tx, found.id)).map(({ question }) => question),
