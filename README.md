@@ -68,6 +68,14 @@ people as you like, with no licence fee and no charge per seat.
 [What it costs](https://fairfold.org.uk/#cost) has the detail, or email
 [info@fairfold.org.uk](mailto:info@fairfold.org.uk).
 
+## Substance is style. People, not programs
+
+Fairfold is made for the people who use it, in the way they want to use it. It
+isn't handed down from on high with a limit on seats. Each organisation
+[sets its own words](docs/admin/settings-and-theme.md#use-your-own-words),
+[makes its own roles](docs/admin/team-and-roles.md#change-what-a-role-can-do-or-make-your-own),
+and shapes its own forms and stages.
+
 ## No AI built in. Bring your own agent, or don't
 
 There is no AI model inside Fairfold, so no AI reads your applications unless
