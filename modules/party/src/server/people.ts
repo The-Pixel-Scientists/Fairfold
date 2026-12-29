@@ -225,10 +225,13 @@ export async function peopleByName(
     .innerJoin('party.party as p', 'p.id', 'o.id')
     .select((eb) => [
       'o.id',
-      nameKeyOf(eb, eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])).as('name'),
+      nameKeyOf(eb, eb.fn<string>('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])).as(
+        'name',
+      ),
     ])
     .where(
-      (eb) => nameKeyOf(eb, eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])),
+      (eb) =>
+        nameKeyOf(eb, eb.fn<string>('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])),
       'in',
       [...wanted.keys()],
     )

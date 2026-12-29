@@ -85,7 +85,7 @@ async function known(
 }
 
 /** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
-const fullName = ({ firstName, lastName }: Pick<NewDonor, 'firstName' | 'lastName'>): string =>
+const fullName = ({ firstName, lastName }: NewDonor): string =>
   searchKey(`${firstName} ${lastName}`);
 
 /** What tells one new donor of a file from another. */

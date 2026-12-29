@@ -132,7 +132,7 @@ function awardDay(value: unknown): string | null {
  * thousands: "12,50" is twelve and a half where a comma is the decimal point,
  * and is not read as 1,250.
  */
-const AMOUNT = /^-?(?:\d*|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/;
+const AMOUNT = /^-?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)$/;
 
 function amountMinor(value: unknown, currency: string): number | null {
   const amount =
