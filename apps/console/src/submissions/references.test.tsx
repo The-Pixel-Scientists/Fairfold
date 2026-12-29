@@ -112,6 +112,23 @@ describe('an application’s references', () => {
     });
   });
 
+  it('asks for the same tick where the address is not the one the applicant gave', async () => {
+    const [named] = list.named;
+    const { user } = await openTab({
+      [`GET ${at}`]: ok({ ...list, named: [{ ...named, askFirst: false }] }),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    await user.type(within(dialog).getByRole('textbox', { name: /email/i }), '.uk');
+    expect(within(dialog).getByText('The applicant did not give this address')).toBeTruthy();
+    expect(
+      within(dialog).getByRole('checkbox', { name: /I have told the applicant/ }),
+    ).toBeTruthy();
+  });
+
   it('asks someone they did not name only once the applicant knows', async () => {
     const told = referenceRefusals.told;
     const { user } = await openTab({

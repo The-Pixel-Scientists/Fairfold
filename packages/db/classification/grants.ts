@@ -862,6 +862,7 @@ export const grants = {
     token_hash: internal,
     asked_at: internal,
     asks: internal,
+    applicant_told: internal,
     expires_at: internal,
     answered_at: internal,
   },

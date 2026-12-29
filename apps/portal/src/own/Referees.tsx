@@ -164,7 +164,13 @@ export function RefereeList<T>({
                 {referee.askFirst && !referee.asked && (
                   <p className="text-muted">We will tell you before we contact them.</p>
                 )}
-                {referee.asked && !referee.answer && <Tag tone="info">We have asked them</Tag>}
+                {referee.asked &&
+                  !referee.answer &&
+                  (over ? (
+                    <Tag tone="neutral">No longer needed</Tag>
+                  ) : (
+                    <Tag tone="info">We have asked them</Tag>
+                  ))}
                 {referee.answer === 'given' && <Tag tone="success">They have answered</Tag>}
                 {referee.answer === 'declined' && (
                   <>
