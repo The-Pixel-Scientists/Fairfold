@@ -257,6 +257,29 @@ describe('a rubric with a description for each score', () => {
     );
   });
 
+  it('keeps a stage whose reviewer has scored only part of a draft, and says why (#920)', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [id], t.grace));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId);
+    await answer(
+      t.send(t.grace, 'PUT', `/console/reviews/${assignment}/scores`, {
+        // The first has none, so the database comes to a criterion nobody scored before one they did.
+        scores: [{ criterionId: round.impact.id, score: 3, comment: '' }],
+      }),
+    );
+    const url = `/console/rounds/${round.open.round.id}/stages`;
+    const { stages } = await answer<StageList>(t.send(t.managerA, 'GET', url));
+    const refused = await t.send(t.managerA, 'PUT', url, {
+      stages: stages
+        .filter((stage) => stage.id !== round.review.id)
+        .map((stage) => ({ id: stage.id, name: stage.name })),
+    });
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.body).toContain('This stage has applications or reviews in it');
+  });
+
   it('waits for a change to the round before it holds the review, so the two never wait for each other', async () => {
     const round = await t.reviewRound();
     const id = await t.submission(round);
