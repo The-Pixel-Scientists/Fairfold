@@ -585,7 +585,7 @@ function Grants() {
 /** The grants register, for anyone who can read submissions. */
 export default function GrantsPage() {
   return (
-    <ReadPage title="Grants">
+    <ReadPage title="Grants" what="grants">
       <Grants />
     </ReadPage>
   );

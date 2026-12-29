@@ -39,7 +39,7 @@ import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import { yearEndOf } from './commitments.ts';
 import { officersOf } from './officers.ts';
-import { checksOf, checksRaised, latestReports } from './progress.ts';
+import { checksOf, checksRaised, latestReports, owedReports } from './progress.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -700,11 +700,9 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     input,
   }: Args<{ query: GrantProgressQuery }>): Promise<GrantProgress> {
     const live = await liveGrants(tx);
-    const { reports, questions } = await latestReports(
-      tx,
-      live.map(({ row }) => row.id),
-      input.query.question,
-    );
+    const ids = live.map(({ row }) => row.id);
+    const { reports, questions } = await latestReports(tx, ids, input.query.question);
+    const owed = await owedReports(tx, ids, await today(tx));
     return {
       today: await today(tx),
       questions,
@@ -727,6 +725,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           startsOn: row.terms?.startsOn ?? null,
           endsOn: row.terms?.endsOn ?? null,
           checks,
+          lateReport: owed.get(row.id)?.lateReport ?? null,
+          sentBack: owed.get(row.id)?.sentBack ?? null,
           latestReport: reports.get(row.id) ?? null,
         })),
     };

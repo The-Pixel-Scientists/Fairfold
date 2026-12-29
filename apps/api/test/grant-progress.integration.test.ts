@@ -152,6 +152,15 @@ describe('how every grant is doing', () => {
       conditions_late: 1,
       risks_high: 1,
     });
+    expect(rowOf(await read(), id)).toMatchObject({
+      lateReport: {
+        title: 'Synthetic late report',
+        dueOn: fromToday(-3),
+        sentBackAt: null,
+        reminders: 0,
+      },
+      sentBack: null,
+    });
 
     const other = await answer<GrantProgress>(t.send(t.managerB, 'GET', '/console/grant-progress'));
     expect(rowOf(other, id)).toBeUndefined();
@@ -190,6 +199,7 @@ describe('how every grant is doing', () => {
       checks: { reports_to_read: 1 },
       latestReport: {
         title: 'Synthetic report',
+        asked: true,
         answer: { kind: 'chosen', words: ['Synthetic yes'] },
       },
     });
@@ -201,7 +211,20 @@ describe('how every grant is doing', () => {
     );
     expect(rowOf(await read(QUESTION), id)).toMatchObject({
       checks: { reports_to_read: 0 },
+      lateReport: null,
+      sentBack: { title: 'Synthetic report' },
       latestReport: null,
     });
+    // Sent in good time, but still with the grantee once the day has gone by.
+    await t.rows('UPDATE grants.progress_report SET due_on = $2 WHERE id = $1', [
+      report.id,
+      fromToday(-1),
+    ]);
+    const back = rowOf(await read(), id);
+    expect(back).toMatchObject({
+      checks: { reports_late: 1 },
+      lateReport: { title: 'Synthetic report', dueOn: fromToday(-1) },
+    });
+    expect(back?.lateReport?.sentBackAt).toBe(back?.sentBack?.at);
   });
 });

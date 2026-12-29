@@ -290,7 +290,7 @@ function SubmissionFields({ submissionId }: { submissionId: string }) {
 export default function SubmissionPage() {
   const submissionId = useParam('submissionId');
   return (
-    <ReadPage title="Submission">
+    <ReadPage title="Submission" what="submissions">
       <Detail key={submissionId} submissionId={submissionId} />
     </ReadPage>
   );

@@ -498,7 +498,7 @@ function InvalidAddress() {
 export default function SubmissionsPage() {
   const search = useSearch(submissionQuerySchema);
   return (
-    <ReadPage title="Submissions">
+    <ReadPage title="Submissions" what="submissions">
       {search.success ? <Submissions query={search.data} /> : <InvalidAddress />}
     </ReadPage>
   );
