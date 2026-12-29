@@ -9,8 +9,11 @@
 // The bytes are handled as latin1 text, one character per byte, so binary
 // parts come back unchanged. Character sets are decoded with the runtime's
 // TextDecoder; a label it does not know is read as UTF-8, and a malformed
-// sequence becomes U+FFFD, never an error. Limits on depth, parts and
-// attachments keep a hostile message from costing more than a large one.
+// sequence becomes U+FFFD, never an error. Text that names no character set,
+// in a body or a header, is read as UTF-8 where it is UTF-8 and as
+// Windows-1252 where it is not, which is what the mail programs that leave
+// the label out write. Limits on depth, parts and attachments keep a hostile
+// message from costing more than a large one.
 
 const MAX_DEPTH = 8;
 const MAX_PARTS = 300;
@@ -60,6 +63,9 @@ export class UnreadableMessage extends Error {
 
 /** The headers and body of an entity, both as latin1 text. */
 function split(raw: string): { head: string; body: string } {
+  // A part may have no headers at all, and then starts with the empty line (RFC 2046, 5.1).
+  const bare = /^\r?\n/.exec(raw);
+  if (bare !== null) return { head: '', body: raw.slice(bare[0].length) };
   const match = /\r?\n\r?\n/.exec(raw);
   if (match === null) return { head: raw, body: '' };
   return { head: raw.slice(0, match.index), body: raw.slice(match.index + match[0].length) };
@@ -95,13 +101,25 @@ const header = (headers: readonly Header[], name: string) =>
 /** Bytes (latin1 text) in a character set, as text. */
 function decodeCharset(latin1: string, charset: string | undefined): string {
   const bytes = Buffer.from(latin1, 'latin1');
-  const label = (charset ?? 'utf-8').trim().toLowerCase();
+  const label = (charset ?? '').trim().toLowerCase();
+  const named = label !== '' && label !== 'us-ascii';
+  if (named) {
+    try {
+      return new TextDecoder(label).decode(bytes);
+    } catch {
+      // A label this runtime does not know: read as one that named none.
+    }
+  }
   try {
-    return new TextDecoder(label === 'us-ascii' ? 'utf-8' : label).decode(bytes);
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder('utf-8').decode(bytes);
+    return new TextDecoder('windows-1252').decode(bytes);
   }
 }
+
+/** Header text outside any encoded word: bytes above ASCII are UTF-8 (RFC 6532), or Windows-1252. */
+const rawWords = (text: string): string =>
+  /[\x80-\xff]/.test(text) && !/[\u0100-\uffff]/.test(text) ? decodeCharset(text, undefined) : text;
 
 function decodeQuotedPrintable(text: string, inHeader: boolean): string {
   const source = inHeader ? text.replace(/_/g, ' ') : text.replace(/=\r?\n/g, '');
@@ -117,12 +135,33 @@ const decodeBase64 = (text: string) =>
 export function decodeWords(value: string): string {
   const word = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/g;
   const joined = value.replace(/(=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=)\s+(?==\?)/g, '$1');
-  return joined.replace(word, (_, charset: string, encoding: string, text: string) => {
+  let decoded = '';
+  let at = 0;
+  // Words side by side in one character set are one run of bytes: some programs cut a character in two.
+  let run: { charset: string; bytes: string } | null = null;
+  const endRun = () => {
+    if (run !== null) decoded += decodeCharset(run.bytes, run.charset);
+    run = null;
+  };
+  for (const match of joined.matchAll(word)) {
+    const [whole, named = '', encoding = '', text = ''] = match;
+    if (match.index > at) {
+      endRun();
+      decoded += rawWords(joined.slice(at, match.index));
+    }
+    // RFC 2231 lets a language follow the charset: utf-8*en.
+    const charset = (named.split('*')[0] ?? '').toLowerCase();
     const bytes =
       encoding.toUpperCase() === 'B' ? decodeBase64(text) : decodeQuotedPrintable(text, true);
-    // RFC 2231 lets a language follow the charset: utf-8*en.
-    return decodeCharset(bytes, charset.split('*')[0]);
-  });
+    if (run !== null && run.charset === charset) run.bytes += bytes;
+    else {
+      endRun();
+      run = { charset, bytes };
+    }
+    at = match.index + whole.length;
+  }
+  endRun();
+  return decoded + rawWords(joined.slice(at));
 }
 
 interface MediaType {
@@ -224,16 +263,63 @@ export function readMailboxes(value: string | undefined): Mailbox[] {
   return mailboxes;
 }
 
+/** The named characters of U+00A0 to U+00FF, in order (HTML 4's Latin-1 set). */
+const LATIN1_NAMES =
+  'nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml';
+
+/** The named characters mail programs write most: the Latin-1 set, and the marks of ordinary writing. */
+const ENTITIES: ReadonlyMap<string, string> = new Map<string, string>([
+  ...LATIN1_NAMES.split(' ').map((name, index): [string, string] => [
+    name,
+    String.fromCodePoint(0xa0 + index),
+  ]),
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+  ['ensp', ' '],
+  ['emsp', ' '],
+  ['thinsp', ' '],
+  ['shy', ''],
+  ['zwnj', ''],
+  ['zwj', ''],
+  ['OElig', '\u0152'],
+  ['oelig', '\u0153'],
+  ['Scaron', '\u0160'],
+  ['scaron', '\u0161'],
+  ['Yuml', '\u0178'],
+  ['ndash', '\u2013'],
+  ['mdash', '\u2014'],
+  ['lsquo', '\u2018'],
+  ['rsquo', '\u2019'],
+  ['sbquo', '\u201a'],
+  ['ldquo', '\u201c'],
+  ['rdquo', '\u201d'],
+  ['bdquo', '\u201e'],
+  ['dagger', '\u2020'],
+  ['bull', '\u2022'],
+  ['hellip', '\u2026'],
+  ['prime', '\u2032'],
+  ['euro', '\u20ac'],
+  ['trade', '\u2122'],
+  ['larr', '\u2190'],
+  ['rarr', '\u2192'],
+  ['minus', '\u2212'],
+  ['ne', '\u2260'],
+  ['le', '\u2264'],
+  ['ge', '\u2265'],
+]);
+
+/** The character a numbered reference names, or U+FFFD where it names none. */
+const numbered = (code: number): string =>
+  Number.isInteger(code) && code > 0 && code <= 0x10_ffff && !(code >= 0xd800 && code <= 0xdfff)
+    ? String.fromCodePoint(code)
+    : '\ufffd';
+
 /** HTML as plain text: tags gone, blocks on lines of their own, common entities read. */
 export function htmlToText(html: string): string {
-  const entities: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: ' ',
-  };
   return html
     .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
@@ -241,10 +327,11 @@ export function htmlToText(html: string): string {
     .replace(/<[^>]*>/g, '')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
       if (code.startsWith('#x') || code.startsWith('#X')) {
-        return String.fromCodePoint(Number.parseInt(code.slice(2), 16) || 0xfffd);
+        return numbered(Number.parseInt(code.slice(2), 16));
       }
-      if (code.startsWith('#')) return String.fromCodePoint(Number(code.slice(1)) || 0xfffd);
-      return entities[code.toLowerCase()] ?? whole;
+      if (code.startsWith('#')) return numbered(Number(code.slice(1)));
+      // As written first: `&Eacute;` and `&eacute;` are two letters. Then `&NBSP;`, as some write it.
+      return ENTITIES.get(code) ?? ENTITIES.get(code.toLowerCase()) ?? whole;
     })
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
@@ -385,8 +472,8 @@ function parseEntity(raw: string, depth: number, state: Walk): ParsedMessage {
     to: readMailboxes(header(headers, 'to')),
     cc: readMailboxes(header(headers, 'cc')),
     forwarded: [],
-    // Text parts are read as text; an HTML part only where the message has no plain text.
-    text: (own.plain.length > 0 ? own.plain : own.html).join('\n\n').trim(),
+    // Text parts are read as text; an HTML part only where the plain text says nothing.
+    text: (own.plain.some((part) => part.trim() !== '') ? own.plain : own.html).join('\n\n').trim(),
     attachments: [],
     attachmentsCut: false,
   };
