@@ -19,7 +19,7 @@ Last updated 29 December 2026.
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
-  [v1.1.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.1)
+  [v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2)
   is twenty-two tools in a signed release that an organisation can install on
   its own server and domain, with [what v1.1 adds](#new-in-v11) to v1.0. The
   eleven above have each had a depth pass:
@@ -29,7 +29,7 @@ Last updated 29 December 2026.
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
 - **Next:** trying the links to accounts packages and to HMRC with the real
-  thing, and fixing what that finds. Fixes come out as v1.1.2 and so on.
+  thing, and fixing what that finds. Fixes come out as v1.1.3 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -55,7 +55,7 @@ deployed to the demo and checked as every persona on the same day.
 v1.1.1, released on 29 December 2026, is the first full release after it. It takes
 the place of v1.0.1 and v1.0.2, which were never published, and holds their fixes.
 v1.1.0 came out earlier the same day, but its release run stopped at the licence
-review, so use v1.1.1.
+review. v1.1.2 followed that evening with fixes, so use v1.1.2.
 
 ## Self-hosting, alongside every release
 
