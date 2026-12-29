@@ -63,6 +63,8 @@ describe('DataTable', () => {
     const { rerender } = render(<Example />);
     const caption = () => screen.getByText('Spring round submissions');
     expect(caption().className).not.toContain('sr-only');
+    // A caption that shows breaks a long unbroken word, which would widen the table.
+    expect(caption().className).toContain('wrap-anywhere');
 
     rerender(<Example captionHidden />);
     expect(caption().className).toContain('sr-only');
