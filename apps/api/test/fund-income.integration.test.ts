@@ -823,6 +823,130 @@ describe('what the bank had by the day of a balance', () => {
   });
 
   /**
+   * A gift that was paid back came in, and went back on the day the money did. One
+   * recorded by mistake never came in, whenever somebody takes it out.
+   */
+  describe('a gift taken out in the year after it was recorded', () => {
+    const takeOut = (gift: Gift, body: object) =>
+      answer(call(fundraiser, 'POST', `/gifts/${gift.id}/void`, body));
+
+    it('came in the first year and went back the next, where it was paid back', async () => {
+      const groyne = await aFund('Groyne fund');
+      const gift = await aGift({
+        fundId: groyne.id,
+        amountMinor: 10_000,
+        receivedOn: '2026-03-11',
+      });
+      await takeOut(gift, { reason: 'refunded', givenBackOn: '2026-05-12' });
+      expect((await rows(groyne)).toSorted((a, b) => a.on.localeCompare(b.on))).toEqual([
+        {
+          kind: 'gift',
+          state: 'received',
+          on: '2026-03-11',
+          bankedOn: '2026-03-11',
+          amountMinor: 10_000,
+        },
+        {
+          kind: 'gift',
+          state: 'given_back',
+          on: '2026-05-12',
+          bankedOn: '2026-05-12',
+          amountMinor: 10_000,
+        },
+      ]);
+      expect(await cameIn(groyne, lastYear)).toBe(10_000);
+      expect(await cameIn(groyne, thisYear)).toBe(-10_000);
+      // A balance between the two has the gift, and the money that went back comes off it.
+      await balance(groyne, BALANCE);
+      expect(await since(groyne)).toBe(-10_000);
+    });
+
+    it('is in neither year where it was recorded by mistake', async () => {
+      const breakwater = await aFund('Breakwater fund');
+      const byTransfer = await aGift({
+        fundId: breakwater.id,
+        amountMinor: 11_000,
+        receivedOn: '2026-03-11',
+      });
+      const byCheque = await aGift({
+        fundId: breakwater.id,
+        amountMinor: 13_000,
+        receivedOn: '2026-03-12',
+        methodKey: 'cheque',
+      });
+      await balance(breakwater, '2026-03-05');
+      expect(await cameIn(breakwater, lastYear)).toBe(24_000);
+      expect(await since(breakwater)).toBe(24_000);
+      // Taken out today, which is in the year after.
+      await takeOut(byTransfer, { reason: 'mistake' });
+      await takeOut(byCheque, { reason: 'mistake' });
+      expect(await rows(breakwater)).toEqual([]);
+      expect(await cameIn(breakwater, lastYear)).toBe(0);
+      expect(await cameIn(breakwater, thisYear)).toBe(0);
+      expect(await since(breakwater)).toBe(0);
+      const { months } = await answer<{ months: { month: string; receivedMinor: number }[] }>(
+        call(funds, 'GET', `/funds/${breakwater.id}/months`),
+      );
+      expect(months.filter(({ receivedMinor }) => receivedMinor !== 0)).toEqual([]);
+    });
+
+    it('counts only the part paid back, where what was left turned out to be no gift', async () => {
+      const spit = await aFund('Spit fund');
+      const whole = await byCard(spit, 10_500, '2026-03-13');
+      await taken([paid(whole)], '2026-03-17');
+      // As Payments leaves it: the part refund took the whole gift out and recorded what was
+      // left in its place, and then somebody said the payment was no gift after all.
+      await asMigratorIn(t.tenantA.id, async (client) => {
+        await client.query(
+          `UPDATE fundraising.payment SET status = 'left_out', gift_id = NULL
+            WHERE gift_id = $1 AND kind = 'payment'`,
+          [whole.id],
+        );
+        await client.query(
+          `UPDATE fundraising.gift
+              SET status = 'voided', void_reason = 'refunded', given_back_on = DATE '2026-05-14',
+                  voided_at = now(), voided_by = $2
+            WHERE id = $1`,
+          [whole.id, fundraiser.id],
+        );
+        await client.query(
+          `INSERT INTO fundraising.gift
+             (tenant_id, donor_party_id, received_on, amount_minor, currency, method_key,
+              reference, fund_id, replaces_id, status, void_reason, voided_at, voided_by,
+              created_by, updated_by)
+           SELECT tenant_id, donor_party_id, received_on, 6500, currency, method_key,
+                  reference, fund_id, id, 'voided', 'mistake', now(), $2, $2, $2
+             FROM fundraising.gift WHERE id = $1`,
+          [whole.id, fundraiser.id],
+        );
+      });
+      await taken(
+        [{ kind: 'refund', gift: whole, takenOn: '2026-05-12', amountMinor: -4_000 }],
+        '2026-05-14',
+      );
+      // The 6,500 recorded by mistake is in neither year: 4,000 came in and 4,000 went back.
+      expect((await rows(spit)).toSorted((a, b) => a.on.localeCompare(b.on))).toEqual([
+        {
+          kind: 'gift',
+          state: 'received',
+          on: '2026-03-13',
+          bankedOn: '2026-03-13',
+          amountMinor: 4_000,
+        },
+        {
+          kind: 'gift',
+          state: 'given_back',
+          on: '2026-05-14',
+          bankedOn: '2026-05-14',
+          amountMinor: 4_000,
+        },
+      ]);
+      expect(await cameIn(spit, lastYear)).toBe(4_000);
+      expect(await cameIn(spit, thisYear)).toBe(-4_000);
+    });
+  });
+
+  /**
    * The accounts charge a fee to the fund that has income with none chosen, on
    * the day the payout reached the bank. So it comes off what is left there,
    * and is never taken off what came in.

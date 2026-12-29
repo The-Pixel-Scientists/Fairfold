@@ -249,6 +249,50 @@ function firstAmong(moved: readonly MovedGift[]): (gift: MovedGift) => MovedGift
   return firstOf;
 }
 
+/**
+ * What was left of each gift after part of it went back, where somebody has
+ * since said that what was left was no gift at all: by the gift it stood in for.
+ */
+async function readNoGift(tx: Tx): Promise<Map<string, number>> {
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.gift')
+    .select(['replaces_id', 'amount_minor'])
+    .where('replaces_id', 'is not', null)
+    .where('status', '=', 'voided')
+    .where('void_reason', '=', 'mistake')
+    .execute();
+  const left = new Map<string, number>();
+  for (const { replaces_id: id, amount_minor: amount } of rows) {
+    if (id !== null) left.set(id, (left.get(id) ?? 0) + Number(amount));
+  }
+  return left;
+}
+
+/**
+ * The gifts taken out, less what was left of each that was recorded by mistake.
+ * That part was never a gift, so it neither came in nor went back: only the
+ * part that was paid back did. It comes off the gift it stood in for and off
+ * every gift before that one, so that what went back of each stays as it was.
+ */
+export function lessMistaken(
+  moved: readonly MovedGift[],
+  noGift: ReadonlyMap<string, number>,
+): MovedGift[] {
+  const byId = new Map(moved.map((gift) => [gift.id, gift]));
+  const less = new Map<string, number>();
+  for (const [id, amountMinor] of noGift) {
+    let gift = byId.get(id);
+    while (gift !== undefined) {
+      less.set(gift.id, (less.get(gift.id) ?? 0) + amountMinor);
+      gift = gift.replacesId === null ? undefined : byId.get(gift.replacesId);
+    }
+  }
+  return moved.map((gift) => ({
+    ...gift,
+    amountMinor: gift.amountMinor - (less.get(gift.id) ?? 0),
+  }));
+}
+
 interface WentBack {
   readonly gift: MovedGift;
   readonly on: string;
@@ -609,7 +653,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
       'bank.payout_on',
     ])
     .execute();
-  const moved = await readMoved(tx, zone);
+  const moved = lessMistaken(await readMoved(tx, zone), await readNoGift(tx));
   const firstOf = firstAmong(moved);
   // A gift taken out reached the bank as it first was, however what is left of it is held now.
   const records = Map.groupBy(moved, (gift) => firstOf(gift).id);

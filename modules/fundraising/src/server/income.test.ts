@@ -6,6 +6,7 @@ import {
   backDay,
   bankDay,
   feeRows,
+  lessMistaken,
   payoutLines,
   sharedClaim,
   wentBack,
@@ -86,6 +87,34 @@ describe('a gift that went back', () => {
     const kept = gift({ id: 'second', replacesId: 'first', amountMinor: 3000, fundId: 'hall' });
     const [back] = wentBack([gift({ backOn: '2026-12-01' }), kept]);
     expect(back).toMatchObject({ amountMinor: 2000, movedTo: { fundId: 'hall' } });
+  });
+
+  it('counts only the part paid back, where what was kept was recorded by mistake', () => {
+    // 3000 was kept at first and then taken out as no gift, so it is not among the gifts.
+    const moved = lessMistaken([gift({ backOn: '2026-12-01' })], new Map([['first', 3000]]));
+    expect(moved).toMatchObject([{ id: 'first', amountMinor: 2000 }]);
+    expect(wentBack(moved)).toMatchObject([{ on: '2026-12-01', amountMinor: 2000 }]);
+  });
+
+  it('takes a mistake off every gift before it, so that what went back of each is the same', () => {
+    const second = gift({ id: 'second', replacesId: 'first', amountMinor: 3000 });
+    const moved = lessMistaken(
+      [gift({ backOn: '2026-12-01' }), { ...second, backOn: '2027-01-05' }],
+      new Map([['second', 1000]]),
+    );
+    expect(moved.map(({ id, amountMinor }) => [id, amountMinor])).toEqual([
+      ['first', 4000],
+      ['second', 2000],
+    ]);
+    expect(wentBack(moved).map(({ on, amountMinor }) => [on, amountMinor])).toEqual([
+      ['2026-12-01', 2000],
+      ['2027-01-05', 2000],
+    ]);
+  });
+
+  it('leaves the gifts as they are with no mistake among what was kept', () => {
+    const gifts = [gift({ backOn: '2026-12-01' })];
+    expect(lessMistaken(gifts, new Map())).toEqual(gifts);
   });
 });
 
