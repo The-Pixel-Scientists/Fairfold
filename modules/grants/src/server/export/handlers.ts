@@ -4,8 +4,8 @@
 // in apps/api/src/modules.ts. The platform has already checked the session,
 // the permission and the scope rule. The file holds the accepted decisions
 // that are released, in the tenant, for the chosen programme or round, and
-// nothing else: no unreleased, waitlisted or declined decision, no contact,
-// answer or score. Each download is audited.
+// nothing else: no unreleased, waitlisted or declined decision, no award whose
+// offer was taken back, no contact, answer or score. Each download is audited.
 
 import { organisationSummaries } from '@pixel-scientists/party/server';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -44,7 +44,7 @@ export function exportHandlers(deps: ExportDependencies) {
     const publisher = await readPublisher(tx);
     if (publisher === null) throw deps.refuse(409, refusals.noPublisher);
 
-    const released = await releasedAwards(tx)
+    const released = await releasedAwards(tx, { standing: true })
       .where(programmeId === undefined ? 'r.id' : 'p.id', '=', scopeId)
       .limit(MAX_EXPORT_GRANTS + 1)
       .execute();

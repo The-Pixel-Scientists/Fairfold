@@ -7,8 +7,13 @@
 import type { Tx } from '../programme/tables.ts';
 import { exportDb } from './tables.ts';
 
-export function releasedAwards(tx: Tx) {
-  return exportDb(tx)
+/**
+ * `standing` leaves out an award whose offer was since taken back, as the
+ * public funding page does (engage.public_funding()): no grant was made. Only
+ * a reader whose role may read a grant's status can ask for it.
+ */
+export function releasedAwards(tx: Tx, { standing = false }: { standing?: boolean } = {}) {
+  const awards = exportDb(tx)
     .selectFrom('grants.decision as d')
     .innerJoin('grants.application as a', 'a.id', 'd.application_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
@@ -30,6 +35,21 @@ export function releasedAwards(tx: Tx) {
     .where('d.released_at', 'is not', null)
     .orderBy('d.released_at')
     .orderBy('d.id');
+  if (!standing) return awards;
+  return awards.where((eb) =>
+    eb(
+      eb
+        .selectFrom('grants.grant_status as s')
+        .select('s.status')
+        .whereRef('s.application_id', '=', 'a.id')
+        .orderBy('s.effective_on', 'desc')
+        .orderBy('s.created_at', 'desc')
+        .orderBy('s.id', 'desc')
+        .limit(1),
+      'is distinct from',
+      'offer_withdrawn',
+    ),
+  );
 }
 
 /** What an award was changed to, and when, by the last variation applied to it. */

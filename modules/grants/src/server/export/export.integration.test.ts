@@ -215,3 +215,40 @@ describe('a 360Giving export of an award changed since it was made', { timeout: 
     expect(file.grants.map((grant) => grant.amountAwarded)).toEqual([17500]);
   });
 });
+
+describe('a 360Giving export after an offer was taken back', { timeout: 60_000 }, () => {
+  it('leaves the award out, as the public funding page does', async () => {
+    const tenant = await createTestTenant();
+    const made = await asMigratorIn(tenant.id, async (client) => {
+      const released = await addReleased(client, tenant);
+      await insertRow(client, 'grants.publisher_setting', publisherRow(tenant));
+      return {
+        tenant,
+        member: await addMember(client, tenant, ['programme_manager']),
+        programme: released.programme,
+        organisation: released.parts.organisation,
+        application: released.application,
+      };
+    });
+    const status = (name: string, effectiveOn: string) =>
+      asMigratorIn(tenant.id, (client) =>
+        insertRow(client, 'grants.grant_status', {
+          tenant_id: tenant.id,
+          application_id: made.application,
+          status: name,
+          effective_on: effectiveOn,
+          recorded_by: made.member,
+        }),
+      );
+
+    await status('under_offer', '2026-11-01');
+    expect((await download(made)).summary.grants).toBe(1);
+
+    await status('offer_withdrawn', '2026-12-01');
+    const { file, summary, events } = await download(made);
+
+    expect(file.grants).toEqual([]);
+    expect(summary.grants).toBe(0);
+    expect(events).toHaveLength(1);
+  });
+});
