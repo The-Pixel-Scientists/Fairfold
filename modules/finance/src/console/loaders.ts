@@ -26,6 +26,7 @@ import type {
   AccountsLinkSettings,
   AccountsMappingInput,
   AccountsPick,
+  AccountsSignInAnswer,
   BankDetailsInput,
   CloseReason,
   FileLayout,
@@ -207,6 +208,9 @@ export const loadAccounts = () => call(routes.getAccountsOverview, {});
 export const linkAccounts = (body: AccountsLinkInput) => call(routes.createAccountsLink, { body });
 export const saveCredentials = (body: AccountsCredentials) =>
   call(routes.setAccountsCredentials, { body });
+export const startSignIn = () => call(routes.startAccountsSignIn, {});
+export const finishSignIn = (body: AccountsSignInAnswer) =>
+  call(routes.finishAccountsSignIn, { body });
 export const saveAccountsSettings = (body: AccountsLinkSettings) =>
   call(routes.setAccountsSettings, { body });
 export const endAccounts = () => call(routes.endAccountsLink, {});

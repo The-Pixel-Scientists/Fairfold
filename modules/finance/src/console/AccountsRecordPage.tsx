@@ -77,7 +77,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
     [id],
   );
-  const label = accountsPackages[record.package].label;
+  const { label, journals, codes } = accountsPackages[record.package];
   return (
     <>
       <PageHeader
@@ -133,7 +133,8 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           tone="warning"
           title="Fairfold and your accounts disagree"
           action={
-            file !== null &&
+            journals &&
+            record.difference !== 'voided_there' &&
             canSend && (
               <Button
                 onClick={() =>
@@ -237,6 +238,9 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
                       </>
                     ),
                 },
+                ...(record.putRightAt === null
+                  ? []
+                  : [{ term: 'Marked as put right', value: formatTime(record.putRightAt) }]),
                 ...(record.link === null
                   ? []
                   : [
@@ -280,7 +284,8 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={file !== null || record.kind === 'award'}
+            journal={journals || record.kind === 'award'}
+            codes={codes}
           />
         </Panel>
       )}

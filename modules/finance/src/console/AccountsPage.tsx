@@ -9,6 +9,7 @@ import { currencyName, currencyOf, formatNumber } from '@pixel-scientists/domain
 import {
   BulkActionBar,
   Button,
+  Checkbox,
   DataTable,
   DateInput,
   Disclosure,
@@ -64,6 +65,7 @@ import type {
   ReadyList,
   ReadyRecord,
 } from '../contracts/index.ts';
+import { ReturnAddress, SignIn, SignInAsField } from './accounts-sign-in.tsx';
 import { LineList, useWatch } from './accounts-parts.tsx';
 import {
   leaveOutRecords,
@@ -105,6 +107,8 @@ function Connect({
   const [chosen, setChosen] = useState<AccountsPackageKey>(offered[0] ?? 'practice');
   const [accountName, setAccountName] = useState('');
   const [secret, setSecret] = useState('');
+  const [signInAs, setSignInAs] = useState('');
+  const [testCompany, setTestCompany] = useState(false);
   const [startOn, setStartOn] = useState<string | null>(today());
   const [currency, setCurrency] = useState(overview.currencies[0] ?? 'GBP');
   const [layout, setLayout] = useState<FileStart>('plain');
@@ -119,9 +123,22 @@ function Connect({
         return { package: chosen, currency, layout, ...start };
       case 'xero':
         return { package: chosen, accountName, secret, ...start };
+      case 'quickbooks':
+        return { package: chosen, accountName, secret, testCompany, ...start };
+      case 'intacct':
+        return { package: chosen, accountName, secret, signInAs, currency, ...start };
     }
   };
-  const fields = ['package', 'accountName', 'secret', 'layout', 'currency', 'startOn'];
+  const fields = [
+    'package',
+    'accountName',
+    'secret',
+    'signInAs',
+    'testCompany',
+    'layout',
+    'currency',
+    'startOn',
+  ];
   const form = useSubmit(fields, async () => {
     const linked = await stepUp.run(() => linkAccounts(input()));
     if (linked === null) return;
@@ -155,6 +172,13 @@ function Connect({
           }))}
         />
         {words.credentials && (
+          <Notice tone="info" title={`Try ${words.label} on a test company first`}>
+            This link has been tested against a copy of how {words.label} answers, not yet against
+            live accounts. Use a test company, or send one record and check it before the rest.
+          </Notice>
+        )}
+        {words.signsIn && <ReturnAddress address={overview.returnTo} />}
+        {words.credentials && (
           <>
             <FormField
               id="accountName"
@@ -187,6 +211,21 @@ function Connect({
             </FormField>
           </>
         )}
+        {words.userLabel !== '' && (
+          <SignInAsField
+            value={signInAs}
+            error={form.errorFor('signInAs')}
+            onChange={setSignInAs}
+          />
+        )}
+        {chosen === 'quickbooks' && (
+          <Checkbox
+            id="testCompany"
+            label="This is one of Intuit's test companies"
+            checked={testCompany}
+            onCheckedChange={setTestCompany}
+          />
+        )}
         {chosen === 'file' && (
           <>
             <FormField
@@ -208,25 +247,27 @@ function Connect({
                 ))}
               </Select>
             </FormField>
-            <FormField
-              id="currency"
-              label="Currency your accounts are kept in"
-              error={form.errorFor('currency')}
-            >
-              <Select
-                value={currency}
-                onChange={(event) => {
-                  setCurrency(currencyOf(event.currentTarget.value));
-                }}
-              >
-                {overview.currencies.map((code) => (
-                  <option key={code} value={code}>
-                    {currencyName(code)}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
           </>
+        )}
+        {(chosen === 'file' || chosen === 'intacct') && (
+          <FormField
+            id="currency"
+            label="Currency your accounts are kept in"
+            error={form.errorFor('currency')}
+          >
+            <Select
+              value={currency}
+              onChange={(event) => {
+                setCurrency(currencyOf(event.currentTarget.value));
+              }}
+            >
+              {overview.currencies.map((code) => (
+                <option key={code} value={code}>
+                  {currencyName(code)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
         )}
         <DateInput
           id="startOn"
@@ -400,6 +441,7 @@ function MakeFile({
 /** What stands in Fairfold and is not in the accounts yet, to send or leave out. */
 function Ready({
   list: found,
+  byFile,
   journals,
   onMake,
   canSend,
@@ -407,7 +449,9 @@ function Ready({
   onSent,
 }: {
   list: ReadyList;
-  /** Whether they go in a file, as journals. */
+  /** Whether they go in a file. */
+  byFile: boolean;
+  /** Whether they go as journals. */
   journals: boolean;
   onMake: (input: AccountsFileInput) => Promise<void>;
   canSend: boolean;
@@ -420,7 +464,7 @@ function Ready({
   const picked = found.records.filter((record) => selected.has(keyOf(record)));
   const sendable = picked.filter((record) => record.holds.length === 0);
   return (
-    <Panel title={journals ? 'Ready for a file' : 'Ready to send'}>
+    <Panel title={byFile ? 'Ready for a file' : 'Ready to send'}>
       <PagedToolbar
         list={list}
         search="Name or programme"
@@ -454,7 +498,7 @@ function Ready({
             variant="primary"
             disabled={sendable.length === 0 || sendable.length > MAX_SEND}
             onClick={() => {
-              if (journals) {
+              if (byFile) {
                 void action.run(
                   () => onMake({ upTo: null, records: sendable.map(pickOf) }),
                   () => '',
@@ -477,10 +521,10 @@ function Ready({
               );
             }}
           >
-            {journals ? 'Make a file of ' : 'Send'}
+            {byFile ? 'Make a file of ' : 'Send'}
             {sendable.length === picked.length
-              ? journals && 'these'
-              : `${journals ? '' : ' '}${String(sendable.length)} of them`}
+              ? byFile && 'these'
+              : `${byFile ? '' : ' '}${String(sendable.length)} of them`}
           </Button>
           <Button
             disabled={picked.length === 0}
@@ -493,7 +537,7 @@ function Ready({
         </BulkActionBar>
       )}
       <DataTable
-        caption={`Records ready ${journals ? 'for a file' : 'to send'}, oldest first`}
+        caption={`Records ready ${byFile ? 'for a file' : 'to send'}, oldest first`}
         captionHidden
         columns={readyColumns(journals)}
         rows={found.records}
@@ -512,7 +556,7 @@ function Ready({
           <p className="text-body text-muted">
             {list.key !== ''
               ? 'Nothing matches.'
-              : journals
+              : byFile
                 ? 'Nothing is waiting for a file.'
                 : 'Nothing is waiting to go.'}
           </p>
@@ -556,7 +600,7 @@ function stepsFor({ steps, counts, unmapped }: AccountsOverview, canManage: bool
       to: ACCOUNTS_CODES_PATH,
       link: canManage ? 'Enter them' : 'See the list',
     });
-  } else if (steps.length > 0) {
+  } else if (steps.length > 0 && !steps.includes('sign_in')) {
     found.push({
       key: 'setup',
       tone: 'warning',
@@ -642,7 +686,7 @@ function Linked({
   const canManage = useCan('finance.accounts.manage');
   const action = useAction();
   const navigate = useNavigate();
-  const { journals } = accountsPackages[link.package];
+  const { journals, file } = accountsPackages[link.package];
   const make = async (input: AccountsFileInput) => {
     const made = await makeAccountsFile(input);
     navigate(accountsFilePath(made.id));
@@ -653,11 +697,13 @@ function Linked({
     onChanged(next);
     setRead(ready);
   }, [list.key, onChanged]);
-  const reading = !journals && link.refreshedAt === null && link.status !== 'stopped';
-  useWatch(link.status === 'new' || (!journals && counts.waiting > 0), again);
+  const signedOut = overview.steps.includes('sign_in');
+  const reading = !file && link.refreshedAt === null && link.status !== 'stopped';
+  useWatch(!signedOut && (link.status === 'new' || (!file && counts.waiting > 0)), again);
   const ready = (list: ReadyList) => (
     <Ready
       list={list}
+      byFile={file}
       journals={journals}
       onMake={make}
       canSend={canSend}
@@ -678,7 +724,8 @@ function Linked({
           {accountsProblems[link.problem]}
         </Notice>
       )}
-      {reading ? (
+      {signedOut && <SignIn link={link} returnTo={overview.returnTo} canManage={canManage} />}
+      {signedOut && link.refreshedAt === null ? null : reading ? (
         <Notice
           tone="info"
           title={`Reading your accounts from ${accountsPackages[link.package].label}`}
@@ -691,14 +738,14 @@ function Linked({
             label="Records"
             items={[
               {
-                label: journals ? 'Ready for a file' : 'Ready to send',
+                label: file ? 'Ready for a file' : 'Ready to send',
                 value: formatNumber(counts.ready),
                 detail:
                   counts.held === 0
                     ? `Since ${formatDate(link.settings.startOn)}`
                     : `${formatNumber(counts.held)} more need something first`,
               },
-              journals
+              file
                 ? {
                     label: 'In a file',
                     value: formatNumber(counts.waiting),
@@ -708,7 +755,7 @@ function Linked({
               {
                 label: 'In your accounts',
                 value: formatNumber(counts.sent),
-                detail: journals
+                detail: file
                   ? 'In files marked as imported'
                   : link.checkedAt === null
                     ? 'Not checked yet'
@@ -718,7 +765,7 @@ function Linked({
             ]}
           />
           <StepList steps={stepsFor(overview, canManage)} />
-          {journals && canSend && overview.steps.length === 0 && counts.ready > 0 && (
+          {file && canSend && overview.steps.length === 0 && counts.ready > 0 && (
             <MakeFile waiting={counts.ready} onMake={make} />
           )}
           {read === null ? (
@@ -728,7 +775,7 @@ function Linked({
           ) : (
             ready(read)
           )}
-          {canSend && !journals && (
+          {canSend && !file && !signedOut && (
             <p className="flex flex-wrap items-center gap-3 text-body text-muted">
               What your accounts say is read once a day.
               <Button

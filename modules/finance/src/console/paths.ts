@@ -15,6 +15,7 @@ export const ACCOUNTS_RECORDS_PATH = '/payments/accounts/records';
 export const ACCOUNTS_SETTINGS_PATH = '/payments/accounts/settings';
 export const ACCOUNTS_CODES_PATH = '/payments/accounts/codes';
 export const ACCOUNTS_LAYOUT_PATH = '/payments/accounts/layout';
+export { ACCOUNTS_CONNECTED_PATH } from '../contracts/index.ts';
 export const ACCOUNTS_FILES_PATH = '/payments/accounts/files';
 
 export const owedPath = (owedId: string) => `/payments/owed/${owedId}`;

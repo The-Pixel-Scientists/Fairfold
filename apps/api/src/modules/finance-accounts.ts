@@ -9,11 +9,14 @@
 
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { ACCOUNTS_CONNECTED_PATH } from '@pixel-scientists/finance/contracts';
 import {
   linkToCheck,
   openPackages,
+  openSignIns,
   workOnLink,
   type AccountsParts,
+  type AccountsPlace,
 } from '@pixel-scientists/finance/server';
 import { projectUses } from '@pixel-scientists/dca/server';
 import { fundParts } from '@pixel-scientists/funds/server';
@@ -21,7 +24,12 @@ import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
-import { credentialKeys, openCredential, sealCredential } from '../platform/credentials.ts';
+import {
+  credentialKeys,
+  openCredential,
+  sealCredential,
+  type CredentialKeys,
+} from '../platform/credentials.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
@@ -47,19 +55,70 @@ export const accountsScanQueue = defineQueue(
   z.strictObject({ slot: idSchema }),
 );
 
-const placeOf = ({ tenantId, linkId }: { tenantId: string; linkId: string }) => ({
+const placeOf = ({ tenantId, linkId }: AccountsPlace) => ({
   table: 'finance.accounts_link',
   rowId: linkId,
   tenantId,
 });
 
-const keysFor = ({ settings }: Pick<ModuleDependencies, 'settings'>) =>
+/** A key for each thing kept, so that one is never opened as another. */
+const purposes = {
+  credential: 'tps-finance-accounts-link-credential',
+  signIn: 'tps-finance-accounts-link-sign-in',
+  note: 'tps-finance-accounts-link-sign-in-note',
+} as const;
+
+const keysFor = (
+  { settings }: Pick<ModuleDependencies, 'settings'>,
+  purpose: keyof typeof purposes,
+) =>
   settings.connect === undefined
     ? undefined
-    : credentialKeys(settings.connect.secret, 'tps-finance-accounts-link-credential');
+    : credentialKeys(settings.connect.secret, purposes[purpose]);
+
+/** How long a member has to sign in to the package and come back. */
+const NOTE_MINUTES = 15;
+
+const noteSchema = z.strictObject({ member: idSchema, until: z.number() });
+
+/**
+ * What a member's browser takes to the package and brings back (ADR 0120):
+ * who began, and until when, sealed for their link. Only a note made for
+ * this member and this link opens, so an answer that someone else began,
+ * or was sent, is not taken.
+ */
+export function signInNotes(keys: CredentialKeys, now: () => number) {
+  return {
+    note(place: AccountsPlace, memberId: string): string {
+      const words = JSON.stringify({ member: memberId, until: now() + NOTE_MINUTES * 60_000 });
+      const { sealed, keyVersion } = sealCredential(keys, placeOf(place), words);
+      return `${String(keyVersion)}.${sealed.toString('base64url')}`;
+    },
+    isNote(place: AccountsPlace, memberId: string, note: string): boolean {
+      const [, version, sealed] = /^([0-9]{1,7})\.([A-Za-z0-9_-]+)$/.exec(note) ?? [];
+      if (version === undefined || sealed === undefined) return false;
+      try {
+        const words = openCredential(
+          keys,
+          placeOf(place),
+          Buffer.from(sealed, 'base64url'),
+          Number(version),
+        );
+        const { member, until } = noteSchema.parse(JSON.parse(words));
+        return member === memberId && until >= now();
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+type Tables = { 'app.tenant': { id: string; slug: string } };
 
 export function accountsParts(deps: ModuleDependencies): AccountsParts {
-  const keys = keysFor(deps);
+  const keys = keysFor(deps, 'credential');
+  const signInKeys = keysFor(deps, 'signIn');
+  const noteKeys = keysFor(deps, 'note');
   return {
     async awards(tx) {
       if (!(await switchedOn(tx, 'grants'))) return [];
@@ -96,6 +155,22 @@ export function accountsParts(deps: ModuleDependencies): AccountsParts {
       keys === undefined
         ? undefined
         : (place, secret) => sealCredential(keys, placeOf(place), secret),
+    signIn:
+      signInKeys === undefined || noteKeys === undefined
+        ? undefined
+        : {
+            seal: (place, words) => sealCredential(signInKeys, placeOf(place), words),
+            ...signInNotes(noteKeys, () => Date.now()),
+          },
+    async returnTo(tx) {
+      const { slug } = await tx
+        .$extendTables<Tables>()
+        .selectFrom('app.tenant')
+        .select('slug')
+        .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])))
+        .executeTakeFirstOrThrow();
+      return `${deps.agents.consoleBase}/${slug}${ACCOUNTS_CONNECTED_PATH}`;
+    },
     async queue(tx, context, work) {
       await sendJob(tx, accountsWorkQueue, work, {
         sender: deps.jobs,
@@ -107,8 +182,11 @@ export function accountsParts(deps: ModuleDependencies): AccountsParts {
 }
 
 export function accountsJobs(deps: ModuleDependencies): readonly ModuleJob[] {
-  const keys = keysFor(deps);
-  const open = openPackages((...args) => deps.outbound.fetch(...args));
+  const keys = keysFor(deps, 'credential');
+  const signInKeys = keysFor(deps, 'signIn');
+  const send: typeof fetch = (...args) => deps.outbound.fetch(...args);
+  const open = openPackages(send);
+  const openSignIn = openSignIns(send);
   return [
     {
       queue: accountsScanQueue,
@@ -131,11 +209,20 @@ export function accountsJobs(deps: ModuleDependencies): readonly ModuleJob[] {
           trx,
           {
             open,
+            openSignIn,
             unseal:
               keys === undefined
                 ? undefined
                 : (place, sealed, keyVersion) =>
                     openCredential(keys, placeOf(place), sealed, keyVersion),
+            signIn:
+              signInKeys === undefined
+                ? undefined
+                : {
+                    seal: (place, words) => sealCredential(signInKeys, placeOf(place), words),
+                    unseal: (place, sealed, keyVersion) =>
+                      openCredential(signInKeys, placeOf(place), sealed, keyVersion),
+                  },
             names: partyLabels,
             audit: (event) =>
               recordAudit(

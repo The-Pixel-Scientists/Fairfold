@@ -28,6 +28,7 @@ const bank = line({ account: standInBank, bank: true });
 
 const record = (change: Partial<OutgoingRecord> = {}): OutgoingRecord => ({
   id: 'record-1',
+  attempt: 0,
   kind: 'payment',
   number: 'FF-ABCDEF0001',
   dated: '2026-11-03',
@@ -41,6 +42,7 @@ const record = (change: Partial<OutgoingRecord> = {}): OutgoingRecord => ({
   lines: [line(), bank],
   settles: null,
   arriveAs: 'draft',
+  journalId: null,
   ...change,
 });
 
@@ -137,7 +139,7 @@ describe('the accounts and categories', () => {
 });
 
 describe('a payee', () => {
-  const party = { id: 'party-1', name: 'Riverside "Community" Trust' };
+  const party = { id: 'party-1', name: 'Riverside "Community" Trust', side: 'payee' } as const;
 
   it('is made once, and found by our id after that', async () => {
     const id = await client.contact(party);
@@ -289,11 +291,12 @@ describe('sending', () => {
     const invoice = await client.create(
       record({ id: 'record-3', kind: 'owed', number: 'FF-ABCDEF0003', lines: [line()] }),
     );
+    const dated = '2026-11-03';
     const asked = [
-      { kind: 'payment', number: 'FF-ABCDEF0001', settles: null },
-      { kind: 'award', number: 'FF-ABCDEF0002', settles: null },
-      { kind: 'owed', number: 'FF-ABCDEF0003', settles: null },
-      { kind: 'payment', number: 'FF-ABCDEF0009', settles: null },
+      { kind: 'payment', number: 'FF-ABCDEF0001', dated, settles: null },
+      { kind: 'award', number: 'FF-ABCDEF0002', dated, settles: null },
+      { kind: 'owed', number: 'FF-ABCDEF0003', dated, settles: null },
+      { kind: 'payment', number: 'FF-ABCDEF0009', dated, settles: null },
     ] as const;
     expect(await client.find(asked)).toEqual(
       new Map([

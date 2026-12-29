@@ -18,6 +18,8 @@ import {
   type AccountsLinkSettings,
   type AccountsMappingInput,
   type AccountsOverview,
+  type AccountsSignIn,
+  type AccountsSignInAnswer,
   type AccountsStep,
   type FinanceMessage,
   type FinanceRefusal,
@@ -36,6 +38,7 @@ import {
 import { readOwedSettings } from '../owed-settings.ts';
 import { currenciesOf } from '../requests.ts';
 import type { PackageItem } from './coding.ts';
+import { quickbooksAddress } from './quickbooks.ts';
 import { mappingKey, openLink, readItems, readMappings, readState } from './state.ts';
 
 const LINK = 'finance.accounts_link';
@@ -45,6 +48,7 @@ const START: Omit<AccountsLinkSettings, 'startOn'> = {
   sends: ['payments', 'returns', 'repayments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
+  journalId: null,
   accounts: {
     grants: null,
     work: null,
@@ -65,15 +69,24 @@ const columnsOf = (settings: AccountsLinkSettings) => ({
   accounts: settings.accounts,
   programme_category_id: settings.programmeCategoryId,
   fund_category_id: settings.fundCategoryId,
+  journal_id: settings.journalId,
 });
 
-function stepsFor({ package: key, refreshedAt, settings }: AccountsLink): AccountsStep[] {
+/** Every column a member's sign-in to the package is kept in, emptied. */
+const NO_SIGN_IN = {
+  sealed_sign_in: null,
+  sign_in_key_version: null,
+  sign_in_until: null,
+} as const;
+
+function stepsFor({ package: key, signedIn, refreshedAt, settings }: AccountsLink): AccountsStep[] {
   const { sends, accounts } = settings;
-  const { journals } = accountsPackages[key];
+  const { journals, file, signsIn, picksJournal } = accountsPackages[key];
   const has = (...some: AccountsLinkSettings['sends']) => some.some((one) => sends.includes(one));
   const steps: AccountsStep[] = [];
   // Until there are codes there is nothing to choose from.
-  if (journals && refreshedAt === null) return ['codes'];
+  if (file && refreshedAt === null) return ['codes'];
+  if (signsIn && !signedIn) return ['sign_in'];
   if (sends.length === 0) steps.push('sends');
   if (accounts.grants === null && has('awards', 'payments', 'returns', 'repayments')) {
     steps.push('grants_account');
@@ -83,6 +96,7 @@ function stepsFor({ package: key, refreshedAt, settings }: AccountsLink): Accoun
     steps.push('bank_account');
   }
   if (journals && accounts.receivable === null && has('owed')) steps.push('receivable_account');
+  if (picksJournal && settings.journalId === null) steps.push('journal');
   return steps;
 }
 
@@ -101,10 +115,12 @@ export function linkHandlers(deps: FinanceDependencies) {
   async function overview(tx: Tx): Promise<AccountsOverview> {
     const canKeepCredentials = accounts.seal !== undefined;
     const currencies = await currenciesOf(tx);
+    const returnTo = await accounts.returnTo(tx);
     const link = await openLink(tx);
     if (link === null) {
       return {
         link,
+        returnTo,
         canKeepCredentials,
         currencies,
         steps: [],
@@ -133,6 +149,7 @@ export function linkHandlers(deps: FinanceDependencies) {
     ];
     return {
       link,
+      returnTo,
       canKeepCredentials,
       currencies,
       steps: stepsFor(link),
@@ -158,13 +175,22 @@ export function linkHandlers(deps: FinanceDependencies) {
     accounts.queue(tx, context, { linkId, task: 'refresh', tries: 0 });
 
   /** The credentials as they are kept, sealed for this link alone. */
-  async function sealed(tx: Tx, linkId: string, { accountName, secret }: AccountsCredentials) {
+  async function sealed(
+    tx: Tx,
+    linkId: string,
+    { accountName, secret, signInAs }: AccountsCredentials,
+  ) {
     if (accounts.seal === undefined) throw refuse('accountsNotSetUp');
     const { sealed: value, keyVersion } = accounts.seal(
       { tenantId: await tenantOf(tx), linkId },
       secret,
     );
-    return { account_name: accountName, sealed_secret: value, key_version: keyVersion };
+    return {
+      account_name: accountName,
+      sealed_secret: value,
+      key_version: keyVersion,
+      sign_in_as: signInAs,
+    };
   }
 
   async function createAccountsLink({
@@ -174,7 +200,10 @@ export function linkHandlers(deps: FinanceDependencies) {
   }: Args<{ body: AccountsLinkInput }>): Promise<AccountsOverview> {
     if ((await openLink(tx, true)) !== null) throw refuse('accountsLinked');
     const id = deps.newId();
-    const credentials = body.package === 'xero' ? await sealed(tx, id, body) : {};
+    const credentials =
+      'secret' in body
+        ? await sealed(tx, id, { ...body, signInAs: 'signInAs' in body ? body.signInAs : null })
+        : {};
     // There is nobody to connect to, so a file's link works from the start.
     const file =
       body.package === 'file'
@@ -183,8 +212,18 @@ export function linkHandlers(deps: FinanceDependencies) {
             organisation_currency: body.currency,
             file_layout: JSON.stringify(startingLayout(body.layout)),
           }
-        : {};
-    const { accounts: chosen, ...settings } = columnsOf({ ...START, startOn: body.startOn });
+        : {
+            // Sage Intacct does not say which currency its accounts are kept in.
+            ...('currency' in body ? { organisation_currency: body.currency } : {}),
+            ...('testCompany' in body ? { test_company: body.testCompany } : {}),
+          };
+    const { drafts, file: isFile, signsIn } = accountsPackages[body.package];
+    const { accounts: chosen, ...settings } = columnsOf({
+      ...START,
+      // One that takes no drafts is sent records ready to use. A file says nothing of it.
+      ...(drafts || isFile ? {} : { arriveAs: 'approved' }),
+      startOn: body.startOn,
+    });
     try {
       await financeDb(tx)
         .insertInto(LINK)
@@ -215,7 +254,8 @@ export function linkHandlers(deps: FinanceDependencies) {
         [`${LINK}.start_on`]: { after: body.startOn },
       },
     });
-    if (!accountsPackages[body.package].journals) await refresh(tx, context, id);
+    // There is nothing to ask of a file, nor of a package that no one has signed in to.
+    if (!isFile && !signsIn) await refresh(tx, context, id);
     return overview(tx);
   }
 
@@ -225,11 +265,18 @@ export function linkHandlers(deps: FinanceDependencies) {
     input: { body },
   }: Args<{ body: AccountsCredentials }>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
-    if (!accountsPackages[link.package].credentials) throw refuse('accountsNoLink');
+    const { credentials, signsIn, userLabel } = accountsPackages[link.package];
+    if (!credentials) throw refuse('accountsNoLink');
+    if ((userLabel === '') !== (body.signInAs === null)) {
+      throw field('signInAs', financeMessages.accountsSignInAs);
+    }
+    // A sign-in is to one app, so another app's client ID needs a new one.
+    const signedOut = signsIn && link.accountName !== body.accountName;
     await financeDb(tx)
       .updateTable(LINK)
       .set({
         ...(await sealed(tx, link.id, body)),
+        ...(signedOut ? NO_SIGN_IN : {}),
         status: 'new',
         problem: null,
         updated_by: context.membership.id,
@@ -242,6 +289,78 @@ export function linkHandlers(deps: FinanceDependencies) {
       changes: {
         [`${LINK}.account_name`]: { before: link.accountName, after: body.accountName },
         [`${LINK}.sealed_secret`]: {},
+        ...(link.signInAs === body.signInAs
+          ? {}
+          : { [`${LINK}.sign_in_as`]: { before: link.signInAs, after: body.signInAs } }),
+      },
+    });
+    if (!signsIn || (link.signedIn && !signedOut)) await refresh(tx, context, link.id);
+    return overview(tx);
+  }
+
+  /** The open link to a package that a member signs in to, and what seals that. */
+  async function signsInTo(tx: Tx) {
+    const link = await linked(tx, true);
+    if (!accountsPackages[link.package].signsIn || link.accountName === null) {
+      throw refuse('accountsNoSignIn');
+    }
+    const { signIn } = accounts;
+    if (signIn === undefined) throw refuse('accountsNotSetUp');
+    const place = { tenantId: await tenantOf(tx), linkId: link.id };
+    return { link, clientId: link.accountName, signIn, place };
+  }
+
+  /** Where to send this member to sign in, with a note only they can come back with. */
+  async function startAccountsSignIn({ tx, context }: Args<unknown>): Promise<AccountsSignIn> {
+    const { clientId, signIn, place } = await signsInTo(tx);
+    const state = signIn.note(place, context.membership.id);
+    return { address: quickbooksAddress(clientId, await accounts.returnTo(tx), state) };
+  }
+
+  /** Keeps the code the member came back with. The worker swaps it for tokens. */
+  async function finishAccountsSignIn({
+    tx,
+    context,
+    input: { body },
+  }: Args<{ body: AccountsSignInAnswer }>): Promise<AccountsOverview> {
+    const { link, signIn, place } = await signsInTo(tx);
+    if (!signIn.isNote(place, context.membership.id, body.state)) {
+      throw refuse('accountsSignInOld');
+    }
+    const { company_id: before } = await financeDb(tx)
+      .selectFrom(LINK)
+      .select('company_id')
+      .where('id', '=', link.id)
+      .executeTakeFirstOrThrow();
+    // Its accounts and what was sent are one company's. Another needs a link of its own.
+    if (link.refreshedAt !== null && before !== null && before !== body.companyId) {
+      throw refuse('accountsOtherCompany');
+    }
+    const kept = signIn.seal(
+      place,
+      JSON.stringify({ code: body.code, returnTo: await accounts.returnTo(tx) }),
+    );
+    await financeDb(tx)
+      .updateTable(LINK)
+      .set((eb) => ({
+        company_id: body.companyId,
+        sealed_sign_in: kept.sealed,
+        sign_in_key_version: kept.keyVersion,
+        sign_in_until: null,
+        signed_in_at: eb.fn<Date>('now', []),
+        signed_in_by: context.membership.id,
+        status: 'new',
+        problem: null,
+        updated_by: context.membership.id,
+      }))
+      .where('id', '=', link.id)
+      .execute();
+    await context.audit.record({
+      action: 'finance.accounts_link.signed_in',
+      entityId: link.id,
+      changes: {
+        [`${LINK}.company_id`]: { before, after: body.companyId },
+        [`${LINK}.sealed_sign_in`]: {},
       },
     });
     await refresh(tx, context, link.id);
@@ -259,10 +378,16 @@ export function linkHandlers(deps: FinanceDependencies) {
     const link = await linked(tx, true);
     const items = await readItems(tx, link.id);
     const { grants, work, payable, bank, returned, receivable } = body.accounts;
-    const { journals } = accountsPackages[link.package];
+    const { journals, file, drafts, picksJournal } = accountsPackages[link.package];
     const checks: readonly [boolean, string, FinanceMessage][] = [
       // A journal is not a bill, and an invoice needs no account of its own.
       [!journals || body.paymentsAs === 'spend', 'paymentsAs', financeMessages.accountsAs],
+      [drafts || file || body.arriveAs === 'approved', 'arriveAs', financeMessages.accountsAs],
+      [
+        holds(items, 'journal', body.journalId) && (picksJournal || body.journalId === null),
+        'journalId',
+        financeMessages.accountsJournal,
+      ],
       [
         holds(items, 'account', receivable) && (journals || receivable === null),
         'accounts.receivable',
@@ -315,6 +440,7 @@ export function linkHandlers(deps: FinanceDependencies) {
         problem: null,
         sealed_secret: null,
         key_version: null,
+        ...NO_SIGN_IN,
         ended_at: eb.fn<Date>('now', []),
         ended_by: context.membership.id,
         updated_by: context.membership.id,
@@ -332,7 +458,9 @@ export function linkHandlers(deps: FinanceDependencies) {
   /** Asks the package for its accounts and categories again, and gets a stopped link going. */
   async function refreshAccountsLink({ tx, context }: Args<unknown>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
-    if (accountsPackages[link.package].journals) throw refuse('accountsIsFile');
+    const { file, signsIn } = accountsPackages[link.package];
+    if (file) throw refuse('accountsIsFile');
+    if (signsIn && !link.signedIn) throw refuse('accountsNotSignedIn');
     if (link.status === 'stopped') {
       await financeDb(tx)
         .updateTable(LINK)
@@ -381,6 +509,7 @@ export function linkHandlers(deps: FinanceDependencies) {
     return {
       accounts: of('account'),
       banks: of('bank'),
+      journals: of('journal'),
       categories: of('category').map((category) => ({
         ...category,
         options: of('option', category.id),
@@ -469,6 +598,8 @@ export function linkHandlers(deps: FinanceDependencies) {
       getAccountsOverview: ({ tx }: Args<unknown>) => overview(tx),
       createAccountsLink,
       setAccountsCredentials,
+      startAccountsSignIn,
+      finishAccountsSignIn,
       setAccountsSettings,
       endAccountsLink,
       refreshAccountsLink,

@@ -55,6 +55,7 @@ export const financeAuditActions = defineAuditActions('finance', [
   // The link to the accounts package (issue 389).
   'finance.accounts_link.created',
   'finance.accounts_link.credentials_changed',
+  'finance.accounts_link.signed_in',
   'finance.accounts_link.changed',
   'finance.accounts_link.codes_changed',
   'finance.accounts_link.ended',

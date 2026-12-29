@@ -58,6 +58,7 @@ import type {
   PaymentsAs,
 } from '../contracts/index.ts';
 import { useWatch } from './accounts-parts.tsx';
+import { SignIn, SignInAsField, SignInButton } from './accounts-sign-in.tsx';
 import { codeFrom } from './code-list.ts';
 import {
   endAccounts,
@@ -86,20 +87,24 @@ const entries = <K extends string, V>(record: Readonly<Record<K, V>>) =>
 /**
  * An account by its code and name. A bank account read from a package has an
  * id of the package's own for a code, so it goes by name, and so does an
- * account on a list with no codes, whose code was made from its name.
+ * account on a list with no codes, whose code was made from its name, and
+ * every account of a package that has no `codes`.
  */
-const nameOf = ({ id, name, class: group }: AccountsItem) =>
-  group === 'bank' || id === codeFrom(name) ? name : `${id} ${name}`;
+const nameOf = ({ id, name, class: group }: AccountsItem, codes: boolean) =>
+  !codes || group === 'bank' || id === codeFrom(name) ? name : `${id} ${name}`;
 
 /** A choice of account, by its code and name, grouped as the package groups them. */
 function AccountSelect({
   value,
   items,
+  codes,
   empty,
   onChange,
 }: {
   value: string | null;
   items: readonly AccountsItem[];
+  /** Whether people know them by their codes. */
+  codes: boolean;
   /** What choosing none means. */
   empty: string;
   onChange: (value: string | null) => void;
@@ -107,7 +112,7 @@ function AccountSelect({
   const groups = Map.groupBy(items, (item) => item.class ?? '');
   const option = (item: AccountsItem) => (
     <option key={item.id} value={item.id}>
-      {nameOf(item)}
+      {nameOf(item, codes)}
     </option>
   );
   return (
@@ -128,7 +133,9 @@ function AccountSelect({
         ),
       )}
       {value !== null && !items.some(({ id }) => id === value) && (
-        <option value={value}>{value} (no longer in your accounts)</option>
+        <option value={value}>
+          {codes ? `${value} (no longer in your accounts)` : 'One no longer in your accounts'}
+        </option>
       )}
     </Select>
   );
@@ -147,6 +154,7 @@ const FIELDS = [
   'accounts.receivable',
   'programmeCategoryId',
   'fundCategoryId',
+  'journalId',
 ] as const;
 
 function SettingsForm({
@@ -186,12 +194,12 @@ function SettingsForm({
       </Select>
     </FormField>
   );
-  const { journals } = accountsPackages[link.package];
+  const { journals, file, drafts, codes, picksJournal, categoryLabel } =
+    accountsPackages[link.package];
   const wanted = (purpose: AccountsPurpose) =>
     purpose === 'payable'
       ? draft.sends.includes('awards')
       : purpose !== 'receivable' || draft.sends.includes('owed');
-  const categoryWord = journals ? 'Category' : 'Tracking category';
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
@@ -233,10 +241,18 @@ function SettingsForm({
               }))}
             />
           )}
-          {!journals && (
+          {!file && !drafts && (
+            <p className="text-body text-muted">
+              {accountsPackages[link.package].label} keeps no drafts of these, so everything you
+              send counts in your accounts as soon as it arrives.
+            </p>
+          )}
+          {drafts && (
             <RadioGroup
               id="arriveAs"
-              legend="How journals, bills and invoices arrive"
+              legend={
+                journals ? 'How journal entries arrive' : 'How journals, bills and invoices arrive'
+              }
               name="arriveAs"
               value={draft.arriveAs}
               error={form.errorFor('arriveAs')}
@@ -264,6 +280,24 @@ function SettingsForm({
       </Panel>
       <Panel title="Where it goes">
         <div className="flex max-w-2xl flex-col gap-5">
+          {picksJournal && (
+            <FormField
+              id="journalId"
+              label="Journal"
+              hint="The journal every entry goes in."
+              error={form.errorFor('journalId')}
+            >
+              <AccountSelect
+                value={draft.journalId}
+                items={choices.journals}
+                codes={codes}
+                empty="Not chosen yet"
+                onChange={(journalId) => {
+                  set({ journalId });
+                }}
+              />
+            </FormField>
+          )}
           {purposesOf(link.package)
             .filter(wanted)
             .map((purpose) => (
@@ -277,6 +311,7 @@ function SettingsForm({
                 <AccountSelect
                   value={draft.accounts[purpose]}
                   items={purpose === 'bank' ? choices.banks : choices.accounts}
+                  codes={codes}
                   empty={
                     purpose === 'returned' ? 'Take it off the cost of the grant' : 'Not chosen yet'
                   }
@@ -290,12 +325,12 @@ function SettingsForm({
             <>
               {category(
                 'programmeCategoryId',
-                `${categoryWord} for programmes`,
+                `${categoryLabel} for programmes`,
                 'Each programme is then matched to one of its options below.',
               )}
               {category(
                 'fundCategoryId',
-                `${categoryWord} for funds`,
+                `${categoryLabel} for funds`,
                 'Each fund is then matched to one of its options below.',
               )}
             </>
@@ -335,6 +370,7 @@ function MappingDialog({
 }) {
   const [accountCode, setAccountCode] = useState(mapping.accountCode);
   const [optionId, setOptionId] = useState(mapping.optionId);
+  const { label, file, codes, categoryLabel } = accountsPackages[link.package];
   const category = choices.categories.find(
     ({ id }) => id === categoryFor(link.settings, mapping.subject),
   );
@@ -355,6 +391,7 @@ function MappingDialog({
         <AccountSelect
           value={accountCode}
           items={choices.accounts}
+          codes={codes}
           empty="The general account"
           onChange={setAccountCode}
         />
@@ -364,9 +401,9 @@ function MappingDialog({
           id="optionId"
           label={category.name}
           hint={
-            accountsPackages[link.package].journals
+            file
               ? 'One of its options. Add it to your account codes first if it is not here.'
-              : `One of the options of this tracking category. Add it in ${accountsPackages[link.package].label} first if it is not here, then read your accounts again.`
+              : `One of the options of this ${categoryLabel.toLowerCase()}. Add it in ${label} first if it is not here, then read your accounts again.`
           }
           error={form.errorFor('optionId')}
         >
@@ -405,9 +442,11 @@ function Mappings({
   onSaved: (choices: AccountsChoices) => void;
 }) {
   const [open, setOpen] = useState<Mapping | null>(null);
+  const { codes } = accountsPackages[link.package];
   const accountName = (code: string) => {
     const found = choices.accounts.find(({ id }) => id === code);
-    return found === undefined ? `${code} (no longer there)` : nameOf(found);
+    if (found !== undefined) return nameOf(found, codes);
+    return codes ? `${code} (no longer there)` : 'No longer there';
   };
   const optionName = (id: string) =>
     choices.categories.flatMap(({ options }) => options).find((option) => option.id === id)?.name ??
@@ -507,7 +546,11 @@ function Mappings({
       { header: 'Name', value: ({ name }) => name },
       { header: 'Code', value: ({ code }) => code ?? '' },
       { header: 'What it is', value: ({ subject }) => mappingSubjects[subject] },
-      { header: 'Account', value: ({ accountCode }) => accountCode ?? '' },
+      {
+        header: 'Account',
+        value: ({ accountCode }) =>
+          accountCode === null ? '' : codes ? accountCode : accountName(accountCode),
+      },
       {
         header: 'Category option',
         value: ({ optionId }) => (optionId === null ? '' : optionName(optionId)),
@@ -566,8 +609,9 @@ function CredentialsDialog({
   const words = accountsPackages[link.package];
   const [accountName, setAccountName] = useState(link.accountName ?? '');
   const [secret, setSecret] = useState('');
-  const form = useSubmit(['accountName', 'secret'], async () => {
-    const saved = await stepUp.run(() => saveCredentials({ accountName, secret }));
+  const [signInAs, setSignInAs] = useState(link.signInAs);
+  const form = useSubmit(['accountName', 'secret', 'signInAs'], async () => {
+    const saved = await stepUp.run(() => saveCredentials({ accountName, secret, signInAs }));
     if (saved !== null) onSaved(saved);
   });
   return (
@@ -579,7 +623,14 @@ function CredentialsDialog({
       paused={stepUp.asking}
       onClose={onClose}
     >
-      <FormField id="accountName" label={words.accountLabel} error={form.errorFor('accountName')}>
+      <FormField
+        id="accountName"
+        label={words.accountLabel}
+        {...(words.signsIn
+          ? { hint: `For another app, someone has to sign in to ${words.label} again after this.` }
+          : {})}
+        error={form.errorFor('accountName')}
+      >
         <Input
           value={accountName}
           autoComplete="off"
@@ -604,6 +655,13 @@ function CredentialsDialog({
           }}
         />
       </FormField>
+      {words.userLabel !== '' && (
+        <SignInAsField
+          value={signInAs ?? ''}
+          error={form.errorFor('signInAs')}
+          onChange={setSignInAs}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -627,9 +685,13 @@ function EndDialog({
     <FormDialog
       title={`End the link to ${accountsPackages[link.package].label}`}
       description={`${
-        accountsPackages[link.package].journals
+        accountsPackages[link.package].file
           ? 'No more files can be made, and your codes and the layout go with it. Import or take back any file you have not dealt with first.'
-          : 'Nothing more is sent and the credentials are deleted.'
+          : `Nothing more is sent and the credentials are deleted.${
+              accountsPackages[link.package].signsIn
+                ? ` Disconnect the app in ${accountsPackages[link.package].label} as well.`
+                : ''
+            }`
       } What is already in your accounts stays there. If you link again, start from a later date, or what was sent before will be offered a second time.`}
       submit="End the link"
       tone="danger"
@@ -642,12 +704,15 @@ function EndDialog({
 
 function Connection({
   link,
+  signedOut,
   canManage,
   stepUp,
   action,
   onChanged,
 }: {
   link: AccountsLink;
+  /** Whether someone has to sign in to the package before anything is read or sent. */
+  signedOut: boolean;
   canManage: boolean;
   stepUp: StepUp;
   action: Action;
@@ -681,21 +746,26 @@ function Connection({
           ...(link.accountName === null
             ? []
             : [{ term: words.accountLabel, value: link.accountName }]),
+          ...(link.signInAs === null ? [] : [{ term: words.userLabel, value: link.signInAs }]),
+          ...(link.testCompany ? [{ term: 'Company', value: 'A test company' }] : []),
+          ...(words.signsIn
+            ? [{ term: `Signed in to ${words.label}`, value: link.signedIn ? 'Yes' : 'No' }]
+            : []),
           {
-            term: words.journals ? 'Codes entered' : 'Accounts read',
+            term: words.file ? 'Codes entered' : 'Accounts read',
             value: link.refreshedAt === null ? 'Not yet' : formatTime(link.refreshedAt),
           },
           { term: 'Linked', value: formatTime(link.createdAt) },
         ]}
       />
       <div className="flex flex-wrap gap-2">
-        {words.journals && (
+        {words.file && (
           <>
             <LinkButton to={ACCOUNTS_CODES_PATH}>Your account codes</LinkButton>
             <LinkButton to={ACCOUNTS_LAYOUT_PATH}>Layout of the file</LinkButton>
           </>
         )}
-        {canRead && !words.journals && (
+        {canRead && !words.file && !signedOut && (
           <Button
             onClick={() =>
               void action.run(refreshAccounts, (overview) => {
@@ -707,6 +777,7 @@ function Connection({
             Read the accounts again
           </Button>
         )}
+        {canManage && words.signsIn && !signedOut && <SignInButton link={link} again />}
         {canManage && words.credentials && (
           <Button
             onClick={() => {
@@ -754,13 +825,17 @@ function Connection({
   );
 }
 
-const named = (item: AccountsItem | null, code: string) =>
-  item === null ? `${code} (no longer in your accounts)` : nameOf(item);
+function named(items: readonly AccountsItem[], code: string | null, codes: boolean): string {
+  if (code === null) return 'Not chosen';
+  const item = items.find(({ id }) => id === code);
+  if (item !== undefined) return nameOf(item, codes);
+  return codes ? `${code} (no longer in your accounts)` : 'One no longer in your accounts';
+}
 
 /** What the settings are, for a member who may not change them. */
 function SettingsShown({ link, choices }: { link: AccountsLink; choices: AccountsChoices }) {
   const { settings } = link;
-  const { journals } = accountsPackages[link.package];
+  const { journals, drafts, codes, picksJournal } = accountsPackages[link.package];
   return (
     <Panel title="What is sent, and where">
       <SummaryList
@@ -772,23 +847,22 @@ function SettingsShown({ link, choices }: { link: AccountsLink; choices: Account
                 ? 'Nothing yet'
                 : settings.sends.map((send) => accountsSends[send].label).join(', '),
           },
-          ...(journals
-            ? []
-            : [
-                { term: 'Payments', value: paymentsAs[settings.paymentsAs].label },
-                { term: 'Journals, bills and invoices', value: arriveAs[settings.arriveAs].label },
-              ]),
+          ...(journals ? [] : [{ term: 'Payments', value: paymentsAs[settings.paymentsAs].label }]),
+          ...(drafts
+            ? [
+                {
+                  term: journals ? 'Journal entries' : 'Journals, bills and invoices',
+                  value: arriveAs[settings.arriveAs].label,
+                },
+              ]
+            : []),
+          ...(picksJournal
+            ? [{ term: 'Journal', value: named(choices.journals, settings.journalId, codes) }]
+            : []),
           ...purposesOf(link.package).map((purpose) => {
             const { label } = accountsPurposes[purpose];
-            const code = settings.accounts[purpose];
             const items = purpose === 'bank' ? choices.banks : choices.accounts;
-            return {
-              term: label,
-              value:
-                code === null
-                  ? 'Not chosen'
-                  : named(items.find(({ id }) => id === code) ?? null, code),
-            };
+            return { term: label, value: named(items, settings.accounts[purpose], codes) };
           }),
         ]}
       />
@@ -808,7 +882,8 @@ function Settings({ loaded }: { loaded: Loaded }) {
   const read = useCallback(async () => {
     setNow(await loadAccountsSettings());
   }, []);
-  useWatch(link?.status === 'new', read);
+  const signedOut = overview.steps.includes('sign_in');
+  useWatch(link?.status === 'new' && !signedOut, read);
   const changed = (next: AccountsOverview) => {
     setNow((before) => ({ ...before, overview: next }));
   };
@@ -825,8 +900,10 @@ function Settings({ loaded }: { loaded: Loaded }) {
   return (
     <>
       {action.said}
+      {signedOut && <SignIn link={link} returnTo={overview.returnTo} canManage={canManage} />}
       <Connection
         link={link}
+        signedOut={signedOut}
         canManage={canManage}
         stepUp={stepUp}
         action={action}

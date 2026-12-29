@@ -15,8 +15,6 @@
 // what went before is looked up by number first, so a job that is run
 // again makes nothing twice.
 
-import { currencyOf, minorDigitsOf } from '@pixel-scientists/domain/platform';
-
 import type { CodedLine } from '../../contracts/accounts-kept.ts';
 import type { AccountsKind, LedgerStatus } from '../../contracts/index.ts';
 import {
@@ -26,10 +24,10 @@ import {
   type XeroAnswer,
   type XeroItem,
 } from '../../contracts/xero.ts';
+import { ask, basic, bodyOf, checkBusy, CODE, inChunks, majorOf, nameOf } from './calls.ts';
 import type { PackageItem } from './coding.ts';
 import {
   AccountsFailure,
-  cutTo,
   plainDetail,
   type AccountsClient,
   type HeldRecord,
@@ -48,9 +46,6 @@ const SCOPES = [
   'accounting.contacts',
   'accounting.settings.read',
 ].join(' ');
-const TIMEOUT_MS = 20_000;
-/** How long to wait where Xero says to and not for how long. */
-const WAIT_SECONDS = 60;
 /** The most records one lookup names, which keeps its address short. */
 const LOOKUP_SIZE = 25;
 
@@ -70,12 +65,8 @@ function resourceOf(kind: AccountsKind, settles: boolean): Resource {
   return 'BankTransactions';
 }
 
-/** An account's code as the database keeps it. */
-const CODE = /^[A-Za-z0-9 ._:/#-]{1,100}$/;
 /** Accounts Xero posts to itself, which refuse a line. */
 const OWN_ACCOUNTS = new Set(['DEBTORS', 'CREDITORS']);
-
-const nameOf = (name: string): string => cutTo(plainDetail(name) ?? '', 200);
 
 /** Xero's date, such as `/Date(1518685950940+0000)/` or an ISO day, as a day. */
 export function xeroDay(value: string | null | undefined): string | null {
@@ -107,17 +98,6 @@ function standingOf(resource: Resource, item: XeroItem): Standing {
 
 const quoted = (value: string) => `"${value.replaceAll('\\', '').replaceAll('"', '\\"')}"`;
 
-function inChunks<T>(values: readonly T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let start = 0; start < values.length; start += size) {
-    chunks.push(values.slice(start, start + size));
-  }
-  return chunks;
-}
-
-const majorOf = (amountMinor: number, currency: string): number =>
-  amountMinor / 10 ** minorDigitsOf(currencyOf(currency));
-
 const trackingOf = (line: CodedLine) =>
   line.options.map((option) => ({
     TrackingCategoryID: option.categoryId,
@@ -126,7 +106,7 @@ const trackingOf = (line: CodedLine) =>
   }));
 
 export interface XeroOptions {
-  readonly credentials: PackageCredentials;
+  readonly credentials: Pick<PackageCredentials, 'accountName' | 'secret'>;
   /** The outbound dispatcher's fetch. */
   readonly fetch: typeof fetch;
 }
@@ -134,43 +114,19 @@ export interface XeroOptions {
 export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient {
   let token: string | undefined;
 
-  async function ask(url: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
-      throw new AccountsFailure('unreachable', 'later');
-    }
-  }
-
-  function wait(response: Response): AccountsFailure {
-    const seconds = Number(response.headers.get('retry-after'));
-    return new AccountsFailure('busy', 'later', {
-      waitSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : WAIT_SECONDS,
-    });
-  }
-
-  const bodyOf = async (response: Response): Promise<unknown> => {
-    try {
-      return await response.json();
-    } catch {
-      return null;
-    }
-  };
-
   async function signIn(): Promise<string> {
     if (token !== undefined) return token;
     const { accountName, secret } = credentials;
-    const response = await ask(TOKEN_URL, {
+    const response = await ask(fetch, TOKEN_URL, {
       method: 'POST',
       headers: {
-        authorization: `Basic ${Buffer.from(`${accountName}:${secret}`).toString('base64')}`,
+        authorization: basic(accountName, secret),
         'content-type': 'application/x-www-form-urlencoded',
         accept: 'application/json',
       },
       body: new URLSearchParams({ grant_type: 'client_credentials', scope: SCOPES }).toString(),
     });
-    if (response.status === 429) throw wait(response);
-    if (response.status >= 500) throw new AccountsFailure('package_failed', 'later');
+    checkBusy(response);
     const body = await bodyOf(response);
     const answered = xeroTokenSchema.safeParse(body);
     if (response.ok && answered.success) {
@@ -194,7 +150,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
       url.searchParams.set(name, value);
     }
     const once = async () =>
-      ask(url.href, {
+      ask(fetch, url.href, {
         method,
         headers: {
           authorization: `Bearer ${await signIn()}`,
@@ -217,8 +173,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     }
     if (response.status === 401) throw new AccountsFailure('signed_out', 'stops');
     if (response.status === 403) throw new AccountsFailure('not_allowed', 'stops');
-    if (response.status === 429) throw wait(response);
-    if (response.status >= 500) throw new AccountsFailure('package_failed', 'later');
+    checkBusy(response);
     const said = xeroErrorSchema.safeParse(await bodyOf(response)).data;
     const problems = (said?.Elements ?? [])
       .flatMap((element) => element.ValidationErrors ?? [])
@@ -336,6 +291,9 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
       }
       return items;
     },
+
+    // Xero keeps one contact for someone, whichever way the money goes.
+    contactSide: (kind, settles) => (kind === 'award' || settles ? null : 'payee'),
 
     async contact({ id, name }) {
       const known = nameOf(name);

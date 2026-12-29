@@ -43,6 +43,7 @@ export const practiceItems: readonly PackageItem[] = [
 export const practiceClient: AccountsClient = {
   organisation: () => Promise.resolve({ name: 'Practice accounts', currency: 'GBP' }),
   items: () => Promise.resolve(practiceItems),
+  contactSide: (kind, settles) => (kind === 'award' || settles ? null : 'payee'),
   contact: ({ id }) => Promise.resolve(`practice-${id}`),
   // Each id follows from the record's number, so making one again changes nothing.
   find: () => Promise.resolve(new Map()),

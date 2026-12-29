@@ -291,12 +291,33 @@ export interface AccountsParts {
   /** Seals a package's credentials; undefined where the server has no key for them. */
   readonly seal:
     | ((
-        place: { readonly tenantId: string; readonly linkId: string },
+        place: AccountsPlace,
         secret: string,
       ) => { readonly sealed: Buffer; readonly keyVersion: number })
     | undefined;
+  /** Seals a member's sign-in to the package, and the note they come back with; undefined as `seal` is. */
+  readonly signIn: AccountsSignInParts | undefined;
+  /** Where in the console a package sends a member back after they sign in to it. */
+  readonly returnTo: (tx: Tx) => Promise<string>;
   /** Queues the work, done by the worker once this request commits. */
   readonly queue: (tx: Tx, context: FinanceContext, work: AccountsWork) => Promise<void>;
+}
+
+/** The link a sealed value is kept for, and for no other. */
+export interface AccountsPlace {
+  readonly tenantId: string;
+  readonly linkId: string;
+}
+
+export interface AccountsSignInParts {
+  readonly seal: (
+    place: AccountsPlace,
+    words: string,
+  ) => { readonly sealed: Buffer; readonly keyVersion: number };
+  /** What a member's browser takes to the package and brings back, so no one else's answer is taken. */
+  readonly note: (place: AccountsPlace, memberId: string) => string;
+  /** Whether a note was made for this member and this link, a few minutes ago at most. */
+  readonly isNote: (place: AccountsPlace, memberId: string, note: string) => boolean;
 }
 
 /** What the platform passes in. */

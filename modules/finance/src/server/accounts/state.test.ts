@@ -20,6 +20,7 @@ const settings: AccountsLinkSettings = {
   },
   programmeCategoryId: null,
   fundCategoryId: null,
+  journalId: null,
 };
 
 const AWARDED = '2026-05-01';

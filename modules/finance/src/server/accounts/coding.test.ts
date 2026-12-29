@@ -21,6 +21,7 @@ const settings: AccountsLinkSettings = {
   },
   programmeCategoryId: 'programme',
   fundCategoryId: 'fund',
+  journalId: null,
 };
 
 const mappings: Record<string, Mapping> = {
@@ -34,6 +35,8 @@ const setup = (change: Partial<AccountsLinkSettings> = {}): Setup => ({
   settings: { ...settings, ...change },
   currency: 'GBP',
   journals: false,
+  oneCurrency: false,
+  picksJournal: false,
   items: practiceItems,
   mappingOf: (subject, key) => mappings[`${subject} ${key}`],
 });
@@ -170,6 +173,12 @@ describe('coding money that comes back', () => {
   });
 });
 
+it('holds a bill in another currency where the package takes only its own', () => {
+  const bill = entry({ kind: 'bill', currency: 'EUR' });
+  expect(codeEntry(bill, setup()).holds).toEqual([]);
+  expect(codeEntry(bill, { ...setup(), oneCurrency: true }).holds).toEqual(['other_currency']);
+});
+
 it('names each account as the package does', () => {
   expect(readableLines(codeEntry(entry(), setup()).lines, practiceItems)[2]).toMatchObject({
     account: '840',
@@ -183,6 +192,7 @@ describe('coding for a file of journals', () => {
     codeEntry(one, {
       ...setup({ accounts: { ...settings.accounts, receivable: '610' } }),
       journals: true,
+      oneCurrency: true,
       ...change,
     });
   const sides = (one: Entry) => journal(one).lines.map((line) => [line.account, line.amountMinor]);
@@ -229,6 +239,13 @@ describe('coding for a file of journals', () => {
     expect(codeEntry(owed, { ...setup(), journals: true }).holds).toEqual(['no_receivable']);
     expect(journal(entry(), { items: [] }).holds).toEqual(['gone_account']);
     expect(journal(entry({ kind: 'payment', currency: 'EUR' })).holds).toEqual(['other_currency']);
+  });
+
+  it('is held until a journal is chosen, where the package asks which', () => {
+    const picksJournal = { picksJournal: true };
+    expect(journal(entry(), picksJournal).holds).toEqual(['no_journal']);
+    const chosen = { ...setup().settings, journalId: 'GJ' };
+    expect(journal(entry(), { ...picksJournal, settings: chosen }).holds).toEqual([]);
   });
 
   it('needs no other account for money received than the one it is owed on', () => {

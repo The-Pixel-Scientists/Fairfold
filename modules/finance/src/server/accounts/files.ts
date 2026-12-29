@@ -113,7 +113,7 @@ export function fileHandlers(
   async function fileLink(tx: Tx, lock = false) {
     const link = await linked(tx, lock);
     const { layout, organisationCurrency } = link;
-    if (!accountsPackages[link.package].journals || layout === null) {
+    if (!accountsPackages[link.package].file || layout === null) {
       throw refuse('accountsNotFile');
     }
     return { ...link, layout, currency: organisationCurrency ?? '' };

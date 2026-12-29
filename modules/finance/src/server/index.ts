@@ -25,13 +25,14 @@ export { financeSubjectRules } from './audit.ts';
 export { financeErasure } from './erasure.ts';
 export { financeSubjectData } from './subject-data.ts';
 export { financeWarehouse } from './warehouse.ts';
-export { openPackages } from './accounts/packages.ts';
+export { openPackages, openSignIns } from './accounts/packages.ts';
 export { linkToCheck, workOnLink, type AccountsWorkDependencies } from './accounts/work.ts';
 export type {
   AccountsAward,
   AccountsProject,
   AccountsFunds,
   AccountsParts,
+  AccountsPlace,
   AccountsWork,
   BankDetailsVault,
   FinanceContext,

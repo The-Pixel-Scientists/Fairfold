@@ -77,7 +77,11 @@ function linkQuery(tx: Tx) {
       'accounts',
       'programme_category_id',
       'fund_category_id',
+      'journal_id',
       'file_layout',
+      'sign_in_as',
+      'test_company',
+      eb('sign_in_key_version', 'is not', null).as('signed_in'),
       'refreshed_at',
       'checked_at',
       'created_at',
@@ -97,11 +101,15 @@ export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | nul
     accounts: linkAccountsSchema.parse(row.accounts),
     programmeCategoryId: row.programme_category_id,
     fundCategoryId: row.fund_category_id,
+    journalId: row.journal_id,
   });
   return {
     id: row.id,
     package: packageKeySchema.parse(row.package),
     accountName: row.account_name,
+    signInAs: row.sign_in_as,
+    testCompany: row.test_company,
+    signedIn: Boolean(row.signed_in),
     organisationName: row.organisation_name,
     organisationCurrency: row.organisation_currency,
     status: row.status as AccountsLink['status'],
@@ -651,7 +659,15 @@ function differencesIn(
   };
 
   return (record) => {
-    const { putRightFor } = record;
+    const { putRightFor, ledgerStatus: there } = record;
+    // A correction in the accounts that voids what was sent leaves nothing to undo.
+    if (
+      putRightFor !== null &&
+      (there === 'voided' || there === 'missing') &&
+      (!stands(record) || owed.get(record.sourceId) === 'written_off')
+    ) {
+      return null;
+    }
     const now = changed(record);
     // The accounts are as they were sent, unless they were corrected since.
     if (putRightFor === null || putRightFor === 'back_here') return now;
@@ -692,7 +708,7 @@ export async function readState(
   const records = await readRecords(tx, link.id);
   const facts = await readFacts(deps, tx);
   const { kinds } = await readOwedSettings(tx);
-  const { journals } = accountsPackages[link.package];
+  const { journals, oneCurrency, picksJournal } = accountsPackages[link.package];
   const files = await financeDb(tx)
     .selectFrom('finance.accounts_file')
     .select(['id', 'number'])
@@ -702,6 +718,8 @@ export async function readState(
     settings: link.settings,
     currency: link.organisationCurrency,
     journals,
+    oneCurrency,
+    picksJournal,
     items,
     mappingOf: (subject, key) => mappings.get(mappingKey(subject, key)),
   };
