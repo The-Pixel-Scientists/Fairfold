@@ -151,6 +151,43 @@ describe("a grant's rating", () => {
     expect(await t.events('grants.application.rating_cleared', [id])).toEqual([]);
   });
 
+  it('puts it on record when one is taken off a grant that has since closed', async () => {
+    const { id } = await liveGrant(0);
+    const red = { rating: 'red', reason: 'Synthetic reason.', until: inDays(30) };
+    await answer(t.send(t.managerA, 'PUT', ratingPath(id), red));
+    await t.rows(
+      `INSERT INTO grants.closeout (tenant_id, application_id, award_minor, paid_minor,
+                                    released_minor, underspend_minor, closed_by)
+       SELECT tenant_id, application_id, 1500000, 1500000, 0, 0, created_by
+         FROM grants.rating_by_hand WHERE application_id = $1`,
+      [id],
+    );
+    expect((await read(id)).current).toBeNull();
+    const gone = await answer<SubmissionRating>(t.send(t.managerA, 'DELETE', ratingPath(id)));
+    expect(gone.history.map(({ endedAt }) => endedAt !== null)).toEqual([true]);
+    expect(await t.events('grants.application.rating_cleared', [id])).toHaveLength(1);
+  });
+
+  it('takes no new reason once the applicant is erased', async () => {
+    const { id } = await liveGrant(0);
+    const applicant = (status: string) =>
+      t.rows(
+        `UPDATE party.party SET status = $2
+          WHERE id = (SELECT applicant_person_id FROM grants.application WHERE id = $1)`,
+        [id, status],
+      );
+    await applicant('erased');
+    try {
+      const red = { rating: 'red', reason: 'Synthetic reason.', until: inDays(30) };
+      const refused = await t.send(t.managerA, 'PUT', ratingPath(id), red);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json<Problem>().detail).toBe(ratingMessages.erased);
+      expect((await read(id)).current?.rating).toBe('green');
+    } finally {
+      await applicant('active');
+    }
+  });
+
   it('calls a payment late once Payments has cancelled it, and not while Payments has it', async () => {
     const { id } = await liveGrant(40);
     // Sent, with no request in Payments: that is one it cancelled.

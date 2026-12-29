@@ -36,8 +36,11 @@ import {
 } from '../../../../packages/db/test/reminders/fixtures.ts';
 import {
   asMigratorIn,
+  asRoleIn,
   createTestTenant,
   insertRow,
+  insertStatement,
+  outcome,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { grantsErasure } from './erasure.ts';
@@ -345,6 +348,7 @@ async function addFixture(): Promise<Fixture> {
     return {
       signature,
       tenant,
+      member: parts.member,
       person: parts.person,
       bystander,
       applications,
@@ -585,6 +589,25 @@ describe('grantsErasure', () => {
     expect(await ratingOf(a, a.rated)).toEqual({ rating: 'red', explanation: '' });
     expect(await ratingOf(a, a.otherRated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
     expect(await ratingOf(b, b.rated)).toEqual({ rating: 'red', explanation: NOTE_TEXT });
+  });
+
+  it('lets nobody write another reason on a grant of theirs', async () => {
+    await asRoleIn('app_api', a.tenant.id, async (client) => {
+      const rate = (application: string) => {
+        const { text, values } = insertStatement(client, 'grants.rating_by_hand', {
+          tenant_id: a.tenant.id,
+          application_id: application,
+          rating: 'amber',
+          explanation: NOTE_TEXT,
+          until_on: '2027-06-01',
+          created_by: a.member,
+        });
+        return outcome(client, text, values);
+      };
+      expect(await rate(a.applications[1] ?? '')).toBe('55000');
+      // The bystander's gets as far as the rule that a grant has one at a time.
+      expect(await rate(a.other)).toBe('23505');
+    });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {

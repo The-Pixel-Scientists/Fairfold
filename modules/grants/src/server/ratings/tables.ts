@@ -42,7 +42,12 @@ type RatingTables = {
     ended_at: Generated<Date | null>;
     ended_by: Generated<string | null>;
   };
-  'grants.application': { id: string; round_id: string };
+  'grants.application': {
+    id: string;
+    tenant_id: string;
+    round_id: string;
+    applicant_person_id: string;
+  };
   'grants.round': { id: string; programme_id: string };
   'grants.decision': {
     application_id: string;

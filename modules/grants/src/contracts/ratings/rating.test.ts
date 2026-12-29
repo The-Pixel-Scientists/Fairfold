@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   checksOn,
   liveOn,
-  planFrom,
   plannedBy,
+  planWithin,
   rateHigh,
   rateLow,
   reasonsFor,
@@ -201,25 +201,32 @@ it('plans spending evenly between the ends of two periods', () => {
   ]);
 });
 
-it('plans nothing before the work starts, however early its first period does', () => {
+it('plans the budget over the days the work runs, however long its periods are', () => {
   const plan = [
     { date: '2026-01-01', value: 0 },
     { date: '2026-12-31', value: 9_100 },
   ];
-  expect(planFrom(plan, '2025-11-01')).toEqual(plan);
+  expect(planWithin(plan, '2025-11-01', null)).toEqual(plan);
+  expect(planWithin(plan, '2025-11-01', '2027-03-31')).toEqual(plan);
   // 91 days are left of the year, and 30 of them have gone by.
-  expect(plannedBy(planFrom(plan, '2026-10-01'), '2026-10-31')).toBe(3_000);
-  // One that starts after every period has only the whole plan to go by.
-  expect(planFrom(plan, '2027-03-01')).toEqual(plan);
+  expect(plannedBy(planWithin(plan, '2026-10-01', null), '2026-10-31')).toBe(3_000);
+  // It ends on 30 June, so half of its 180 days is half of the money.
+  expect(plannedBy(planWithin(plan, '2026-01-01', '2026-06-30'), '2026-04-01')).toBe(4_550);
+  // One that runs outside every period has only the whole plan to go by.
+  expect(planWithin(plan, '2027-03-01', null)).toEqual(plan);
+  expect(planWithin(plan, '2025-01-01', '2025-12-01')).toEqual(plan);
 
-  const late = grant({
-    startsOn: '2026-10-01',
-    plan: [{ year: 2026, quarter: null, committedMinor: 9_100 }],
-    spending: [{ upTo: '2026-10-31', reportedOn: '2026-11-02', minor: 3_000 }],
-  });
-  expect(checksOn(late, shippedRatingRules, '2026-11-30')).toContainEqual({
-    check: 'spending',
-    rating: 'green',
-    words: 'Spending is on plan',
-  });
+  const spent = (change: Partial<RatingFacts>, upTo: string, minor: number) =>
+    checksOn(
+      grant({
+        plan: [{ year: 2026, quarter: null, committedMinor: 9_100 }],
+        spending: [{ upTo, reportedOn: upTo, minor }],
+        ...change,
+      }),
+      shippedRatingRules,
+      '2026-12-30',
+    ).find(({ check }) => check === 'spending');
+  const onPlan = { check: 'spending', rating: 'green', words: 'Spending is on plan' };
+  expect(spent({ startsOn: '2026-10-01' }, '2026-10-31', 3_000)).toEqual(onPlan);
+  expect(spent({ endsOn: '2026-06-30' }, '2026-04-01', 4_550)).toEqual(onPlan);
 });

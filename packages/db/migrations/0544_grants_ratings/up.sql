@@ -85,7 +85,8 @@ GRANT SELECT,
       UPDATE (ended_at, ended_by)
    ON grants.rating_by_hand TO app_api;
 
--- A rating is given with a reason. One that was ended stays ended, at the
+-- A rating is given with a reason, and none is given once the applicant is
+-- erased (ADR 0027). One that was ended stays ended, at the
 -- time it was. The erasure job may take the reason away, and only once the
 -- applicant is erased.
 CREATE FUNCTION grants.keep_rating_by_hand()
@@ -97,16 +98,20 @@ AS $function$
 DECLARE
   applicant uuid;
 BEGIN
+  SELECT a.applicant_person_id INTO applicant
+    FROM grants.application a
+   WHERE a.tenant_id = NEW.tenant_id AND a.id = NEW.application_id;
   IF TG_OP = 'INSERT' THEN
     IF NEW.explanation = '' THEN
       RAISE EXCEPTION 'A rating set by hand says why.' USING ERRCODE = 'check_violation';
     END IF;
+    IF party.is_erased(NEW.tenant_id, applicant) THEN
+      RAISE EXCEPTION 'Nothing more is written about an erased applicant.'
+        USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
     RETURN NEW;
   END IF;
   IF current_user = 'app_worker' THEN
-    SELECT a.applicant_person_id INTO applicant
-      FROM grants.application a
-     WHERE a.tenant_id = OLD.tenant_id AND a.id = OLD.application_id;
     IF NEW.explanation = OLD.explanation
        OR (NEW.explanation = '' AND party.is_erased(OLD.tenant_id, applicant)) THEN
       RETURN NEW;

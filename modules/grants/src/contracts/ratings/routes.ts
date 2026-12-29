@@ -29,6 +29,8 @@ export const ratingMessages = {
   untilPast: 'Choose today or a later day.',
   untilFar: 'Choose a day within the next year.',
   notLive: 'Only a live grant has a rating.',
+  erased:
+    'The applicant’s personal data was erased, so no reason can be written on this grant. Its worked-out rating still counts.',
   /** In place of a reason that was taken away with the applicant's personal data. */
   reasonErased: 'The reason was erased with the applicant’s personal data',
 } as const;

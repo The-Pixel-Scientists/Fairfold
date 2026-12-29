@@ -131,6 +131,18 @@ export function ratingHandlers(
     }
   }
 
+  /** Whether the applicant's personal data was erased, after which nothing is written about them. */
+  async function applicantErased(tx: Tx, submissionId: string): Promise<boolean> {
+    const row = await ratingDb(tx)
+      .selectFrom('grants.application')
+      .select((eb) =>
+        eb.fn<boolean>('party.is_erased', ['tenant_id', 'applicant_person_id']).as('erased'),
+      )
+      .where('id', '=', submissionId)
+      .executeTakeFirst();
+    return row?.erased === true;
+  }
+
   async function getGrantRating({ tx, input }: Args<Submission>): Promise<SubmissionRating> {
     await submission(tx, input.params.submissionId);
     return read(tx, input.params.submissionId);
@@ -142,14 +154,16 @@ export function ratingHandlers(
    * it had stopped counting, so nobody ended it.
    */
   async function end(tx: Tx, submissionId: string, actor: string): Promise<Rating | undefined> {
-    const counted = (await read(tx, submissionId)).current?.byHand;
-    await ratingDb(tx)
+    const ended = await ratingDb(tx)
       .updateTable('grants.rating_by_hand')
       .set((eb) => ({ ended_at: eb.fn<Date>('now', []), ended_by: actor }))
       .where('application_id', '=', submissionId)
       .where('ended_at', 'is', null)
-      .execute();
-    return counted?.rating;
+      .returning((eb) => ['rating', eb.cast<string>('until_on', 'text').as('until_on')])
+      .executeTakeFirst();
+    return ended !== undefined && ended.until_on >= (await funderToday(tx))
+      ? ended.rating
+      : undefined;
   }
 
   async function setGrantRating({
@@ -175,6 +189,7 @@ export function ratingHandlers(
     // Asked twice, such as by a second press, the second time changes nothing.
     const set = now.current.byHand;
     if (set?.rating === rating && set.reason === reason && set.until === until) return now;
+    if (await applicantErased(tx, submissionId)) throw deps.refuse(409, ratingMessages.erased);
     const actor = context.membership.id;
     const before = await end(tx, submissionId, actor);
     await ratingDb(tx)

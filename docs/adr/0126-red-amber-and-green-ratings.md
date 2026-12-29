@@ -52,9 +52,9 @@ Option 3 (migration 0544).
   it.
 - A payment that waits on something written beside it, with no condition recorded,
   is as late as its date says. Record the condition and it stops counting.
-- The plan for spending runs evenly from the day the work starts, or from the first
-  period of the budget if that is later. A grant that starts in October has three
-  months to spend that year's money, not twelve.
+- The plan for spending runs evenly over the days the work does. A grant that starts
+  in October has three months to spend that year's money, not twelve, and one that
+  ends in June has six.
 - Only a live grant is rated: released, its agreement accepted if it has one,
   and not closed.
 
@@ -78,7 +78,8 @@ Option 3 (migration 0544).
 - Every rating set by hand is kept in the grant's history. The audit log records
   the change, and never holds the reason, which could be about a person.
 - The reason is in the applicant's subject access export, and is taken away when
-  they are erased. The rating stays.
+  they are erased. The rating stays, and no other can be set by hand on that grant,
+  as nothing more is written about somebody who was erased (ADR 0027).
 
 ### How it looks
 

@@ -116,7 +116,7 @@ export interface RatingFacts {
   /** The day it became live: released, and its agreement accepted where it has one. */
   readonly liveOn: string;
   readonly closedOn: string | null;
-  /** When the work starts: what the plan for spending runs from, however early its first period does. */
+  /** When the work starts and ends: the plan for spending runs between the two, whatever its periods are. */
   readonly startsOn: string;
   readonly endsOn: string | null;
   readonly reports: readonly {
@@ -277,27 +277,39 @@ export function plannedBy(plan: readonly SpendPoint[], day: string): number {
 }
 
 /**
- * The plan from the day the work starts. A grant that starts part of the way
- * through a period has the rest of the period to spend that period's money,
- * so nothing was planned for the days before it.
+ * The plan over the days the work runs. A grant that starts or ends part of
+ * the way through a period spends that period's money in the part it has, so
+ * nothing was planned before it starts, and all of it by the day it ends.
  */
-export function planFrom(plan: readonly SpendPoint[], startsOn: string): readonly SpendPoint[] {
+export function planWithin(
+  plan: readonly SpendPoint[],
+  startsOn: string,
+  endsOn: string | null,
+): readonly SpendPoint[] {
   const first = plan[0];
-  if (first === undefined || startsOn <= first.date) return plan;
-  const rest = plan.filter(({ date }) => date > startsOn);
-  return rest.length === 0 ? plan : [{ date: startsOn, value: 0 }, ...rest];
+  const last = plan.at(-1);
+  if (first === undefined || last === undefined) return plan;
+  const from = startsOn > first.date ? startsOn : first.date;
+  const to = endsOn !== null && endsOn < last.date ? endsOn : last.date;
+  // Dates that leave the budget no days at all say nothing about when it is spent.
+  if (from >= to) return plan;
+  return [
+    { date: from, value: 0 },
+    ...plan.filter(({ date }) => date > from && date < to),
+    { date: to, value: last.value },
+  ];
 }
 
 /** What was spent and what was planned by the same day, from the last spending reported by `day`. */
 export function spendingBy(
-  { plan, spending, startsOn }: RatingFacts,
+  { plan, spending, startsOn, endsOn }: RatingFacts,
   day: string,
 ): { readonly spentMinor: number; readonly plannedMinor: number } | null {
   const [last] = spending
     .filter(({ reportedOn, upTo }) => reportedOn <= day && upTo <= day)
     .sort((a, b) => b.upTo.localeCompare(a.upTo));
   if (last === undefined) return null;
-  const plannedMinor = plannedBy(planFrom(plannedSeries(plan), startsOn), last.upTo);
+  const plannedMinor = plannedBy(planWithin(plannedSeries(plan), startsOn, endsOn), last.upTo);
   return plannedMinor <= 0 ? null : { spentMinor: last.minor, plannedMinor };
 }
 
