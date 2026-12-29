@@ -15,6 +15,25 @@ export const loadUnderWay = () => call(getApplicationsUnderWay, {});
 
 export type RoundUnderWay = ApplicationsUnderWay['rounds'][number];
 
+/** A round's figure for this week, or words where the API holds it back. */
+export const latelyWords = (figure: number | null): string =>
+  figure === null ? 'Too few to say' : formatNumber(figure);
+
+/** This week's figures over the rounds that give them, or null where none does. */
+export function latelyIn(
+  rounds: readonly RoundUnderWay[],
+): { unsent: number; started: number; changed: number } | null {
+  const given = rounds.flatMap(({ unsent, startedLately, changedLately }) =>
+    unsent === 0 || startedLately === null || changedLately === null
+      ? []
+      : [{ unsent, started: startedLately, changed: changedLately }],
+  );
+  if (given.length === 0) return null;
+  const total = (key: 'unsent' | 'started' | 'changed') =>
+    given.reduce((sum, each) => sum + each[key], 0);
+  return { unsent: total('unsent'), started: total('started'), changed: total('changed') };
+}
+
 /** Whole days until the round closes, by its own clock: 0 on the day itself. */
 export const daysLeft = (round: Pick<RoundUnderWay, 'closesAt' | 'timezone'>, now: Date) =>
   Math.max(

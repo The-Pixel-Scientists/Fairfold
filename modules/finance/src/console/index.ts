@@ -10,6 +10,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 
 import {
   ACCOUNTS_CODES_PATH,
+  ACCOUNTS_CONNECTED_PATH,
   ACCOUNTS_FILES_PATH,
   ACCOUNTS_LAYOUT_PATH,
   ACCOUNTS_PATH,
@@ -80,6 +81,11 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     path: ACCOUNTS_SETTINGS_PATH,
     title: 'Accounts link settings',
     load: () => import('./AccountsSettingsPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_CONNECTED_PATH,
+    title: 'Finish linking your accounts',
+    load: () => import('./AccountsConnectedPage.tsx'),
   },
   {
     path: ACCOUNTS_RECORDS_PATH,

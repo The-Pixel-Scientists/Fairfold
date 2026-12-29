@@ -10,6 +10,8 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   formatNumber,
+  csvDay,
+  csvMoment,
   csvText,
   formatMoney,
   type CsvCell,
@@ -19,7 +21,6 @@ import { useState } from 'react';
 
 import { exportResponses, MAX_SUMMARY_RESPONSES } from '../../contracts/index.ts';
 import type { FollowUpState, ResponseExport } from '../../contracts/index.ts';
-import { formatMoment } from '../format.ts';
 import { followUpKeys, nameOf, placeWords, routeWords, spamWords } from '../words.ts';
 import type { Filters } from './filters.ts';
 import { queryOf } from './filters.ts';
@@ -81,7 +82,8 @@ export function downloadText(
       ...download.fields.map((field) => field.label),
     ],
     download.responses.map((response) => [
-      formatMoment(response.submittedAt, zone),
+      // A date and time a spreadsheet reads and sorts, where the funder is.
+      csvMoment(response.submittedAt, zone),
       response.version,
       routeWords[response.route],
       response.spamReason === null
@@ -138,7 +140,7 @@ export function DownloadResponses({
         query: queryOf(filters, zone),
       });
       saveText(
-        `responses-${new Date().toISOString().slice(0, 10)}.csv`,
+        `responses-${csvDay(new Date(), zone)}.csv`,
         downloadText(
           found,
           zone,

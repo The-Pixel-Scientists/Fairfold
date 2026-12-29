@@ -59,8 +59,8 @@ export interface GrantToCheck {
 
 /**
  * Each grant's checks, by its id, on `day`. A payment is late as the grant's
- * page says it is: past its date, not sent to Payments, and not held back by
- * a condition.
+ * page says it is: past its date, not with Payments, and not held back by a
+ * condition.
  */
 export async function checksOf(
   tx: Tx,
@@ -214,11 +214,19 @@ export async function latestReports(
     .orderBy('submitted_at', 'desc')
     .orderBy('id')
     .execute();
+  // Grants of one round mostly share a report form, so each is read once.
+  const read = new Map<string, FormDefinition>();
+  const formOf = (row: (typeof rows)[number]) => {
+    const key = JSON.stringify(row.definition);
+    const definition = read.get(key) ?? definitionOf(row);
+    read.set(key, definition);
+    return definition;
+  };
   const questions = new Set<string>();
   const reports = new Map<string, LatestReport>();
   for (const row of rows) {
     if (row.submitted_at === null) continue;
-    const definition = definitionOf(row);
+    const definition = formOf(row);
     for (const each of comparedQuestions(definition)) questions.add(nameOf(each));
     reports.set(row.application_id, {
       title: row.title,

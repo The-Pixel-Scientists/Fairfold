@@ -268,7 +268,8 @@ function readMessage(
     message.words(ID.senderSmtp),
     message.words(ID.senderAddress),
   );
-  const named = readMailboxes(header('from'))[0];
+  // Outlook has read the headers' bytes as text already.
+  const named = readMailboxes(header('from'), false)[0];
   const whole = [named, from, sender].find((each) => internetAddress(each?.address) !== undefined);
   const inExchange =
     whole === undefined &&

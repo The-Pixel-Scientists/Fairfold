@@ -171,6 +171,14 @@ describe('an agreement two people sign', () => {
     ]);
     expect(done.agreement?.signatures.at(-1)?.name).toBe('Bea Holt');
 
+    // A name changed later is not the one they signed with.
+    await answer(
+      t.send(bea, 'PUT', '/portal/profile', { givenName: 'Beatrice', familyName: 'Hall' }),
+    );
+    const since = await agreementFor(bea, id);
+    expect(since.agreement?.signatures.at(-1)?.name).toBe('Bea Holt');
+    expect(since.agreement?.conditionsSigned).toBeNull();
+
     // What is agreed later leaves the signatures that accepted it as they are.
     await answer(
       t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
@@ -179,6 +187,9 @@ describe('an agreement two people sign', () => {
     );
     const { agreement } = await answer<Award>(t.send(t.managerA, 'GET', staff(id, '/award')));
     expect(agreement?.signatures.map(({ counts }) => counts)).toEqual([true, true]);
+    // Both sides see that the conditions are not the ones that were signed: there were none.
+    expect(agreement?.conditionsSigned).toEqual([]);
+    expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([]);
 
     const events = await t.rows<{ action: string; changes: unknown }>(
       `SELECT action, changes FROM app.audit_event
@@ -219,6 +230,10 @@ describe('an agreement two people sign', () => {
     const again = await signAsShown(t.ann, id, 'Chair');
     expect(again.agreement?.state).toBe('accepted');
     expect(again.agreement?.signatures).toHaveLength(2);
+    await answer(t.send(t.managerA, 'PUT', staff(id, '/conditions'), { conditions: [] }));
+    expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([
+      'Bank details checked',
+    ]);
 
     const other = await offered(2);
     await signAsShown(t.ann, other.id, 'Chair');

@@ -43,7 +43,7 @@ export const signerRoleSchema = z
 
 export const agreementSignatureSchema = z.object({
   id: idSchema,
-  /** Their name, or their email address where they gave none; null once their record is erased. */
+  /** Their name the day they signed, or their email address where they had none; null once erased. */
   name: z.string().nullable(),
   /** Their role at the organisation as they gave it; empty where they were not asked. */
   role: z.string(),
@@ -59,6 +59,8 @@ export const signingShape = {
   signaturesNeeded: z.int().default(1),
   /** Who has signed the offer that stands, the first first. */
   signatures: z.array(agreementSignatureSchema).default([]),
+  /** The conditions it was accepted with, where the award has others now; null where it does not. */
+  conditionsSigned: z.array(z.string()).nullable().default(null),
 };
 
 /** How many more people must sign before the agreement is accepted. */

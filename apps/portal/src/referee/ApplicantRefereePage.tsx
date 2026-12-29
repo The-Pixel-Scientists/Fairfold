@@ -42,7 +42,8 @@ export default function ApplicantRefereePage() {
           </p>
           <p className="text-body text-ink">
             Please do not write about anyone’s health or private life. {organisation} keeps your
-            reference, your name and your email address with the application.
+            reference, your name and your email address with the application. To have them taken
+            out, ask {organisation}.
           </p>
         </>
       )}

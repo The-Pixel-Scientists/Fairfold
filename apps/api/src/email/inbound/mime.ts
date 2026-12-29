@@ -9,8 +9,13 @@
 // The bytes are handled as latin1 text, one character per byte, so binary
 // parts come back unchanged. Character sets are decoded with the runtime's
 // TextDecoder; a label it does not know is read as UTF-8, and a malformed
-// sequence becomes U+FFFD, never an error. Limits on depth, parts and
-// attachments keep a hostile message from costing more than a large one.
+// sequence becomes U+FFFD, never an error. Text that names no character set,
+// in a body or a header, is read as UTF-8 where it is UTF-8 and as
+// Windows-1252 where it is not, which is what the mail programs that leave
+// the label out write. Limits on depth, parts and attachments keep a hostile
+// message from costing more than a large one.
+
+import { isUtf8 } from 'node:buffer';
 
 const MAX_DEPTH = 8;
 const MAX_PARTS = 300;
@@ -84,6 +89,9 @@ const latin1 = (bytes: Uint8Array, most = bytes.byteLength) =>
 
 /** The headers and body of an entity, both as latin1 text. */
 function split(raw: string): { head: string; body: string } {
+  // A part may have no headers at all, and then starts with the empty line (RFC 2046, 5.1).
+  const bare = /^\r?\n/.exec(raw);
+  if (bare !== null) return { head: '', body: raw.slice(bare[0].length) };
   const match = /\r?\n\r?\n/.exec(raw);
   if (match === null) return { head: raw, body: '' };
   return { head: raw.slice(0, match.index), body: raw.slice(match.index + match[0].length) };
@@ -118,16 +126,17 @@ export function messageHeaders(bytes: Uint8Array): Header[] {
 const header = (headers: readonly Header[], name: string) =>
   headers.find((field) => field.name === name)?.value;
 
-const UTF_8 = new TextDecoder('utf-8');
-/** The character sets met so far, by the names an email gives them. The runtime knows about 200. */
-const decoders = new Map([
-  ['utf-8', UTF_8],
-  ['us-ascii', UTF_8],
-]);
+type Decoder = InstanceType<typeof TextDecoder>;
 
-/** The decoder for a character set; UTF-8 for one the runtime does not know. */
-function decoderFor(charset: string | undefined): InstanceType<typeof TextDecoder> {
-  const label = (charset ?? 'utf-8').trim().toLowerCase();
+const UTF_8 = new TextDecoder('utf-8');
+const WINDOWS_1252 = new TextDecoder('windows-1252');
+/** The character sets met so far, by the names an email gives them. The runtime knows about 200. */
+const decoders = new Map([['utf-8', UTF_8]]);
+
+/** The decoder for a character set, or undefined where the email names none or one nobody knows. */
+function decoderFor(charset: string | undefined): Decoder | undefined {
+  const label = (charset ?? '').trim().toLowerCase();
+  if (label === '' || label === 'us-ascii') return undefined;
   const known = decoders.get(label);
   if (known !== undefined) return known;
   try {
@@ -135,9 +144,17 @@ function decoderFor(charset: string | undefined): InstanceType<typeof TextDecode
     decoders.set(label, decoder);
     return decoder;
   } catch {
-    return UTF_8;
+    return undefined;
   }
 }
+
+/** Bytes as text: by the decoder given, or else as UTF-8 where they are that and Windows-1252 where not. */
+const decode = (bytes: Uint8Array, decoder: Decoder | undefined): string =>
+  (decoder ?? (isUtf8(bytes) ? UTF_8 : WINDOWS_1252)).decode(bytes);
+
+/** Header text outside any encoded word: bytes above ASCII are UTF-8 (RFC 6532), or Windows-1252. */
+const rawWords = (text: string): string =>
+  /[\x80-\xff]/.test(text) ? decode(Buffer.from(text, 'latin1'), undefined) : text;
 
 /** The number a hex digit stands for, or -1. */
 const hexDigit = (code: number) =>
@@ -174,26 +191,50 @@ function decodeQuotedPrintable(text: string, inHeader: boolean): Buffer {
   return out.subarray(0, length);
 }
 
-/** Decodes RFC 2047 encoded words; whitespace between two of them goes. */
-export function decodeWords(value: string): string {
+/**
+ * Decodes RFC 2047 encoded words; whitespace between two of them goes. With `sent`, the value is
+ * a header's bytes as they arrived, and what is outside the encoded words is read as text too.
+ */
+function words(value: string, sent: boolean): string {
+  const outside = sent ? rawWords : (text: string) => text;
   const word = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/g;
   const joined = value.replace(/(=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=)\s+(?==\?)/g, '$1');
-  const met = new Map<string, InstanceType<typeof TextDecoder>>();
-  return joined.replace(word, (_, charset: string, encoding: string, text: string) => {
+  const met = new Map<string, Decoder | undefined>();
+  const out: string[] = [];
+  let at = 0;
+  // Words side by side in one character set are one run of bytes: some programs cut a character in two.
+  let run: Buffer[] = [];
+  let runIn = '';
+  const endRun = () => {
+    if (run.length === 0) return;
+    if (!met.has(runIn) && met.size < MAX_CHARSETS) met.set(runIn, decoderFor(runIn));
+    out.push(decode(Buffer.concat(run), met.get(runIn)));
+    run = [];
+  };
+  for (const match of joined.matchAll(word)) {
+    const [whole, named = '', encoding = '', text = ''] = match;
     // RFC 2231 lets a language follow the charset: utf-8*en.
-    const label = charset.split('*', 1)[0] ?? '';
-    let decoder = met.get(label);
-    if (decoder === undefined) {
-      decoder = met.size < MAX_CHARSETS ? decoderFor(label) : UTF_8;
-      if (met.size < MAX_CHARSETS) met.set(label, decoder);
-    }
-    return decoder.decode(
+    const charset = (named.split('*', 1)[0] ?? '').toLowerCase();
+    if (match.index > at || charset !== runIn) endRun();
+    if (match.index > at) out.push(outside(joined.slice(at, match.index)));
+    runIn = charset;
+    run.push(
       encoding.toUpperCase() === 'B'
         ? Buffer.from(text, 'base64')
         : decodeQuotedPrintable(text, true),
     );
-  });
+    at = match.index + whole.length;
+  }
+  endRun();
+  out.push(outside(joined.slice(at)));
+  return out.join('');
 }
+
+/** Decodes the encoded words in text that has been read already. */
+export const decodeWords = (value: string): string => words(value, false);
+
+/** A header's value as it was sent, as text: its encoded words, and any bytes above ASCII beside them. */
+const headerText = (value: string): string => words(value, true);
 
 interface MediaType {
   readonly type: string;
@@ -217,7 +258,7 @@ export function readMediaType(value: string | undefined): MediaType {
   for (const [name, value] of raw) {
     const parts = /^([^*]+)\*(?:(\d+)\*?|)$/.exec(name);
     if (parts === null) {
-      params.set(name, value);
+      params.set(name, rawWords(value));
       continue;
     }
     const base = parts[1] ?? name;
@@ -242,7 +283,7 @@ export function readMediaType(value: string | undefined): MediaType {
         String.fromCharCode(Number.parseInt(hex, 16)),
       );
     });
-    params.set(base, decoderFor(charset).decode(Buffer.from(pieces.join(''), 'latin1')));
+    params.set(base, decode(Buffer.from(pieces.join(''), 'latin1'), decoderFor(charset)));
   }
   return { type, params };
 }
@@ -267,9 +308,9 @@ function withoutComments(entry: string): string {
 }
 
 /** One address list (RFC 5322, 3.4), leniently: groups, quoted names and bare addresses. */
-export function readMailboxes(value: string | undefined): Mailbox[] {
+export function readMailboxes(value: string | undefined, sent = true): Mailbox[] {
   if (value === undefined) return [];
-  const text = decodeWords(value.slice(0, MAX_ADDRESS_LIST));
+  const text = words(value.slice(0, MAX_ADDRESS_LIST), sent);
   const entries: string[] = [];
   let start = 0;
   let quoted = false;
@@ -313,26 +354,54 @@ export function readMailboxes(value: string | undefined): Mailbox[] {
   return mailboxes;
 }
 
-const ENTITIES: Readonly<Record<string, string>> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  pound: '£',
-  euro: '€',
-  ndash: '\u2013',
-  mdash: '\u2014',
-  lsquo: '\u2018',
-  rsquo: '\u2019',
-  ldquo: '\u201c',
-  rdquo: '\u201d',
-  hellip: '\u2026',
-  bull: '\u2022',
-  middot: '\u00b7',
-  copy: '\u00a9',
-};
+/** The named characters of U+00A0 to U+00FF, in order (HTML 4's Latin-1 set). */
+const LATIN1_NAMES =
+  'nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml';
+
+/** The named characters mail programs write most: the Latin-1 set, and the marks of ordinary writing. */
+const ENTITIES: ReadonlyMap<string, string> = new Map<string, string>([
+  ...LATIN1_NAMES.split(' ').map((name, index): [string, string] => [
+    name,
+    String.fromCodePoint(0xa0 + index),
+  ]),
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+  ['ensp', ' '],
+  ['emsp', ' '],
+  ['thinsp', ' '],
+  ['shy', ''],
+  ['zwnj', ''],
+  ['zwj', ''],
+  ['OElig', '\u0152'],
+  ['oelig', '\u0153'],
+  ['Scaron', '\u0160'],
+  ['scaron', '\u0161'],
+  ['Yuml', '\u0178'],
+  ['ndash', '\u2013'],
+  ['mdash', '\u2014'],
+  ['lsquo', '\u2018'],
+  ['rsquo', '\u2019'],
+  ['sbquo', '\u201a'],
+  ['ldquo', '\u201c'],
+  ['rdquo', '\u201d'],
+  ['bdquo', '\u201e'],
+  ['dagger', '\u2020'],
+  ['bull', '\u2022'],
+  ['hellip', '\u2026'],
+  ['prime', '\u2032'],
+  ['euro', '\u20ac'],
+  ['trade', '\u2122'],
+  ['larr', '\u2190'],
+  ['rarr', '\u2192'],
+  ['minus', '\u2212'],
+  ['ne', '\u2260'],
+  ['le', '\u2264'],
+  ['ge', '\u2265'],
+]);
 
 /** Tags whose insides are never words. */
 const NO_WORDS_IN = new Map(
@@ -391,10 +460,11 @@ export function htmlToText(html: string): string {
   out.push(html.slice(at));
   return out
     .join('')
-    .replace(/&(#x[0-9a-f]{1,8}|#\d{1,10}|[a-z]{1,10});/gi, (whole, code: string) => {
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]{1,9});/gi, (whole, code: string) => {
       if (/^#x/i.test(code)) return character(Number.parseInt(code.slice(2), 16));
       if (code.startsWith('#')) return character(Number(code.slice(1)));
-      return ENTITIES[code.toLowerCase()] ?? whole;
+      // As written first: `&Eacute;` and `&eacute;` are two letters. Then `&NBSP;`, as some write it.
+      return ENTITIES.get(code) ?? ENTITIES.get(code.toLowerCase()) ?? whole;
     })
     .split('\n')
     .map((line) => line.trimEnd())
@@ -525,8 +595,20 @@ function* partsOf(body: string, boundary: string): Generator<string> {
 /** The words of a part, as far as they are read. */
 function wordsOf(body: string, encoding: string | undefined, type: MediaType, most: number) {
   // Quoted-printable is three characters for one at the most.
-  const bytes = bodyBytes(body.slice(0, most * 3), encoding).subarray(0, most);
-  return { bytes: bytes.length, text: decoderFor(type.params.get('charset')).decode(bytes) };
+  let read = body.slice(0, most * 3);
+  if (read.length < body.length) {
+    const code = read.indexOf('=', read.length - 2);
+    if (code !== -1) read = read.slice(0, code);
+  }
+  const all = bodyBytes(read, encoding);
+  let end = Math.min(all.length, most);
+  if (read.length < body.length || end < all.length) {
+    // Not part of a character, which would make UTF-8 look like something else.
+    for (let back = 0; back < 3 && ((all[end - 1] ?? 0) & 0xc0) === 0x80; back++) end--;
+    if ((all[end - 1] ?? 0) >= 0xc0) end--;
+  }
+  const bytes = all.subarray(0, Math.max(end, 0));
+  return { bytes: bytes.length, text: decode(bytes, decoderFor(type.params.get('charset'))) };
 }
 
 function walk({ headers, body }: Entity, depth: number, state: Walk): void {
@@ -623,14 +705,14 @@ function parseEntity(raw: string, depth: number, state: Walk): ParsedMessage {
   return {
     headers,
     messageId: messageId === undefined || messageId === '' ? null : messageId.slice(0, 998).trim(),
-    subject: decodeWords((header(headers, 'subject') ?? '').slice(0, MAX_LINE)).trim(),
+    subject: headerText((header(headers, 'subject') ?? '').slice(0, MAX_LINE)).trim(),
     date: readDate(header(headers, 'date')),
     from: readMailboxes(header(headers, 'from'))[0] ?? null,
     to: readMailboxes(header(headers, 'to')),
     cc: readMailboxes(header(headers, 'cc')),
     forwarded: [],
-    // Text parts are read as text; an HTML part only where the message has no plain text.
-    text: (own.plain.length > 0 ? own.plain : own.html).join('\n\n').trim(),
+    // Text parts are read as text; an HTML part only where the plain text says nothing.
+    text: (own.plain.some((part) => part.trim() !== '') ? own.plain : own.html).join('\n\n').trim(),
     attachments: [],
     attachmentsCut: false,
   };

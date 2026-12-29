@@ -54,7 +54,7 @@ export function CriterionScore({ criterion, entry, failed, onChange }: Criterion
       </div>
       <p id={guidanceId} className="text-sm text-muted">
         {criterion.guidance === '' ? '' : `${criterion.guidance} `}
-        {scaleWords(criterion)}.
+        {criterion.scoreWords === undefined && `${scaleWords(criterion)}.`}
       </p>
       <div className={missing ? 'flex flex-col gap-1.5 border-l-4 border-danger pl-3' : undefined}>
         {missing && (

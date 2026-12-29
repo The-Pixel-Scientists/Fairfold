@@ -60,11 +60,14 @@ Option 3 (migration 0530).
 - Neither is required. The figures say how many decisions give no reason.
 - A decision saved from a copy that someone else has changed since is refused
   once, so nobody's words are replaced unseen ([ADR 0089](0089-telling-someone-a-record-has-changed.md)).
+- The same goes for several recorded at once, naming whose has changed, and for
+  a release: one is refused when a decision has changed since the person read it.
 - Both can change until the decision is released, and neither can after. The
   database refuses it.
 - Changing them does not touch the outcome or the amount, so an award that is
   waiting for approval stays where it was.
-- The audit log says which reasons changed. It never holds the feedback's words.
+- The audit log says which reasons changed, and that the feedback did. It never
+  holds the feedback's words.
 
 ### Personal data
 

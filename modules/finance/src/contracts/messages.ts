@@ -77,6 +77,10 @@ export const financeMessages = {
   accountsPackage: 'Choose your accounts package from the list.',
   accountsName: 'Enter the client ID your accounts package gave you.',
   accountsSecret: 'Enter the client secret your accounts package gave you.',
+  accountsSignInAs:
+    'Enter the user and company as user@company, with |entity after it if you use entities.',
+  accountsReturn: 'That sign-in did not come back whole. Start it again.',
+  accountsJournal: 'Choose a journal from the list.',
   accountsStart: 'Enter the date to start from.',
   accountsSends: 'Choose what to send from the list.',
   accountsAs: 'Choose from the list.',
@@ -185,6 +189,12 @@ export const financeRefusals = {
     'The link has stopped, so nothing can be sent. Put the problem right, then try again.',
   accountsNotRefreshed:
     'Your accounts have not been read yet. Wait a moment, then reload the page.',
+  accountsNoSignIn: 'This accounts package needs no sign-in of its own.',
+  accountsNotSignedIn: 'Sign in to your accounts package first.',
+  accountsSignInOld:
+    'That sign-in was used already, took too long, or was begun by someone else. If your accounts page asks you to sign in, start it again there.',
+  accountsOtherCompany:
+    'That is a different company from the one this link is for. Use the same one, or end this link and set up another.',
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
   accountsGone:
     'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',

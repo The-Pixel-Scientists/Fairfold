@@ -70,12 +70,17 @@ const emails: Readonly<Record<string, () => Uint8Array>> = {
   'spaces in the words': () => eml('', `a${' '.repeat(9 * MB)}b`),
   'parts inside parts around blank lines': () => nested('\n'.repeat(9 * MB)),
   'parts inside parts around short lines': () => nested(fill('x\r\n', 9 * MB)),
-  'attached emails from many colons': () => attached(COLONS, 900_000),
+  'attached emails from many colons': () => attached(COLONS.slice(60_000, 140_000), 900_000),
   'attached emails to many full stops': () =>
     attached(Array.from({ length: 50 }, () => `a@${'.'.repeat(996)}@`).join(','), 900_000),
   'a subject in no known character set': () =>
     eml(`Subject: ${fill('=?a?q?a?=', 200_000)}\r\n`, 'x'),
   'addresses in no known character set': () => eml(`To: ${fill('=?a?q?a?=', 200_000)}\r\n`, 'x'),
+  'accents beside encoded words': () => attached(fill('=?a?q?a?= \xe9 ', 80_000), 900_000),
+  'encoded words that each change character set': () =>
+    attached(Array.from({ length: 5500 }, (_, i) => `=?x${String(i)}?q?a?=`).join(' '), 900_000),
+  'encoded words that make one long run': () =>
+    attached(fill('=?utf-8?q?=C3?= =?utf-8?q?=A9?= ', 80_000), 900_000),
   'character references': () => html(fill('&#1;', 9 * MB)),
   'short lines': () => eml('', fill('a\r\n', 9 * MB)),
   'lines that go on': () =>
@@ -148,6 +153,21 @@ describe('the headers of an email', () => {
 });
 
 describe('the parts of an email', () => {
+  it('are cut between two characters where they are longer than is read', () => {
+    for (const before of ['', 'a', 'ab']) {
+      const words = Buffer.from(`${before}${'€'.repeat(400_000)}`);
+      const plain = Buffer.concat([Buffer.from(`${HEADERS}\r\n`), words]);
+      const packed = eml('Content-Transfer-Encoding: base64\r\n', words.toString('base64'));
+      const quoted = eml(
+        'Content-Transfer-Encoding: quoted-printable\r\n',
+        before + '=E2=82=AC'.repeat(400_000),
+      );
+      for (const email of [plain, packed, quoted]) {
+        expect(parseMessage(email).text).toMatch(new RegExp(`^${before}€{349000,}$`));
+      }
+    }
+  });
+
   it('are found by their boundary at the start of a line, and nowhere else', () => {
     const body = [
       'Before the first part.--b',
@@ -190,8 +210,8 @@ describe('the words of an HTML email', () => {
   });
 
   it('have the pounds and quotation marks an email program writes by name', () => {
-    expect(htmlToText('&pound;500 &ndash; Ada&rsquo;s &ldquo;van&rdquo; &unknown;')).toBe(
-      '£500 \u2013 Ada\u2019s \u201cvan\u201d &unknown;',
+    expect(htmlToText('&pound;500 &ndash; Ada&rsquo;s &ldquo;van&rdquo; &frac12; &unknown;')).toBe(
+      '£500 \u2013 Ada\u2019s \u201cvan\u201d ½ &unknown;',
     );
   });
 

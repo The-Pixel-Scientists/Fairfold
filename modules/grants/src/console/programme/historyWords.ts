@@ -60,6 +60,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   weight: 'weight',
   scaleMin: 'lowest score',
   scaleMax: 'highest score',
+  scoreWords: 'what each score means',
+  adjustScores: 'scores adjusted for how reviewers mark',
   subject: 'subject',
   body: 'text',
   version: 'version',
@@ -137,6 +139,7 @@ function valueWords(
   if (typeof value === 'number' && first in MONEY && last === 'amountMinor') {
     return formatMoney({ amountMinor: value, currency });
   }
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value !== 'string') return String(value);
   if (last === 'opensAt' || last === 'closesAt') return formatLocal(value);
   if (last === 'status' && value in programmeStatuses) {
@@ -169,7 +172,12 @@ export function describe(changes: ConfigDiff, names: Names, currency: Currency):
 
 /** One line for a version: "Created", or "Changed budget, closing date and time and 2 more". */
 export function summarise(version: ConfigVersion, names: Names): string {
-  if (version.version === 1 && version.changes.every((change) => change.from === null)) {
+  // Something set up without a history, such as a demo's rounds, has its first change as version 1.
+  if (
+    version.version === 1 &&
+    version.changes.some(({ path }) => path === 'title') &&
+    version.changes.every((change) => change.from === null)
+  ) {
     return 'Created';
   }
   const all = namesIn(version.changes, names);

@@ -76,7 +76,8 @@ yourself, that is whoever looks after your server.
 24. [Money owed to you](money-owed.md): who has to pay you back, what is late,
     reminders and write-offs.
 25. [Your accounts package](accounts-package.md): send awards, payments and
-    money owed to Xero, or make a file of them for any other package to import.
+    money owed to Xero, QuickBooks Online or Sage Intacct, or make a file of them
+    for any other package to import.
 26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
 27. [A public page of what you fund](public-page.md): released awards and
@@ -112,7 +113,9 @@ yourself, that is whoever looks after your server.
     left the account once, from the bank's own export.
 42. [Signing grant agreements](signing-agreements.md): ask for one signature or
     several, and see who has signed.
-43. [Keep an email on a record](keep-an-email.md): drag one from your mail
+43. [Scoring and comparing reviewers](scoring.md): say what each score means, see
+    where reviewers disagree, and allow for people who mark high or low.
+44. [Keep an email on a record](keep-an-email.md): drag one from your mail
     program onto a person, an organisation, a grant or an application.
 
 ## What is not available yet

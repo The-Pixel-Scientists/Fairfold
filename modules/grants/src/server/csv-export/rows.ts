@@ -28,7 +28,8 @@ import {
   type FormDefinition,
   type Question,
 } from '@pixel-scientists/domain/forms';
-import { LANGUAGE, wallClock } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, likeContaining, wallClock } from '@pixel-scientists/domain/platform';
+import { applicantsMatching } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
 import {
@@ -69,6 +70,8 @@ const COLUMN_FIELDS: Readonly<Record<ViewColumnId, readonly string[]>> = {
   ],
   labels: ['grants.application_label.label_id', 'grants.label.name'],
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The view as the export uses it: already resolved for the requester. */
 export interface ExportView {
@@ -127,6 +130,53 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
   if (filter.stageId !== undefined) query = query.where('s.id', '=', filter.stageId);
   if (filter.status !== undefined) query = query.where('a.status', '=', filter.status);
   if (filter.late !== undefined) query = query.where('a.submitted_late', '=', filter.late);
+  // The rest narrow the file as they narrow the list on screen (submissions/read.ts).
+  if (filter.organisationId !== undefined) {
+    query = query.where('a.organisation_id', '=', filter.organisationId);
+  }
+  if (filter.applicantPersonId !== undefined) {
+    query = query.where('a.applicant_person_id', '=', filter.applicantPersonId);
+  }
+  const sent = filter.outcome;
+  if (sent === 'none') {
+    query = query.where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('grants.decision as d')
+            .select('d.id')
+            .whereRef('d.application_id', '=', 'a.id')
+            .where('d.released_at', 'is not', null),
+        ),
+      ),
+    );
+  } else if (sent !== undefined) {
+    query = query.where((eb) => {
+      const latest = eb
+        .selectFrom('grants.decision as d')
+        .whereRef('d.application_id', '=', 'a.id')
+        .orderBy('d.recorded_at', 'desc')
+        .orderBy('d.id', 'desc')
+        .limit(1);
+      return eb.and([
+        eb(latest.select('d.outcome'), '=', sent),
+        eb(latest.select('d.released_at'), 'is not', null),
+      ]);
+    });
+  }
+  const words = filter.q?.trim() ?? '';
+  if (words !== '') {
+    const applicants = await applicantsMatching(tx, words);
+    query = query.where((eb) =>
+      eb.or([
+        ...(applicants.length > 0
+          ? [eb(eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'), 'in', applicants)]
+          : []),
+        eb('a.external_reference', 'ilike', likeContaining(words)),
+        ...(UUID.test(words) ? [eb('a.id', '=', words.toLowerCase())] : []),
+      ]),
+    );
+  }
   if (filter.eligibility !== undefined) {
     const outcome = filter.eligibility;
     query = query.where((eb) =>

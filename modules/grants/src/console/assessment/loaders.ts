@@ -14,6 +14,7 @@ import {
   getReview,
   getReviewerPool,
   getRound,
+  getScorePatterns,
   getScoreSpread,
   getSubmissionScores,
   listAssignments,
@@ -22,6 +23,7 @@ import {
   removeAssignment,
   removeReviewer,
   saveReviewScores,
+  setAdjustedScores,
   submitReview,
 } from '../../contracts/index.ts';
 import type { Programme, Round, ScoresInput } from '../../contracts/index.ts';
@@ -98,6 +100,16 @@ export async function loadSpreadPage(roundId: string) {
   ]);
   return { rows: spread.submissions, names };
 }
+
+export const loadPatterns = (roundId: string) => call(getScorePatterns, { params: { roundId } });
+
+export async function loadPatternsPage(roundId: string) {
+  const [patterns, names] = await Promise.all([loadPatterns(roundId), loadRoundNames(roundId)]);
+  return { patterns, names };
+}
+
+export const chooseAdjusted = (stageId: string, on: boolean) =>
+  call(setAdjustedScores, { params: { stageId }, body: { on } });
 
 export const loadScores = (submissionId: string) =>
   call(getSubmissionScores, { params: { submissionId } });

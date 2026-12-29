@@ -5,11 +5,12 @@
 // pledge it belongs to. A second records what the person kept. The file
 // itself never reaches the server, and only its name is kept.
 
-import { toLookFor, whoIs } from '@pixel-scientists/domain/platform';
+import { searchKey, toLookFor, whoIs } from '@pixel-scientists/domain/platform';
 
 import {
   fundraisingMessages,
   fundraisingRefusals,
+  noteNaming,
   promiseStanding,
   type GiftImport,
   type GiftImported,
@@ -39,6 +40,8 @@ interface Known {
   readonly receivedOn: string;
   readonly amountMinor: number;
   readonly reference: string | null;
+  /** Its note, as names are compared, where it came from a file and names nobody. */
+  readonly unnamed: string | null;
 }
 
 /** The gifts already here on the days a file covers, or with its references. */
@@ -56,6 +59,8 @@ async function known(
       eb.cast<string>('received_on', 'text').as('received_day'),
       'amount_minor',
       'reference',
+      'note',
+      'import_id',
     ])
     .where('status', '=', 'recorded')
     .where('currency', '=', currency)
@@ -72,11 +77,16 @@ async function known(
     receivedOn: row.received_day,
     amountMinor: Number(row.amount_minor),
     reference: row.reference,
+    unnamed:
+      row.import_id !== null && row.donor_party_id === null && row.reference === null
+        ? searchKey(row.note)
+        : null,
   }));
 }
 
+/** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
 const fullName = ({ firstName, lastName }: NewDonor): string =>
-  `${firstName} ${lastName}`.toLowerCase();
+  searchKey(`${firstName} ${lastName}`);
 
 /** What tells one new donor of a file from another. */
 const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
@@ -154,7 +164,11 @@ export function importHandlers(deps: FundraisingDependencies) {
             gift.receivedOn === row.receivedOn &&
             gift.amountMinor === row.amountMinor &&
             ((row.reference !== null && gift.reference === row.reference) ||
-              (donorId !== null && gift.donorId === donorId)),
+              (donorId !== null && gift.donorId === donorId) ||
+              // A gift from nobody we know, with no reference: the same words in an earlier file.
+              (row.reference === null &&
+                donorId === null &&
+                gift.unnamed === searchKey(noteNaming(row)))),
         );
         return {
           donor: donor ?? null,
@@ -196,7 +210,7 @@ export function importHandlers(deps: FundraisingDependencies) {
     for (const [key, person] of people) {
       const holder = ids.get(key);
       if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-      else if (names.get(holder)?.name.toLowerCase() !== fullName(person)) {
+      else if (searchKey(names.get(holder)?.name ?? '') !== fullName(person)) {
         throw deps.refuse(409, fundraisingRefusals.addressHeld);
       }
     }

@@ -74,6 +74,7 @@ import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
 import {
   agreementReads,
+  conditionsSigned,
   isIndividual,
   isNamed,
   readSigningSetting,
@@ -324,7 +325,16 @@ export function awardHandlers(
     const award = await currentAward(tx, applicationId);
     const agreement = await db
       .selectFrom('grants.agreement')
-      .select(['id', 'terms', 'state', 'offer', 'signatures_needed', 'offered_at', 'accepted_at'])
+      .select([
+        'id',
+        'terms',
+        'state',
+        'offer',
+        'signatures_needed',
+        'offered_at',
+        'accepted_at',
+        'agreed',
+      ])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
     const conditions = await db
@@ -424,6 +434,7 @@ export function awardHandlers(
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
               signaturesNeeded: agreement.signatures_needed,
               signatures: shownSignatures(await signaturesOf(tx, agreement)),
+              conditionsSigned: conditionsSigned(agreement.agreed, conditions),
             },
       signing: {
         maySign: (await whoMaySign(tx, applicationId)).size,
@@ -1239,7 +1250,19 @@ export function awardHandlers(
     const db = awardDb(tx);
     const agreement = await db
       .selectFrom('grants.agreement')
-      .select(['id', 'terms', 'state', 'offer', 'signatures_needed', 'offered_at', 'accepted_at'])
+      .select((eb) => [
+        'id',
+        'terms',
+        'state',
+        'offer',
+        'signatures_needed',
+        'offered_at',
+        'accepted_at',
+        'agreed',
+        // Read with the terms and before the rest, so that a change while this
+        // reads leaves a hash that is refused, never one for what they did not see.
+        eb.fn<Buffer>('grants.agreement_digest', ['id']).as('reads'),
+      ])
       .where('application_id', '=', applicationId)
       .where('state', '<>', 'draft')
       .executeTakeFirst();
@@ -1273,6 +1296,7 @@ export function awardHandlers(
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
               signaturesNeeded: agreement.signatures_needed,
               signatures: shownSignatures(signatures),
+              conditionsSigned: conditionsSigned(agreement.agreed, conditions),
             },
       you: {
         maySign: signers.has(personId),
@@ -1280,7 +1304,7 @@ export function awardHandlers(
         named: await isNamed(tx, personId),
       },
       maySign: signers.size,
-      reads: agreement?.state === 'offered' ? await agreementReads(tx, agreement.id) : null,
+      reads: agreement?.state === 'offered' ? agreement.reads.toString('hex') : null,
       conditions: conditions.map((row) => ({
         id: row.id,
         title: row.title,

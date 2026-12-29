@@ -143,11 +143,14 @@ export function FigureStats({
   label,
   figures: { currency, undatedMinor, ...figures },
   receivedMinor,
+  wholeLife = false,
   left = null,
 }: {
   label: string;
   figures: Pick<CurrencyFigures, keyof Figures | 'currency' | 'undatedMinor'>;
   receivedMinor: number;
+  /** Whether they are for every period at once, so that promises with no date are in them. */
+  wholeLife?: boolean;
   /** What is left in all the funds the figures add up, today. */
   left?: CurrencyFigures['left'];
 }) {
@@ -171,7 +174,7 @@ export function FigureStats({
           value: money(figures.promisedMinor, currency),
           detail:
             undatedMinor > 0
-              ? `Agreed, not paid. ${money(undatedMinor, currency)} more has no payment date yet`
+              ? `Agreed, not paid. ${money(undatedMinor, currency)} ${wholeLife ? 'of it' : 'more'} has no payment date yet`
               : 'Agreed, not paid yet',
         },
         {

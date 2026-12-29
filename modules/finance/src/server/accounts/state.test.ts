@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { AccountsLinkSettings } from '../../contracts/index.ts';
 import type { AccountsIncome } from '../context.ts';
-import { differencesIn, entriesOf, type Facts, type KeptRecord } from './state.ts';
+import {
+  LEAVES_OUT_CONDITIONAL,
+  differencesIn,
+  entriesOf,
+  type Facts,
+  type KeptRecord,
+} from './state.ts';
 
 const settings: AccountsLinkSettings = {
   startOn: '2026-04-01',
@@ -25,6 +31,7 @@ const settings: AccountsLinkSettings = {
   donorsName: 'Donations',
   programmeCategoryId: null,
   fundCategoryId: null,
+  journalId: null,
 };
 
 const AWARDED = '2026-05-01';
@@ -40,6 +47,7 @@ const facts = (liabilityMinor: number): Facts => ({
       programme: { id: 'youth', title: 'Young Makers Fund' },
       currency: 'GBP',
       liabilityMinor,
+      contingentMinor: 0,
       instalmentIds: [],
       repayments: [],
     },
@@ -101,6 +109,28 @@ describe('an award and the changes to it', () => {
       { turn: 2, dated: TODAY, amountMinor: 200, down: false },
     ]);
     expect(offered(1200, kept(1, AWARDED, 1000), change)).toEqual([]);
+  });
+
+  it('says when a part that depends on a condition is left out of its figure', () => {
+    const all = facts(637_500);
+    const [award] = all.awards;
+    if (award === undefined) throw new Error('No award.');
+    const whole = entriesOf(all, settings, [], new Map());
+    expect(whole.map(({ amountMinor, detail }) => ({ amountMinor, detail }))).toEqual([
+      { amountMinor: 637_500, detail: 'Young Makers Fund' },
+    ]);
+    const conditional = { ...all, awards: [{ ...award, contingentMinor: 212_500 }] };
+    expect(
+      entriesOf(conditional, settings, [], new Map()).map(({ amountMinor, detail }) => ({
+        amountMinor,
+        detail,
+      })),
+    ).toEqual([
+      {
+        amountMinor: 637_500,
+        detail: `Young Makers Fund. ${LEAVES_OUT_CONDITIONAL}`,
+      },
+    ]);
   });
 
   it('takes its own place again where it was taken back and a change to it stands', () => {
@@ -185,10 +215,17 @@ describe('income', () => {
         { account: '200', bank: false, amountMinor: 900, name: null, about: '', options: [] },
       ],
     };
-    const now = (change: Partial<AccountsIncome>, record: KeptRecord = sent) => {
-      const { differenceOf, sumsNow } = differencesIn({ ...facts(0), income: [sum(change)] }, [
-        record,
-      ]);
+    const now = (
+      change: Partial<AccountsIncome>,
+      record: KeptRecord = sent,
+      goesTo = (fundId: string | null) => fundId ?? '',
+    ) => {
+      const { differenceOf, sumsNow } = differencesIn(
+        { ...facts(0), income: [sum(change)] },
+        [record],
+        false,
+        goesTo,
+      );
       return { difference: differenceOf(record), to: sumsNow(record) };
     };
     const gift = (amountMinor: number) => ({
@@ -207,5 +244,13 @@ describe('income', () => {
     // The accounts hold what it was put right to, so what was sent is wrong now.
     expect(now({}, right).difference).toBe('back_here');
     expect(now(gift(2_000), { ...right, putRightTo: now(gift(2_000)).to }).difference).toBeNull();
+
+    // Another fund is no change to the accounts where both go to the same place there.
+    const moved = {
+      netMinor: 900,
+      lines: [{ kind: 'gift', amountMinor: 900, out: false, fundId: 'hall' }] as const,
+    };
+    expect(now(moved).difference).toBe('changed_here');
+    expect(now(moved, sent, () => 'one account').difference).toBeNull();
   });
 });

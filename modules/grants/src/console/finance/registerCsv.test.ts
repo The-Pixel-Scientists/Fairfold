@@ -86,7 +86,7 @@ const register: GrantRegister = {
 
 describe('the grants register as CSV', () => {
   it('has a row per grant, amounts in the grant currency and ISO days, and the own fields last in words', () => {
-    const [headings, row] = registerCsv(register)
+    const [headings, row] = registerCsv(register, 'Europe/London')
       .replace(/^\uFEFF/, '')
       .split('\r\n');
     expect(headings).toBe(
@@ -95,5 +95,48 @@ describe('the grants register as CSV', () => {
     expect(row).toBe(
       `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,9000.00,10000.50,0.00,10000.50,2027-01-01,2028-06-30,2027-12-31,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
     );
+  });
+
+  it('writes an own field that holds money as an amount a spreadsheet adds up', () => {
+    const [grant] = register.grants;
+    if (grant === undefined) throw new Error('The register has a grant.');
+    const match = {
+      key: 'match_funding',
+      label: 'Match funding',
+      help: '',
+      type: 'money' as const,
+      records: ['grant' as const],
+      classification: 'internal' as const,
+      options: [],
+    };
+    const lines = registerCsv(
+      {
+        ...register,
+        fields: [match],
+        grants: [
+          { ...grant, custom: { match_funding: 650_000 } },
+          { ...grant, custom: { match_funding: -1_250 } },
+          { ...grant, custom: {} },
+        ],
+      },
+      'Europe/London',
+    ).split('\r\n');
+    expect(lines[0]?.endsWith(',Decided on,Match funding (GBP)')).toBe(true);
+    expect(lines.slice(1, 4).map((line) => line.split(',').at(-1))).toEqual([
+      '6500.00',
+      '-12.50',
+      '',
+    ]);
+  });
+
+  it('writes the day a grant was decided where the funder is, as the register shows it', () => {
+    const [grant] = register.grants;
+    if (grant === undefined) throw new Error('The register has a grant.');
+    // Half past midnight on 2 June in a British summer is still 1 June in UTC.
+    const late = { ...register, grants: [{ ...grant, decidedAt: '2026-06-01T23:30:00.000Z' }] };
+    const decided = (timeZone: string) =>
+      /,(\d{4}-\d{2}-\d{2}),North,/.exec(registerCsv(late, timeZone))?.[1];
+    expect(decided('Europe/London')).toBe('2026-06-02');
+    expect(decided('America/New_York')).toBe('2026-06-01');
   });
 });

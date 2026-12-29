@@ -57,7 +57,8 @@ export function LineList({
     <ul className="flex flex-col gap-1 pb-2 text-sm">
       {lines.map((line, at) => (
         <li key={at} className="max-w-80 whitespace-normal">
-          {line.accountName ?? line.account}: {pounds(Math.abs(line.amountMinor), currency)}
+          {line.accountName ?? line.account}:{' '}
+          {pounds(journal ? Math.abs(line.amountMinor) : line.amountMinor, currency)}
           {journal && (line.amountMinor > 0 ? ' debit' : ' credit')}
           {line.options.length > 0 && (
             <span className="text-muted">, {line.options.join(', ')}</span>
@@ -73,10 +74,13 @@ export function LineTable({
   lines,
   currency,
   journal,
+  codes = true,
 }: {
   lines: readonly AccountsLine[];
   currency: string;
   journal: boolean;
+  /** Whether people know the accounts by their codes. */
+  codes?: boolean;
 }) {
   const amount = (
     key: string,
@@ -100,8 +104,8 @@ export function LineTable({
         <span className="block min-w-40 whitespace-normal">
           {line.accountName ?? 'Account no longer there'}{' '}
           {line.bank && <Tag tone="neutral">Bank</Tag>}
-          {/* A bank account is named by an id of the package's own, which tells nobody anything. */}
-          {!line.bank && (
+          {/* An id of the package's own, as a bank account has, tells nobody anything. */}
+          {codes && !line.bank && (
             <span className="block text-sm font-normal text-muted">{line.account}</span>
           )}
         </span>

@@ -62,7 +62,12 @@ function lineChanges(
 export function bankHandlers(deps: FinanceDependencies) {
   const refuse = (code: FinanceRefusal): Error => deps.refuse(409, financeRefusals[code]);
 
-  async function linesBetween(tx: Tx, from: string, to: string): Promise<BankLine[]> {
+  /** Lines whose money left between two days, or, for the page's own list, matched since a day. */
+  async function linesOf(
+    tx: Tx,
+    which: { readonly from: string; readonly to: string } | { readonly matchedSince: string },
+  ): Promise<BankLine[]> {
+    const since = 'matchedSince' in which;
     const db = financeDb(tx);
     const lines = await db
       .selectFrom('finance.bank_line as l')
@@ -74,10 +79,16 @@ export function bankHandlers(deps: FinanceDependencies) {
         'l.matched_by',
         'l.matched_at',
       ])
-      .where((eb) => eb(eb.cast<string>('l.left_on', 'text'), '>=', from))
-      .where((eb) => eb(eb.cast<string>('l.left_on', 'text'), '<=', to))
-      .orderBy('l.left_on', 'desc')
-      .orderBy('l.matched_at', 'desc')
+      .where((eb) =>
+        since
+          ? eb('l.matched_at', '>=', new Date(which.matchedSince))
+          : eb.and([
+              eb(eb.cast<string>('l.left_on', 'text'), '>=', which.from),
+              eb(eb.cast<string>('l.left_on', 'text'), '<=', which.to),
+            ]),
+      )
+      .orderBy(since ? 'l.matched_at' : 'l.left_on', 'desc')
+      .orderBy(since ? 'l.left_on' : 'l.matched_at', 'desc')
       .orderBy('l.id')
       .limit(MAX_BANK_PAYMENTS)
       .execute();
@@ -169,7 +180,12 @@ export function bankHandlers(deps: FinanceDependencies) {
     const shown = rows.slice(0, MAX_BANK_PAYMENTS);
     const [names, lines, { base }, paidIn] = await Promise.all([
       deps.payeeNames(tx, [...new Set(shown.map((row) => row.payee_party_id))]),
-      linesBetween(tx, from, to),
+      linesOf(
+        tx,
+        input.query.from === undefined && input.query.to === undefined
+          ? { matchedSince: from }
+          : { from, to },
+      ),
       baseOf(tx),
       financeDb(tx)
         .selectFrom('finance.payment_request')

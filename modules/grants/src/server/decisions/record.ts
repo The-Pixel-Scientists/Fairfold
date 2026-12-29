@@ -32,7 +32,7 @@ import type {
 import { readRound } from '../programme/read.ts';
 import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { toDecision } from './read.ts';
+import { lastChanged, toDecision } from './read.ts';
 import { nothingSaid, readReasons, saidOf, sayNext, saysTheSame, writeSaid } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
@@ -44,7 +44,9 @@ const refusals = {
   none: 'No decisions were recorded. Fix the ones listed and try again.',
   reason: 'Choose reasons from the list. This one is not offered.',
   erased:
-    'This applicant’s details have been erased, so no reasons or feedback can be written about them. Leave both blank, or remove it and try again.',
+    'This applicant’s details have been erased, so no feedback can be written about them. Leave it blank, or take them out and try again.',
+  since:
+    'Someone else has changed this decision since you opened the page. Reload the page to see it.',
   waiting:
     'Someone else asked for approval of this award, so it cannot change while it waits. Ask them to withdraw the request, or wait for the decision.',
 } as const;
@@ -54,9 +56,12 @@ interface Item {
   readonly decision: DecisionInput;
   /** The path of the decision in the request, for the problems it causes. */
   readonly field: string;
+  /** When it was last changed as the person read it, or null for none then. Left out, nothing is compared. */
+  readonly readAt?: string | null | undefined;
 }
 
 const REASONS = 'grants.decision_feedback.reasons';
+const FEEDBACK = 'grants.decision_feedback.feedback';
 
 const column = (name: string) => `grants.decision.${name}`;
 
@@ -95,6 +100,7 @@ export function recordHandlers(deps: DecisionDependencies) {
             'outcome',
             'amount_minor',
             'released_at',
+            'updated_at',
             'approval_request_id',
             'board_decision_id',
           ])
@@ -122,6 +128,11 @@ export function recordHandlers(deps: DecisionDependencies) {
     );
     const said = (submissionId: string) =>
       saidBefore.get(before.get(submissionId)?.id ?? '') ?? nothingSaid;
+    /** When a decision was last changed, as the list answers it. */
+    const changedAt = (submissionId: string) => {
+      const row = before.get(submissionId);
+      return row === undefined ? null : lastChanged(row.updated_at, said(submissionId));
+    };
     const offered = new Set(
       items.some(({ decision }) => decision.outcome !== 'accepted' && decision.reasons?.length)
         ? (await readReasons(tx)).reasons.filter(({ used }) => used).map(({ key }) => key)
@@ -146,7 +157,7 @@ export function recordHandlers(deps: DecisionDependencies) {
     const range = `Enter an amount between ${formatMoney(round.awardMinimum, formats)} and ${formatMoney(round.awardMaximum, formats)}.`;
     const outOfRange: FieldProblem[] = [];
     const unfit: FieldProblem[] = [];
-    for (const { submissionId, decision, field } of items) {
+    for (const { submissionId, decision, field, readAt } of items) {
       const application = applications.get(submissionId);
       const message =
         application === undefined ||
@@ -164,6 +175,8 @@ export function recordHandlers(deps: DecisionDependencies) {
         (waitingOn(submissionId)?.requestedBy ?? actor) !== actor;
       if (message !== undefined || blocked) {
         unfit.push({ field, message: message ?? refusals.waiting });
+      } else if (readAt !== undefined && readAt !== changedAt(submissionId)) {
+        unfit.push({ field, message: refusals.since });
       } else if (
         decision.outcome === 'accepted' &&
         decision.amount.currency !== round.awardMinimum.currency
@@ -181,10 +194,7 @@ export function recordHandlers(deps: DecisionDependencies) {
         outOfRange.push({ field: `${field}.amount`, message: range });
       } else if (
         erased.has(application?.applicant_person_id ?? '') &&
-        !saysTheSame(
-          said(submissionId),
-          sayNext(decision, said(submissionId), before.get(submissionId)?.outcome),
-        )
+        ![said(submissionId).feedback, '', undefined].includes(decision.feedback)
       ) {
         unfit.push({ field, message: refusals.erased });
       } else if (decision.outcome !== 'accepted') {
@@ -220,18 +230,29 @@ export function recordHandlers(deps: DecisionDependencies) {
       const saidThen = said(submissionId);
       const saidNow = sayNext(decision, saidThen, previous?.outcome);
       const saysNew = !saysTheSame(saidThen, saidNow);
-      // Which reasons changed, and never the feedback's words.
-      const reasonsChange: AuditChanges =
-        saidThen.reasons.length === 0 && saidNow.reasons.length === 0
+      // Which reasons changed, and that the feedback did, but never its words.
+      const saidChange: AuditChanges = {
+        ...(saidThen.reasons.length === 0 && saidNow.reasons.length === 0
           ? {}
-          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } };
+          : { [REASONS]: { before: [...saidThen.reasons], after: [...saidNow.reasons] } }),
+        ...(saidThen.feedback === saidNow.feedback ? {} : { [FEEDBACK]: {} }),
+      };
       if (previous !== undefined && unchanged(submissionId, decision)) {
         if (!saysNew) continue;
+        // Held until this commits, so a release waits; one that committed first is refused in words.
+        const held = await db
+          .selectFrom('grants.decision')
+          .select('id')
+          .where('id', '=', previous.id)
+          .where('released_at', 'is', null)
+          .forUpdate()
+          .executeTakeFirst();
+        if (held === undefined) throw deps.refuse(409, refusals.released);
         await writeSaid(tx, previous.id, saidNow, actor);
         await context.audit.record({
           action: 'grants.decision.changed',
           entityId: previous.id,
-          changes: reasonsChange,
+          changes: saidChange,
         });
         written++;
         continue;
@@ -305,7 +326,7 @@ export function recordHandlers(deps: DecisionDependencies) {
           ...(boardBefore === null
             ? {}
             : { [column('board_decision_id')]: { before: boardBefore, after: null } }),
-          ...reasonsChange,
+          ...saidChange,
         },
       });
       written++;
@@ -353,9 +374,10 @@ export function recordHandlers(deps: DecisionDependencies) {
     const recorded = await recordItems(
       { tx, context },
       input.params.roundId,
-      input.body.decisions.map(({ submissionId, decision }, index) => ({
+      input.body.decisions.map(({ submissionId, decision, readAt }, index) => ({
         submissionId,
         decision,
+        readAt,
         field: `body.decisions.${index}.decision`,
       })),
     );

@@ -156,6 +156,23 @@ describe('the grant agreement page', () => {
     expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
   });
 
+  it('shows the conditions that were signed where they have changed since', async () => {
+    open(`${home}/agreement`, {
+      ...forTwo,
+      agreement: {
+        ...forTwo.agreement,
+        state: 'accepted',
+        acceptedAt: '2027-01-06T10:00:00Z',
+        conditionsSigned: ['Insurance certificate seen'],
+      },
+      reads: null,
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Conditions when it was signed' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Insurance certificate seen')).toBeTruthy();
+  });
+
   it('asks somebody with no name on their record to add it before they sign', async () => {
     open(`${home}/agreement`, {
       ...forTwo,
