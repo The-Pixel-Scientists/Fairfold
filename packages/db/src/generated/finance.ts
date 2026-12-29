@@ -190,6 +190,23 @@ export interface FinanceBankAccountVersionApproval {
   version_id: string;
 }
 
+export interface FinanceBankLine {
+  amount_minor: Int8;
+  currency: string;
+  id: Generated<string>;
+  left_on: Timestamp;
+  matched_at: Generated<Timestamp>;
+  matched_by: string;
+  tenant_id: string;
+}
+
+export interface FinanceBankLinePayment {
+  id: Generated<string>;
+  line_id: string;
+  payment_request_id: string;
+  tenant_id: string;
+}
+
 export interface FinanceLedgerLayout {
   amount_format: string;
   columns: string[];
@@ -403,6 +420,8 @@ export interface DB {
   'finance.bank_account_verification': FinanceBankAccountVerification;
   'finance.bank_account_version': FinanceBankAccountVersion;
   'finance.bank_account_version_approval': FinanceBankAccountVersionApproval;
+  'finance.bank_line': FinanceBankLine;
+  'finance.bank_line_payment': FinanceBankLinePayment;
   'finance.ledger_layout': FinanceLedgerLayout;
   'finance.owed': FinanceOwed;
   'finance.owed_chase': FinanceOwedChase;

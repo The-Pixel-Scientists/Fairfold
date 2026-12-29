@@ -146,6 +146,14 @@ export const finance = {
     task_id: internal,
     payment_request_id: internal,
   },
+  'finance.bank_line': {
+    ...key,
+    left_on: internal,
+    ...money,
+    matched_by: internal,
+    matched_at: internal,
+  },
+  'finance.bank_line_payment': { ...key, line_id: internal, payment_request_id: internal },
   'finance.reference': {
     ...key,
     payee_party_id: internal,
@@ -388,6 +396,15 @@ export const financeSubjects: SubjectPathRegistry = {
     kind: 'none',
     reason: 'A link between a run and its approval request, with ids alone.',
   },
+  'finance.bank_line': {
+    kind: 'none',
+    reason: 'A day and an amount a bank gave; the payments matched to it name their payees.',
+  },
+  'finance.bank_line_payment': {
+    kind: 'join',
+    column: 'payment_request_id',
+    table: 'finance.payment_request',
+  },
   'finance.reference': { kind: 'party', column: 'payee_party_id' },
   'finance.payment_task': {
     kind: 'join',
@@ -452,6 +469,8 @@ export const financeProcessing: ProcessingRegistry<typeof finance> = {
   'finance.payment_run': payments([], []),
   'finance.payment_run_item': payments(['applicant'], ['financial']),
   'finance.payment_run_approval': payments([], []),
+  'finance.bank_line': payments([], []),
+  'finance.bank_line_payment': payments(['applicant'], []),
   'finance.reference': payments(['applicant'], []),
   'finance.payment_task': payments(['applicant'], []),
   'finance.ledger_layout': payments([], []),
