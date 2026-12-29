@@ -28,9 +28,8 @@
 #   costs       what is switched on that costs money, and what each switch costs
 #   scanner     on: a virus scanner, so people can add files, about £16 a month;
 #               off: takes it away again
-#   console     when the console keeps an instance on, so nobody waits for it to
-#               start: office-hours, about £30 a month; always, about £110;
-#               off: only while somebody uses it, for pennies
+#   console     always: Google promises to keep the console running, about £25 a
+#               month; off: a free request every five minutes mostly does it
 #   tenant      a funder: --slug, --name and --admin-email, as tenant:create
 #   mail-test   send one message through the relay: --to <address>
 #   seed-image  build the demo seed image with Cloud Build (persona sign-in)
@@ -99,19 +98,14 @@ output() {
 }
 
 # Which services keep an instance while nobody uses them. A request now and
-# then is enough to keep one, though Cloud Run does not promise it. It is free
-# for the portal, which is billed only while it answers, so an open demo
-# always does it. The console is billed for as long as it runs, for the
-# worker beside it, so that is a switch (the console step).
+# then is enough to keep one, though Cloud Run does not promise it. Both are
+# billed only while they answer, so it is free, and an open demo always does
+# it. The promise costs money, so that is a switch (the console step).
 keep_running() {
-  local awake='portal = "*/5 * * * *"'
   export TF_VAR_always_on='[]' TF_VAR_keep_awake='{}'
   [ "$TF_VAR_public" = true ] || return 0
-  case ${TPS_DEMO_CONSOLE_ON:-off} in
-    office-hours) awake+=', console = "*/5 8-17 * * 1-5"' ;;
-    always) TF_VAR_always_on='["console"]' ;;
-  esac
-  TF_VAR_keep_awake="{ $awake }"
+  TF_VAR_keep_awake='{ console = "*/5 * * * *", portal = "*/5 * * * *" }'
+  if [ "${TPS_DEMO_CONSOLE_ON:-off}" = always ]; then TF_VAR_always_on='["console"]'; fi
 }
 
 services_inputs() {
@@ -288,9 +282,8 @@ case $step in
   costs)
     echo "Virus scanner: $([ -n "${TPS_DEMO_CLAMD:-}" ] && echo 'on, about £16 a month' || echo 'off (scanner on: about £16 a month)')"
     case ${TPS_DEMO_CONSOLE_ON:-off} in
-      office-hours) echo 'Console kept on: in office hours, about £30 a month' ;;
-      always) echo 'Console kept on: always, about £110 a month' ;;
-      *) echo 'Console kept on: no (console office-hours: about £30 a month; console always: about £110)' ;;
+      always) echo 'Console kept on: promised, about £25 a month' ;;
+      *) echo 'Console kept on: by a free request every five minutes (console always: promised, about £25 a month)' ;;
     esac
     echo 'Everything else, the database mostly: about £10 a month (README.md)'
     ;;
@@ -328,9 +321,9 @@ case $step in
     ;;
   console)
     case ${2:-} in
-      office-hours | always | off) ;;
+      always | off) ;;
       *)
-        echo 'Say console office-hours, console always or console off.' >&2
+        echo 'Say console always or console off.' >&2
         exit 2
         ;;
     esac
@@ -397,7 +390,7 @@ case $step in
     gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
     ;;
   *)
-    sed -n '4,52p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,51p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

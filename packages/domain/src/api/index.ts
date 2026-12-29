@@ -64,6 +64,7 @@ export {
   outsideCeilings,
   proposalName,
   proposalOf,
+  uncheckedProblems,
   toolName,
   toolReach,
   type Audience,
