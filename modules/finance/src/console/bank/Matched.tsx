@@ -223,8 +223,8 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
       <>
         <Tag tone="warning">Same amount only</Tag>
         <span>
-          It may be for {only?.payeeName ?? ''}, {only?.reference ?? ''}. Choose that payment if it
-          is.
+          It may be for {only?.payeeName ?? ''}, {only?.reference ?? ''}. If so, choose that
+          payment.
         </span>
       </>
     );
@@ -232,13 +232,24 @@ function FindingNotes({ row, bank }: { row: Row; bank: Bank }) {
   if (finding.kind === 'close') {
     const { payment } = finding;
     const over = row.read.amountMinor - payment.amountMinor;
+    if (over === 0) {
+      return (
+        <>
+          <Tag tone="warning">Same payee and amount, not the day</Tag>
+          <span>
+            It may be for {payment.payeeName}, {payment.reference}, recorded as paid on{' '}
+            {formatDate(payment.paidOn ?? '')}. If so, choose that payment.
+          </span>
+        </>
+      );
+    }
     return (
       <>
         <Tag tone="warning">Names the payee, not the amount</Tag>
         <span>
           It names {payment.payeeName}, and is {pounds(Math.abs(over), payment.currency)}{' '}
-          {over > 0 ? 'more' : 'less'} than we asked for in {payment.reference}. Choose that payment
-          if it is.
+          {over > 0 ? 'more' : 'less'} than we asked for in {payment.reference}. If it is for that,
+          choose the payment.
         </span>
       </>
     );
@@ -596,7 +607,7 @@ export function Matched({
             ? `${counted(guesses, 'line has', 'lines have')} only the amount in common with a payment, so choose those yourself.`
             : '',
           close > 0
-            ? `${counted(close, 'line names', 'lines name')} a payee at nearly the amount we asked for, so choose ${close === 1 ? 'that' : 'those'} yourself.`
+            ? `${counted(close, 'line names', 'lines name')} a payee, with an amount or a day that is not quite ours, so choose ${close === 1 ? 'that' : 'those'} yourself.`
             : '',
           before > 0 ? `${counted(before, 'line was', 'lines were')} matched before.` : '',
           file.left > 0 ? `${counted(file.left, 'row was', 'rows were')} not money going out.` : '',

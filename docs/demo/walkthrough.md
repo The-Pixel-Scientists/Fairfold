@@ -192,7 +192,7 @@ what they still owe. She also approves and releases payments.
 
 - One person makes a payment run, someone else approves it, and only then can
   the payment file be released for the bank.
-- **Payments ledger**, **Export for your ledger** gives the finance system its file, in the layout
+- **Payments**, **Ledger export** gives the finance system its file, in the layout
   it imports.
 - **Match to your bank** takes the bank's own CSV export, read in your browser,
   and shows which payments left the account, which did not, and which may have

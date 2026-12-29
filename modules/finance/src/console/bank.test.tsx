@@ -114,7 +114,7 @@ describe('matching payments to the bank', () => {
     // A payee named beside nearly its amount is offered, and is not chosen (#799).
     expect(
       rowOf(4).getByText(
-        `It names Hilltop Youth Club, and is £10 more than we asked for in ${reference(2)}. Choose that payment if it is.`,
+        `It names Hilltop Youth Club, and is £10 more than we asked for in ${reference(2)}. If it is for that, choose the payment.`,
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText('Line 4, paid for')).toHaveProperty('value', '');

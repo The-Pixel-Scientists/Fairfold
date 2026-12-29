@@ -20,6 +20,9 @@ export const NEAR_DAYS = BANK_NEAR_DAYS;
 /** The most a bank's charge or a slip is taken to have moved an amount by: a tenth, or this in minor units. */
 const NEAR_AMOUNT = 5_000;
 
+/** How far from a payment's day a line of its payee and amount is still named to a person. */
+const FAR_DAYS = 60;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** How the payments of a line were found. */
@@ -41,7 +44,7 @@ export type Finding =
     }
   /** For a run that has been released and not recorded as paid. */
   | { readonly kind: 'released'; readonly payments: readonly BankPayment[] }
-  /** Names the payee of a payment of nearly this amount, as one with a bank's charge on it does. */
+  /** Names the payee, with an amount a little out, as a bank's charge leaves it, or a day far off. */
   | { readonly kind: 'close'; readonly payment: BankPayment }
   | { readonly kind: 'none' };
 
@@ -325,17 +328,18 @@ export function findPayments(
     }
   }
 
-  // 7. The name, with an amount a little out. A person chooses it, or not (#799).
+  // 7. The name, with an amount a little out or a day far off. A person chooses it, or not (#799).
   const offered = new Set<BankPayment>();
   for (const line of open()) {
     const close = payments.filter(
       (payment) =>
         free(payment) &&
         !offered.has(payment) &&
-        payment.amountMinor !== line.amountMinor &&
-        Math.abs(payment.amountMinor - line.amountMinor) <=
-          Math.max(NEAR_AMOUNT, payment.amountMinor / 10) &&
-        daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS,
+        (payment.amountMinor === line.amountMinor
+          ? daysApart(line.leftOn, payment.paidOn ?? '') <= FAR_DAYS
+          : Math.abs(payment.amountMinor - line.amountMinor) <=
+              Math.max(NEAR_AMOUNT, payment.amountMinor / 10) &&
+            daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS),
     );
     const [payment] = namedOn(line.all, close).sort(
       (one, other) =>

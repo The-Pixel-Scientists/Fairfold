@@ -58,6 +58,8 @@ heading over the amounts, or from a column that gives each line's currency.
 - **Names the payee, not the amount.** The line names a payee, and the amount is
   a little out, as it is when a bank takes a charge. Fairfold says by how much, and
   leaves you to choose it.
+- **Same payee and amount, not the day.** The line is from 11 to 60 days from the day
+  recorded. Fairfold says which payment it may be, and leaves you to choose it.
 
 ## What to look into
 

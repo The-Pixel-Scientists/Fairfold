@@ -50,7 +50,7 @@ whoever runs your Fairfold server must have set `TPS_CONNECT_SECRET`.
 3. Choose who authorises it. They get an email from Xero and pick your
    organisation.
 4. Copy the client ID and make a client secret.
-5. In Fairfold choose **Payments**, **Your accounts package**, then **Xero**.
+5. In Fairfold choose **Payments**, **Accounts package**, then **Xero**.
    Enter both, and the date to start from. The first day of your financial
    year is a good choice. Anything dated earlier is left alone.
 
@@ -62,7 +62,7 @@ You need an app of your own on Intuit's developer site, someone who can sign
 in to your QuickBooks company as an administrator, and `TPS_CONNECT_SECRET` set
 on your Fairfold server.
 
-1. In Fairfold choose **Payments**, **Your accounts package**, then
+1. In Fairfold choose **Payments**, **Accounts package**, then
    **QuickBooks Online**. Copy the redirect address it shows.
 2. At `developer.intuit.com`, make an app with the **Accounting** scope and add
    the redirect address to it, exactly as copied. Intuit also asks for an
@@ -117,7 +117,7 @@ server.
    offer your bank accounts and dimensions it needs to read those too.
 2. Under **Company**, **Setup**, **Company**, **Security**, add the client ID
    to the authorised client applications.
-3. In Fairfold choose **Payments**, **Your accounts package**, then **Sage
+3. In Fairfold choose **Payments**, **Accounts package**, then **Sage
    Intacct**. Enter the client ID, the secret and whom it signs in as: the
    user, then the company, such as `fairfold@your-company`. To work in one
    entity add it at the end, as in `fairfold@your-company|entity`.
@@ -143,7 +143,7 @@ What is different about Sage Intacct:
 
 This needs nothing from your accounts package and nothing set up on the server.
 
-1. Choose **Payments**, **Your accounts package**, then **A file to import**.
+1. Choose **Payments**, **Accounts package**, then **A file to import**.
    Say which package you import it into, the currency your accounts are kept
    in, and the date to start from.
 2. **Enter your codes.** Fairfold cannot read them from your package. Put one

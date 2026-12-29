@@ -51,7 +51,8 @@ one:
   payees, it is left for a person.
 - the total of a whole run, where the bank takes a run as one sum
 - the payee's name and an amount within a tenth, or 50.00 where that is more, as
-  a bank's charge leaves it. The page names the payment and does not choose it.
+  a bank's charge leaves it, or the right amount up to 60 days away. The page names
+  the payment and does not choose it.
 - the amount alone, where only one payment and one line have it. Grants are often
   round amounts, so the page names the payment and does not choose it.
 

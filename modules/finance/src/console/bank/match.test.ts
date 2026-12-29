@@ -231,7 +231,7 @@ describe('the amount and the name', () => {
 
   it('finds nothing at quite another amount, or another time', () => {
     expect(find([line(9001, 'PAYEE BTOWN TRUST')], [payment(1)])).toEqual([['none']]);
-    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-03-15')], [payment(1)])).toEqual([['none']]);
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-06-15')], [payment(1)])).toEqual([['none']]);
   });
 
   it('names a payment of nearly the amount to the payee, once, and never without the name (#799)', () => {
@@ -240,6 +240,14 @@ describe('the amount and the name', () => {
       find([line(1001, 'PAYEE BTOWN TRUST'), line(1002, 'PAYEE BTOWN TRUST')], [payment(1)]),
     ).toEqual([['close'], ['none']]);
     expect(find([line(1001, 'OFFICE RENT')], [payment(1)])).toEqual([['none']]);
+  });
+
+  it('names a payment of the right payee and amount on a day far off, up to 60 days (#799)', () => {
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-03-25')], [payment(1)])).toEqual([
+      ['close'],
+    ]);
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-06-25')], [payment(1)])).toEqual([['none']]);
+    expect(find([line(1000, 'OFFICE RENT', '2027-03-25')], [payment(1)])).toEqual([['none']]);
   });
 
   it('flags the same amount to the same payee a second time', () => {

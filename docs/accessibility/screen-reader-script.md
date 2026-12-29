@@ -183,7 +183,7 @@ and releases payments.
    arrow keys read each match.
 4. Open Checks. The table reads each organisation's checks and when they run
    out.
-5. Open Payments, then "Payees and bank details", and choose the payee with a
+5. Open Payments, then "Payees", and choose the payee with a
    change under way. Approve the new details without saying how you checked
    them: the error summary says what is missing.
 
