@@ -10,7 +10,7 @@
 //     few grants spending much faster or slower than planned.
 //   Digital Inclusion Fund: reports, and a payment nobody has sent on, both
 //     written with the awards (awards.ts).
-//   Coast Fellowships: one past its end date, and one the team marked amber.
+//   Coast Fellowships: one the team marked amber.
 //   Harbour Community Pot: all of them on time.
 //
 // PLANS says how many of the Neighbourhood Fund's grants have each trouble.
@@ -321,7 +321,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
     agreed(grant.id, starts, addDays(monthsOn(starts, 15), -1), null);
   }
   await bulk('grants.grant_dates', dates);
-  // One that ended early, months ago, is closed, and what was not paid is given up.
+  // One that ended two months ago is closed, and what was not paid is given up.
   await client.query(
     `INSERT INTO grants.closeout
        (tenant_id, application_id, award_minor, paid_minor, released_minor, underspend_minor,
@@ -334,7 +334,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
               SELECT sum(amount_minor) AS paid FROM grants.payment
                WHERE tenant_id = f.tenant_id AND application_id = f.application_id
                  AND paid_on IS NOT NULL) y
-      WHERE f.tenant_id = $1 AND f.ends_on < current_date - 100`,
+      WHERE f.tenant_id = $1 AND f.ends_on < current_date - 60`,
     [tenantId, manager],
   );
 

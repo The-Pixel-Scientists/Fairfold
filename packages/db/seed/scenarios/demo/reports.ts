@@ -131,12 +131,21 @@ const reports: readonly DemoReport[] = [
     groupBy: ['kind', 'party_kind'],
   },
   {
-    key: 'contact_month',
-    name: 'Calls, meetings and emails, by month',
-    description: 'How often we were in touch each month, whether or not there was a grant.',
+    key: 'contact_quarter',
+    name: 'Calls, meetings and emails, by quarter',
+    description: 'How often we were in touch each quarter, whether or not there was a grant.',
     source: 'crm_interaction',
     measures: ['count'],
-    groupBy: ['month.occurred_at', 'kind'],
+    groupBy: ['quarter.occurred_at'],
+    equal: { recorded_in: 'crm' },
+  },
+  {
+    key: 'contact_kind',
+    name: 'How we keep in touch',
+    description: 'Calls, meetings, emails and notes with organisations, funded or not.',
+    source: 'crm_interaction',
+    measures: ['count'],
+    groupBy: ['kind'],
     equal: { recorded_in: 'crm' },
   },
   {
@@ -220,10 +229,10 @@ const dashboards: readonly {
     description:
       'Who we know, how we keep in touch and how they are linked, whether or not we have ever funded them.',
     tiles: [
-      { report: 'contact_month', chart: 'bar' },
+      { report: 'contact_quarter', chart: 'bar' },
+      { report: 'contact_kind', chart: 'bar' },
       { report: 'relationships', chart: 'bar' },
       { report: 'regions', chart: 'bar' },
-      { report: 'contact_organisation', chart: 'table' },
     ],
   },
 ];

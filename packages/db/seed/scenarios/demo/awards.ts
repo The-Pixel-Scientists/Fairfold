@@ -108,8 +108,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     spent: 0.93,
     payments: [
       [0.5, -219, { paid: -219 }],
-      // Due while the late report was read, and nobody has sent it on.
-      [0.5, -6, 'liability'],
+      [0.5, 14, 'liability'],
     ],
     reports: [
       [
@@ -128,7 +127,8 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     spent: 0.8,
     payments: [
       [0.5, -219, { paid: -219 }],
-      [0.25, 35, 'liability'],
+      // Due while the report went back and forth, and nobody has sent it on.
+      [0.25, -6, 'liability'],
       [0.25, 165, { when: 'When the final report is accepted' }],
     ],
     reports: [
