@@ -28,8 +28,9 @@ Last updated 30 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages, payment services and HMRC
-  with the real thing, and fixing what that finds. Fixes come out as v1.2.1 and so on.
+- **Next:** trying the links to accounts packages, payment services, Mailchimp and
+  HMRC with the real thing, and fixing what that finds. Fixes come out as v1.2.1
+  and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -58,7 +59,7 @@ v1.1.0 came out earlier the same day, but its release run stopped at the licence
 review. v1.1.2 followed that evening with fixes.
 
 v1.2.0, released on 30 December 2026, adds what is [new in v1.2](#new-in-v12)
-and more than 50 fixes to exports and imports, so use v1.2.0.
+and about 85 fixes to exports and imports, so use v1.2.0.
 
 ## Self-hosting, alongside every release
 
@@ -201,7 +202,7 @@ What v1.2 adds to v1.1, beside the fixes:
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
 - **Payments coming in.** Fundraising reads a charity's own Stripe, PayPal or
-  GoCardless account with a key that can only read, and takes in files from
+  GoCardless account and never takes a payment, and it takes in files from
   JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
   it, and cash and cheques are paid in together. Refunds, disputed cards and
   failed payments put the gift and its Gift Aid right
@@ -236,6 +237,13 @@ What v1.2 adds to v1.1, beside the fixes:
   organisation, a grant or an application and it is kept there with its
   attachments. Dropped on a conversation, it becomes a message in it
   ([guide](admin/keep-an-email.md)).
+- **Who else funds an organisation.** The grants other funders have published for
+  it, in CRM and beside its application. They are matched on charity and company
+  number, and a name alone counts for nothing until somebody confirms it
+  ([guide](admin/funding-map.md#see-who-else-funds-an-organisation)).
+- **Who you speak to.** A page in CRM shows when somebody last spoke to each group
+  of organisations, how they are linked, and who you know but have never funded
+  ([guide](admin/relationships.md)).
 - **How every grant is doing.** Each live grant on one page: what is late, what
   is waiting for you, and what the grantee answered in their latest report
   ([guide](admin/keeping-track.md)).
