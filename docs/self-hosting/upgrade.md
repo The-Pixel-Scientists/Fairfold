@@ -59,7 +59,7 @@ escrow instead, because a new value cannot read what the old one protected.
 Add any new secret to your escrow copy.
 
 **Coming from v0.12.3 or earlier,** `install` also makes a certificate for the
-database, because from this release every connection to it is encrypted
+database, because from v1.0.0 every connection to it is encrypted
 ([The database connection](install.md#the-database-connection)). The first
 command that uses the database, normally the backup `upgrade` starts with,
 restarts it once so it can use the certificate. That takes a few seconds and

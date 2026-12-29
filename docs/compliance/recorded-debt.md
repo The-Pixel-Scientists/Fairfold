@@ -18,7 +18,7 @@ put real personal data into an install.
 
 ## Gaps the first release recorded
 
-[What v1.0 leaves out](../demo/mvp1-known-gaps.md) lists every gap that is
+[What v1.1 leaves out](../demo/mvp1-known-gaps.md) lists every gap that is
 still open, in plain words. This table follows the first release's groups.
 "Closed" means the feature exists and has tests. It does not mean the
 feature has had an external review.

@@ -71,4 +71,4 @@ tables. The person table holds no names or contact details. See
 The first release left out staff editing, merging duplicates, verifying an
 identifier, and subject access and erasure. CRM has built all of them since.
 What is still to do is in
-[what v1.0 leaves out](../../../docs/demo/mvp1-known-gaps.md).
+[what v1.1 leaves out](../../../docs/demo/mvp1-known-gaps.md).

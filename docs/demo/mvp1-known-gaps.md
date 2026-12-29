@@ -1,15 +1,13 @@
-# What v1.0 leaves out
+# What v1.1 leaves out
 
-Fairfold v1.0 is twenty-two tools, built and tested on synthetic data, as a
+Fairfold v1.1 is twenty-two tools, built and tested on synthetic data, as a
 signed release an organisation can install on its own server and domain. Eleven
 of them are first versions, new in v1.0, and are marked so below. This page
 lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-This copy follows the main branch, which already holds
-[work for v1.1](../ROADMAP.md#on-main-for-v11), so some gaps in v1.0 are gone
-from it. If you run v1.0, read
+Some gaps in v1.0 are gone from this list. If you still run v1.0, read
 [the list it came with](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo/mvp1-known-gaps.md).
 
 ## Checks and paperwork
@@ -143,8 +141,8 @@ from it. If you run v1.0, read
   out. Someone who is not a member books a place at a members' event through
   Communications, where there is nothing to pay. The demo has no evidence files
   and no application waiting for a colleague to approve it.
-- **Case Management** (first version). Clients have no sign-in of their own, and
-  no reminders are sent. Partners refer
+- **Case Management** (first version). Clients have no sign-in of their own.
+  Reminders of appointments go by email only, never by text message. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and
   handed over by a person: Fairfold does not black out other people's names.
 
