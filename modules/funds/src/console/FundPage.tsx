@@ -53,6 +53,7 @@ import {
   Free,
   FundsScreen,
   LinkButton,
+  None,
   useParam,
 } from './parts.tsx';
 import {
@@ -215,9 +216,11 @@ function Budgets({
       header: 'Moved in or out',
       align: 'end',
       cell: (row) =>
-        row.movedMinor === 0
-          ? 'None'
-          : `${money(Math.abs(row.movedMinor), fund.currency)} ${row.movedMinor > 0 ? 'in' : 'out'}`,
+        row.movedMinor === 0 ? (
+          <None />
+        ) : (
+          `${money(Math.abs(row.movedMinor), fund.currency)} ${row.movedMinor > 0 ? 'in' : 'out'}`
+        ),
     },
     {
       key: 'budget',
@@ -348,7 +351,13 @@ function Uses({ fund }: { fund: Fund }) {
       align: 'end',
       cell: (use) => money(use.promisedMinor, fund.currency),
     },
-    { key: 'closed', header: 'State', cell: (use) => (use.closed ? 'Closed' : 'Open') },
+    {
+      key: 'closed',
+      header: 'State',
+      cell: (use) => (
+        <Tag tone={use.closed ? 'neutral' : 'info'}>{use.closed ? 'Closed' : 'Open'}</Tag>
+      ),
+    },
   ];
   return (
     <Panel
