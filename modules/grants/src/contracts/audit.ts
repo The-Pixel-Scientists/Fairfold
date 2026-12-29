@@ -144,6 +144,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // An email that came back to a conversation and waits for staff, then added to its conversation or set aside (ADR 0096).
   'grants.application.email_held',
   'grants.application.held_email_decided',
+  // An email a member added to a conversation from a file (ADR 0110).
+  'grants.application.email_added',
   // Triage, saved views, exports and test sends (S12-07). A bulk change
   // records one event per application. Changes hold ids, codes and counts
   // only: never a label's or view's name, a filter value, an address or a

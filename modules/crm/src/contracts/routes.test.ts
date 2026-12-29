@@ -99,6 +99,8 @@ describe('crm routes', () => {
           "GET /console/crm/emails/:emailId crm.records.read",
           "GET /console/crm/emails/:emailId/files/:fileId crm.records.read",
           "PUT /console/crm/emails/:emailId/grants crm.records.manage",
+          "POST /console/crm/read-email-files crm.records.manage",
+          "POST /console/crm/email-files crm.records.manage",
           "GET /console/crm/organisations/:organisationId/tasks crm.records.read",
           "POST /console/crm/organisations/:organisationId/tasks crm.records.read",
         ]
@@ -112,7 +114,7 @@ describe('crm routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const creates = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(creates.map((route) => route.path)).toHaveLength(12);
+    expect(creates.map((route) => route.path)).toHaveLength(13);
     for (const route of creates) expect(route.idempotent, route.path).toBe(true);
   });
 
@@ -146,9 +148,12 @@ describe('crm routes', () => {
     ).toBe(false);
   });
 
-  it('carry no search term or party in a path or query: a query holds a cursor, or a row status', () => {
+  it('carry no search term or party in a path or query: a query holds a cursor, a row status, or record ids', () => {
     for (const route of routes) {
-      if (route.query instanceof z.ZodType) {
+      if (route === contracts.fileDroppedEmail) {
+        // The body is the email's file, so the records to file it on go in the query, by id alone.
+        expect(requestKeys(route.query)).toEqual(['partyIds', 'applicationIds']);
+      } else if (route.query instanceof z.ZodType) {
         const fixed = route === contracts.listImportRows ? ['status'] : [];
         expect(requestKeys(route.query), route.path).toEqual(['cursor', ...fixed]);
       }

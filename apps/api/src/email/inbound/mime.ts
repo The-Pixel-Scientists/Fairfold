@@ -41,6 +41,11 @@ export interface ParsedMessage {
   readonly subject: string;
   readonly date: Date | null;
   readonly from: Mailbox | null;
+  /**
+   * Set when Outlook says the sender is in the same organisation as whoever saved the message, and
+   * gives no internet address for them. Their name then stands in for the address.
+   */
+  readonly fromInside?: true;
   readonly to: readonly Mailbox[];
   readonly cc: readonly Mailbox[];
   /** The people of any message forwarded as an attachment. */
@@ -319,16 +324,7 @@ function walk(raw: string, depth: number, state: Walk): void {
   if (mediaType === 'message/rfc822') {
     const inner = parseEntity(bodyBytes(body, encoding), depth + 1, state);
     state.forwarded.push(...[inner.from, ...inner.to, ...inner.cc].filter((m) => m !== null));
-    const lines = [
-      '---------- Forwarded message ----------',
-      ...(inner.from === null ? [] : [`From: ${show(inner.from)}`]),
-      ...(inner.date === null ? [] : [`Date: ${inner.date.toUTCString()}`]),
-      `Subject: ${inner.subject}`,
-      ...(inner.to.length === 0 ? [] : [`To: ${inner.to.map(show).join(', ')}`]),
-      '',
-      inner.text,
-    ];
-    state.plain.push(lines.join('\n'));
+    state.plain.push(forwardedText(inner));
     return;
   }
 
@@ -355,7 +351,19 @@ function walk(raw: string, depth: number, state: Walk): void {
 const show = (mailbox: Mailbox) =>
   mailbox.name === null ? mailbox.address : `${mailbox.name} <${mailbox.address}>`;
 
-function readDate(value: string | undefined): Date | null {
+/** An email that came attached to another, as text under the outer one's. */
+export const forwardedText = (inner: ParsedMessage): string =>
+  [
+    '---------- Forwarded message ----------',
+    ...(inner.from === null ? [] : [`From: ${show(inner.from)}`]),
+    ...(inner.date === null ? [] : [`Date: ${inner.date.toUTCString()}`]),
+    `Subject: ${inner.subject}`,
+    ...(inner.to.length === 0 ? [] : [`To: ${inner.to.map(show).join(', ')}`]),
+    '',
+    inner.text,
+  ].join('\n');
+
+export function readDate(value: string | undefined): Date | null {
   if (value === undefined) return null;
   const time = Date.parse(value.replace(/\s*\([^)]*\)\s*$/, ''));
   return Number.isNaN(time) ? null : new Date(time);

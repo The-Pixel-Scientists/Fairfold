@@ -168,6 +168,7 @@ export const loggedEmailColumns: readonly (readonly [string, Sensitivity])[] = [
     'tenant_id',
     'id',
     'logged_by',
+    'source',
     'direction',
     'sent_at',
     'body_cut',

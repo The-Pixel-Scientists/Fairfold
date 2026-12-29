@@ -26,6 +26,7 @@ import type {
   StaffConversationDetail,
 } from '../../contracts/index.ts';
 import { applicationCurrency } from '../currency.ts';
+import { namesOf as membersNamed } from '../assessment/names.ts';
 import type { NotesPlatform } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { readAsks } from '../variation-requests/read.ts';
@@ -105,6 +106,7 @@ export async function applicantConversation(
       return {
         ...projectMessage(message, reader),
         byEmail: email !== undefined,
+        addedByFunder: email?.dropped?.emailedAt ?? null,
         files: email?.files ?? [],
       };
     }),
@@ -166,6 +168,7 @@ export async function staffConversation(
       return {
         ...projectMessage(message, reader),
         fromAddress: email?.fromAddress ?? null,
+        dropped: email?.dropped ?? null,
         files: email?.files ?? [],
         emailedTo: deliveries.get(message.id) ?? [],
         changes: inOrder(asks.filter(({ askedIn }) => askedIn?.messageId === message.id)),
@@ -232,27 +235,52 @@ async function filesOf(
   return files;
 }
 
+type BehindMessage = Pick<StaffConversationDetail['messages'][number], 'dropped' | 'files'> & {
+  readonly fromAddress: string;
+};
+
 /** The email behind each message that came as one. */
 async function emailsOf(
   tx: Tx,
   messages: readonly MessageRecord[],
-): Promise<ReadonlyMap<string, { fromAddress: string; files: EmailedFile[] }>> {
+): Promise<ReadonlyMap<string, BehindMessage>> {
   const ids = messages.flatMap(({ id, side }) => (side === 'applicant' ? [id] : []));
   if (ids.length === 0) return new Map();
   const rows = await messageDb(tx)
     .selectFrom('grants.message_email')
-    .select(['id', 'message_id', 'from_address'])
+    .select(['id', 'message_id', 'from_address', 'held_for', 'decided_by', 'received_at'])
     .where('message_id', 'in', ids)
     .execute();
   const files = await filesOf(
     tx,
     rows.map((row) => row.id),
   );
+  const members = await membersNamed(
+    tx,
+    rows.flatMap(({ held_for: why, decided_by: by }) =>
+      why === 'dropped' && by !== null ? [by] : [],
+    ),
+  );
   return new Map(
-    rows.flatMap((row) =>
+    rows.flatMap((row): [string, BehindMessage][] =>
       row.message_id === null
         ? []
-        : [[row.message_id, { fromAddress: row.from_address, files: files.get(row.id) ?? [] }]],
+        : [
+            [
+              row.message_id,
+              {
+                fromAddress: row.from_address,
+                dropped:
+                  row.held_for === 'dropped'
+                    ? {
+                        by: members.get(row.decided_by ?? '') ?? null,
+                        emailedAt: row.received_at.toISOString(),
+                      }
+                    : null,
+                files: files.get(row.id) ?? [],
+              },
+            ],
+          ],
     ),
   );
 }

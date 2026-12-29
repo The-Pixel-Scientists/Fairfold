@@ -63,6 +63,7 @@ export const roleWords: Record<LoggedEmail['parties'][number]['role'], string> =
   to: 'To',
   cc: 'Copied',
   organisation: 'Organisation',
+  chosen: 'Added by a member of the team',
 };
 
 export const matchWords: Record<LoggedEmail['grants'][number]['matchedBy'], string> = {

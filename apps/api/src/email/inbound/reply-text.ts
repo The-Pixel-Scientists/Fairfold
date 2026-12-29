@@ -17,6 +17,10 @@ const MARKER_WORDS = REPLY_MARKER.replaceAll('-', '').trim().toLowerCase().split
 
 const CUT = '\n\n(The rest of this email was too long to keep.)';
 
+/** What a message says when its email said nothing. */
+export const NO_WORDS = 'This email had no words.';
+export const ONLY_FILES = 'This email had no words, only what is attached.';
+
 /** Lines that only separate a reply from what it quotes. */
 const isRule = (line: string) =>
   /^[\s>*_-]*$/.test(line) || /^[\s>*_-]*original message[\s*_-]*$/i.test(line);

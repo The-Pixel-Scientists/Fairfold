@@ -6,6 +6,7 @@
 
 import type { Tx } from '../programme/tables.ts';
 import type { NoteDependencies } from '../notes/context.ts';
+import type { DroppedEmailDependencies } from './dropped.ts';
 
 export interface MessageDependencies extends NoteDependencies {
   /**
@@ -19,7 +20,7 @@ export interface MessageDependencies extends NoteDependencies {
   ): Promise<boolean>;
 }
 
-/** What the conversation routes read besides: whether this server takes replies by email. */
-export interface ConversationDependencies extends MessageDependencies {
+/** What the conversation routes read besides: whether this server takes replies by email, and a dropped email. */
+export interface ConversationDependencies extends MessageDependencies, DroppedEmailDependencies {
   readonly repliesByEmail: boolean;
 }

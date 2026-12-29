@@ -373,6 +373,17 @@ export {
   type WaitingConversationList,
   type WaitingConversationQuery,
 } from './messages/conversations.ts';
+export {
+  addConversationEmail,
+  addEmailQuerySchema,
+  conversationEmailSchema,
+  readConversationEmail,
+  startConversationFromEmail,
+  startFromEmailQuerySchema,
+  type AddEmailQuery,
+  type ConversationEmail,
+  type StartFromEmailQuery,
+} from './messages/dropped.ts';
 export { conversationMessages, type ConversationMessage } from './messages/messages.ts';
 export {
   decideHeldEmail,
