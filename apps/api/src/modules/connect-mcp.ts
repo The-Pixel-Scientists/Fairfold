@@ -40,7 +40,7 @@ import { randomBytes } from 'node:crypto';
 import { agentDraftInputSchema } from '@pixel-scientists/connect/contracts';
 import {
   DRAFT_TOOL,
-  MCP_VERSION,
+  MCP_VERSIONS,
   OVER_LIMIT,
   answerMcp,
   type AgentCaller,
@@ -308,6 +308,9 @@ export interface AgentGateway {
 /** The urls, under the API's prefix, of the routes the gateway serves. */
 export const agentGatewayRoutes = [
   'POST /mcp/:funder',
+  // Answered 405: no stream is offered to a client that asks for one.
+  'GET /mcp/:funder',
+  'HEAD /mcp/:funder',
   'GET /mcp/:funder/.well-known/oauth-protected-resource',
   'HEAD /mcp/:funder/.well-known/oauth-protected-resource',
   'GET /mcp/:funder/.well-known/openid-configuration',
@@ -316,7 +319,13 @@ export const agentGatewayRoutes = [
   'HEAD /mcp/:funder/.well-known/oauth-authorization-server',
 ] as const;
 
-export function agentGateway(agents: AgentEndpoint): AgentGateway {
+/**
+ * The gateway. `release` is the tag the image was built for, such as
+ * v1.2.0: it is the version an agent is told, since the package's own
+ * number is the same in every release.
+ */
+export function agentGateway(agents: AgentEndpoint, release?: string): AgentGateway {
+  const server = { name: suiteName, version: release?.replace(/^v/, '') ?? manifest.version };
   const handoffs = new Map<string, SessionRead>();
 
   const readHandoff: AgentGateway['readHandoff'] = (request) => {
@@ -429,7 +438,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         body: request.body,
       },
       {
-        server: { name: suiteName, version: manifest.version },
+        server,
         tools,
         call: async (name, args) => {
           const tool = allowed.find((candidate) => candidate.name === name);
@@ -478,7 +487,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
     token_endpoint_auth_methods_supported: ['none'],
     authorization_response_iss_parameter_supported: true,
     scopes_supported: scopes(),
-    protocol_versions_supported: [MCP_VERSION],
+    protocol_versions_supported: MCP_VERSIONS,
   });
 
   const issuerDocument = (request: FastifyRequest) => issuerOf(funderIn(request));
@@ -497,6 +506,11 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         config: { agentEndpoint: true },
         handler: handle,
       });
+      // A client of an earlier revision asks for a stream of the server's own messages once it
+      // has connected. There is none, and the protocol's answer to that is 405, which it expects.
+      scope.get('/mcp/:funder', hidden, (_request, reply) =>
+        reply.status(405).header('Allow', 'POST').header('Cache-Control', 'no-store').send(),
+      );
       scope.get('/mcp/:funder/.well-known/oauth-protected-resource', hidden, resourceDocument);
       // An issuer with a path is looked for in more than one place (RFC 8414, OpenID Connect Discovery).
       scope.get('/mcp/:funder/.well-known/openid-configuration', hidden, issuerDocument);
