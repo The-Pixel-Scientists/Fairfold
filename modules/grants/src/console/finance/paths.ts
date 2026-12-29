@@ -6,6 +6,9 @@ export const COMMITMENTS_PATH = '/commitments';
 /** The grants register, under the funder's address. */
 export const GRANTS_PATH = '/grants';
 
+/** How every live grant is doing. */
+export const GRANT_PROGRESS_PATH = '/grant-progress';
+
 /** One grant's page, by its submission's id. */
 export const grantPath = (submissionId: string) => `${GRANTS_PATH}/${submissionId}`;
 

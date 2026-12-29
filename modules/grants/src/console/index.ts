@@ -14,7 +14,7 @@ import { lazy } from 'react';
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
 import { DECISION_REASONS_PATH } from './decisions/paths.ts';
-import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
+import { COMMITMENTS_PATH, GRANT_PROGRESS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
@@ -185,6 +185,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: GRANTS_PATH,
     title: 'Grants',
     load: () => import('./finance/GrantsPage.tsx'),
+  },
+  {
+    path: GRANT_PROGRESS_PATH,
+    title: 'How grants are doing',
+    load: () => import('./finance/GrantProgressPage.tsx'),
   },
   {
     path: '/grants/:submissionId',
@@ -378,6 +383,12 @@ export const grantsNavigation = [
     page: 'grants',
     to: GRANTS_PATH,
     label: 'Grants',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'grant_progress',
+    to: GRANT_PROGRESS_PATH,
+    label: 'How grants are doing',
     permission: 'grants.applications.read',
   },
   {

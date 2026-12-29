@@ -595,6 +595,23 @@ export {
   type GrantOverview,
 } from './finance/register.ts';
 export {
+  getGrantProgress,
+  grantCheckCountsSchema,
+  grantCheckKeys,
+  grantChecks,
+  grantProgressQuerySchema,
+  grantProgressRowSchema,
+  grantProgressSchema,
+  MAX_PROGRESS_QUESTION,
+  reportedAnswerSchema,
+  type GrantCheck,
+  type GrantCheckCounts,
+  type GrantProgress,
+  type GrantProgressQuery,
+  type GrantProgressRow,
+  type ReportedAnswer,
+} from './finance/progress.ts';
+export {
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,
