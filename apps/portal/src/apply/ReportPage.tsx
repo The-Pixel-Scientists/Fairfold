@@ -6,6 +6,11 @@
 // when it opens; one that was sent shows what was sent, and one sent back
 // can be changed and sent again. A press of "Send report" sends it once
 // however often it is repeated.
+//
+// What is typed and not yet saved is also kept in this window (party/drafts.ts),
+// so a session that ends does not lose it. A save or a send refused because
+// nobody is signed in any more reads the session again, which sends the grantee
+// to sign in and back here, where what they typed is waiting and is saved.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { asksForFigures, visibleFields } from '@pixel-scientists/domain/forms';
@@ -29,11 +34,13 @@ import {
   buttonLook,
   useLeaveGuard,
   useParams,
+  useSession,
 } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
+import { useDraft } from '../party/drafts.ts';
 import { useRead } from '../party/useRead.ts';
 import { messagesPath, reportsPath } from '../paths.ts';
 import { controlId, problemsOf, savable, shownScreens, toFix } from './form.ts';
@@ -53,6 +60,8 @@ interface Loaded {
 }
 
 const notSent = 'Your report was not sent. Check your connection and select Send report again.';
+const signedOut =
+  'Your report was not sent because you are signed out. Sign in again and what you wrote will be here.';
 
 function BackLinks({ application }: { application: Application }) {
   return (
@@ -96,20 +105,35 @@ function ReportRead({ application, report }: Loaded) {
   );
 }
 
-/** Saves the draft a moment after each change. Says how it went, and saves now when asked. */
+/** Whether a save or a send was refused because nobody is signed in any more. */
+function sessionEnded(error: unknown): boolean {
+  return error instanceof ProblemError && error.status === 401;
+}
+
+/**
+ * Saves the draft a moment after each change. Says how it went, and saves now
+ * when asked. What is typed is kept in this window until it is saved.
+ */
 function useReportDraft(application: Application, report: ApplicantReportDetail) {
-  const [answers, setAnswers] = useState<Answers>(report.answers as Answers);
+  const kept = useDraft<Answers>(`report:${report.id}`, report.answers);
+  const { refresh } = useSession();
   const [status, setStatus] = useState<SaveState>(
     report.savedAt === null
       ? { status: 'idle' }
       : { status: 'saved', at: new Date(report.savedAt) },
   );
-  const latest = useRef(answers);
+  const latest = useRef(kept.values);
   const saved = useRef<Answers>(report.answers as Answers);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Changes made, and the count the last good save had seen. */
-  const edits = useRef(0);
+  /** Changes made, and the count the last good save had seen. What was kept from before counts as one. */
+  const edits = useRef(kept.restored ? 1 : 0);
   const savedEdits = useRef(0);
+  const { discard, restored } = kept;
+
+  /** The session has ended. What was typed is kept in this window until they sign in again. */
+  const signInAgain = useCallback(() => {
+    void refresh().catch(() => undefined);
+  }, [refresh]);
 
   const save = useCallback(async (): Promise<boolean> => {
     clearTimeout(timer.current);
@@ -124,20 +148,31 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
       });
       saved.current = body;
       savedEdits.current = Math.max(savedEdits.current, seen);
+      // Changes made while this was on its way are still to be saved.
+      if (edits.current === seen) discard();
       setStatus({ status: 'saved', at: new Date(result.savedAt) });
       return true;
-    } catch {
+    } catch (error) {
       setStatus({ status: 'failed' });
+      if (sessionEnded(error)) signInAgain();
       return false;
     }
-  }, [application.id, report.definition, report.id]);
+  }, [application.id, report.definition, report.id, discard, signInAgain]);
 
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-    },
-    [],
-  );
+  // The latest save, for the effect below, which runs once.
+  const flush = useRef(save);
+  useEffect(() => {
+    flush.current = save;
+  });
+
+  // Saves what was kept from before as the page opens, and what is not yet saved as it is left.
+  useEffect(() => {
+    const run = flush;
+    if (restored) void run.current();
+    return () => {
+      void run.current();
+    };
+  }, [restored]);
 
   function change(fieldId: string, value: unknown) {
     const next = Object.fromEntries(
@@ -146,14 +181,14 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     if (value !== null) next[fieldId] = value;
     latest.current = next;
     edits.current += 1;
-    setAnswers(latest.current);
+    kept.change(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       void save();
     }, REPORT_SAVE_DELAY_MS);
   }
 
-  return { answers, change, status, save };
+  return { answers: kept.values, change, status, save, restored, discard, signInAgain };
 }
 
 /** What the funder asked to change in a section, when they sent the report back. */
@@ -199,8 +234,15 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
         { idempotencyKey: key.current },
       );
       key.current = null;
+      draft.discard();
       onSent();
     } catch (error) {
+      if (sessionEnded(error)) {
+        key.current = null;
+        setMessage(signedOut);
+        draft.signInAgain();
+        return;
+      }
       const refused = error instanceof ProblemError && error.status >= 400 && error.status < 500;
       if (refused) {
         key.current = null;
@@ -240,6 +282,11 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
           <Link to={messagesPath(application.id)}>messages</Link>
           {notes.size > 0 ? ' and in the notes beside each section below' : ''}, change what they
           asked, then send it again.
+        </p>
+      )}
+      {draft.restored && (
+        <p className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink">
+          We kept what you typed last time. We are saving it now.
         </p>
       )}
       {attempt > 0 && summary.length > 0 && <ErrorSummary key={attempt} errors={summary} />}

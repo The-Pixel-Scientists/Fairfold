@@ -6,11 +6,11 @@
 // "Send report", and the check before sending.
 
 import { defaultReportForm } from '@pixel-scientists/grants/contracts';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -151,6 +151,67 @@ describe('a progress report page', () => {
         body: { answers: { f_report: 'The hall roof is mended.' } },
       },
     ]);
+  });
+
+  it('sends the grantee to sign in again when a save finds the session has ended', async () => {
+    const user = userEvent.setup();
+    let ended = false;
+    open(`${home}/progress-reports/${one}`, {
+      'GET /auth/session': () => (ended ? signedOut : { status: 200, body: applicantSession() }),
+      [`GET ${route}/${one}`]: ok(detail(1)),
+      [`PUT ${route}/${one}/draft`]: () => signedOut,
+    });
+    const box = await screen.findByRole('textbox', { name: /How is the work going/ });
+
+    // Signed out in another window, say: the page has no way to know until it saves.
+    ended = true;
+    await user.type(box, 'The hall roof is mended.');
+
+    await waitFor(
+      () => {
+        expect(window.location.pathname).toBe('/northfield/sign-in');
+      },
+      { timeout: REPORT_SAVE_DELAY_MS * 3 },
+    );
+    const search = new URLSearchParams(window.location.search);
+    expect(search.get('next')).toBe(`/applications/${APPLICATION_ID}/progress-reports/${one}`);
+    expect(search.get('notice')).toBe('timeout');
+    expect(await screen.findByText(/^You were signed out because/)).toBeTruthy();
+  });
+
+  it('keeps what was typed when a save fails, and saves it when the grantee comes back', async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    const sent = open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}`]: ok({ reports: [report(1)] }),
+      [`GET ${route}/${one}`]: ok(detail(1)),
+      [`PUT ${route}/${one}/draft`]: () =>
+        failing
+          ? problem(500, 'No.')
+          : { status: 200, body: { savedAt: '2027-06-20T09:00:00.000Z' } },
+    });
+    await user.type(
+      await screen.findByRole('textbox', { name: /How is the work going/ }),
+      'The hall roof is mended.',
+    );
+    expect(
+      await screen.findByText(/^Not saved/, {}, { timeout: REPORT_SAVE_DELAY_MS * 3 }),
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole('link', { name: 'Back to your progress reports' }));
+    await user.click(await screen.findByRole('button', { name: 'Leave and lose changes' }));
+    failing = false;
+    await user.click(await screen.findByRole('link', { name: /Year 1 report/ }));
+
+    const box = await screen.findByRole('textbox', { name: /How is the work going/ });
+    expect((box as HTMLTextAreaElement).value).toBe('The hall roof is mended.');
+    expect(
+      screen.getByText('We kept what you typed last time. We are saving it now.'),
+    ).toBeTruthy();
+    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
+    expect(sent.filter(({ key }) => key === `PUT ${route}/${one}/draft`).at(-1)?.body).toEqual({
+      answers: { f_report: 'The hall roof is mended.' },
+    });
   });
 
   it('asks for each required answer before sending', async () => {
