@@ -201,7 +201,10 @@ export function FigureStats({
                 value: signedMoney(left.leftMinor, currency),
                 detail:
                   left.without === 0
-                    ? `${signedMoney(left.afterMinor, currency)} once promises are paid`
+                    ? // Capital is not to spend, so it is taken off as well where a fund keeps some.
+                      left.leftMinor - left.promisedMinor === left.afterMinor
+                      ? `${signedMoney(left.afterMinor, currency)} once promises are paid`
+                      : `${signedMoney(left.afterMinor, currency)} of it to spend, less capital and promises`
                     : `In ${count(left.funds, 'fund')}. ${count(left.without, 'fund')} with no balance from the accounts`,
               },
             ]),

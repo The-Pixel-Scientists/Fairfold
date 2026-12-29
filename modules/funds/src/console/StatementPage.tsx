@@ -404,7 +404,8 @@ const awardColumns = (currency: string): readonly Column<Award>[] => [
     header: 'Paid in these days',
     align: 'end',
     // Below zero where more came back than was paid.
-    cell: ({ paidMinor }) => <Signed minor={paidMinor} currency={currency} />,
+    cell: ({ paidMinor }) =>
+      paidMinor < 0 ? `${money(-paidMinor, currency)} paid back` : money(paidMinor, currency),
   },
   {
     key: 'toPay',

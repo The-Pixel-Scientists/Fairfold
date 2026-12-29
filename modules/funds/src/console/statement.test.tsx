@@ -159,6 +159,12 @@ describe('a donor statement', () => {
     expect(statementCsv(found)).toContain('Awards,A person,Hardship Fund,2026-08-01');
   });
 
+  it('says so where more of a grant came back than was paid in the days', async () => {
+    stubFetch(page(statement({ awards: [{ ...person, paidMinor: -364_000 }] })));
+    open(address(), session());
+    expect(await screen.findByText('£3,640 paid back')).toBeTruthy();
+  });
+
   it('says when the accounts differed, and by how much', async () => {
     stubFetch(page(statement({ differences: [{ on: '2026-09-30', totalMinor: -12_050 }] })));
     open(address(), session());

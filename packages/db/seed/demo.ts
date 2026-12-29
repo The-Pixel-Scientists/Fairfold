@@ -159,7 +159,6 @@ export async function writeDemo(
     await writeFundraising(writer);
     // After writeFundraising(), whose gifts are part of what is left.
     await writeFundBalances(writer);
-    await writeHeldFunds(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
@@ -179,6 +178,8 @@ export async function writeDemo(
     await writeMembership(writer);
     await writeCases(writer);
     await writeProposals(writer);
+    // Its charges go by what was paid out of a fund, so every payment is settled before it.
+    await writeHeldFunds(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

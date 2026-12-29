@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -311,6 +311,32 @@ describe('what is left in a fund', () => {
     expect(await screen.findByText('Balance for 30 November 2026 taken out.')).toBeTruthy();
     expect(await screen.findByText('No balance has been added yet.')).toBeTruthy();
     expect(sent.to(`POST /funds/${COAST}/accounts-figures/${balance().id}/remove`)).toHaveLength(1);
+  });
+
+  it('says on the landing page what of the money left is to spend, where some of it is capital', async () => {
+    const list = (afterMinor: number) => {
+      const found = overview();
+      const sums = { leftMinor: 408_162_274, promisedMinor: 29_800_000, afterMinor };
+      return {
+        ...landing(),
+        'GET /funds-overview': ok({
+          ...found,
+          totals: found.totals.map((total) => ({
+            ...total,
+            left: { ...sums, funds: 2, without: 0 },
+          })),
+        }),
+      };
+    };
+    stubFetch(list(29_174_856));
+    open('/funds', manager);
+    expect(
+      await screen.findByText('£291,748.56 of it to spend, less capital and promises'),
+    ).toBeTruthy();
+    cleanup();
+    stubFetch(list(378_362_274));
+    open('/funds', manager);
+    expect(await screen.findByText('£3,783,622.74 once promises are paid')).toBeTruthy();
   });
 
   it('says on the landing page what came in with no fund', async () => {
