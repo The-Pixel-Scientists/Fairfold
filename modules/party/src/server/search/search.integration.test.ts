@@ -114,6 +114,18 @@ describe('the organisation provider', () => {
     expect(await labels(a, 'organisation', 'nothing like it zzz')).toEqual([]);
   });
 
+  it('finds a name whichever apostrophe it or the search was typed with', async () => {
+    // Too few of the name's letters for likeness to find it: only the words do.
+    const curly = 'Thrumwick Fishermen\u2019s Mission and Seafarers\u2019 Welfare Trust';
+    const straight = "Thrumwick Lifeboatmen's Benevolent and Widows' Relief Fund";
+    await org(a, { name: curly });
+    await org(a, { name: straight });
+
+    expect(await labels(a, 'organisation', "men's mission")).toEqual([curly]);
+    expect(await labels(a, 'organisation', 'men\u2019s benevolent')).toEqual([straight]);
+    expect(await labels(b, 'organisation', "men's mission")).toEqual([]);
+  });
+
   it('returns a typed id, a label and the module, and nothing else', async () => {
     const id = await org(a, { name: 'Tamsin Woolgar Foundation' });
     expect(await find(a, 'organisation', 'Woolgar Foundation')).toEqual([
@@ -161,6 +173,18 @@ describe('the person provider', () => {
     expect(await labels(a, 'person', 'wrenf')).toEqual(['Ottoline Wrenfield']);
     expect(await labels(a, 'person', 'Otoline Wrenfield')).toEqual(['Ottoline Wrenfield']);
     expect(await labels(a, 'person', 'wrenfield@example')).toEqual(['Ottoline Wrenfield']);
+  });
+
+  it('finds a person whichever apostrophe or dash their name or the search was typed with', async () => {
+    await person(a, {
+      given_name: 'Aoife',
+      family_name: 'D\u2019Arcy Featherstonehaugh\u2013Cholmondeley',
+      email: 'aoife.d@example.test',
+    });
+    const found = ['Aoife D\u2019Arcy Featherstonehaugh\u2013Cholmondeley'];
+    expect(await labels(a, 'person', "d'arcy")).toEqual(found);
+    expect(await labels(a, 'person', 'haugh-chol')).toEqual(found);
+    expect(await labels(a, 'person', 'D\u2018Arcy')).toEqual(found);
   });
 
   it('labels a person with no name by their email', async () => {
