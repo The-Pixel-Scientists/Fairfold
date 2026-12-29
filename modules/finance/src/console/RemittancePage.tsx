@@ -61,7 +61,14 @@ export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
       return {
         payeePartyId,
         payeeName: sorted[0]?.payeeName ?? '',
-        accounts: [...new Set(sorted.map((item) => ending(item.accountLast4)))],
+        // Bank details deleted since leave no account to name.
+        accounts: [
+          ...new Set(
+            sorted.flatMap((item) =>
+              item.accountLast4 === null ? [] : [ending(item.accountLast4)],
+            ),
+          ),
+        ],
         items: sorted,
         totalMinor: sumOf(sorted.filter((item) => item.cameBack === null)),
         cameBackMinor: sumOf(sorted.filter((item) => item.cameBack !== null)),
@@ -154,6 +161,10 @@ function AdviceSheet({
   last: boolean;
 }) {
   const headingId = `advice-${advice.payeePartyId}`;
+  const where =
+    advice.accounts.length === 0
+      ? ''
+      : ` to your account ${advice.accounts.join(' and ').toLowerCase()}`;
   return (
     <section
       aria-labelledby={headingId}
@@ -169,9 +180,8 @@ function AdviceSheet({
         </p>
       </div>
       <p className="text-body">
-        We paid {paymentsCount(advice.items.length)} on {formatDate(paidOn)} to your account{' '}
-        {advice.accounts.join(' and ').toLowerCase()}. Each payment shows on your bank statement
-        with the reference below.
+        We paid {paymentsCount(advice.items.length)} on {formatDate(paidOn)}
+        {where}. Each payment shows on your bank statement with the reference below.
       </p>
       <DataTable
         caption={`Payments to ${advice.payeeName}`}

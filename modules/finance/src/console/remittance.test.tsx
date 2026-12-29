@@ -131,6 +131,24 @@ describe('remittance advice', () => {
     expect(screen.getByRole('region', { name: 'Abbey Fields, "The Hall"' })).toBeTruthy();
   });
 
+  it('names no account once the bank details it paid have been deleted', async () => {
+    const [advice] = advicesOf([item(10, { accountLast4: null })]);
+    expect(advice?.accounts).toEqual([]);
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: { ...paidRun, items: [item(10, { accountLast4: null })] },
+      },
+    });
+    open(`/payments/runs/${RUN}/remittance`, reader);
+    const sheet = await screen.findByRole('region', { name: 'Riverside Trust' });
+    expect(
+      within(sheet).getByText(
+        'We paid 1 payment on 27 February 2027. Each payment shows on your bank statement with the reference below.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('prints a payee’s sheet without the words that are for staff', async () => {
     stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: paidRun } });
     open(`/payments/runs/${RUN}/remittance`, reader);
