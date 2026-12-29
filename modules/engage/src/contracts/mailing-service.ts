@@ -105,7 +105,9 @@ export const serviceAudienceInputSchema = z.strictObject({
   audienceId: z
     .string()
     .refine((value) => /^[A-Za-z0-9_-]{1,100}$/.test(value), says(engageMessages.serviceAudience)),
-  purpose: consentPurposeSchema,
+  purpose: z
+    .string()
+    .refine((value) => consentPurposeSchema.safeParse(value).success, says(engageMessages.purpose)),
 });
 
 export type ServiceAudienceInput = z.infer<typeof serviceAudienceInputSchema>;

@@ -136,6 +136,8 @@ export const engageRefusals = {
   serviceAudienceGone: 'That audience is no longer there. Choose another.',
   serviceAudienceFixed:
     'This link already has its audience and purpose. To use others, end it and link the service again.',
+  servicePurposeNotOffered:
+    'People can no longer agree to hear about this. Choose another purpose.',
   serviceNoAudience: 'Choose an audience and a purpose first.',
   serviceStopped: 'This link has stopped. Put right what stopped it, then try again.',
   serviceShared: 'This is already being sent. Stop sending it first if it needs another tag.',

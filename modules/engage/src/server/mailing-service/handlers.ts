@@ -237,7 +237,7 @@ export function mailingServiceHandlers(deps: EngageDependencies) {
     if (chosen === undefined) throw at('audienceId', 'serviceAudienceGone');
     const purposes = await deps.audiences.purposes(tx);
     if (!purposes.some(({ key, archived }) => key === body.purpose && !archived)) {
-      throw at('purpose', 'purposeNotOffered');
+      throw at('purpose', 'servicePurposeNotOffered');
     }
     await engageDb(tx)
       .updateTable(LINK)

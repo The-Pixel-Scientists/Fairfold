@@ -205,7 +205,7 @@ function StartForm({
           disabled={takesKey && cannotLink !== null}
           aria-disabled={form.pending || undefined}
         >
-          Link {takesKey ? label : 'the practice service'}
+          Link {serviceName(service)}
         </Button>
       </div>
     </form>
@@ -594,7 +594,7 @@ function Connection({
       <div className="flex flex-col gap-5">
         <SummaryList
           items={[
-            { term: 'Service', value: service },
+            { term: 'Service', value: mailingServices[link.service].label },
             { term: 'Account', value: link.accountName ?? <None words="Not read yet" /> },
             { term: 'How it stands', value: <Tag tone={status.tone}>{status.label}</Tag> },
             { term: 'Audience', value: link.audienceName ?? <None words="Not chosen yet" /> },
@@ -647,10 +647,7 @@ function Connection({
               submit="End the link"
               stepUp={stepUp}
               action={endService}
-              onDone={(next) => {
-                onChanged(next);
-                action.say('The link is ending.');
-              }}
+              onDone={onChanged}
             />
           </div>
         )}

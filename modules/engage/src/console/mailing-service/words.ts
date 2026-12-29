@@ -16,7 +16,9 @@ import type {
   ServiceShare,
 } from '../../contracts/index.ts';
 
-export const serviceName = (service: MailingServiceKey): string => mailingServices[service].label;
+/** The service as a sentence names it. */
+export const serviceName = (service: MailingServiceKey): string =>
+  service === 'practice' ? 'the practice service' : mailingServices[service].label;
 
 export const linkStatusWords: Readonly<
   Record<ServiceLinkStatus, { label: string; tone: TagTone }>

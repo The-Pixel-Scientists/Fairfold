@@ -40,7 +40,52 @@ async function withSent(page: Page) {
   await expect(page.getByText('This mailing is going out')).toBeVisible();
 }
 
+/** Linked to Mailchimp, with its audience and purpose still to choose. */
+async function withService(page: Page) {
+  await stubEngage(page);
+  await page.goto('/northfield/communications/mailing-service');
+  await page.getByLabel('API key').fill(['0123456789abcdef'.repeat(2), 'us21'].join('-'));
+  await page.getByRole('button', { name: 'Link Mailchimp' }).click();
+  await expect(page.getByLabel('Audience in Mailchimp')).toBeVisible();
+}
+
+/** With who to send being chosen. */
+async function withShareDialog(page: Page) {
+  await withService(page);
+  await page.getByLabel('Audience in Mailchimp').selectOption({ index: 1 });
+  await page.getByLabel('What people must have agreed to hear about').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Save and carry on' }).click();
+  await page.getByRole('button', { name: 'Send a list or segment' }).click();
+  await page.getByLabel('Who to send').selectOption({ label: 'Newsletter readers' });
+  await expect(page.getByText('9 people would go')).toBeVisible();
+}
+
 const states = [
+  {
+    name: 'the form to link a mailing service',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications/mailing-service');
+      await expect(page.getByLabel('API key')).toBeVisible();
+    },
+  },
+  {
+    name: 'the mailing service audience form with its problems',
+    open: async (page: Page) => {
+      await withService(page);
+      await page.getByRole('button', { name: 'Save and carry on' }).click();
+      await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    },
+  },
+  { name: 'the dialog to send a list to the mailing service', open: withShareDialog },
+  {
+    name: 'a mailing service that people were sent to',
+    open: async (page: Page) => {
+      await withShareDialog(page);
+      await page.getByRole('button', { name: 'Start sending' }).click();
+      await expect(page.getByText('Email bounced', { exact: true }).last()).toBeVisible();
+    },
+  },
   {
     name: 'the stories list',
     open: async (page: Page) => {
