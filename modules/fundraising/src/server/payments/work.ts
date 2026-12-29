@@ -139,7 +139,8 @@ async function keepEntries(tx: Tx, place: Place, entries: readonly ServiceEntry[
           kind: entry.kind,
           external_id: entry.externalId,
           payment_ref: entry.paymentRef,
-          payer_ref: entry.payerRef,
+          // Whose the payment was says whose the refund is.
+          payer_ref: entry.kind === 'payment' ? entry.payerRef : null,
           taken_at: entry.takenAt,
           taken_on: place.dayOf(entry.takenAt),
           amount_minor: entry.amountMinor,

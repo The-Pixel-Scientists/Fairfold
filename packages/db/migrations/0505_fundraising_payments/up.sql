@@ -207,7 +207,7 @@ GRANT SELECT,
 -- checked as a service's payments do, and are recorded the way it says.
 ALTER TABLE fundraising.gift_import
   ADD COLUMN platform text CONSTRAINT gift_import_platform CHECK (platform IN ('paypal', 'justgiving', 'enthuse')),
-  ADD COLUMN method_key text CONSTRAINT gift_import_method_key CHECK (method_key ~ '^[a-z][a-z0-9_](1, 39)$'),
+  ADD COLUMN method_key text CONSTRAINT gift_import_method_key CHECK (method_key ~ '^[a-z][a-z0-9_]{1,39}$'),
   ADD COLUMN campaign_id uuid,
   ADD COLUMN fund_id uuid,
   -- Whether the site claims Gift Aid itself, so that nobody claims it twice.
@@ -340,6 +340,32 @@ CREATE UNIQUE INDEX payment_gift_once ON fundraising.payment (tenant_id, gift_id
   WHERE gift_id IS NOT NULL AND kind IN ('payment', 'dispute_won');
 SELECT app.enable_tenant_rls('fundraising.payment');
 SELECT app.deny_command('fundraising.payment', 'DELETE');
+-- Erased is final (ADR 0027): nothing is written of who paid once the donor of
+-- the gift it became is erased. The entry itself stays, and so does the gift.
+CREATE FUNCTION fundraising.refuse_erased_payer()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  IF NEW.gift_id IS NOT NULL
+     AND (NEW.payer_ref IS NOT NULL OR NEW.payer_name <> '' OR NEW.payer_email <> ''
+          OR NEW.detail <> '')
+     AND EXISTS (SELECT FROM fundraising.gift g
+                  WHERE g.tenant_id = NEW.tenant_id AND g.id = NEW.gift_id
+                    AND party.is_erased(g.tenant_id, g.donor_party_id)) THEN
+    RAISE EXCEPTION 'An erased party''s data never changes.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER refuse_erased_payer
+  BEFORE INSERT OR UPDATE OF gift_id, external_id, payment_ref, payer_ref, payer_name, payer_email,
+                             detail
+  ON fundraising.payment
+  FOR EACH ROW EXECUTE FUNCTION fundraising.refuse_erased_payer();
 CREATE TRIGGER set_created_at BEFORE INSERT ON fundraising.payment
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 GRANT SELECT,

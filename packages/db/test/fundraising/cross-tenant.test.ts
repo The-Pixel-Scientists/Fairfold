@@ -18,6 +18,9 @@ import {
   giftRow,
   legacyRow,
   letterRow,
+  paidInRow,
+  paymentRow,
+  paymentSourceRow,
   pledgeRow,
   promiseRow,
 } from './fixtures.ts';
@@ -33,6 +36,9 @@ const about =
 
 const add = (client: pg.ClientBase, table: string, row: Row) =>
   insertRow(client, `fundraising.${table}`, row);
+
+const addSource = async (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
+  add(client, 'payment_source', paymentSourceRow(tenant, await staff(client, tenant)));
 
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'fundraising.settings': async (client, tenant) => ({
@@ -71,6 +77,12 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     created_by: await staff(client, tenant),
   }),
   'fundraising.gift': about(giftRow),
+  'fundraising.payment_source': async (client, tenant) =>
+    paymentSourceRow(tenant, await staff(client, tenant)),
+  // Cash paid in, since a payout never goes.
+  'fundraising.deposit': async (client, tenant) => paidInRow(tenant, await staff(client, tenant)),
+  'fundraising.payment': async (client, tenant) =>
+    paymentRow(tenant, await addSource(client, tenant)),
   'fundraising.declaration': about(declarationRow),
   'fundraising.claim': async (client, tenant) =>
     claimRow(client, tenant, await staff(client, tenant)),

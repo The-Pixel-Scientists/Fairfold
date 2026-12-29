@@ -71,5 +71,6 @@ ALTER TABLE fundraising.gift
   ADD CONSTRAINT gift_void_reason CHECK (void_reason IN ('mistake', 'refunded', 'bounced'));
 DROP TABLE fundraising.deposit;
 DROP TABLE fundraising.payment_source;
+DROP FUNCTION fundraising.refuse_erased_payer();
 DROP FUNCTION fundraising.check_deposit_change();
 DROP FUNCTION fundraising.check_payment_source_change();

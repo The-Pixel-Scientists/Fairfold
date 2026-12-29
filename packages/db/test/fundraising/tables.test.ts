@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The fundraising tables' own rules (migration 0446): an appeal is part of
+// The fundraising tables' own rules (migrations 0446 and 0505): an appeal is part of
 // a campaign and never of another appeal, gifts and what they count towards
 // share a currency, a gift is taken out and never deleted, a claim keeps
-// its lines once sent, a gift on a claim keeps what HMRC was told, and
-// which declaration covers which gift.
+// its lines once sent, a gift on a claim keeps what HMRC was told, which
+// declaration covers which gift, and a payment is one gift at most and loses
+// who paid once it is recorded.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -25,8 +26,12 @@ import {
   claimLineRow,
   claimRow,
   declarationRow,
+  depositRow,
   giftRow,
   letterRow,
+  paidInRow,
+  paymentRow,
+  paymentSourceRow,
   promiseRow,
 } from './fixtures.ts';
 
@@ -229,6 +234,109 @@ describe('fundraising.letter', { timeout: 60_000 }, () => {
   });
 });
 
+describe('fundraising.payment_source', { timeout: 60_000 }, () => {
+  it('loses its key when it ends, and stays ended', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const source = await insert(client, 'payment_source', paymentSourceRow(tenant, clerk.id));
+      const ended = `status = 'ended', ended_at = now(), ended_by = '${clerk.id}'`;
+      expect(await change(client, 'payment_source', source, ended)).toBe(
+        '23514 payment_source_ended',
+      );
+      expect(
+        await change(
+          client,
+          'payment_source',
+          source,
+          `${ended}, sealed_secret = NULL, key_version = NULL`,
+          true,
+        ),
+      ).toBe('ok');
+      expect(await change(client, 'payment_source', source, "name = 'Another'")).toBe(
+        '23514 payment_source_ended_fixed',
+      );
+    });
+  });
+
+  it('never gives its key back to the console', async () => {
+    await asClerk(async (client) => {
+      expect(
+        await attempt(client, 'SELECT sealed_secret FROM fundraising.payment_source', []),
+      ).toMatch(/^42501/);
+      expect(await attempt(client, 'DELETE FROM fundraising.payment_source', [])).toMatch(/^42501/);
+    });
+  });
+});
+
+describe('fundraising.payment', { timeout: 60_000 }, () => {
+  it('is one gift, which no other payment is, and then says nothing of who paid', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const source = await insert(client, 'payment_source', paymentSourceRow(tenant, clerk.id));
+      const gift = await insert(client, 'gift', giftRow(tenant, clerk.id, donor));
+      const payment = await insert(client, 'payment', paymentRow(tenant, source));
+      const recorded = `status = 'recorded', gift_id = '${gift}', decided_at = now()`;
+      const nobody = "payer_name = '', payer_email = '', detail = ''";
+      expect(await change(client, 'payment', payment, recorded)).toBe('23514 payment_payer_gone');
+      expect(await change(client, 'payment', payment, `${recorded}, ${nobody}`, true)).toBe('ok');
+
+      const other = await insert(client, 'payment', paymentRow(tenant, source));
+      expect(await change(client, 'payment', other, `${recorded}, ${nobody}`)).toBe(
+        '23505 payment_gift_once',
+      );
+      const refund = paymentRow(tenant, source, {
+        kind: 'refund',
+        amount_minor: -5_000,
+        fee_minor: 0,
+        payer_name: '',
+        payer_email: '',
+        status: 'recorded',
+        gift_id: gift,
+        decided_at: '2026-06-05T09:00:00Z',
+      });
+      expect(await adding(client, 'payment', refund)).toBe('ok');
+    });
+  });
+
+  it('is taken in once, whatever read it, and money out is below zero', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const source = await insert(client, 'payment_source', paymentSourceRow(tenant, clerk.id));
+      const row = paymentRow(tenant, source);
+      await insert(client, 'payment', row);
+      expect(await adding(client, 'payment', row)).toBe('23505 payment_once');
+      expect(await adding(client, 'payment', paymentRow(tenant, source, { kind: 'refund' }))).toBe(
+        '23514 payment_kind_amount',
+      );
+      expect(await adding(client, 'payment', paymentRow(tenant, source, { kind: 'fee' }))).toBe(
+        '23514 payment_kind_status',
+      );
+    });
+  });
+});
+
+describe('fundraising.deposit', { timeout: 60_000 }, () => {
+  it('keeps what a matched payout came to, and only a paying-in can go', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const source = await insert(client, 'payment_source', paymentSourceRow(tenant, clerk.id));
+      const payout = await insert(client, 'deposit', depositRow(tenant, source));
+      expect(await change(client, 'deposit', payout, 'amount_minor = 4800', true)).toBe('ok');
+      expect(await change(client, 'deposit', payout, 'matched_at = now()', true)).toBe('ok');
+      expect(await change(client, 'deposit', payout, 'amount_minor = 1')).toBe(
+        '23514 deposit_is_matched',
+      );
+      expect(await remove(client, 'deposit', payout)).toBe('23514 deposit_kept');
+
+      const paidIn = await insert(client, 'deposit', paidInRow(tenant, clerk.id));
+      const gift = await insert(
+        client,
+        'gift',
+        giftRow(tenant, clerk.id, donor, { deposit_id: paidIn }),
+      );
+      expect(await remove(client, 'deposit', paidIn)).toMatch(/^23503|^23001/);
+      expect(await change(client, 'gift', gift, 'deposit_id = NULL', true)).toBe('ok');
+      expect(await remove(client, 'deposit', paidIn)).toBe('ok');
+    });
+  });
+});
+
 describe('who reaches fundraising', { timeout: 60_000 }, () => {
   it('keeps notes, letters, names and addresses from the warehouse', async () => {
     await asMigratorIn(tenant.id, async (client) => {
@@ -239,7 +347,8 @@ describe('who reaches fundraising', { timeout: 60_000 }, () => {
             AND (column_name IN ('note', 'summary', 'close_note', 'next_step', 'restriction',
                                  'stop_reason', 'estate_name', 'title', 'first_name', 'last_name',
                                  'house', 'address', 'postcode', 'reference', 'hmrc_reference')
-                 OR table_name IN ('declaration', 'letter', 'letter_gift', 'gift_import'))`,
+                 OR table_name IN ('declaration', 'letter', 'letter_gift', 'gift_import',
+                                   'payment_source', 'payment', 'deposit'))`,
       );
       expect(rows).toEqual([]);
     });
