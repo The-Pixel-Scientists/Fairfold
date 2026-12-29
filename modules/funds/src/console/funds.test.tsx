@@ -221,6 +221,13 @@ describe('a fund', () => {
     expect(await life.findByText('£200')).toBeTruthy();
   });
 
+  it('counts promises with no date once, over its whole life', async () => {
+    stubFetch(record(fund({ undatedMinor: 5_000 })));
+    open(`/funds/${COAST}`, manager);
+    const life = within(await screen.findByRole('region', { name: 'Over its whole life' }));
+    expect(life.getByText('Agreed, not paid. £50 of it has no payment date yet')).toBeTruthy();
+  });
+
   it('leaves the budget of a closed period alone', async () => {
     stubFetch(record());
     open(`/funds/${COAST}`, manager);

@@ -131,6 +131,7 @@ const sentDetail = (overrides: Record<string, unknown> = {}) => ({
   ...sentRecord(),
   package: 'practice',
   lines: [line()],
+  change: null,
   attempts: 1,
   sentBy: 'Ann Example',
   link: null,
@@ -209,6 +210,23 @@ describe('the accounts package', () => {
     expect(await screen.findByText('Riverside Trust')).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Read them again now' })).toBeNull();
+  });
+
+  it('shows what takes away from a sum as below nothing', async () => {
+    const parts = [
+      line({ accountName: 'Donations', amountMinor: 10_000, options: [] }),
+      line({ accountName: 'Payment fees', amountMinor: -300, options: [] }),
+      line({ accountName: 'Current account', amountMinor: 9_700, options: [], bank: true }),
+    ];
+    stubFetch({
+      'GET /accounts-link': ok(overview()),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([
+        ready(410, { kind: 'income', amountMinor: 9_700, lines: parts }),
+      ]),
+    });
+    open('/payments/accounts', sender);
+    await userEvent.click(await screen.findByText('Donations, Payment fees'));
+    expect(screen.getByText(/^Payment fees: /).textContent).toBe('Payment fees: -£3');
   });
 
   it('links Xero with the credentials typed, and keeps them off the page', async () => {
@@ -332,14 +350,38 @@ describe('the accounts package', () => {
     const changed = { kind: 'income', status: 'sent', problem: null, problemDetail: null };
     stubFetch({
       [`GET /accounts-link/records/${RECORD}`]: ok(
-        sentDetail({ ...changed, difference: 'changed_here' }),
+        sentDetail({
+          ...changed,
+          difference: 'changed_here',
+          change: {
+            was: {
+              dated: '2026-11-28',
+              currency: 'GBP',
+              funds: [{ id: id(431), name: 'Clean Coast', amountMinor: 2_500 }],
+            },
+            now: {
+              dated: '2026-11-29',
+              currency: 'GBP',
+              funds: [
+                { id: id(432), name: 'Tideline', amountMinor: 2_000 },
+                { id: null, name: null, amountMinor: 1_000 },
+              ],
+            },
+          },
+        }),
       ),
       [`POST /accounts-link/records/${RECORD}/put-right`]: ok(
         sentDetail({ ...changed, putRightAt: '2026-12-23T09:00:00.000Z' }),
       ),
     });
     open(`/payments/accounts/records/${RECORD}`, sender);
-    expect(await screen.findByText(/changed in Fairfold after this was sent/)).toBeTruthy();
+    expect(await screen.findByText(/^This changed in Fairfold after it was sent/)).toBeTruthy();
+    expect(screen.getAllByText(/: was /).map((item) => item.textContent)).toEqual([
+      'Date: was 28 November 2026, now 29 November 2026',
+      'Clean Coast: was £25, now nothing',
+      'Tideline: was nothing, now £20',
+      'No fund chosen: was nothing, now £10',
+    ]);
     await userEvent.click(screen.getByRole('button', { name: 'It has been put right' }));
     expect(await screen.findByText('Marked as put right.')).toBeTruthy();
   });

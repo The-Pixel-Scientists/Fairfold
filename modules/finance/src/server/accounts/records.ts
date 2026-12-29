@@ -6,7 +6,7 @@
 // A record left out keeps the reason. One that was refused can be tried
 // again, coded as the link is set up now.
 
-import { holdsWords } from '@pixel-scientists/domain/platform';
+import { currencyOf, holdsWords } from '@pixel-scientists/domain/platform';
 import {
   ACCOUNTS_PAGE_SIZE,
   accountsHolds,
@@ -38,10 +38,12 @@ import { readableLines, sourceKey } from './coding.ts';
 import type { linkHandlers } from './link.ts';
 import { packageLink } from './packages.ts';
 import {
+  keptSums,
   readState,
   toReady,
   toRecord,
   type AccountsState,
+  type IncomeSums,
   type KeptRecord,
   type ReadyEntry,
 } from './state.ts';
@@ -266,6 +268,26 @@ export function recordHandlers(
     return record;
   };
 
+  /** What changed in some income after it was sent, with each fund by its name. */
+  function readableChange(
+    state: AccountsState,
+    record: KeptRecord,
+  ): AccountsRecordDetail['change'] {
+    const change = state.changeIn(record);
+    if (change === null) return null;
+    const names = new Map(state.funds.map(({ id, name }) => [id, name]));
+    const readable = ({ currency, on, funds }: IncomeSums) => ({
+      dated: on,
+      currency: currencyOf(currency),
+      funds: [...funds].map(([id, amountMinor]) => ({
+        id: id === '' ? null : id,
+        name: names.get(id) ?? null,
+        amountMinor,
+      })),
+    });
+    return { was: readable(change.was), now: readable(change.now) };
+  }
+
   async function detail(tx: Tx, recordId: string): Promise<AccountsRecordDetail> {
     const link = await linkedFor(tx, recordId);
     const state = await readState(deps, tx, link);
@@ -277,6 +299,7 @@ export function recordHandlers(
       ...toRecord(record, names, state),
       package: link.package,
       lines: readableLines(record.lines, state.items),
+      change: readableChange(state, record),
       attempts: record.attempts,
       sentBy: members.get(record.createdBy) ?? null,
       link:
@@ -395,13 +418,14 @@ export function recordHandlers(
     ) {
       throw refuse('accountsNotDifferent');
     }
+    const sums = state.sumsNow(record);
     await financeDb(tx)
       .updateTable(RECORD)
       .set((eb) => ({
         put_right_at: eb.fn<Date>('now', []),
         put_right_by: context.membership.id,
         put_right_for: difference,
-        put_right_to: difference === 'changed_here' ? state.sumsNow(record) : null,
+        put_right_to: difference === 'changed_here' && sums !== null ? keptSums(sums) : null,
       }))
       .where('id', '=', record.id)
       .execute();

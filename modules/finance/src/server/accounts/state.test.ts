@@ -186,11 +186,16 @@ describe('income', () => {
         { account: '200', bank: false, amountMinor: 900, name: null, about: '', options: [] },
       ],
     };
-    const now = (change: Partial<AccountsIncome>, record: KeptRecord = sent) => {
+    const now = (
+      change: Partial<AccountsIncome>,
+      record: KeptRecord = sent,
+      goesTo = (fundId: string | null) => fundId ?? '',
+    ) => {
       const { differenceOf, sumsNow } = differencesIn(
         { ...facts(0), income: [sum(change)] },
         [record],
         false,
+        goesTo,
       );
       return { difference: differenceOf(record), to: sumsNow(record) };
     };
@@ -210,5 +215,13 @@ describe('income', () => {
     // The accounts hold what it was put right to, so what was sent is wrong now.
     expect(now({}, right).difference).toBe('back_here');
     expect(now(gift(2_000), { ...right, putRightTo: now(gift(2_000)).to }).difference).toBeNull();
+
+    // Another fund is no change to the accounts where both go to the same place there.
+    const moved = {
+      netMinor: 900,
+      lines: [{ kind: 'gift', amountMinor: 900, out: false, fundId: 'hall' }] as const,
+    };
+    expect(now(moved).difference).toBe('changed_here');
+    expect(now(moved, sent, () => 'one account').difference).toBeNull();
   });
 });

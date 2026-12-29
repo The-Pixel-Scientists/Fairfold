@@ -851,7 +851,7 @@ export default function AccountsPage() {
     <PaymentsScreen title={TITLE}>
       <PageHeader
         title={TITLE}
-        description="Send awards, payments and money owed to your accounts package, and see where each one stands there. Your accounts stay the book of record, and nothing goes without you."
+        description="Send awards, payments, money owed, gifts and Gift Aid to your accounts package, and see where each one stands there. Your accounts stay the book of record, and nothing goes without you."
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: TITLE }]}
       >
         <PaymentsSections />

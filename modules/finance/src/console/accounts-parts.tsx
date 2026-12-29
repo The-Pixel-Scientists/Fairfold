@@ -57,7 +57,8 @@ export function LineList({
     <ul className="flex flex-col gap-1 pb-2 text-sm">
       {lines.map((line, at) => (
         <li key={at} className="max-w-80 whitespace-normal">
-          {line.accountName ?? line.account}: {pounds(Math.abs(line.amountMinor), currency)}
+          {line.accountName ?? line.account}:{' '}
+          {pounds(journal ? Math.abs(line.amountMinor) : line.amountMinor, currency)}
           {journal && (line.amountMinor > 0 ? ' debit' : ' credit')}
           {line.options.length > 0 && (
             <span className="text-muted">, {line.options.join(', ')}</span>
