@@ -11,10 +11,15 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { grantsErasure } from '@pixel-scientists/grants/server';
-import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
+import {
+  partyErasure,
+  partyErasureTarget,
+  partyPersonalData,
+} from '@pixel-scientists/party/server';
 import { privacyHold } from '@pixel-scientists/privacy/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { asWarehouseReader } from '../../../../../packages/db/src/operator.ts';
 import { trustedTenantId } from '../../../../../packages/db/src/tenant-context.ts';
 import {
   connectionSettings,
@@ -26,6 +31,17 @@ import {
   addParts,
   applicationRow,
 } from '../../../../../packages/db/test/grants/application-fixtures.ts';
+import {
+  askRow,
+  declarationRow,
+  giftRow,
+} from '../../../../../packages/db/test/fundraising/fixtures.ts';
+import {
+  addGovernanceParts,
+  attendanceRow,
+  interestRow,
+  seatRow,
+} from '../../../../../packages/db/test/governance/fixtures.ts';
 import { addOrganisation } from '../../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -47,7 +63,7 @@ import { noUploadStorage } from '../../../test/uploads.ts';
 import { createAuth, loadAuthSettings, type Auth } from '../../auth/index.ts';
 import { Secret } from '../../config.ts';
 import { createLogger } from '../../logger.ts';
-import { composeModules, erasureContributions } from '../../modules.ts';
+import { composedFor, composeModules, erasureContributions } from '../../modules.ts';
 import { workerModuleJobs } from '../../worker/module-jobs.ts';
 import { schedules } from '../../worker/schedules.ts';
 import { sweepTenant } from '../files/index.ts';
@@ -850,5 +866,111 @@ describe('nothing erases without a request', () => {
       schedules.map(({ queue }) => queue.name).filter((name) => name.includes('erasure')),
     ).toEqual([]);
     expect(schedules.map(({ data }) => JSON.stringify(data)).join()).not.toContain('erasure');
+  });
+});
+
+describe('what a warehouse is sent after an erasure', () => {
+  // Words nobody else in the test database has, so finding one means it is theirs.
+  const WORDS = {
+    given: 'Zephyrine',
+    family: 'Quillfeather',
+    email: 'zephyrine.quillfeather@example.org',
+    phone: '07700900456',
+    story: 'Grew up beside Thornmere quarry',
+    needs: 'Uses a Thornmere hearing loop',
+    interest: 'Owns the Thornmere bakery',
+    address: '9 Thornmere Row',
+  } as const;
+  const calendar = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+
+  /** Every row of every module's tables, read as a feed reads them: as the warehouse reader. */
+  const feedRows = (tenant: TestTenant) =>
+    withTenant(worker, trustedTenantId(tenant.id), (trx) =>
+      asWarehouseReader(trx, async (reader) => {
+        const rows: Record<string, readonly object[]> = {};
+        for (const contribution of composedFor({}).warehouse) {
+          for (const [table, read] of Object.entries(contribution.tables)) {
+            rows[`${contribution.module}.${table}`] = await read(reader, calendar);
+          }
+        }
+        return rows;
+      }),
+    );
+  /** The two tables of personal details, which a funder chooses to send and the worker reads. */
+  const personalRows = (tenant: TestTenant) =>
+    withTenant(worker, trustedTenantId(tenant.id), async (trx) => ({
+      person_details: await partyPersonalData.person_details(trx as never),
+      organisation_address: await partyPersonalData.organisation_address(trx as never),
+    }));
+  const holding = (rows: Record<string, readonly object[]>, word: string): string[] =>
+    Object.entries(rows)
+      .filter(([, found]) => JSON.stringify(found).includes(word))
+      .map(([table]) => table);
+
+  it('holds none of their name, email, phone or words in any table, and lists them in neither personal table', async () => {
+    const { person, application } = await addApplicant(t.tenantA);
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query(
+        `UPDATE party.person SET given_name = $2, family_name = $3, email = $4, phone = $5 WHERE id = $1`,
+        [person, WORDS.given, WORDS.family, WORDS.email, WORDS.phone],
+      );
+      await client.query('UPDATE grants.application SET answers = $2 WHERE id = $1', [
+        application,
+        JSON.stringify({ f_name: 'Hall roof', f_story: WORDS.story, f_health: WORDS.needs }),
+      ]);
+      const parts = await addGovernanceParts(client, t.tenantA);
+      await insertRow(client, 'governance.board_member', seatRow(t.tenantA, parts, person));
+      await insertRow(
+        client,
+        'governance.declared_interest',
+        interestRow(t.tenantA, parts.member, person, {
+          nature: WORDS.interest,
+          summary: WORDS.interest,
+        }),
+      );
+      await insertRow(
+        client,
+        'governance.meeting_attendance',
+        attendanceRow(t.tenantA, parts, person),
+      );
+      await insertRow(client, 'fundraising.gift', giftRow(t.tenantA, parts.member, person));
+      await insertRow(
+        client,
+        'fundraising.ask',
+        askRow(t.tenantA, parts.member, person, {
+          name: `A gift from ${WORDS.given} ${WORDS.family}`,
+        }),
+      );
+      await insertRow(
+        client,
+        'fundraising.declaration',
+        declarationRow(t.tenantA, parts.member, person, {
+          first_name: WORDS.given,
+          last_name: WORDS.family,
+          address: WORDS.address,
+        }),
+      );
+    });
+
+    // Before: the personal table lists them, and the tables of facts already hold none of their words.
+    const personalBefore = await personalRows(t.tenantA);
+    expect(JSON.stringify(personalBefore.person_details)).toContain(WORDS.email);
+    const before = await feedRows(t.tenantA);
+    expect(Object.keys(before).length).toBeGreaterThan(100);
+    expect(holding(before, person).length).toBeGreaterThan(3);
+    for (const word of Object.values(WORDS)) expect(holding(before, word), word).toEqual([]);
+
+    const requestId = await requested(person);
+    await runJob(t.tenantA, requestId);
+    expect((await statusOf(t.adminA, requestId)).status).toBe('done');
+
+    const after = await feedRows(t.tenantA);
+    for (const word of Object.values(WORDS)) expect(holding(after, word), word).toEqual([]);
+    const personal = JSON.stringify(await personalRows(t.tenantA));
+    expect(personal).not.toContain(person);
+    for (const word of Object.values(WORDS)) expect(personal, word).not.toContain(word);
+    // Their rows stay, under an id that now says nothing: the list of people marks them erased.
+    const people = after['party.person'];
+    expect(people?.find((row) => row.id === person)).toMatchObject({ status: 'erased' });
   });
 });
