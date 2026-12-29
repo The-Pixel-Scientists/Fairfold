@@ -28682,6 +28682,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "made_up",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "method_key",
         "perField": false,
         "retention": {
@@ -28691,6 +28699,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "name",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "pending_since",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
