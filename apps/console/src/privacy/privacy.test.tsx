@@ -193,7 +193,11 @@ describe('the privacy screens', () => {
     expect(screen.getByRole('group', { name: 'Open requests by days left' }).textContent).toContain(
       'Overdue1',
     );
-    expect(screen.getByRole('link', { name: 'Erasure request' })).toBeTruthy();
+    // Each link carries its date, so two requests of one kind are not two links with one name.
+    expect(screen.getByRole('link', { name: 'Erasure request, due 1 January 2027' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Access request, due 8 January 2027' })).toBeTruthy();
+    // The date shows once, and is not read a second time.
+    expect(screen.getAllByText('due 1 January 2027')).toHaveLength(1);
     expect(screen.getByText('3 days overdue')).toBeTruthy();
     expect(
       screen.getByRole('group', { name: 'Breaches by the step they wait for' }).textContent,
