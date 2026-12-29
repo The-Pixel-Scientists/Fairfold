@@ -26,7 +26,7 @@ function strays({ stray }: Book): FundsOverview['strayIncome'] {
       currency,
       amountMinor: receivedIn(some),
       gifts: some
-        .filter(({ state }) => state === 'received')
+        .filter(({ kind, state }) => kind === 'gift' && state === 'received')
         .reduce((sum, { count }) => sum + count, 0),
     }))
     .filter(({ amountMinor }) => amountMinor !== 0);

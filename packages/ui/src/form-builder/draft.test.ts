@@ -9,6 +9,7 @@ import {
   blankSection,
   conditionAnswers,
   conditionSources,
+  kindOf,
   MAX_COLUMNS,
   moved,
   newColumn,
@@ -105,6 +106,35 @@ describe('changing the type of a question', () => {
 
     expect(asDropdown).toMatchObject({ type: 'dropdown', options: spend.options });
     expect(asDropdown).not.toHaveProperty('eligibility');
+  });
+
+  it('gives a scale its own five choices, and keeps choices already written', () => {
+    const scale = withType(question, 'scale', 'GBP') as ChoiceQuestion;
+    expect(kindOf(scale)).toBe('scale');
+    expect(scale).toMatchObject({ type: 'single_choice', scale: true });
+    expect(scale.options.map(({ label }) => label)).toEqual([
+      'Strongly agree',
+      'Agree',
+      'Neither agree nor disagree',
+      'Disagree',
+      'Strongly disagree',
+    ]);
+    expect(definition(scale).sections[0]?.fields[0]).toMatchObject({ scale: true });
+
+    const blank = withType(question, 'dropdown', 'GBP');
+    expect(withType(blank, 'scale', 'GBP')).toMatchObject({ options: scale.options });
+    const [written] = definition(spend).sections[0]?.fields ?? [];
+    expect(withType(written as Question, 'scale', 'GBP')).toMatchObject({ options: spend.options });
+  });
+
+  it('is no longer a scale as any other type, and keeps its choices', () => {
+    const scale = withType(question, 'scale', 'GBP') as ChoiceQuestion;
+    const plain = withType(scale, 'single_choice', 'GBP');
+    expect(plain).toMatchObject({ type: 'single_choice', options: scale.options });
+    expect(plain).not.toHaveProperty('scale');
+    expect(kindOf(plain)).toBe('single_choice');
+    expect(withType(scale, 'multiple_choice', 'GBP')).not.toHaveProperty('scale');
+    expect(withoutChoice(scale, 'neither')).toMatchObject({ scale: true });
   });
 
   it('asks for an amount in the currency it is given', () => {

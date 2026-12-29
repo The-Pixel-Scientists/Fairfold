@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatDay } from '@pixel-scientists/domain/platform';
 import type { ReactNode } from 'react';
 
 import type { FieldProblemLike } from '../auth/problems.ts';
@@ -52,6 +53,14 @@ function selectionHint(field: QuestionDefinition & { type: 'multiple_choice' }):
   if (max !== undefined) return `Choose up to ${String(max)}.`;
   if (min !== undefined && min > 1) return `Choose at least ${String(min)}.`;
   return 'Choose all that apply.';
+}
+
+/** The dates it takes, in words, or nothing where it takes any. */
+function dateHint({ earliest, latest }: QuestionDefinition & { type: 'date' }): string | null {
+  if (earliest !== undefined && latest !== undefined)
+    return `Any date from ${formatDay(earliest)} to ${formatDay(latest)}.`;
+  if (earliest !== undefined) return `${formatDay(earliest)} or later.`;
+  return latest === undefined ? null : `${formatDay(latest)} or earlier.`;
 }
 
 /**
@@ -134,17 +143,29 @@ export function Question({
           <CurrencyInput value={value} onChange={onChange} currency={field.currency} />
         </FormField>
       );
-    case 'date':
+    case 'date': {
+      const limits = dateHint(field);
       return (
         <DateBoxes
           id={field.id}
           legend={common.label}
-          hint={field.hint}
+          hint={
+            limits === null ? (
+              field.hint
+            ) : (
+              <>
+                {field.hint !== undefined && <span className="block">{field.hint}</span>}
+                <span className="block">{limits}</span>
+              </>
+            )
+          }
+          example={field.earliest ?? field.latest}
           error={error}
           value={value}
           onChange={onChange}
         />
       );
+    }
     case 'email':
       return (
         <FormField {...common}>
@@ -187,6 +208,7 @@ export function Question({
           value={textOf(value)}
           onValueChange={onChange}
           options={field.options}
+          scale={field.scale === true}
         />
       );
     case 'yes_no':

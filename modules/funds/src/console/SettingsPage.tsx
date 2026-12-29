@@ -8,6 +8,7 @@ import {
   FormDialog,
   FormField,
   Input,
+  Notice,
   PageHeader,
   Panel,
   Select,
@@ -343,6 +344,7 @@ function IncomeFund({
     onSaved(saved);
   });
   const chosen = funds.find((fund) => fund.id === settings.incomeFundId);
+  const next = funds.find((fund) => fund.id === fundId);
   return (
     <Panel title="Income with no fund">
       {canManage ? (
@@ -369,6 +371,21 @@ function IncomeFund({
               ))}
             </Select>
           </FormField>
+          {settings.incomeFundId !== null && fundId !== settings.incomeFundId && (
+            <Notice tone="warning" title="This moves what came in before today too">
+              <p>
+                Every gift with no fund, and its Gift Aid, stops counting in{' '}
+                {chosen?.name ?? 'the fund it was in'}
+                {next === undefined ? '' : ` and counts in ${next.name}`}, whenever it came in. What
+                you already sent to your accounts stays as it was sent.
+              </p>
+              <p>
+                If the money should stay where it was, add a balance from your accounts to{' '}
+                {next === undefined ? 'that fund' : 'both funds'} afterwards. What is left is worked
+                out from the latest balance.
+              </p>
+            </Notice>
+          )}
           <div>
             <Button type="submit" aria-disabled={form.pending || undefined}>
               Save fund for income

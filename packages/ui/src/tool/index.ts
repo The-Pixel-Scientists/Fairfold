@@ -23,6 +23,13 @@ export type { CalendarLinkProps } from './CalendarLink.tsx';
 export { OwnLists } from './OwnLists.tsx';
 export { PersonPicker, PersonField, PickedField } from './PersonPicker.tsx';
 export type { Found, FoundPerson } from './PersonPicker.tsx';
+export { References } from './References.tsx';
+export type {
+  ListedReference,
+  NamedReferee,
+  ReferencesProps,
+  ReferencesShown,
+} from './References.tsx';
 export { SearchForm } from './SearchForm.tsx';
 export { TodoList } from './TodoList.tsx';
 export type { TodoItem } from './TodoList.tsx';

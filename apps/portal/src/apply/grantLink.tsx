@@ -7,6 +7,7 @@
 
 import { getApplicantAgreement, listApplicantReports } from '@pixel-scientists/grants/contracts';
 import type {
+  ApplicantAgreement,
   ApplicantOutcome,
   ApplicantReport,
   ApplicantStatus,
@@ -35,6 +36,13 @@ export const reportWaiting = ({ state, step }: Pick<ApplicantReport, 'state' | '
   state === 'returned' ||
   (state === 'due' && (step === 'due_soon' || step === 'overdue' || step === 'escalate'));
 
+/** Whether an agreement waits for this person: offered, and theirs to sign, and not signed yet. */
+export const toSign = ({
+  agreement,
+  you,
+}: Pick<ApplicantAgreement, 'agreement' | 'you'>): boolean =>
+  agreement?.state === 'offered' && you.maySign && !you.signed;
+
 export interface GrantLinkProps {
   applicationId: string;
   /** Names the application for a screen reader, on a page that lists several. */
@@ -52,7 +60,7 @@ export function GrantLink({ applicationId, of, className }: GrantLinkProps) {
         () => 0,
       ),
       callApi(getApplicantAgreement, { params }).then(
-        (answer) => (answer.agreement?.state === 'offered' ? 1 : 0),
+        (answer) => (toSign(answer) ? 1 : 0),
         () => 0,
       ),
     ]);

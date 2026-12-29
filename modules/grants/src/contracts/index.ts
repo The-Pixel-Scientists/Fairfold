@@ -595,10 +595,37 @@ export {
   type GrantOverview,
 } from './finance/register.ts';
 export {
+  getGrantProgress,
+  grantCheckCountsSchema,
+  grantCheckKeys,
+  grantChecks,
+  grantProgressQuerySchema,
+  grantProgressRowSchema,
+  grantProgressSchema,
+  MAX_PROGRESS_QUESTION,
+  reportedAnswerSchema,
+  type GrantCheck,
+  type GrantCheckCounts,
+  type GrantProgress,
+  type GrantProgressQuery,
+  type GrantProgressRow,
+  type ReportedAnswer,
+} from './finance/progress.ts';
+export {
+  applicationsUnderWaySchema,
+  getApplicationsUnderWay,
+  LATELY_DAYS,
+  underWaySchema,
+  type ApplicationsUnderWay,
+  type UnderWay,
+} from './finance/under-way.ts';
+export {
+  decisionTimesSchema,
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,
   roundDashboardSchema,
+  type DecisionTimes,
   type ProgrammeDashboard,
   type RoundDashboard,
 } from './finance/dashboards.ts';
@@ -703,6 +730,21 @@ export { termsMessages, type TermsMessage } from './terms/messages.ts';
 export * from './tasks.ts';
 export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
+export {
+  agreementSignatureSchema,
+  getSigningSetting,
+  MAX_SIGNATURES,
+  MAX_SIGNER_ROLE,
+  setSigningSetting,
+  signaturesNeededSchema,
+  signaturesToCome,
+  signerRoleSchema,
+  signingSettingInputSchema,
+  signingSettingSchema,
+  type AgreementSignature,
+  type SigningSetting,
+  type SigningSettingInput,
+} from './award/signatures.ts';
 export {
   grantsWorkflows,
   PROGRAMME_CASE_STEP,
@@ -1471,3 +1513,4 @@ export {
   type SignUpToVoteBody,
 } from './votes/public.ts';
 export * from './programme/area.ts';
+export * from './references/references.ts';

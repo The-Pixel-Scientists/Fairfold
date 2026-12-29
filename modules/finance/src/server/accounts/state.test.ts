@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AccountsLinkSettings } from '../../contracts/index.ts';
 import type { AccountsIncome } from '../context.ts';
-import { entriesOf, type Facts, type KeptRecord } from './state.ts';
+import { differencesIn, entriesOf, type Facts, type KeptRecord } from './state.ts';
 
 const settings: AccountsLinkSettings = {
   startOn: '2026-04-01',
@@ -82,6 +82,7 @@ const kept = (turn: number, dated: string, amountMinor: number): KeptRecord => (
   fileId: null,
   putRightAt: null,
   putRightFor: null,
+  putRightTo: null,
   createdAt: new Date(`${dated}T09:00:00Z`),
   createdBy: 'member',
 });
@@ -173,5 +174,38 @@ describe('income', () => {
     expect(told([before])).toEqual([]);
     expect(told([sum()], was)).toEqual([]);
     expect(told(null)).toEqual([]);
+  });
+
+  it('is watched after it was sent, through every change to it', () => {
+    const sent: KeptRecord = {
+      ...kept(1, '2026-06-01', 900),
+      kind: 'income',
+      sourceId: 'payout-1',
+      lines: [
+        { account: '200', bank: false, amountMinor: 900, name: null, about: '', options: [] },
+      ],
+    };
+    const now = (change: Partial<AccountsIncome>, record: KeptRecord = sent) => {
+      const { differenceOf, sumsNow } = differencesIn({ ...facts(0), income: [sum(change)] }, [
+        record,
+      ]);
+      return { difference: differenceOf(record), to: sumsNow(record) };
+    };
+    const gift = (amountMinor: number) => ({
+      netMinor: amountMinor,
+      lines: [{ kind: 'gift', amountMinor, out: false, fundId: null }] as const,
+    });
+    expect(now({}).difference).toBeNull();
+    expect(now({ currency: 'USD' }).difference).toBe('changed_here');
+    expect(now({ arrivedOn: '2026-06-02' }).difference).toBe('changed_here');
+
+    const { difference, to } = now(gift(1_200));
+    expect(difference).toBe('changed_here');
+    const right: KeptRecord = { ...sent, putRightFor: 'changed_here', putRightTo: to };
+    expect(now(gift(1_200), right).difference).toBeNull();
+    expect(now(gift(2_000), right).difference).toBe('changed_here');
+    // The accounts hold what it was put right to, so what was sent is wrong now.
+    expect(now({}, right).difference).toBe('back_here');
+    expect(now(gift(2_000), { ...right, putRightTo: now(gift(2_000)).to }).difference).toBeNull();
   });
 });

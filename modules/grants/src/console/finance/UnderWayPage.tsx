@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// How many applications each open round has started and not sent. They are
+// counts and no more: what is in an application, and who is writing it, is
+// the applicant's own until they send it, and the page says so.
+
+import { formatNumber } from '@pixel-scientists/domain/platform';
+import {
+  buttonClassName,
+  DataTable,
+  EmptyState,
+  HorizontalBars,
+  Link,
+  PageHeader,
+  Panel,
+  Stats,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+
+import type { ApplicationsUnderWay } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { SUBMISSIONS_PATH } from '../submissions/paths.ts';
+import { ReadPage } from '../submissions/ReadPage.tsx';
+import { dayIn, percent } from './dashboards.ts';
+import { dashboardPath } from './paths.ts';
+import {
+  closesWords,
+  daysLeft,
+  loadUnderWay,
+  nearestWords,
+  type RoundUnderWay,
+} from './under-way.ts';
+
+const wrap = 'block min-w-40 max-w-72 whitespace-normal';
+
+const columns: readonly Column<RoundUnderWay>[] = [
+  {
+    key: 'round',
+    header: 'Round',
+    rowHeader: true,
+    cell: (round) => (
+      <span className={wrap}>
+        <Link to={dashboardPath(round.id)}>{round.title}</Link>
+        <span className="block text-sm text-muted">{round.programme.title}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'closes',
+    header: 'Closes',
+    cell: (round) => (
+      <span className="block whitespace-nowrap">
+        {formatDate(dayIn(new Date(round.closesAt), round.timezone))}
+        <span className="block text-sm text-muted">{closesWords(daysLeft(round, new Date()))}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'unsent',
+    header: 'Being written',
+    align: 'end',
+    cell: (round) => formatNumber(round.unsent),
+  },
+  {
+    key: 'started',
+    header: 'Started this week',
+    align: 'end',
+    cell: (round) => formatNumber(round.startedLately),
+  },
+  {
+    key: 'saved',
+    header: 'Worked on this week',
+    align: 'end',
+    cell: (round) => formatNumber(round.savedLately),
+  },
+  {
+    key: 'sent',
+    header: 'Sent',
+    align: 'end',
+    cell: (round) => formatNumber(round.sent),
+  },
+  {
+    key: 'sentLately',
+    header: 'Sent this week',
+    align: 'end',
+    cell: (round) => formatNumber(round.sentLately),
+  },
+];
+
+function UnderWayView({ rounds }: ApplicationsUnderWay) {
+  if (rounds.length === 0) {
+    return (
+      <EmptyState title="No round is open" headingLevel="h2">
+        <p>Counts appear here while a round is open to applicants.</p>
+      </EmptyState>
+    );
+  }
+  const total = (pick: (round: RoundUnderWay) => number) =>
+    rounds.reduce((sum, round) => sum + pick(round), 0);
+  const unsent = total((round) => round.unsent);
+  const saved = total((round) => round.savedLately);
+  const sent = total((round) => round.sent);
+  return (
+    <div className="flex flex-col gap-6">
+      <Stats
+        label="Applications in open rounds"
+        items={[
+          { label: 'Open rounds', value: formatNumber(rounds.length) },
+          {
+            label: 'Being written',
+            value: formatNumber(unsent),
+            detail: `${formatNumber(total((round) => round.startedLately))} started this week`,
+          },
+          {
+            label: 'Worked on this week',
+            value: formatNumber(saved),
+            detail:
+              unsent === 0 ? 'Nothing waiting' : `${percent(saved, unsent)} of those being written`,
+          },
+          {
+            label: 'Sent',
+            value: formatNumber(sent),
+            detail: `${formatNumber(total((round) => round.sentLately))} this week`,
+          },
+        ]}
+      />
+      <Panel title="Each open round">
+        <p className="-mt-2 max-w-prose text-body text-ink">{nearestWords(rounds, new Date())}</p>
+        <div aria-hidden="true">
+          <HorizontalBars
+            series={[
+              { name: 'Sent', fill: 'fill-accent' },
+              { name: 'Being written', fill: 'fill-edge' },
+            ]}
+            max={Math.max(1, ...rounds.map((round) => Math.max(round.sent, round.unsent)))}
+            rows={rounds.map((round) => ({
+              key: round.id,
+              label: (
+                <>
+                  <span className="font-medium">{round.title}</span>
+                  <span className="block text-sm text-muted">{round.programme.title}</span>
+                </>
+              ),
+              values: [
+                { value: round.sent, text: formatNumber(round.sent) },
+                { value: round.unsent, text: formatNumber(round.unsent) },
+              ],
+            }))}
+          />
+        </div>
+        <DataTable
+          caption="Applications in each open round"
+          captionHidden
+          columns={columns}
+          rows={rounds}
+          rowKey={(round) => round.id}
+        />
+      </Panel>
+      <p className="max-w-prose text-sm text-muted">
+        This week means the last seven days. You see how many applications are being written, and
+        never what is in one or who is writing it. An application belongs to the applicant until
+        they send it.
+      </p>
+    </div>
+  );
+}
+
+function UnderWay() {
+  const { state, retry } = useLoad(loadUnderWay);
+  return (
+    <>
+      <PageHeader
+        title="Applications under way"
+        description="How many applications people have started in each open round, and how many they have sent."
+        actions={
+          <Link to={SUBMISSIONS_PATH} className={buttonClassName()}>
+            Submissions
+          </Link>
+        }
+      />
+      <WhenLoaded state={state} label="Counting the applications" retry={retry}>
+        {(counts) => <UnderWayView {...counts} />}
+      </WhenLoaded>
+    </>
+  );
+}
+
+/** Applications under way in open rounds, for anyone who can read submissions. */
+export default function UnderWayPage() {
+  return (
+    <ReadPage title="Applications under way">
+      <UnderWay />
+    </ReadPage>
+  );
+}

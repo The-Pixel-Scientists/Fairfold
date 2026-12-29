@@ -224,6 +224,22 @@ Being built now, and on `main` as each part is finished:
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
+- **More to ask on a form.** Questions that run from agree to disagree, in your
+  own words, and an earliest and a latest date on a date question, in every form
+  ([guide](admin/first-round.md)).
+- **How every grant is doing.** Each live grant on one page: what is late, what
+  is waiting for you, and what the grantee answered in their latest report
+  ([guide](admin/keeping-track.md)).
+- **Applications under way.** How many are being written in each open round, and
+  how many were worked on this week. Counts only: never what is in one, or who is
+  writing it ([guide](admin/keeping-track.md#applications-under-way)).
+- **How long decisions take.** From sent to decided and told, for each round and
+  programme, with how many still wait and for how long
+  ([guide](admin/keeping-track.md#how-long-decisions-take)).
 
 ## What comes later
 

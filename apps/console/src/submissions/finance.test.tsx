@@ -369,7 +369,73 @@ describe('an award after it is made', () => {
     expect(await region.findByText('Offered on 4 January 2027')).toBeTruthy();
     expect(sent.find(({ key }) => key === `PUT ${AWARD}/agreement`)?.body).toEqual({
       terms: 'Spend the grant on the project.',
+      signaturesNeeded: 1,
     });
+  });
+
+  it('asks for two signatures, and shows who has signed and who must sign again', async () => {
+    const draft = {
+      id: uuid(961),
+      terms: 'Spend the grant on the project.',
+      state: 'draft',
+      offeredAt: null,
+      acceptedAt: null,
+      signaturesNeeded: 2,
+      signatures: [],
+    };
+    const signature = (part: number, name: string, counts: boolean) => ({
+      id: uuid(part),
+      name,
+      role: 'Trustee',
+      signedAt: '2027-01-05T10:00:00.000Z',
+      counts,
+    });
+    const signing = { maySign: 1, usual: 1, alone: false };
+    const sent = reads({
+      [`PUT ${AWARD}/agreement`]: ok({ ...award, signing, agreement: draft }),
+      [`POST ${AWARD}/agreement/offer`]: ok({
+        ...award,
+        signing,
+        agreement: {
+          ...draft,
+          state: 'offered',
+          offeredAt: '2027-01-04T10:00:00.000Z',
+          signatures: [signature(962, 'Asha Rowe', true), signature(963, 'Tom Vale', false)],
+        },
+      }),
+    });
+    const { user, panel } = await openTab();
+    const region = within(await panel.findByRole('region', { name: 'Grant agreement' }));
+    await user.click(region.getByRole('button', { name: 'Write the agreement' }));
+    await user.type(
+      region.getByRole('textbox', { name: /Terms/ }),
+      'Spend the grant on the project.',
+    );
+    const box = region.getByRole('textbox', { name: 'How many people sign it' });
+    await user.clear(box);
+    await user.type(box, 'two');
+    await user.click(region.getByRole('button', { name: 'Save the terms' }));
+    expect(
+      await region.findByRole('link', { name: 'Enter how many people must sign, from 1 to 10.' }),
+    ).toBeTruthy();
+    expect(sent.some(({ key }) => key === `PUT ${AWARD}/agreement`)).toBe(false);
+    await user.clear(box);
+    await user.type(box, '2');
+    await user.click(region.getByRole('button', { name: 'Save the terms' }));
+
+    expect(
+      await region.findByText("2 people at the grantee's organisation will sign it."),
+    ).toBeTruthy();
+    expect(region.getByText(/Only 1 person on this application can sign/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${AWARD}/agreement`)?.body).toEqual({
+      terms: 'Spend the grant on the project.',
+      signaturesNeeded: 2,
+    });
+    await user.click(region.getByRole('button', { name: 'Offer to the grantee' }));
+    expect(await region.findByText('1 of 2 signatures given.')).toBeTruthy();
+    const list = within(region.getByRole('list', { name: 'Signatures' }));
+    expect(list.getByText('Asha Rowe, Trustee, signed 5 January 2027')).toBeTruthy();
+    expect(list.getAllByText('Needs to sign again')).toHaveLength(1);
   });
 
   it('adds a condition on one payment and marks it met', async () => {

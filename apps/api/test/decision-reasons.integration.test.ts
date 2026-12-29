@@ -10,9 +10,11 @@ import { staleProblem } from '@pixel-scientists/domain/api';
 import {
   shippedDecisionReasons,
   type Application,
+  type Decision,
   type DecisionReason,
   type ReasonFigures,
   type SavedDecisionReasons,
+  type Submission,
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -78,6 +80,10 @@ describe('reasons and feedback on a decision', () => {
     await answer(t.release(roundId));
     const after = await inPortal(submissionId);
     expect(after.outcome).toEqual({ result: 'declined', feedback: FEEDBACK });
+    const read = await answer<Submission>(
+      t.send(t.managerA, 'GET', `/console/submissions/${submissionId}`),
+    );
+    expect(read.feedbackGiven).toBe(FEEDBACK);
     expect(JSON.stringify(after)).not.toContain('need_unclear');
 
     const late = await t.record(submissionId, { outcome: 'declined', feedback: 'Too late.' });
@@ -103,16 +109,43 @@ describe('reasons and feedback on a decision', () => {
     expect(JSON.stringify([...recorded, ...changed])).not.toContain('Synthetic feedback');
   });
 
-  it('drops the reasons when a decline becomes an award, and keeps the feedback', async () => {
+  it('drops the reasons when a decline becomes an award, and the feedback with any new outcome', async () => {
     const { submissionId } = await oneSubmission();
     await t.recorded(submissionId, { outcome: 'declined', reasons: ['other'], feedback: FEEDBACK });
     expect(await t.recorded(submissionId, accepted(15_000))).toMatchObject({
       outcome: 'accepted',
       reasons: [],
-      feedback: FEEDBACK,
+      feedback: '',
     });
+    // Feedback goes out with another outcome only when somebody sends it again.
+    await t.recorded(submissionId, { outcome: 'waitlisted', feedback: 'You are on our list.' });
+    const declined = await t.recorded(submissionId, { outcome: 'declined' });
+    expect(declined).toMatchObject({ feedback: '' });
     const award = { ...accepted(15_000), reasons: ['other'] };
     expect((await t.record(submissionId, award)).statusCode).toBe(400);
+  });
+
+  it('refuses feedback written over a copy somebody else has changed since', async () => {
+    const { submissionId } = await oneSubmission();
+    const first = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const save = (feedback: string, openedAt: string | undefined) =>
+      t.send(
+        t.managerA,
+        'PUT',
+        `/console/submissions/${submissionId}/decision`,
+        { outcome: 'declined', feedback },
+        'console',
+        null,
+        undefined,
+        { 'opened-at': openedAt ?? '' },
+      );
+    const second = await answer<Decision>(save('Two.', first.updatedAt));
+    expect(second.updatedAt).not.toBe(first.updatedAt);
+    const late = await save('Three.', first.updatedAt);
+    expect(late.statusCode).toBe(409);
+    expect(await answer<Decision>(save('Three.', second.updatedAt))).toMatchObject({
+      feedback: 'Three.',
+    });
   });
 
   it('refuses a reason that is not offered, and keeps one switched off since', async () => {
