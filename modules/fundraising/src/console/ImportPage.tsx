@@ -85,6 +85,8 @@ function ChooseFile({
           tooBig ? 'Choose a file of up to 5 MB.' : 'Choose the file to import.',
         );
       }
+      // Nothing in it: saying which column is which would be no help.
+      if (file.rows.length === 0) return refuse('file', 'This file is empty. Choose another.');
       for (const field of REQUIRED) {
         if (columns[field] === undefined) {
           refuse(columnId(field), 'Choose the column it is in.');

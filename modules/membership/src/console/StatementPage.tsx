@@ -67,6 +67,8 @@ function ChooseFile({
     if (file === null) {
       return refuse('file', tooBig ? 'Choose a file of up to 5 MB.' : 'Choose the statement.');
     }
+    // Nothing in it: saying which column is which would be no help.
+    if (file.rows.length === 0) return refuse('file', 'This file is empty. Choose another.');
     if (columns.paidOn === undefined) {
       refuse(columnId('paidOn'), 'Choose the column that says the day.');
     }
