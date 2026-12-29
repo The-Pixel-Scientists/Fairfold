@@ -110,7 +110,12 @@ export const nextPayment = (schedule: PaymentSchedule) => schedule.payments.find
  * blocks money reaching the grantee, then reviews and the rest. `today` is
  * `YYYY-MM-DD`. A closed grant needs nothing.
  */
-export function stepsFor(grant: Grant, today: string): Step[] {
+export function stepsFor(
+  grant: Grant,
+  today: string,
+  /** The day a moment fell on where the organisation is; the day in UTC where it is not given. */
+  dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
+): Step[] {
   const { award, schedule, reports } = grant;
   if (award.awardMinor === null || award.closeout !== null) return [];
   const steps: Step[] = [];
@@ -182,7 +187,7 @@ export function stepsFor(grant: Grant, today: string): Step[] {
             ? 'Waiting for the grantee to accept the agreement'
             : 'Waiting for the grantee to sign the agreement',
         ...(offeredAt !== null && {
-          detail: `Offered ${days(daysBetween(offeredAt.slice(0, 10), today))} ago.${signed}`,
+          detail: `Offered ${days(daysBetween(dayOf(offeredAt), today))} ago.${signed}`,
         }),
         place: 'finance',
         action: 'See the agreement',

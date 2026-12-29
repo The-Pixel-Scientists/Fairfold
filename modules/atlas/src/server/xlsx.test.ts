@@ -6,6 +6,7 @@ import { sheet, workbook, zipOf } from './fixtures/workbook.test.ts';
 import { grantRow } from './grant-row.ts';
 import { UnreadableFile } from './read-file.ts';
 import { workbookGrants } from './xlsx.ts';
+import { zipFiles } from './zip.ts';
 
 const SHARED = [
   ...['Identifier', 'Title', 'Currency', 'Amount Awarded', 'Award Date'],
@@ -50,6 +51,33 @@ describe('a workbook of grants', () => {
     const row = `<row><c t="inlineStr"><is><t>a</t></is></c><c/><c t="inlineStr"><is><t>GBP</t></is></c><c><v>5</v></c><c><v>44681.75</v></c><c/><c t="inlineStr"><is><t>F</t></is></c><c t="inlineStr"><is><t>Fund</t></is></c></row>`;
     const file = workbook([sheet(TITLES + row)], SHARED, { properties: 'date1904="1"' });
     expect(await read(file)).toMatchObject([{ awarded_on: '2026-05-01' }]);
+  });
+
+  it('reads a sheet the workbook lists twice as it reads it listed once', async () => {
+    const row = `<row><c t="inlineStr"><is><t>a</t></is></c><c/><c t="inlineStr"><is><t>GBP</t></is></c><c><v>5</v></c><c t="inlineStr"><is><t>2026-05-01</t></is></c><c/><c t="inlineStr"><is><t>F</t></is></c><c t="inlineStr"><is><t>Fund</t></is></c></row>`;
+    const once = workbook([sheet('<row/>'), sheet(TITLES + row)], SHARED);
+    const twice = zipOf({
+      'xl/_rels/workbook.xml.rels':
+        '<Relationships><Relationship Id="rId0" Target="worksheets/s0.xml"/><Relationship Id="rId1" Target="worksheets/s1.xml"/></Relationships>',
+      'xl/workbook.xml':
+        '<workbook><sheets><sheet name="A" r:id="rId0"/><sheet name="B" r:id="rId0"/><sheet name="C" r:id="rId1"/></sheets></workbook>',
+      'xl/worksheets/s0.xml': sheet('<row/>'),
+      'xl/worksheets/s1.xml': sheet(TITLES + row),
+      'xl/sharedStrings.xml': `<sst>${SHARED.map((each) => `<si>${each}</si>`).join('')}</sst>`,
+    });
+    expect(await read(twice)).toEqual(await read(once));
+    expect(await read(twice)).toHaveLength(1);
+  });
+
+  it('holds the files of one archive to what they may unpack to between them', async () => {
+    const files = zipFiles(zipOf({ 'a.xml': 'x'.repeat(600) }), 1000);
+    const size = async () => {
+      let length = 0;
+      for await (const text of files.get('a.xml')?.text(1000) ?? []) length += text.length;
+      return length;
+    };
+    expect(await size()).toBe(600);
+    await expect(size()).rejects.toThrow(UnreadableFile);
   });
 
   it('is refused where it is not one, stops part way, is locked or has no such sheet', async () => {
