@@ -46,6 +46,7 @@ import type { Tx } from '../programme/tables.ts';
 import { readCountries, replaceCountries } from './countries.ts';
 import { financeDb, minor } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
+import { isEnteredDay } from '@pixel-scientists/domain/platform';
 
 type Submission = { params: { submissionId: string } };
 type Instalment = { params: { submissionId: string; paymentId: string } };
@@ -71,6 +72,41 @@ export async function refuseFuturePaid(
       : [],
   );
   if (early.length > 0) throw deps.refuse(400, financeMessages.paidInFuture, early);
+}
+
+/**
+ * Refuses a day typed in the wrong century, naming each one's box. Only a new
+ * instalment's days and the days somebody changed are held to it: a row sent
+ * back as it stands restates what is stored, which may be older than the check.
+ */
+export function refuseStrayDays(
+  deps: Pick<GrantsDependencies, 'refuse'>,
+  payments: readonly {
+    readonly id?: string | undefined;
+    readonly dueOn: string;
+    readonly paidOn: string | null;
+  }[],
+  stored: readonly {
+    readonly id: string;
+    readonly dueOn: string;
+    readonly paidOn: string | null;
+  }[],
+): void {
+  const current = new Map(stored.map((payment) => [payment.id, payment]));
+  const stray = payments.flatMap(({ id, dueOn, paidOn }, index) => {
+    const was = id === undefined ? undefined : current.get(id);
+    const at = (box: string) => `body.payments.${String(index)}.${box}`;
+    return [
+      ...(dueOn !== was?.dueOn && !isEnteredDay(dueOn)
+        ? [{ field: at('dueOn'), message: financeMessages.dueOn }]
+        : []),
+      ...(paidOn !== null && paidOn !== (was?.paidOn ?? null) && !isEnteredDay(paidOn)
+        ? [{ field: at('paidOn'), message: financeMessages.paidOn }]
+        : []),
+    ];
+  });
+  const [first] = stray;
+  if (first !== undefined) throw deps.refuse(400, first.message, stray);
 }
 
 export function financeHandlers(
@@ -296,6 +332,7 @@ export function financeHandlers(
     }
     // The route has parsed the body already; this fills in the defaults for the type.
     const { payments } = paymentsInputSchema.parse(input.body);
+    refuseStrayDays(deps, payments, (await readPayments(tx, submissionId)).payments);
     await refuseFuturePaid(deps, tx, payments);
     const original = await originalTerms(tx, submissionId);
     if (original !== null) await keepOriginal(tx, context, submissionId, null);

@@ -11,16 +11,17 @@ import {
 
 import { callApi } from '../api.ts';
 import { ReferencePage } from './ReferencePage.tsx';
+import type { RefereeLink } from './ReferencePage.tsx';
 
 const ANONYMOUS = { anonymous: true } as const;
-const read = (key: string) => callApi(readRefereePage, { body: { key } }, ANONYMOUS);
+const read = (link: RefereeLink) => callApi(readRefereePage, { body: link }, ANONYMOUS);
 
 export default function RefereePage() {
   return (
     <ReferencePage
       read={read}
-      give={(key, answers) => callApi(giveReference, { body: { key, answers } }, ANONYMOUS)}
-      decline={(key) => callApi(declineReference, { body: { key } }, ANONYMOUS)}
+      give={(link, answers) => callApi(giveReference, { body: { ...link, answers } }, ANONYMOUS)}
+      decline={(link) => callApi(declineReference, { body: link }, ANONYMOUS)}
       oneAnswer={peopleMessages.oneAnswer}
       nameOf={({ candidate }) => candidate}
       why={({ candidate, organisation, job }) => (

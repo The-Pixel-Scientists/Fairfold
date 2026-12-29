@@ -38,7 +38,7 @@ import {
   LANGUAGE,
   catalogueParams,
   currencySchema,
-  enteredDay,
+  restatedDay,
 } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
@@ -224,11 +224,12 @@ const paymentInputSchema = z
   .strictObject({
     /** The instalment this row already is. Left out, the row is a new instalment. */
     id: idSchema.optional(),
-    dueOn: enteredDay(financeMessages.dueOn),
+    // A row sent back untouched restates what is stored; the handler checks a new or changed day.
+    dueOn: restatedDay(financeMessages.dueOn),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
     condition: text(200).default(''),
-    paidOn: enteredDay(financeMessages.paidOn).nullable(),
+    paidOn: restatedDay(financeMessages.paidOn).nullable(),
   })
   .superRefine((payment, context) => {
     if (payment.basis === 'contingent' && payment.condition === '') {

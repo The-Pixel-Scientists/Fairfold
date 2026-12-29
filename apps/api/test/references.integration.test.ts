@@ -59,9 +59,15 @@ const send = (
   member: Member = recruiter,
 ) => t.send(member, method, `${BASE}${path}`, body, 'console', new Date());
 
-/** A request from a referee, who is signed in to nothing. */
+/** A request from a referee, who is signed in to nothing, from the page of the organisation that asked. */
 const asReferee = (what: 'page' | 'answers' | 'refusal', body: object) =>
-  t.send(undefined, 'POST', `/public/references/${what}`, body, 'portal');
+  t.send(
+    undefined,
+    'POST',
+    `/public/references/${what}`,
+    { openedOn: t.tenantA.slug, ...body },
+    'portal',
+  );
 
 const refused = async (
   response: ReturnType<typeof t.send>,
@@ -375,6 +381,20 @@ describe('giving a reference', () => {
     await switchModule(t.tenantB, 'people');
     await expectClosed(`fcf_${bytes.toString('base64url')}`);
     await expectClosed('fcf_nonsense');
+    expect((await asReferee('page', { key })).statusCode).toBe(200);
+  });
+
+  it('belongs to one organisation’s page', async () => {
+    const candidateId = await aCandidate();
+    await ask(candidateId);
+    const key = lastKey();
+    const elsewhere = { key, openedOn: t.tenantB.slug };
+
+    expect((await asReferee('page', elsewhere)).statusCode).toBe(404);
+    expect((await asReferee('answers', { ...elsewhere, answers: answers() })).statusCode).toBe(404);
+    expect((await asReferee('refusal', elsewhere)).statusCode).toBe(404);
+    // The page has to say whose it is.
+    expect((await asReferee('page', { key, openedOn: undefined })).statusCode).toBe(400);
     expect((await asReferee('page', { key })).statusCode).toBe(200);
   });
 });
