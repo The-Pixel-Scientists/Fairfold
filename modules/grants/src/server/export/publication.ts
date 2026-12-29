@@ -3,7 +3,10 @@
 // What grants answers insight's publication preparation job (ADR 0016): the
 // 360Giving file and the committed figures for a period, in the job's own
 // tenant transaction. Only accepted decisions released within the period
-// count (architecture rule 8), and the days are the tenant's own. The file is
+// count (architecture rule 8), and the days are the tenant's own. Each is
+// counted at the award as the grants register shows it: the amount a
+// variation changed it to, and not at all once its offer was taken back
+// (migration 0555 lets the worker read both). The file is
 // the export's own build, so only verified identifiers are published and only
 // public columns go out; the figures are sums by programme, never a row for
 // one grant and never a name. Every recipient is an organisation, so every
@@ -15,7 +18,7 @@ import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import { MAX_EXPORT_GRANTS, type ThreeSixtyGivingExport } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
-import { releasedAwards } from './awards.ts';
+import { releasedAwards, variedAwards, withVariations } from './awards.ts';
 import { buildExport, ExportInvalid } from './build.ts';
 import { readPublisher } from './publisher.ts';
 
@@ -85,9 +88,9 @@ async function tenantTimeZone(tx: Tx): Promise<string> {
   return timezone;
 }
 
-/** The released awards of the period, the days read in the tenant's time zone. */
+/** The released awards of the period that still stand, the days read in the tenant's time zone. */
 const awardsIn = (tx: Tx, period: PublicationPeriod, timeZone: string) =>
-  releasedAwards(tx).where((eb) => {
+  releasedAwards(tx, { standing: true }).where((eb) => {
     const day = eb.cast<string>(
       eb.fn('timezone', [eb.val(timeZone), eb.ref('d.released_at')]),
       'date',
@@ -108,9 +111,16 @@ export async function publicationThreeSixtyGiving(
   if (publisher === null) return { status: 'no_publisher' };
 
   const timeZone = await tenantTimeZone(tx);
-  const rows = await awardsIn(tx, days, timeZone)
+  const released = await awardsIn(tx, days, timeZone)
     .limit(MAX_EXPORT_GRANTS + 1)
     .execute();
+  const rows = withVariations(
+    released,
+    await variedAwards(
+      tx,
+      released.map((row) => row.application_id),
+    ),
+  );
   const organisations = new Map(
     (
       await organisationSummaries(tx, [
@@ -135,43 +145,48 @@ export async function publicationFigures(
   const days = checked(period);
   if (!(await grantsIsOn(tx))) return { status: 'grants_off' };
 
-  const rows = await awardsIn(tx, days, await tenantTimeZone(tx))
+  const released = await awardsIn(tx, days, await tenantTimeZone(tx))
     .clearSelect()
     .clearOrderBy()
-    .select((eb) => [
+    .select([
+      'a.id as application_id',
       'p.id as programme_id',
       'p.title as programme_title',
       'd.currency',
       'a.applicant_kind',
-      eb.fn.countAll<string>().as('awards'),
-      eb.fn.sum<string>('d.amount_minor').as('amount_minor'),
+      'd.amount_minor',
     ])
     .where('d.currency', 'is not', null)
     .where('d.amount_minor', 'is not', null)
-    .groupBy(['p.id', 'p.title', 'd.currency', 'a.applicant_kind'])
     .orderBy('p.title')
     .orderBy('p.id')
+    .orderBy('d.currency')
+    .orderBy('a.applicant_kind')
     .execute();
-  return {
-    status: 'figures',
-    rows: rows.flatMap((row) =>
-      row.currency === null
-        ? []
-        : [
-            {
-              programmeId: row.programme_id,
-              programmeTitle: row.programme_title,
-              recipient:
-                row.applicant_kind === 'individual'
-                  ? ('individual' as const)
-                  : ('institution' as const),
-              currency: row.currency,
-              count: Number(row.awards),
-              amountMinor: Number(row.amount_minor),
-            },
-          ],
+  const awards = withVariations(
+    released,
+    await variedAwards(
+      tx,
+      released.map((row) => row.application_id),
     ),
-  };
+  );
+  // One figure for each programme, currency and kind of recipient, in the order read.
+  const figures = new Map<string, PublicationFigure>();
+  for (const award of awards) {
+    if (award.currency === null || award.amount_minor === null) continue;
+    const recipient = award.applicant_kind === 'individual' ? 'individual' : 'institution';
+    const key = `${award.programme_id} ${award.currency} ${recipient}`;
+    const figure = figures.get(key);
+    figures.set(key, {
+      programmeId: award.programme_id,
+      programmeTitle: award.programme_title,
+      recipient,
+      currency: award.currency,
+      count: (figure?.count ?? 0) + 1,
+      amountMinor: (figure?.amountMinor ?? 0) + Number(award.amount_minor),
+    });
+  }
+  return { status: 'figures', rows: [...figures.values()] };
 }
 
 /** A grant the funder has announced, as Funding Map sets it beside open data (ADR 0086). */
@@ -205,7 +220,14 @@ export async function announcedAwards(
         .as('awarded_on'),
     )
     .execute();
-  return rows.flatMap((row) =>
+  const awards = withVariations(
+    rows,
+    await variedAwards(
+      tx,
+      rows.map((row) => row.application_id),
+    ),
+  );
+  return awards.flatMap((row) =>
     row.amount_minor === null || row.currency === null
       ? []
       : [
