@@ -78,6 +78,12 @@ const words = (max: number, tooLong: string) =>
 const needed = (max: number, tooLong: string, empty: string) =>
   words(max, tooLong).refine((value) => value !== '', inOurWords(empty));
 
+/** The task whoever asked is given once a referee answers. It names nobody. */
+export const referenceTasks = {
+  given: 'Read a new reference',
+  declined: 'Find another referee: one has said no',
+} as const;
+
 /** It opens the email we send them, so it cannot carry a link. */
 const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
   (value) => !/[@/]|www\./i.test(value),
