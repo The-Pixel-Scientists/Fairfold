@@ -54,21 +54,34 @@ function Inbox() {
         {(page) => {
           const requests = [...page.requests, ...(later?.requests ?? [])];
           const nextCursor = later === null ? page.nextCursor : later.nextCursor;
+          const requester = (
+            { requestedBy, requestedByName }: ApprovalRequest,
+            self: string,
+          ): string =>
+            requestedBy === selfId
+              ? self
+              : (requestedByName ?? 'A colleague with no name on record');
           const columns: readonly Column<ApprovalRequest>[] = [
             {
               key: 'step',
               header: 'Request',
               rowHeader: true,
-              cell: (request) => <Link to={approvalPath(request.id)}>{requestLabel(request)}</Link>,
+              // Two requests of one kind would have the same link, so each says who asked and when.
+              cell: (request) => (
+                <Link to={approvalPath(request.id)}>
+                  {requestLabel(request)}
+                  <span className="sr-only">
+                    , requested by {requester(request, 'you')} on{' '}
+                    {formatTime(request.requestedAt, zone)}
+                  </span>
+                </Link>
+              ),
             },
             { key: 'module', header: 'Tool', cell: moduleLabel },
             {
               key: 'by',
               header: 'Requested by',
-              cell: ({ requestedBy, requestedByName }) =>
-                requestedBy === selfId
-                  ? 'You'
-                  : (requestedByName ?? 'A colleague with no name on record'),
+              cell: (request) => requester(request, 'You'),
             },
             {
               key: 'at',
