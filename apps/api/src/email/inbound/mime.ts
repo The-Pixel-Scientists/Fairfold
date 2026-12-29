@@ -131,8 +131,12 @@ function decodeQuotedPrintable(text: string, inHeader: boolean): string {
 const decodeBase64 = (text: string) =>
   Buffer.from(text.replace(/[^A-Za-z0-9+/=]/g, ''), 'base64').toString('latin1');
 
-/** Decodes RFC 2047 encoded words; whitespace between two of them goes. */
-export function decodeWords(value: string): string {
+/**
+ * Decodes RFC 2047 encoded words; whitespace between two of them goes. With `sent`, the value is
+ * a header's bytes as they arrived, and what is outside the encoded words is read as text too.
+ */
+function words(value: string, sent: boolean): string {
+  const outside = sent ? rawWords : (text: string) => text;
   const word = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/g;
   const joined = value.replace(/(=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=)\s+(?==\?)/g, '$1');
   let decoded = '';
@@ -147,7 +151,7 @@ export function decodeWords(value: string): string {
     const [whole, named = '', encoding = '', text = ''] = match;
     if (match.index > at) {
       endRun();
-      decoded += rawWords(joined.slice(at, match.index));
+      decoded += outside(joined.slice(at, match.index));
     }
     // RFC 2231 lets a language follow the charset: utf-8*en.
     const charset = (named.split('*')[0] ?? '').toLowerCase();
@@ -161,8 +165,14 @@ export function decodeWords(value: string): string {
     at = match.index + whole.length;
   }
   endRun();
-  return decoded + rawWords(joined.slice(at));
+  return decoded + outside(joined.slice(at));
 }
+
+/** Decodes the encoded words in text that has been read already. */
+export const decodeWords = (value: string): string => words(value, false);
+
+/** A header's value as it was sent, as text: its encoded words, and any bytes above ASCII beside them. */
+const headerText = (value: string): string => words(value, true);
 
 interface MediaType {
   readonly type: string;
@@ -186,7 +196,7 @@ export function readMediaType(value: string | undefined): MediaType {
   for (const [name, value] of raw) {
     const parts = /^([^*]+)\*(?:(\d+)\*?|)$/.exec(name);
     if (parts === null) {
-      params.set(name, value);
+      params.set(name, rawWords(value));
       continue;
     }
     const base = parts[1] ?? name;
@@ -217,9 +227,9 @@ export function readMediaType(value: string | undefined): MediaType {
 }
 
 /** One address list (RFC 5322, 3.4), leniently: groups, quoted names and bare addresses. */
-export function readMailboxes(value: string | undefined): Mailbox[] {
+export function readMailboxes(value: string | undefined, sent = true): Mailbox[] {
   if (value === undefined) return [];
-  const text = decodeWords(value);
+  const text = words(value, sent);
   const entries: string[] = [];
   let current = '';
   let quoted = false;
@@ -466,7 +476,7 @@ function parseEntity(raw: string, depth: number, state: Walk): ParsedMessage {
   return {
     headers,
     messageId: messageId === undefined || messageId === '' ? null : messageId.slice(0, 998).trim(),
-    subject: decodeWords(header(headers, 'subject') ?? '').trim(),
+    subject: headerText(header(headers, 'subject') ?? '').trim(),
     date: readDate(header(headers, 'date')),
     from: readMailboxes(header(headers, 'from'))[0] ?? null,
     to: readMailboxes(header(headers, 'to')),

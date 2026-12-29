@@ -163,7 +163,21 @@ describe('the MIME parser', () => {
     expect(decodeWords('=?UTF-8?Q?caf=C3=A9?= =?ISO-8859-1?Q?_caf=E9?= plain')).toBe(
       'café café plain',
     );
-    expect(decodeWords('résumé €.pdf')).toBe('résumé €.pdf');
+    // Text that has been read already is left as it is, whatever its letters would be as bytes.
+    expect(decodeWords('CAFÉ\u00a0menu €.pdf')).toBe('CAFÉ\u00a0menu €.pdf');
+    expect(quotedMailboxes('From: JOSÉ\u00a0B <jose@charity.test>').from).toEqual([
+      { name: 'JOSÉ\u00a0B', address: 'jose@charity.test' },
+    ]);
+    const named = parseMessage(
+      crlf([
+        'From: a@charity.test',
+        'Content-Type: application/pdf',
+        "Content-Disposition: attachment; filename*=UTF-8''CAF%C3%89%C2%A0menu.pdf",
+        '',
+        'x',
+      ]),
+    );
+    expect(named.attachments.map(({ name }) => name)).toEqual(['CAFÉ\u00a0menu.pdf']);
   });
 
   it('reads the named characters of HTML, and one that names nothing', () => {
