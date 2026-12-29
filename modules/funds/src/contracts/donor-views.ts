@@ -10,7 +10,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { fundsMessages } from './messages.ts';
-import { choice, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
+import { choice, dateSchema, dayInRange, paragraphs, timestampSchema } from './schemas.ts';
 
 export const donorAnswers = ['suggested', 'agreed', 'declined', 'no_reply'] as const;
 
@@ -26,7 +26,7 @@ export const donorAnswerLabels: Readonly<Record<DonorAnswer, string>> = {
 export const donorViewInputSchema = z.strictObject({
   fundId: idSchema,
   answer: choice(donorAnswers, fundsMessages.donorAnswer),
-  on: dateSchema,
+  on: dayInRange,
   note: paragraphs(1000),
 });
 

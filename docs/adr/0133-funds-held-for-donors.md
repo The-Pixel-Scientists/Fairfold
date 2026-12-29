@@ -2,7 +2,7 @@
 
 - **Status:** proposed
 - **Date:** 2026-12-29
-- **Deciders:** Aaron Gardner
+- **Deciders:** Aaron Gardner (not decided yet; built for v1.2 so that it can be tried)
 - **Amends, if accepted:** [ADR 0041](0041-money-and-the-finance-boundary.md)
   ("No ledger") and [ADR 0102](0102-income-and-what-is-left-in-a-fund.md)
 - **Builds on:** [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md),

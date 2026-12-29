@@ -13,7 +13,16 @@ import { addDays, addMonths, currencySchema, splitMinor } from '@pixel-scientist
 import { z } from 'zod';
 
 import { fundsMessages, says } from './messages.ts';
-import { amount, choice, dateSchema, line, paragraphs, timestampSchema, whole } from './schemas.ts';
+import {
+  amount,
+  choice,
+  dateSchema,
+  dayInRange,
+  line,
+  paragraphs,
+  timestampSchema,
+  whole,
+} from './schemas.ts';
 
 export const chargeBases = ['held', 'gifts', 'set'] as const;
 
@@ -252,7 +261,7 @@ export function chargeGivenBack(
 /** Puts a fund under a rule, from a day no later than the 28th of its month. */
 export const fundChargeInputSchema = z.strictObject({
   ruleId: idSchema,
-  startsOn: dateSchema.refine((day) => Number(day.slice(8)) <= 28, says(fundsMessages.chargeStart)),
+  startsOn: dayInRange.refine((day) => Number(day.slice(8)) <= 28, says(fundsMessages.chargeStart)),
 });
 
 export type FundChargeInput = z.infer<typeof fundChargeInputSchema>;

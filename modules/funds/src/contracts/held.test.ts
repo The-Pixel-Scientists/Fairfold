@@ -24,13 +24,14 @@ import { describe, expect, it } from 'vitest';
 import {
   chargeGivenBack,
   chargeRuleInputSchema,
+  fundChargeInputSchema,
   rateWords,
   stretchAt,
   stretchesOver,
   workedCharge,
   type ChargeRule,
 } from './charges.ts';
-import { latestViews } from './donor-views.ts';
+import { donorViewInputSchema, latestViews } from './donor-views.ts';
 import {
   chargeIn,
   entryInputSchema,
@@ -535,6 +536,22 @@ describe('charges', () => {
     expect(ok({ basis: 'set', rate: null, measured: null, amountMinor: 100 })).toBe(true);
     expect(ok({ rate: 0 })).toBe(false);
     expect(ok({ rate: 10_001 })).toBe(false);
+  });
+});
+
+describe('a day in a year nobody meant', () => {
+  it('is refused beside its field, and never reaches the database', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const said = (on: string) =>
+      donorViewInputSchema.safeParse({ fundId: id, answer: 'agreed', on, note: '' }).success;
+    const from = (startsOn: string) =>
+      fundChargeInputSchema.safeParse({ ruleId: id, startsOn }).success;
+    expect(
+      ['1999-12-31', '2000-01-01', '2026-02-01', '2100-12-28', '2101-01-01'].map(said),
+    ).toEqual([false, true, true, true, false]);
+    expect(
+      ['1999-12-28', '2000-01-01', '2026-02-01', '2100-12-28', '2101-01-01'].map(from),
+    ).toEqual([false, true, true, true, false]);
   });
 });
 
