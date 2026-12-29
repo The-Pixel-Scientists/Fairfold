@@ -158,7 +158,7 @@ const about: readonly (readonly (readonly [title: string, description: string])[
   ],
 ];
 
-interface DemoFunder {
+export interface DemoFunder {
   readonly name: string;
   /** A middling grant, in pounds. */
   readonly typical: number;
@@ -169,7 +169,7 @@ interface DemoFunder {
   readonly cause?: string;
 }
 
-const funders: readonly DemoFunder[] = [
+export const funders: readonly DemoFunder[] = [
   { name: 'Quillhaven Foundation', typical: 85_000, grants: 190 },
   { name: 'Merrowdale Trust', typical: 24_000, grants: 170 },
   { name: 'The Oddfield Bequest', typical: 6_500, grants: 150, home: 'E12000003' },
@@ -223,7 +223,7 @@ const regions = [
 ] as const;
 
 /** Pairs of region and theme that almost nobody in the made-up data funds. */
-const thin = new Set([
+export const thin = new Set([
   'E12000001 Digital inclusion',
   'E12000001 Housing and homelessness',
   'E12000004 Housing and homelessness',
@@ -236,7 +236,7 @@ const thin = new Set([
 ]);
 
 /** Numbers from 0 up to 1 in the same order every time (mulberry32). */
-function sequence(seed: number): () => number {
+export function sequence(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -246,8 +246,40 @@ function sequence(seed: number): () => number {
   };
 }
 
-/** The rows a published file would become (atlas.add_open_grants, migration 0439). */
-export function openGrants(): Readonly<Record<string, string | number | null>>[] {
+/** What Hollinsea publishes its own grants under (grants.publisher_setting in desk.ts). */
+export const OWN_REF = 'XI-DEMO-HOLLINSEA';
+
+/** A row a published file would become (atlas.add_open_grants, migrations 0439 and 0560). */
+export type OpenGrantRow = Readonly<Record<string, string | number | null>>;
+
+const ENDING =
+  / (?:ltd|limited|cic|cio|scio|plc|llp|registered charity|community interest company|charitable incorporated organisation)$/;
+
+/** A recipient's name as the loader keeps it to compare (nameKey in modules/atlas). */
+export function recipientKey(name: string): string {
+  let key = name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/\([^()]*\)/g, ' ')
+    .replace(/&/g, ' and ')
+    .replace(/(?<=\p{L})['’](?=\p{L})/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/^the /, '');
+  while (ENDING.test(key)) key = key.replace(ENDING, '');
+  return key;
+}
+
+/** An amount near a funder's usual one, in pence, rounded as funders round. */
+export function amountNear(typical: number, next: () => number): number {
+  const exact = typical * (0.35 + next() * next() * 4);
+  const step = exact < 10_000 ? 50 : exact < 100_000 ? 500 : 5_000;
+  return Math.max(200, Math.round(exact / step) * step) * 100;
+}
+
+/** Grants to groups Hollinsea has no reason to know, which fill the map. */
+export function openGrants(): OpenGrantRow[] {
   const next = sequence(365);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
   const weight = regions.reduce((sum, [, share]) => sum + share, 0);
@@ -266,8 +298,7 @@ export function openGrants(): Readonly<Record<string, string | number | null>>[]
       const place = pick(places);
       const [kind] = pick(organisationKinds);
       const recipient = kind.replace('{place}', place);
-      const exact = typical * (0.35 + next() * next() * 4);
-      const step = exact < 10_000 ? 50 : exact < 100_000 ? 500 : 5_000;
+      const amount = amountNear(typical, next);
       const person = funder === 'Saltburrow Family Fund' && index % 9 === 4;
       const unplaced = index % 37 === 11;
       return {
@@ -282,7 +313,7 @@ export function openGrants(): Readonly<Record<string, string | number | null>>[]
         programme: null,
         subjects: null,
         currency: 'GBP',
-        amount_minor: Math.max(200, Math.round(exact / step) * step) * 100,
+        amount_minor: amount,
         // Newer years hold more, as more funders publish, and the newest is part-way through.
         awarded_on: dateOn(-25 - Math.floor(next() ** 1.25 * 1_750)),
         region_code: unplaced ? null : region,
@@ -292,6 +323,9 @@ export function openGrants(): Readonly<Record<string, string | number | null>>[]
         licence: null,
         licence_url: null,
         publisher: funder,
+        recipient_charity: null,
+        recipient_company: null,
+        recipient_key: person ? null : recipientKey(recipient),
       };
     }),
   );
@@ -300,7 +334,10 @@ export function openGrants(): Readonly<Record<string, string | number | null>>[]
 const LICENCE = 'https://creativecommons.org/publicdomain/zero/1.0/';
 
 /** Loads the made-up source as the daily job would, each step as the function's own owner. */
-async function loadOpenGrants({ client }: PartWriter): Promise<void> {
+async function loadOpenGrants(
+  { client }: PartWriter,
+  grants: readonly OpenGrantRow[],
+): Promise<void> {
   const as = async <T>(name: string, text: string, values: readonly unknown[]): Promise<T> => {
     await client.query(`SET LOCAL ROLE ${client.escapeIdentifier(`owner_atlas_${name}`)}`);
     const { rows } = await client.query<{ value: T }>(text, [...values]);
@@ -323,7 +360,6 @@ async function loadOpenGrants({ client }: PartWriter): Promise<void> {
   const load = await as<string>('start_open_load', 'SELECT atlas.start_open_load($1) AS value', [
     'made-up',
   ]);
-  const grants = openGrants();
   for (let from = 0; from < grants.length; from += 1000) {
     await as('add_open_grants', 'SELECT atlas.add_open_grants($1, $2::jsonb) AS value', [
       load,
@@ -394,12 +430,13 @@ const yearOf = (day: Date) =>
   day.getUTCMonth() >= 3 ? day.getUTCFullYear() : day.getUTCFullYear() - 1;
 
 /** What the made-up grants held on the day a gap was noted, by the theme's words as the map counts. */
-function heldThen(gap: DemoGap, firstDay: string) {
+function heldThen(gap: DemoGap, firstDay: string, grants: readonly OpenGrantRow[]) {
   const words = themes.find(([name]) => name === gap.theme)?.[2] ?? [];
   const uses = new RegExp(`\\b(?:${words.join('|')})\\b`, 'i');
   const noted = dateOn(gap.noted);
-  const held = openGrants().filter(
+  const held = grants.filter(
     (grant) =>
+      grant['funder_ref'] !== OWN_REF &&
       (gap.region === null || grant['region_code'] === gap.region) &&
       uses.test(`${String(grant['title'])} ${String(grant['description'])}`) &&
       String(grant['awarded_on']) >= firstDay &&
@@ -412,7 +449,7 @@ function heldThen(gap: DemoGap, firstDay: string) {
 }
 
 /** Where staff said places the lookup cannot find belong. NF is no real postcode area. */
-const chosenPlaces = [
+export const chosenPlaces = [
   ...[1, 2, 3, 4].map((n) => [`NF${String(n)}`, 'E12000001'] as const),
   ...[5, 6].map((n) => [`NF${String(n)}`, 'E12000003'] as const),
   ['NF7', 'E12000002'],
@@ -446,9 +483,13 @@ export async function writeCharityMap(writer: PartWriter): Promise<void> {
 }
 
 /** The open data, and what the funder has made of it. */
-export async function writeFundingMap(writer: PartWriter): Promise<void> {
+export async function writeFundingMap(
+  writer: PartWriter,
+  toOurs: readonly OpenGrantRow[],
+): Promise<void> {
   const { client, tenantId, insert, member } = writer;
-  await loadOpenGrants(writer);
+  const grants = [...openGrants(), ...toOurs];
+  await loadOpenGrants(writer, grants);
   const admin = member('tenant_admin');
   const manager = member('programme_manager');
   const by = (who: string) => ({ created_by: who, updated_by: who });
@@ -482,7 +523,7 @@ export async function writeFundingMap(writer: PartWriter): Promise<void> {
         first_year_on: `${String(last - 4)}-04-01`,
         last_year_on: `${String(last + 1)}-03-31`,
         currency: 'GBP',
-        ...heldThen(gap, `${String(last - 4)}-04-01`),
+        ...heldThen(gap, `${String(last - 4)}-04-01`, grants),
         own_grants_then: 0,
         own_amount_then_minor: 0,
         closed_at: gap.closed === undefined ? null : at(gap.closed),

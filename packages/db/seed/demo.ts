@@ -75,6 +75,7 @@ import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeFundingMap } from './scenarios/demo/openGrants.ts';
+import { publishedToOurs, writeWhoIsWho } from './scenarios/demo/fundedElsewhere.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeTerms } from './scenarios/demo/terms.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
@@ -170,7 +171,8 @@ export async function writeDemo(
     await writeBankMatches(writer);
     // After every application is in, because each one is screened as it arrives.
     await writeScreening(writer);
-    await writeFundingMap(writer);
+    await writeFundingMap(writer, await publishedToOurs(writer));
+    await writeWhoIsWho(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}, insert));
     await writeRecruitment(writer);
