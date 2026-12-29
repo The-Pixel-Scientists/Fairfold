@@ -32,6 +32,13 @@ describe('weightedTotal', () => {
     expect(shown(half)).toBe(3.38);
   });
 
+  it('gives two applications the same mean where they have it on paper (#920)', () => {
+    const meanFrom = (...reviews: number[][]) =>
+      meanOf(reviews.map((scores) => weightedTotal(scores.map((score) => ({ weight: 1, score })))));
+    // Both are 10/3.
+    expect(meanFrom([3, 3, 4], [4, 3, 3])).toBe(meanFrom([4, 4, 3], [3, 3, 3]));
+  });
+
   it('is zero without weights', () => {
     expect(weightedTotal([])).toBe(0);
     expect(weightedTotal([{ weight: 0, score: 5 }])).toBe(0);

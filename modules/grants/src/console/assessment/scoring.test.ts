@@ -77,6 +77,22 @@ describe('the weighted total so far', () => {
     expect(weightedTotal(criteria, startingEntries(criteria, []))).toBeNull();
   });
 
+  it('rounds a half up, as the total shown afterwards does (#920)', () => {
+    const [first, second] = criteria;
+    if (first === undefined || second === undefined) throw new Error('Two criteria are needed');
+    const weighed = [
+      { ...first, weight: 23 },
+      { ...second, weight: 17 },
+    ];
+    const entries = startingEntries(weighed, [
+      { criterionId: id(1), score: 1, comment: '' },
+      { criterionId: id(2), score: 0, comment: '' },
+    ]);
+
+    // 23 / 40 is 0.575, which times 100 comes out a hair under 57.5.
+    expect(weightedTotal(weighed, entries)).toBe(0.58);
+  });
+
   it('counts a score of zero', () => {
     const entries = startingEntries(criteria, [
       { criterionId: id(1), score: 0, comment: '' },
