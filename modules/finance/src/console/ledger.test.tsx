@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +99,40 @@ describe('the payments ledger', () => {
     expect(within(table).getAllByRole('row')[1]?.textContent).toContain('€10,000');
     expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
       'Paid£8,512.50',
+    );
+  });
+
+  it('downloads the list with Fairfold’s id under the heading the ledger export gives it', async () => {
+    stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger([
+          paid(10, '2026-12-02', {
+            cameBack: { on: '2026-12-05', reason: 'account_closed', note: '', againId: null },
+          }),
+        ]),
+      },
+      'POST /api/console/list-downloads': { status: 200, body: { id: id(95) } },
+    });
+    const saved: Blob[] = [];
+    // jsdom has neither, and the page's own code needs the rest of URL as it is.
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => {
+        saved.push(blob);
+        return 'blob:ledger';
+      },
+      revokeObjectURL: () => undefined,
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    open('/payments/ledger', session(['platform.lists.download']));
+    await userEvent.click(await screen.findByRole('button', { name: /^Download CSV/ }));
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    const [heading, row] = ((await saved[0]?.text()) ?? '').replace(/^\uFEFF/u, '').split('\r\n');
+    expect(heading).toBe('Paid on,Payee,For,Due,Amount,Currency,Came back on,Payment id');
+    expect(row).toBe(
+      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,${id(10)}`,
     );
   });
 
