@@ -117,6 +117,8 @@ yourself, that is whoever looks after your server.
     where reviewers disagree, and allow for people who mark high or low.
 44. [Keep an email on a record](keep-an-email.md): drag one from your mail
     program onto a person, an organisation, a grant or an application.
+45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
+    and programme is doing, in red, amber and green, by your own thresholds.
 
 ## What is not available yet
 

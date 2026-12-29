@@ -808,6 +808,7 @@ export interface GrantsProgressReport {
   created_by: string;
   definition: Json | null;
   due_on: Timestamp;
+  first_submitted_at: Timestamp | null;
   id: Generated<string>;
   reminded_at: Timestamp | null;
   reminders: Generated<number>;
@@ -831,6 +832,28 @@ export interface GrantsPublisherSetting {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsRatingByHand {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  explanation: string;
+  id: Generated<string>;
+  rating: string;
+  tenant_id: string;
+  until_on: Timestamp;
+}
+
+export interface GrantsRatingSetting {
+  checks: Json;
+  id: Generated<string>;
+  measures: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsReference {
@@ -1413,6 +1436,8 @@ export interface DB {
   'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
+  'grants.rating_by_hand': GrantsRatingByHand;
+  'grants.rating_setting': GrantsRatingSetting;
   'grants.reference': GrantsReference;
   'grants.reference_answer': GrantsReferenceAnswer;
   'grants.reference_setting': GrantsReferenceSetting;

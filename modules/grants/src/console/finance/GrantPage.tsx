@@ -42,6 +42,8 @@ import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
 import { messagePath, submissionPath } from '../submissions/paths.ts';
+import { GrantRatingPanel, useGrantRating } from '../ratings/GrantRatingPanel.tsx';
+import { RatingTag } from '../ratings/RatingTag.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
@@ -576,7 +578,13 @@ function GrantFields({ submissionId }: { submissionId: string }) {
   );
 }
 
-function GrantView({ grant: loaded }: { grant: Grant }) {
+function GrantView({
+  grant: loaded,
+  rating,
+}: {
+  grant: Grant;
+  rating: ReturnType<typeof useGrantRating>;
+}) {
   const [grant, setCurrent] = useState(loaded);
   const { terms, award } = grant;
   const setTerms = (next: Terms) => {
@@ -637,6 +645,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
           <RisksPanel submissionId={grant.submission.id} />
         </div>
         <div className="flex flex-col gap-6">
+          <GrantRatingPanel submissionId={grant.submission.id} {...rating} />
           <LifecyclePanel submissionId={grant.submission.id} />
           <FellowshipPanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
@@ -659,6 +668,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
 
 function GrantDetail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadGrant, submissionId);
+  const rating = useGrantRating(submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
   useRecordTitle(loaded?.submission.organisation.name);
@@ -674,6 +684,12 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
               {status !== null && loaded.award.awardMinor !== null && (
                 <Tag tone={statusTones[status]}>{grantStatuses[status]}</Tag>
               )}
+              {rating.shown?.current && (
+                <RatingTag
+                  rating={rating.shown.current.rating}
+                  byHand={rating.shown.current.byHand !== null}
+                />
+              )}
               <span>
                 {loaded.submission.programme.title}, {loaded.submission.round.title}
               </span>
@@ -687,7 +703,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
         }
       />
       <WhenLoaded state={state} label="Loading the grant" retry={retry}>
-        {(grant) => <GrantView grant={grant} />}
+        {(grant) => <GrantView grant={grant} rating={rating} />}
       </WhenLoaded>
     </>
   );

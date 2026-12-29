@@ -232,6 +232,14 @@ async function addFixture(): Promise<Fixture> {
         due_on: '2027-06-01',
         created_by: parts.member,
       }),
+      'grants.rating_by_hand': await insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: released.application,
+        rating: 'amber',
+        explanation: 'The lead has left.',
+        until_on: '2027-06-01',
+        created_by: parts.member,
+      }),
       'grants.decision': released.decision,
       'grants.eligibility_result': await insertRow(client, 'grants.eligibility_result', {
         tenant_id: tenant.id,
