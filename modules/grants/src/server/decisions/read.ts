@@ -9,7 +9,7 @@ import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
 import { adjustedMeans } from '../assessment/patterns.ts';
-import { weightedTotal } from '../assessment/totals.ts';
+import { meanOf, shown, weightedTotal } from '../assessment/totals.ts';
 import { withheldFrom } from '../assessment/withheld.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -72,10 +72,10 @@ async function reviewsOf(
     totals.set(application_id, reviews);
   }
   return new Map(
-    [...totals].map(([applicationId, reviews]) => {
-      const sum = [...reviews.values()].reduce((all, scores) => all + weightedTotal(scores), 0);
-      return [applicationId, { mean: sum / reviews.size, reviews: reviews.size }];
-    }),
+    [...totals].map(([applicationId, reviews]) => [
+      applicationId,
+      { mean: meanOf([...reviews.values()].map(weightedTotal)) ?? 0, reviews: reviews.size },
+    ]),
   );
 }
 
@@ -176,7 +176,7 @@ export async function readDecisionList(
   let unsentEmails = 0;
   /** What the list is ordered by: the mean in use before it is rounded, so that a hair's difference counts. */
   const order = new Map<string, number>();
-  const shown = (mean: number | undefined) => (mean === undefined ? null : Math.round(mean) / 100);
+  const points = (mean: number | undefined) => (mean === undefined ? null : shown(mean));
   const submissions = rows.flatMap((row): DecisionRow[] => {
     const organisation = names.get(row.organisation_id);
     if (organisation === undefined) return [];
@@ -210,8 +210,8 @@ export async function readDecisionList(
         submissionId: row.id,
         organisation,
         stage: { id: row.stage_id, name: row.stage_name },
-        meanScore: shown(mean),
-        ...(adjusted.enough ? { adjustedScore: shown(adjustedMean) } : {}),
+        meanScore: points(mean),
+        ...(adjusted.enough ? { adjustedScore: points(adjustedMean) } : {}),
         ...(withheld === undefined ? {} : { withheld }),
         reviews: scored?.reviews ?? 0,
         decision,

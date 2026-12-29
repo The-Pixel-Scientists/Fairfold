@@ -38,7 +38,7 @@ export const reviewRefusals = {
   noQuestions: 'This application has no questions for reviewers to read, so it cannot be reviewed.',
   scores: 'Check the scores and try again.',
   rubric:
-    'The criteria changed after you opened this review. Reload the page, check each score against what it says now, then submit.',
+    'The criteria changed after you opened this review. Reload the page and check each score against what it says now.',
 } as const;
 
 const column = (name: string) => `grants.assignment.${name}`;
@@ -237,7 +237,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     actor: string,
     complete: boolean,
   ) {
-    // A rubric stops changing at its first submitted review (ADR 0128). Changing one holds the
+    // A rubric's scoring stops changing at the first score saved (ADR 0128). Changing one holds the
     // round, so this waits for a change under way and then reads the rubric it left. The round
     // comes before the assignment, the order in which removing a stage takes them.
     const { round_id } = await findReview(tx, params.assignmentId, actor);
@@ -251,7 +251,13 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
-    if (complete && body.rubric !== undefined && body.rubric !== rubricMark(criteria, questions)) {
+    // Once this review has a score saved, only wording can have changed since it was opened. That
+    // is said on submitting, and not on a save, which would keep back what they have typed.
+    if (
+      body.rubric !== undefined &&
+      body.rubric !== rubricMark(criteria, questions) &&
+      (complete || (body.scores.length > 0 && !(await hasScores(tx, row.id))))
+    ) {
       throw deps.refuse(409, reviewRefusals.rubric);
     }
     // Answers left out of a submission are the ones already saved.
@@ -262,6 +268,16 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     ];
     if (problems.length > 0) throw deps.refuse(400, reviewRefusals.scores, problems);
     return { row, criteria, questions, replies };
+  }
+
+  async function hasScores(tx: Tx, assignmentId: string): Promise<boolean> {
+    const saved = await assessmentDb(tx)
+      .selectFrom('grants.score')
+      .select('id')
+      .where('assignment_id', '=', assignmentId)
+      .limit(1)
+      .executeTakeFirst();
+    return saved !== undefined;
   }
 
   async function savedReplies(tx: Tx, assignmentId: string) {

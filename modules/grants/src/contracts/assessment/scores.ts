@@ -61,8 +61,8 @@ export const scoresInputSchema = z.strictObject({
     .optional(),
   /**
    * The mark of the rubric the scores were given on, as the review was read
-   * with. Submitting is refused where the rubric has changed since. Left out,
-   * it is not checked.
+   * with. Submitting is refused where the rubric has changed since, and so is
+   * saving a review's first scores. Left out, it is not checked.
    */
   rubric: z.string().max(64).optional(),
 });

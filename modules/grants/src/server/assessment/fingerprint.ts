@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A rubric can change until the first review on it is submitted (ADR 0128),
-// so a reviewer may have scored on one that has since been rewritten. A
-// review is read with a short mark of the rubric it shows, and submitted with
-// the same mark, so the server can tell.
+// A rubric can change until the first score on it is saved, and its wording
+// after that (ADR 0128), so a reviewer may have open one that has since been
+// rewritten. A review is read with a short mark of the rubric it shows, and
+// saved and submitted with the same mark, so the server can tell.
 
 import type { Criterion, ReviewQuestion } from '../../contracts/index.ts';
 

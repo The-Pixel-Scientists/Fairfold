@@ -34,7 +34,7 @@ export const FEWEST_ASSESSORS = 3;
  */
 export const MOST_ASSESSORS = 150;
 
-/** One submitted review: who scored which application, and its weighted total in hundredths. */
+/** One submitted review: who scored which application, and its weighted total in unrounded hundredths. */
 export interface GivenTotal {
   readonly id: string;
   readonly assessor: string;
@@ -195,7 +195,8 @@ export function leniencies(reviews: readonly GivenTotal[]): Map<string, number> 
     }
   }
   const freedom = reviews.length - byApplication.length;
-  if (freedom <= 0 || left === 0) return new Map(assessors.map((assessor) => [assessor, 0]));
+  // Totals that all agree can leave a trace of a computer's fractions, far below any real difference.
+  if (freedom <= 0 || left < 1e-6) return new Map(assessors.map((assessor) => [assessor, 0]));
 
   const { values, vectors } = eigen(link);
   const parts = vectors.map((vector) =>

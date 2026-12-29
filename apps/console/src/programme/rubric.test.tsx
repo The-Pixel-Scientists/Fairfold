@@ -403,11 +403,11 @@ describe('the rubric of a stage', () => {
     expect(criteria[1]).not.toHaveProperty('scoreWords');
   });
 
-  it('fixes the scoring once a review is submitted, and leaves the wording open', async () => {
-    await open(ids.review, withStage({ ...described, submittedReviews: 3 }));
+  it('fixes the scoring once a review has a score saved, and leaves the wording open', async () => {
+    await open(ids.review, withStage({ ...described, scoredReviews: 3 }));
     await screen.findByDisplayValue('Need');
 
-    expect(screen.getByText('3 reviews are submitted, so the scoring is fixed')).toBeTruthy();
+    expect(screen.getByText('3 reviews have scores saved, so the scoring is fixed')).toBeTruthy();
     for (const name of [/^Weight/, /^Lowest score/, /^Highest score/]) {
       for (const box of screen.getAllByRole<HTMLInputElement>('textbox', { name })) {
         expect(box.readOnly).toBe(true);

@@ -116,7 +116,6 @@ export function reviewerCells(
   const mean = (reading === 'adjusted' ? application.adjustedMean : application.mean) ?? 0;
   const read = (review: ApplicationPattern['reviews'][number]) =>
     reading === 'adjusted' ? (review.adjusted ?? review.total) : review.total;
-  const totals = application.reviews.map(read);
   return [
     ...reviewers.map(({ reviewer }): HeatCell => {
       const review = application.reviews.find(
@@ -135,8 +134,8 @@ export function reviewerCells(
     reading === 'adjusted' && application.mean !== null
       ? { ...figure(mean), detail: `${formatInLine(application.mean)} as given` }
       : figure(application.mean),
-    totals.length < 2
+    application.reviews.length < 2
       ? empty('One review')
-      : figure(Math.round((Math.max(...totals) - Math.min(...totals)) * 100) / 100),
+      : figure(reading === 'adjusted' ? application.adjustedRange : application.range),
   ];
 }

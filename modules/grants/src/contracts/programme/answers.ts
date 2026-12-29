@@ -131,10 +131,11 @@ export const stageSchema = z.object({
   /** The funder's name for its own kind of review; null or absent for a default kind. */
   reviewKindName: z.string().nullable().optional(),
   /**
-   * How many reviews are submitted at the stage. From the first, its criteria
-   * keep their weights, scales and score descriptions. Absent when none is.
+   * How many reviews at the stage have a score saved, whether submitted or
+   * still under way. From the first, its criteria keep their weights, scales
+   * and score descriptions. Absent when none has.
    */
-  submittedReviews: z.int().optional(),
+  scoredReviews: z.int().optional(),
   /** Whether scores here are adjusted for reviewers who mark high or low. Absent when they are not. */
   adjustScores: z.boolean().optional(),
   /** When the stage or its rubric last changed, which a save of the rubric sends back (ADR 0089). Absent from an older server. */
