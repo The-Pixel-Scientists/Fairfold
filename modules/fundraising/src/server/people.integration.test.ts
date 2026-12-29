@@ -61,6 +61,9 @@ type Rows = Readonly<Record<Table, string>> & {
   readonly claimedDeclaration: string;
   /** What a payment service said of the first gift. */
   readonly payment: string;
+  /** Payments nobody has made a gift of: one by the same customer, one from the same address. */
+  readonly unmatched: string;
+  readonly byEmail: string;
 };
 
 interface Fixture {
@@ -86,8 +89,14 @@ async function addFixture(): Promise<Fixture> {
   return asMigratorIn(tenant.id, async (client) => {
     const insert = (table: string, row: Parameters<typeof insertRow>[2]) =>
       insertRow(client, `fundraising.${table}`, row);
-    const person = await addPerson(client, tenant, { given_name: 'Ada' });
-    const bystander = await addPerson(client, tenant, { given_name: 'Grace' });
+    const person = await addPerson(client, tenant, {
+      given_name: 'Ada',
+      email: 'ada@example.org',
+    });
+    const bystander = await addPerson(client, tenant, {
+      given_name: 'Grace',
+      email: 'grace@example.org',
+    });
 
     // One claim is made up at a time, so the first goes to HMRC before the second starts.
     const sent = await insert('claim', await claimRow(client, tenant, member));
@@ -117,7 +126,7 @@ async function addFixture(): Promise<Fixture> {
 
     const source = await insert('payment_source', paymentSourceRow(tenant, member));
     const draft = await insert('claim', await claimRow(client, tenant, member));
-    const add = async (donor: string) => {
+    const add = async (donor: string, email: string) => {
       const wrote = { note: 'Synthetic note.' };
       const gift = await insert(
         'gift',
@@ -153,10 +162,16 @@ async function addFixture(): Promise<Fixture> {
             decided_at: '2026-06-02T09:00:00Z',
           }),
         ),
+        // Nobody has said whose these are. One names the same customer, the other their address.
+        unmatched: await insert(
+          'payment',
+          paymentRow(tenant, source, { payer_ref: `cus_${donor}`, payer_email: '' }),
+        ),
+        byEmail: await insert('payment', paymentRow(tenant, source, { payer_email: email })),
       };
     };
-    const rows = { ...(await add(person)), ...claimed };
-    const theirs = { ...(await add(bystander)), ...theirClaimed };
+    const rows = { ...(await add(person, 'Ada@Example.org')), ...claimed };
+    const theirs = { ...(await add(bystander, 'grace@example.org')), ...theirClaimed };
     return { tenant, member, person, rows, bystander, theirs };
   });
 }
@@ -225,7 +240,10 @@ describe('fundraisingSubjectData', { timeout: 60_000 }, () => {
   it("gives what is held about one person, and nobody else's", async () => {
     const data = await inWorker(a, (tx) => fundraisingSubjectData.subjectData(tx, a.person));
     expect(Object.keys(data).toSorted()).toEqual(Object.keys(subjectTables).toSorted());
-    expect(data['fundraising.payment']).toHaveLength(1);
+    // Those not yet a gift are theirs as well.
+    expect(
+      new Set(data['fundraising.payment']?.map((row) => row['fundraising.payment.id']?.value)),
+    ).toEqual(new Set([a.rows.payment, a.rows.unmatched, a.rows.byEmail]));
     for (const table of tables) {
       const twice = ['fundraising.gift', 'fundraising.declaration', 'fundraising.claim_line'];
       expect(data[table], table).toHaveLength(twice.includes(table) ? 2 : 1);
@@ -267,6 +285,32 @@ describe('fundraisingRepoint', { timeout: 60_000 }, () => {
       const now = await stored(b, table);
       expect(now.get(b.rows[table])?.[NAMING[table]], table).toBe(b.person);
     }
+  });
+
+  it('gives back what is left of a gift part of which was refunded after the merge', async () => {
+    const { tenant, member } = b;
+    const [loserId, survivorId, gift] = await asMigratorIn(tenant.id, async (client) => {
+      const one = await addPerson(client, tenant);
+      const other = await addPerson(client, tenant);
+      const added = await insertRow(client, 'fundraising.gift', giftRow(tenant, member, one));
+      return [one, other, added] as const;
+    });
+    const parties = { loserId, survivorId, kind: 'person' as const };
+    const moved = await inApi(b, (tx) => fundraisingRepoint.repoint(tx, parties));
+    if (!moved.ok) throw new Error('The merge was refused.');
+    const [left, own] = await asMigratorIn(tenant.id, async (client) => {
+      const add = (change: Parameters<typeof giftRow>[3]) =>
+        insertRow(client, 'fundraising.gift', giftRow(tenant, member, survivorId, change));
+      return [await add({ replaces_id: await add({ replaces_id: gift }) }), await add({})];
+    });
+    const restored = await inApi(b, (tx) =>
+      fundraisingRepoint.restore(tx, { ...parties, rows: moved.rows }),
+    );
+    expect(restored).toMatchObject({ ok: true });
+    const now = await stored(b, 'fundraising.gift');
+    expect(now.get(gift)?.donor_party_id).toBe(loserId);
+    expect(now.get(left)?.donor_party_id).toBe(loserId);
+    expect(now.get(own)?.donor_party_id).toBe(survivorId);
   });
 
   it('gives back only the side of a record that a merge moved, where it names both people', async () => {
@@ -361,7 +405,7 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       return fundraisingErasure.erase(tx, subjects);
     });
     expect(counts).toEqual(
-      Object.fromEntries([...tables, 'fundraising.payment'].map((table) => [table, 1])),
+      Object.fromEntries([...tables.map((table) => [table, 1]), ['fundraising.payment', 3]]),
     );
 
     const row = async (table: Table, id = a.rows[table]) => (await stored(a, table)).get(id);
@@ -375,6 +419,17 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
     const payments = await stored(a, 'fundraising.payment');
     expect(payments.get(a.rows.payment)).toMatchObject({ payer_ref: null, amount_minor: '5000' });
     expect(payments.get(a.theirs.payment)?.payer_ref).toBe(`cus_${a.bystander}`);
+    for (const id of [a.rows.unmatched, a.rows.byEmail]) {
+      expect(payments.get(id)).toMatchObject({
+        payer_name: '',
+        payer_email: '',
+        payer_ref: null,
+        status: 'waiting',
+        amount_minor: '5000',
+      });
+    }
+    expect(payments.get(a.theirs.unmatched)?.payer_ref).toBe(`cus_${a.bystander}`);
+    expect(payments.get(a.theirs.byEmail)).toMatchObject({ payer_email: 'grace@example.org' });
     expect(await row('fundraising.ask')).toMatchObject({
       name: 'Removed',
       note: '',
