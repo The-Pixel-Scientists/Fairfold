@@ -330,6 +330,7 @@ export function paymentWords(
     }
     return { text: 'With Payments', tone: 'info' };
   }
+  if (payment.held === 'release') return { text: 'Waits for the release', tone: 'neutral' };
   if (payment.held === 'agreement') return { text: 'Waits for the agreement', tone: 'neutral' };
   if (payment.held === 'conditions') return { text: 'Waits for conditions', tone: 'neutral' };
   return payment.dueOn < today

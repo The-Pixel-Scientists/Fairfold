@@ -3,7 +3,8 @@
 You write the agreement for each grant, and the grantee accepts it in the
 portal. You can ask for more than one person to sign, such as a chair and a
 treasurer. No payment on the grant goes to be paid until everybody it needs has
-signed.
+signed. A payment also waits until the decision is released to the applicant,
+whether or not the grant has an agreement.
 
 ## Who can do what
 

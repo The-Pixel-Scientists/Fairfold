@@ -216,7 +216,9 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
       return (
         <>
           <p className="text-body text-muted">
-            No agreement yet. Without one, the payments go ahead as scheduled.
+            {award.released
+              ? 'No agreement yet. Without one, the payments go ahead as scheduled.'
+              : 'No agreement yet. Without one, the payments go ahead as scheduled once the decision is released.'}
           </p>
           {canChange && !closed && (
             <div>

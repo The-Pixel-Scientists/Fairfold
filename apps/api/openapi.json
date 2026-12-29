@@ -152126,7 +152126,7 @@
                           },
                           "held": {
                             "anyOf": [
-                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "string", "enum": ["release", "agreement", "conditions"] },
                               { "type": "null" }
                             ]
                           }
@@ -152592,7 +152592,7 @@
                           },
                           "held": {
                             "anyOf": [
-                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "string", "enum": ["release", "agreement", "conditions"] },
                               { "type": "null" }
                             ]
                           }
@@ -153018,7 +153018,7 @@
                           },
                           "held": {
                             "anyOf": [
-                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "string", "enum": ["release", "agreement", "conditions"] },
                               { "type": "null" }
                             ]
                           }
@@ -153444,7 +153444,7 @@
                           },
                           "held": {
                             "anyOf": [
-                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "string", "enum": ["release", "agreement", "conditions"] },
                               { "type": "null" }
                             ]
                           }

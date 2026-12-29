@@ -9,6 +9,7 @@ import type {
   AgreementState,
   ConditionState,
   Outcome,
+  Payment,
   PaymentBasis,
   ReportState,
   SignedCondition,
@@ -280,14 +281,16 @@ export async function agreementState(
 }
 
 /**
- * Why an instalment cannot be sent to be paid yet, or null: an agreement not
- * accepted, or a condition still open on it or on the whole award.
+ * Why an instalment cannot be sent to be paid yet, or null: a decision the
+ * applicant has not been told of, an agreement not accepted, or a condition
+ * still open on it or on the whole award.
  */
 export async function paymentHold(
   tx: Tx,
   applicationId: string,
   paymentId: string,
-): Promise<'agreement' | 'conditions' | null> {
+): Promise<Payment['held']> {
+  if (!(await currentAward(tx, applicationId)).released) return 'release';
   const state = await agreementState(tx, applicationId);
   if (state !== null && state !== 'accepted') return 'agreement';
   const open = await awardDb(tx)
