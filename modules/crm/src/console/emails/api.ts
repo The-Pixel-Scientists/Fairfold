@@ -96,7 +96,7 @@ export const roleWords: Record<LoggedEmail['parties'][number]['role'], string> =
 export const matchWords: Record<LoggedEmail['grants'][number]['matchedBy'], string> = {
   link: 'A link to it is in the email',
   reference: 'Its reference is in the email',
-  only_grant: 'The only grant of the people in it',
+  only_grant: 'The only grant of the people it is about',
   staff: 'Added by a member of the team',
 };
 
