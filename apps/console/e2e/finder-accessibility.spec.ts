@@ -98,7 +98,7 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
     name: 'the move a bid dialog on a win',
     open: async (page) => {
       await go(page, BID, TITLE);
-      const opened = await press(page, 'Move', `Move ${TITLE}`);
+      const opened = await press(page, 'Move to another stage', `Move ${TITLE}`);
       await opened.getByLabel('Stage').selectOption('Won');
       await expect(opened.getByLabel('How much was awarded')).toBeVisible();
     },

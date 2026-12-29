@@ -164,14 +164,14 @@ function BidView({ bid, onChanged }: { bid: Bid; onChanged: (bid: Bid, words: st
         actions={
           manage && (
             <>
-              <LinkButton to={editBidPath(bid.id)}>Change</LinkButton>
+              <LinkButton to={editBidPath(bid.id)}>Change the bid</LinkButton>
               <Button
                 variant="primary"
                 onClick={() => {
                   setOpen('move');
                 }}
               >
-                Move
+                Move to another stage
               </Button>
             </>
           )

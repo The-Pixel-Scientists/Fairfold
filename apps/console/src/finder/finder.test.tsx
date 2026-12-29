@@ -147,7 +147,7 @@ describe('a bid', () => {
     });
     openConsole(`${AT}/bids/${ids.bid}`);
     expect(await screen.findByText('Shorten the answers that are over the limit.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await user.click(screen.getByRole('button', { name: 'Move to another stage' }));
     const move = await dialogNamed(`Move ${bid.title}`);
     await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
     expect(move.getByText('Not everything is done')).toBeTruthy();
@@ -209,9 +209,9 @@ describe('a bid', () => {
     stubApi({}, 'bid_signatory');
     openConsole(`${AT}/bids/${ids.bid}`);
     expect(await screen.findByRole('heading', { name: bid.title })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move to another stage' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Put forward' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Change' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change the bid' })).toBeNull();
   });
 
   it('says a problem with several pasted questions once', async () => {

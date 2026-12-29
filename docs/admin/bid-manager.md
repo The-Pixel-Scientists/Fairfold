@@ -72,12 +72,13 @@ names, and anything else that says who a person you help is.
 ## Send it, and say how it went
 
 Fairfold does not send a bid. Send it the way the funder asks, then choose
-**Move** and give the day. Its answers and budget stop changing, because they
-are now what the funder has.
+**Move to another stage** and give the day. Its answers and budget stop
+changing, because they are now what the funder has.
 
-When you hear, choose **Move** again and say what you were awarded, the main
-reason, what the funder said and what to do differently. For a bid you won, add
-each report the funder expects under **Reports to the funder**.
+When you hear, choose **Move to another stage** again and say what you were
+awarded, the main reason, what the funder said and what to do differently. For
+a bid you won, add each report the funder expects under **Reports to the
+funder**.
 
 ## Get emailed before a date
 
