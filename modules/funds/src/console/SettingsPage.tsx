@@ -29,7 +29,13 @@ import {
   treatmentLabels,
   treatments,
 } from '../contracts/index.ts';
-import type { FundType, Period, SavedFundSettings, Treatment } from '../contracts/index.ts';
+import type {
+  FundRow,
+  FundType,
+  Period,
+  SavedFundSettings,
+  Treatment,
+} from '../contracts/index.ts';
 import { refuse } from './BudgetDialog.tsx';
 import {
   closePeriod,
@@ -317,6 +323,69 @@ function WarnDays({
   );
 }
 
+function IncomeFund({
+  settings,
+  funds,
+  canManage,
+  onSaved,
+}: {
+  settings: SavedFundSettings;
+  funds: readonly FundRow[];
+  canManage: boolean;
+  onSaved: (settings: SavedFundSettings) => void;
+}) {
+  const [fundId, setFundId] = useState(settings.incomeFundId ?? '');
+  const [filled, setFilled] = useState(settings);
+  const form = useSubmit(['incomeFundId'], async () => {
+    const saved = await saveSettings(filled, { incomeFundId: fundId === '' ? null : fundId });
+    setFilled(saved);
+    setFundId(saved.incomeFundId ?? '');
+    onSaved(saved);
+  });
+  const chosen = funds.find((fund) => fund.id === settings.incomeFundId);
+  return (
+    <Panel title="Income with no fund">
+      {canManage ? (
+        <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-3">
+          <ErrorSummary key={form.attempt} errors={form.errors} />
+          <FormField
+            id="incomeFundId"
+            label="Fund that gifts go to when nobody chose one"
+            hint="Usually your general fund. It counts gifts already recorded too, in the fund's own currency."
+            error={form.errorFor('incomeFundId')}
+            className="max-w-md"
+          >
+            <Select
+              value={fundId}
+              onChange={(event) => {
+                setFundId(event.currentTarget.value);
+              }}
+            >
+              <option value="">None, so they count in no fund</option>
+              {funds.map((fund) => (
+                <option key={fund.id} value={fund.id}>
+                  {fund.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <div>
+            <Button type="submit" aria-disabled={form.pending || undefined}>
+              Save fund for income
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p className="text-body text-ink">
+          {chosen === undefined
+            ? 'Gifts with no fund chosen count in no fund.'
+            : `Gifts with no fund chosen count in ${chosen.name}.`}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
 function PeriodDialog({
   period,
   latest,
@@ -526,6 +595,15 @@ function Settings({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundSettin
         onSaved={(saved) => {
           setSettings(saved);
           action.say('Days saved.');
+        }}
+      />
+      <IncomeFund
+        settings={settings}
+        funds={loaded.funds}
+        canManage={canManage}
+        onSaved={(saved) => {
+          setSettings(saved);
+          action.say('Fund for income saved.');
         }}
       />
     </>

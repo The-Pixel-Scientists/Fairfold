@@ -12,6 +12,7 @@
 import { splitMinor } from '@pixel-scientists/domain/platform';
 
 import type { Figures, FundUse } from './funds.ts';
+import { receivedIn, type Income } from './left.ts';
 import type { UseState, UseWarning } from './uses.ts';
 
 export type FlowState = 'spent' | 'promised' | 'returned';
@@ -187,8 +188,9 @@ export interface PeriodAfter {
 
 /**
  * What a person should know before a fund pays for this. `on` is every day
- * the fund's part is paid or due, and `periods` each period those days fall
- * in. Money already paid is checked too: a fund given to an award late can
+ * the fund's part is paid or due, `periods` each period those days fall in,
+ * and `afterMinor` what would be left in the fund once everything is paid,
+ * where that is known. Money already paid is checked too: a fund given to an award late can
  * still be the wrong one.
  */
 export function useProblems(
@@ -196,6 +198,7 @@ export function useProblems(
   use: { readonly use: FundUse; readonly programmeId: string | null },
   on: readonly string[],
   periods: readonly PeriodAfter[],
+  afterMinor: number | null,
 ): UseWarning[] {
   const found: UseWarning[] = [];
   const { spendFrom, spendBy } = fund;
@@ -212,32 +215,42 @@ export function useProblems(
     found.push('over_budget');
   }
   if (periods.some((period) => period.budgetMinor === null)) found.push('no_budget');
+  if (afterMinor !== null && afterMinor < 0) found.push('over_left');
   return found;
 }
 
 /** Each month with money in it from the first to the last, with none left out between them. */
 export function byMonth(
   flows: readonly FundFlow[],
+  incomes: readonly Income[],
   within?: Dates,
-): { month: string; spentMinor: number; promisedMinor: number }[] {
-  const months = new Map<string, { spentMinor: number; promisedMinor: number }>();
-  const dated = flows.filter(
-    (flow) => flow.on !== null && (within === undefined || inPeriod(flow.on, within)),
-  );
+): { month: string; receivedMinor: number; spentMinor: number; promisedMinor: number }[] {
+  const months = new Map<
+    string,
+    { receivedMinor: number; spentMinor: number; promisedMinor: number }
+  >();
+  const counted = ({ on }: { readonly on: string | null }) =>
+    on !== null && (within === undefined || inPeriod(on, within));
+  const dated = flows.filter(counted);
+  const came = incomes.filter(counted);
   const ends =
     within === undefined
-      ? dated.map((flow) => (flow.on ?? '').slice(0, 7)).toSorted()
+      ? [...dated, ...came].map(({ on }) => (on ?? '').slice(0, 7)).toSorted()
       : [within.startsOn.slice(0, 7), within.endsOn.slice(0, 7)];
   const [first, last] = [ends[0], ends.at(-1)];
   if (first === undefined || last === undefined) return [];
   for (let month = first; month <= last; month = nextMonth(month)) {
-    months.set(month, { spentMinor: 0, promisedMinor: 0 });
+    months.set(month, { receivedMinor: 0, spentMinor: 0, promisedMinor: 0 });
   }
   for (const flow of dated) {
     const month = months.get((flow.on ?? '').slice(0, 7));
     if (month === undefined) continue;
     if (flow.state === 'promised') month.promisedMinor += flow.amountMinor;
     else month.spentMinor += flow.state === 'spent' ? flow.amountMinor : -flow.amountMinor;
+  }
+  for (const income of came) {
+    const month = months.get(income.on.slice(0, 7));
+    if (month !== undefined) month.receivedMinor += receivedIn([income]);
   }
   return [...months].map(([month, figures]) => ({ month, ...figures }));
 }
