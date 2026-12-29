@@ -859,6 +859,36 @@ describe('a file of gifts', () => {
     expect(theirs.supporters).toMatchObject([{ supporter: { id: known.id }, gifts: 1 }]);
   });
 
+  it('knows a gift from nobody it knows when the same file comes again', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const [name, note] = [`Tin At The Fair ${mark}`, 'Counted by two people'];
+    const naming = `${note} The file named ${name}.`;
+    const before = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [row({ name, note, email: '' })],
+    });
+    expect(before.rows).toMatchObject([{ duplicate: false, donor: null }]);
+    await post<GiftImported>(
+      '/gift-imports',
+      {
+        ...shared,
+        fileName: 'tins.csv',
+        rows: [row({ note: naming, donorId: null, newDonor: null, promiseId: null })],
+      },
+      201,
+    );
+    const again = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        row({ name, note, email: '' }),
+        // Another day, another sum or other words is another gift.
+        row({ name, note, email: '', amountMinor: 2_600 }),
+        row({ name: `${name} too`, note, email: '' }),
+      ],
+    });
+    expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, false, false]);
+  });
+
   it('takes a thousand gifts at once', async () => {
     const many = Array.from({ length: 1_000 }, (_, index) =>
       row({ note: `Row ${String(index)} ${'of a long file '.repeat(20)}` }),

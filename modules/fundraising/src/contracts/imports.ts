@@ -79,6 +79,20 @@ export function readAmount(value: string, digits = 2): number | null {
   return Number(whole) * 10 ** digits + Number(rest.slice(0, digits).padEnd(digits, '0') || '0');
 }
 
+/**
+ * The words a gift keeps where the file named somebody and the gift will not.
+ * The service works them out again, to know such a gift when its file comes
+ * a second time.
+ */
+export const noteNaming = ({
+  note,
+  name,
+}: {
+  readonly note: string;
+  readonly name: string;
+}): string =>
+  (name === '' ? note : [note, `The file named ${name}.`].filter(Boolean).join(' ')).slice(0, 500);
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const importRow = {

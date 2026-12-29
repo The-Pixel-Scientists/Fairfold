@@ -5,7 +5,7 @@
 import { cellWords, readDay, splitName } from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
-import { readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
+import { noteNaming, readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
 
 /** Which column holds each part of a gift, counting from 0. */
@@ -32,6 +32,8 @@ export interface UnreadRow {
 }
 
 const NOTE = 500;
+
+export { noteNaming };
 
 export function readRows(
   file: readonly CsvRow[],
@@ -83,7 +85,3 @@ export function readRows(
   });
   return { read, unread };
 }
-
-/** The words a gift keeps where the file named somebody and the gift will not. */
-export const noteNaming = ({ note, name }: Pick<ReadRow, 'note' | 'name'>): string =>
-  (name === '' ? note : [note, `The file named ${name}.`].filter(Boolean).join(' ')).slice(0, NOTE);
