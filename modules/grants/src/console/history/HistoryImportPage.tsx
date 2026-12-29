@@ -254,8 +254,14 @@ function RowsTable({
   const key = `${importId}|${state}|${String(version)}`;
   const { state: loaded, retry } = useLoad(loadRowsByKey, key);
   const columns: readonly Column<HistoryRow>[] = [
-    // The headings are the file's first row, so its first row of history is the spreadsheet's row 2.
-    { key: 'row', header: 'Row', align: 'end', cell: (row) => count(row.row + 1) },
+    // The row the spreadsheet shows it on, where the file is in hand: blank lines above it count.
+    // Without the file, the headings are its first row, so its first row of history is row 2.
+    {
+      key: 'row',
+      header: 'Row',
+      align: 'end',
+      cell: (row) => count(keptFile(importId)?.lines[row.row - 1] ?? row.row + 1),
+    },
     {
       key: 'reference',
       header: 'Reference',

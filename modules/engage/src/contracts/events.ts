@@ -175,6 +175,8 @@ export type EventFigures = z.infer<typeof eventFiguresSchema>;
 export const eventListSchema = z.object({
   figures: eventFiguresSchema,
   events: z.array(eventSummarySchema),
+  /** True where there are more than the list holds: the newest are listed. */
+  truncated: z.boolean().optional(),
 });
 
 export type EventList = z.infer<typeof eventListSchema>;
@@ -218,6 +220,8 @@ export const attendanceListSchema = z.object({
   came: countSchema,
   spoke: countSchema,
   entries: z.array(attendanceEntrySchema),
+  /** True where there are more than `entries` holds; the three counts above still cover every one. */
+  truncated: z.boolean().optional(),
 });
 
 export type AttendanceList = z.infer<typeof attendanceListSchema>;

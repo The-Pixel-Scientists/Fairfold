@@ -4,10 +4,21 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.2
+## v1.2.0
+
+### Added
 
 - Fund Accounting shows what came in for each fund, and the link to the accounts
   package can send gifts and Gift Aid without naming a donor.
+
+### Fixed
+
+- A gift written 12,50 in a file was read as 1,250.00. It is now shown as a row
+  that could not be read.
+- The same file of gifts sent twice no longer records its unnamed gifts again.
+
+## Up to v1.1.2
+
 - First version: supporters from the shared record, gifts recorded by hand or
   imported from a CSV file, regular gifts, pledges and legacies.
 - Campaigns with appeals inside them, and a pipeline of asks to trusts,

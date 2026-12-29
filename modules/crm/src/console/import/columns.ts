@@ -6,6 +6,7 @@
 // row; nothing here is trusted.
 
 import {
+  commaFileProblem,
   countryCodeOf,
   csvRecords,
   distinctCells,
@@ -35,6 +36,8 @@ export interface CsvFile {
   readonly headings: readonly string[];
   /** Every record, the first one included. */
   readonly records: readonly (readonly string[])[];
+  /** Why the service would turn the file away, in words for whoever chose it, or null. */
+  readonly problem: string | null;
 }
 
 /** A file's records and the headings in the first one. */
@@ -45,6 +48,8 @@ export function readCsvFile(text: string): CsvFile {
     headings:
       headings.length === 1 && headings[0] === '' ? [] : headings.slice(0, IMPORT_MAX_COLUMNS),
     records,
+    // The service reads commas alone and refuses a stray quotation mark: say so before the upload.
+    problem: commaFileProblem(text),
   };
 }
 

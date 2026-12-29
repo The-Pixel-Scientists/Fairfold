@@ -10,12 +10,14 @@ import { convert, currencyOf, type Currency } from '@pixel-scientists/domain/pla
 import {
   financeRefusals,
   MAX_LEDGER_ROWS,
+  MAX_LISTED_REQUESTS,
   type FinanceRefusal,
   type PaymentLedger,
   type PaymentLedgerQuery,
   type PaymentRequest,
   type PaymentRequestList,
   type PaymentRequestStatus,
+  type PaymentRequestTotals,
 } from '../contracts/index.ts';
 import {
   constraintOf,
@@ -29,8 +31,6 @@ import {
 } from './context.ts';
 import { funderToday } from '@pixel-scientists/db';
 import { noReturns, returnFacts, returnHandlers, type ReturnFacts } from './returns.ts';
-
-const MAX_LISTED = 500;
 
 interface RequestRow {
   readonly id: string;
@@ -55,33 +55,119 @@ interface RequestRow {
   readonly returned_note: string;
 }
 
-/** The requests' rows with the run each is in and whether its payee can be paid now. */
-function select(tx: Tx) {
-  return financeDb(tx)
+/** The requests, each with the run it is in. */
+const requestsOf = (tx: Tx) =>
+  financeDb(tx)
     .selectFrom('finance.payment_request as r')
-    .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
-    .select((eb) => [
-      'r.id',
-      'r.payee_party_id',
-      'r.amount_minor',
-      'r.currency',
-      'r.base_currency',
-      'r.rate',
-      'r.base_amount_minor',
-      eb.cast<string>('r.due_on', 'text').as('due_on'),
-      'r.source_module',
-      'r.source_kind',
-      'r.source_id',
-      'r.status',
-      eb.cast<string | null>('r.paid_on', 'text').as('paid_on'),
-      'r.requested_at',
-      'i.run_id',
-      eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'),
-      'r.again_of',
-      eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
-      'r.returned_reason',
-      'r.returned_note',
-    ]);
+    .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id');
+
+type Requests = ReturnType<typeof requestsOf>;
+
+/** Only the requests that stand at `status`; every one where none is given. */
+function standingAt(requests: Requests, status: PaymentRequestStatus | undefined): Requests {
+  if (status === 'waiting') {
+    return requests.where('r.status', '=', 'requested').where('i.run_id', 'is', null);
+  }
+  if (status === 'in_run') {
+    return requests.where('r.status', '=', 'requested').where('i.run_id', 'is not', null);
+  }
+  return status === undefined ? requests : requests.where('r.status', '=', status);
+}
+
+/** `day` moved on by `days`, both as `2027-02-26`. */
+const daysOn = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * What every request at `status` comes to, counted by the database: a list
+ * cut short cannot be added up (the figures over "Waiting to be paid").
+ */
+async function totalsOf(
+  tx: Tx,
+  status: PaymentRequestStatus | undefined,
+): Promise<PaymentRequestTotals> {
+  // The funder's own today, not UTC's (#239).
+  const today = await funderToday(tx);
+  const soon = daysOn(today, 30);
+  const [rows, unpaid] = await Promise.all([
+    standingAt(requestsOf(tx), status)
+      .select((eb) => {
+        // ISO dates compare as text in the same order as dates.
+        const due = eb.cast<string>('r.due_on', 'text');
+        const unpayable = eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']));
+        return [
+          'r.base_currency',
+          eb.fn.countAll<string>().as('payments'),
+          eb.fn.sum<string>('r.base_amount_minor').as('minor'),
+          eb.fn
+            .sum<string | null>('r.base_amount_minor')
+            .filterWhere(due, '<=', soon)
+            .as('soon_minor'),
+          eb.fn.countAll<string>().filterWhere(due, '<', today).as('overdue'),
+          eb.fn.countAll<string>().filterWhere(unpayable).as('unpayable'),
+          eb.fn
+            .sum<string | null>('r.base_amount_minor')
+            .filterWhere(unpayable)
+            .as('unpayable_minor'),
+        ];
+      })
+      .groupBy('r.base_currency')
+      .orderBy('r.base_currency')
+      .execute(),
+    // One payee may be owed in two currencies, so payees are counted apart.
+    standingAt(requestsOf(tx), status)
+      .select((eb) => eb.fn.count<string>('r.payee_party_id').distinct().as('payees'))
+      .where((eb) => eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id'])))
+      .executeTakeFirst(),
+  ]);
+  const count = (pick: (row: (typeof rows)[number]) => string): number =>
+    rows.reduce((sum, row) => sum + Number(pick(row)), 0);
+  const amounts = (pick: (row: (typeof rows)[number]) => string | null) =>
+    rows
+      .filter((row) => Number(pick(row) ?? 0) !== 0)
+      .map((row) => ({
+        currency: currencyOf(row.base_currency),
+        totalMinor: Number(pick(row)),
+      }));
+  return {
+    payments: count((row) => row.payments),
+    amounts: amounts((row) => row.minor),
+    dueSoon: {
+      amounts: amounts((row) => row.soon_minor),
+      overdue: count((row) => row.overdue),
+    },
+    notPayable: {
+      payments: count((row) => row.unpayable),
+      payees: Number(unpaid?.payees ?? 0),
+      amounts: amounts((row) => row.unpayable_minor),
+    },
+  };
+}
+
+/** The requests' rows with the run each is in and whether its payee can be paid now. */
+function select(tx: Tx, requests: Requests = requestsOf(tx)) {
+  return requests.select((eb) => [
+    'r.id',
+    'r.payee_party_id',
+    'r.amount_minor',
+    'r.currency',
+    'r.base_currency',
+    'r.rate',
+    'r.base_amount_minor',
+    eb.cast<string>('r.due_on', 'text').as('due_on'),
+    'r.source_module',
+    'r.source_kind',
+    'r.source_id',
+    'r.status',
+    eb.cast<string | null>('r.paid_on', 'text').as('paid_on'),
+    'r.requested_at',
+    'i.run_id',
+    eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'),
+    'r.again_of',
+    eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
+    'r.returned_reason',
+    'r.returned_note',
+  ]);
 }
 
 const statusOf = (row: Pick<RequestRow, 'status' | 'run_id'>): PaymentRequestStatus =>
@@ -143,15 +229,13 @@ export function requestHandlers(deps: FinanceDependencies) {
     input,
   }: Args<{ query: { status?: PaymentRequestStatus } }>): Promise<PaymentRequestList> {
     const { status } = input.query;
-    let query = select(tx);
-    if (status === 'waiting') {
-      query = query.where('r.status', '=', 'requested').where('i.run_id', 'is', null);
-    } else if (status === 'in_run') {
-      query = query.where('r.status', '=', 'requested').where('i.run_id', 'is not', null);
-    } else if (status !== undefined) {
-      query = query.where('r.status', '=', status);
-    }
-    const rows = await query.orderBy('r.due_on').orderBy('r.id').limit(MAX_LISTED).execute();
+    const found = await select(tx, standingAt(requestsOf(tx), status))
+      .orderBy('r.due_on')
+      .orderBy('r.id')
+      .limit(MAX_LISTED_REQUESTS + 1)
+      .execute();
+    const truncated = found.length > MAX_LISTED_REQUESTS;
+    const rows = found.slice(0, MAX_LISTED_REQUESTS);
     const [names, returns] = await Promise.all([
       deps.payeeNames(
         tx,
@@ -162,6 +246,9 @@ export function requestHandlers(deps: FinanceDependencies) {
     return {
       currency: (await baseOf(tx)).base,
       requests: rows.map((row) => toRequest(row, names, returns)),
+      truncated,
+      // Counted by the database only where the list is cut short: a whole list adds up as it is.
+      ...(truncated ? { totals: await totalsOf(tx, status) } : {}),
     };
   }
 

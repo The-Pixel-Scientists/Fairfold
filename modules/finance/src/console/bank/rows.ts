@@ -187,16 +187,18 @@ export function openRows(rows: BankRows): Opened {
     : { rows, headings: true, columns: {}, sign: 'minus' };
 }
 
-/** A minus sign before or after, brackets, or DR: how banks write money going out. */
-const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$|\bDR$/i.test(amount);
-const isCredit = (amount: string) => /\bCR$/i.test(amount);
+/** A minus sign before or after, or brackets: how most banks write money going out. */
+const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$/.test(amount);
+/** DR or CR after the amount, with a space or without: a debit goes out whatever the sign. */
+const isDebit = (amount: string) => /(?<![a-z])DR$/i.test(amount);
+const isCredit = (amount: string) => /(?<![a-z])CR$/i.test(amount);
 /** Nothing, nought or a dash. */
 const isNothing = (amount: string) => /^[^\p{L}1-9]*$/u.test(amount);
 
 /** The amount without its sign, brackets, CR or DR. */
 const unsigned = (amount: string) =>
   amount
-    .replace(/\s*\b[CD]R$/i, '')
+    .replace(/\s*(?<![a-z])[CD]R$/i, '')
     .replaceAll(/[-+\u2212()]/g, '')
     .trim();
 
@@ -227,7 +229,8 @@ export function readBankFile(
     if (leftOn !== null && leftOn <= today) days.push(leftOn);
     const isOut =
       sign === 'any' ||
-      (sign === 'minus' ? isMinus(amount) : !isMinus(amount) && !isCredit(amount));
+      isDebit(amount) ||
+      (!isCredit(amount) && (sign === 'minus' ? isMinus(amount) : !isMinus(amount)));
     if (isNothing(amount) || !isOut) {
       left += 1;
       return;

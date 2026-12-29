@@ -7,9 +7,9 @@
 // kept by the host, so a session that ends does not lose it.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { validateAnswers } from '@pixel-scientists/domain/forms';
+import { questionsOf, validateAnswers } from '@pixel-scientists/domain/forms';
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
-import { SaveStatus } from '@pixel-scientists/ui';
+import { HeldAnswers, SaveStatus } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -28,14 +28,20 @@ interface Options {
   save: (answers: Answers) => Promise<void>;
 }
 
+/** The question a problem is about: `f_table.2.c_cost` is a cell of `f_table`. */
+const questionOf = (field: string) => field.split('.')[0] ?? field;
+
 /** The answers that can be saved now: one the engine refuses while the person is still typing is held back. */
-function savable(definition: FormDefinition, answers: Answers): { body: Answers; held: number } {
+function savable(
+  definition: FormDefinition,
+  answers: Answers,
+): { body: Answers; held: readonly string[] } {
   const refused = new Set(
-    validateAnswers(definition, answers, 'draft').map(({ field }) => field.split('.')[0]),
+    validateAnswers(definition, answers, 'draft').map(({ field }) => questionOf(field)),
   );
   return {
     body: Object.fromEntries(Object.entries(answers).filter(([id]) => !refused.has(id))),
-    held: refused.size,
+    held: [...refused],
   };
 }
 
@@ -43,7 +49,7 @@ export function useAutosave({ definition, kept, saved, save }: Options): AnswerS
   const [status, setStatus] = useState<SaveState>(
     saved.at === null ? { status: 'idle' } : { status: 'saved', at: saved.at },
   );
-  const [held, setHeld] = useState(0);
+  const [held, setHeld] = useState<readonly string[]>([]);
   const latest = useRef(kept.values);
   const last = useRef(JSON.stringify(saved.answers));
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -56,7 +62,7 @@ export function useAutosave({ definition, kept, saved, save }: Options): AnswerS
     setHeld(refused);
     if (JSON.stringify(body) === last.current) {
       setStatus((now) => (now.status === 'saving' ? { status: 'saved', at: new Date() } : now));
-      return refused === 0;
+      return refused.length === 0;
     }
     setStatus({ status: 'saving' });
     try {
@@ -64,9 +70,9 @@ export function useAutosave({ definition, kept, saved, save }: Options): AnswerS
       last.current = JSON.stringify(body);
       if (latest.current === sending) {
         setStatus({ status: 'saved', at: new Date() });
-        if (refused === 0) kept.discard();
+        if (refused.length === 0) kept.discard();
       }
-      return refused === 0;
+      return refused.length === 0;
     } catch (error) {
       setStatus({ status: 'failed' });
       const worthRetrying =
@@ -123,21 +129,25 @@ export function useAutosave({ definition, kept, saved, save }: Options): AnswerS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const problems = held.length === 0 ? [] : validateAnswers(definition, kept.values, 'draft');
+  const heldNow = questionsOf(definition).flatMap(({ id, label }) => {
+    const problem = problems.find(({ field }) => questionOf(field) === id);
+    return held.includes(id) && problem !== undefined
+      ? [{ id, question: label, problem: problem.message }]
+      : [];
+  });
+
   return {
     answers: kept.values,
     change,
     status: (
       <>
         <SaveStatus state={status} />
-        {held > 0 && (
-          <p className="text-body font-medium text-danger">
-            Some answers are not saved yet. Fix them to save them.
-          </p>
-        )}
+        <HeldAnswers answers={heldNow} />
       </>
     ),
     note: 'We save your answers as you type. You can leave at any time.',
-    unsaved: status.status === 'failed' || held > 0,
+    unsaved: status.status === 'failed' || held.length > 0,
     flush,
   };
 }
