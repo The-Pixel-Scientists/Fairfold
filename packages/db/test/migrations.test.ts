@@ -257,11 +257,12 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
         trx,
       );
-      // And 0440's down refuses while a workspace keeps anything on the
-      // Funding Map, which the atlas tests leave behind, and 0439's while a
+      // And 0440's and 0560's downs refuse while a workspace keeps anything on
+      // the Funding Map, which the atlas tests leave behind, and 0439's while a
       // load is queued.
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
-                         atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
+                         atlas.gap, atlas.gap_note, atlas.saved_view,
+                         atlas.recipient_match`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
       // And 0442's and 0443's downs refuse while Bid Manager keeps anything,
       // which the finder tests leave behind.

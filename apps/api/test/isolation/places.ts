@@ -965,6 +965,13 @@ export const places: Readonly<Record<string, Place>> = {
   ),
 
   // Funding Map.
+  '/console/funding-map/organisations/:organisationId': of('party.organisation', {
+    organisationId: 'id',
+  }),
+  '/console/funding-map/organisations/:organisationId/matches/:matchId': of(
+    'atlas.recipient_match',
+    { organisationId: 'organisation_id', matchId: 'id' },
+  ),
   '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
   '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
   '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
