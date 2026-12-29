@@ -30,7 +30,7 @@ import { sharedTables } from './shared.ts';
 import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 28;
+export const warehouseModelVersion = 29;
 
 export const warehouseTables = {
   ...sharedTables,

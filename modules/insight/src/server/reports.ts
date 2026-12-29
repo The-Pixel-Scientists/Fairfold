@@ -142,7 +142,7 @@ export function reportHandlers(deps: InsightDependencies) {
     if (definition.kind !== 'warehouse') throw deps.refuse(409, insightRefusals.monitoringOnly);
     if (found.archived_at !== null) throw deps.refuse(409, insightRefusals.archived);
 
-    const source = await deps.warehouseRows(tx, definition.source);
+    const source = await deps.warehouseRows(tx, definition.source, context.membership.id);
     if (source.status === 'off') throw deps.refuse(409, serverRefusals.sourceOff);
     if (source.status === 'unavailable') throw deps.refuse(409, serverRefusals.sourceUnavailable);
     const { measures, groupBy, filters } = definition;
@@ -202,7 +202,7 @@ export function reportHandlers(deps: InsightDependencies) {
           return typeof value === 'string' ? [value] : [];
         }),
       );
-      const found = await namesOf(deps, tx, column, ids);
+      const found = await namesOf(deps, tx, context.membership.id, column, ids);
       if (Object.keys(found).length > 0) names[itemId] = found;
     }
 
@@ -233,6 +233,7 @@ export function reportHandlers(deps: InsightDependencies) {
         ),
       ]),
       truncated: ordered.length > MAX_REPORT_ROWS,
+      ...(source.leftOut === true && { leftOut: true }),
       names,
     };
   }
