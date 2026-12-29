@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 
 import { APPLICATIONS_PATH, PROGRAMMES_PATH } from '../paths.ts';
 import { GrantLink } from './grantLink.tsx';
+import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationRead } from './reads.ts';
@@ -72,11 +73,15 @@ const toProgrammes = (
   </Link>
 );
 
-/** The ways on from any outcome, at the foot of the page. */
-function Ways({ more }: { more?: ReactNode }) {
+/**
+ * The ways on from any outcome, at the foot of the page. The messages are one of
+ * them: a funder's feedback on an application arrives there.
+ */
+function Ways({ applicationId, more }: { applicationId: string; more?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
       {more}
+      <MessagesLink applicationId={applicationId} />
       <Link to={APPLICATIONS_PATH} className="inline-flex min-h-control items-center">
         Back to your applications
       </Link>
@@ -90,8 +95,8 @@ const awardedSteps = [
     text: 'We have emailed you about this decision. The email may tell you more about what to do next.',
   },
   {
-    title: 'We tell you about your grant',
-    text: 'We will tell you the rules that come with your grant, and how and when we pay it. You do not need to do anything until then.',
+    title: 'Look at your grant page',
+    text: 'It shows the rules that come with your grant, and how and when we pay it. It also shows anything we need from you.',
   },
 ];
 
@@ -109,7 +114,7 @@ function Awarded({ application, amount }: { application: Application; amount: st
       <Block title="What happens next">
         <Steps steps={awardedSteps} />
       </Block>
-      <Ways more={<GrantLink applicationId={application.id} />} />
+      <Ways applicationId={application.id} more={<GrantLink applicationId={application.id} />} />
     </>
   );
 }
@@ -140,7 +145,7 @@ function Waitlisted({ application }: { application: Application }) {
           ]}
         />
       </Block>
-      <Ways more={toProgrammes} />
+      <Ways applicationId={application.id} more={toProgrammes} />
     </>
   );
 }
@@ -156,13 +161,14 @@ function NotFunded({ application }: { application: Application }) {
       <Block title="What you can do next">
         <Choices
           items={[
+            'Read your messages. If we have sent you feedback on your application, it is there.',
             'Look for another programme that fits your project. You can start a new application when you are ready.',
             'Your organisation’s details are saved, so a new application is quicker to start.',
             'Check back to see if this programme opens another round.',
           ]}
         />
       </Block>
-      <Ways more={toProgrammes} />
+      <Ways applicationId={application.id} more={toProgrammes} />
     </>
   );
 }
