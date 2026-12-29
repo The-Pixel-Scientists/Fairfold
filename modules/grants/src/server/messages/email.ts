@@ -26,9 +26,12 @@ export function messageEmail(values: {
   readonly words: { readonly subject: string; readonly body: string } | null;
   /** Whether an email back reaches the conversation. */
   readonly takesReplies: boolean;
+  /** Whether the conversation is about the grant agreement, which the email then links to. */
+  readonly aboutAgreement?: boolean;
 }): MessageEmail {
   const { applicationId, conversationId, words } = values;
-  const link = `${values.portalBase}/applications/${encodeURIComponent(applicationId)}/messages/${encodeURIComponent(conversationId)}`;
+  const application = `${values.portalBase}/applications/${encodeURIComponent(applicationId)}`;
+  const link = `${application}/messages/${encodeURIComponent(conversationId)}`;
   if (words === null) {
     const name =
       values.givenName === null || values.givenName === '' ? 'applicant' : values.givenName;
@@ -51,6 +54,9 @@ export function messageEmail(values: {
     text: marked(
       [
         words.body,
+        ...(values.aboutAgreement === true
+          ? ['', 'The agreement is here:', `${application}/agreement`]
+          : []),
         '',
         '--',
         values.funder,

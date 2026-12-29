@@ -20,7 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import {
@@ -30,6 +30,7 @@ import {
   sentStatuses,
 } from '../../contracts/index.ts';
 import type { Payment, PaymentSchedule } from '../../contracts/index.ts';
+import { EndsSignatures } from '../agreements/Signatures.tsx';
 import { formatDate } from '../assessment/words.ts';
 import { naming } from '../programme/problems.ts';
 import {
@@ -301,10 +302,14 @@ export function ScheduleEditor({
 function PaymentsView({
   submissionId,
   loaded,
+  reads,
+  signed,
   onChanged,
 }: {
   submissionId: string;
   loaded: PaymentSchedule;
+  reads: number;
+  signed: number;
   onChanged: (() => void) | undefined;
 }) {
   const [schedule, setSchedule] = useState(loaded);
@@ -315,6 +320,21 @@ function PaymentsView({
   const [confirming, setConfirming] = useState<string | null>(null);
   const canChange = useCan('grants.decisions.record');
   const canSend = useCan('grants.payments.request') && schedule.paymentsOn;
+
+  // Reads them again once something else on the page may have moved what holds each one.
+  useEffect(() => {
+    if (reads === 0) return undefined;
+    let current = true;
+    void loadPayments(submissionId).then(
+      (next) => {
+        if (current) setSchedule(next);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [reads, submissionId]);
 
   async function run(action: () => Promise<PaymentSchedule>, done: string) {
     try {
@@ -398,19 +418,22 @@ function PaymentsView({
 
   if (editing) {
     return (
-      <ScheduleEditor
-        schedule={schedule}
-        submit="Save payments"
-        save={async (drafts) => {
-          setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
-          setNotice('Payments saved.');
-          setEditing(false);
-          onChanged?.();
-        }}
-        onCancel={() => {
-          setEditing(false);
-        }}
-      />
+      <div className="flex flex-col gap-4">
+        <EndsSignatures signed={signed} />
+        <ScheduleEditor
+          schedule={schedule}
+          submit="Save payments"
+          save={async (drafts) => {
+            setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
+            setNotice('Payments saved.');
+            setEditing(false);
+            onChanged?.();
+          }}
+          onCancel={() => {
+            setEditing(false);
+          }}
+        />
+      </div>
     );
   }
   if (schedule.awardMinor === null && schedule.payments.length === 0) {
@@ -484,9 +507,15 @@ function PaymentsView({
 /** A submission's payment schedule, against its award: liabilities and contingent payments. */
 export function PaymentsSection({
   submissionId,
+  reads = 0,
+  signed = 0,
   onChanged,
 }: {
   submissionId: string;
+  /** Goes up when the payments should be read again. */
+  reads?: number;
+  /** How many signatures on the agreement a change to the payments would end. */
+  signed?: number;
   /** Told when the schedule is saved, so what reads it can read it again. */
   onChanged?: () => void;
 }) {
@@ -500,7 +529,13 @@ export function PaymentsSection({
       </p>
       <WhenLoaded state={state} label="Loading the payments" retry={retry}>
         {(schedule) => (
-          <PaymentsView submissionId={submissionId} loaded={schedule} onChanged={onChanged} />
+          <PaymentsView
+            submissionId={submissionId}
+            loaded={schedule}
+            reads={reads}
+            signed={signed}
+            onChanged={onChanged}
+          />
         )}
       </WhenLoaded>
     </Panel>

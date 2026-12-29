@@ -4,6 +4,24 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Added
+
+- An agreement shows the time of each signature, a fingerprint of what was signed,
+  signatures that a change ended, who can still sign, and any other organisation a
+  signer applies for.
+- Emails when a change means signing again, when conditions change after
+  acceptance, and to whoever offered an agreement once it is accepted. An
+  invitation says when a signature is wanted, and an email about an agreement
+  links to it.
+
+### Fixed
+
+- Changing the payments or conditions warns first that signatures will end.
+- The payments of a grant are read again when its agreement or conditions change.
+- The audit log keeps what each condition said before and after a change.
+
 ## v1.2.0
 
 ### Added

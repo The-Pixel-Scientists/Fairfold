@@ -93,12 +93,14 @@ type AwardTables = {
   };
   'grants.application': {
     id: string;
+    round_id: string;
     applicant_person_id: string;
     organisation_id: string | null;
   };
   'grants.application_colleague': {
     application_id: string;
     person_id: string | null;
+    email: string | null;
     may_submit: boolean;
     ending: string | null;
   };
@@ -212,6 +214,9 @@ type AwardTables = {
     contracted_minor: string | null;
     actual_minor: string | null;
   };
+  'grants.round': { id: string; programme_id: string; title: string };
+  'grants.programme': { id: string; title: string };
+  'app.membership': { id: string; user_id: string | null; status: string };
   'app.approval_request': {
     id: string;
     status: 'pending' | 'approved' | 'rejected' | 'withdrawn';

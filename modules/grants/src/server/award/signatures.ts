@@ -5,7 +5,7 @@
 // refuses to accept an agreement without the signatures it needs; this only
 // reads the same hash, to say which signatures still count.
 
-import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
+import { organisationNames, peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 
 import type {
   AgreementSignature,
@@ -99,6 +99,17 @@ interface Signature extends AgreementSignature {
   readonly personId: string;
 }
 
+/** What to call each person: their name, else their address; null once their record is erased. */
+async function calledBy(tx: Tx, personIds: readonly string[]) {
+  const accounts = await personAccounts(tx, personIds);
+  const people = await peopleByIds(tx, personIds);
+  // Erasure leaves an address nobody has in place of theirs, which is not shown.
+  const addressOf = (personId: string) =>
+    people.get(personId)?.current === true ? (accounts.get(personId)?.email ?? null) : null;
+  return (personId: string, name = people.get(personId)?.name ?? '') =>
+    name === '' ? addressOf(personId) : name;
+}
+
 /**
  * Who has signed the offer that stands, the first first, each person once
  * with their latest signature. Before it is accepted a signature counts while
@@ -129,34 +140,75 @@ export async function signaturesOf(
   for (const row of rows) {
     if (row.agreed_sha256.toString('hex') === agreed) latest.set(row.person_id, row);
   }
-  const accounts = await personAccounts(tx, [...latest.keys()]);
-  const people = await peopleByIds(tx, [...latest.keys()]);
-  // Erasure leaves an address nobody has in place of theirs, which is not shown.
-  const addressOf = (personId: string) =>
-    people.get(personId)?.current === true ? (accounts.get(personId)?.email ?? null) : null;
+  const called = await calledBy(tx, [...latest.keys()]);
   return rows
     .filter((row) => latest.get(row.person_id) === row)
     .filter((row) => agreement.state !== 'accepted' || row.agreed_sha256.toString('hex') === agreed)
     .map((row) => ({
       id: row.id,
       personId: row.person_id,
-      name: row.signer_name || addressOf(row.person_id),
+      name: called(row.person_id, row.signer_name),
       role: row.role,
       signedAt: row.signed_at.toISOString(),
       counts: row.agreed_sha256.toString('hex') === agreed,
+      fingerprint: row.agreed_sha256.toString('hex'),
     }));
+}
+
+/**
+ * Every other signature the agreement was ever given, the first first: each
+ * was ended by a change to it, or by taking back the offer it was given to.
+ */
+export async function earlierSignatures(
+  tx: Tx,
+  agreementId: string,
+  standing: readonly Signature[],
+): Promise<AgreementSignature[]> {
+  const shown = new Set(standing.map(({ id }) => id));
+  const rows = (
+    await awardDb(tx)
+      .selectFrom('grants.agreement_signature')
+      .select(['id', 'person_id', 'signer_name', 'role', 'agreed_sha256', 'signed_at'])
+      .where('agreement_id', '=', agreementId)
+      .orderBy('signed_at')
+      .orderBy('id')
+      .execute()
+  ).filter(({ id }) => !shown.has(id));
+  if (rows.length === 0) return [];
+  const called = await calledBy(
+    tx,
+    rows.map((row) => row.person_id),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: called(row.person_id, row.signer_name),
+    role: row.role,
+    signedAt: row.signed_at.toISOString(),
+    counts: false,
+    fingerprint: row.agreed_sha256.toString('hex'),
+  }));
 }
 
 /** The signatures as the console and portal show them. */
 export const shownSignatures = (signatures: readonly Signature[]): AgreementSignature[] =>
-  signatures.map(({ id, name, role, signedAt, counts }) => ({ id, name, role, signedAt, counts }));
+  signatures.map(({ id, name, role, signedAt, counts, fingerprint }) => ({
+    id,
+    name,
+    role,
+    signedAt,
+    counts,
+    fingerprint,
+  }));
 
 /** Whether the person has a name on their record, which an agreement with several signers shows. */
 export const isNamed = async (tx: Tx, personId: string): Promise<boolean> =>
   typeof (await peopleByIds(tx, [personId])).get(personId)?.name === 'string';
 
 /** The people who may sign for the grantee now: the applicant, and colleagues they let submit. */
-export async function whoMaySign(tx: Tx, applicationId: string): Promise<ReadonlySet<string>> {
+export async function whoMaySign(
+  tx: Tx,
+  applicationId: string,
+): Promise<{ readonly applicant: string; readonly all: ReadonlySet<string> }> {
   const db = awardDb(tx);
   const { applicant_person_id: applicant } = await db
     .selectFrom('grants.application')
@@ -171,7 +223,71 @@ export async function whoMaySign(tx: Tx, applicationId: string): Promise<Readonl
     .where('ending', 'is', null)
     .where('person_id', 'is not', null)
     .execute();
-  return new Set([applicant, ...colleagues.flatMap((row) => row.person_id ?? [])]);
+  return {
+    applicant,
+    all: new Set([applicant, ...colleagues.flatMap((row) => row.person_id ?? [])]),
+  };
+}
+
+/**
+ * The people who may sign as staff see them: each one's name, whether they
+ * have signed, and any other organisation they apply for here, since somebody
+ * who speaks for two may not be the second pair of eyes a funder asked for.
+ */
+export async function signersFor(
+  tx: Tx,
+  applicationId: string,
+  signatures: readonly Signature[],
+): Promise<{
+  who: { name: string | null; signed: boolean; elsewhere: string[] }[];
+  invited: string[];
+}> {
+  const db = awardDb(tx);
+  const ids = [...(await whoMaySign(tx, applicationId)).all];
+  const { organisation_id: own } = await db
+    .selectFrom('grants.application')
+    .select('organisation_id')
+    .where('id', '=', applicationId)
+    .executeTakeFirstOrThrow();
+  const others = await db
+    .selectFrom('grants.application')
+    .select(['applicant_person_id', 'organisation_id'])
+    .distinct()
+    .where('applicant_person_id', 'in', ids)
+    .where('organisation_id', 'is not', null)
+    .where('organisation_id', 'is distinct from', own)
+    .execute();
+  const names = await organisationNames(
+    tx,
+    [own, ...others.map((row) => row.organisation_id)].flatMap((id) => id ?? []),
+  );
+  // Two records of one organisation, not merged yet, are one to whoever reads this.
+  const named = (id: string | null) => names.get(id ?? '') ?? '';
+  const called = await calledBy(tx, ids);
+  const invited = await db
+    .selectFrom('grants.application_colleague')
+    .select('email')
+    .where('application_id', '=', applicationId)
+    .where('may_submit', '=', true)
+    .where('ending', 'is', null)
+    .where('person_id', 'is', null)
+    .orderBy('email')
+    .execute();
+  return {
+    who: ids.map((id) => ({
+      name: called(id),
+      signed: signatures.some(({ personId, counts }) => personId === id && counts),
+      elsewhere: [
+        ...new Set(
+          others
+            .filter((row) => row.applicant_person_id === id)
+            .map((row) => named(row.organisation_id))
+            .filter((name) => name !== '' && name !== named(own)),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    })),
+    invited: invited.flatMap(({ email }) => email ?? []),
+  };
 }
 
 /** Whether the application is one person's own, with nobody else to sign for them. */

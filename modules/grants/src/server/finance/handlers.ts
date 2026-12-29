@@ -40,7 +40,9 @@ import {
   openConditions,
   paymentsWithConditions,
 } from '../award/tables.ts';
+import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
 import { submittedApplication } from '../notes/application.ts';
+import type { NoteContext } from '../notes/context.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -111,7 +113,7 @@ export function refuseStrayDays(
 }
 
 export function financeHandlers(
-  deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
+  deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'> & SignerDependencies,
 ) {
   /** Where the sent instalments among `ids` stand in Payments; none where the server has no Payments. */
   const sentStatus = (state: SentPaymentState | undefined): SentStatus =>
@@ -320,7 +322,9 @@ export function financeHandlers(
     tx,
     context,
     input,
-  }: Args<Submission & { body: PaymentsInput }>): Promise<PaymentSchedule> {
+  }: Args<Submission & { body: PaymentsInput }> & {
+    readonly context: Pick<NoteContext, 'requestId' | 'audit'>;
+  }): Promise<PaymentSchedule> {
     const { submissionId } = input.params;
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
@@ -336,12 +340,9 @@ export function financeHandlers(
     await refuseFuturePaid(deps, tx, payments);
     const original = await originalTerms(tx, submissionId);
     if (original !== null) await keepOriginal(tx, context, submissionId, null);
-    const saved = await writeSchedule(
-      tx,
-      context,
-      submissionId,
-      payments,
-      await award(tx, submissionId),
+    const awardMinor = await award(tx, submissionId);
+    const saved = await tellingSigners(tx, deps, context, submissionId, () =>
+      writeSchedule(tx, context, submissionId, payments, awardMinor),
     );
     // With no agreement, the schedule the first payment was made under is the one first agreed.
     if (original === null && saved.payments.some((payment) => payment.paidOn !== null)) {

@@ -36,6 +36,7 @@ import {
 } from '../../contracts/index.ts';
 import { inviteColleagueSchema } from '../../contracts/index.ts';
 import type { ApplicationContext } from '../applications/context.ts';
+import { signatureWanted } from '../award/signers.ts';
 import type { MailSender } from '../decisions/context.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
@@ -303,6 +304,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     context: Context,
     application: LockedApplication,
     email: string,
+    maySubmit: boolean,
   ): Promise<void> {
     const db = colleagueDb(tx);
     const about = await db
@@ -324,6 +326,12 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       '',
       `You have been invited to work on ${organisation === undefined ? 'an application' : `${organisation}’s application`} to ${about.programme} (${about.round}).`,
       '',
+      ...((await signatureWanted(tx, application.id, maySubmit))
+        ? [
+            'Its grant agreement is waiting for signatures, and yours can be one of them. Once you accept the invitation, open the application and choose Grant agreement to read it and sign.',
+            '',
+          ]
+        : []),
       `To accept, sign in or create an account with this email address, then open Your applications: ${link}`,
       '',
       'If you were not expecting this, you can ignore this email, or decline the invitation once you sign in.',
@@ -395,7 +403,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
         'grants.application_colleague.may_submit': { after: maySubmit },
       },
     });
-    await sendInvitation(tx, context, application, email);
+    await sendInvitation(tx, context, application, email, maySubmit);
     return readColleagues(tx, applicationId, personId, standing);
   }
 

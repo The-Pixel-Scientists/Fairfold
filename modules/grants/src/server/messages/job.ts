@@ -63,6 +63,7 @@ export function sendMessageNotification(deps: MessageNotificationDependencies) {
         'm.thread_id',
         'm.body',
         'h.subject',
+        'l.about',
         'a.id as application_id',
         'p.title as programme',
       ])
@@ -97,6 +98,7 @@ export function sendMessageNotification(deps: MessageNotificationDependencies) {
         programme: row.programme,
         words: row.carries_text ? { subject: row.subject, body: row.body } : null,
         takesReplies: replyTo !== undefined,
+        aboutAgreement: row.about === 'agreement',
       });
       const sent = await deps.sender.send({
         to: contact.email,
