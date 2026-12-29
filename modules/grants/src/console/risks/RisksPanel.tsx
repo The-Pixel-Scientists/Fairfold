@@ -698,6 +698,7 @@ function RisksView({ submissionId, initial }: { submissionId: string; initial: R
         <div>
           <Button
             variant="quiet"
+            aria-expanded={showClosed}
             onClick={() => {
               setShowClosed(!showClosed);
             }}
