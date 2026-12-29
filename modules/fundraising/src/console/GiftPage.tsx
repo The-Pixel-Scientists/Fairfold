@@ -28,6 +28,7 @@ import {
   aidStandingLabels,
   giftAidBarLabels,
   letterWayLabels,
+  paymentPlatformLabels,
   voidReasonLabels,
   voidReasons,
 } from '../contracts/index.ts';
@@ -39,7 +40,9 @@ import {
   campaignPath,
   changeGiftPath,
   claimPath,
+  depositPath,
   FUNDRAISING_PATH,
+  giftPath,
   GIFTS_PATH,
   legacyPath,
   letterPath,
@@ -221,7 +224,15 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       {action.said}
       {gift.voidReason !== null && (
         <Notice tone="warning" title="This gift was taken out">
-          {voidReasonLabels[gift.voidReason]}. It counts towards nothing.
+          {voidReasonLabels[gift.voidReason]}
+          {gift.givenBackOn !== null && ` on ${formatDate(gift.givenBackOn)}`}. It counts towards
+          nothing.
+          {gift.replacedBy !== null && (
+            <>
+              {' '}
+              <Link to={giftPath(gift.replacedBy)}>See what was left of it</Link>.
+            </>
+          )}
         </Notice>
       )}
       <Stats
@@ -275,6 +286,36 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
             ...(gift.importName === null
               ? []
               : [{ term: 'Imported from', value: gift.importName }]),
+            ...(gift.payment === null
+              ? []
+              : [
+                  {
+                    term: 'Payment',
+                    value: `${gift.payment.source ?? paymentPlatformLabels[gift.payment.platform]}, ${gift.payment.reference}${
+                      gift.payment.feeMinor === 0
+                        ? ''
+                        : `, less a fee of ${money(gift.payment.feeMinor, gift.currency)}`
+                    }`,
+                  },
+                ]),
+            ...(gift.deposit === null
+              ? []
+              : [
+                  {
+                    term: 'Reached the bank',
+                    value: (
+                      <Link to={depositPath(gift.deposit.id)}>{formatDate(gift.deposit.on)}</Link>
+                    ),
+                  },
+                ]),
+            ...(gift.replaces === null
+              ? []
+              : [
+                  {
+                    term: 'Stands in for',
+                    value: <Link to={giftPath(gift.replaces)}>The whole gift</Link>,
+                  },
+                ]),
             { term: 'Recorded by', value: personName(gift.recordedBy) },
           ]}
         />

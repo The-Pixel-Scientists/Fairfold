@@ -2,6 +2,7 @@
 
 import {
   Link,
+  LinkButton,
   Notice,
   PageHeader,
   useAction,
@@ -15,7 +16,7 @@ import { useState } from 'react';
 import { loadFormChoices } from './loaders.ts';
 import type { FormChoices } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
-import { declarationWaiting, FUNDRAISING_PATH } from './paths.ts';
+import { declarationWaiting, FUNDRAISING_PATH, SERVICES_PATH } from './paths.ts';
 import { Days } from './settings/Days.tsx';
 import { GiftAidWords } from './settings/GiftAidWords.tsx';
 import { Letters } from './settings/Letters.tsx';
@@ -64,6 +65,7 @@ export default function SettingsPage() {
       <PageHeader
         title={TITLE}
         breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
+        actions={<LinkButton to={SERVICES_PATH}>Payment services</LinkButton>}
       >
         <FundraisingSections />
       </PageHeader>

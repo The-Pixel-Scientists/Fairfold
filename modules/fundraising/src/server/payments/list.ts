@@ -79,12 +79,7 @@ export async function describePayments(
     ...rows.map((row) => row.gift_id),
     ...[...returns.values()].map(({ giftId }) => giftId),
   ]);
-  const giftOf = (id: string | null) => {
-    const gift = id === null ? undefined : gifts.get(id);
-    if (gift === undefined) return null;
-    const { voided: _, ...brief } = gift;
-    return brief;
-  };
+  const giftOf = (id: string | null) => (id === null ? null : (gifts.get(id) ?? null));
   const campaigns = await campaignNames(
     tx,
     rows.map((row) => row.campaign_id),

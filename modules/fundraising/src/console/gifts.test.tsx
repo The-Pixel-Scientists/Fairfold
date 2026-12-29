@@ -46,6 +46,8 @@ const nothing: FundraisingOverview['todo'] = {
   unconfirmed: 0,
   undeclared: 0,
   lettersFailed: 0,
+  paymentsToCheck: 0,
+  sourcesStopped: 0,
 };
 
 const overview = (change: Partial<FundraisingOverview> = {}): FundraisingOverview => ({

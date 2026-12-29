@@ -177,6 +177,8 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
   const [note, setNote] = useState(gift?.note ?? '');
   const amountMinor = minorOf(amount);
   const fixed = gift?.fixed ?? false;
+  // The money in the bank says how much it was.
+  const settled = gift !== null && (gift.payment !== null || gift.deposit !== null);
 
   const opened = useOpened(gift);
   const form = useSubmit(FIELDS, async () => {
@@ -208,6 +210,11 @@ function GiftForm({ loaded }: { loaded: Loaded }) {
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      {settled && (
+        <Notice tone="info" title="The amount stays as it is">
+          {fundraisingRefusals.giftAmountFixed}
+        </Notice>
+      )}
       {fixed && (
         <Notice tone="info" title="Some of this is fixed">
           {fundraisingRefusals.giftClaimed}

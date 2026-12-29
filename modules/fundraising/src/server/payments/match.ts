@@ -58,7 +58,7 @@ export async function briefGifts(
   deps: Pick<FundraisingDependencies, 'supporters'>,
   tx: Tx,
   ids: readonly (string | null)[],
-): Promise<ReadonlyMap<string, GiftBrief & { readonly voided: boolean }>> {
+): Promise<ReadonlyMap<string, GiftBrief>> {
   const wanted = present(ids);
   if (wanted.length === 0) return new Map();
   const rows = await fundraisingDb(tx)
@@ -69,7 +69,6 @@ export async function briefGifts(
       eb.cast<string>('received_on', 'text').as('received_on'),
       'amount_minor',
       'currency',
-      'status',
     ])
     .where('id', 'in', wanted)
     .execute();
@@ -83,7 +82,6 @@ export async function briefGifts(
         receivedOn: row.received_on,
         amountMinor: Number(row.amount_minor),
         currency: currencyOf(row.currency),
-        voided: row.status === 'voided',
       },
     ]),
   );
