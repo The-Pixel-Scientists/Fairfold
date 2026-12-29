@@ -231097,6 +231097,7 @@
                     "referee": { "type": "string" },
                     "applicant": { "type": "string" },
                     "programme": { "type": "string" },
+                    "named": { "type": "boolean" },
                     "linkEndsAt": {
                       "type": "string",
                       "format": "date-time",
@@ -231110,6 +231111,7 @@
                     "referee",
                     "applicant",
                     "programme",
+                    "named",
                     "linkEndsAt",
                     "timeZone",
                     "questions"
@@ -313639,7 +313641,8 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
+                  },
+                  "applicantTold": { "type": "boolean" }
                 },
                 "required": ["name", "email", "capacity"],
                 "additionalProperties": false
@@ -315276,9 +315279,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -315544,9 +315561,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -315806,9 +315837,23 @@
                           "email": { "type": "string" },
                           "capacity": { "type": "string" },
                           "askFirst": { "type": "boolean" },
-                          "asked": { "type": "boolean" }
+                          "asked": { "type": "boolean" },
+                          "answer": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["given", "declined"] },
+                              { "type": "null" }
+                            ]
+                          }
                         },
-                        "required": ["id", "name", "email", "capacity", "askFirst", "asked"],
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "capacity",
+                          "askFirst",
+                          "asked",
+                          "answer"
+                        ],
                         "additionalProperties": false
                       }
                     }
