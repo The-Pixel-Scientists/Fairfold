@@ -12,6 +12,7 @@ import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
   AppointmentState,
+  CaseAppointment,
   CaseListItem,
   CaseListName,
   CaseLists,
@@ -106,6 +107,32 @@ export function formatMoment(iso: string, timeZone: string): string {
 /** `2026-04` as "Apr" or, in full, "April 2026". */
 export const formatMonth = (month: string, full = false): string =>
   writeDay(`${month}-01`, full ? { month: 'long', year: 'numeric' } : { month: 'short' });
+
+/** What became of the reminder of an appointment, or null where none has gone. */
+export function reminderWords(
+  { reminder, startsAt }: Pick<CaseAppointment, 'reminder' | 'startsAt'>,
+  timeZone: string,
+): string | null {
+  if (reminder === null) return null;
+  const moved = reminder.startsAt !== startsAt;
+  if (reminder.state === 'waiting') return moved ? null : 'Reminder on its way';
+  if (reminder.state === 'failed') return moved ? null : 'Reminder could not be sent';
+  return moved
+    ? `Reminded of the old time, ${formatMoment(reminder.startsAt, timeZone)}`
+    : `Reminder sent ${formatDay(wallClock(new Date(reminder.at), timeZone).slice(0, 10))}`;
+}
+
+/** How long before an appointment a service reminds people, such as "2 days before". */
+export const daysBefore = (days: number): string =>
+  days === 1 ? 'the day before' : `${formatNumber(days)} days before`;
+
+/** Whether somebody is reminded of their appointments, which takes a yes from them and the service. */
+export function agreementWords(agreed: boolean, reminderDays: number | null): string {
+  if (!agreed) return reminderDays === null ? '' : 'Not agreed, so none are sent';
+  return reminderDays === null
+    ? 'Agreed, but this service sends none'
+    : `Agreed, emailed ${daysBefore(reminderDays)}`;
+}
 
 export const counted = (count: number, one: string, other: string): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;

@@ -7,7 +7,7 @@
 
 import { funderToday } from '@pixel-scientists/db';
 
-import { CASE_OFFICER } from '../finance/register.ts';
+import { CASE_OFFICER } from '../finance/officers.ts';
 import { grantsDb, type Tx } from '../programme/tables.ts';
 import type { DecisionAudit } from '../decisions/context.ts';
 

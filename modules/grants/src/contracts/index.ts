@@ -347,6 +347,9 @@ export {
   staffConversationListSchema,
   startApplicantConversationInputSchema,
   startStaffConversationInputSchema,
+  WAITING_PAGE_SIZE,
+  waitingConversationListSchema,
+  waitingConversationQuerySchema,
   type ApplicantConversation,
   type ApplicantConversationDetail,
   type ApplicantConversationList,
@@ -366,6 +369,9 @@ export {
   type StaffConversationMessage,
   type StartApplicantConversationInput,
   type StartStaffConversationInput,
+  type WaitingConversation,
+  type WaitingConversationList,
+  type WaitingConversationQuery,
 } from './messages/conversations.ts';
 export { conversationMessages, type ConversationMessage } from './messages/messages.ts';
 export {
@@ -376,6 +382,7 @@ export {
   getStaffConversation,
   listApplicantConversations,
   listStaffConversations,
+  listWaitingConversations,
   markApplicantConversationRead,
   markStaffConversationRead,
   messageRoutes,

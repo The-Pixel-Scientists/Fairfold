@@ -45,6 +45,8 @@ export const caseAuditActions = defineAuditActions('cases', [
   'cases.case.action_updated',
   'cases.case.appointment_added',
   'cases.case.appointment_updated',
+  // Written by the worker: an email reminding them of one was handed to the mail server.
+  'cases.case.reminder_sent',
   'cases.case.flag_added',
   'cases.case.flag_updated',
   'cases.case.assessment_started',

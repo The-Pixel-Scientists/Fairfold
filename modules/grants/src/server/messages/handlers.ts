@@ -27,6 +27,8 @@ import {
   type StaffConversationList,
   type StartApplicantConversationInput,
   type StartStaffConversationInput,
+  type WaitingConversationList,
+  type WaitingConversationQuery,
 } from '../../contracts/index.ts';
 import { applicantNames, applicantParty } from '../applicants.ts';
 import type { AttachmentContext } from '../attachments/context.ts';
@@ -50,6 +52,7 @@ import {
   staffConversation,
   staffConversations,
 } from './views.ts';
+import { waitingConversations } from './waiting.ts';
 
 type Mine = { params: { applicationId: string } };
 type MyConversation = { params: { applicationId: string; conversationId: string } };
@@ -370,6 +373,14 @@ export function messageHandlers(deps: ConversationDependencies) {
     return staffConversation(tx, deps.notes, applicationId, conversation);
   }
 
+  function listWaitingConversations({
+    tx,
+    context,
+    input,
+  }: NoteArgs<{ query: WaitingConversationQuery }>): Promise<WaitingConversationList> {
+    return waitingConversations(tx, input.query, context.membership.id);
+  }
+
   return {
     listApplicantConversations,
     startApplicantConversation,
@@ -384,6 +395,7 @@ export function messageHandlers(deps: ConversationDependencies) {
     markStaffConversationRead,
     downloadStaffConversationFile,
     decideHeldEmail,
+    listWaitingConversations,
   };
 }
 

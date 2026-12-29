@@ -22,6 +22,7 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import {
+  AGREED,
   addCaseParts,
   addVersion,
   caseRow,
@@ -68,7 +69,8 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       updated_by: member,
     };
   },
-  'cases.client': async (client, tenant) => clientRow(tenant, await addMember(client, tenant)),
+  'cases.client': async (client, tenant) =>
+    clientRow(tenant, await addMember(client, tenant), AGREED),
   'cases.case': onCase((tenant, parts) => caseRow(tenant, parts)),
   'cases.taken_response': (_client, tenant) =>
     Promise.resolve({ tenant_id: tenant.id, form_response_id: randomUUID() }),
@@ -93,6 +95,16 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   },
   'cases.contact': onCase((tenant, parts) => childRow.contact(tenant, parts)),
   'cases.appointment': onCase((tenant, parts) => childRow.appointment(tenant, parts)),
+  'cases.appointment_reminder': async (client, tenant) => {
+    const parts = await addCaseParts(client, tenant);
+    const appointment = childRow.appointment(tenant, parts);
+    return {
+      tenant_id: tenant.id,
+      case_id: parts.caseId,
+      appointment_id: await insertRow(client, 'cases.appointment', appointment),
+      starts_at: appointment['starts_at'],
+    };
+  },
   'cases.document': async (client, tenant) => {
     const parts = await addCaseParts(client, tenant);
     return {

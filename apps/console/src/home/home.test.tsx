@@ -55,8 +55,13 @@ const ladder = {
   counts: { escalate: 1, overdue: 2, due_soon: 0, to_review: 1, upcoming: 4, accepted: 0 },
 };
 
-/** Nothing given to the member on any record, which every one of them may be asked about. */
+/** The messages waiting, by how many conversations have some and how many are the member's. */
+const messages = (all: number, mine = 0) =>
+  ok({ conversations: [], counts: { all, mine }, page: 1, pages: 1 });
+
+/** Nothing given to the member on any record and nobody waiting to hear, which most of them are asked about. */
 const noTasks = {
+  'GET /console/waiting-conversations': messages(0),
   'GET /console/tasks/mine': ok({
     tasks: [],
     counts: { open: 0, overdue: 0, dueThisWeek: 0, noDate: 0 },
@@ -186,6 +191,31 @@ describe('the console home', () => {
     expect(waiting.getByRole('link', { name: 'Hand them out' }).getAttribute('href')).toBe(
       '/northfield/forms',
     );
+  });
+
+  it('says how many conversations have messages waiting, and how many are the member’s', async () => {
+    let mine = 2;
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/progress-reports': problem(403, 'Not yours.'),
+      'GET /console/grant-overview': () => ok(overview()),
+      'GET /console/waiting-conversations': () => messages(3, mine),
+    });
+    const first = openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(waiting.getByText('3 conversations with new messages or emails to check')).toBeTruthy();
+    expect(waiting.getByText(/2 of them are on what you look after\./)).toBeTruthy();
+    expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
+      '/northfield/messages-waiting',
+    );
+    first.unmount();
+
+    mine = 0;
+    openConsole('/northfield/');
+    expect(await screen.findByText(/waiting for somebody on your team\./)).toBeTruthy();
   });
 
   it('names what it could not check rather than saying nothing is waiting, and tries again', async () => {

@@ -37,7 +37,7 @@ export const caseOverviewSchema = z.strictObject({
   ),
   actionCount: count,
   /** The member's own appointments in the next 7 days, and any earlier ones nobody has settled. */
-  appointments: z.array(appointmentSchema.extend({ case: ofCase })),
+  appointments: z.array(appointmentSchema.omit({ reminder: true }).extend({ case: ofCase })),
   /** Cases in the member's caseload past a limit their service sets. */
   late: z.array(caseSummarySchema),
 });

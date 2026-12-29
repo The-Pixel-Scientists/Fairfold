@@ -667,6 +667,8 @@ describe('the module compositions', () => {
       'membership.daily_scan',
       'membership.notice_send',
       'cases.erase_due',
+      'cases.reminder_scan',
+      'cases.reminder_send',
       'finder.reminder_scan',
       'finder.reminder_send',
       'fundraising.letter_email',

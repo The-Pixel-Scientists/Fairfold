@@ -12,6 +12,7 @@ import {
   downloadStaffConversationFile,
   getStaffConversation,
   listStaffConversations,
+  listWaitingConversations,
   markStaffConversationRead,
   sendStaffMessage,
   startStaffConversation,
@@ -19,6 +20,7 @@ import {
 import type {
   SendStaffMessageInput,
   StartStaffConversationInput,
+  WaitingConversationQuery,
 } from '../../../contracts/index.ts';
 
 /** Which conversation, on which submission. */
@@ -31,6 +33,10 @@ type Again = Readonly<{ idempotencyKey: string }>;
 
 export const loadConversations = (submissionId: string) =>
   call(listStaffConversations, { params: { submissionId } });
+
+/** The conversations waiting across every submission; none of their words, so this is not audited. */
+export const loadWaiting = (query: WaitingConversationQuery) =>
+  call(listWaitingConversations, { query });
 
 export const loadConversation = (params: Place) => call(getStaffConversation, { params });
 

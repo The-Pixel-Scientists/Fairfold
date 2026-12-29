@@ -25,6 +25,9 @@ export const newConversationPath = (submissionId: string) =>
 export const conversationPath = (submissionId: string, conversationId: string) =>
   `${conversationsPath(submissionId)}/${conversationId}`;
 
+/** The conversations waiting across every submission and grant. */
+export const MESSAGES_WAITING_PATH = '/messages-waiting';
+
 /** What a message is called on its conversation's page, for a link to lead to it. */
 export const messageAnchor = (messageId: string) => `message-${messageId}`;
 

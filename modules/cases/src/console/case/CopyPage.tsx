@@ -43,6 +43,7 @@ import {
   formatMoment,
   goalWords,
   labelOf,
+  reminderWords,
   resultWords,
 } from '../words.ts';
 import { helpers } from './answers.ts';
@@ -185,6 +186,7 @@ function About({ record, lists }: { record: Case; lists: CaseLists }) {
     ['Date of birth', client === null || client.bornOn === null ? '' : formatDay(client.bornOn)],
     ['Phone', client?.phone ?? ''],
     ['Email', client?.email ?? ''],
+    ['Reminders by email', client?.emailReminders === true ? 'Agreed to' : ''],
     ['Address', client?.address ?? ''],
     ['Language', client?.language ?? ''],
     ['How to contact them safely', client?.contactAdvice ?? ''],
@@ -283,7 +285,13 @@ function Everything({ copy, lists }: { copy: CaseCopy; lists: CaseLists }) {
           <ul role="list" className={list}>
             {record.appointments.map((one) => (
               <li key={one.id} className="py-2 text-ink">
-                {`${formatMoment(one.startsAt, zone)}, ${labelOf(lists, 'appointmentKinds', one.kind)}, ${appointmentWords[one.state].label.toLowerCase()}${one.note === '' ? '' : `. ${one.note}`}`}
+                {[
+                  `${formatMoment(one.startsAt, zone)}, ${labelOf(lists, 'appointmentKinds', one.kind)}, ${appointmentWords[one.state].label.toLowerCase()}`,
+                  reminderWords(one, zone),
+                  one.note,
+                ]
+                  .filter(Boolean)
+                  .join('. ')}
               </li>
             ))}
           </ul>

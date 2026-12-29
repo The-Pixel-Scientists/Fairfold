@@ -56,11 +56,21 @@ export const caseRow = (
   ...change,
 });
 
-/** A member, a service open to everyone, a client and their case. */
+/** What a client who agreed to be reminded of appointments holds. */
+export const AGREED: Row = { email: 'agreed@synthetic.test', email_reminders: true };
+
+/**
+ * A member, a service open to everyone, a client and their case. The service
+ * and the client have both said yes to reminders, so the worker sees them too.
+ */
 export async function addCaseParts(client: pg.ClientBase, tenant: TestTenant): Promise<CaseParts> {
   const member = await addMember(client, tenant, ['tenant_admin']);
-  const service = await insertRow(client, 'cases.service', serviceRow(tenant, member));
-  const person = await insertRow(client, 'cases.client', clientRow(tenant, member));
+  const service = await insertRow(
+    client,
+    'cases.service',
+    serviceRow(tenant, member, { reminder_days: 1 }),
+  );
+  const person = await insertRow(client, 'cases.client', clientRow(tenant, member, AGREED));
   const parts = { member, service, client: person };
   return { ...parts, caseId: await insertRow(client, 'cases.case', caseRow(tenant, parts)) };
 }

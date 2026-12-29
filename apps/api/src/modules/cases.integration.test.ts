@@ -106,6 +106,7 @@ const serviceInput = {
   contactDays: 21,
   reviewDays: 90,
   keepMonths: 72,
+  reminderDays: null,
   frameworkId: null,
   formId: null,
   formFields: noFormFields,
@@ -237,6 +238,7 @@ const someone = {
   pronouns: '',
   bornOn: '1990-04-12',
   email: '',
+  emailReminders: false,
   phone: '01632 960 001',
   address: '',
   language: '',
@@ -775,6 +777,55 @@ describe('work on a case', () => {
     const past = { ...appointment, startsAt: new Date(Date.now() - 3_600_000).toISOString() };
     const settled = await ok<Case>(send(intake, 'PUT', booking, { ...past, state: 'attended' }));
     expect(settled.appointments[0]?.state).toBe('attended');
+  });
+
+  it('keeps whether someone agreed to reminders, and says when one was sent', async () => {
+    const reminding = await ok<CaseService>(
+      send(admin, 'POST', '/console/case-services', {
+        ...serviceInput,
+        name: 'Reminding service',
+        opensTo: 'everyone',
+        intakeTeamId: null,
+        reminderDays: 3,
+      }),
+    );
+    expect(reminding.reminderDays).toBe(3);
+    const agreed = { ...someone, email: 'synthetic@example.org', emailReminders: true };
+    await refused(
+      send(
+        intake,
+        'POST',
+        '/console/cases',
+        referral(reminding, { client: { ...agreed, email: '' } }),
+      ),
+      400,
+    );
+    const made = await refer(reminding, { client: agreed });
+    expect(made).toMatchObject({ reminderDays: 3, client: { emailReminders: true } });
+    const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+    const booked = await ok<Case>(
+      send(intake, 'POST', at(made, '/appointments'), {
+        kind: 'visit',
+        startsAt,
+        minutes: 60,
+        place: '',
+        memberId: intake.membershipId,
+        note: '',
+        state: 'booked',
+      }),
+    );
+    expect(booked.appointments[0]?.reminder).toBeNull();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        `INSERT INTO cases.appointment_reminder (tenant_id, case_id, appointment_id, starts_at, status)
+         SELECT tenant_id, case_id, id, starts_at, 'sent' FROM cases.appointment WHERE case_id = $1`,
+        [made.id],
+      ),
+    );
+    expect((await read(made)).appointments[0]?.reminder).toMatchObject({
+      state: 'sent',
+      startsAt: booked.appointments[0]?.startsAt,
+    });
   });
 
   it('tells the second of two people who change one goal, action, appointment or concern', async () => {

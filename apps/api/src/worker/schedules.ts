@@ -19,7 +19,8 @@
 // 07:50, and bids and reports coming due at 08:05. Candidates' records whose time is up are deleted at 04:40, before
 // anyone starts work. The accounts package is asked where each record sent to
 // it stands at 05:10, before anyone is at work in either. Members are
-// asked to renew and reminded at 08:15, so an email comes at a sensible hour.
+// asked to renew and reminded at 08:15, so an email comes at a sensible hour, and
+// Case Management's clients are reminded of their appointments in the same run.
 // Members of staff who watch a form are told of its new responses every
 // quarter of an hour, off the quarters the other jobs keep. The outbox relay
 // looks for new events every minute; without it no webhook is ever sent.
@@ -59,7 +60,10 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
   defineSchedule(peopleFanOutQueue, '40 4 * * *', { target: 'people.clear_scan' }),
-  defineSchedule(membershipFanOutQueue, '15 8 * * *', { target: 'membership.daily_scan' }),
+  defineSchedule(membershipFanOutQueue, '15 8 * * *', {
+    target: 'membership.daily_scan',
+    also: 'cases.reminder_scan',
+  }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
   defineSchedule(openGrantsQueue, '45 4 * * *', {}),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),

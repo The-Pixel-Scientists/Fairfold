@@ -180,6 +180,8 @@ What v1.1 adds to v1.0, beside the fixes:
   recipient or with one person. They go out as email, replies come back into
   them, and reminders and decisions are recorded there too
   ([guide](admin/conversations.md)).
+- **Messages waiting.** One list, across every application and grant, of the
+  conversations with new messages or an email to check.
 - **Changes from a message.** Everything one email asks for is written down in
   one go, decided one by one, and linked both ways to the change it led to.
 - **Original, agreed and actual.** Each grant shows its dates, award, payments,
@@ -193,6 +195,9 @@ What v1.1 adds to v1.0, beside the fixes:
   calendar, by a file or a private link.
 - **Bringing people in.** Members and volunteers come in from a spreadsheet, and
   a person can be kept with no email address.
+- **Appointment reminders** in Case Management, by email, only where the service
+  and the person have both said yes
+  ([guide](admin/case-management.md#remind-people-of-appointments)).
 - **Recruitment** collects references by email, and **Forms** keeps a waiting
   list.
 - **Money** follows the organisation's own currency in Grants, Payments, Impact

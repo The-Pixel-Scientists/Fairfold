@@ -13,3 +13,6 @@
   numbers withheld.
 - A service's numbers recorded as results in Impact, never one from 1 to 4.
 - Settings for services, assessments and lists.
+- Appointment reminders by email, off until a service turns them on and only to
+  clients who agreed, in words that say nothing about the service
+  (migration 0494).

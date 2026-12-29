@@ -268,6 +268,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./colleagues/ApplicantAsksPage.tsx'),
   },
   {
+    path: '/messages-waiting',
+    title: 'Messages waiting',
+    load: () => import('./submissions/messages/WaitingPage.tsx'),
+  },
+  {
     path: CHANGE_KINDS_PATH,
     title: 'Kinds of change',
     load: () => import('./variation-requests/ChangeKindsPage.tsx'),
