@@ -129,6 +129,11 @@ describe("a submission's reviewers", () => {
     expect(within(dialog).getByText(/Choose who reviews this submission at Review/)).toBeTruthy();
     const priya = await within(dialog).findByRole('checkbox', { name: /Priya Shah/ });
     expect(priya.closest('div')?.textContent).toContain('2 open reviews');
+    // Pressed with no one ticked, it says what to choose and goes to the list.
+    await user.click(within(dialog).getByRole('button', { name: 'Assign reviewers' }));
+    expect(within(dialog).getByText('Choose at least one reviewer.')).toBeTruthy();
+    expect(document.activeElement?.getAttribute('name')).toBe('reviewers');
+    expect(screen.queryByText('1 review assigned.')).toBeNull();
     await user.click(await within(dialog).findByRole('checkbox', { name: /Tom Okafor/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Assign 1 reviewer' }));
 
