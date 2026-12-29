@@ -543,14 +543,164 @@ function applications(): readonly Application[] {
   });
 }
 
+/**
+ * The next round, open now: who has started, on what, how many days ago they
+ * began and last worked on it, and when they sent it if they have.
+ */
+export const SPRING: readonly {
+  readonly who: Name;
+  readonly group: GreenIdea['group'];
+  readonly title: string;
+  readonly summary?: string;
+  readonly cost?: number;
+  readonly started: number;
+  readonly worked: number;
+  readonly sent?: number;
+}[] = [
+  {
+    who: ['Ewan', 'Tait'],
+    group: ['Harbour Steps Residents', group, '14 Harbour Steps', 'Hollinsea'],
+    title: 'Pots on the harbour steps',
+    summary: 'Salt-proof planting in sixty pots up the harbour steps, watered by the residents.',
+    cost: 2_200_00,
+    started: 13,
+    worked: 9,
+    sent: 9,
+  },
+  {
+    who: ['Shabnam', 'Iqbal'],
+    group: ['Moor Road Mothers', group, 'Moor Road Centre', 'Brantmoor'],
+    title: 'A shady corner for the playground',
+    summary: 'Four trees and a willow tunnel at the hot end of the playground.',
+    cost: 3_600_00,
+    started: 12,
+    worked: 5,
+    sent: 5,
+  },
+  {
+    who: ['Gordon', 'Hesketh'],
+    group: ['Kettlewick Bowling Club', group, 'The Green, Mill Lane', 'Kettlewick'],
+    title: 'A meadow round the bowling green',
+    summary: 'Stop mowing the banks, sow wildflowers and put in two benches.',
+    cost: 1_800_00,
+    started: 10,
+    worked: 3,
+    sent: 3,
+  },
+  {
+    who: ['Precious', 'Nwosu'],
+    group: ['Quayside Allotment Society', group, 'Plot 1, Quay Lane', 'Coldwell'],
+    title: 'A shared shed and a water butt each',
+    summary: 'Store rainwater on all thirty plots, and one shed for tools anyone can borrow.',
+    cost: 5_400_00,
+    started: 9,
+    worked: 1,
+    sent: 1,
+  },
+  {
+    who: ['Alasdair', 'Munro'],
+    group: ['Fell End Tree Wardens', group, '2 Fell End', 'Low Fellgate'],
+    title: 'A nursery for street trees',
+    started: 13,
+    worked: 12,
+  },
+  {
+    who: ['Joan', 'Applegarth'],
+    group: ['St Hild’s Churchyard Friends', cio, 'St Hild’s, Church Row', 'Kettlewick'],
+    title: 'Snowdrops and seats',
+    summary: 'Clear the brambles from the north side and make a path that a wheelchair can use.',
+    started: 11,
+    worked: 8,
+  },
+  {
+    who: ['Tariq', 'Aziz'],
+    group: ['Brantmoor Skate Collective', group, 'Unit 5, Station Yard', 'Brantmoor'],
+    title: 'Trees for the skate park',
+    summary: 'Shade and somewhere to sit beside the bowls, chosen by the people who skate there.',
+    cost: 4_700_00,
+    started: 9,
+    worked: 2,
+  },
+  {
+    who: ['Mairi', 'Sinclair'],
+    group: ['Coldwell Dune Watch', cio, 'The Lifeboat House', 'Coldwell'],
+    title: 'Marram grass, by hand',
+    summary: 'Replant the gap that the storm made, with the primary school.',
+    started: 6,
+    worked: 2,
+  },
+  {
+    who: ['Kasia', 'Nowak'],
+    group: ['Pit Row Neighbours', group, '31 Pit Row', 'Edderby Colliery'],
+    title: 'The back lane garden',
+    started: 5,
+    worked: 5,
+  },
+  {
+    who: ['Desmond', 'Clarke'],
+    group: ['Windrush Garden Club', group, 'Community Centre, Dock Street', 'Hollinsea'],
+    title: 'Callaloo and collards',
+    summary: 'Two raised beds growing the food our older members grew up with.',
+    cost: 2_900_00,
+    started: 4,
+    worked: 0,
+  },
+  {
+    who: ['Beth', 'Hollis'],
+    group: ['Low Fellgate Scouts', group, 'The Hut, Beck Side', 'Low Fellgate'],
+    title: 'A pond we can stand beside',
+    started: 1,
+    worked: 1,
+  },
+];
+
+const SPRING_TITLE = 'Spring 2027';
+
+function springApplications(): readonly Application[] {
+  return SPRING.map(({ who, group: [name, legalForm, addressLine1, town], ...one }, index) => {
+    postcode += 31;
+    return {
+      applicant: who,
+      organisation: { name, legalForm, addressLine1, town, postcode: fictionalPostcode(postcode) },
+      answers: {
+        f_title: one.title,
+        ...(one.summary === undefined ? {} : { f_summary: one.summary }),
+        ...(one.cost === undefined
+          ? {}
+          : { f_requested: { amountMinor: one.cost, currency: 'GBP' } }),
+      },
+      startedAt: `${day(-one.started)}T${String(8 + (index % 4)).padStart(2, '0')}:15`,
+      ...(one.sent === undefined ? {} : { submittedAt: `${day(-one.sent)}T12:40` }),
+      stage: 'Checks',
+    };
+  });
+}
+
 export const greenCorners: Programme = {
   title: GREENING,
   summary: 'Grants of £1,000 to £8,000 to turn neglected corners into green places people use.',
   description:
     'For groups who want to plant, clear, restore or open up a piece of ground near where they live. Three assessors read every application, and a panel of residents and trustees makes the awards.',
-  status: 'closed',
+  status: 'open',
   templates,
   rounds: [
+    {
+      title: SPRING_TITLE,
+      opensAt: `${day(-14)}T09:00`,
+      closesAt: `${day(38)}T17:00`,
+      timezone: 'Europe/London',
+      budgetMinor: 60_000_00,
+      awardMinMinor: 1_000_00,
+      awardMaxMinor: 8_000_00,
+      latePolicy: 'refuse',
+      stages: [
+        { name: 'Checks' },
+        { name: 'Assessment', criteria: greeningRubric },
+        { name: 'Panel' },
+      ],
+      form,
+      applications: springApplications(),
+    },
     {
       title: 'Winter 2026',
       opensAt: `${day(CLOSED - 42)}T09:00`,
@@ -597,7 +747,7 @@ async function writeCosts(writer: PartWriter): Promise<void> {
        FROM grants.application a
        JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id
        JOIN grants.programme p ON p.tenant_id = r.tenant_id AND p.id = r.programme_id
-      WHERE a.tenant_id = $1 AND p.title = $2
+      WHERE a.tenant_id = $1 AND p.title = $2 AND a.submitted_at IS NOT NULL
       ORDER BY a.submitted_at`,
     [tenantId, GREENING],
   );
@@ -625,6 +775,19 @@ async function writeCosts(writer: PartWriter): Promise<void> {
 export async function writeGreening(writer: PartWriter): Promise<void> {
   const { client, tenantId } = writer;
   await writeCosts(writer);
+  // Some have not looked at theirs for a week or more.
+  await backdated(client, [['grants.application', 'set_updated_at']], async () => {
+    for (const { who, worked } of SPRING) {
+      await client.query(
+        `UPDATE grants.application a SET updated_at = greatest(a.created_at, now() - make_interval(days => $3))
+           FROM party.person p, grants.round r
+          WHERE a.tenant_id = $1 AND p.tenant_id = a.tenant_id AND p.id = a.applicant_person_id
+            AND r.tenant_id = a.tenant_id AND r.id = a.round_id AND r.title = $2
+            AND a.status = 'draft' AND p.given_name = $4 AND p.family_name = $5`,
+        [tenantId, SPRING_TITLE, worked, ...who],
+      );
+    }
+  });
   await backdated(
     client,
     [

@@ -28,7 +28,8 @@
 //     challenge, judged by an outside panel, each with a winner (prizes.ts).
 //   Coast Fellowships: two cohorts of people paid for a year (fellowships.ts).
 //   Harbour Community Pot: small projects the coast votes on (votes.ts).
-//   Green Corners Fund: every review in, and waiting for its panel (greening.ts).
+//   Green Corners Fund: one round with every review in, waiting for its panel, and the next one
+//     open, part way through (greening.ts).
 //
 // Every application answers the full form in form.ts, as a real group would:
 // its organisation and board, the project and the evidence for it, who it

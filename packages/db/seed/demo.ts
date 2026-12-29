@@ -66,6 +66,8 @@ import { writeReports } from './scenarios/demo/reports.ts';
 import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeBankMatches, writeCoSigned } from './scenarios/demo/signing.ts';
+import { writeContacts } from './scenarios/demo/contacts.ts';
+import { writeReferences } from './scenarios/demo/references.ts';
 import { writeInterimReports } from './scenarios/demo/interim.ts';
 import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
@@ -148,6 +150,8 @@ export async function writeDemo(
     await writeColleagues(writer);
     await writeDecisionWords(writer);
     await writeFiledEmails(writer);
+    await writeReferences(writer);
+    await writeContacts(writer);
     await writeVolunteers(writer);
     await writeField(writer);
     await writeFunds(writer, await writeActivities(writer));
@@ -176,7 +180,8 @@ export async function writeDemo(
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {
-    await client.query('ROLLBACK');
+    // Through the client itself, so nothing still held is sent first.
+    await connected.query('ROLLBACK');
     throw error;
   }
 }
