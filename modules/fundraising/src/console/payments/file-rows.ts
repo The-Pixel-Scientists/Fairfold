@@ -70,6 +70,19 @@ export function readPaymentRows(
   let passed = 0;
   let monthFirst = false;
   const seen = new Set<string>();
+  /** Whether a column has anything below zero in it, so that its sign says which way money went. */
+  const hasBelow = (field: 'amount' | 'net') => {
+    const at = columns[field];
+    return (
+      at !== undefined &&
+      file.some(
+        ({ cells }, index) =>
+          !(headings && index === 0) && (readSignedAmount(cells[at] ?? '', digits) ?? 0) < 0,
+      )
+    );
+  };
+  const amountSigned = hasBelow('amount');
+  const netSigned = hasBelow('net');
   file.forEach(({ row: line, cells }, index) => {
     if (headings && index === 0) return;
     const cell = (field: PaymentFileField) => {
@@ -84,6 +97,7 @@ export function readPaymentRows(
       cell(field) === '' ? 0 : readSignedAmount(cell(field), digits);
 
     const amount = readSignedAmount(cell('amount'), digits);
+    const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
     let kind =
       amount === null || amount === 0
         ? null
@@ -96,10 +110,17 @@ export function readPaymentRows(
               status: cell('status'),
               category: cell('category'),
               amountMinor: amount,
+              below: amount < 0 || (net ?? 0) < 0,
+              signed: amountSigned || (netSigned && cell('net') !== ''),
             });
+    if (kind === 'unclear') {
+      wrong(
+        `It is marked “${cell('type')}”, and nothing in the file says whether the money went out or came back.`,
+      );
+      return;
+    }
     const payout = cell('payout');
     const inPayout = payout !== '' && !NO_PAYOUT.test(payout);
-    const net = cell('net') === '' ? undefined : readSignedAmount(cell('net'), digits);
     if (amount !== null && amount !== 0 && kind === null && inPayout && (net ?? 0) !== 0) {
       // Whatever the site calls it, the payout has less in it for a row below zero.
       if ((net ?? 0) > 0) {

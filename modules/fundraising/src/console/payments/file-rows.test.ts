@@ -154,6 +154,39 @@ describe('a row that was in a payout, whatever the site calls it', () => {
   });
 });
 
+describe('a dispute in an Enthuse file', () => {
+  const kinds = (...lines: string[]) => {
+    const { rows, unread } = read(
+      [
+        'Payment ID,Payment Date,Payment Transaction Type,Payment Amount,Payout Net Amount,Payout ID,Payout Paid On',
+        ...lines,
+      ].join('\n'),
+      'enthuse',
+    );
+    return { kinds: rows.map(({ kind }) => kind), unread: unread.map(({ line }) => line) };
+  };
+
+  it('was won where the money came back, and lost where it went out', () => {
+    expect(
+      kinds(
+        'E1,01/12/2026,Dispute,-40.00,-55.00,po_1,03/12/2026',
+        'E2,01/12/2026,Dispute,40.00,40.00,po_1,03/12/2026',
+        'E3,01/12/2026,Dispute,40.00,-40.00,po_1,03/12/2026',
+      ),
+    ).toEqual({ kinds: ['dispute', 'dispute_won', 'dispute'], unread: [] });
+  });
+
+  it('is asked about where nothing in the file is below zero', () => {
+    expect(
+      kinds(
+        'E1,01/12/2026,Payment,20.00,19.00,po_1,03/12/2026',
+        'E2,01/12/2026,Dispute,40.00,40.00,po_1,03/12/2026',
+        'E3,01/12/2026,Refund,10.00,10.00,po_1,03/12/2026',
+      ),
+    ).toEqual({ kinds: ['payment', 'refund'], unread: [3] });
+  });
+});
+
 describe('rows with no payout', () => {
   const { rows } = read(
     [

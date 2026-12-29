@@ -19,6 +19,7 @@ import {
   refuse,
   Select,
   Tag,
+  TextField,
   useAction,
   useCan,
   useLoad,
@@ -27,7 +28,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column, FoundParty } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { paymentShowLabels, paymentShows } from '../contracts/index.ts';
 import type { GiftBrief, PaymentRow } from '../contracts/index.ts';
@@ -37,6 +38,7 @@ import {
   leavePaymentsOut,
   takeGiftOut,
   loadPayments,
+  loadGivenBack,
   loadSameAmount,
   matchPayment,
   recordPayments,
@@ -204,6 +206,84 @@ function MatchDialog({
   );
 }
 
+/** How long after the last key a search is sent. */
+const TYPING_MS = 250;
+
+/** Says which gift some money went back from, where the payment itself was never read. */
+function GivenBackDialog({
+  row,
+  onClose,
+  onDone,
+}: {
+  row: PaymentRow;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [words, setWords] = useState('');
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAsked(words.trim());
+    }, TYPING_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [words]);
+  const { state, retry } = useLoad(loadGivenBack, `${row.id} ${asked}`);
+  const [giftId, setGiftId] = useState('');
+  const form = useSubmit(['giftId'], async () => {
+    if (giftId === '') refuse('giftId', 'Choose the gift this money went back from.');
+    await matchPayment(row.id, giftId);
+    onDone();
+  });
+  return (
+    <FormDialog
+      title={`${money(-row.amountMinor, row.currency)} that went back on ${formatDate(row.takenOn)}`}
+      description="Choose the gift you recorded that it went back from. That gift is taken out, or made smaller where only part of it went back."
+      submit="Put this gift right"
+      form={form}
+      onClose={onClose}
+    >
+      <TextField
+        form={form}
+        id="words"
+        label="Find the gift by its donor or reference"
+        optional
+        value={words}
+        onChange={setWords}
+      />
+      <WhenLoaded state={state} label="Loading gifts" retry={retry}>
+        {({ gifts, total }) =>
+          gifts.length === 0 ? (
+            <Nothing>
+              No gift fits. It has to be in the same currency, no smaller than what went back, and
+              from before then. One that came from another payment is not offered.
+            </Nothing>
+          ) : (
+            <ChoiceField
+              form={form}
+              id="giftId"
+              label="The gift"
+              hint={
+                total > gifts.length
+                  ? `These are the latest ${String(gifts.length)} of ${String(total)}. Search to find an earlier one.`
+                  : 'Latest first.'
+              }
+              value={gifts.some(({ id }) => id === giftId) ? giftId : ''}
+              onChange={setGiftId}
+              options={gifts.map((gift) => ({
+                value: gift.id,
+                label: `${formatDate(gift.receivedOn)}, ${giftWords(gift)}${gift.reference === null ? '' : `, ${gift.reference}`}${gift.voidReason === null ? '' : ', taken out by hand'}`,
+              }))}
+              none="Choose a gift"
+            />
+          )
+        }
+      </WhenLoaded>
+    </FormDialog>
+  );
+}
+
 /** What somebody said a payment is for, or what its connection says. */
 function ItIsFor({
   row: { match },
@@ -265,7 +345,9 @@ function BackWords({
         the gift out by hand first.
       </>
     ),
-    unknown: <>The payment it belongs to is not here. If it was a gift, change that by hand.</>,
+    unknown: (
+      <>The payment it belongs to is not here. If you recorded it by hand, choose that gift.</>
+    ),
   }[effect];
   return (
     <span className="flex min-w-56 flex-col gap-1 whitespace-normal">
@@ -320,6 +402,7 @@ function List({
   const [said, setSaid] = useState<Readonly<Record<string, Choice>>>({});
   const [open, setOpen] = useState<PaymentRow | null>(null);
   const [matching, setMatching] = useState<PaymentRow | null>(null);
+  const [givingBack, setGivingBack] = useState<PaymentRow | null>(null);
   const choiceOf = (row: PaymentRow): Choice => said[row.id] ?? firstChoice(row, mayAdd);
   const say = (row: PaymentRow, choice: Choice) => {
     setSaid((now) => ({ ...now, [row.id]: choice }));
@@ -365,7 +448,23 @@ function List({
       key: 'becomes',
       header: 'What it is',
       cell: (row) => {
-        if (row.back !== null) return <BackWords back={row.back} currency={row.currency} />;
+        if (row.back !== null) {
+          return (
+            <span className="flex flex-col items-start gap-1.5">
+              <BackWords back={row.back} currency={row.currency} />
+              {row.back.effect === 'unknown' && row.status === 'waiting' && (
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setGivingBack(row);
+                  }}
+                >
+                  Choose the gift it went back from
+                </Button>
+              )}
+            </span>
+          );
+        }
         if (!cameIn(row)) return paymentStateColumn.cell(row);
         const choice = choiceOf(row);
         const person = personIn(row, mayAdd);
@@ -621,6 +720,19 @@ function List({
           onDone={(choice) => {
             say(open, choice);
             setOpen(null);
+          }}
+        />
+      )}
+      {givingBack !== null && (
+        <GivenBackDialog
+          row={givingBack}
+          onClose={() => {
+            setGivingBack(null);
+          }}
+          onDone={() => {
+            setGivingBack(null);
+            action.say('1 gift put right.');
+            onDone();
           }}
         />
       )}

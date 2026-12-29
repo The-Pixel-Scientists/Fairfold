@@ -188,6 +188,45 @@ const tries: Record<string, (client: Client) => Promise<string>> = {
       claimLineRow(tenant, clerk.id, { claim: next, gift, declaration, donor }),
     );
   },
+  'a claim on a gift whose bar was lifted after the site claimed on it': async (client) => {
+    const { next, declaration } = await claimedAndBack(client);
+    const gift = await aGift(client);
+    const file = await add(client, 'gift_import', {
+      tenant_id: tenant.id,
+      file_name: 'december.csv',
+      gifts: 1,
+      platform: 'justgiving',
+      method_key: 'platform',
+      claims_gift_aid: true,
+      created_by: clerk.id,
+    });
+    const row = {
+      platform: 'justgiving',
+      source_id: null,
+      import_id: file,
+      payment_ref: `D-${randomUUID()}`,
+      fee_minor: 0,
+    };
+    const paid = await add(client, 'payment', paymentRow(tenant, '', row));
+    await change(client, 'payment', paid, recordedAs(gift), true);
+    await add(
+      client,
+      'payment',
+      paymentRow(tenant, '', {
+        ...row,
+        kind: 'gift_aid',
+        amount_minor: 1_250,
+        status: 'none',
+        payer_name: '',
+        payer_email: '',
+      }),
+    );
+    return adding(
+      client,
+      'claim_line',
+      claimLineRow(tenant, clerk.id, { claim: next, gift, declaration, donor }),
+    );
+  },
   'a claim on a gift that was taken out': async (client) => {
     const { next, declaration } = await claimedAndBack(client);
     const gift = await aGift(client);

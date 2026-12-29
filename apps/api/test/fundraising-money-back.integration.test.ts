@@ -158,8 +158,16 @@ const takeFile = (rows: PaymentFileRow[]) =>
 const take = (...rows: PaymentFileRow[]) => answer<PaymentFileTaken>(takeFile(rows), 201);
 const deposits = async () =>
   (await answer<DepositList>(call('GET', '/deposits?show=all'))).deposits;
-const payments = async (query = '?show=all') =>
-  (await answer<PaymentList>(call('GET', `/gift-payments${query}`))).payments;
+const payments = async (query = '?show=all') => {
+  const found: PaymentRow[] = [];
+  for (let page = 1; ; page += 1) {
+    const { payments: some, total } = await answer<PaymentList>(
+      call('GET', `/gift-payments${query}&page=${String(page)}`),
+    );
+    found.push(...some);
+    if (some.length === 0 || found.length >= total) return found;
+  }
+};
 const payment = async (reference: string): Promise<PaymentRow> => {
   // A refund's own reference has what it is after it.
   const every = await payments();
@@ -447,7 +455,147 @@ describe('a refund two files tell of', () => {
   });
 });
 
+describe('a donation whose refund or Gift Aid was read first', () => {
+  it('is taken in all the same when a later file has it', async () => {
+    await take(back('Y1', 'Y1', 5000));
+    await take(row('Y2', { kind: 'gift_aid', amountMinor: 1250 }));
+    expect(await take(row('Y1'), row('Y2'), row('Y3'))).toMatchObject({ taken: 3 });
+    const kinds = (await payments())
+      .filter(({ reference }) => /^Y[12]/.test(reference))
+      .map(({ kind }) => kind);
+    expect(kinds.filter((kind) => kind === 'payment')).toHaveLength(2);
+    expect((await payment('Y1')).kind).toBe('payment');
+  });
+});
+
+describe('a file read again', () => {
+  it('is refused in another currency, in words', async () => {
+    await take(row('V5'));
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE app.tenant SET award_currencies = ARRAY['GBP', 'EUR'] WHERE id = $1", [
+        t.tenantA.id,
+      ]),
+    );
+    const again = {
+      fileName: 'december.csv',
+      platform: 'justgiving',
+      currency: 'EUR',
+      methodKey: 'platform',
+      campaignId: null,
+      fundId: null,
+      claimsGiftAid: false,
+      receipts: false,
+      rows: [row('V5'), row('V6')],
+    };
+    await refused(call('POST', '/payment-files', again), fundraisingRefusals.fileCurrency);
+  });
+});
+
+describe('money that went back from a gift nobody read the payment of', () => {
+  it('takes the gift out on the day it went back, and the payout takes it from the bank', async () => {
+    const byHand = await give({ amountMinor: 7100, methodKey: 'transfer', fundId: hall });
+    const paid = await give({ amountMinor: 7100, methodKey: 'transfer', receivedOn: on(2) });
+    const before = await fundNet(hall);
+    const payout = { reference: 'PU1', on: on(3) };
+    await take(back('U1R', 'U1', 7100, { payout }), row('U2', { amountMinor: 9000, payout }));
+    const went = await payment('U1R');
+    expect(went.back?.effect).toBe('unknown');
+    const offered = await answer<GiftList>(call('GET', `/gifts?payment=${went.id}`));
+    const ids = offered.gifts.map(({ id }) => id);
+    expect(ids).toContain(byHand.id);
+    // It came in after this money had gone back.
+    expect(ids).not.toContain(paid.id);
+    const path = `/gift-payments/${went.id}/match`;
+    await refused(call('POST', path, { giftId: paid.id }), fundraisingMessages.returnGift, 400);
+    await answer(call('POST', path, { giftId: byHand.id }));
+    expect(await gift(byHand.id)).toMatchObject({ voidReason: 'refunded', givenBackOn: on(6) });
+    expect(await payment('U1R')).toMatchObject({ status: 'recorded', gift: { id: byHand.id } });
+    await record('U2');
+    expect(await fundNet(hall)).toBe(before - 7100);
+    const told = await sums();
+    // It came in by itself, and went back inside the payout.
+    expect(told.filter(({ id }) => id === byHand.id)).toMatchObject([
+      { source: 'gift', netMinor: 7100 },
+    ]);
+    expect(told.find(({ reference }) => reference === 'PU1')?.netMinor).toBe(1900);
+  });
+
+  it('leaves the rest of the gift where part of it went back', async () => {
+    const byHand = await give({ amountMinor: 6400, methodKey: 'transfer', fundId: hall });
+    const before = await fundNet(hall);
+    await take(
+      back('U3R', 'U3', 1400, { payout: { reference: 'PU3', on: on(1) } }),
+      row('U4', { amountMinor: 3000, payout: { reference: 'PU3', on: on(1) } }),
+    );
+    const { id } = await payment('U3R');
+    await answer(call('POST', `/gift-payments/${id}/match`, { giftId: byHand.id }));
+    await record('U4');
+    expect(await fundNet(hall)).toBe(before - 1400);
+    const told = await sums();
+    expect(told.filter((sum) => sum.id === byHand.id)).toMatchObject([
+      { source: 'gift', netMinor: 6400 },
+    ]);
+    expect(told.find(({ reference }) => reference === 'PU3')?.netMinor).toBe(1600);
+  });
+
+  it('is only tied to a gift somebody had already taken out by hand', async () => {
+    const byHand = await give({ amountMinor: 8200, methodKey: 'transfer', fundId: hall });
+    await answer(takeOut(byHand.id, { reason: 'refunded', givenBackOn: on(7) }));
+    const before = await fundNet(hall);
+    await take(
+      back('U5R', 'U5', 8200, { payout: { reference: 'PU5', on: on(0) } }),
+      row('U6', { amountMinor: 9000, payout: { reference: 'PU5', on: on(0) } }),
+    );
+    const { id } = await payment('U5R');
+    const offered = await answer<GiftList>(call('GET', `/gifts?payment=${id}`));
+    expect(offered.gifts.map((each) => each.id)).toContain(byHand.id);
+    await answer(call('POST', `/gift-payments/${id}/match`, { giftId: byHand.id }));
+    await record('U6');
+    expect(await fundNet(hall)).toBe(before);
+    expect((await gift(byHand.id)).givenBackOn).toBe(on(7));
+    const told = await sums();
+    expect(told.filter((sum) => sum.id === byHand.id)).toMatchObject([{ source: 'gift' }]);
+    expect(told.find(({ reference }) => reference === 'PU5')?.netMinor).toBe(800);
+  });
+
+  it('is not tied by hand where the payment it went back from is here', async () => {
+    const byHand = await give({ amountMinor: 5000, methodKey: 'transfer' });
+    await take(row('U7'), back('U7R', 'U7', 5000));
+    const { id } = await payment('U7R');
+    await refused(
+      call('POST', `/gift-payments/${id}/match`, { giftId: byHand.id }),
+      fundraisingRefusals.paymentHasGift,
+    );
+  });
+});
+
 describe('Gift Aid the site paid', () => {
+  it('is not claimed again by somebody lifting the bar on the gift', async () => {
+    await take(row('A5', { giftAidMinor: 1250 }));
+    const made = await record('A5', { donorId: ada.id });
+    expect(made.giftAidBar).toBe('platform');
+    await refused(changeGift(made, { giftAidBar: null }), fundraisingRefusals.giftSiteClaims);
+    await answer(changeGift(made, { note: 'Rang to thank them.' }));
+    // One nobody claimed on can still be claimed by the charity.
+    await take(row('A6'));
+    const plain = await record('A6', { donorId: ada.id });
+    await answer(changeGift(plain, { giftAidBar: 'platform' }));
+    const now = await gift(plain.id);
+    expect(await answer<Gift>(changeGift(now, { giftAidBar: null }))).toMatchObject({
+      giftAidBar: null,
+    });
+  });
+
+  it('bars nothing where the same file says it went back again', async () => {
+    await take(row('A7'));
+    const made = await record('A7', { donorId: ada.id });
+    await take(
+      row('A7', { kind: 'gift_aid', amountMinor: 1250 }),
+      row('A7', { kind: 'gift_aid_back', amountMinor: 1250 }),
+    );
+    expect((await gift(made.id)).giftAidBar).toBeNull();
+  });
+
   it('keeps a gift off a claim though its payment is recorded afterwards', async () => {
     await take(row('A1'));
     await take(row('A1', { kind: 'gift_aid', amountMinor: 1250 }));

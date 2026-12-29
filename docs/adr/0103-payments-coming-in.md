@@ -102,6 +102,11 @@ Options 3, 5 and 7 (migration 0505).
 - Money won back in a dispute is a payment again, from the same donor. So is a
   refund that the service could not send. A refund that was only asked for, or was
   cancelled before it went, never comes in.
+- Money can go back from a payment that was never read, because it was paid
+  before the first day asked for. A person says which gift it was, and that gift
+  is given back in the same way.
+- A giving site's file says which way a dispute went only by its sign. Where the
+  file has nothing below zero, the row is left out and listed, and never guessed.
 - A refund has the day it left. Where a file gives only the day of the donation,
   that is the day of the payout it was taken out of.
 - Saying that a payment was not a gift takes out the gift it was recorded as only

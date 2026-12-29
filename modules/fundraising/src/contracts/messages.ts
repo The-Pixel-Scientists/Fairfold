@@ -35,6 +35,8 @@ export const fundraisingMessages = {
   askCurrency: 'This ask is in another currency. Choose one in the same currency.',
   donor: 'Choose a person or an organisation from the search results.',
   receivedOn: 'Enter the day it came in, which cannot be after today.',
+  returnGift:
+    'Choose a gift this money could have gone back from: in the same currency, no smaller, and from before it went back.',
   giftAlike:
     'A gift like this is recorded already, with the same amount and day. If this is another one, say so below and record it again.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
@@ -208,9 +210,15 @@ export const fundraisingRefusals = {
   paymentGiftTaken: 'That gift already belongs to another payment.',
   paymentDiffers:
     'What went back does not fit the gift, because it is more than the gift or in another currency. Take the gift out by hand, then put this right.',
+  paymentHasGift:
+    'The payment this went back from is here, so what it does to the gift is worked out. Put the gift right instead.',
   paymentClaimed:
     'You have claimed Gift Aid on that gift, and the giving site claims it too. Take the gift out, then record this payment instead.',
   fileTaken: 'Every row of this file is here already.',
+  fileCurrency:
+    'Some rows of this file are here already in another currency. Check the currency you chose for the file.',
+  giftSiteClaims:
+    'The giving site has claimed Gift Aid on this gift, and HMRC pays it once. So it stays off your own claims.',
   giftHasPayment:
     'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
   giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',
@@ -227,7 +235,7 @@ export const fundraisingRefusals = {
   paidInClaimed:
     'Gift Aid was claimed on small donations in this paying-in, so it stays as it is. If the claim has not been sent, take them off it first.',
   paidInSent:
-    'This paying-in was sent to your accounts package. Void it there first. Fairfold looks once a day, and lets you undo it here once it has seen that.',
+    'This paying-in has gone to your accounts package. If it went in an accounts file, take that file back first. If it went to a linked package, void it there. Fairfold looks once a day, and lets you undo it here once it has seen that.',
   paidInMistake:
     'A payout is the service’s own record, so it stays. Only a paying-in made up here can be undone.',
 } as const;

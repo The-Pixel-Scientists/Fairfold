@@ -10,6 +10,7 @@ import { currencyOf, splitMinor, todayIn, type Currency } from '@pixel-scientist
 
 import {
   arrivalOf,
+  incomingKinds,
   paymentPlatformLabels,
   taxOn,
   type PaymentKind,
@@ -577,11 +578,13 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
     words.methods.filter((method) => arrivalOf(method) === 'alone').map(({ key }) => key),
   );
   // A payout brings these to the bank, and takes back what went back.
-  const throughService = db
+  const service = db
     .selectFrom('fundraising.payment')
     .select('gift_id')
     .where('gift_id', 'is not', null)
     .where((eb) => eb.or([eb('source_id', 'is not', null), eb('deposit_id', 'is not', null)]));
+  // One that came in by itself can still go back through the service that took it.
+  const broughtIn = service.where('kind', 'in', [...incomingKinds]);
   const byItself = await cameIn(tx)
     .select((eb) => [
       'id',
@@ -594,7 +597,7 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
     .where('replaces_id', 'is', null)
     .where('deposit_id', 'is', null)
     .where('method_key', 'in', [...alone, ''])
-    .where('id', 'not in', throughService)
+    .where('id', 'not in', broughtIn)
     .orderBy('received_on')
     .orderBy('id')
     .execute();
@@ -630,7 +633,7 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
     moved.length === 0
       ? []
       : (
-          await throughService
+          await service
             .where(
               'gift_id',
               'in',

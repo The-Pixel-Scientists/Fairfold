@@ -211,6 +211,9 @@ choose **Put 1 gift right**.
   cannot say what is left. Take the gift out by hand first, then put it right.
 - If the service then could not send a refund, and kept the money or gave it back to
   you, that comes in again as **Money returned to you**.
+- If the payment itself was never read, because it was paid before the first day you
+  asked for, choose **Choose the gift it went back from** and pick the gift you
+  recorded by hand. That gift is then taken out, or made smaller, like any other.
 
 You cannot mark money that went back as **Not gifts** while its gift still counts
 it. If the donor has been erased, what is left of a gift names nobody.
@@ -255,13 +258,22 @@ they are. A file has one currency, which must be one your organisation uses.
 
 A file can hold part of a payout, because a report downloaded halfway through a
 payout has only what was in it by then. Take in a later report and the rest joins the
-payout, even one that was matched, until it has gone to your accounts package. If you
-have already paid some of its gifts in by hand, Fairfold
+payout, even one that was matched, until it has gone to your accounts package. After
+that, take the accounts file back first, or void the payout in a linked package. Then
+enter the new sum in a linked package yourself, because Fairfold does not send a
+payout twice.
+
+If you have already paid some of its gifts in by hand, Fairfold
 refuses the file and says which paying-in to undo.
 
 A day such as 03/04/2027 is read as 3 April. If any day can only be written month
 first, the page warns you, because the others may be wrong too. Amounts written with
 a comma before the pence, such as 12,50, are not read.
+
+A dispute can be lost or won. Fairfold goes by the minus sign: below zero, the money
+went out, and above zero it came back to you. If nothing in the file is below zero,
+it cannot tell, so it leaves the dispute out and lists its line. Look that one up on
+the site.
 
 Tickets and merchandise in an Enthuse file are no gift. They count towards the
 payout, so that it matches your bank, and never become a donation.
@@ -275,6 +287,7 @@ you** and never join your own claims.
 If you had already claimed Gift Aid on a gift when a file says the site claimed it
 too, HMRC has paid twice. Fairfold gives your part back on your next claim, and the
 gift stays. If the gift is on a claim you are making up, take it off the claim first.
+Nobody can put such a gift back on your own claims by changing it.
 
 When a donation is refunded, the site can take back the Gift Aid it had paid. That
 shows in the payout as Gift Aid below zero, and comes off the same fund.
@@ -344,8 +357,9 @@ paying-in** on its page puts the gifts back. You cannot undo it once:
 
 - one of the gifts in it was taken out;
 - small donations in it are on a claim;
-- it was sent to your accounts package. Void it there first. Fairfold looks once a
-  day, and lets you undo it once it has seen that.
+- it has gone to your accounts package. If it went in an accounts file, take that
+  file back first. If it went to a linked package, void it there. Fairfold looks once
+  a day, and lets you undo it once it has seen that.
 
 ### What your accounts see
 
