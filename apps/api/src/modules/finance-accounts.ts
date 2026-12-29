@@ -72,6 +72,7 @@ export function accountsParts(deps: ModuleDependencies): AccountsParts {
         programme: award.programme,
         currency: award.currency,
         liabilityMinor: award.amountMinor - award.contingentMinor,
+        contingentMinor: award.contingentMinor,
         instalmentIds: award.flows
           .filter((flow) => flow.state !== 'returned')
           .map((flow) => flow.id),

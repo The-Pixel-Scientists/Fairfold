@@ -377,6 +377,10 @@ const incomeKind = ({ netMinor }: AccountsIncome): AccountsKind =>
 
 const cut = (words: string): string => cutTo(words.trim(), 300);
 
+/** Beside an award that has an instalment waiting on a condition: the accounts hold only what is owed whatever happens. */
+export const LEAVES_OUT_CONDITIONAL =
+  'Only what you are bound to pay: the part that depends on a condition is left out until it is met.';
+
 /** Everything that stands in Fairfold and has not been sent or left out, in the order it happened. */
 export function entriesOf(
   facts: Facts,
@@ -467,6 +471,10 @@ export function entriesOf(
         currency: award.currency,
         down: change < 0,
         ...fromAward(award),
+        // The figure is lower than the award every other screen shows, so the record says why.
+        ...(award.contingentMinor > 0 && {
+          detail: cut(`${award.programme.title}. ${LEAVES_OUT_CONDITIONAL}`),
+        }),
         to: 'cost',
       });
     }

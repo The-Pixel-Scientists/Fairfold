@@ -235,6 +235,8 @@ export interface AccountsAward {
   readonly currency: string;
   /** What is owed on it whatever happens: its amount, less what waits on a condition. */
   readonly liabilityMinor: number;
+  /** The part that waits on a condition, which the accounts are not told of until it is met. */
+  readonly contingentMinor: number;
   /** The ids of its instalments, which its payments name as their source. */
   readonly instalmentIds: readonly string[];
   /** The repayments recorded on it. */
