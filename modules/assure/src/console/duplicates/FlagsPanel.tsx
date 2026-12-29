@@ -46,7 +46,7 @@ const columnsFor = (
     header: 'Status',
     cell: (flag) =>
       flag.dismissal === null ? (
-        <Tag tone="warning">Open</Tag>
+        <Tag tone="info">Open</Tag>
       ) : (
         <span className="flex flex-col">
           <Tag tone="neutral">Dismissed</Tag>
