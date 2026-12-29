@@ -158,6 +158,10 @@ want, up to 200 at a time, and choose **Send**.
 - **Leave out** is for something already in your accounts. Say why. You can
   put it back later.
 - If an award changes after you sent it, the difference shows as ready.
+- An award is sent at what you are bound to pay. An instalment that depends on
+  a condition is left out, so the figure can be lower than the award on the
+  grant's own page, and the record says so. When the condition is met, the
+  instalment shows as a change to the award, ready to send.
 
 ## Make a file
 

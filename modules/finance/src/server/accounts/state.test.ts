@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { AccountsLinkSettings } from '../../contracts/index.ts';
 import type { AccountsIncome } from '../context.ts';
-import { differencesIn, entriesOf, type Facts, type KeptRecord } from './state.ts';
+import {
+  LEAVES_OUT_CONDITIONAL,
+  differencesIn,
+  entriesOf,
+  type Facts,
+  type KeptRecord,
+} from './state.ts';
 
 const settings: AccountsLinkSettings = {
   startOn: '2026-04-01',
@@ -40,6 +46,7 @@ const facts = (liabilityMinor: number): Facts => ({
       programme: { id: 'youth', title: 'Young Makers Fund' },
       currency: 'GBP',
       liabilityMinor,
+      contingentMinor: 0,
       instalmentIds: [],
       repayments: [],
     },
@@ -101,6 +108,28 @@ describe('an award and the changes to it', () => {
       { turn: 2, dated: TODAY, amountMinor: 200, down: false },
     ]);
     expect(offered(1200, kept(1, AWARDED, 1000), change)).toEqual([]);
+  });
+
+  it('says when a part that depends on a condition is left out of its figure', () => {
+    const all = facts(637_500);
+    const [award] = all.awards;
+    if (award === undefined) throw new Error('No award.');
+    const whole = entriesOf(all, settings, [], new Map());
+    expect(whole.map(({ amountMinor, detail }) => ({ amountMinor, detail }))).toEqual([
+      { amountMinor: 637_500, detail: 'Young Makers Fund' },
+    ]);
+    const conditional = { ...all, awards: [{ ...award, contingentMinor: 212_500 }] };
+    expect(
+      entriesOf(conditional, settings, [], new Map()).map(({ amountMinor, detail }) => ({
+        amountMinor,
+        detail,
+      })),
+    ).toEqual([
+      {
+        amountMinor: 637_500,
+        detail: `Young Makers Fund. ${LEAVES_OUT_CONDITIONAL}`,
+      },
+    ]);
   });
 
   it('takes its own place again where it was taken back and a change to it stands', () => {
