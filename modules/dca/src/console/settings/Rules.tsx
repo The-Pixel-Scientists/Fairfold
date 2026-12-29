@@ -139,7 +139,7 @@ export function Rules({
       header: 'Worth',
       rowHeader: true,
       cell: (rule) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {worth(rule)}
           {rule.note !== '' && (
             <span className="block text-sm font-normal text-muted">{rule.note}</span>

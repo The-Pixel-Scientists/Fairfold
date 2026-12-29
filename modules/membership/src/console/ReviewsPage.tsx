@@ -27,7 +27,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     header: 'Review',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-72 whitespace-normal">
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={reviewPath(row.id)}>{row.title}</Link>
         <span className="block text-sm text-muted">
           {`Of ${formatDevelopmentYear(row.startsOn, row.endsOn)}`}

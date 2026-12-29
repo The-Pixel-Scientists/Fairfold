@@ -43,7 +43,7 @@ const columns: readonly Column<ToThank>[] = [
     header: 'Donor',
     rowHeader: true,
     cell: (row) => (
-      <span className="flex min-w-44 flex-col items-start gap-1 whitespace-normal">
+      <span className="flex min-w-44 flex-col items-start gap-1 wrap-anywhere whitespace-normal">
         <SupporterLink supporter={row.donor} />
         {row.late && <Tag tone="danger">Late</Tag>}
         {row.first && <Tag tone="info">First gift</Tag>}
@@ -55,7 +55,7 @@ const columns: readonly Column<ToThank>[] = [
     key: 'gifts',
     header: 'Gifts to thank for',
     cell: (row) => (
-      <ul className="flex min-w-52 flex-col gap-1 whitespace-normal">
+      <ul className="flex min-w-52 flex-col gap-1 wrap-anywhere whitespace-normal">
         {row.gifts.slice(0, GIFTS_SHOWN).map((gift) => (
           <li key={gift.id}>
             <Link to={giftPath(gift.id)}>

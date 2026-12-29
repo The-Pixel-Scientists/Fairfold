@@ -202,7 +202,7 @@ function Events({ member }: { member: Member }) {
       header: 'Event',
       rowHeader: true,
       cell: (row) => (
-        <span className="block max-w-72 whitespace-normal">
+        <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
           <Link to={eventPath(row.eventId)}>{row.title}</Link>
         </span>
       ),

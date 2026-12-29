@@ -53,7 +53,10 @@ const columns: readonly Column<VolunteerSummary>[] = [
       ) : (
         <ul className="flex flex-col gap-1">
           {row.roles.map((role) => (
-            <li key={role.id} className="flex flex-wrap items-center gap-2 whitespace-normal">
+            <li
+              key={role.id}
+              className="flex flex-wrap items-center gap-2 min-w-32 wrap-anywhere whitespace-normal"
+            >
               <Link to={rolePath(role.id)}>{role.title}</Link>
               <Tag tone={stageTones[role.stage.kind]}>{role.stage.name}</Tag>
             </li>

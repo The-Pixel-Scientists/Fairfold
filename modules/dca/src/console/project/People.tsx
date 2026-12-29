@@ -201,7 +201,7 @@ const dates = (from: string | null, to: string | null): string =>
 
 /** What someone does on the project, and between which days. */
 const Role = ({ role, fromOn, toOn }: Pick<TeamMember, 'role' | 'fromOn' | 'toOn'>) => (
-  <span className="block min-w-32 whitespace-normal">
+  <span className="block min-w-32 wrap-anywhere whitespace-normal">
     {role.label}
     <span className="block text-sm text-muted">{dates(fromOn, toOn)}</span>
   </span>
@@ -216,7 +216,7 @@ export function Partners({ project, offered, editable, onSaved }: PartProps) {
       header: 'Partner',
       rowHeader: true,
       cell: ({ party, note }) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {party.name}
           {note !== '' && <span className="block text-sm font-normal text-muted">{note}</span>}
         </span>

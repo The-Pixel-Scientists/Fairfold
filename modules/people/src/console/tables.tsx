@@ -43,7 +43,7 @@ export const vacancyColumns = (
     header: 'Job',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-80 whitespace-normal">
+      <span className="block min-w-48 max-w-80 wrap-anywhere whitespace-normal">
         <Link to={vacancyPath(row.id)}>{row.title}</Link>
         {(row.reference !== '' || row.posts > 1) && (
           <span className="block text-sm text-muted">
@@ -118,7 +118,7 @@ export const candidateColumns = (timeZone: string): readonly Column<CandidateSum
     key: 'vacancy',
     header: 'Job',
     cell: (row) => (
-      <span className="block max-w-72 whitespace-normal">
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={vacancyPath(row.vacancy.id)}>{row.vacancy.name}</Link>
       </span>
     ),
@@ -163,7 +163,7 @@ export const slotColumns = (timeZone: string): readonly Column<Slot>[] => [
     header: 'When',
     rowHeader: true,
     cell: (row) => (
-      <span className="block whitespace-normal">
+      <span className="block min-w-32 wrap-anywhere whitespace-normal">
         {formatInterview(row, timeZone)}
         {row.place !== '' && (
           <span className="block text-sm text-muted [overflow-wrap:anywhere]">{row.place}</span>
@@ -185,7 +185,7 @@ export const slotColumns = (timeZone: string): readonly Column<Slot>[] => [
     key: 'job',
     header: 'Job',
     cell: (row) => (
-      <span className="block max-w-72 whitespace-normal">
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={vacancyPath(row.vacancy.id)}>{row.vacancy.name}</Link>
         <span className="block text-sm text-muted">{row.stage.name}</span>
       </span>

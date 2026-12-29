@@ -201,7 +201,7 @@ function Charts({ figures }: { figures: Figures }) {
                 header: 'Job',
                 rowHeader: true,
                 cell: (row) => (
-                  <span className="block max-w-80 whitespace-normal">
+                  <span className="block max-w-80 min-w-32 wrap-anywhere whitespace-normal">
                     <Link to={vacancyPath(row.id)}>{row.title}</Link>
                   </span>
                 ),

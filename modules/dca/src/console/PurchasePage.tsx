@@ -250,7 +250,7 @@ function Quotes({
       header: 'Supplier',
       rowHeader: true,
       cell: (quote) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {quote.supplier.name}{' '}
           {purchase.quoteList.length > 1 && quote.amountMinor === lowest && (
             <Tag tone="success">Lowest</Tag>
@@ -385,7 +385,7 @@ const approvalColumns = (purchase: Purchase): readonly Column<PurchaseApproval>[
     header: 'Supplier',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-56 whitespace-normal">
+      <span className="block min-w-56 wrap-anywhere whitespace-normal">
         {row.supplier.name}, {money(row.amountMinor, purchase.currency)}
         <span className="block text-sm font-normal text-muted">{row.reason}</span>
         {row.warnings.length > 0 && (

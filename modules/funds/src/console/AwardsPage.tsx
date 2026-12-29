@@ -27,7 +27,7 @@ const columns: readonly Column<Use>[] = [
     header: 'Award or project',
     rowHeader: true,
     cell: (use) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={awardFundsPath(use.id)}>{use.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {[use.programme?.title ?? fundUseLabels[use.use], use.closed ? 'Closed' : null]
@@ -50,7 +50,7 @@ const columns: readonly Column<Use>[] = [
       use.funds.length === 0 ? (
         <None />
       ) : (
-        <ul className="min-w-48 whitespace-normal">
+        <ul className="min-w-48 wrap-anywhere whitespace-normal">
           {use.funds.map((share) => (
             <li key={share.fundId}>
               {share.fundName}{' '}

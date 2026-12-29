@@ -131,7 +131,7 @@ export function Declarations({
       key: 'covers',
       header: 'Covers',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {covers(row)}
           {row.keepUntil !== null && (
             <span className="block text-sm text-muted">
@@ -158,7 +158,7 @@ export function Declarations({
         person === null ? (
           <span className="text-muted">Removed when its time was up</span>
         ) : (
-          <span className="block min-w-40 whitespace-normal">
+          <span className="block min-w-40 wrap-anywhere whitespace-normal">
             {[person.title, person.firstName, person.lastName].filter(Boolean).join(' ')}
             <span className="block text-sm text-muted">
               {[person.house, person.address, person.postcode].filter(Boolean).join(', ')}
@@ -171,7 +171,7 @@ export function Declarations({
       key: 'wording',
       header: 'What they agreed to',
       cell: (row) => (
-        <span className="block max-w-prose min-w-48 text-sm whitespace-normal">
+        <span className="block max-w-prose min-w-48 text-sm wrap-anywhere whitespace-normal">
           <LongText label="what they agreed to">{row.wording}</LongText>
         </span>
       ),

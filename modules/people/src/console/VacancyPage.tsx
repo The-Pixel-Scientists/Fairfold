@@ -461,7 +461,7 @@ function Choosing({
               header: 'Criterion',
               rowHeader: true,
               cell: (row) => (
-                <span className="block min-w-56 max-w-xl whitespace-normal">
+                <span className="block min-w-56 max-w-xl wrap-anywhere whitespace-normal">
                   {row.name}
                   {row.guidance !== '' && (
                     <span className="block whitespace-pre-line text-sm text-muted">

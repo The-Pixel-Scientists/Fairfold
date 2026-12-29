@@ -25,7 +25,7 @@ export const purchaseColumns = (own = false): readonly Column<PurchaseRow>[] => 
     header: 'Purchase',
     rowHeader: true,
     cell: (purchase) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={purchasePath(purchase.id)}>{purchase.title}</Link>
         <span className="block text-sm font-normal text-muted">{purchase.category.label}</span>
         {!own && <For project={purchase.project} />}
@@ -52,7 +52,9 @@ export const purchaseColumns = (own = false): readonly Column<PurchaseRow>[] => 
       purchase.supplier === null ? (
         <None words="Not chosen" />
       ) : (
-        <span className="block min-w-32 whitespace-normal">{purchase.supplier.name}</span>
+        <span className="block min-w-32 wrap-anywhere whitespace-normal">
+          {purchase.supplier.name}
+        </span>
       ),
   },
   {
@@ -83,7 +85,7 @@ export const contractColumns = (own = false): readonly Column<ContractRow>[] => 
     header: 'Contract',
     rowHeader: true,
     cell: (contract) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={contractPath(contract.id)}>{contract.title}</Link>
         <span className="block text-sm font-normal text-muted">
           {contract.reference}, with {contract.supplier.name}
@@ -160,7 +162,7 @@ export const supportColumns = (own = false): readonly Column<Support>[] => [
     header: 'Grantee',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">
         {row.grantee.name}
         {row.grant !== null && (
           <span className="block text-sm font-normal text-muted">{row.grant.title}</span>
@@ -172,7 +174,7 @@ export const supportColumns = (own = false): readonly Column<Support>[] => [
     key: 'what',
     header: 'Help given',
     cell: (row) => (
-      <span className="block min-w-56 whitespace-normal">
+      <span className="block min-w-56 wrap-anywhere whitespace-normal">
         <Tag tone="info">{row.kind.label}</Tag>
         <span className="mt-1 block whitespace-pre-line">{row.note}</span>
         {!own && row.project !== null && (

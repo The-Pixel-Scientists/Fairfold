@@ -169,7 +169,7 @@ export function WordLists({ settings, canManage, action, onSaved }: SettingsPart
       header: 'Name',
       rowHeader: true,
       cell: (word) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {word.label} {word.archived && <Tag tone="neutral">Archived</Tag>}
           {word.description !== undefined && word.description !== '' && (
             <span className="block text-sm font-normal text-muted">{word.description}</span>

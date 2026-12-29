@@ -303,7 +303,7 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
       header: 'Donor',
       rowHeader: true,
       cell: (line) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {line.donor === null ? (
             <span className="text-muted">Name removed when its time was up</span>
           ) : (

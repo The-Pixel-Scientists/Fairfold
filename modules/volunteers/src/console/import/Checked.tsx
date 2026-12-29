@@ -158,7 +158,7 @@ export function Checked({
       key: 'who',
       header: 'In the file',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {row.name === '' ? <span className="text-muted">No name</span> : row.name}
           {row.email !== '' && (
             <span className="block text-sm break-all text-muted">{row.email}</span>
@@ -170,7 +170,7 @@ export function Checked({
       key: 'role',
       header: 'Role',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {row.role.title}
           <span className="block text-sm text-muted">Since {formatDay(row.sinceOn)}</span>
         </span>
@@ -209,7 +209,7 @@ export function Checked({
       key: 'notes',
       header: 'What we found',
       cell: (row) => (
-        <span className="flex min-w-44 flex-col items-start gap-1 text-sm whitespace-normal">
+        <span className="flex min-w-44 flex-col items-start gap-1 text-sm wrap-anywhere whitespace-normal">
           {row.stop !== null && <Tag tone="warning">{row.stop}</Tag>}
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
           {row.found.by === 'several' && (

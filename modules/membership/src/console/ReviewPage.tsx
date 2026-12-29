@@ -147,7 +147,7 @@ function ReviewView({ initial }: { initial: Review }) {
       header: 'Member',
       rowHeader: true,
       cell: (row) => (
-        <span className="block max-w-64 whitespace-normal">
+        <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
           <Link to={memberDevelopmentPath(row.member.id, year)}>{nameOf(row.member.party)}</Link>
           {row.member.number !== null && (
             <span className="block text-sm text-muted">{row.member.number}</span>

@@ -24,7 +24,7 @@ export const applicationColumns = (timeZone: string): readonly Column<Applicatio
     key: 'role',
     header: 'Role',
     cell: (row) => (
-      <span className="block max-w-64 whitespace-normal">
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={rolePath(row.role.id)}>{row.role.title}</Link>
       </span>
     ),
@@ -63,7 +63,7 @@ export const evidenceColumns: readonly Column<EvidenceEntry>[] = [
     key: 'requirement',
     header: 'What is asked for',
     cell: (row) => (
-      <span className="block max-w-64 whitespace-normal">
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
         {row.requirement.name}
         {row.level !== '' && <span className="block text-sm text-muted">{row.level}</span>}
       </span>
@@ -111,7 +111,11 @@ export const shiftColumns = (timeZone: string): readonly Column<ShiftSummary>[] 
   {
     key: 'role',
     header: 'Role',
-    cell: (row) => <span className="block max-w-64 whitespace-normal">{row.role.title}</span>,
+    cell: (row) => (
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
+        {row.role.title}
+      </span>
+    ),
   },
   {
     key: 'place',
@@ -120,7 +124,7 @@ export const shiftColumns = (timeZone: string): readonly Column<ShiftSummary>[] 
       row.place === '' ? (
         <None words="Not said" />
       ) : (
-        <span className="block max-w-56 whitespace-normal">{row.place}</span>
+        <span className="block max-w-56 min-w-32 wrap-anywhere whitespace-normal">{row.place}</span>
       ),
   },
   {

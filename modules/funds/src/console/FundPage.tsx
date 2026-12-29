@@ -315,7 +315,7 @@ function Uses({ fund }: { fund: Fund }) {
       header: 'Paid to',
       rowHeader: true,
       cell: (use) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           <Link to={awardFundsPath(use.id)}>{use.name}</Link>
           {use.programme !== null && (
             <span className="block text-sm font-normal text-muted">{use.programme.title}</span>
