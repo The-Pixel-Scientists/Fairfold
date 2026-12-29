@@ -137,6 +137,32 @@ describe('registry panel', () => {
     expect(screen.queryByRole('button', { name: /officers/ })).toBeNull();
   });
 
+  it('shows a register once when it has a copy on file but is not set up, with no refresh', async () => {
+    stubFetch({
+      [LOOKUPS]: {
+        status: 200,
+        body: {
+          snapshots: [snapshot(new Date().toISOString())],
+          neverLookedUp: [],
+          notSetUp: ['charity_commission', 'oscr'],
+        },
+      },
+    });
+    open(`/assure/organisations/${ORGANISATION}`);
+
+    expect(await screen.findByText(/From the Charity Commission register\. Fetched/)).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Charity Commission' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'OSCR' })).toBeTruthy();
+    expect(
+      screen.getByText(/^This register is not set up, so these details cannot be refreshed\./),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Refresh registry details from Charity Commission' }),
+    ).toBeNull();
+    const ids = [...document.querySelectorAll('h3[id^="registry-"]')].map((heading) => heading.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('has the screening too, for somebody who may not open the CRM record', async () => {
     const user = userEvent.setup();
     const SCREENING = `/console/parties/${ORGANISATION}/screening-runs`;
