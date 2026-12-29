@@ -2893,6 +2893,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List stories, newest first, with how many of the people in each have consent that holds */
@@ -2913,6 +2914,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List the stories published now, newest first, with their words */
@@ -2962,6 +2964,7 @@ export interface Routes {
         };
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** Make an event */

@@ -534153,7 +534153,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["mailings"],
                   "additionalProperties": false
@@ -539731,7 +539732,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["stories"],
                   "additionalProperties": false
@@ -549676,7 +549678,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["figures", "events"],
                   "additionalProperties": false
@@ -550770,7 +550773,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["events", "came", "spoke", "entries"],
                   "additionalProperties": false
@@ -586857,7 +586861,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["roles"],
                   "additionalProperties": false
