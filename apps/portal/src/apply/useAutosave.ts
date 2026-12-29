@@ -7,12 +7,15 @@
 // saving stops until the person chooses to load the latest answers.
 //
 // What is typed and not yet saved is also kept in this window (party/drafts.ts),
-// so a session that ends does not lose it.
+// so a session that ends does not lose it. A save refused because nobody is
+// signed in any more reads the session again, which sends the person to sign in
+// and back here, rather than telling them to check a connection that is fine.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import { saveApplicationAnswers } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
+import { useSession } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -56,6 +59,7 @@ export function useAutosave(application: Application): Autosave {
   const { id, form } = application;
   const { definition } = form;
   const draft = useDraft<Answers>(`application:${id}`, application.answers);
+  const { refresh } = useSession();
   const [status, setStatus] = useState<SaveState>({
     status: 'saved',
     at: new Date(application.updatedAt),
@@ -112,6 +116,10 @@ export function useAutosave(application: Application): Autosave {
         return false;
       }
       setStatus({ status: 'failed' });
+      // The session has ended. What was typed is kept in this window until they sign in again.
+      if (error instanceof ProblemError && error.status === 401) {
+        void refresh().catch(() => undefined);
+      }
       if (!closed.current && worthRetrying(error)) {
         const wait = RETRY_DELAYS_MS[Math.min(failures.current, RETRY_DELAYS_MS.length - 1)];
         failures.current += 1;
