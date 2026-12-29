@@ -10,12 +10,13 @@ const flow = (on: string | null, amountMinor: number, state: FundFlow['state']) 
   amountMinor,
   state,
 });
-const income = (on: string, amountMinor: number, state: Income['state'] = 'received'): Income => ({
-  on,
-  amountMinor,
-  state,
-  count: 1,
-});
+/** Received on `on`. It reached the bank that day too, unless `bankedOn` says otherwise. */
+const income = (
+  on: string,
+  amountMinor: number,
+  state: Income['state'] = 'received',
+  bankedOn: string | null = on,
+): Income => ({ on, bankedOn, amountMinor, state, count: 1 });
 const figure = (asAt: string, amountMinor: number, promisedMinor = 0) => ({
   asAt,
   amountMinor,
@@ -47,6 +48,31 @@ describe('what is left in a fund', () => {
     });
   });
 
+  it('counts what came in from the day it reached the bank, and not the day it was received', () => {
+    const start = figure('2027-03-31', 1000);
+    const since = (...incomes: Income[]) => leftOf(start, [], incomes)?.receivedMinor;
+    // Received before the balance and paid out after it: the accounts had not got it yet.
+    expect(since(income('2027-03-30', 500, 'received', '2027-04-02'))).toBe(500);
+    // The bank had it before the balance, so the balance has it, whatever day the gift carries.
+    expect(since(income('2027-04-01', 500, 'received', '2027-03-30'))).toBe(0);
+    // At the bank on the day of the balance, which the balance takes in.
+    expect(since(income('2027-03-29', 500, 'received', '2027-03-31'))).toBe(0);
+    expect(since(income('2027-03-29', 500, 'received', '2027-04-01'))).toBe(500);
+    // Not yet at the bank, so no balance has it, whenever it was received.
+    expect(since(income('2027-03-01', 500, 'received', null))).toBe(500);
+    expect(since(income('2027-04-20', 500, 'received', null))).toBe(500);
+  });
+
+  it('takes off what went back from the day it left the bank', () => {
+    const start = figure('2027-03-31', 1000);
+    const since = (bankedOn: string | null) =>
+      leftOf(start, [], [income('2027-03-30', 200, 'given_back', bankedOn)])?.receivedMinor;
+    expect(since('2027-03-30')).toBe(0);
+    expect(since('2027-03-31')).toBe(0);
+    expect(since('2027-04-01')).toBe(-200);
+    expect(since(null)).toBe(-200);
+  });
+
   it('is not worked out with nothing to start from', () => {
     expect(leftOf(null, [flow('2027-04-01', 200, 'spent')], [])).toBeNull();
   });
@@ -71,6 +97,38 @@ describe('comparing the accounts with what Fairfold worked out', () => {
     const flows = [flow('2027-04-30', 200, 'spent'), flow('2027-05-01', 999, 'spent')];
     const incomes = [income('2027-03-31', 999), income('2027-04-30', 50)];
     expect(expectedOn('2027-04-30', figure('2027-03-31', 900, 100), flows, incomes)).toBe(850);
+  });
+});
+
+describe('comparing by the day the money reached the bank', () => {
+  const before = figure('2027-03-31', 1000);
+  const expected = (bankedOn: string | null, state: Income['state'] = 'received') =>
+    expectedOn('2027-04-30', before, [], [income('2027-04-10', 300, state, bankedOn)]);
+
+  it('leaves out what the earlier balance had, on its day or before', () => {
+    expect(expected('2027-03-30')).toBe(1000);
+    expect(expected('2027-03-31')).toBe(1000);
+  });
+
+  it('counts what reached the bank after the earlier balance, up to the day of the later one', () => {
+    expect(expected('2027-04-01')).toBe(1300);
+    expect(expected('2027-04-30')).toBe(1300);
+    expect(expected('2027-04-30', 'given_back')).toBe(700);
+  });
+
+  it('leaves out what reached the bank after the later balance, or has not yet', () => {
+    expect(expected('2027-05-01')).toBe(1000);
+    expect(expected(null)).toBe(1000);
+    expect(expected(null, 'given_back')).toBe(1000);
+  });
+
+  it('goes by the bank day at both ends, whenever the gift was received', () => {
+    // Received in March and paid out in April: the March balance did not have it, the April one does.
+    const paidOutLater = income('2027-03-30', 500, 'received', '2027-04-02');
+    expect(expectedOn('2027-04-30', before, [], [paidOutLater])).toBe(1500);
+    // Received in April and paid out in May: the April balance does not have it yet.
+    const stillToCome = income('2027-04-29', 500, 'received', '2027-05-03');
+    expect(expectedOn('2027-04-30', before, [], [stillToCome])).toBe(1000);
   });
 });
 

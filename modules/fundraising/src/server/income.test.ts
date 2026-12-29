@@ -3,12 +3,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  backDay,
+  bankDay,
   payoutLines,
   sharedClaim,
   wentBack,
   type ClaimedFund,
   type MovedGift,
   type PaidOutPart,
+  type Reached,
 } from './income.ts';
 
 const fund = (fundId: string | null, donationsMinor: number, taxBackMinor = 0): ClaimedFund => ({
@@ -61,6 +64,7 @@ describe('a gift that went back', () => {
     methodKey: 'card',
     depositId: null,
     backOn: null,
+    reached: { paidInOn: null, paidOut: false, payoutOn: null },
     ...change,
   });
 
@@ -81,6 +85,58 @@ describe('a gift that went back', () => {
     const kept = gift({ id: 'second', replacesId: 'first', amountMinor: 3000, fundId: 'hall' });
     const [back] = wentBack([gift({ backOn: '2026-12-01' }), kept]);
     expect(back).toMatchObject({ amountMinor: 2000, movedTo: { fundId: 'hall' } });
+  });
+});
+
+describe('the day a gift reached the bank', () => {
+  const reached = (change: Partial<Reached> = {}): Reached => ({
+    paidInOn: null,
+    paidOut: false,
+    payoutOn: null,
+    ...change,
+  });
+
+  it('is the day of the payout it is in, and not the day it was received', () => {
+    const inPayout = reached({ paidOut: true, payoutOn: '2027-04-02' });
+    expect(bankDay('2027-03-30', [inPayout])).toBe('2027-04-02');
+  });
+
+  it('is the day of the paying-in slip it is on', () => {
+    expect(bankDay('2027-03-30', [reached({ paidInOn: '2027-04-02' })])).toBe('2027-04-02');
+  });
+
+  it('is not known while a payout has yet to bring it', () => {
+    expect(bankDay('2027-03-30', [reached({ paidOut: true })])).toBeNull();
+  });
+
+  it('is the day it was received for a gift on no slip and in no payout', () => {
+    expect(bankDay('2027-03-30', [reached()])).toBe('2027-03-30');
+    expect(bankDay('2027-03-30', [])).toBe('2027-03-30');
+  });
+
+  it('is that of the whole gift, where part went back and the payment is held by what is left', () => {
+    const whole = reached();
+    const left = reached({ paidOut: true, payoutOn: '2027-04-02' });
+    expect(bankDay('2027-03-30', [whole, left])).toBe('2027-04-02');
+    // The whole was on a slip before part of it went back.
+    expect(bankDay('2027-03-30', [reached({ paidInOn: '2027-04-05' }), reached()])).toBe(
+      '2027-04-05',
+    );
+  });
+});
+
+describe('the day money that went back left the bank', () => {
+  it('is the day the payout that took it arrived, and not known until it has', () => {
+    expect(backDay('2027-05-10', '2027-05-14', '2027-04-02')).toBe('2027-05-14');
+    expect(backDay('2027-05-10', null, '2027-04-02')).toBeNull();
+  });
+
+  it('is the day somebody said, for money given back by hand', () => {
+    expect(backDay('2027-05-10', undefined, '2027-04-02')).toBe('2027-05-10');
+  });
+
+  it('is not known for a gift that has yet to reach the bank itself', () => {
+    expect(backDay('2027-05-10', undefined, null)).toBeNull();
   });
 });
 

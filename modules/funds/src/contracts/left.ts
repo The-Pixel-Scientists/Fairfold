@@ -2,9 +2,10 @@
 //
 // What came in for a fund, and what is left in it (ADR 0102). A member
 // copies what the accounts say was in the fund at the end of a day. From
-// there Fairfold adds what came in since and takes off what was paid since,
-// every time it is read. The accounts stay the book of record: what is left
-// is never stored, and counts only the money Fairfold knows about.
+// there Fairfold adds what reached the bank since and takes off what was
+// paid since, every time it is read. The accounts stay the book of record:
+// what is left is never stored, and counts only the money Fairfold knows
+// about.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { currencySchema } from '@pixel-scientists/domain/platform';
@@ -16,7 +17,14 @@ import { amount, dateSchema, paragraphs, timestampSchema } from './schemas.ts';
 
 /** What came in for a fund on a day, or went back. */
 export interface Income {
+  /** The day it was received, or went back. What came in by period goes by this. */
   readonly on: string;
+  /**
+   * The day it reached the bank, or left it. Null where it has not yet. A
+   * figure from the accounts has only what the bank had by its day, so what
+   * is left goes by this.
+   */
+  readonly bankedOn: string | null;
   readonly amountMinor: number;
   readonly state: 'received' | 'given_back';
   /** How many gifts it adds up. */
@@ -37,7 +45,7 @@ export const leftSchema = z.object({
   asAt: dateSchema,
   /** In the fund that day, before anything promised is taken off. */
   startMinor: z.int(),
-  /** Come in since, less what went back. */
+  /** Reached the bank since, less what went back. What has yet to reach it counts as well. */
   receivedMinor: z.int(),
   /** Paid out since, less what came back. */
   spentMinor: z.int(),
@@ -57,6 +65,20 @@ export const receivedIn = (incomes: readonly Pick<Income, 'amountMinor' | 'state
     0,
   );
 
+/**
+ * What reached the bank after one day and, where it is given, by the end of
+ * another, less what left it. What has yet to reach the bank is in no figure
+ * from the accounts, so it comes after any day.
+ */
+export const bankedIn = (incomes: readonly Income[], after: string, by?: string): number =>
+  receivedIn(
+    incomes.filter(({ bankedOn }) =>
+      bankedOn === null
+        ? by === undefined
+        : bankedOn > after && (by === undefined || bankedOn <= by),
+    ),
+  );
+
 const spentIn = (flows: readonly Pick<FundFlow, 'amountMinor' | 'state'>[]): number =>
   flows.reduce(
     (sum, { state, amountMinor }) =>
@@ -73,7 +95,7 @@ export function leftOf(
   if (figure === null) return null;
   const { asAt } = figure;
   const startMinor = figure.amountMinor + figure.promisedMinor;
-  const receivedMinor = receivedIn(incomes.filter(({ on }) => on > asAt));
+  const receivedMinor = bankedIn(incomes, asAt);
   const spentMinor = spentIn(flows.filter(({ on }) => on !== null && on > asAt));
   const promisedMinor = flows
     .filter(({ state }) => state === 'promised')
@@ -106,7 +128,7 @@ export function expectedOn(
   return (
     before.amountMinor +
     before.promisedMinor +
-    receivedIn(incomes.filter(between)) -
+    bankedIn(incomes, before.asAt, day) -
     spentIn(flows.filter(between))
   );
 }

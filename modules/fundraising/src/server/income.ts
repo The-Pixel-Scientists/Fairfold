@@ -10,7 +10,9 @@ import { currencyOf, splitMinor, todayIn, type Currency } from '@pixel-scientist
 
 import {
   arrivalOf,
+  incomingKinds,
   paymentPlatformLabels,
+  returnedKinds,
   taxOn,
   type PaymentKind,
   type PaymentPlatform,
@@ -26,7 +28,15 @@ export interface FundIncome {
   readonly kind: 'gift' | 'gift_aid';
   /** Null where nobody said which fund it is for. */
   readonly fundId: string | null;
+  /** The day it was received, or went back. */
   readonly on: string;
+  /**
+   * The day it reached the bank, or left it: that of the payout or the
+   * paying-in slip it is in. Null where it has not yet, so that no figure
+   * from the accounts has it. With neither a payout nor a slip to say, it is
+   * `on`.
+   */
+  readonly bankedOn: string | null;
   /** Above zero, before any fee. */
   readonly amountMinor: number;
   readonly currency: Currency;
@@ -113,6 +123,64 @@ const cameIn = (tx: Tx) =>
       ]),
     );
 
+/** How a gift's money reaches the bank, as far as its own record says. */
+export interface Reached {
+  /** The day of the paying-in slip it is on. */
+  readonly paidInOn: string | null;
+  /** Whether a payout brings it, because a payment service took it. */
+  readonly paidOut: boolean;
+  /** The day that payout reached the bank. Null until it has. */
+  readonly payoutOn: string | null;
+}
+
+/** How each gift reaches the bank: on its own paying-in slip, or in the payout of the payment it was. */
+const reaching = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.gift as g')
+    .leftJoin('fundraising.deposit as slip', 'slip.id', 'g.deposit_id')
+    // One payment is one gift, so no gift is here twice.
+    .leftJoin('fundraising.payment as p', (join) =>
+      join
+        .onRef('p.gift_id', '=', 'g.id')
+        .on('p.kind', 'in', [...incomingKinds])
+        .on((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)])),
+    )
+    .leftJoin('fundraising.deposit as payout', (join) =>
+      join.onRef('payout.id', '=', 'p.deposit_id').on('payout.status', '=', 'arrived'),
+    )
+    .select((eb) => [
+      'g.id as gift_id',
+      eb.cast<string | null>('slip.arrived_on', 'text').as('paid_in_on'),
+      eb('p.id', 'is not', null).as('paid_out'),
+      eb.cast<string | null>('payout.arrived_on', 'text').as('payout_on'),
+    ]);
+
+const reachedOf = (row: {
+  readonly paid_in_on: string | null;
+  readonly paid_out: unknown;
+  readonly payout_on: string | null;
+}): Reached => ({
+  paidInOn: row.paid_in_on,
+  paidOut: row.paid_out === true,
+  payoutOn: row.payout_on,
+});
+
+/**
+ * The day a gift reached the bank, from its own record and those of what was
+ * left of it: the day of the paying-in slip or of the payout it is in. Null
+ * where a payout has yet to bring it. A gift on no slip and in no payout
+ * keeps the day it was received. That is right for one that arrives by
+ * itself, and for one recorded before anybody was asked to pay gifts in.
+ * Nothing tells that one from a gift still waiting to be paid in, so that
+ * one keeps the day it was received as well, until it is paid in.
+ */
+export function bankDay(receivedOn: string, reached: readonly Reached[]): string | null {
+  const paidInOn = reached.find((each) => each.paidInOn !== null)?.paidInOn ?? null;
+  if (paidInOn !== null) return paidInOn;
+  const paidOut = reached.find((each) => each.paidOut);
+  return paidOut === undefined ? receivedOn : paidOut.payoutOn;
+}
+
 export interface MovedGift {
   readonly id: string;
   /** The gift part of which went back, where this is what was left of it. */
@@ -125,11 +193,13 @@ export interface MovedGift {
   readonly depositId: string | null;
   /** The day it went back, for one that was taken out. */
   readonly backOn: string | null;
+  readonly reached: Reached;
 }
 
 /** The gifts taken out since, and every gift that stands in for one of them. */
 async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
   const rows = await cameIn(tx)
+    .innerJoin(reaching(tx).as('bank'), 'bank.gift_id', 'fundraising.gift.id')
     .select((eb) => [
       'id',
       'replaces_id',
@@ -141,6 +211,9 @@ async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
       'deposit_id',
       'voided_at',
       eb.cast<string | null>('given_back_on', 'text').as('given_back_on'),
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
     ])
     .where((eb) => eb.or([eb('status', '=', 'voided'), eb('replaces_id', 'is not', null)]))
     .orderBy('received_on')
@@ -156,7 +229,18 @@ async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
     methodKey: row.method_key,
     depositId: row.deposit_id,
     backOn: row.given_back_on ?? (row.voided_at === null ? null : todayIn(zone, row.voided_at)),
+    reached: reachedOf(row),
   }));
+}
+
+/** Each gift as it first came in, which is the one that reached the bank. */
+function firstAmong(moved: readonly MovedGift[]): (gift: MovedGift) => MovedGift {
+  const byId = new Map(moved.map((gift) => [gift.id, gift]));
+  const firstOf = (gift: MovedGift): MovedGift => {
+    const before = gift.replacesId === null ? undefined : byId.get(gift.replacesId);
+    return before === undefined ? gift : firstOf(before);
+  };
+  return firstOf;
 }
 
 interface WentBack {
@@ -329,6 +413,8 @@ async function readSiteAid(tx: Tx) {
   return rows.map((row) => ({
     fundId: row.fund_id,
     on: row.on,
+    // A site's file names a payout only once it has arrived.
+    bankedOn: row.on,
     amountMinor: Math.abs(Number(row.amount)),
     currency: currencyOf(row.currency),
     state: row.way < 0 ? ('given_back' as const) : ('received' as const),
@@ -336,36 +422,134 @@ async function readSiteAid(tx: Tx) {
   }));
 }
 
+/**
+ * The day the payout that took each gift's money back reached the bank, by
+ * gift. Null where it has not yet. A gift that is not here went back by hand.
+ */
+async function readTakenBack(tx: Tx): Promise<ReadonlyMap<string, string | null>> {
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.payment as p')
+    .leftJoin('fundraising.deposit as d', (join) =>
+      join.onRef('d.id', '=', 'p.deposit_id').on('d.status', '=', 'arrived'),
+    )
+    .select((eb) => ['p.gift_id', eb.cast<string | null>('d.arrived_on', 'text').as('on')])
+    .where('p.gift_id', 'is not', null)
+    .where('p.kind', 'in', [...returnedKinds])
+    .where((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)]))
+    // Latest first, so that of several the earliest is the one kept.
+    .orderBy('p.taken_on', 'desc')
+    .orderBy('p.id', 'desc')
+    .execute();
+  return new Map(rows.flatMap((row) => (row.gift_id === null ? [] : [[row.gift_id, row.on]])));
+}
+
+/**
+ * The day money that went back left the bank. A payment service takes it out
+ * of a payout, and it has left once that payout arrives. Money given back by
+ * hand left on the day somebody said, unless the gift itself has yet to reach
+ * the bank.
+ */
+export function backDay(
+  on: string,
+  takenBack: string | null | undefined,
+  reachedOn: string | null,
+): string | null {
+  if (takenBack !== undefined) return takenBack;
+  return reachedOn === null ? null : on;
+}
+
+/** Rows for the same fund, day and bank day as one, so that no gift can be told from another. */
+function addedUp(rows: readonly FundIncome[]): FundIncome[] {
+  const sums = new Map<string, FundIncome>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.fundId, row.currency, row.on, row.bankedOn]);
+    const had = sums.get(key);
+    sums.set(
+      key,
+      had === undefined
+        ? row
+        : { ...had, amountMinor: had.amountMinor + row.amountMinor, count: had.count + row.count },
+    );
+  }
+  return [...sums.values()];
+}
+
 /** What came in for each fund and what went back, day by day. */
 export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   const zone = await zoneOf(tx);
   // What is left of a gift came in with the whole of it, so only the whole is counted.
-  const received = await cameIn(tx)
+  const standing = await cameIn(tx)
+    .innerJoin(reaching(tx).as('bank'), 'bank.gift_id', 'fundraising.gift.id')
     .where('replaces_id', 'is', null)
+    .where('status', '=', 'recorded')
     .select((eb) => [
       'fund_id',
       'currency',
       eb.cast<string>('received_on', 'text').as('on'),
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
       eb.fn.sum<string>('amount_minor').as('amount'),
       eb.fn.countAll<string>().as('count'),
     ])
-    .groupBy(['fund_id', 'currency', 'received_on'])
+    .groupBy([
+      'fund_id',
+      'currency',
+      'received_on',
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
+    ])
     .execute();
-  const back = wentBack(await readMoved(tx, zone));
+  const moved = await readMoved(tx, zone);
+  const firstOf = firstAmong(moved);
+  // A gift taken out reached the bank as it first was, however what is left of it is held now.
+  const records = Map.groupBy(moved, (gift) => firstOf(gift).id);
+  const reachedOn = (gift: MovedGift): string | null => {
+    const first = firstOf(gift);
+    return bankDay(
+      first.receivedOn,
+      (records.get(first.id) ?? []).map(({ reached }) => reached),
+    );
+  };
+  const takenBack = await readTakenBack(tx);
+  const back = wentBack(moved);
   const siteAid = await readSiteAid(tx);
   const claims = await readPaidClaims(tx);
-  return [
-    ...received.map((row): FundIncome => ({
+  const received = [
+    ...standing.map((row): FundIncome => ({
       kind: 'gift',
       fundId: row.fund_id,
       on: row.on,
+      bankedOn: bankDay(row.on, [reachedOf(row)]),
       amountMinor: Number(row.amount),
       currency: currencyOf(row.currency),
       state: 'received',
       count: Number(row.count),
     })),
+    ...moved
+      .filter((gift) => gift.replacesId === null)
+      .map((gift): FundIncome => ({
+        kind: 'gift',
+        fundId: gift.fundId,
+        on: gift.receivedOn,
+        bankedOn: reachedOn(gift),
+        amountMinor: gift.amountMinor,
+        currency: currencyOf(gift.currency),
+        state: 'received',
+        count: 1,
+      })),
+  ];
+  return [
+    ...addedUp(received),
     ...back.flatMap(({ gift, on, amountMinor, movedTo }): FundIncome[] => {
-      const row = { kind: 'gift', on, currency: currencyOf(gift.currency), count: 1 } as const;
+      const row = {
+        kind: 'gift',
+        on,
+        bankedOn: backDay(on, takenBack.get(gift.id), reachedOn(gift)),
+        currency: currencyOf(gift.currency),
+        count: 1,
+      } as const;
       const kept = movedTo?.amountMinor ?? 0;
       return [
         {
@@ -385,6 +569,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
         kind: 'gift_aid',
         fundId: part.fundId,
         on: claim.paidOn,
+        bankedOn: claim.paidOn,
         amountMinor: part.amountMinor,
         currency: GIFT_AID_CURRENCY,
         state: part.out ? 'given_back' : 'received',
@@ -620,12 +805,7 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
   }));
 
   const moved = await readMoved(tx, zone);
-  const byId = new Map(moved.map((gift) => [gift.id, gift]));
-  /** The gift as it first came in, which is the one that reached the bank. */
-  const firstOf = (gift: MovedGift): MovedGift => {
-    const before = gift.replacesId === null ? undefined : byId.get(gift.replacesId);
-    return before === undefined ? gift : firstOf(before);
-  };
+  const firstOf = firstAmong(moved);
   const serviced = new Set(
     moved.length === 0
       ? []
