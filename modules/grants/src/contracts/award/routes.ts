@@ -426,7 +426,10 @@ export const applicantAgreementSchema = z.object({
     conditionSchema
       .omit({ paymentId: true, decidedAt: true })
       // What signing covers besides its title. Left out by the API's previous version.
-      .extend(signedConditionSchema.pick({ payment: true, report: true }).partial().shape),
+      .extend(
+        signedConditionSchema.pick({ payment: true, report: true, reportDueOn: true }).partial()
+          .shape,
+      ),
   ),
   payments: z.array(
     z.object({

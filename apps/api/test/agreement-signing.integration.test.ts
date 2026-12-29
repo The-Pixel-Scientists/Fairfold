@@ -233,7 +233,7 @@ describe('an agreement two people sign', () => {
     expect(again.agreement?.signatures).toHaveLength(2);
     await answer(t.send(t.managerA, 'PUT', staff(id, '/conditions'), { conditions: [] }));
     expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([
-      { title: 'Bank details checked', payment: null, report: null },
+      { title: 'Bank details checked', payment: null, report: null, reportDueOn: null },
     ]);
 
     const other = await offered(2);
@@ -312,11 +312,70 @@ describe('an agreement two people sign', () => {
         title: 'Safeguarding policy seen',
         payment: { number: 2, dueOn: '2027-11-01', amountMinor: 1_000_000 },
         report: null,
+        reportDueOn: null,
       },
     ];
     expect((await conditions(first?.id ?? '')).agreement?.conditionsSigned).toEqual(signed);
     expect((await agreementFor(bea, id)).agreement?.conditionsSigned).toEqual(signed);
     expect((await conditions(second?.id ?? '')).agreement?.conditionsSigned).toBeNull();
+
+    // A variation drops the first payment, so the second is now number 1. Nobody
+    // changed a condition, and nobody is told that they did (#902).
+    await t.rows('DELETE FROM grants.payment WHERE id = $1', [first?.id]);
+    await t.rows('UPDATE grants.payment SET position = 1 WHERE id = $1', [second?.id]);
+    const varied = await agreementFor(bea, id);
+    expect(varied.conditions[0]?.payment?.number).toBe(1);
+    expect(varied.agreement?.conditionsSigned).toBeNull();
+    expect((await conditions(null)).agreement?.conditionsSigned).toEqual(signed);
+  });
+
+  it('is given to the day of the report that meets a condition, not only its title (#903)', async () => {
+    const { id } = await offered(2);
+    await withBea(id, true);
+    await nameBea();
+    const report = (dueOn: string) =>
+      answer<{ id: string }>(
+        t.send(t.managerA, 'POST', staff(id, '/progress-reports'), {
+          title: 'Progress report',
+          dueOn,
+        }),
+        201,
+      );
+    const june = await report('2027-06-30');
+    const december = await report('2027-12-31');
+    const metBy = (reportId: string) =>
+      answer<Award>(
+        t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
+          conditions: [{ title: 'The report is accepted', paymentId: null, reportId }],
+        }),
+      );
+    await metBy(june.id);
+    await signAsShown(t.ann, id, 'Chair');
+    await metBy(december.id);
+    const now = await agreementFor(t.ann, id);
+    expect(now.agreement?.signatures).toMatchObject([{ counts: false }]);
+    expect(now.conditions).toMatchObject([
+      { report: 'Progress report', reportDueOn: '2027-12-31' },
+    ]);
+
+    await signAsShown(t.ann, id, 'Chair');
+    expect((await signAsShown(bea, id, 'Treasurer')).agreement?.state).toBe('accepted');
+    // Another day for the same report changes no condition. The other report does.
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, `/progress-reports/${december.id}/due-date`), {
+        dueOn: '2028-01-31',
+        reason: 'The hall opened late.',
+      }),
+    );
+    expect((await agreementFor(bea, id)).agreement?.conditionsSigned).toBeNull();
+    expect((await metBy(june.id)).agreement?.conditionsSigned).toEqual([
+      {
+        title: 'The report is accepted',
+        payment: null,
+        report: 'Progress report',
+        reportDueOn: '2027-12-31',
+      },
+    ]);
   });
 
   it('is not signed by another applicant or from another funder', async () => {

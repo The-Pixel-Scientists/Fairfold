@@ -144,7 +144,8 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
           `UPDATE grants.agreement
               SET signatures_needed = 2, offer = 1, state = $2, accepted_at = $3, updated_at = $4,
                   offered_at = $5,
-                  agreed = CASE WHEN $2 = 'accepted' THEN grants.agreement_says(id) END
+                  agreed = CASE WHEN $2 = 'accepted' THEN grants.agreement_says(id)
+                    || jsonb_build_object('held', grants.agreement_holds(id)) END
             WHERE id = $1`,
           [
             found.agreement,

@@ -1304,6 +1304,7 @@ export function awardHandlers(
         state: row.state,
         payment: row.payment,
         report: row.report,
+        reportDueOn: row.reportDueOn,
       })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
