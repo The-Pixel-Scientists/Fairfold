@@ -23,6 +23,12 @@ it('names every row it could not read, the first twenty in view and the rest to 
   expect(rest?.querySelectorAll('li')).toHaveLength(3);
 });
 
+it('names a row as the page asks, where its table of rows says row', () => {
+  render(<UnreadRows rows={rows(2)} byHand="add them by hand" called="Row" />);
+  expect(screen.getByText(/^Row 2:/)).toBeTruthy();
+  expect(screen.queryByText(/^Line/)).toBeNull();
+});
+
 it('shows nothing where every row was read', () => {
   const { container } = render(<UnreadRows rows={[]} byHand="record them by hand" />);
   expect(container.textContent).toBe('');

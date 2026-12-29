@@ -313,9 +313,9 @@ describe('importing gifts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
 
     expect(await screen.findByText('3 gifts to record, £70 in all')).toBeTruthy();
-    expect(screen.getByText('Line 6: “soon” is not a day we can read.')).toBeTruthy();
+    expect(screen.getByText('Row 6: “soon” is not a day we can read.')).toBeTruthy();
     const choice = (line: number) =>
-      screen.getByLabelText<HTMLSelectElement>(`Line ${String(line)}, record it as from`);
+      screen.getByLabelText<HTMLSelectElement>(`Row ${String(line)}, record it as from`);
     expect([2, 3, 4, 5].map((line) => choice(line).value)).toEqual([
       'found',
       'new',
@@ -354,9 +354,9 @@ describe('importing gifts', () => {
     await userEvent.selectOptions(screen.getByLabelText('Day it came in'), 'Column 1: When');
     await userEvent.selectOptions(screen.getByLabelText('How they were paid'), 'Cash');
     await userEvent.click(check);
-    expect(
-      (await screen.findAllByText(/^No row could be read\. On line 2/)).length,
-    ).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/^No row could be read\. On row 2/)).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('adds nobody for someone who may not add people', async () => {
@@ -371,7 +371,7 @@ describe('importing gifts', () => {
     await userEvent.upload(await screen.findByLabelText('CSV file'), file);
     await userEvent.selectOptions(await screen.findByLabelText('How they were paid'), 'Cash');
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
-    const choice = await screen.findByLabelText('Line 2, record it as from');
+    const choice = await screen.findByLabelText('Row 2, record it as from');
     expect(within(choice).queryByRole('option', { name: /^Add/ })).toBeNull();
     expect((choice as HTMLSelectElement).value).toBe('unnamed');
   });

@@ -68,7 +68,7 @@ const PROBLEMS_SHOWN = 10;
 
 const problemLine = (item: ManifestProblem) => (
   <li key={item.line}>
-    Line {item.line}: {item.message}
+    Row {item.line}: {item.message}
   </li>
 );
 
