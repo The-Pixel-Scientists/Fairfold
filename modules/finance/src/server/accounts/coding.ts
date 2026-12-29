@@ -172,6 +172,19 @@ const incomeWords = {
   other: 'Not broken down',
 } as const satisfies Record<AccountsIncome['lines'][number]['kind'], string>;
 
+/** The account and the category option that a fund's income has of its own, or that of income with none. */
+export function incomeGoesTo(
+  fundId: string | null,
+  { settings, incomeFundId, mappingOf }: Pick<Setup, 'settings' | 'incomeFundId' | 'mappingOf'>,
+): string {
+  const goesTo = fundId ?? incomeFundId;
+  const fund = goesTo === null ? undefined : mappingOf('fund', goesTo);
+  return JSON.stringify([
+    fund?.incomeAccountCode ?? null,
+    settings.fundCategoryId === null ? null : (fund?.optionId ?? null),
+  ]);
+}
+
 /**
  * The parts of some income. Where money came in, what takes away from it is
  * below nothing, such as a fee; where money went out, the other way round.

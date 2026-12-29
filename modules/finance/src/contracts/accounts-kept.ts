@@ -38,6 +38,13 @@ export type CodedLine = z.infer<typeof codedLineSchema>;
 
 export const codedLinesSchema = z.array(codedLineSchema);
 
+/** What some income came to when a member put the accounts right for it. */
+export const keptSumsSchema = z.object({
+  currency: z.string(),
+  on: z.string(),
+  funds: z.array(z.tuple([z.string(), z.int()])),
+});
+
 /** The accounts chosen for a link. One not chosen yet is null. */
 export const linkAccountsSchema = z
   .object({

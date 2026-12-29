@@ -14,6 +14,20 @@ describe('nextStep', () => {
     expect(nextStep({ status: 'submitted', eligibility: 'eligible' })).toBe('Ready to move on');
   });
 
+  it('says to assign reviewers where the page knows its stage has none', () => {
+    const eligible = {
+      status: 'submitted',
+      eligibility: 'eligible',
+      reviewersWanted: true,
+    } as const;
+    expect(nextStep(eligible)).toBe('Assign reviewers');
+    // Eligibility and a decision still come first.
+    expect(nextStep({ ...eligible, eligibility: null })).toBe('Check eligibility');
+    expect(nextStep({ ...eligible, decision: { outcome: 'declined', released: false } })).toMatch(
+      /^Send the decision/,
+    );
+  });
+
   it("puts a recorded decision ahead of eligibility, in the funder's own words", () => {
     const eligible = { status: 'submitted', eligibility: 'eligible' } as const;
     expect(nextStep({ ...eligible, decision: { outcome: 'accepted', released: true } })).toBe(

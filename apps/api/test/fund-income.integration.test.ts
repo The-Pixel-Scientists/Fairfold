@@ -442,10 +442,17 @@ describe('income in the accounts', () => {
     const [differs, ...others] = await sent('?show=differs');
     expect(others).toEqual([]);
     expect(differs).toMatchObject({ sourceId: gift.id, difference: 'changed_here' });
+    const record = await answer<AccountsRecordDetail>(
+      call(clerk, 'GET', `${LINK}/records/${differs?.id ?? ''}`),
+    );
+    expect(record.change).toMatchObject({
+      was: { dated: inDays(-3), funds: [{ id: hall.id, name: hall.name, amountMinor: 2_500 }] },
+      now: { dated: inDays(-3), funds: [{ id: general.id, amountMinor: 2_500 }] },
+    });
     const putRight = `${LINK}/records/${differs?.id ?? ''}/put-right`;
     expect((await call(clerkB, 'POST', putRight)).statusCode).toBe(404);
     const right = await answer<AccountsRecordDetail>(call(clerk, 'POST', putRight));
-    expect(right.difference).toBeNull();
+    expect(right).toMatchObject({ difference: null, change: null });
     expect(right.putRightAt).not.toBeNull();
     await refused(call(clerk, 'POST', putRight), financeRefusals.accountsNotDifferent);
   });
@@ -531,10 +538,12 @@ describe('income in Sage Intacct', () => {
       await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, body));
       return sent('?show=differs');
     };
-    const differs = await change(3_300);
+    // Neither fund has an account of its own here, so the move is no change to the entry.
+    expect(await change(3_300)).toEqual([]);
+    const differs = await change(3_400);
     expect(differs).toMatchObject([{ sourceId: gift.id, difference: 'changed_here' }]);
     await answer(call(clerk, 'POST', `${LINK}/records/${differs[0]?.id ?? ''}/put-right`));
     expect(await sent('?show=differs')).toEqual([]);
-    expect(await change(3_400)).toMatchObject([{ difference: 'changed_here' }]);
+    expect(await change(3_500)).toMatchObject([{ difference: 'changed_here' }]);
   });
 });

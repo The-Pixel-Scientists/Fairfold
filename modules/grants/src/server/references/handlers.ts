@@ -10,6 +10,7 @@
 // be read by others there. The audit log says that somebody was asked and
 // answered, and never who they are or what they wrote.
 
+import { funderFormats } from '@pixel-scientists/db';
 import { momentWords } from '@pixel-scientists/domain/platform';
 
 import {
@@ -34,7 +35,15 @@ import { namesOf } from '../assessment/names.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { SubmissionArgs, SubmissionContext } from '../submissions/context.ts';
-import { aboutOf, canBeAsked, canName, namedOn, referenceDb, type About } from './tables.ts';
+import {
+  aboutOf,
+  addressesOn,
+  canBeAsked,
+  canName,
+  namedOn,
+  referenceDb,
+  type About,
+} from './tables.ts';
 
 /** A referee's email. It says who is asking, and never who about. */
 export interface RefereeEmail {
@@ -79,6 +88,9 @@ export function applicantRefereeEmail(facts: {
     ].join('\n\n'),
   };
 }
+
+/** Why nobody can be asked or named any more. */
+const closed = (about: About) => (about.erased ? referenceRefusals.erased : referenceRefusals.over);
 
 /** The organisation's questions, in the order they are asked, or what ships. */
 async function readQuestions(tx: Tx): Promise<ReferenceQuestions> {
@@ -219,10 +231,68 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       applicantRefereeEmail({
         ...link,
         referee: to.name,
-        lastDay: momentWords(endsAt, timezone).day,
+        lastDay: momentWords(endsAt, timezone, await funderFormats(tx)).day,
       }),
       context.requestId,
     );
+  }
+
+  /**
+   * Keeps who the applicant named in step with an address staff corrected, so
+   * the name reads as asked. Nobody may update one, so it is written again.
+   */
+  async function correctNamed(
+    tx: Tx,
+    context: Pick<SubmissionContext, 'audit'>,
+    submissionId: string,
+    refereeId: string,
+    address: string,
+  ): Promise<void> {
+    const db = referenceDb(tx);
+    const found = await db
+      .selectFrom('grants.named_referee')
+      .select(['name', 'email', 'capacity', 'ask_first', 'created_by'])
+      .where('id', '=', refereeId)
+      .where('application_id', '=', submissionId)
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    if (found.email.toLowerCase() === address.toLowerCase()) return;
+    await removeNamed(tx, context, submissionId, found.email);
+    const written = await db
+      .insertInto('grants.named_referee')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: submissionId,
+        ...found,
+        email: address,
+      }))
+      // The applicant may have named them by the right address too.
+      .onConflict((conflict) => conflict.doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    if (written !== undefined) {
+      await context.audit.record({ action: 'grants.named_referee.added', entityId: written.id });
+    }
+  }
+
+  /** Takes out who the applicant named by this address, if they named anyone by it. */
+  async function removeNamed(
+    tx: Tx,
+    context: Pick<SubmissionContext, 'audit'>,
+    submissionId: string,
+    address: string,
+  ): Promise<void> {
+    const db = referenceDb(tx);
+    const found = await db
+      .selectFrom('grants.named_referee')
+      .select('id')
+      .where('application_id', '=', submissionId)
+      .where((eb) => eb(eb.fn('lower', ['email']), '=', address.toLowerCase()))
+      .executeTakeFirst();
+    if (found === undefined) return;
+    // Recorded first, so the event finds whose it was.
+    await context.audit.record({ action: 'grants.named_referee.removed', entityId: found.id });
+    await db.deleteFrom('grants.named_referee').where('id', '=', found.id).execute();
   }
 
   async function askReferee({
@@ -231,10 +301,10 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     input,
   }: SubmissionArgs<OnSubmission & { body: AskRefereeInput }>): Promise<ApplicantReferenceList> {
     const { submissionId } = input.params;
-    const { name, email: address, capacity } = input.body;
+    const { name, email: address, capacity, namedRefereeId } = input.body;
     const db = referenceDb(tx);
     const about = await submission(tx, submissionId, true);
-    if (!canBeAsked(about)) throw deps.refuse(409, referenceRefusals.over);
+    if (!canBeAsked(about)) throw deps.refuse(409, closed(about));
     const { questions } = await readQuestions(tx);
     if (questions.length === 0) throw deps.refuse(409, referenceRefusals.noQuestions);
     const asked = await db
@@ -247,6 +317,12 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       throw field('email', referenceRefusals.twice);
     }
     if (asked.length >= MAX_APPLICANT_REFERENCES) throw deps.refuse(409, referenceRefusals.full);
+    if ((await addressesOn(tx, about)).has(address.toLowerCase())) {
+      throw field('email', referenceRefusals.applying);
+    }
+    if (namedRefereeId !== undefined) {
+      await correctNamed(tx, context, submissionId, namedRefereeId, address);
+    }
     const by = context.membership.id;
     const link = await deps.referees.newLink(tx);
     const made = await db
@@ -303,7 +379,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
   }: SubmissionArgs<OnReference>): Promise<ApplicantReferenceList> {
     const about = await submission(tx, params.submissionId, true);
     const found = await holdReference(tx, params);
-    if (!canBeAsked(about)) throw deps.refuse(409, referenceRefusals.over);
+    if (!canBeAsked(about)) throw deps.refuse(409, closed(about));
     if (found.status !== 'asked') throw deps.refuse(409, referenceRefusals.answered);
     if (found.asks >= MAX_REFEREE_LINKS) throw deps.refuse(409, referenceRefusals.links);
     const link = await deps.referees.newLink(tx);
@@ -352,6 +428,8 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       .where('reference_id', '=', params.referenceId)
       .execute();
     await db.deleteFrom('grants.reference').where('id', '=', params.referenceId).execute();
+    // The same name and address, as the applicant gave them.
+    await removeNamed(tx, context, about.id, found.email);
     return toList(tx, about);
   }
 
@@ -413,13 +491,16 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     const { applicationId } = input.params;
     const { name, email: address, capacity, askFirst } = input.body;
     await lockOwn(tx, deps, context.session.userId, applicationId);
-    const { list } = await mine(tx, applicationId);
-    if (!list.open) throw deps.refuse(409, referenceRefusals.over);
+    const { about, list } = await mine(tx, applicationId);
+    if (!list.open) throw deps.refuse(409, closed(about));
     if (list.referees.length >= list.wanted) throw deps.refuse(409, referenceRefusals.enough);
     const same = (other: string) => other.toLowerCase() === address.toLowerCase();
     if (same(await context.session.email())) throw field('email', referenceRefusals.self);
     if (list.referees.some((referee) => same(referee.email))) {
       throw field('email', referenceRefusals.named);
+    }
+    if ((await addressesOn(tx, about)).has(address.toLowerCase())) {
+      throw field('email', referenceRefusals.applying);
     }
     const { id } = await referenceDb(tx)
       .insertInto('grants.named_referee')
@@ -447,10 +528,10 @@ export function referenceHandlers(deps: ReferenceDependencies) {
   }>): Promise<MyReferees> {
     const { applicationId, refereeId } = input.params;
     await lockOwn(tx, deps, context.session.userId, applicationId);
-    const { list } = await mine(tx, applicationId);
+    const { about, list } = await mine(tx, applicationId);
     const referee = list.referees.find(({ id }) => id === refereeId);
     if (referee === undefined) throw deps.notFound();
-    if (!list.open) throw deps.refuse(409, referenceRefusals.over);
+    if (!list.open) throw deps.refuse(409, closed(about));
     if (referee.asked) throw deps.refuse(409, referenceRefusals.asked);
     // Recorded first, so the event finds whose it was.
     await context.audit.record({ action: 'grants.named_referee.removed', entityId: refereeId });

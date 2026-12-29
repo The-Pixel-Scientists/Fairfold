@@ -40,9 +40,12 @@ function Tick() {
 export function StagePath({
   stages,
   submission,
+  reviewersWanted = false,
 }: {
   stages: readonly Stage[];
   submission: Submission;
+  /** The stage holds reviews and nobody is assigned to it yet, which the page's reviewers card knows. */
+  reviewersWanted?: boolean;
 }) {
   const outcomeWord = useOutcomeWord();
   const ordered = [...stages].sort((a, b) => a.position - b.position);
@@ -91,7 +94,9 @@ export function StagePath({
       </ol>
       <p className="max-w-prose text-body">
         <span className="font-semibold text-ink">Next step: </span>
-        <span className="text-muted">{nextStep(submission, outcomeWord)}</span>
+        <span className="text-muted">
+          {nextStep({ ...submission, reviewersWanted }, outcomeWord)}
+        </span>
       </p>
     </div>
   );

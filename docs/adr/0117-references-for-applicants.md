@@ -35,7 +35,9 @@ has them.
 - Naming someone emails nobody. An applicant can say that they want to be told
   first, and staff see that before they send. A name can change until that
   person has been asked.
-- An applicant cannot name their own email address.
+- Nobody can name or ask the address of someone who works on the application.
+- Staff can correct an address when they ask, and the name the applicant gave is
+  corrected with it.
 - The organisation writes its own questions, and four ship to start with. Each
   is kept with the reference as it was asked, so a later change does not alter
   what somebody answered.
@@ -67,7 +69,8 @@ though an award that pays for training may be. So:
   is used, out of date, replaced or made up gets the same answer.
 - Whoever has the email can answer it, as in ADR 0095.
 - A referee did not give us their own name and address. They are deleted when
-  the applicant is erased, and staff can remove a reference before then.
+  the applicant is erased, and staff can remove a reference before then, which
+  takes out the name the applicant gave too.
 - An organisation has to decide for itself whether to tell applicants what was
   said. Fairfold does not show it to them.
 - Rounds that need every reference before review still have to ask each person.

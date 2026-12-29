@@ -178,6 +178,53 @@ describe('naming referees', () => {
     await refused(mine('DELETE', draft.id, `/${next?.id ?? ''}`), 'over');
   });
 
+  it('keeps an address staff corrected, and takes the name out with the reference', async () => {
+    const draft = await aDraftNaming(1);
+    const wrong = named({ email: `slip-${randomUUID()}@exmaple.org` });
+    const [first] = (await answer<MyReferees>(mine('POST', draft.id, '', wrong))).referees;
+    await answer(t.submit(t.ann, draft));
+
+    const email = `right-${randomUUID()}@example.org`;
+    const asked = await ask(draft.id, { email, namedRefereeId: first?.id });
+    expect(asked.named).toEqual([]);
+    const held = await answer<MyReferees>(mine('GET', draft.id));
+    expect(held.referees).toMatchObject([{ email, name: wrong.name, asked: true }]);
+
+    const removed = await answer<ApplicantReferenceList>(
+      staff('DELETE', draft.id, `/${asked.references[0]?.id ?? ''}`),
+    );
+    expect(removed).toMatchObject({ references: [], named: [] });
+    expect(await answer(mine('GET', draft.id))).toMatchObject({ referees: [] });
+    const kept = await t.rows(
+      'SELECT id FROM grants.named_referee WHERE tenant_id = $1 AND application_id = $2',
+      [t.tenantA.id, draft.id],
+    );
+    expect(kept).toEqual([]);
+  });
+
+  it('never asks someone who works on the application, and says so', async () => {
+    const id = await aSubmission();
+    const [applicant] = await t.rows<{ email: string }>(
+      `SELECT p.email FROM grants.application a
+         JOIN party.person p ON p.tenant_id = a.tenant_id AND p.id = a.applicant_person_id
+        WHERE a.tenant_id = $1 AND a.id = $2`,
+      [t.tenantA.id, id],
+    );
+    const own = referee({ email: applicant?.email.toUpperCase() });
+    await refused(staff('POST', id, '', own), 'applying', 400);
+  });
+
+  it.each(['Sign in at https://example.test', 'www.example.test', 'rowan@example.test'])(
+    'does not take %s as a name',
+    async (name) => {
+      const answered = await staff('POST', await aSubmission(), '', referee({ name }));
+      expect(answered.statusCode).toBe(400);
+      expect(answered.json<Problem>().errors).toMatchObject([
+        { field: 'body.name', message: referenceMessages.nameOnly },
+      ]);
+    },
+  );
+
   it('asks for nobody where the round does not', async () => {
     const id = await aSubmission();
     const application = await answer<Application>(
@@ -294,6 +341,16 @@ describe('giving a reference', () => {
     expect(JSON.stringify(logged)).not.toContain('Four good years');
     const portal = await t.send(t.ann, 'GET', t.path(id), undefined, 'portal');
     expect(portal.body).not.toContain('Four good years');
+  });
+
+  it('takes every answer at its longest, in any script', async () => {
+    const id = await aSubmission();
+    const many = Array.from({ length: 20 }, (_, index) => `Question ${String(index)}?`);
+    await answer(t.send(t.managerA, 'PUT', LIST, { questions: many }));
+    await ask(id);
+    const long = many.map(() => '\u6f22'.repeat(4_000));
+    const given = await asReferee('answers', { key: lastKey(), answers: long });
+    expect(given.statusCode, given.body.slice(0, 200)).toBe(200);
   });
 
   it('takes no for an answer', async () => {

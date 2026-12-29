@@ -161,10 +161,11 @@ export function fileHandlers(
       payee: record.payerName ?? names.get(record.partyId ?? '') ?? '',
       payeeReference: references.get(record.partyId ?? '') ?? '',
       currency: record.currency,
-      lines: record.lines.map(({ account, name, amountMinor, options }) => ({
+      lines: record.lines.map(({ account, name, amountMinor, about, options }) => ({
         accountCode: account,
         accountName: name ?? '',
         amountMinor,
+        about,
         options: options.map((option) => ({ ...option, code: option.code ?? '' })),
       })),
     }));

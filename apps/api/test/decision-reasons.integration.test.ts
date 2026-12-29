@@ -150,6 +150,40 @@ describe('reasons and feedback on a decision', () => {
     });
   });
 
+  it('refuses several, by name, where one was changed since it was read', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    const first = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const several = (readAt: string | null | undefined) =>
+      t.send(t.managerA, 'POST', `/console/rounds/${roundId}/decisions`, {
+        decisions: [{ submissionId, decision: { outcome: 'declined' }, readAt }],
+      });
+    const second = await t.recorded(submissionId, { outcome: 'waitlisted', feedback: 'Two.' });
+    for (const stale of [first.updatedAt, null]) {
+      const refused = await several(stale);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json<Problem>().errors).toMatchObject([
+        { field: 'body.decisions.0.decision' },
+      ]);
+    }
+    const [kept] = (await t.list(roundId)).submissions;
+    expect(kept?.decision).toMatchObject({ outcome: 'waitlisted', feedback: 'Two.' });
+    await answer(several(second.updatedAt));
+  });
+
+  it('releases only what was read, since a release is final', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    const read = await t.recorded(submissionId, { outcome: 'declined', feedback: 'One.' });
+    const now = await t.recorded(submissionId, { outcome: 'declined', feedback: 'Two.' });
+    const chosen = { release: 'chosen', submissionIds: [submissionId] };
+    for (const body of [chosen, { release: 'all' }]) {
+      const late = await t.release(roundId, { ...body, readAt: read.updatedAt });
+      expect(late.statusCode).toBe(409);
+    }
+    expect((await inPortal(submissionId)).outcome).toBeNull();
+    await answer(t.release(roundId, { ...chosen, readAt: now.updatedAt }));
+    expect((await inPortal(submissionId)).outcome).toMatchObject({ feedback: 'Two.' });
+  });
+
   it('refuses a reason that is not offered, and keeps one switched off since', async () => {
     const { submissionId } = await oneSubmission();
     const unknown = await t.record(submissionId, { outcome: 'declined', reasons: ['made_up'] });

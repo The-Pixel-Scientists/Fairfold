@@ -226,8 +226,10 @@ Check your start date first. If you already type gifts into your accounts,
 Fairfold will list every gift since that date. Leave out those that are there.
 
 If a gift that was sent then has a different amount, day, currency or fund, its
-record shows as **different**. Correct your accounts, then choose **It has been
-put right**. If the gift changes again after that, the record shows as different
+record shows as **different**. Open it to see what it was and what it is now.
+Correct your accounts, then choose **It has been put right**. A move between two
+funds that share an account and a category does not show, because your accounts
+are right as they are. If the gift changes again after that, the record shows as different
 again.
 
 You can move the start date later. Gifts already sent stay as they are, and
