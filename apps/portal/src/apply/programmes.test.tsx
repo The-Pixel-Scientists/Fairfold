@@ -55,6 +55,8 @@ describe('programmes you can apply to', () => {
     openPortal('/northfield/programmes');
 
     expect(await heading('No programmes are open at the moment', 2)).toBeTruthy();
+    // The line that introduces the list would say programmes are open, straight above this.
+    expect(screen.queryByText(/taking applications now/)).toBeNull();
     expect(screen.getByText(/^Check back later\./)).toBeTruthy();
   });
 

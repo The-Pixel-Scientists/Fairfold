@@ -71,8 +71,11 @@ function List() {
     <ReadPage
       title={TITLE}
       breadcrumbs={breadcrumbs}
+      // With nothing open, the page must not say that these programmes are open.
       intro={
-        <p>These programmes are taking applications now. Choose one to read about it first.</p>
+        read.status === 'ready' && read.data.rounds.length === 0 ? undefined : (
+          <p>These programmes are taking applications now. Choose one to read about it first.</p>
+        )
       }
       read={read}
       retry={retry}

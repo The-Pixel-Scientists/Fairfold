@@ -66,7 +66,9 @@ export default function OpenGrantsPage() {
       {({ rounds }) => (
         <>
           <PageIntro title={TITLE} breadcrumbs={breadcrumbs}>
-            <p>These grants are taking applications now. Choose one to read about it first.</p>
+            {rounds.length > 0 && (
+              <p>These grants are taking applications now. Choose one to read about it first.</p>
+            )}
           </PageIntro>
           {rounds.length === 0 ? (
             <EmptyState

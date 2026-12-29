@@ -84,6 +84,8 @@ describe('open grants', () => {
     openPortal('/northfield/open-grants');
 
     expect(await heading('There are no open grants at the moment', 2)).toBeTruthy();
+    // The line that introduces the list would say grants are open, straight above this.
+    expect(screen.queryByText(/taking applications now/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Go to the start page' })).toHaveProperty(
       'pathname',
       '/northfield/',
