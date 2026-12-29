@@ -124,7 +124,8 @@ export function RecordTasksPanel({
       key={task.id}
       className="flex flex-wrap items-start justify-between gap-3 border-t border-divider py-3 first:border-t-0"
     >
-      <div className="flex min-w-0 flex-col gap-1">
+      {/* A title or a detail with a long word and no spaces breaks, so the page never scrolls sideways. */}
+      <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
         <p className={task.status === 'open' ? 'text-body text-ink' : 'text-body text-muted'}>
           {task.title}
         </p>
