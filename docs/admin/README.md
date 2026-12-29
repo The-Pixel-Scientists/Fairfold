@@ -106,7 +106,7 @@ yourself, that is whoever looks after your server.
 39. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.
 40. [See how grants and applications are going](keeping-track.md): every live
-    grant on one page, and what needs attention.
+    grant on one page, what needs attention, and applications under way.
 
 ## What is not available yet
 

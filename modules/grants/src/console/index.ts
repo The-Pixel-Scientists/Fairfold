@@ -14,7 +14,12 @@ import { lazy } from 'react';
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
 import { DECISION_REASONS_PATH } from './decisions/paths.ts';
-import { COMMITMENTS_PATH, GRANT_PROGRESS_PATH, GRANTS_PATH } from './finance/paths.ts';
+import {
+  COMMITMENTS_PATH,
+  GRANT_PROGRESS_PATH,
+  GRANTS_PATH,
+  UNDER_WAY_PATH,
+} from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
@@ -168,6 +173,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: SUBMISSIONS_PATH,
     title: 'Submissions',
     load: () => import('./submissions/SubmissionsPage.tsx'),
+  },
+  {
+    path: UNDER_WAY_PATH,
+    title: 'Applications under way',
+    load: () => import('./finance/UnderWayPage.tsx'),
   },
   {
     path: LABELS_PATH,

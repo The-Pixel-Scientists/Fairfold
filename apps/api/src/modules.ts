@@ -1037,6 +1037,7 @@ export function composeModules(
       route(financeRoutes.getGrantYears, grants.getGrantYears),
       route(financeRoutes.getGrantOverview, grants.getGrantOverview),
       route(financeRoutes.getGrantProgress, grants.getGrantProgress),
+      route(financeRoutes.getApplicationsUnderWay, grants.getApplicationsUnderWay),
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
       route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),

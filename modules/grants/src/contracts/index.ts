@@ -612,6 +612,14 @@ export {
   type ReportedAnswer,
 } from './finance/progress.ts';
 export {
+  applicationsUnderWaySchema,
+  getApplicationsUnderWay,
+  LATELY_DAYS,
+  underWaySchema,
+  type ApplicationsUnderWay,
+  type UnderWay,
+} from './finance/under-way.ts';
+export {
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,

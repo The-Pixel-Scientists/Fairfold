@@ -224,6 +224,9 @@ Being built now, and on `main` as each part is finished:
 - **How every grant is doing.** Each live grant on one page: what is late, what
   is waiting for you, and what the grantee answered in their latest report
   ([guide](admin/keeping-track.md)).
+- **Applications under way.** How many are being written in each open round, and
+  how many were worked on this week. Counts only: never what is in one, or who is
+  writing it ([guide](admin/keeping-track.md#applications-under-way)).
 
 ## What comes later
 

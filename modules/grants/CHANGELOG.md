@@ -35,6 +35,7 @@ release brought is on the
 - How every live grant is doing, on one page: late reports and payments,
   conditions holding a payment up, high risks, end dates gone by and reports to
   review, with one answer from each grant's latest report.
+- How many applications are being written in each open round, as counts alone.
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

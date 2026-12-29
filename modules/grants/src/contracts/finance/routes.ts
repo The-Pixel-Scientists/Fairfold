@@ -48,6 +48,7 @@ import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
 import { getProgrammeDashboard, getRoundDashboard } from './dashboards.ts';
 import { getGrantProgress } from './progress.ts';
+import { getApplicationsUnderWay } from './under-way.ts';
 import { getGrantOverview, getGrantYears, getProgrammeFigures, listGrants } from './register.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
@@ -516,6 +517,7 @@ export const financeRoutes = {
   getGrantYears,
   getGrantOverview,
   getGrantProgress,
+  getApplicationsUnderWay,
   getRoundDashboard,
   getProgrammeDashboard,
   getApplicantBudget,
