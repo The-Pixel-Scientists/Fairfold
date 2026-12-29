@@ -66,6 +66,48 @@ funder's page has its years, places, themes, usual size of grant and newest
 grants. **Grants** searches every published grant by what it was for or who
 received it.
 
+## See who else funds an organisation
+
+An organisation's page in CRM has **Who else funds them**: how much other
+funders have published, who gave the most, the newest grants, and how old the
+data is. The same panel is beside an application, for anyone who may see both.
+**See every grant** opens a page with each year, each funder and every grant,
+and a CSV of them with the sources' credits and licences.
+
+Two things have to be true first: Funding Map is switched on, and whoever runs
+Fairfold for you has named a source. Until there is one the panel stays away.
+
+> Only funders who publish their grants are here. No grants found does not mean
+> no other funders. It is worth asking the organisation too.
+
+Fairfold only shows this. It never scores an application, filters one or moves
+one because of who else funds it.
+
+### How it finds them
+
+- By charity number or company number. Funders write the same number in
+  different ways, and Fairfold reads them as one.
+- If the organisation's record has no number, the panel says so. Add it to the
+  record and the grants appear.
+- Your own grants are left out, if you have said **Which funder is us** in
+  **Settings**, and the panel says how many.
+- Grants to people are never matched to anybody.
+
+### When only the name is the same
+
+A funder may have published a grant with no number, or with a different one.
+Those are listed under **Published under the same name**, and are in no figure
+until somebody has looked.
+
+1. Check the funders, years and places, and the number if there is one.
+2. Choose **Yes, the same** and the grants are counted, or **No, somebody
+   else** and it isn't suggested again.
+3. Changed your mind? Choose **Undo**, beside the answer. It says who gave it
+   and when.
+
+An answer holds for every grant published the same way, now and later. If two
+records are merged, the answers go with them.
+
 ## If data does not load
 
 Each source is checked every morning. If one fails, the map keeps showing the
@@ -78,10 +120,15 @@ counts them by reason.
 
 ## Who can do what
 
-| Task                                              | Permission                                                   | Roles that have it                        |
-| ------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| See every page, save views, download              | View who funds what and where, beside your own grants        | Administrator, Programme manager, Analyst |
-| Note a gap, change it, add notes                  | Note places and causes few others fund, and follow them up   | Administrator, Programme manager, Analyst |
-| Set themes, stages, sizes, places and who you are | Set up the Funding Map: its themes, stages, sizes and places | Administrator                             |
+| Task                                               | Permission                                                         | Roles that have it                        |
+| -------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| See every page, save views, download               | View who funds what and where, beside your own grants              | Administrator, Programme manager, Analyst |
+| See who else funds an organisation                 | The one above, with one that shows organisations or applications   | Programme manager, Analyst                |
+| Say whether the same name is the same organisation | Say which published grants went to an organisation on your records | Administrator, Programme manager          |
+| Note a gap, change it, add notes                   | Note places and causes few others fund, and follow them up         | Administrator, Programme manager, Analyst |
+| Set themes, stages, sizes, places and who you are  | Set up the Funding Map: its themes, stages, sizes and places       | Administrator                             |
+
+An administrator who has no other role doesn't see organisations' records, so
+doesn't see who else funds them.
 
 Every change is in the [audit log](audit-log.md).

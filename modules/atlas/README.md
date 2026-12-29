@@ -52,6 +52,12 @@ Gaps go to the data warehouse
 ([data contracts](../insight/docs/data-contracts.md)). The open data does not:
 it is a published file, and a report on it is better made from the source.
 
+- **Who else funds an organisation.** On its page in CRM, beside its
+  applications and on a page of its own: every grant others have published for
+  it, matched on charity and company number, with our own left out. A name alone
+  is only a suggestion until a colleague says yes
+  ([ADR 0132](../../docs/adr/0132-who-else-funds-an-organisation.md)).
+
 ## What it cannot tell you
 
 An empty square means nobody **who publishes** funds it. Many funders do not
@@ -76,6 +82,7 @@ off keeps its data.
 | ----------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
 | `atlas.map.read`        | See every page, save views and download                           | Tenant admin, programme manager, analyst |
 | `atlas.gaps.manage`     | Note a gap, change it and add notes                               | Tenant admin, programme manager, analyst |
+| `atlas.matches.manage`  | Say whether a published recipient is an organisation on record    | Tenant admin, programme manager          |
 | `atlas.settings.manage` | Set themes, stages, sizes and places, and say which funder we are | Tenant admin                             |
 
 ## People and their rights
@@ -83,8 +90,11 @@ off keeps its data.
 A grant to a person is stored as an amount, a date, a funder and a region. Its
 title, its description and who it went to are dropped as the file is read, and
 so are contact details, trustees and exact postcodes. The tool keeps no link to
-the shared record of people or organisations, so a merge or an erasure has
-nothing to change here.
+the shared record of people, so an erasure has nothing to change here.
+
+It keeps one link to the shared record of organisations: whether a recipient
+published under the same name is the same organisation. When two organisations
+are merged, the answers move to the one that is kept.
 
 What staff type into a gap is theirs to keep free of names, and the form says
 so. The names on it are colleagues': who noted it, looks after it or wrote a
