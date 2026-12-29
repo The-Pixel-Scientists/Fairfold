@@ -120,6 +120,8 @@ yourself, that is whoever looks after your server.
     program onto a person, an organisation, a grant or an application.
 45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
+46. [Who you speak to, and who you know](relationships.md): when you last spoke to
+    each organisation, how they are linked, and who you have never funded.
 
 ## What is not available yet
 
