@@ -42,7 +42,11 @@ const organisationColumns: readonly Column<Organisation>[] = [
     key: 'name',
     header: 'Organisation',
     rowHeader: true,
-    cell: (row) => <Link to={organisationPath(row.id)}>{row.name}</Link>,
+    cell: (row) => (
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+        <Link to={organisationPath(row.id)}>{row.name}</Link>
+      </span>
+    ),
   },
 ];
 

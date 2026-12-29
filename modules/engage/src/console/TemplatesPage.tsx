@@ -132,7 +132,7 @@ function TemplateList({ initial }: { initial: readonly Template[] }) {
       header: 'Template',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+        <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
           {row.name}
           <span className="text-sm font-normal text-muted">
             {row.subject === '' ? 'No subject yet' : row.subject}

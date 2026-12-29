@@ -45,13 +45,17 @@ const columns: readonly Column<FieldRow>[] = [
   {
     key: 'now',
     header: 'On the record now',
-    cell: (row) => <span className="block max-w-72 whitespace-normal">{row.now || 'Blank'}</span>,
+    cell: (row) => (
+      <span className="block max-w-72 wrap-anywhere whitespace-normal">{row.now || 'Blank'}</span>
+    ),
   },
   {
     key: 'asked',
     header: 'Asked for',
     cell: (row) => (
-      <span className="block max-w-72 font-medium whitespace-normal">{row.asked || 'Blank'}</span>
+      <span className="block max-w-72 font-medium wrap-anywhere whitespace-normal">
+        {row.asked || 'Blank'}
+      </span>
     ),
   },
 ];

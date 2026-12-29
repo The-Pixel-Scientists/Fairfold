@@ -59,7 +59,7 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
     header: 'Form',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={formPath(row.id)}>{row.title}</Link>
       </span>
     ),
@@ -131,7 +131,9 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
 
 /** A cell whose words may wrap, so the list fits a laptop screen without scrolling sideways. */
 function Wraps({ children }: { children: ReactNode }) {
-  return <span className="block min-w-24 max-w-40 whitespace-normal">{children}</span>;
+  return (
+    <span className="block min-w-24 max-w-40 wrap-anywhere whitespace-normal">{children}</span>
+  );
 }
 
 const responsesLabel = (row: Row) =>

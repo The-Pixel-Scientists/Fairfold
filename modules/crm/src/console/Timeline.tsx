@@ -242,7 +242,7 @@ function Items({
       cell: (item) => {
         const path = state.status === 'ready' ? sourcePath(item, state.session) : null;
         return (
-          <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-normal">
+          <div className="flex min-w-48 max-w-prose flex-col gap-1 wrap-anywhere whitespace-normal">
             {item.summary !== null && (
               <LongText as="span" lines={3} label="this entry">
                 {item.summary}

@@ -38,7 +38,7 @@ const columns: readonly Column<LoggedEmailSummary>[] = [
     header: 'Email',
     rowHeader: true,
     cell: (email) => (
-      <span className="block min-w-48 max-w-prose whitespace-normal">
+      <span className="block min-w-48 max-w-prose wrap-anywhere whitespace-normal">
         <Link to={emailPath(email.id)}>
           {email.erased ? 'Erased email' : email.subject || '(no subject)'}
         </Link>

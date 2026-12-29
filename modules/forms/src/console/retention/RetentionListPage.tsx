@@ -32,7 +32,9 @@ const columns: readonly Column<FormRetention>[] = [
     key: 'title',
     header: 'Form',
     rowHeader: true,
-    cell: (row) => <span className="block min-w-48 max-w-96 whitespace-normal">{row.title}</span>,
+    cell: (row) => (
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">{row.title}</span>
+    ),
   },
   {
     key: 'status',
