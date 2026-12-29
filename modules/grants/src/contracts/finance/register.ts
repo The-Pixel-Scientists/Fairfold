@@ -17,6 +17,8 @@ import {
 import { z } from 'zod';
 import { currencySchema } from '@pixel-scientists/domain/platform';
 
+import { ratingCheckSchema, ratings, ratingSchema } from '../ratings/rating.ts';
+
 /** Where a grant stands, in the order a grant moves through them. */
 export const grantStatuses = {
   to_release: 'Decision not sent',
@@ -34,7 +36,8 @@ export const grantStatusSchema = z.enum(
 /**
  * What the register can be ordered by, and which way each runs unless told:
  * amounts from the largest and decisions from the latest. A grant with
- * nothing to sort by, such as no payment due, comes last either way.
+ * nothing to sort by, such as no payment due, comes last either way. The
+ * reddest rating comes first.
  */
 export const grantSorts = {
   organisation: 'asc',
@@ -46,6 +49,7 @@ export const grantSorts = {
   next_payment: 'asc',
   next_report: 'asc',
   officer: 'asc',
+  rating: 'asc',
 } as const satisfies Record<string, 'asc' | 'desc'>;
 
 export type GrantSort = keyof typeof grantSorts;
@@ -69,6 +73,16 @@ export const grantQuerySchema = z.strictObject({
   status: grantStatusSchema.optional(),
   officer: z.union([idSchema, z.literal('me')]).optional(),
   late: z.literal('yes').optional(),
+  /** A live grant's rating (ADR 0126); `none` is one with nothing to check. */
+  rating: z.enum([...ratings, 'none']).optional(),
+  /** Live grants that one check rates red or amber, whatever their rating is. */
+  check: ratingCheckSchema.optional(),
+  /**
+   * Grants behind a scorecard's figure (ADR 0127): those with a report or a
+   * payment that was late in the last 12 months, or with spending to compare
+   * with a plan. A grant closed since can be among them.
+   */
+  measure: z.enum(['reports_on_time', 'payments_on_time', 'spending']).optional(),
   field: customFieldKeySchema.optional(),
   value: customFieldKeySchema.optional(),
   /** The next payment due first when left out. */
@@ -90,6 +104,15 @@ const named = z.object({ id: idSchema, title: z.string() });
  * One grant in the register. Amounts are in minor units of the grant's own
  * currency, its round's (#144); `remainingMinor` is nought once closed.
  */
+/** A rating as a list shows it, with the reasons for it. */
+export const rowRatingSchema = z.object({
+  /** Null is not rated: nothing to check. */
+  rating: ratingSchema.nullable(),
+  reasons: z.array(z.string()),
+  /** Whether staff set it. */
+  byHand: z.boolean(),
+});
+
 export const grantRowSchema = z.object({
   id: idSchema,
   organisation: z.object({ id: idSchema, name: z.string() }),
@@ -117,6 +140,12 @@ export const grantRowSchema = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * How a grant is rated, with why: the checks that gave it, or the check or
+   * the figure the register is filtered by. Null for a grant that is not
+   * live, unless it is behind that figure.
+   */
+  rating: rowRatingSchema.nullable().default(null),
   /** Its values for the funder's own fields, by key. */
   custom: customValuesSchema,
 });

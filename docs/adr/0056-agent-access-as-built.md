@@ -50,23 +50,43 @@ The decisions, in the order a request meets them.
 
 ### The protocol
 
-- **Revision 2026-07-28 of MCP, and only that.** It is stateless: there is
-  no handshake and no session id, every request names its protocol
-  version and the client's capabilities, and the server answers each one
-  by itself. The server offers `server/discover`, `tools/list` and
-  `tools/call`, and nothing else: no resources, prompts or sampling.
+- **Revision 2026-07-28 of MCP, and the three before it for clients that
+  have not moved.** 2026-07-28 is stateless: there is no handshake and no
+  session id, every request names its protocol version and the client's
+  capabilities, and the server answers each one by itself. The server
+  offers `server/discover`, `tools/list` and `tools/call`, and nothing
+  else: no resources, prompts or sampling.
 - **One route for each funder, `POST /api/mcp/<slug>`.** It answers plain
-  JSON. A `GET` gets nothing. The `MCP-Protocol-Version`, `Mcp-Method` and
-  `Mcp-Name` headers must agree with the body, as the revision requires.
+  JSON. A `GET` is answered 405: no stream is offered. For a request of
+  2026-07-28 the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`
+  headers must agree with the body, as the revision requires.
 - **The address names the funder because approval is a page of that
   funder's console.** The console lives under each funder's slug, and an
   agent has to be told where the approval page is before anyone has
   signed in. So the address an administrator gives an agent carries the
   slug, and everything the agent then discovers follows from it. A token
   counts at its own funder's address and at no other.
-- **An older client is told what is spoken here.** A request for another
-  revision, or one that opens with `initialize`, gets the protocol's
-  unsupported-version error with the supported revision in it.
+- **An older client is served in its own revision.** (Amended 29 Dec
+  2026. As first built, a client that opened with `initialize` was refused
+  with the unsupported-version error. The official client libraries most
+  agents are built on still open that way, so no such agent could connect,
+  and that error was all its user saw.) Revisions 2025-03-26, 2025-06-18
+  and 2025-11-25 use the same transport, and 2026-07-28 allows a server to
+  answer both kinds of client on one endpoint. A request that opens with
+  `initialize`, or that names no revision in its body, is answered as
+  those revisions say: the handshake gives back the client's own revision
+  where it is one of the three and the newest of them where it is not,
+  `ping` is answered, and `tools/list` and `tools/call` give the same
+  tools, limits, notice and record of each call. Nothing is kept between
+  requests: no session id is given out, one that is sent is ignored, and
+  a refusal about the message goes back with status 200, which is where
+  those clients look for it. A client on 2025-03-26, the one revision
+  that allows it, may send up to 20 requests as one array: each is answered
+  in turn and each tool call counts against the hourly limit. A request for a revision that is not one of
+  the four gets the unsupported-version error with all four in it. The
+  older transport of 2024-11-05, with its two endpoints, is not offered.
+- **An agent is told the release it is talking to**, such as 1.2.0, in
+  the handshake and in `server/discover`.
 - **The list of tools depends on who asks.** It is marked as private to
   the caller and may be kept for a minute, so a change by an administrator
   reaches an agent quickly.

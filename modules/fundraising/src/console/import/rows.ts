@@ -2,10 +2,10 @@
 //
 // A file's rows read into gifts, in the browser, before anything is sent.
 
-import { readDay, splitName } from '@pixel-scientists/domain/platform';
+import { cellWords, readDay, splitName } from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
-import { readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
+import { noteNaming, readAmount, REFERENCE_PATTERN } from '../../contracts/index.ts';
 import type { ImportField } from '../../contracts/index.ts';
 
 /** Which column holds each part of a gift, counting from 0. */
@@ -33,6 +33,8 @@ export interface UnreadRow {
 
 const NOTE = 500;
 
+export { noteNaming };
+
 export function readRows(
   file: readonly CsvRow[],
   columns: Columns,
@@ -45,15 +47,19 @@ export function readRows(
     if (headings && index === 0) return;
     const cell = (field: ImportField) => {
       const at = columns[field];
-      return at === undefined ? '' : (cells[at] ?? '').trim();
+      return at === undefined ? '' : cellWords(cells[at] ?? '');
     };
     const receivedOn = readDay(cell('receivedOn'));
     const amountMinor = readAmount(cell('amount'), digits);
     const reference = cell('reference') === '' ? null : cell('reference');
-    if (receivedOn === null) {
+    if (cell('receivedOn') === '') {
+      unread.push({ line, why: 'It does not say which day it came in.' });
+    } else if (receivedOn === null) {
       unread.push({ line, why: `“${cell('receivedOn')}” is not a day we can read.` });
     } else if (receivedOn > today) {
       unread.push({ line, why: 'Its day has not come yet.' });
+    } else if (cell('amount') === '') {
+      unread.push({ line, why: 'It has no amount.' });
     } else if (amountMinor === null || amountMinor === 0) {
       unread.push({ line, why: `“${cell('amount')}” is not an amount of money that came in.` });
     } else if (reference !== null && !REFERENCE_PATTERN.test(reference)) {
@@ -79,7 +85,3 @@ export function readRows(
   });
   return { read, unread };
 }
-
-/** The words a gift keeps where the file named somebody and the gift will not. */
-export const noteNaming = ({ note, name }: Pick<ReadRow, 'note' | 'name'>): string =>
-  (name === '' ? note : [note, `The file named ${name}.`].filter(Boolean).join(' ')).slice(0, NOTE);

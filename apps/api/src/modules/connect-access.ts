@@ -25,7 +25,13 @@ import { CLIENT_BEARER, readCredential } from './connect-secrets.ts';
 
 type ReadSession = AuthModule['readSession'];
 
-const refused = (): ApiError => new ApiError(401, undefined, { reason: 'bad_client_token' });
+/** What a client's program is told, in the header every bearer token's refusal carries (RFC 6750). */
+const refused = (): ApiError =>
+  new ApiError(
+    401,
+    'This access token is not valid or has run out. Get a new one with the client’s ID and secret.',
+    { reason: 'bad_client_token', headers: { 'www-authenticate': 'Bearer error="invalid_token"' } },
+  );
 
 const isPermission = (name: string): name is Permission => clientGrantable(name as Permission);
 const isCeiling = (value: string): value is OutsideCeiling =>

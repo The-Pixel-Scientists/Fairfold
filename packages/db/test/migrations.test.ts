@@ -224,9 +224,15 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,
                          fundraising.gift_import, fundraising.gift, fundraising.declaration,
-                         fundraising.claim, fundraising.claim_line, fundraising.letter,
-                         fundraising.letter_gift, fundraising.ask_task`.execute(trx);
-      await sql`DELETE FROM pgboss.job WHERE name LIKE 'fundraising.%'`.execute(trx);
+                         fundraising.claim, fundraising.claim_line,
+                         fundraising.small_line, fundraising.letter,
+                         fundraising.letter_gift, fundraising.ask_task,
+                         fundraising.payment_source, fundraising.payment,
+                         fundraising.deposit`.execute(trx);
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'fundraising.%' OR name LIKE 'platform.fundraising_%'`.execute(
+        trx,
+      );
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what
@@ -235,7 +241,8 @@ describe('migrations', { timeout: 300_000 }, () => {
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
-                         grants.programme_area, grants.programme_case,
+                         grants.reference_setting, grants.named_referee, grants.reference,
+                         grants.reference_answer, grants.programme_area, grants.programme_case,
                          governance.meeting_task, governance.meeting_attendance
                 CASCADE`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which

@@ -13,6 +13,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
 import { baseConverter } from '../currency.ts';
+import { decisionTimes, type DecisionTiming } from './decision-times.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
@@ -44,6 +45,7 @@ type DashboardTables = {
     outcome: string;
     amount_minor: string | null;
     recorded_at: Date;
+    released_at: Date | null;
   };
   'grants.variation': {
     application_id: string;
@@ -163,6 +165,41 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       minor: varied.get(row.application_id) ?? Number(row.amount_minor),
       decidedAt: row.recorded_at,
     }));
+  }
+
+  /** When each of these applications was sent, decided and told, less those withdrawn. */
+  async function timingsOf(
+    tx: Tx,
+    sent: readonly { id: string; status: string; submitted_at: Date | null }[],
+  ): Promise<Map<string, DecisionTiming>> {
+    const open = sent.filter((row) => row.status !== 'withdrawn');
+    if (open.length === 0) return new Map();
+    const decisions = await dashboardDb(tx)
+      .selectFrom('grants.decision')
+      .select(['application_id', 'recorded_at', 'released_at'])
+      .where(
+        'application_id',
+        'in',
+        open.map((row) => row.id),
+      )
+      .execute();
+    const decisionOf = new Map(decisions.map((row) => [row.application_id, row]));
+    return new Map(
+      open.flatMap((row): [string, DecisionTiming][] => {
+        if (row.submitted_at === null) return [];
+        const decision = decisionOf.get(row.id);
+        return [
+          [
+            row.id,
+            {
+              sentAt: row.submitted_at,
+              decidedAt: decision?.recorded_at ?? null,
+              toldAt: decision?.released_at ?? null,
+            },
+          ],
+        ];
+      }),
+    );
   }
 
   /** What each sent application asked for: the sum of its budget's planned lines. */
@@ -294,6 +331,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         asking: asked.size,
         awardedMinor: sum(awards.map((award) => award.minor)),
       },
+      decisionTimes: decisionTimes([...(await timingsOf(tx, sent)).values()], new Date()),
       stages: stagesReached(stages, sent, moves),
       days,
       countries: countries
@@ -326,7 +364,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         ? []
         : await db
             .selectFrom('grants.application')
-            .select(['id', 'round_id'])
+            .select(['id', 'round_id', 'status', 'submitted_at'])
             .where('round_id', 'in', roundIds)
             .where('submitted_at', 'is not', null)
             .execute();
@@ -384,6 +422,8 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         );
     }
 
+    const timings = await timingsOf(tx, sent);
+    const now = new Date();
     const shownRounds = rounds.map((round) => {
       const mine = (applicationId: string) => roundOf.get(applicationId) === round.id;
       const won = awards.filter((award) => mine(award.applicationId));
@@ -400,12 +440,17 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
           sum([...asked].filter(([id]) => mine(id)).map(([, planned]) => planned)),
         ),
         awardedMinor: inBase(round.id, sum(won.map((award) => award.minor))),
+        medianDays: decisionTimes(
+          [...timings].filter(([id]) => mine(id)).map(([, timing]) => timing),
+          now,
+        ).medianDays,
       };
     });
     return {
       programme,
       currency: converter.base,
       rounds: shownRounds,
+      decisionTimes: decisionTimes([...timings.values()], now),
       years: [...years.entries()]
         .sort(([a], [b]) => a - b)
         .map(([year, figures]) => ({ year, name: yearName(year, start), ...figures })),

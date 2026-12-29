@@ -363,6 +363,17 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .where('reference_id', '=', params.referenceId)
       .execute();
     await db.deleteFrom('people.reference').where('id', '=', params.referenceId).execute();
+    // The same name and address, as the candidate gave them.
+    const named = await db
+      .selectFrom('people.named_referee')
+      .select('id')
+      .where('candidate_id', '=', params.candidateId)
+      .where((eb) => eb(eb.fn('lower', ['email']), '=', found.email.toLowerCase()))
+      .executeTakeFirst();
+    if (named !== undefined) {
+      await context.audit.record({ action: 'people.named_referee.removed', entityId: named.id });
+      await db.deleteFrom('people.named_referee').where('id', '=', named.id).execute();
+    }
     return toList(tx, params.candidateId);
   }
 
@@ -370,6 +381,12 @@ export function referenceHandlers(deps: PeopleDependencies) {
 }
 
 /** What a referee's own page does, in the tenant their key names and with nobody signed in. */
+/** What a referee's page sends: the hash of the key in their link, and the organisation whose page it is on. */
+export interface RefereeLink {
+  readonly keyHash: Buffer;
+  readonly slug: string;
+}
+
 export function refereeHandlers(
   deps: Pick<PeopleDependencies, 'notFound' | 'refuse' | 'people'> & {
     readonly record: (
@@ -379,7 +396,8 @@ export function refereeHandlers(
   },
 ) {
   /** The reference a key still opens, held where it is about to be answered. */
-  async function waiting(tx: Tx, keyHash: Buffer, held: boolean) {
+  /** A link belongs to one organisation's page: `slug` is the organisation the page was opened on. */
+  async function waiting(tx: Tx, { keyHash, slug }: RefereeLink, held: boolean) {
     const found = await peopleDb(tx)
       .selectFrom('people.reference as r')
       .innerJoin('people.candidate as c', 'c.id', 'r.candidate_id')
@@ -395,6 +413,7 @@ export function refereeHandlers(
         't.name as organisation',
       ])
       .where('r.token_hash', '=', keyHash)
+      .where('t.slug', '=', slug)
       .where('r.status', '=', 'asked')
       .where((eb) => eb('r.expires_at', '>', eb.fn<Date>('now', [])))
       .where('c.cleared_at', 'is', null)
@@ -415,8 +434,8 @@ export function refereeHandlers(
       .orderBy('position')
       .execute();
 
-  async function readPage(tx: Tx, keyHash: Buffer): Promise<RefereePage> {
-    const found = await waiting(tx, keyHash, false);
+  async function readPage(tx: Tx, link: RefereeLink): Promise<RefereePage> {
+    const found = await waiting(tx, link, false);
     return {
       organisation: found.organisation,
       referee: found.name,
@@ -437,8 +456,8 @@ export function refereeHandlers(
     await deps.record(tx, { action: `people.reference.${status}`, entityId: id });
   }
 
-  async function give(tx: Tx, keyHash: Buffer, answers: readonly string[]): Promise<void> {
-    const { id } = await waiting(tx, keyHash, true);
+  async function give(tx: Tx, link: RefereeLink, answers: readonly string[]): Promise<void> {
+    const { id } = await waiting(tx, link, true);
     const questions = await questionsOf(tx, id);
     if (questions.length !== answers.length)
       throw deps.refuse(409, peopleRefusals.referenceChanged);
@@ -454,8 +473,8 @@ export function refereeHandlers(
     await answered(tx, id, 'given');
   }
 
-  async function decline(tx: Tx, keyHash: Buffer): Promise<void> {
-    const { id } = await waiting(tx, keyHash, true);
+  async function decline(tx: Tx, link: RefereeLink): Promise<void> {
+    const { id } = await waiting(tx, link, true);
     await answered(tx, id, 'declined');
   }
 

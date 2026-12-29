@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Who has signed an agreement, who may, and how many a new one asks for
+// (ADR 0121, migration 0540). The database hashes what each person signed and
+// refuses to accept an agreement without the signatures it needs; this only
+// reads the same hash, to say which signatures still count.
+
+import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
+
+import type {
+  AgreementSignature,
+  AgreementState,
+  SigningSetting,
+  SigningSettingInput,
+} from '../../contracts/index.ts';
+import type { Args } from '../programme/context.ts';
+import type { Tx } from '../programme/tables.ts';
+import { awardDb } from './tables.ts';
+
+/** How many people sign an agreement until the organisation says otherwise. */
+const SHIPPED_SIGNATURES = 1;
+
+export async function readSigningSetting(tx: Tx): Promise<SigningSetting> {
+  const row = await awardDb(tx)
+    .selectFrom('grants.agreement_setting')
+    .select(['signatures_needed', 'updated_at'])
+    .executeTakeFirst();
+  return row === undefined
+    ? { signaturesNeeded: SHIPPED_SIGNATURES, updatedAt: null }
+    : { signaturesNeeded: row.signatures_needed, updatedAt: row.updated_at.toISOString() };
+}
+
+/** What the agreement says now, as the database hashes it. */
+export async function agreementReads(tx: Tx, agreementId: string): Promise<string> {
+  const { reads } = await tx
+    .selectNoFrom((eb) =>
+      eb.fn<Buffer>('grants.agreement_digest', [eb.val(agreementId)]).as('reads'),
+    )
+    .executeTakeFirstOrThrow();
+  return reads.toString('hex');
+}
+
+/**
+ * The conditions it was accepted with, where they are not the ones the award
+ * has now. Null while they are, and for one accepted before this was kept.
+ */
+export function conditionsSigned(
+  agreed: { readonly conditions: readonly string[] | null } | null,
+  now: readonly { readonly title: string }[],
+): string[] | null {
+  if (agreed === null) return null;
+  const signed = [...(agreed.conditions ?? [])];
+  const inOrder = (titles: readonly string[]) => JSON.stringify([...titles].sort());
+  return inOrder(signed) === inOrder(now.map(({ title }) => title)) ? null : signed;
+}
+
+/** One person's latest signature on the offer that stands. */
+interface Signature extends AgreementSignature {
+  readonly personId: string;
+}
+
+/**
+ * Who has signed the offer that stands, the first first, each person once
+ * with their latest signature. Before it is accepted a signature counts while
+ * the agreement still says what they signed. Once accepted, only the ones
+ * that accepted it are listed, and they count whatever is agreed later.
+ */
+export async function signaturesOf(
+  tx: Tx,
+  agreement: { readonly id: string; readonly state: AgreementState; readonly offer: number },
+): Promise<Signature[]> {
+  if (agreement.state === 'draft') return [];
+  const rows = await awardDb(tx)
+    .selectFrom('grants.agreement_signature')
+    .select(['id', 'person_id', 'signer_name', 'role', 'agreed_sha256', 'signed_at'])
+    .where('agreement_id', '=', agreement.id)
+    .where('offer', '=', agreement.offer)
+    .orderBy('signed_at')
+    .orderBy('id')
+    .execute();
+  const last = rows.at(-1);
+  if (last === undefined) return [];
+  const agreed =
+    agreement.state === 'accepted'
+      ? last.agreed_sha256.toString('hex')
+      : await agreementReads(tx, agreement.id);
+  const latest = new Map(rows.map((row) => [row.person_id, row]));
+  // Something may change and change back, so a person's earlier signature can be the one that counts.
+  for (const row of rows) {
+    if (row.agreed_sha256.toString('hex') === agreed) latest.set(row.person_id, row);
+  }
+  const accounts = await personAccounts(tx, [...latest.keys()]);
+  const people = await peopleByIds(tx, [...latest.keys()]);
+  // Erasure leaves an address nobody has in place of theirs, which is not shown.
+  const addressOf = (personId: string) =>
+    people.get(personId)?.current === true ? (accounts.get(personId)?.email ?? null) : null;
+  return rows
+    .filter((row) => latest.get(row.person_id) === row)
+    .filter((row) => agreement.state !== 'accepted' || row.agreed_sha256.toString('hex') === agreed)
+    .map((row) => ({
+      id: row.id,
+      personId: row.person_id,
+      name: row.signer_name || addressOf(row.person_id),
+      role: row.role,
+      signedAt: row.signed_at.toISOString(),
+      counts: row.agreed_sha256.toString('hex') === agreed,
+    }));
+}
+
+/** The signatures as the console and portal show them. */
+export const shownSignatures = (signatures: readonly Signature[]): AgreementSignature[] =>
+  signatures.map(({ id, name, role, signedAt, counts }) => ({ id, name, role, signedAt, counts }));
+
+/** Whether the person has a name on their record, which an agreement with several signers shows. */
+export const isNamed = async (tx: Tx, personId: string): Promise<boolean> =>
+  typeof (await peopleByIds(tx, [personId])).get(personId)?.name === 'string';
+
+/** The people who may sign for the grantee now: the applicant, and colleagues they let submit. */
+export async function whoMaySign(tx: Tx, applicationId: string): Promise<ReadonlySet<string>> {
+  const db = awardDb(tx);
+  const { applicant_person_id: applicant } = await db
+    .selectFrom('grants.application')
+    .select('applicant_person_id')
+    .where('id', '=', applicationId)
+    .executeTakeFirstOrThrow();
+  const colleagues = await db
+    .selectFrom('grants.application_colleague')
+    .select('person_id')
+    .where('application_id', '=', applicationId)
+    .where('may_submit', '=', true)
+    .where('ending', 'is', null)
+    .where('person_id', 'is not', null)
+    .execute();
+  return new Set([applicant, ...colleagues.flatMap((row) => row.person_id ?? [])]);
+}
+
+/** Whether the application is one person's own, with nobody else to sign for them. */
+export async function isIndividual(tx: Tx, applicationId: string): Promise<boolean> {
+  const row = await awardDb(tx)
+    .selectFrom('grants.application')
+    .select('organisation_id')
+    .where('id', '=', applicationId)
+    .executeTakeFirstOrThrow();
+  return row.organisation_id === null;
+}
+
+export function signingSettingHandlers() {
+  const getSigningSetting = ({ tx }: Args<unknown>): Promise<SigningSetting> =>
+    readSigningSetting(tx);
+
+  async function setSigningSetting({
+    tx,
+    context,
+    input,
+  }: Args<{ body: SigningSettingInput }>): Promise<SigningSetting> {
+    const before = await readSigningSetting(tx);
+    const values = {
+      signatures_needed: input.body.signaturesNeeded,
+      updated_by: context.membership.id,
+    };
+    const { id } = await awardDb(tx)
+      .insertInto('grants.agreement_setting')
+      .values((eb) => ({ tenant_id: eb.fn<string>('app.current_tenant_id', []), ...values }))
+      .onConflict((conflict) => conflict.column('tenant_id').doUpdateSet(values))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const after = await readSigningSetting(tx);
+    await context.audit.record({
+      action: 'grants.agreement_setting.changed',
+      entityId: id,
+      changes: {
+        'grants.agreement_setting.signatures_needed': {
+          before: before.signaturesNeeded,
+          after: after.signaturesNeeded,
+        },
+      },
+    });
+    return after;
+  }
+
+  return { getSigningSetting, setSigningSetting };
+}

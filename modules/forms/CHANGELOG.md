@@ -15,6 +15,9 @@ release brought is on the
 - Three feedback templates to start from.
 - A list of responses to filter and read, with counts and spam marking.
 - How long responses are kept, set for each form.
+- Questions that run from agree to disagree, on a scale whose words you choose,
+  and an earliest and a latest date on a date question. Application and progress
+  report forms have both too.
 
 ### Security
 

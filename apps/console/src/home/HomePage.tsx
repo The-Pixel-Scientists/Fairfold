@@ -16,11 +16,10 @@ import {
 import type { SessionData } from '@pixel-scientists/ui';
 
 import {
+  formatMoney,
   formatNumber,
-  numberFormatOf,
   isCurrency,
   LANGUAGE,
-  minorDigitsOf,
   moduleOn,
 } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
@@ -31,13 +30,13 @@ import type { NavigationSession } from '../shell/navigation.ts';
 import { HOME_DASHBOARDS, HOME_REPORTS, loadHome } from './home.ts';
 import type { Figures, Home } from './home.ts';
 
-/** Whole units of the base currency, such as £187,500 (#144). */
+/**
+ * An amount in the base currency (#144), written as the Grants register
+ * writes it: £187,500, with pence only where there are some. Rounding them
+ * away here made Home's totals a pound out from the register's.
+ */
 const pounds = (minor: number, currency: string) =>
-  numberFormatOf({
-    style: 'currency',
-    currency: isCurrency(currency) ? currency : 'GBP',
-    maximumFractionDigits: 0,
-  }).format(minor / 10 ** (isCurrency(currency) ? minorDigitsOf(currency) : 2));
+  formatMoney({ amountMinor: minor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);

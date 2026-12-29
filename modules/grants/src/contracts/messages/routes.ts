@@ -32,13 +32,19 @@
 //   ADR 0096), with its words unless the member keeps them out. The job's
 //   payload is an outbox row id, so no event or payload ever holds text;
 // - an email that comes back and cannot be taken as the person's own waits
-//   in the conversation until staff add it or set it aside, once.
+//   in the conversation until staff add it or set it aside, once;
+// - a member may add an email they were sent themselves (dropped.ts).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileTypes } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
+import {
+  addConversationEmail,
+  readConversationEmail,
+  startConversationFromEmail,
+} from './dropped.ts';
 import {
   applicantConversationDetailSchema,
   applicantConversationListSchema,
@@ -227,5 +233,8 @@ export const messageRoutes = {
   markStaffConversationRead,
   downloadStaffConversationFile,
   decideHeldEmail,
+  readConversationEmail,
+  addConversationEmail,
+  startConversationFromEmail,
   listWaitingConversations,
 } as const;

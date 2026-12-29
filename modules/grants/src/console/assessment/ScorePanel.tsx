@@ -23,6 +23,7 @@ import { CONFLICT_DECLARED_PATH, REVIEWS_PATH } from './paths.ts';
 import { problemLines } from './problems.ts';
 import { firstScoreId, scoreId } from './ScoreScale.tsx';
 import {
+  meaningOf,
   scaleOf,
   startingEntries,
   toInput,
@@ -240,6 +241,11 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                       {entry?.score ?? 0} of {criterion.scaleMax}
                     </span>
                   </dt>
+                  {meaningOf(criterion, entry?.score ?? null) !== '' && (
+                    <dd className="text-body text-ink">
+                      {meaningOf(criterion, entry?.score ?? null)}
+                    </dd>
+                  )}
                   {entry?.comment ? (
                     <dd className="text-body text-muted">
                       <LongText as="span" lines={4} label="the comment">

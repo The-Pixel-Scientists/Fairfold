@@ -62,7 +62,7 @@ const due = (reminded?: readonly number[]): ReportState =>
 /** By group. */
 const awards: Readonly<Record<string, AwardPlan>> = {
   'Hollinsea Men’s Shed': {
-    spent: 0.6,
+    spent: 0.95,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.25, -40, { paid: -38 }],
@@ -83,7 +83,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Low Fellgate Young Carers': {
-    spent: 0.45,
+    spent: 0.6,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.25, -30, { when: 'When the second quarter report is accepted' }],
@@ -105,7 +105,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Brantmoor Women’s Network': {
-    spent: 0.5,
+    spent: 0.93,
     payments: [
       [0.5, -219, { paid: -219 }],
       [0.5, 14, 'liability'],
@@ -124,10 +124,11 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Coldwell Staithes Mission Hall Trust': {
-    spent: 0.55,
+    spent: 0.8,
     payments: [
       [0.5, -219, { paid: -219 }],
-      [0.25, 35, 'liability'],
+      // Due while the report went back and forth, and nobody has sent it on.
+      [0.25, -12, 'liability'],
       [0.25, 165, { when: 'When the final report is accepted' }],
     ],
     reports: [
@@ -146,7 +147,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
     ],
   },
   'Brantmoor Digital Den': {
-    spent: 0.15,
+    spent: 0.29,
     payments: [
       [0.5, -24, { paid: -24 }],
       [0.25, 80, 'liability'],
@@ -165,7 +166,7 @@ const awards: Readonly<Record<string, AwardPlan>> = {
   },
   // The prize and the challenge's winners (prizes.ts): a prize paid in one go, and a pilot paid in two halves.
   'Coldwell Coders': {
-    payments: [[1, -30, { paid: -28 }]],
+    payments: [[1, -20, { paid: -22 }]],
     reports: [],
   },
   'Staithes Tidal Energy Club': {
@@ -205,6 +206,21 @@ export const reportForm = {
             ['yes', 'Yes, it is on track'],
             ['mostly', 'Mostly, with some delays'],
             ['no', 'No, we would like to talk to you about it'],
+          ]),
+        },
+        {
+          id: 'f_difference',
+          type: 'single_choice',
+          label: 'The people we work with can see a difference because of this grant.',
+          required: false,
+          classification: 'internal',
+          scale: true,
+          options: choices([
+            ['strongly_agree', 'Strongly agree'],
+            ['agree', 'Agree'],
+            ['neither', 'Neither agree nor disagree'],
+            ['disagree', 'Disagree'],
+            ['strongly_disagree', 'Strongly disagree'],
           ]),
         },
         {
@@ -585,6 +601,7 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
               ? (draft?.answers ?? {})
               : {
                   f_ontrack: report.state === 'returned' ? 'mostly' : 'yes',
+                  f_difference: report.state === 'returned' ? 'agree' : 'strongly_agree',
                   f_people: people,
                   f_goingwell: report.text,
                 };

@@ -618,7 +618,8 @@ jobs:
           .github/scripts/push-image.sh "$seed:$TAG"
           SEED_IMAGE="$seed@$(docker buildx imagetools inspect "$seed:$TAG" --format '{{json .Manifest}}' \
             | jq --exit-status --raw-output .digest)"
-          update jobs demo-reset '.template.template.containers[0].image = $seed'
+          # As jobs.tf has it: the smallest database took 22 minutes to refill for v1.1.1.
+          update jobs demo-reset '.template.template.containers[0].image = $seed | .template.template.timeout = "3600s"'
           execute demo-reset
           {
             echo "### $TAG on the demo"

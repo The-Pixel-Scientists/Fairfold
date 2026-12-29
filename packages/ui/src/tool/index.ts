@@ -18,11 +18,23 @@ export type { Denied } from './Page.tsx';
 export { PagedTable } from './PagedTable.tsx';
 export type { PagedTableProps } from './PagedTable.tsx';
 export { AddFile } from './AddFile.tsx';
+export { DropEmail } from './email/DropEmail.tsx';
+export type { EmailToRead } from './email/DropEmail.tsx';
+export { EmailDialog } from './email/EmailDialog.tsx';
+export { EmailInBrief } from './email/EmailInBrief.tsx';
+export type { BriefEmail } from './email/EmailInBrief.tsx';
 export { CalendarLink, useCalendarParts } from './CalendarLink.tsx';
 export type { CalendarLinkProps } from './CalendarLink.tsx';
 export { OwnLists } from './OwnLists.tsx';
 export { PersonPicker, PersonField, PickedField } from './PersonPicker.tsx';
 export type { Found, FoundPerson } from './PersonPicker.tsx';
+export { References } from './References.tsx';
+export type {
+  ListedReference,
+  NamedReferee,
+  ReferencesProps,
+  ReferencesShown,
+} from './References.tsx';
 export { SearchForm } from './SearchForm.tsx';
 export { TodoList } from './TodoList.tsx';
 export type { TodoItem } from './TodoList.tsx';
@@ -43,6 +55,7 @@ export {
 export { useRequestKey } from './again.ts';
 export { useAskBeforeClearing } from './clearing.ts';
 export type { AskBeforeClearing } from './clearing.ts';
+export { fileInUtf8, fileWords } from './file-words.ts';
 export { columnId, FileColumns, RowsInPages, UnreadRows } from './from-file.tsx';
 export { useFilters, oneOf, anId, aDay, FilterSelect } from './filters.tsx';
 export type { Filters } from './filters.tsx';

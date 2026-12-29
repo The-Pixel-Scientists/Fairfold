@@ -206,6 +206,22 @@ describe('the decisions of a round', () => {
     expect(sent.filter(({ key }) => key === api.send)).toHaveLength(1);
   });
 
+  it('stops warning once the emails are queued again, as the API answers', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...pageReads(list(rows, { unsentEmails: 2 })),
+      [api.send]: ok({ sent: 0, failed: 0, pending: 2 }),
+    });
+    openConsole(PATH);
+
+    await user.click(await screen.findByRole('button', { name: 'Send unsent emails' }));
+
+    expect(await screen.findByText('2 emails on their way.')).toBeTruthy();
+    expect(await screen.findByText('2 decision emails on their way')).toBeTruthy();
+    expect(screen.queryByText(/not sent yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send unsent emails' })).toBeNull();
+  });
+
   it('asks the person to confirm it is them when sending needs a recent sign-in', async () => {
     const user = userEvent.setup();
     let tries = 0;
@@ -229,5 +245,40 @@ describe('the decisions of a round', () => {
 
     expect(await screen.findByText('1 email sent. 0 waiting to send.')).toBeTruthy();
     expect(sent.filter(({ key }) => key === api.stepUp)).toHaveLength(1);
+  });
+
+  it('lists adjusted scores beside the ones given when the round uses them, and says so', async () => {
+    stubApi(
+      pageReads(
+        list(
+          [
+            row(2, { adjustedScore: 4.35 }),
+            row(1, { adjustedScore: 4.02 }),
+            row(5, { withheld: true, meanScore: null }),
+          ],
+          { adjustedScores: 'in_use' },
+        ),
+      ),
+    );
+    openConsole(PATH);
+
+    await screen.findByRole('table', { name: TABLE });
+    expect(screen.getByText('Scores are adjusted for reviewers who mark high or low')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mean score as given' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Adjusted score' })).toBeTruthy();
+    const [first, , third] = bodyRows();
+    expect(first?.textContent).toContain('4.10');
+    expect(first?.textContent).toContain('4.35');
+    expect(third?.textContent).toContain('Hidden until you submit your review');
+  });
+
+  it('says when there are too few scores to adjust, and shows only the ones given', async () => {
+    stubApi(pageReads(list(rows, { adjustedScores: 'too_few' })));
+    openConsole(PATH);
+
+    expect(
+      await screen.findByText('There are too few scores to adjust, so they count as given'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjusted score' })).toBeNull();
   });
 });

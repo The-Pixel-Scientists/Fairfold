@@ -129,6 +129,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
     if (!result.ok) throw new Error('The re-point was refused.');
     expect(result.rows.every(({ change }) => change === 'repointed')).toBe(true);
     expect(result.rows.map(({ table }) => table).sort()).toEqual([
+      'grants.agreement_signature',
       'grants.application',
       'grants.application_message',
       'grants.application_partner',
@@ -147,6 +148,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
       key(fixture, 'grants.application_message', 'audience_person_id'),
       key(fixture, 'grants.message_address', 'person_id'),
       key(fixture, 'grants.message_email', 'person_id'),
+      key(fixture, 'grants.agreement_signature', 'person_id'),
       key(fixture, 'grants.message_notification', 'recipient_person_id'),
       key(fixture, 'grants.reminder_email', 'recipient_person_id'),
       key(fixture, 'grants.application_partner', 'person_id'),

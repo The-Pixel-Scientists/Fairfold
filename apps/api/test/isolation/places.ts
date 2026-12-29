@@ -234,6 +234,16 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.application_revision',
     'revisionId',
   ),
+  '/console/submissions/:submissionId/references': of(
+    'grants.reference',
+    { submissionId: 'application_id' },
+    "status = 'asked'",
+  ),
+  '/console/submissions/:submissionId/references/:referenceId': of(
+    'grants.reference',
+    { submissionId: 'application_id', referenceId: 'id' },
+    "status = 'asked'",
+  ),
   '/console/submissions/:submissionId/risks/:riskId': onSubmission('grants.risk', 'riskId'),
   '/console/submissions/:submissionId/stage-moves/:moveId': onSubmission(
     'grants.stage_move',
@@ -407,6 +417,7 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
   '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
   '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+  '/console/payments/bank/lines/:lineId': of('finance.bank_line', { lineId: 'id' }),
   '/console/payments/owed/:owedId': of('finance.owed', { owedId: 'id' }),
   '/console/payments/owed/:owedId/receipts/:receiptId': of('finance.owed_receipt', {
     owedId: 'owed_id',
@@ -467,6 +478,11 @@ export const places: Readonly<Record<string, Place>> = {
     claimId: 'claim_id',
     claimLineId: 'id',
   }),
+  '/console/payment-sources/:paymentSourceId': of('fundraising.payment_source', {
+    paymentSourceId: 'id',
+  }),
+  '/console/gift-payments/:paymentId': of('fundraising.payment', { paymentId: 'id' }),
+  '/console/deposits/:depositId': of('fundraising.deposit', { depositId: 'id' }),
   '/console/supporter-letters/:letterId': of('fundraising.letter', { letterId: 'id' }),
 
   // Fund Accounting.
@@ -1133,6 +1149,11 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.progress_report',
     'reportId',
   ),
+  '/portal/applications/:applicationId/referees': ofApplication('grants.named_referee'),
+  '/portal/applications/:applicationId/referees/:refereeId': onApplication(
+    'grants.named_referee',
+    'refereeId',
+  ),
   '/portal/applications/:applicationId/variation-requests/:requestId': onApplication(
     'grants.variation_request',
     'requestId',
@@ -1231,6 +1252,9 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   fund: 'fundId',
   fromFundId: 'fundId',
   incomeFundId: 'fundId',
+  source: 'paymentSourceId',
+  payout: 'depositId',
+  payment: 'giftPaymentId',
   period: 'periodId',
   fromPeriodId: 'periodId',
   toPeriodId: 'periodId',
@@ -1260,6 +1284,9 @@ export const named: Readonly<Record<string, Place>> = {
     "scan_state = 'clean' AND linked_at IS NULL AND NOT job_output",
   ),
   optionId: of('grants.vote_option', { optionId: 'id' }),
+  giftPaymentId: of('fundraising.payment', { giftPaymentId: 'id' }),
+  // Somebody an applicant named, whom staff ask for a reference.
+  namedRefereeId: of('grants.named_referee', { namedRefereeId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),

@@ -82,6 +82,10 @@ describe('checkFit()', () => {
     const nothing = { applicant: null, amountMinor: null, outward: null, questions: new Map() };
     expect(checkFit(round, check, nothing)).toEqual({ status: 'unknown', left: 3 });
     expect(checkFit(round, check, said({ amountMinor: null }))).toEqual({ status: 'yes' });
+    expect(checkFit(round, check, said({ amountMinor: 'unclear' }))).toEqual({
+      status: 'unknown',
+      left: 1,
+    });
   });
 
   it('gives every reason it does not fit, even with answers still to come', () => {

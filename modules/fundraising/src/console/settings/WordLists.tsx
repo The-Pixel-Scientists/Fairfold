@@ -19,6 +19,9 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
+  arrivalLabels,
+  arrivalOf,
+  arrivals,
   askOutcomeLabels,
   askOutcomes,
   fundraisingMessages,
@@ -28,12 +31,16 @@ import {
   wordListLabels,
   wordLists,
 } from '../../contracts/index.ts';
-import type { SavedFundraisingSettings, Word, WordList } from '../../contracts/index.ts';
+import type { Arrival, SavedFundraisingSettings, Word, WordList } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
 
 /** A word with whatever its list adds to it. */
-type AnyWord = Word & { readonly outcome?: string; readonly likelihood?: number };
+type AnyWord = Word & {
+  readonly outcome?: string;
+  readonly likelihood?: number;
+  readonly arrives?: Arrival;
+};
 
 const hints: Record<WordList, string> = {
   campaignKinds: 'What sort of campaign or appeal it is.',
@@ -41,7 +48,8 @@ const hints: Record<WordList, string> = {
   askStages:
     'How far an ask has got. Say how likely an ask at each stage usually is, and the pipeline works out what to plan on.',
   legacyStages: 'How far a legacy has got, from the first letter to the last payment.',
-  methods: 'How a gift reaches you.',
+  methods:
+    'How a gift reaches you. Say how each arrives at the bank, so that cash and cheques wait to be paid in together.',
 };
 
 /** What reaching a stage means, for the two lists that have stages. */
@@ -71,10 +79,11 @@ function WordDialog({
   const [label, setLabel] = useState(word?.label ?? '');
   const [outcome, setOutcome] = useState(word?.outcome ?? 'open');
   const [likelihood, setLikelihood] = useState(String(word?.likelihood ?? 50));
+  const [arrives, setArrives] = useState<string>(word === null ? 'alone' : arrivalOf(word));
   const at = word === null ? words.length : words.indexOf(word);
   const field = (name: string) => `words.${list}.${String(at)}.${name}`;
   const form = useSubmit(
-    [field('label'), field('outcome'), field('likelihood'), `words.${list}`],
+    [field('label'), field('outcome'), field('likelihood'), field('arrives'), `words.${list}`],
     async () => {
       const saved: AnyWord = {
         key:
@@ -86,6 +95,7 @@ function WordDialog({
         label,
         archived: word?.archived ?? false,
         ...(labels === null ? {} : { outcome }),
+        ...(list === 'methods' ? { arrives: arrives as Arrival } : {}),
         ...(list === 'askStages'
           ? {
               likelihood:
@@ -124,6 +134,16 @@ function WordDialog({
           value={outcome}
           onChange={setOutcome}
           options={outcomes.map((each) => ({ value: each, label: labels[each] ?? each }))}
+        />
+      )}
+      {list === 'methods' && (
+        <ChoiceField
+          form={form}
+          id={field('arrives')}
+          label="How it reaches the bank"
+          value={arrives}
+          onChange={setArrives}
+          options={arrivals.map((each) => ({ value: each, label: arrivalLabels[each] }))}
         />
       )}
       {list === 'askStages' && (
@@ -176,6 +196,15 @@ export function WordLists({ settings, canManage, action, onSaved }: SettingsPart
             cell: ({ outcome = 'open' }: AnyWord) => labels[outcome] ?? outcome,
           },
         ]),
+    ...(list === 'methods'
+      ? [
+          {
+            key: 'arrives',
+            header: 'Reaches the bank as',
+            cell: (word: AnyWord) => arrivalLabels[arrivalOf(word)],
+          },
+        ]
+      : []),
     ...(list === 'askStages'
       ? [
           {

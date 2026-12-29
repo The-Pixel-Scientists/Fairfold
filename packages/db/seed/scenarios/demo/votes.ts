@@ -607,3 +607,26 @@ export async function writeVotes(writer: PartWriter): Promise<void> {
     },
   );
 }
+
+/** Each winner still waiting to agree what it may do with its site, so not yet paid. */
+const NOT_YET = 'Edderby Growers';
+
+/** Last year's winners were each paid in one go, five weeks after the vote was announced. */
+export async function writePotPayments(writer: PartWriter): Promise<void> {
+  const { client, tenantId } = writer;
+  await client.query(
+    `INSERT INTO grants.payment
+       (tenant_id, application_id, due_on, amount_minor, basis, paid_on, position, created_at,
+        created_by)
+     SELECT d.tenant_id, d.application_id, d.released_at::date + 35, d.amount_minor, 'liability',
+            d.released_at::date + 33, 1, d.released_at, d.recorded_by
+       FROM grants.decision d
+       JOIN grants.application a ON a.tenant_id = d.tenant_id AND a.id = d.application_id
+       JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id
+       JOIN grants.programme p ON p.tenant_id = r.tenant_id AND p.id = r.programme_id
+       JOIN party.organisation o ON o.tenant_id = a.tenant_id AND o.id = a.organisation_id
+      WHERE d.tenant_id = $1 AND p.title = $2 AND d.outcome = 'accepted'
+        AND d.released_at IS NOT NULL AND o.name <> $3`,
+    [tenantId, PROGRAMME, NOT_YET],
+  );
+}

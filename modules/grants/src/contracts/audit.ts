@@ -18,6 +18,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.task_templates_changed',
   'grants.round.flow_changed',
   'grants.stage.rubric_changed',
+  'grants.stage.adjusted_scores_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
   'grants.form_version.created',
@@ -68,6 +69,18 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.publisher_setting.changed',
   'grants.change_setting.changed',
   'grants.decision_reason_setting.changed',
+  // References for applicants (ADR 0117): that somebody was named, asked or
+  // answered, never who they are or what they wrote.
+  'grants.reference_setting.changed',
+  'grants.named_referee.added',
+  'grants.named_referee.removed',
+  'grants.reference.asked',
+  'grants.reference.asked_again',
+  'grants.reference.given',
+  'grants.reference.declined',
+  'grants.reference.removed',
+  'grants.agreement_setting.changed',
+  'grants.rating_setting.changed',
   // Reasonable adjustments (S11-54): ids and the kind only, never the reason
   // code, which is special category.
   'grants.adjustment.granted',
@@ -113,6 +126,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.agreement_saved',
   'grants.application.agreement_offered',
   'grants.application.agreement_taken_back',
+  'grants.application.agreement_signed',
   'grants.application.agreement_accepted',
   'grants.application.conditions_changed',
   'grants.application.condition_decided',
@@ -145,6 +159,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // An email that came back to a conversation and waits for staff, then added to its conversation or set aside (ADR 0096).
   'grants.application.email_held',
   'grants.application.held_email_decided',
+  // An email a member added to a conversation from a file (ADR 0110).
+  'grants.application.email_added',
   // Triage, saved views, exports and test sends (S12-07). A bulk change
   // records one event per application. Changes hold ids, codes and counts
   // only: never a label's or view's name, a filter value, an address or a
@@ -167,6 +183,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.risk_added',
   'grants.application.risk_changed',
   'grants.application.risk_reviewed',
+  // A grant's rating set by hand, or taken back (migration 0544): the colour
+  // and the day it runs to, never the reason.
+  'grants.application.rating_set',
+  'grants.application.rating_cleared',
   // Audit samples (#210). The seed and rules are configuration; an outcome's
   // note is never kept in the log.
   'grants.audit_sample.drawn',

@@ -51,14 +51,44 @@ export function budgetWords(list: DecisionList): string {
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;
 
+/** "2 reasons, with feedback", or nothing where neither is recorded. */
+export function saidWords(decision: DecisionRow['decision']): string {
+  const reasons = decision?.reasons?.length ?? 0;
+  const parts = [
+    ...(reasons > 0 ? [countOf(reasons, 'reason')] : []),
+    ...(decision?.feedback ? ['with feedback'] : []),
+  ].join(', ');
+  return parts.charAt(0).toUpperCase() + parts.slice(1);
+}
+
 /** What a send did: "5 emails sent. 2 waiting to send. 1 could not be sent." */
 export function deliveryWords({ sent, failed, pending }: EmailDelivery): string {
+  // A release queues its emails and they go moments later, so "0 sent" would read as a fault.
+  if (sent === 0 && failed === 0 && pending > 0) {
+    return `${countOf(pending, 'email')} on ${pending === 1 ? 'its' : 'their'} way.`;
+  }
   return [
     `${countOf(sent, 'email')} sent.`,
     `${String(pending)} waiting to send.`,
     ...(failed > 0 ? [`${String(failed)} could not be sent.`] : []),
   ].join(' ');
 }
+
+/** How long a queued email is given before a page calls it unsent. They usually go within seconds. */
+export const ON_THE_WAY_MS = 5 * 60_000;
+
+/**
+ * How many released decisions have an email that was queued moments ago and
+ * has not failed: on its way, which is not the same as not sent.
+ */
+export const onTheWay = (rows: readonly DecisionRow[], now: number): number =>
+  rows.filter(
+    ({ email, decision }) =>
+      email === 'pending' &&
+      decision !== null &&
+      decision.releasedAt !== null &&
+      now - Date.parse(decision.releasedAt) < ON_THE_WAY_MS,
+  ).length;
 
 /**
  * Unreleased awards not yet ready under the delegated authority (#334): the

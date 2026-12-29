@@ -11,7 +11,9 @@
 // (migration 0381), unless both people work on one application. A
 // fellowship's host and the people who support its fellow move (migration
 // 0403), and so do a person's conversations with the funder, their reply
-// addresses and what they emailed (migration 0491). Only the party key moves: nothing here changes a status, outcome, amount or send
+// addresses and what they emailed (migration 0491). A person's signatures on
+// grant agreements move (migration 0540), unless both people signed the same
+// one, which would leave it a signature short. Only the party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
 // of the contract are checked before anything is written, so a refusal leaves
@@ -70,12 +72,35 @@ async function bothOnOneApplication(tx: Tx, loserId: string, survivorId: string)
   return loser.some((row) => survivor.has(row.application_id));
 }
 
+/** Whether both people have signed one agreement, which a merge would leave a signature short. */
+async function bothSignedOneAgreement(tx: Tx, loserId: string, survivorId: string) {
+  const row = await tx
+    .$extendTables<Tables>()
+    .selectFrom('grants.agreement_signature as mine')
+    .innerJoin('grants.agreement_signature as theirs', (join) =>
+      join
+        .onRef('theirs.agreement_id', '=', 'mine.agreement_id')
+        .onRef('theirs.offer', '=', 'mine.offer'),
+    )
+    .select('mine.id')
+    .where('mine.person_id', '=', loserId)
+    .where('theirs.person_id', '=', survivorId)
+    .limit(1)
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
 async function repointPerson(
   tx: Tx,
   { loserId, survivorId }: RepointInput,
 ): Promise<RepointResult> {
   const db = tx.$extendTables<Tables>();
-  if (await bothOnOneApplication(tx, loserId, survivorId)) return refused('bothOnOneApplication');
+  if (
+    (await bothOnOneApplication(tx, loserId, survivorId)) ||
+    (await bothSignedOneAgreement(tx, loserId, survivorId))
+  ) {
+    return refused('bothOnOneApplication');
+  }
   const applications = await db
     .updateTable('grants.application')
     .set({ applicant_person_id: survivorId })
@@ -136,6 +161,12 @@ async function repointPerson(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  const signatures = await db
+    .updateTable('grants.agreement_signature')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -149,6 +180,7 @@ async function repointPerson(
       ...moved('grants.application_message', conversations),
       ...moved('grants.message_address', addresses),
       ...moved('grants.message_email', replies),
+      ...moved('grants.agreement_signature', signatures),
     ],
   };
 }
@@ -270,6 +302,7 @@ async function restorePerson(
     'grants.application_message',
     'grants.message_address',
     'grants.message_email',
+    'grants.agreement_signature',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -345,6 +378,13 @@ async function restorePerson(
     .where('person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const signatures = await db
+    .updateTable('grants.agreement_signature')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.agreement_signature']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   return restoreResult(
     rows,
     applications.length +
@@ -356,7 +396,8 @@ async function restorePerson(
       supporting.length +
       conversations.length +
       addresses.length +
-      replies.length,
+      replies.length +
+      signatures.length,
   );
 }
 

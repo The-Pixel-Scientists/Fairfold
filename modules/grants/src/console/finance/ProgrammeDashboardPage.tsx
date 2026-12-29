@@ -18,7 +18,8 @@ import { programmePath, PROGRAMMES_PATH } from '../programme/paths.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
-import { loadProgrammeDashboard, roundRows } from './dashboards.ts';
+import { daysWords, loadProgrammeDashboard, roundRows } from './dashboards.ts';
+import { DecisionTimesPanel } from './DecisionTimesPanel.tsx';
 import { pounds } from './drafts.ts';
 import { dashboardPath } from './paths.ts';
 import { ProgrammeFigures } from './ProgrammeFigures.tsx';
@@ -36,6 +37,12 @@ const roundColumns = (currency: string): readonly Column<RoundRow>[] => [
   { key: 'sent', header: 'Sent', align: 'end', cell: (row) => row.submitted },
   { key: 'awarded', header: 'Grants', align: 'end', cell: (row) => row.awarded },
   { key: 'rate', header: 'Award rate', align: 'end', cell: (row) => row.awardRate },
+  {
+    key: 'days',
+    header: 'Half decided within',
+    align: 'end',
+    cell: (row) => daysWords(row.medianDays),
+  },
   {
     key: 'budget',
     header: 'Budget',
@@ -165,6 +172,7 @@ function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
             <div className="flex flex-col gap-8">
               <ProgrammeFigures dashboard={dashboard} />
               <RoundsPanel dashboard={dashboard} />
+              <DecisionTimesPanel times={dashboard.decisionTimes} />
               <AwardedPaidYears
                 years={dashboard.years}
                 money={(minor) => pounds(minor, dashboard.currency)}

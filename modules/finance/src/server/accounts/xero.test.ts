@@ -28,6 +28,7 @@ const bank = line({ account: standInBank, bank: true });
 
 const record = (change: Partial<OutgoingRecord> = {}): OutgoingRecord => ({
   id: 'record-1',
+  attempt: 0,
   kind: 'payment',
   number: 'FF-ABCDEF0001',
   dated: '2026-11-03',
@@ -41,6 +42,7 @@ const record = (change: Partial<OutgoingRecord> = {}): OutgoingRecord => ({
   lines: [line(), bank],
   settles: null,
   arriveAs: 'draft',
+  journalId: null,
   ...change,
 });
 
@@ -139,7 +141,7 @@ describe('the accounts and categories', () => {
 });
 
 describe('a payee', () => {
-  const party = { id: 'party-1', name: 'Riverside "Community" Trust' };
+  const party = { id: 'party-1', name: 'Riverside "Community" Trust', side: 'payee' } as const;
 
   it('is made once, and found by our id after that', async () => {
     const id = await client.contact(party);
@@ -153,8 +155,8 @@ describe('a payee', () => {
   });
 
   it('is found or made by name alone where income is from it', async () => {
-    const id = await client.contact({ id: null, name: 'Our donors' });
-    expect(await client.contact({ id: null, name: 'Our donors' })).toBe(id);
+    const id = await client.contact({ id: null, side: 'payee', name: 'Our donors' });
+    expect(await client.contact({ id: null, side: 'payee', name: 'Our donors' })).toBe(id);
     expect(xero.kept.Contacts).toEqual([
       { ContactID: id, Name: 'Our donors', Status: 'AUTHORISED' },
     ]);
@@ -162,23 +164,18 @@ describe('a payee', () => {
 });
 
 describe('sending', () => {
+  const fund = {
+    categoryId: standInCategories.fund,
+    category: 'Fund',
+    id: standInCategories.restricted,
+    name: 'Restricted',
+    code: null,
+  };
+
   it('sends a payment as money spent, from the bank account, with no tax', async () => {
     const id = await client.create(
       record({
-        lines: [
-          line({
-            options: [
-              {
-                categoryId: standInCategories.fund,
-                category: 'Fund',
-                id: standInCategories.restricted,
-                name: 'Restricted',
-                code: null,
-              },
-            ],
-          }),
-          bank,
-        ],
+        lines: [line({ options: [fund] }), bank],
       }),
     );
     expect(xero.get('BankTransactions', id)).toMatchObject({
@@ -194,11 +191,45 @@ describe('sending', () => {
           UnitAmount: 1250.5,
           AccountCode: '300',
           Tracking: [
-            { TrackingCategoryID: standInCategories.fund, Name: 'Fund', Option: 'Restricted' },
+            {
+              TrackingCategoryID: standInCategories.fund,
+              Name: 'Fund',
+              TrackingOptionID: standInCategories.restricted,
+              Option: 'Restricted',
+            },
           ],
         },
       ],
     });
+  });
+
+  it.each([
+    ['payment', 'BankTransactions', 'LineItems'],
+    ['bill', 'Invoices', 'LineItems'],
+    ['award', 'ManualJournals', 'JournalLines'],
+  ] as const)(
+    'sends a %s with its option after that was renamed',
+    async (kind, resource, lines) => {
+      Object.assign(xero.options[0] ?? {}, { Name: 'Restricted funds' });
+      const other = kind === 'award' ? line({ account: '840', amountMinor: -125_050 }) : bank;
+      const id = await client.create(record({ kind, lines: [line({ options: [fund] }), other] }));
+      const [first] = xero.get(resource, id)?.[lines] as Record<string, unknown>[];
+      expect(first?.['Tracking']).toMatchObject([
+        { TrackingOptionID: standInCategories.restricted, Option: 'Restricted funds' },
+      ]);
+    },
+  );
+
+  it('does not send a record whose option is gone, since Xero would leave it out', async () => {
+    Object.assign(xero.options[0] ?? {}, { Status: 'ARCHIVED' });
+    await expect(
+      client.create(record({ lines: [line({ options: [fund] }), bank] })),
+    ).rejects.toMatchObject({
+      problem: 'refused',
+      then: 'refused',
+      detail: expect.stringContaining('Xero no longer has Restricted in Fund') as string,
+    });
+    expect(xero.kept.BankTransactions).toEqual([]);
   });
 
   it('sends an award as a journal that balances', async () => {
@@ -332,11 +363,12 @@ describe('sending', () => {
     const invoice = await client.create(
       record({ id: 'record-3', kind: 'owed', number: 'FF-ABCDEF0003', lines: [line()] }),
     );
+    const dated = '2026-11-03';
     const asked = [
-      { kind: 'payment', number: 'FF-ABCDEF0001', settles: null },
-      { kind: 'award', number: 'FF-ABCDEF0002', settles: null },
-      { kind: 'owed', number: 'FF-ABCDEF0003', settles: null },
-      { kind: 'payment', number: 'FF-ABCDEF0009', settles: null },
+      { kind: 'payment', number: 'FF-ABCDEF0001', dated, settles: null },
+      { kind: 'award', number: 'FF-ABCDEF0002', dated, settles: null },
+      { kind: 'owed', number: 'FF-ABCDEF0003', dated, settles: null },
+      { kind: 'payment', number: 'FF-ABCDEF0009', dated, settles: null },
     ] as const;
     expect(await client.find(asked)).toEqual(
       new Map([

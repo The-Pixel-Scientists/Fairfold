@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { asProblem, Button, Dialog, ErrorSummary, FieldGroup } from '@pixel-scientists/ui';
+import { asProblem, Button, Dialog, ErrorSummary, FieldGroup, Notice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 import { MAX_DECISIONS } from '../../contracts/index.ts';
-import type { DecisionInput, DecisionReason, DecisionRow, Outcome } from '../../contracts/index.ts';
+import type {
+  BulkDecisionInput,
+  DecisionReason,
+  DecisionRow,
+  Outcome,
+} from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
 import type { AwardRange, Problems } from './draft.ts';
@@ -69,7 +74,7 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
       ]);
       return;
     }
-    const decisions: { submissionId: string; decision: DecisionInput }[] = [];
+    const decisions: BulkDecisionInput['decisions'] = [];
     const wrong: Record<string, string> = {};
     let shared: Problems = {};
     for (const { submissionId, decision } of rows) {
@@ -80,13 +85,17 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
           amount: amounts[submissionId],
           // What is left alone here stays as it is on each decision that has it.
           reasons: chosen.length > 0 ? chosen : held.reasons,
-          feedback: feedback.trim() === '' ? held.feedback : feedback,
+          // Except that feedback never goes out with an outcome it was not written for.
+          feedback:
+            feedback.trim() === '' && outcome === held.outcome ? held.feedback : feedback.trim(),
         },
         range,
         decision,
       );
       if ('input' in checked) {
-        decisions.push({ submissionId, decision: checked.input });
+        // One a colleague has changed since this page was read is refused, by name.
+        const readAt = decision === null ? null : decision.updatedAt;
+        decisions.push({ submissionId, decision: checked.input, readAt });
         continue;
       }
       const { amount, ...rest } = checked.problems;
@@ -106,15 +115,25 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
       onRecorded((await recordMany(roundId, decisions)).recorded);
     } catch (error) {
       const named: Record<string, string> = {};
-      for (const { field, message } of asProblem(error)?.errors ?? []) {
+      const others: string[] = [];
+      const problem = asProblem(error);
+      for (const { field, message } of problem?.errors ?? []) {
         const row = rows[Number(ROW.exec(field)?.[1])];
         if (row && field.endsWith('.amount')) named[row.submissionId] = message;
+        else if (row) others.push(`${row.organisation.name}: ${message}`);
       }
-      refuse({}, named, Object.keys(named).length > 0 ? [] : problemLines(error));
+      const lines = others.length > 0 ? [problem?.detail ?? '', ...others] : problemLines(error);
+      refuse({}, named, Object.keys(named).length > 0 ? [] : lines);
     } finally {
       setPending(false);
     }
   }
+
+  /** How many would lose what was written for them. */
+  const left =
+    outcome === ''
+      ? 0
+      : rows.filter(({ decision }) => decision?.feedback && decision.outcome !== outcome).length;
 
   const summary = [
     ...(problems.outcome ? [{ fieldId: OUTCOME_ID, message: problems.outcome }] : []),
@@ -182,8 +201,15 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
           value={feedback}
           error={problems.feedback}
           onChange={setFeedback}
-          more="It replaces any already written. Leave it blank to change nothing."
+          more="It replaces any already written. Leave it blank to keep what is there, unless the outcome changes."
         />
+      )}
+      {left > 0 && (
+        <Notice tone="warning" title="Feedback written for another outcome">
+          {left === 1
+            ? 'One of these has feedback written for a different outcome. It is removed when you record this one.'
+            : `${String(left)} of these have feedback written for a different outcome. It is removed when you record this one.`}
+        </Notice>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>

@@ -224,6 +224,16 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  // The grant agreements they signed for an organisation (migration 0540), whoever applied.
+  'grants.agreement_signature': {
+    column: 'person_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'agreement_id', 'offer', 'person_id'),
+      ['signer_name', 'personal'],
+      ['role', 'personal'],
+      ...internal('signed_at'),
+    ],
+  },
   'grants.application_handover': {
     column: 'application_id',
     parent: 'grants.application',
@@ -238,6 +248,18 @@ export const subjectTables: Readonly<
       'decided_by',
       'decided_at',
     ),
+  },
+  // Who they named to speak for them (ADR 0117), as they typed it.
+  'grants.named_referee': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal('tenant_id', 'id', 'application_id'),
+      ['name', 'personal'],
+      ['email', 'personal'],
+      ['capacity', 'personal'],
+      ...internal('ask_first', 'created_at', 'created_by'),
+    ],
   },
   'grants.variation_request': {
     column: 'application_id',
@@ -307,6 +329,7 @@ export const subjectTables: Readonly<
         'covers_to',
         'state',
         'submitted_at',
+        'first_submitted_at',
         'submitted_message_id',
         'reviewed_at',
         'created_at',
@@ -343,6 +366,25 @@ export const subjectTables: Readonly<
       'updated_by',
       'updated_at',
     ),
+  },
+  // A rating staff set by hand, with why (migration 0544).
+  'grants.rating_by_hand': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'application_id',
+        'rating',
+        'until_on',
+        'created_at',
+        'created_by',
+        'ended_at',
+        'ended_by',
+      ),
+      ['explanation', 'personal'],
+    ],
   },
   'grants.fellowship_review': {
     column: 'fellowship_id',
@@ -506,6 +548,10 @@ export const withheld = {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
     'grants.review_answer':
       "Reviewers' answers in words stay private until a check before release exists.",
+    'grants.reference':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
+    'grants.reference_answer':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
     'grants.reply_inbox':
       'An emailed reply as it arrived, held only until the job that reads it a moment later. What it said is in the conversation.',
     'grants.assignment':
@@ -574,6 +620,8 @@ export const withheld = {
   columns: {
     'grants.message_address.token':
       'It is part of the address replies are sent to. Whoever holds it can write to the conversation.',
+    'grants.agreement_signature.agreed_sha256':
+      'It is a check on what the agreement said, worked out from the terms, and says nothing about the person.',
     'grants.reminder_email.assignment_id':
       'It names a review assignment, which shows who reviews an application.',
     'grants.application.submitted_by':

@@ -26,6 +26,8 @@ import { formatLocalDay } from './format.ts';
 import { loadProgrammeFigures, loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
 import { DECISION_REASONS_PATH } from '../decisions/paths.ts';
+import { REFERENCE_QUESTIONS_PATH } from '../references/paths.ts';
+import { AGREEMENT_SIGNING_PATH } from '../agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from '../variation-requests/paths.ts';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
 import { FileProblem, ImportProgramme, LeftOut } from './ProgrammeFile.tsx';
@@ -47,10 +49,12 @@ const liveWords = (live: number) =>
   live === 0 ? 'None live' : `${String(live)} live ${live === 1 ? 'grant' : 'grants'}`;
 
 /** What a programme has awarded and paid, in the funder's base currency. */
+// These two are for every round the programme has run, and the budget beside them is one
+// round's. The headers say which, so that nobody reads a round as spent fifteen times over.
 const figureColumns = (currency: ProgrammeFigures['currency']): readonly Column<Row>[] => [
   {
     key: 'awarded',
-    header: 'Awarded',
+    header: 'Awarded, all rounds',
     align: 'end',
     sortable: true,
     cell: (row) =>
@@ -65,7 +69,7 @@ const figureColumns = (currency: ProgrammeFigures['currency']): readonly Column<
   },
   {
     key: 'paid',
-    header: 'Paid',
+    header: 'Paid, all rounds',
     align: 'end',
     sortable: true,
     cell: (row) =>
@@ -119,7 +123,7 @@ const columns: readonly Column<Row>[] = [
   },
   {
     key: 'budget',
-    header: 'Round budget',
+    header: 'Latest round’s budget',
     align: 'end',
     sortable: true,
     cell: (row) => {
@@ -189,6 +193,8 @@ function Programmes() {
               }}
             />
             <LinkButton to={DECISION_REASONS_PATH}>Reasons for decisions</LinkButton>
+            <LinkButton to={REFERENCE_QUESTIONS_PATH}>Reference questions</LinkButton>
+            <LinkButton to={AGREEMENT_SIGNING_PATH}>Signing agreements</LinkButton>
             <LinkButton to={CHANGE_KINDS_PATH}>Kinds of change</LinkButton>
             <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
               New programme

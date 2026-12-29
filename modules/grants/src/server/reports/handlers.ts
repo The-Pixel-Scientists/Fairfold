@@ -632,6 +632,12 @@ export function reportHandlers(
       .set((eb) => ({
         state: 'submitted',
         submitted_at: eb.fn<Date>('now', []),
+        // Sent again after it was sent back, it still first came in when it did.
+        first_submitted_at: eb.fn.coalesce(
+          'first_submitted_at',
+          'submitted_at',
+          eb.fn<Date>('now', []),
+        ),
         submitted_message_id: messageId,
         answers: JSON.stringify(answers),
         answers_saved_at: eb.fn<Date>('now', []),

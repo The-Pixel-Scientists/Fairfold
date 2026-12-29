@@ -89,6 +89,20 @@ describe('a board pack, before the meeting’s own business', () => {
       type: 'paragraph',
       text: 'Minutes approved on 20 October 2026.',
     });
+    // Approved at half past midnight in a British summer: the day is the funder's, not UTC's.
+    const lateEvening = sinceLastMeeting(
+      context({
+        previous: {
+          ...base,
+          minutesApprovedAt: '2026-07-14T23:30:00.000Z',
+          minutesApprovedOn: '2026-07-15',
+        },
+      }),
+    );
+    expect(section(lateEvening, 'The last meeting')?.blocks).toContainEqual({
+      type: 'paragraph',
+      text: 'Minutes approved on 15 July 2026.',
+    });
     const none = sinceLastMeeting(context({ previous: { ...base, minutes: '' } }));
     expect(section(none, 'The last meeting')?.blocks).toContainEqual({
       type: 'paragraph',

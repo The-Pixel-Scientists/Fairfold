@@ -204,6 +204,18 @@ export {
   type ExternalSystem,
 } from './references.ts';
 export {
+  droppedEmailRoutes,
+  emailPreviewSchema,
+  fileDroppedEmail,
+  fileEmailQuerySchema,
+  joinIds,
+  MAX_DROPPED_ON,
+  readDroppedEmail,
+  splitIds,
+  type EmailPreview,
+  type FileEmailQuery,
+} from './dropped-emails.ts';
+export {
   attachmentRefusals,
   changeMailLog,
   downloadLoggedEmailFile,
@@ -215,8 +227,10 @@ export {
   loggedEmailGrantsSchema,
   loggedEmailMatches,
   loggedEmailPageSchema,
+  loggedEmailPartyRoles,
   loggedEmailQuerySchema,
   loggedEmailSchema,
+  loggedEmailSources,
   loggedEmailSummarySchema,
   mailLogChangeSchema,
   mailLogProblems,

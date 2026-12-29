@@ -275,7 +275,7 @@ async function writeMailings(
   const manager = writer.member('programme_manager');
   const first = decided[0]?.round.opensAt.getTime() ?? Date.now();
   const agreed = people
-    .filter(() => random() < 0.33)
+    .filter(() => random() < 0.12)
     .map((person) => ({ person, on: new Date(first - 30 * DAY + random() * 400 * DAY) }));
   await bulk(
     'party.consent',
@@ -480,6 +480,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   const bankRandom = generator(SEED + 2);
   // Its own stream as well, so where an application stopped moves nothing else.
   const stageRandom = generator(SEED + 3);
+  // And who was paid, or reported, on time.
+  const timeRandom = generator(SEED + 4);
   if (!definition.success) throw new Error('The archive form is not a valid form.');
 
   const applications: Row[] = [];
@@ -661,10 +663,11 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
             ];
       let paid = 0;
       for (const [position, [amount, due]] of (instalments as [number, Date][]).entries()) {
-        const paidOn =
-          due.getTime() + 3 * DAY < now
-            ? new Date(due.getTime() + between(random, 1, 5) * DAY)
-            : null;
+        // Most are paid in the week before they are due, and about one in five a few days after.
+        const isPaid = due.getTime() + 3 * DAY < now;
+        if (isPaid) between(random, 1, 5);
+        const days = timeRandom() < 0.8 ? -between(timeRandom, 1, 7) : between(timeRandom, 1, 3);
+        const paidOn = isPaid ? new Date(due.getTime() + days * DAY) : null;
         if (paidOn !== null) paid += amount;
         payments.push({
           id: randomUUID(),
@@ -688,7 +691,17 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       const state =
         daysPast < 0 || late ? 'due' : daysPast < 30 && random() < 0.5 ? 'submitted' : 'accepted';
       const sentAt =
-        state === 'due' ? null : new Date(reportDue.getTime() - between(random, 0, 10) * DAY);
+        state === 'due'
+          ? null
+          : new Date(
+              Math.min(
+                reportDue.getTime() +
+                  // About one in five came in after the day, by up to seven weeks.
+                  (timeRandom() < 0.2 ? between(timeRandom, 2, 48) : 0) * DAY -
+                  between(random, 0, 10) * DAY,
+                now - DAY,
+              ),
+            );
       const reviewedAt =
         state === 'accepted' && sentAt !== null
           ? new Date(sentAt.getTime() + between(random, 3, 20) * DAY)
@@ -746,8 +759,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         });
       }
 
-      // Paid in full and reported on more than three months ago: closed.
-      if (paid === award && reviewedAt !== null && now - reviewedAt.getTime() > 90 * DAY) {
+      // Paid in full, and its report read more than three weeks ago: closed.
+      if (paid === award && reviewedAt !== null && now - reviewedAt.getTime() > 21 * DAY) {
         closeouts.push({
           id: randomUUID(),
           tenant_id: tenantId,

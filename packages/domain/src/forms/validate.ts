@@ -31,6 +31,7 @@ import {
   LONG_TEXT_MAX_CHARACTERS,
   questionsOf,
   SHORT_TEXT_MAX_CHARACTERS,
+  type DateField,
   type FileField,
   type Question,
   type TableColumn,
@@ -72,6 +73,16 @@ function isRealDate(value: unknown): boolean {
   return (
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
+}
+
+function dateProblem({ earliest, latest }: DateField, value: unknown) {
+  if (typeof value !== 'string' || !isRealDate(value)) return m.realDate;
+  // All three are written year first, so they compare as text.
+  const early = earliest !== undefined && value < earliest;
+  const late = latest !== undefined && value > latest;
+  if (!early && !late) return undefined;
+  if (earliest !== undefined && latest !== undefined) return m.dateBetween(earliest, latest);
+  return earliest === undefined ? m.dateUntil(latest ?? '') : m.dateFrom(earliest);
 }
 
 interface TextRule {
@@ -267,7 +278,7 @@ function answerProblems(field: Question, value: unknown, mode: ValidationMode): 
     case 'currency':
       return one(amountProblem(field, value));
     case 'date':
-      return one(isRealDate(value) ? undefined : m.realDate);
+      return one(dateProblem(field, value));
     case 'email':
       return one(emailFormat.safeParse(value).success ? undefined : messages.email);
     case 'phone': {

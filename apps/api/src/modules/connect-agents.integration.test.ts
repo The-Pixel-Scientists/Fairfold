@@ -27,6 +27,8 @@ vi.setConfig({ testTimeout: 30_000 });
 const CONSOLE = 'https://console.fairfold.test';
 const REDIRECT = 'https://agent.example/callback';
 const VERSION = '2026-07-28';
+/** The revisions before it, which open with a handshake. */
+const EARLIER = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const LIST = 'grants_list_submissions';
 const READ = 'grants_read_submission';
 
@@ -445,7 +447,12 @@ describe('calling tools', () => {
     expect(discovered.json()).toMatchObject({
       jsonrpc: '2.0',
       id: 1,
-      result: { resultType: 'complete', supportedVersions: [VERSION] },
+      result: {
+        resultType: 'complete',
+        supportedVersions: [VERSION, ...EARLIER],
+        // The release it runs, not the package's own number, which never changes.
+        _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'Fairfold', version: '9.8.7' } },
+      },
     });
 
     const listed = await mcp(token, 'tools/list');
@@ -456,10 +463,137 @@ describe('calling tools', () => {
     }>().result;
     expect(tools.map(({ name }) => name)).toEqual([LIST, READ]);
     expect(tools[1]?.inputSchema.required).toEqual(['submissionId']);
+  });
 
-    const legacy = await mcp(token, 'initialize');
-    expect(legacy.statusCode).toBe(400);
-    expect(legacy.json()).toMatchObject({ error: { code: -32022 } });
+  it('serves an agent built before that revision: a handshake, then the same tools and records', async () => {
+    const { access_token: token } = await connect(managerA, agentA);
+    const connection = await connectionOf(a, token);
+    /** A request as those clients send it: nothing in `_meta`, and the revision in a header once agreed. */
+    const earlier = (
+      method: string,
+      params?: Record<string, unknown>,
+      version?: string,
+      bearer: string | null = token,
+      id: number | null = 1,
+    ) =>
+      t.api.inject({
+        method: 'POST',
+        url: `/api/mcp/${a.slug}`,
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...(version === undefined ? {} : { 'mcp-protocol-version': version }),
+          ...(bearer === null ? {} : { authorization: `Bearer ${bearer}` }),
+        },
+        payload: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params },
+      });
+    const hello = {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'synthetic-agent', version: '1.0.0' },
+    };
+
+    // It is told where to sign in before anything else, as every client is.
+    const stranger = await earlier('initialize', hello, undefined, null);
+    expect(stranger.statusCode).toBe(401);
+    expect(stranger.headers['www-authenticate']).toContain('/.well-known/oauth-protected-resource');
+
+    const opened = await earlier('initialize', hello);
+    expect(opened.statusCode, opened.body).toBe(200);
+    expect(opened.headers['mcp-session-id']).toBeUndefined();
+    expect(opened.json()).toMatchObject({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        protocolVersion: '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'Fairfold', version: '9.8.7' },
+      },
+    });
+    const ready = await earlier('notifications/initialized', undefined, '2025-06-18', token, null);
+    expect([ready.statusCode, ready.body]).toEqual([202, '']);
+    // The stream of the server's own messages those clients ask for: there is none.
+    const stream = await t.api.inject({
+      method: 'GET',
+      url: `/api/mcp/${a.slug}`,
+      headers: { accept: 'text/event-stream', authorization: `Bearer ${token}` },
+    });
+    expect([stream.statusCode, stream.headers['allow']]).toEqual([405, 'POST']);
+    // Some programs look there first, with HEAD and no token, for where to sign in.
+    for (const method of ['HEAD', 'GET'] as const) {
+      const looking = await t.api.inject({ method, url: `/api/mcp/${a.slug}` });
+      expect(looking.statusCode, method).toBe(401);
+      expect(looking.headers['www-authenticate'], method).toBe(
+        `Bearer resource_metadata="${CONSOLE}/api/mcp/${a.slug}/.well-known/oauth-protected-resource"`,
+      );
+    }
+
+    for (const version of [...EARLIER, undefined]) {
+      const listed = await earlier('tools/list', undefined, version);
+      expect(listed.statusCode, version).toBe(200);
+      const { result } = listed.json<{ result: { tools: { name: string }[] } }>();
+      expect(
+        result.tools.map(({ name }) => name),
+        version,
+      ).toEqual([LIST, READ]);
+      expect(result, version).not.toHaveProperty('resultType');
+    }
+
+    const read = await earlier(
+      'tools/call',
+      { name: READ, arguments: { submissionId: submissionA } },
+      '2025-06-18',
+    );
+    expect(read.statusCode, read.body).toBe(200);
+    expect(read.json()).toMatchObject({
+      result: { isError: false, structuredContent: { id: submissionA } },
+    });
+    // Another tenant's record is a missing one, and a tool it was not granted does not exist.
+    const theirs = await earlier(
+      'tools/call',
+      { name: READ, arguments: { submissionId: submissionB } },
+      '2025-06-18',
+    );
+    expect(theirs.json()).toMatchObject({ result: { isError: true } });
+    const unknown = await earlier(
+      'tools/call',
+      { name: 'grants_award', arguments: {} },
+      '2025-06-18',
+    );
+    expect(unknown.statusCode).toBe(200);
+    expect(unknown.json()).toMatchObject({ error: { code: -32602 } });
+
+    const calls = await rowsOf<{ tool: string; status: number; record_ids: string[] }>(
+      a,
+      `SELECT tool, status, record_ids FROM connect.agent_call
+        WHERE connection_id = $1 ORDER BY created_at`,
+      [connection.id],
+    );
+    expect(calls).toEqual([
+      { tool: READ, status: 200, record_ids: [submissionA] },
+      { tool: READ, status: 404, record_ids: [] },
+    ]);
+
+    // A token for one funder opens nothing at another's address, handshake or not.
+    const elsewhere = await t.api.inject({
+      method: 'POST',
+      url: `/api/mcp/${b.slug}`,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      payload: { jsonrpc: '2.0', id: 1, method: 'initialize', params: hello },
+    });
+    expect(elsewhere.statusCode).toBe(401);
+    // A browser's page cannot use the handshake either.
+    const page = await t.api.inject({
+      method: 'POST',
+      url: `/api/mcp/${a.slug}`,
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+        origin: 'https://elsewhere.example',
+      },
+      payload: { jsonrpc: '2.0', id: 1, method: 'initialize', params: hello },
+    });
+    expect(page.statusCode).toBe(403);
   });
 
   it("reads what the member may read, in the member's tenant only, and records each call", async () => {
@@ -598,6 +732,31 @@ describe('calling tools', () => {
     // Each connection has its own count.
     const { access_token: second } = await connect(managerA, limited);
     expect((await callTool(second, LIST)).isError).toBe(false);
+    // Calls sent together, as the first revision with a handshake allows, each count (#583).
+    const { access_token: third } = await connect(managerA, limited);
+    const together = await t.api.inject({
+      method: 'POST',
+      url: `/api/mcp/${a.slug}`,
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2025-03-26',
+        authorization: `Bearer ${third}`,
+      },
+      payload: [1, 2, 3].map((id) => ({
+        jsonrpc: '2.0',
+        id,
+        method: 'tools/call',
+        params: { name: LIST, arguments: {} },
+      })),
+    });
+    expect(together.statusCode, together.body).toBe(200);
+    const answers = together.json<{ id: number; result: { isError: boolean } }[]>();
+    expect(answers.map(({ id, result }) => [id, result.isError])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+    ]);
 
     const events = await rowsOf<{ changes: Record<string, unknown> }>(
       a,

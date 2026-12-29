@@ -221,6 +221,13 @@ describe('a fund', () => {
     expect(await life.findByText('£200')).toBeTruthy();
   });
 
+  it('counts promises with no date once, over its whole life', async () => {
+    stubFetch(record(fund({ undatedMinor: 5_000 })));
+    open(`/funds/${COAST}`, manager);
+    const life = within(await screen.findByRole('region', { name: 'Over its whole life' }));
+    expect(life.getByText('Agreed, not paid. £50 of it has no payment date yet')).toBeTruthy();
+  });
+
   it('leaves the budget of a closed period alone', async () => {
     stubFetch(record());
     open(`/funds/${COAST}`, manager);
@@ -328,6 +335,21 @@ describe('what is left in a fund', () => {
     const steps = within(await screen.findByRole('region', { name: 'What needs doing' }));
     expect(steps.getByText('1 fund with more promised than is left')).toBeTruthy();
     expect(steps.getByText('£450 came in with no fund')).toBeTruthy();
+    expect(steps.getByText(/^3 gifts\. Choose a fund/)).toBeTruthy();
+  });
+});
+
+describe('Gift Aid with no fund', () => {
+  it('is not called a gift', async () => {
+    stubFetch({
+      ...landing(),
+      'GET /funds-overview': ok({
+        ...overview(),
+        strayIncome: [{ currency: 'GBP', amountMinor: 2_500, gifts: 0 }],
+      }),
+    });
+    open('/funds', manager);
+    expect(await screen.findByText(/^None of it is a gift/)).toBeTruthy();
   });
 });
 

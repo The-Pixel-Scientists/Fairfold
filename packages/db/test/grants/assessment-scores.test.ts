@@ -20,6 +20,7 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import { addAssignment, scoreRow, type Review } from './assessment-fixtures.ts';
+import { criterionRow } from './fixtures.ts';
 
 /** An open assignment of a tenant and its review, and another tenant's. */
 let tenant: TestTenant;
@@ -194,6 +195,42 @@ describe('grants.score', { timeout: 30_000 }, () => {
       ]);
       const change = 'UPDATE grants.score SET score = 1 WHERE id = $1';
       expect(await outcome(client, change, [id])).toBe('55000');
+    });
+  });
+});
+
+describe('a rubric that has been used (migration 0547)', { timeout: 30_000 }, () => {
+  it('keeps its weights, scales and descriptions from the first submitted review, and not its wording', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const change = (columns: string) =>
+        outcome(client, `UPDATE grants.rubric_criterion SET ${columns} WHERE id = $1`, [
+          review.criteria[0],
+        ]);
+      const scoring = [
+        'weight = weight + 1',
+        'scale_max = scale_max + 1',
+        "score_words = array_fill('Said'::text, ARRAY[scale_max - scale_min + 1])",
+      ];
+      // While the only review is open, all of it can change.
+      for (const columns of scoring) expect(await change(columns), columns).toBe('ok');
+
+      await client.query("UPDATE grants.assignment SET status = 'submitted' WHERE id = $1", [
+        assignment,
+      ]);
+      for (const columns of scoring) expect(await change(columns), columns).toBe('55000');
+      const added = insertStatement(
+        client,
+        'grants.rubric_criterion',
+        criterionRow(tenant, review.parts.stages[1], { position: 90 }),
+      );
+      expect(await outcome(client, added.text, added.values)).toBe('55000');
+      for (const columns of [
+        "label = 'Need, spelt right'",
+        "guidance = 'Clearer.'",
+        'weight = weight',
+      ]) {
+        expect(await change(columns), columns).toBe('ok');
+      }
     });
   });
 });

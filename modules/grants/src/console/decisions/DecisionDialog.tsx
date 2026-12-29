@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Dialog, ErrorSummary } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
+import { Button, Dialog, ErrorSummary, Notice } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -11,6 +13,7 @@ import type { AwardRange, Draft, Problems } from './draft.ts';
 import { Failure } from './Failure.tsx';
 import { AmountField, FeedbackField, OutcomeField, ReasonsField } from './fields.tsx';
 import { record } from './loaders.ts';
+import { countOf } from './totals.ts';
 
 const OUTCOME_ID = 'decision-outcome';
 const AMOUNT_ID = 'decision-amount';
@@ -25,7 +28,14 @@ interface FormProps {
   onRecorded: (decision: Decision) => void;
 }
 
+/** What the reviewers scored it, so the form is not filled in blind. */
+const scoreWords = ({ meanScore, reviews }: DecisionRow) =>
+  meanScore === null
+    ? 'No reviews yet.'
+    : `Mean score ${formatNumber(meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, from ${countOf(reviews, 'review')}.`;
+
 function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
+  const opened = useOpened(row.decision && { updatedAt: row.decision.updatedAt ?? null });
   const [draft, setDraft] = useState<Draft>(draftOf(row.decision));
   const [problems, setProblems] = useState<Problems>({});
   const [failure, setFailure] = useState<readonly string[]>([]);
@@ -45,7 +55,7 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     setProblems({});
     setPending(true);
     try {
-      onRecorded(await record(row.submissionId, checked.input));
+      onRecorded(await opened((options) => record(row.submissionId, checked.input, options)));
     } catch (error) {
       setFailure(problemLines(error));
     } finally {
@@ -60,6 +70,14 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     ...(problems.feedback ? [{ fieldId: FEEDBACK_ID, message: problems.feedback }] : []),
   ];
 
+  /** The box still holds what was written for the outcome before. */
+  const oldWords =
+    row.decision !== null &&
+    draft.outcome !== '' &&
+    draft.outcome !== row.decision.outcome &&
+    draft.feedback !== '' &&
+    draft.feedback === row.decision.feedback;
+
   return (
     <form
       noValidate
@@ -70,6 +88,7 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     >
       <ErrorSummary key={attempt} errors={summary} />
       <Failure lines={failure} />
+      <p className="text-body text-muted">{scoreWords(row)}</p>
       <OutcomeField
         id={OUTCOME_ID}
         value={draft.outcome}
@@ -111,6 +130,11 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
             setDraft({ ...draft, feedback });
           }}
         />
+      )}
+      {oldWords && (
+        <Notice tone="warning" title="Feedback written for another outcome">
+          Check it still makes sense, or change it. The applicant reads it with the new outcome.
+        </Notice>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
