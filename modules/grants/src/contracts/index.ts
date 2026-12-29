@@ -279,11 +279,13 @@ export {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
   decisionInputSchema,
+  oneDecisionInputSchema,
   MAX_DECISIONS,
   releaseInputSchema,
   type BoardDecisionLink,
   type BulkDecisionInput,
   type DecisionInput,
+  type OneDecisionInput,
   type ReleaseInput,
 } from './decisions/inputs.ts';
 export {

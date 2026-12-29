@@ -116,8 +116,9 @@ describe('releasing the decisions of a round', () => {
 
   it('holds back awards not yet approved under the delegated authority', async () => {
     const user = userEvent.setup();
+    const updatedAt = '2026-11-20T10:00:00.000Z';
     const ready = row(1, {
-      decision: decision('accepted', {}, 4_000),
+      decision: decision('accepted', { updatedAt }, 4_000),
       authority: standing({ state: 'own', ready: true, holders: ['Programme manager'] }),
     });
     const waiting = row(2, {
@@ -156,6 +157,7 @@ describe('releasing the decisions of a round', () => {
     expect(sent.find(({ key }) => key === api.release)?.body).toEqual({
       release: 'chosen',
       submissionIds: [ready.submissionId],
+      readAt: [updatedAt],
     });
   });
 
