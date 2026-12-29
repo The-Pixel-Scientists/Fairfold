@@ -64,7 +64,7 @@ function used(): ReturnType<typeof configured> {
     stage.id === ids.review
       ? {
           ...stage,
-          submittedReviews: 4,
+          scoredReviews: 4,
           criteria: stage.criteria.map((criterion, index) =>
             index === 0
               ? {
@@ -372,7 +372,11 @@ const states: State[] = [
     stub: (page) => stubProgrammes(page, used()),
     open: async (page) => {
       await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
-      await page.getByText('What each score means').first().click();
+      // The notice above says the same words in lower case, so this asks for the capital.
+      await page
+        .getByText(/^What each score means/)
+        .first()
+        .click();
       await expect(page.getByText('Strong local evidence')).toBeVisible();
     },
   },
@@ -383,6 +387,7 @@ const states: State[] = [
         'GET /console/rubrics': () => ({
           status: 200,
           body: {
+            more: true,
             rubrics: [
               {
                 programme: { id: ids.programme, title: 'Community Spaces Fund' },

@@ -27,6 +27,7 @@ import type {
   BulkDecisionInput,
   Decision,
   DecisionInput,
+  OneDecisionInput,
   Recorded,
 } from '../../contracts/index.ts';
 import { readRound } from '../programme/read.ts';
@@ -338,8 +339,12 @@ export function recordHandlers(deps: DecisionDependencies) {
     tx,
     context,
     input,
-  }: DecisionArgs<{ params: { submissionId: string }; body: DecisionInput }>): Promise<Decision> {
+  }: DecisionArgs<{
+    params: { submissionId: string };
+    body: OneDecisionInput;
+  }>): Promise<Decision> {
     const { submissionId } = input.params;
+    const { first, ...decision } = input.body;
     const application = await decisionsDb(tx)
       .selectFrom('grants.application')
       .select('round_id')
@@ -348,7 +353,7 @@ export function recordHandlers(deps: DecisionDependencies) {
       .executeTakeFirst();
     if (application === undefined) throw deps.notFound();
     await recordItems({ tx, context }, application.round_id, [
-      { submissionId, decision: input.body, field: 'body' },
+      { submissionId, decision, field: 'body', readAt: first === true ? null : undefined },
     ]);
     const row = await decisionsDb(tx)
       .selectFrom('grants.decision')

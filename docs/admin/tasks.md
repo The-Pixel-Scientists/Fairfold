@@ -46,6 +46,13 @@ for nobody, so it shows on the record for someone to pick up. A round can make
 up to 40 tasks. Changing the list changes what happens next: tasks already
 made stay as they are.
 
+## When a referee answers
+
+When someone you asked for a [reference](first-round.md) answers or says they
+cannot, you get a task on that application, due the same day. If you can no
+longer do it, it goes to the application's owner, or to nobody yet. A second
+answer adds no second task while the first is still open.
+
 ## When organisations are merged
 
 Tasks on an organisation move to the organisation that is kept. Undoing the

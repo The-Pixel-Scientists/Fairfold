@@ -121,8 +121,8 @@ nobody.
 
 The referee gets an email with a link that works for 21 days. They need no
 account. The email does not say who the reference is about; the page it opens
-does. What they send cannot be changed, by them or by you. Fairfold does not
-email you when one arrives, so look at the **References** tab. The applicant sees
+does. What they send cannot be changed, by them or by you. When they answer or say
+no, whoever asked them gets a task, on **My tasks**. The applicant sees
 whether each person they named has answered or said no, and can name someone else
 in place of one who said no.
 

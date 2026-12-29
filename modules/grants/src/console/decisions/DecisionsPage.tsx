@@ -143,7 +143,9 @@ function Decisions({
           title={
             list.adjustedScores === 'in_use'
               ? 'Scores are adjusted for reviewers who mark high or low'
-              : 'There are too few scores to adjust, so they count as given'
+              : list.adjustedScores === 'too_many'
+                ? 'There are too many reviewers to adjust, so scores count as given'
+                : 'There are too few scores to adjust, so they count as given'
           }
           action={
             canSeePatterns ? (
@@ -155,7 +157,11 @@ function Decisions({
         >
           {list.adjustedScores === 'in_use'
             ? 'Submissions are listed by their adjusted score, with what reviewers gave beside it. The score is there to help: people make every decision.'
-            : 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.'}
+            : list.adjustedScores === 'too_many'
+              ? 'This round is set to use adjusted scores, which are worked out for smaller panels.'
+              : 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.'}
+          {list.submissions.some(({ withheld }) => withheld !== undefined) &&
+            ' Scores hidden from you are left out of the sums, so a colleague may see slightly different figures.'}
         </Notice>
       )}
       <UnsentEmails

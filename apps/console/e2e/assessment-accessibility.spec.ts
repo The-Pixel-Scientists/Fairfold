@@ -9,7 +9,7 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 import type { Page } from '@playwright/test';
 
-import { stagePatterns, tooFew } from '../src/assessment/patternsFixture.ts';
+import { keptBack, stagePatterns, tooFew } from '../src/assessment/patternsFixture.ts';
 import { stubAssessment, ids } from './assessment-api.ts';
 import type { AssessmentOptions, AssessmentStub } from './assessment-api.ts';
 import {
@@ -362,7 +362,7 @@ const states: State[] = [
     options: withPatterns({
       ...tooFew(review),
       applications: tooFew(review).applications.map((row, index) =>
-        index === 0 ? { ...row, withheld: true, criteria: [], reviews: [], mean: null } : row,
+        index < 2 ? keptBack(row, index === 0 ? 'own_review' : 'conflict') : row,
       ),
     }),
     open: async (page) => {

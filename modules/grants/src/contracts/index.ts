@@ -136,12 +136,14 @@ export {
   reviewerCandidatesSchema,
   reviewerPoolSchema,
   reviewerRefSchema,
+  withheldSchema,
   type Assigned,
   type Assignment,
   type AssignmentList,
   type ReviewerCandidates,
   type ReviewerPool,
   type ReviewerRef,
+  type Withheld,
 } from './assessment/answers.ts';
 export {
   assignReviewersAutomatically,
@@ -277,11 +279,13 @@ export {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
   decisionInputSchema,
+  oneDecisionInputSchema,
   MAX_DECISIONS,
   releaseInputSchema,
   type BoardDecisionLink,
   type BulkDecisionInput,
   type DecisionInput,
+  type OneDecisionInput,
   type ReleaseInput,
 } from './decisions/inputs.ts';
 export {
