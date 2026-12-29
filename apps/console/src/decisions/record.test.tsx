@@ -277,10 +277,12 @@ describe('recording decisions for several submissions', () => {
         {
           submissionId: cafe.submissionId,
           decision: { outcome: 'accepted', amount: award(10_000) },
+          readAt: null,
         },
         {
           submissionId: music.submissionId,
           decision: { outcome: 'accepted', amount: { amountMinor: 750_050, currency: 'GBP' } },
+          readAt: null,
         },
       ],
     });
@@ -325,6 +327,7 @@ describe('recording decisions for several submissions', () => {
         decisions: [cafe, music].map(({ submissionId }) => ({
           submissionId,
           decision: { outcome: 'declined', reasons: ['money_ran_out'] },
+          ...(submissionId === music.submissionId ? { readAt: null } : {}),
         })),
       });
     });
@@ -353,7 +356,7 @@ describe('recording decisions for several submissions', () => {
             submissionId: written.submissionId,
             decision: { outcome: 'declined', feedback: '' },
           },
-          { submissionId: music.submissionId, decision: { outcome: 'declined' } },
+          { submissionId: music.submissionId, decision: { outcome: 'declined' }, readAt: null },
         ],
       });
     });
@@ -379,6 +382,30 @@ describe('recording decisions for several submissions', () => {
       'Eastgate Music Trust: Enter the amount to award, in pounds.',
     );
     expect(sent.filter(({ key }) => key.startsWith('POST'))).toEqual([]);
+  });
+
+  it('sends when it read each one, and names whose a colleague has changed since', async () => {
+    const user = userEvent.setup();
+    const updatedAt = '2026-11-20T10:00:00.000Z';
+    const read = row(4, { decision: decision('declined', { updatedAt }) });
+    const sent = stubApi({
+      ...pageReads(list([read, music])),
+      [api.recordMany]: problem(409, 'No decisions were recorded.', [
+        { field: 'body.decisions.0.decision', message: 'Someone else has changed this decision.' },
+      ]),
+    });
+    await openPage();
+    const dialog = await choose(user);
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Record 2 decisions' }));
+    expect(
+      await within(dialog).findByText(
+        'Riverside Repair Cafe: Someone else has changed this decision.',
+      ),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.recordMany)?.body).toMatchObject({
+      decisions: [{ readAt: updatedAt }, { readAt: null }],
+    });
   });
 
   it('puts the server’s refusal beside the award it names', async () => {
@@ -430,7 +457,9 @@ describe('recording decisions for several submissions', () => {
 
     await waitFor(() => {
       expect(sent.find(({ key }) => key === api.recordMany)?.body).toEqual({
-        decisions: [{ submissionId: music.submissionId, decision: { outcome: 'waitlisted' } }],
+        decisions: [
+          { submissionId: music.submissionId, decision: { outcome: 'waitlisted' }, readAt: null },
+        ],
       });
     });
   });

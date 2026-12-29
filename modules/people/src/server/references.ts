@@ -363,6 +363,17 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .where('reference_id', '=', params.referenceId)
       .execute();
     await db.deleteFrom('people.reference').where('id', '=', params.referenceId).execute();
+    // The same name and address, as the candidate gave them.
+    const named = await db
+      .selectFrom('people.named_referee')
+      .select('id')
+      .where('candidate_id', '=', params.candidateId)
+      .where((eb) => eb(eb.fn('lower', ['email']), '=', found.email.toLowerCase()))
+      .executeTakeFirst();
+    if (named !== undefined) {
+      await context.audit.record({ action: 'people.named_referee.removed', entityId: named.id });
+      await db.deleteFrom('people.named_referee').where('id', '=', named.id).execute();
+    }
     return toList(tx, params.candidateId);
   }
 

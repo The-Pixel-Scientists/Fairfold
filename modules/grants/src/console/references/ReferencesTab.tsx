@@ -41,7 +41,16 @@ export function ReferencesTab({ submissionId }: { submissionId: string }) {
           settings={
             configure ? { to: REFERENCE_QUESTIONS_PATH, label: 'Reference questions' } : null
           }
-          ask={(body, options) => call(askReferee, { params: { submissionId }, body }, options)}
+          ask={(body, options, named) =>
+            call(
+              askReferee,
+              {
+                params: { submissionId },
+                body: { ...body, ...(named === null ? {} : { namedRefereeId: named.id }) },
+              },
+              options,
+            )
+          }
           askAgain={(referenceId) =>
             call(askRefereeAgain, { params: { submissionId, referenceId } })
           }

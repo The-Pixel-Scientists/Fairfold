@@ -106,6 +106,7 @@ describe('an application’s references', () => {
       name: 'Desmond Achterberg',
       email: 'desmond@example.org',
       capacity: 'Chair of a group we work with',
+      namedRefereeId: uuid(952),
     });
   });
 

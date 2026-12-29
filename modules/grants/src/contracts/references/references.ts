@@ -31,6 +31,7 @@ export const MAX_REFEREES_WANTED = 3;
 export const referenceMessages = {
   name: 'Enter their name.',
   nameTooLong: 'Keep their name to 200 characters or fewer.',
+  nameOnly: 'Enter only their name, with no web or email address.',
   knowsYou: 'Say how they know you, such as a partner on your last project.',
   knowsTooLong: 'Keep this to 200 characters or fewer.',
   hidden: 'Remove hidden characters.',
@@ -56,6 +57,8 @@ export const referenceRefusals = {
   enough: 'You have named as many people as this round asks for.',
   asked: 'We have already asked them, so they cannot be taken out now.',
   self: 'Give the email address of someone else, not your own.',
+  applying: 'This is the address of someone who works on this application. Ask somebody else.',
+  erased: 'The applicant’s details have been erased, so nobody can be asked about them.',
   named: 'You have already named someone with this email address.',
 } as const;
 
@@ -72,6 +75,12 @@ const words = (max: number, tooLong: string) =>
 
 const needed = (max: number, tooLong: string, empty: string) =>
   words(max, tooLong).refine((value) => value !== '', inOurWords(empty));
+
+/** It opens the email we send them, so it cannot carry a link. */
+const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
+  (value) => !/[@/]|www\./i.test(value),
+  inOurWords(referenceMessages.nameOnly),
+);
 
 // The questions.
 
@@ -130,7 +139,7 @@ const refereeSchema = z.object({
 export type NamedReferee = z.infer<typeof refereeSchema>;
 
 export const nameRefereeInputSchema = z.strictObject({
-  name: needed(200, referenceMessages.nameTooLong, referenceMessages.name),
+  name: refereeName,
   email: emailSchema,
   capacity: needed(200, referenceMessages.knowsTooLong, referenceMessages.knowsYou),
   askFirst: z.boolean(),
@@ -190,10 +199,12 @@ export const applicantReferenceListSchema = z.object({
 export type ApplicantReferenceList = z.infer<typeof applicantReferenceListSchema>;
 
 export const askRefereeInputSchema = z.strictObject({
-  name: needed(200, referenceMessages.nameTooLong, referenceMessages.name),
+  name: refereeName,
   email: emailSchema,
   /** How they know the applicant. */
   capacity: words(200, referenceMessages.knowsTooLong),
+  /** Who the applicant named, where that is who is asked. A corrected address is kept on the name too. */
+  namedRefereeId: idSchema.optional(),
 });
 
 export type AskRefereeInput = z.infer<typeof askRefereeInputSchema>;

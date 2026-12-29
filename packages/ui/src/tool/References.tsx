@@ -67,7 +67,12 @@ export interface ReferencesProps<L extends ReferencesShown> {
   limits: { readonly references: number; readonly asks: number; readonly days: number };
   /** Where the questions are set, or null for someone who cannot change them. */
   settings: { readonly to: string; readonly label: string } | null;
-  ask: (body: AskInput, options: { readonly idempotencyKey: string }) => Promise<L>;
+  /** `named` is who the applicant named, where that is who is being asked. */
+  ask: (
+    body: AskInput,
+    options: { readonly idempotencyKey: string },
+    named: NamedReferee | null,
+  ) => Promise<L>;
   askAgain: (referenceId: string) => Promise<L>;
   remove: (referenceId: string) => Promise<L>;
 }
@@ -106,7 +111,7 @@ function AskDialog<L extends ReferencesShown>({
     ['name', 'email', 'capacity'],
     naming(topField, async () => {
       const body = { name, email, capacity };
-      onSaved(await ask(body, requestKey(body)));
+      onSaved(await ask(body, requestKey(body), named));
     }),
   );
   return (
