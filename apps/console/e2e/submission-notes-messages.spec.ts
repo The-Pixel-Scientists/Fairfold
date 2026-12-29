@@ -30,6 +30,7 @@ const SUBMISSION = `/northfield/submissions/${submission.id}`;
 
 const notes = (page: Page) => page.getByRole('region', { name: 'Notes' });
 const CONVERSATIONS = `${SUBMISSION}/conversations`;
+const WAITING = '/northfield/messages-waiting';
 const conversation = (page: Page, subject = 'Your accounts') =>
   page.getByRole('region', { name: subject });
 const reply = (page: Page) =>
@@ -126,6 +127,31 @@ test.describe('conversations', () => {
     // The development server's StrictMode runs each load effect twice, so a count would be 2 there.
     expect(stub.opened).toBeGreaterThan(0);
     expect(stub.markedRead).toBeGreaterThan(0);
+  });
+
+  test('waits on the list across every grant until somebody opens it', async ({ page }) => {
+    await stubNotesAndMessages(page, { messages: [message(1, { unread: true })] });
+    await page.goto(WAITING);
+    const card = page
+      .getByRole('list', { name: 'Conversations, longest waiting first' })
+      .getByRole('link', { name: /Low Fellgate Young Carers/ });
+    await expect(card).toContainText('1 new');
+
+    const mine = page.getByRole('checkbox', { name: 'Only mine' });
+    // The tick follows the address, which changes a moment after the press.
+    await mine.click();
+    await expect(mine).toBeChecked();
+    await expect(page.getByText('Nothing is waiting on yours')).toBeVisible();
+    await expect(mine).toBeFocused();
+    await mine.click();
+    await expect(mine).not.toBeChecked();
+
+    await card.click();
+    await expect(page).toHaveURL(`${CONVERSATIONS}/${conversationId}`);
+    await expect(conversation(page).getByText('New', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 new')).toHaveCount(0);
+    await page.goBack();
+    await expect(page.getByText('Nothing is waiting', { exact: true })).toBeVisible();
   });
 
   test('replies to everyone by email and moves focus to the reply', async ({ page }) => {
@@ -331,6 +357,22 @@ const states: {
     open: async (page) => {
       await openConversation(page);
       await expect(page.getByText('Waiting for approval')).toBeVisible();
+    },
+  },
+  {
+    name: 'the messages waiting',
+    stub: { messages: [message(1, { unread: true })], held: [heldEmail] },
+    open: async (page) => {
+      await page.goto(WAITING);
+      await expect(page.getByText('1 to check')).toBeVisible();
+    },
+  },
+  {
+    name: 'the messages waiting, with none of the member’s own',
+    stub: { held: [heldEmail] },
+    open: async (page) => {
+      await page.goto(`${WAITING}?officer=me`);
+      await expect(page.getByText('Nothing is waiting on yours')).toBeVisible();
     },
   },
   {

@@ -49,6 +49,8 @@ import {
   staffConversationListSchema,
   startApplicantConversationInputSchema,
   startStaffConversationInputSchema,
+  waitingConversationListSchema,
+  waitingConversationQuerySchema,
 } from './conversations.ts';
 
 const mine = {
@@ -202,6 +204,15 @@ export const decideHeldEmail = defineRoute({
   responses: { 200: staffConversationDetailSchema },
 });
 
+export const listWaitingConversations = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/waiting-conversations',
+  summary: 'List the conversations with new messages or held emails, across every submission',
+  query: waitingConversationQuerySchema,
+  responses: { 200: waitingConversationListSchema },
+});
+
 export const messageRoutes = {
   listApplicantConversations,
   startApplicantConversation,
@@ -216,4 +227,5 @@ export const messageRoutes = {
   markStaffConversationRead,
   downloadStaffConversationFile,
   decideHeldEmail,
+  listWaitingConversations,
 } as const;

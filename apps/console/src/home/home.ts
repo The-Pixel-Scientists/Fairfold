@@ -36,7 +36,12 @@ import {
 } from '@pixel-scientists/fundraising/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
-import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
+import {
+  getGrantOverview,
+  getLadder,
+  listReviews,
+  listWaitingConversations,
+} from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
 import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
@@ -168,6 +173,7 @@ const PARTS = {
   approvals: { name: 'approvals', waits: true },
   ladder: { name: 'progress reports', waits: true },
   overview: { name: 'your grants', waits: true },
+  messages: { name: 'messages from applicants', waits: true },
   payments: { name: 'payments', waits: true },
   owed: { name: 'money owed', waits: true },
   accounts: { name: 'your accounts package', waits: true },
@@ -250,6 +256,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     team,
     reports,
     followUps,
+    messages,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle('reviews', callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -354,6 +361,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     on('forms') && can('forms.responses.read')
       ? settle('responses', callApi(getFollowUpsWaiting, {}))
       : null,
+    readsGrants ? settle('messages', callApi(listWaitingConversations, { query: {} })) : null,
   ]);
 
   const tasks: Task[] = [];
@@ -413,6 +421,24 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
           : 'Someone else asked, and you may decide. There are more than shown.',
       to: '/approvals',
       action: 'Decide',
+    });
+  }
+  if (messages !== null) {
+    const { all, mine } = messages.counts;
+    add({
+      key: 'messages',
+      tone: 'warning',
+      count: all,
+      one: 'conversation with new messages or emails to check',
+      other: 'conversations with new messages or emails to check',
+      detail:
+        mine === 0
+          ? 'From applicants and grantees, and waiting for somebody on your team.'
+          : mine === all
+            ? 'From applicants and grantees you look after.'
+            : `From applicants and grantees. ${String(mine)} of them ${mine === 1 ? 'is' : 'are'} on what you look after.`,
+      to: '/messages-waiting',
+      action: 'Open them',
     });
   }
   if (checks !== null) {

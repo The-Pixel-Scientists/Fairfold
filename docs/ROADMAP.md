@@ -176,6 +176,8 @@ These are built and on the main branch, and come out with v1.1. No date is set.
   recipient or with one person. They go out as email, replies come back into
   them, and reminders and decisions are recorded there too
   ([guide](admin/conversations.md)).
+- **Messages waiting.** One list, across every application and grant, of the
+  conversations with new messages or an email to check.
 - **Changes from a message.** Everything one email asks for is written down in
   one go, decided one by one, and linked both ways to the change it led to.
 - **Original, agreed and actual.** Each grant shows its dates, award, payments,
