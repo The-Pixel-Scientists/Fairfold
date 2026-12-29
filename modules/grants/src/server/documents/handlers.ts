@@ -454,8 +454,39 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
         })),
       )
+      // A row sent before stays as it is, unless no record matched it: that
+      // row has no file yet, and is read again, so a reference put right in
+      // the manifest, or a record added since, is found.
       .onConflict((conflict) =>
-        conflict.columns(['tenant_id', 'import_id', 'row_number']).doNothing(),
+        conflict
+          .columns(['tenant_id', 'import_id', 'row_number'])
+          .doUpdateSet((eb) => ({
+            file_name: eb.ref('excluded.file_name'),
+            reference: eb.ref('excluded.reference'),
+            label: eb.ref('excluded.label'),
+            document_on: eb.ref('excluded.document_on'),
+            application_id: eb.ref('excluded.application_id'),
+            organisation_id: eb.ref('excluded.organisation_id'),
+            state: eb.ref('excluded.state'),
+          }))
+          .where('grants.historic_file.state', '=', 'unmatched')
+          .where((eb) =>
+            eb.or([
+              eb(eb.ref('excluded.state'), '<>', 'unmatched'),
+              eb(eb.ref('excluded.reference'), '<>', eb.ref('grants.historic_file.reference')),
+              eb(eb.ref('excluded.file_name'), '<>', eb.ref('grants.historic_file.file_name')),
+              eb(
+                eb.ref('excluded.label'),
+                'is distinct from',
+                eb.ref('grants.historic_file.label'),
+              ),
+              eb(
+                eb.ref('excluded.document_on'),
+                'is distinct from',
+                eb.ref('grants.historic_file.document_on'),
+              ),
+            ]),
+          ),
       )
       .returning('id')
       .execute();

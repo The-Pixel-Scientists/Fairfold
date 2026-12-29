@@ -128,7 +128,7 @@ function ManifestStep({
           {summary.matchOn === 'application' ? 'grant' : 'organisation'} it belongs to), and
           optionally <strong>Label</strong> and <strong>Date</strong>. Any number of rows.
           {summary.rows > 0 &&
-            ` ${count(summary.rows)} rows are in already; sending the same file again adds only rows that are new.`}
+            ` ${count(summary.rows)} rows are in already. Sending the file again adds rows that are new, and reads again each row that matched no record; the others stay as they are.`}
         </p>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
