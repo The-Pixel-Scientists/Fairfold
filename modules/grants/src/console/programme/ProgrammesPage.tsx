@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { formatLocalDay } from './format.ts';
 import { loadProgrammeFigures, loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
+import { AGREEMENT_SIGNING_PATH } from '../agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from '../variation-requests/paths.ts';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
 import { FileProblem, ImportProgramme, LeftOut } from './ProgrammeFile.tsx';
@@ -187,6 +188,7 @@ function Programmes() {
                 if (made !== null) retry();
               }}
             />
+            <LinkButton to={AGREEMENT_SIGNING_PATH}>Signing agreements</LinkButton>
             <LinkButton to={CHANGE_KINDS_PATH}>Kinds of change</LinkButton>
             <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
               New programme

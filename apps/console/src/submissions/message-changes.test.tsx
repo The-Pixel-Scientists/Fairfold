@@ -157,6 +157,7 @@ const award: Award = {
   stillToPayMinor: 2_500_000,
   budgetUnderspendMinor: 0,
   agreement: null,
+  signing: { maySign: 1, usual: 1, alone: false },
   conditions: [],
   reports: [],
   variations: [],

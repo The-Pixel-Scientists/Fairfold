@@ -25,6 +25,7 @@ describe('grants audit actions', () => {
         'grants.export',
         'grants.publisher_setting',
         'grants.change_setting',
+        'grants.agreement_setting',
         'grants.adjustment',
         'grants.monitoring',
         'grants.reminder_setting',

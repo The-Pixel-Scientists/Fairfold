@@ -1288,6 +1288,12 @@ export function composeModules(
       route(reportRoutes.getReportForm, grants.getReportForm),
       route(reportRoutes.saveReportForm, grants.saveReportForm),
       route(awardRoutes.getAward, grants.getAward),
+      route(awardRoutes.getSigningSetting, grants.getSigningSetting),
+      route(
+        awardRoutes.setSigningSetting,
+        grants.setSigningSetting,
+        settingsChange('grants.agreement_setting'),
+      ),
       route(awardRoutes.setAgreement, grants.setAgreement),
       route(awardRoutes.offerAgreement, grants.offerAgreement),
       route(awardRoutes.takeBackAgreement, grants.takeBackAgreement),

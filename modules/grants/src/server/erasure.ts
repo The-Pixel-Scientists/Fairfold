@@ -25,6 +25,8 @@
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // Staff's notes on a fellow's progress reviews go too (migration 0403).
+// The role they gave when they signed a grant agreement goes, and the signature
+// stays with the agreement it accepted (migration 0540).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
@@ -118,6 +120,20 @@ async function eraseFellowshipNotes(tx: Tx, applicationIds: readonly string[]): 
   return cleared.length;
 }
 
+/** Takes away the role each person gave with their signatures on grant agreements. */
+async function eraseSignerRoles(tx: Tx, partyIds: readonly string[]): Promise<number> {
+  if (partyIds.length === 0) return 0;
+  const cleared = await tx
+    .$extendTables<Pick<DB, 'grants.agreement_signature'>>()
+    .updateTable('grants.agreement_signature')
+    .set({ role: '' })
+    .where('person_id', 'in', partyIds)
+    .where('role', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
 /** Erases these files, under the running request or the ledger, and counts those there were to erase. */
 async function eraseFiles(
   tx: Tx,
@@ -184,6 +200,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       if ((await partyErasureTarget(tx, partyId)) !== null) here.push(partyId);
     }
     const requestId = here.length === 0 ? null : await fileErasureRequest(tx, here);
+    const signatures = { 'grants.agreement_signature': await eraseSignerRoles(tx, here) };
     // Somebody with no application of their own may still be written to, or write, as a colleague.
     const notes: Record<string, number> = {};
     let files = 0;
@@ -209,6 +226,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.monitoring_response': 0,
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
+        ...signatures,
         ...notes,
         ...reminders,
       };
@@ -253,6 +271,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.monitoring_response': monitoring,
       'grants.progress_report': reports,
       'grants.fellowship_review': fellowshipNotes,
+      ...signatures,
       ...notes,
       ...reminders,
     };

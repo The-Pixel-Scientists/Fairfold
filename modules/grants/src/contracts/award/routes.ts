@@ -7,9 +7,10 @@
 //
 // - An agreement is the funder's terms, written for each award. Staff offer
 //   it once the decision is released, and may take an offer back while the
-//   grantee has not answered. The grantee accepts it in the portal. While an
-//   award has an agreement that is not accepted, none of its instalments is
-//   sent to be paid. An award with no agreement is paid as before.
+//   grantee has not answered. The grantee accepts it in the portal, with as
+//   many signatures as it asks for (ADR 0121, signatures.ts). While an award
+//   has an agreement that is not accepted, none of its instalments is sent
+//   to be paid. An award with no agreement is paid as before.
 // - A condition is something that must happen before money moves: about one
 //   instalment, or, with none named, every instalment. Staff mark it met, or
 //   waive it, and may reopen it. An instalment is not sent to Payments while
@@ -48,6 +49,13 @@ import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { reportStateSchema } from '../reports/routes.ts';
 import { awardMessages, says, type AwardMessage } from './messages.ts';
+import {
+  getSigningSetting,
+  setSigningSetting,
+  signaturesNeededSchema,
+  signerRoleSchema,
+  signingShape,
+} from './signatures.ts';
 
 /** The most conditions one award holds. */
 export const MAX_CONDITIONS = 40;
@@ -150,6 +158,8 @@ export type RepaymentStatus = keyof typeof repaymentStatuses;
 
 export const agreementInputSchema = z.strictObject({
   terms: writing(20000, awardMessages.terms, awardMessages.termsTooLong),
+  /** Left out, it stays as it is, or is the organisation's own number for a new agreement. */
+  signaturesNeeded: signaturesNeededSchema.optional(),
 });
 
 export type AgreementInput = z.input<typeof agreementInputSchema>;
@@ -274,6 +284,7 @@ export const agreementSchema = z.object({
   state: agreementStateSchema,
   offeredAt: z.iso.datetime().nullable(),
   acceptedAt: z.iso.datetime().nullable(),
+  ...signingShape,
 });
 
 export type Agreement = z.infer<typeof agreementSchema>;
@@ -370,6 +381,17 @@ export const awardSchema = z.object({
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
   agreement: agreementSchema.nullable(),
+  /** Who signs its agreement for the grantee (ADR 0121). */
+  signing: z
+    .object({
+      /** How many people could sign it now. */
+      maySign: z.int(),
+      /** How many sign a new one: the organisation's own number. */
+      usual: z.int(),
+      /** Whether the grant is to one person, who signs alone. */
+      alone: z.boolean(),
+    })
+    .default({ maySign: 1, usual: 1, alone: false }),
   conditions: z.array(conditionSchema),
   /** The progress reports the award owes, which a condition may wait for. */
   reports: z.array(
@@ -390,6 +412,14 @@ export const applicantAgreementSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
   agreement: agreementSchema.omit({ id: true }).nullable(),
+  /** How the caller stands on it: whether they may sign, and whether they have. */
+  you: z
+    .object({ maySign: z.boolean(), signed: z.boolean() })
+    .default({ maySign: true, signed: false }),
+  /** How many people at the organisation could sign it now. */
+  maySign: z.int().default(1),
+  /** What the agreement says now, as a hash. Send it back to sign what was read, and nothing newer. */
+  reads: z.string().nullable().default(null),
   conditions: z.array(conditionSchema.omit({ paymentId: true, decidedAt: true })),
   payments: z.array(
     z.object({
@@ -420,6 +450,13 @@ export type ApplicantAgreement = z.infer<typeof applicantAgreementSchema>;
 export const acceptAgreementSchema = z.strictObject({
   /** The grantee's confirmation that their organisation accepts the terms. */
   confirm: z.literal(true, says(awardMessages.accept)),
+  /** What the signer read, as `reads` gave it. Needed where more than one person signs. */
+  reads: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, says(awardMessages.agreementChanged))
+    .optional(),
+  /** Their role at the organisation. Needed where more than one person signs. */
+  role: signerRoleSchema.default(''),
 });
 
 export type AcceptAgreement = z.infer<typeof acceptAgreementSchema>;
@@ -694,7 +731,8 @@ export const acceptApplicantAgreement = defineRoute({
   ...own,
   method: 'POST',
   path: '/portal/applications/:applicationId/agreement/accept',
-  summary: "Accept the agreement offered with one of the caller's awards",
+  summary:
+    "Sign the agreement offered with one of the caller's awards. It is accepted once enough have",
   body: acceptAgreementSchema,
   responses: { 200: applicantAgreementSchema },
 });
@@ -717,6 +755,8 @@ export const reportApplicantSpend = defineRoute({
 });
 
 export const awardRoutes = {
+  getSigningSetting,
+  setSigningSetting,
   getAward,
   setAgreement,
   offerAgreement,
