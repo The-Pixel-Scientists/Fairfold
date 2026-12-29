@@ -283,7 +283,10 @@ function NoLink() {
           It may have been used already, or it may have run out. If you reloaded the page, open the
           link in your email again.
         </p>
-        <p>If you still want to give a reference, ask whoever emailed you for a new link.</p>
+        <p>
+          If you still want to give a reference, get in touch with the organisation that asked for
+          it, in the way you usually would. They can send you a new link.
+        </p>
       </PageIntro>
     </PageColumn>
   );

@@ -118,6 +118,7 @@ export function ConfigHistory({
   names = new Map(),
   timeZone,
   currency,
+  elsewhere,
 }: {
   load: (id: string) => Promise<History>;
   id: string;
@@ -125,13 +126,16 @@ export function ConfigHistory({
   timeZone?: string;
   /** What its amounts are in; the base currency where it has none of its own. */
   currency?: Currency;
+  /** What is not kept here, and where it is. */
+  elsewhere?: string;
 }) {
   const { state, retry } = useLoad(load, id);
   const base = useBaseCurrency();
   return (
     <Panel title="Configuration history">
       <p className="-mt-2 text-sm text-muted">
-        Every change is saved as a version, with who made it and what changed.
+        Every change {elsewhere === undefined ? '' : 'to the details and stages '}is saved as a
+        version, with who made it and what changed. {elsewhere}
       </p>
       <WhenLoaded state={state} label="Loading the history" retry={retry}>
         {({ versions }) => (

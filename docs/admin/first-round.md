@@ -111,7 +111,8 @@ nobody.
 
 1. On the round's **Who can apply** tab, set **Referees each applicant names**
    to 1, 2 or 3, and save. It is none until you change it. An application
-   already sent is not held up by a later change.
+   already sent is not held up by a later change. One already started needs the
+   referees before it is sent, so set this before the round opens.
 2. On **Programmes**, choose **Reference questions** and check what a referee is
    asked. Four questions are there to start with.
 3. When you want a reference, open the application, then its **References** tab,

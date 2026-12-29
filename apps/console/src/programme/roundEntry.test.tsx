@@ -93,6 +93,8 @@ describe('who can apply to a round', () => {
       screen.getByRole('combobox', { name: /^Referees each applicant names/ }),
       '2',
     );
+    expect(screen.getByText(/Applications already started need them too/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reference questions' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Save who can apply' }));
 
     expect(await screen.findByText('Saved. Applicants see the change straight away.')).toBeTruthy();
