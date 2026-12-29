@@ -34,7 +34,12 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { LANGUAGE, catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  catalogueParams,
+  currencySchema,
+  enteredDay,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -219,11 +224,11 @@ const paymentInputSchema = z
   .strictObject({
     /** The instalment this row already is. Left out, the row is a new instalment. */
     id: idSchema.optional(),
-    dueOn: z.iso.date(says(financeMessages.dueOn)),
+    dueOn: enteredDay(financeMessages.dueOn),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
     condition: text(200).default(''),
-    paidOn: z.iso.date(says(financeMessages.paidOn)).nullable(),
+    paidOn: enteredDay(financeMessages.paidOn).nullable(),
   })
   .superRefine((payment, context) => {
     if (payment.basis === 'contingent' && payment.condition === '') {

@@ -22,6 +22,7 @@ import type { ConversationDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
 import { awardHandlers } from './award/handlers.ts';
+import { signingSettingHandlers } from './award/signatures.ts';
 import { termsHandlers } from './terms/handlers.ts';
 import { fellowshipHandlers } from './fellowships/handlers.ts';
 import { financeHandlers } from './finance/handlers.ts';
@@ -47,6 +48,7 @@ import { entryHandlers } from './programme/entry.ts';
 import { revisionHandlers } from './applications/revision.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
+import { referenceHandlers, type ReferenceDependencies } from './references/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
 import { submissionHandlers } from './submissions/handlers.ts';
 import { taskHandlers } from './tasks/handlers.ts';
@@ -64,6 +66,7 @@ export type { MessageDependencies } from './messages/context.ts';
 export type { NoteDependencies, NotesPlatform } from './notes/context.ts';
 export type { GrantsTasks } from './tasks/context.ts';
 export { applicationTasksAbout } from './tasks/handlers.ts';
+export type { ReferenceDependencies, RefereeEmail } from './references/handlers.ts';
 export type { ReminderDependencies } from './reminders/handlers.ts';
 export type { TemplateDependencies } from './templates/test-send.ts';
 export type { ViewDependencies } from './views/context.ts';
@@ -90,6 +93,7 @@ export function grantsHandlers(
     ConversationDependencies &
     ViewDependencies &
     TemplateDependencies &
+    ReferenceDependencies &
     ReminderDependencies &
     VoteDependencies &
     CaseDependencies,
@@ -119,6 +123,7 @@ export function grantsHandlers(
     ...lifecycleHandlers(deps),
     ...submissionFieldHandlers(deps),
     ...award,
+    ...signingSettingHandlers(),
     ...termsHandlers({ ...deps, schedule: finance.schedule }),
     ...applicantBudgetHandlers(deps),
     ...applicantCountriesHandlers(deps),
@@ -131,6 +136,7 @@ export function grantsHandlers(
     ...assessmentHandlers(deps),
     ...decisionHandlers(deps),
     ...exportHandlers(deps),
+    ...referenceHandlers(deps),
     ...reminderHandlers(deps),
     ...riskHandlers(deps),
     ...voteHandlers(deps),

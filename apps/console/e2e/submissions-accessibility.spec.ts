@@ -38,6 +38,69 @@ interface State {
 const held = crowd();
 const stopped = held[5]?.id ?? '';
 
+const references = {
+  open: true,
+  wanted: 2,
+  references: [
+    {
+      id: '00000000-0000-4000-8000-000000009501',
+      name: 'Bronwen Achebe',
+      email: 'bronwen@example.org',
+      capacity: 'A partner on their last project',
+      state: 'given',
+      askedAt: '2026-12-20T10:00:00.000Z',
+      askedBy: 'Ada Reed',
+      asks: 1,
+      linkEndsAt: null,
+      answeredAt: '2026-12-22T10:00:00.000Z',
+      answers: [
+        {
+          question: 'How do you know them, and for how long?',
+          answer: 'We ran a holiday lunch club together for three summers.',
+        },
+        {
+          question: 'What have you seen them do well?',
+          answer: 'They know every family on the estate, and people turn up because of it.',
+        },
+        { question: 'Is there anything else we should know?', answer: '' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000009502',
+      name: 'Marguerite Oyelaran',
+      email: 'marguerite@example.org',
+      capacity: '',
+      state: 'asked',
+      askedAt: '2026-12-28T10:00:00.000Z',
+      askedBy: 'Ada Reed',
+      asks: 1,
+      linkEndsAt: '2027-01-18T10:00:00.000Z',
+      answeredAt: null,
+      answers: [],
+    },
+  ],
+  named: [
+    {
+      id: '00000000-0000-4000-8000-000000009503',
+      name: 'Desmond Achterberg',
+      email: 'desmond@example.org',
+      capacity: 'Chair of a group we work with',
+      askFirst: true,
+    },
+  ],
+  questions: ['How do you know them, and for how long?', 'What have you seen them do well?'],
+};
+
+async function openReferences(page: Page): Promise<void> {
+  const id = held[1]?.id ?? '';
+  await page.route(`**/api/console/submissions/${id}/references`, (route) =>
+    route.fulfill({ json: references }),
+  );
+  await page.goto(`/northfield/submissions/${id}`);
+  await page.getByRole('tab', { name: 'References' }).click();
+  await expect(page.getByText('They left this out.')).toBeVisible();
+}
+
 const waitForRows = async (page: Page, count = 50) => {
   await expect(submissionRows(page)).toHaveCount(count);
 };
@@ -220,6 +283,15 @@ const states: State[] = [
       await page.goto(`/northfield/submissions/${held[1]?.id ?? ''}`);
       await page.getByRole('tab', { name: 'History' }).click();
       await expect(page.getByRole('list', { name: 'History, newest first' })).toBeVisible();
+    },
+  },
+  { name: 'the references for a submission', open: openReferences },
+  {
+    name: 'asking for a reference',
+    open: async (page) => {
+      await openReferences(page);
+      await page.getByRole('button', { name: /^Ask for a reference from Desmond/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Ask for a reference' })).toBeVisible();
     },
   },
   {

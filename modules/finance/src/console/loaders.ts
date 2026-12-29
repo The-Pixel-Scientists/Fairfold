@@ -27,6 +27,8 @@ import type {
   AccountsMappingInput,
   AccountsPick,
   BankDetailsInput,
+  BankMatches,
+  BankQuery,
   CloseReason,
   FileLayout,
   PaymentLedgerQuery,
@@ -73,6 +75,14 @@ export async function loadPayments(now = new Date()) {
 }
 
 export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });
+
+export const loadBank = (query: BankQuery) => call(routes.getBank, { query });
+/** The last 90 days, which the page opens with. */
+export const loadRecentBank = () => loadBank({});
+export const matchBankLines = (body: BankMatches, options: { readonly idempotencyKey: string }) =>
+  call(routes.matchBankLines, { body }, options);
+export const undoBankLine = (lineId: string) =>
+  call(routes.unmatchBankLine, { params: { lineId } });
 
 export const loadRun = (runId: string) => call(routes.getPaymentRun, { params: { runId } });
 export const loadPayees = () => call(routes.listPayees, {});

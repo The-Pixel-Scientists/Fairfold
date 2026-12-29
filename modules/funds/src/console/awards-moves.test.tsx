@@ -230,6 +230,25 @@ describe('types and periods', () => {
     ]);
   });
 
+  it('warns that another fund for income takes the gifts there were already', async () => {
+    const chosen = { ...settings, incomeFundId: GENERAL };
+    const sent = stubFetch({
+      ...page,
+      'GET /fund-settings': ok(chosen),
+      'PUT /fund-settings': ok({ ...chosen, incomeFundId: COAST }),
+    });
+    open('/funds/settings', manager);
+    const choice = await screen.findByLabelText('Fund that gifts go to when nobody chose one');
+    const warning = 'This moves what came in before today too';
+    expect(screen.queryByText(warning)).toBeNull();
+    await userEvent.selectOptions(choice, COAST);
+    expect(screen.getByText(warning)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save fund for income' }));
+    expect(await screen.findByText('Fund for income saved.')).toBeTruthy();
+    expect(screen.queryByText(warning)).toBeNull();
+    expect(sent.to('PUT /fund-settings')).toMatchObject([{ incomeFundId: COAST }]);
+  });
+
   it('offers the year after the latest period as the next one', async () => {
     const next = period({
       id: id(12),

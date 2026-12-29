@@ -731,6 +731,21 @@ export * from './tasks.ts';
 export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
+  agreementSignatureSchema,
+  getSigningSetting,
+  MAX_SIGNATURES,
+  MAX_SIGNER_ROLE,
+  setSigningSetting,
+  signaturesNeededSchema,
+  signaturesToCome,
+  signerRoleSchema,
+  signingSettingInputSchema,
+  signingSettingSchema,
+  type AgreementSignature,
+  type SigningSetting,
+  type SigningSettingInput,
+} from './award/signatures.ts';
+export {
   grantsWorkflows,
   PROGRAMME_CASE_STEP,
   PROGRAMME_CASE_WORKFLOW,
@@ -1498,6 +1513,7 @@ export {
   type SignUpToVoteBody,
 } from './votes/public.ts';
 export * from './programme/area.ts';
+export * from './references/references.ts';
 export * from './ratings/rating.ts';
 export * from './ratings/rules.ts';
 export * from './ratings/routes.ts';

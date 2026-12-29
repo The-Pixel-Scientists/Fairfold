@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The link to the accounts package (migrations 0424, 0460 and 0501): each table refuses
+// The link to the accounts package (migrations 0424, 0460, 0501 and 0502): each table refuses
 // another tenant's rows, a tenant has one open link, the web server never
 // reads a sealed secret, and a record that was sent, or is in a file, keeps
 // what was sent.
@@ -239,15 +239,19 @@ describe('the rules of income', { timeout: 60_000 }, () => {
       );
       const sent = { status: 'sent', sent_at: new Date(), external_id: 'x' };
       expect(await add({ ...named, ...sent, kind: 'income_back' })).toBe('ok');
-      const right = (difference: string) =>
+      const right = (difference: string, to: string | null = null) =>
         attempt(
           client,
-          'UPDATE finance.accounts_record SET put_right_at = now(), put_right_by = $1, put_right_for = $2',
-          [clerk.id, difference],
+          'UPDATE finance.accounts_record SET put_right_at = now(), put_right_by = $1, put_right_for = $2, put_right_to = $3',
+          [clerk.id, difference, to],
           true,
         );
       expect(await right('gone_here')).toBe('23514 accounts_record_put_right');
-      expect(await right('changed_here')).toBe('ok');
+      expect(await right('changed_here')).toBe('23514 accounts_record_put_right_to');
+      expect(await right('back_here', 'GBP')).toBe('23514 accounts_record_put_right_to');
+      expect(await right('changed_here', '')).toBe('23514 accounts_record_put_right_to_length');
+      expect(await right('back_here')).toBe('ok');
+      expect(await right('changed_here', 'GBP 2026-06-01 []')).toBe('ok');
       expect(
         await attempt(client, "UPDATE finance.accounts_record SET payer_name = 'Another'"),
       ).toBe('23514 accounts_record_sent_fixed');

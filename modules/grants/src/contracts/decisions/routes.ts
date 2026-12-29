@@ -77,6 +77,7 @@ export const recordDecision = defineRoute({
   ...record,
   ...submission,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/decision',
   summary: "Record or change a submission's unreleased decision, without telling the applicant",
   body: decisionInputSchema,

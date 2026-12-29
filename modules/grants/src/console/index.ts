@@ -14,6 +14,7 @@ import { lazy } from 'react';
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
 import { DECISION_REASONS_PATH } from './decisions/paths.ts';
+import { REFERENCE_QUESTIONS_PATH } from './references/paths.ts';
 import {
   COMMITMENTS_PATH,
   GRANT_PROGRESS_PATH,
@@ -30,6 +31,7 @@ import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { NEW_VOTE_PATH, VOTES_PATH } from './votes/words.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
+import { AGREEMENT_SIGNING_PATH } from './agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from './variation-requests/paths.ts';
 
 /** Only real ids are the addresses of programmes, rounds and stages, so `/programmes/new` and typing mistakes never reach them. */
@@ -322,6 +324,16 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: DECISION_REASONS_PATH,
     title: 'Reasons for decisions',
     load: () => import('./decisions/ReasonsPage.tsx'),
+  },
+  {
+    path: REFERENCE_QUESTIONS_PATH,
+    title: 'Reference questions',
+    load: () => import('./references/QuestionsPage.tsx'),
+  },
+  {
+    path: AGREEMENT_SIGNING_PATH,
+    title: 'Signing agreements',
+    load: () => import('./agreements/AgreementSigningPage.tsx'),
   },
   {
     path: '/submissions/:submissionId',
