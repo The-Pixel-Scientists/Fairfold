@@ -5,18 +5,16 @@ software and where it came from, how to verify it, and which licences apply.
 
 ## Status
 
-**Current release:** not yet available. No release has been tagged. The
-release pipeline exists in `.github/workflows/release.yml`, but this edition
-cannot quote a release tag, date or inventory. The second edition will.
-
-Until then, build the inventory yourself from a source checkout:
-`pnpm check:licences` checks every dependency against the policy in
-`licence-policy.json` and fails on a conflict.
+**Current release:**
+[v1.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.0),
+29 December 2026. The images are public, at
+`ghcr.io/the-pixel-scientists/fairfold`, and are built, scanned and signed by
+`.github/workflows/release.yml`.
 
 ## What each release produces
 
-Pushing a release tag (`vX.Y.Z`) builds the API, console and portal images
-once, then:
+Pushing a release tag (`vX.Y.Z`) builds five images once (`api`, `console`,
+`portal`, `backup` and `edge`, the reverse proxy), then:
 
 1. scans each image;
 2. signs each image by digest, keyless, with cosign;
@@ -28,17 +26,21 @@ once, then:
 
 The inventory is a JSON file and a readable Markdown file. It lists every
 shipped package with its licence, and lists separate containers and CI tools
-apart from the dependency table. Where the project publishes the inventory
-for funders is not yet available.
+apart from the dependency table. It is kept with the release's run on GitHub
+for 90 days, and is not yet published with the release. To make your own, run
+`pnpm check:licences` in a checkout of the release's tag: it checks every
+dependency against `licence-policy.json` and fails on a conflict.
 
 ## Verify a release
 
-You need [cosign](https://docs.sigstore.dev/cosign/). Use the image digest,
-not the tag. Replace the placeholders.
+On the Compose kit, `./fairfold pull` checks the signature on every image and
+stops if one fails ([Install](../self-hosting/install.md)). To check by hand,
+you need [cosign](https://docs.sigstore.dev/cosign/). Use the image digest, not
+the tag. Replace the placeholders.
 
 ```sh
-registry="<release registry>"
-tag="v1.2.3"
+registry="ghcr.io/the-pixel-scientists/fairfold"
+tag="v1.1.0"
 digest="sha256:<image digest>"
 ref="$registry/api@$digest"
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$tag"
@@ -52,7 +54,7 @@ cosign verify-attestation "$ref" --type cyclonedx \
   --certificate-identity "$identity" --certificate-oidc-issuer "$issuer"
 ```
 
-Repeat for `console` and `portal`. These are the checks the promotion job
+Repeat for `console`, `portal`, `backup` and `edge`. These are the checks the promotion job
 runs before it rolls out an image. Deploy an image only when all three pass.
 The `verify-attestation` command prints the signed SBOM in its payload.
 

@@ -162,8 +162,8 @@ their number.
 
 The software registers a retention rule for each field. Registry copies are
 kept for 6 years from the day they were fetched. Officers' names are kept for
-12 months from the lookup. The software does not yet delete data when its time
-passes. Read
+12 months from the lookup. The nightly job that deletes old data
+does not cover this tool's records yet, so they stay. Read
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md)
 before you write your own policy.
 

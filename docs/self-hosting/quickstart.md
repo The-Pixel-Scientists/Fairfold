@@ -381,26 +381,24 @@ What the code does for you:
 - The audit log records state changes, decisions, permission changes and file
   downloads.
 
-What it does not do, and what you would have to provide for a real
-installation:
+What it does not do. The [install kit](install.md), which is for a real
+installation, does all of these except sign-in with a passkey:
 
-- **No encryption in transit.** The stack serves plain HTTP. A real
-  installation needs a reverse proxy with a TLS certificate in front of it.
+- **No encryption in transit.** The stack serves plain HTTP.
   The migrate job and the database scripts do not use TLS to reach the
   database either, so do not point any of them at a database server off the
   stack's own private network.
 - **No backups.** The data lives in two Docker volumes,
   `tps_stack_<folder name>_postgres-data` and
-  `tps_stack_<folder name>_seaweedfs-data`. Back up both volumes and the
-  secrets folder together; without the passwords the backup cannot be used.
-- **Few background jobs.** The worker sends decision emails and runs the
-  file and retention jobs. Reminders do not exist yet.
-- **No upload limits at the edge.** There is no reverse proxy, no rate limit
-  on uploads and no rescan of stored files yet.
-- **No upgrade path yet.** There are no release versions. Treat each pull of
-  the code as a new install.
-- **No hardening guide yet.** Host security, updates and monitoring are yours.
-  The hardening guide comes in a later sprint.
+  `tps_stack_<folder name>_seaweedfs-data`. Nothing copies them
+  anywhere.
+- **No limits at the edge.** There is no reverse proxy in front of the API, so
+  nothing slows down a flood of requests before they reach it.
+- **No upgrade path.** The stack is built from your checkout, not from a signed
+  release. Treat each pull of the code as a new install. A real installation
+  follows [Upgrades](upgrade.md) from one release to the next.
+- **No hardening.** The [hardening checklist](hardening.md) is for a real
+  installation.
 - **No sign-in with a passkey.** Make backup codes under **Account security**:
   without them, losing your authenticator app loses you that account.
 
