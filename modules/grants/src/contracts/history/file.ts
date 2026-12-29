@@ -33,7 +33,8 @@ export function readHistoryFile(text: string): HistoryFile | { readonly refusal:
   const records = csvRecords(text).filter((record) => record.some((cell) => cell.trim() !== ''));
   const [header, ...rows] = records;
   if (header === undefined) return { refusal: 'The file is empty.' };
-  const headings = header.map((heading) => heading.trim());
+  // A heading a spreadsheet wrapped over two lines is still one heading, on one line.
+  const headings = header.map((heading) => heading.replace(/\s+/g, ' ').trim());
   if (headings.some((heading) => heading === '')) {
     return { refusal: 'Every column needs a heading in the first row.' };
   }

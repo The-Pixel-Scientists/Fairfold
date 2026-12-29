@@ -37,6 +37,12 @@ describe('a history file', () => {
     expect(readHistoryFile('A,B')).toHaveProperty('refusal');
   });
 
+  it('reads a heading wrapped over two lines as one heading on one line', () => {
+    expect(readHistoryFile('"Amount\nawarded",\tRef \n10,A-1')).toMatchObject({
+      headings: ['Amount awarded', 'Ref'],
+    });
+  });
+
   it('guesses a mapping from the headings, and keeps an earlier one where it fits', () => {
     const mapping = guessMapping('applications', file.headings);
     if (mapping.kind !== 'applications') throw new Error('An applications mapping was expected.');
