@@ -79,6 +79,8 @@ export const applicantConversationMessageSchema = z.strictObject({
   byEmail: z.boolean(),
   /** When its writer sent it, where the funder added it from an email they were sent; null for any other. */
   addedByFunder: z.iso.datetime().nullable(),
+  /** The address that email came from, where it is not the one the person here has; otherwise null. */
+  fromOtherAddress: z.string().nullable(),
   files: z.array(emailedFileSchema),
 });
 

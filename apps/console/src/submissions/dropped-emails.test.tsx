@@ -73,6 +73,7 @@ const email = (change: Partial<ConversationEmail> = {}): ConversationEmail =>
     fromAddress: 'tom@example.org',
     fromTeam: false,
     body: 'It will be late.',
+    whole: null,
     files: [],
     personId: TOM,
     alreadyIn: null,
@@ -135,8 +136,30 @@ describe('an email dropped on a conversation', () => {
     expect(document.activeElement).toBe(item);
     expect(uploads.map(({ url }) => url)).toEqual([
       `/api${API}/read-email-files`,
-      `/api${API}/conversations/${REPORT}/email-files?personId=${TOM}`,
+      `/api${API}/conversations/${REPORT}/email-files?personId=${TOM}&words=new`,
     ]);
+  });
+
+  it('leaves out the earlier emails under it, unless the member keeps them', async () => {
+    const user = userEvent.setup();
+    const whole =
+      'It will be late.\n\nFrom: Mia\nSent: Monday\nTo: Tom\n\nBetween us, no more money.';
+    const uploads = uploading(email({ whole }));
+    openPage(`${PAGE}/${REPORT}`);
+    await screen.findByLabelText('Add an email');
+    drop();
+    const dialog = await screen.findByRole('dialog', { name: 'Add this email' });
+    const says = await within(dialog).findByRole('region', { name: 'What it says' });
+    expect(within(dialog).getByRole('radio', { name: /Only what they wrote/ })).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(says.textContent).toBe('It will be late.');
+    await user.click(within(dialog).getByRole('radio', { name: 'The whole email' }));
+    expect(says.textContent).toBe(whole);
+    await user.click(within(dialog).getByRole('button', { name: 'Add it' }));
+    await screen.findByRole('list', { name: 'Messages, oldest first' });
+    expect(uploads[1]?.url).toContain('words=all');
   });
 
   it('asks who wrote one from an address nobody uses', async () => {
@@ -167,7 +190,7 @@ describe('an email dropped on a conversation', () => {
     expect(within(dialog).queryByRole('button', { name: 'Add it' })).toBeNull();
   });
 
-  it('starts a conversation, with only its writer if the member says so', async () => {
+  it('starts a conversation with only its writer, unless the member says otherwise', async () => {
     const user = userEvent.setup();
     const uploads = uploading(email());
     openPage(PAGE);
@@ -176,12 +199,12 @@ describe('an email dropped on a conversation', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Start a conversation from this email',
     });
-    await user.click(
+    expect(
       await within(dialog).findByRole('radio', { name: /Only the person who wrote it/ }),
-    );
+    ).toHaveProperty('checked', true);
     await user.click(within(dialog).getByRole('button', { name: 'Start the conversation' }));
 
     expect(await screen.findByRole('region', { name: 'Second quarter report' })).toBeTruthy();
-    expect(uploads[1]?.url).toBe(`/api${API}/email-files?personId=${TOM}&with=person`);
+    expect(uploads[1]?.url).toBe(`/api${API}/email-files?personId=${TOM}&words=new&with=person`);
   });
 });

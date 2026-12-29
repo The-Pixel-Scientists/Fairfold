@@ -31,6 +31,7 @@ const received: FixtureMessage = {
   recipients: [
     { 0x0c15: 1, 0x3001: 'Sam Officer', 0x3003: 'sam@funder.test' },
     { 0x0c15: 2, 0x3001: "'zoe@other.test'", 0x39fe: 'zoe@other.test' },
+    { 0x0c15: 3, 0x3001: 'Copied in secret', 0x39fe: 'secret@other.test' },
   ],
   attachments: [
     { 0x3705: 1, 0x3707: 'Draft report.pdf', 0x370e: 'application/pdf', 0x3701: PDF },

@@ -271,6 +271,61 @@ describe('filing an email', () => {
     expect(email.parties.map((party) => party.id)).toEqual([applicant?.party]);
   });
 
+  it('links everybody in it, and puts it only on the timelines it is for', async () => {
+    const on = `${randomUUID()}.example.org`;
+    const [ada, bo, cy, trust, farm] = await Promise.all([
+      person({ given_name: 'Ada', email: `ada@${on}` }),
+      person({ given_name: 'Bo', email: `bo@${on}` }),
+      person({ given_name: 'Cy', email: `cy@${on}` }),
+      organisation('Synthetic Trust'),
+      organisation('Synthetic Farm'),
+    ]);
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      for (const [subject, object] of [
+        [ada, trust],
+        [bo, farm],
+      ]) {
+        await client.query(
+          `INSERT INTO party.relationship
+             (tenant_id, type, subject_id, subject_kind, object_id, object_kind)
+           VALUES ($1, 'contact_for', $2, 'person', $3, 'organisation')`,
+          [t.tenantA.id, subject, object],
+        );
+      }
+    });
+    const file = eml({
+      from: `ada@${on}`,
+      to: `grants@funder.example.org, bo@${on}`,
+      body: `On Friday.\n\nFrom: Cy <cy@${on}>\nSent: Monday\nTo: Ada\n\nWhen?`,
+    });
+    const read = await preview(file);
+    expect(new Map(read.parties.map(({ id, about }) => [id, about]))).toEqual(
+      new Map([
+        [ada, true],
+        [bo, false],
+        [cy, false],
+        [trust, true],
+        [farm, false],
+      ]),
+    );
+
+    const email = await filed(file, { partyIds: [trust] });
+    expect(email.parties.map(({ id }) => id).sort()).toEqual([ada, bo, cy, trust].sort());
+    const timelines = async () =>
+      (
+        await t.rows<{ party_id: string }>(
+          'SELECT party_id FROM crm.interaction WHERE logged_email_id = $1',
+          [email.id],
+        )
+      )
+        .map((row) => row.party_id)
+        .sort();
+    expect(await timelines()).toEqual([ada, trust].sort());
+    // Chosen later, somebody it named already gains it on their timeline.
+    await filed(file, { partyIds: [bo] });
+    expect(await timelines()).toEqual([ada, bo, trust].sort());
+  });
+
   it('keeps one copy, adding the records it lacked', async () => {
     const [first, second] = await Promise.all([
       person({ given_name: 'Ada' }),
@@ -363,17 +418,18 @@ const addTo = (
   personId: string,
   bytes: Buffer,
   member: Member = t.managerA,
+  words = 'new',
 ) =>
   t.upload(
     member,
-    t.staffPath(id, `/${conversation}/email-files?personId=${personId}`),
+    t.staffPath(id, `/${conversation}/email-files?personId=${personId}&words=${words}`),
     'Email.eml',
     bytes,
   );
 const startFrom = (id: string, personId: string, audience: string, bytes: Buffer) =>
   t.upload(
     t.managerA,
-    `/console/submissions/${id}/email-files?personId=${personId}&with=${audience}`,
+    `/console/submissions/${id}/email-files?personId=${personId}&words=new&with=${audience}`,
     'Email.eml',
     bytes,
   );
@@ -421,6 +477,59 @@ describe('an email dropped on a conversation', () => {
     const again = await addTo(id, conversation, tom.personId, file);
     expect(again.statusCode).toBe(409);
     expect((await answer<ConversationEmail>(readFor(id, file))).alreadyIn).toBe(conversation);
+  });
+
+  it('leaves out the earlier emails under it, unless the member keeps them', async () => {
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const quoted =
+      '\n\n-----Original Message-----\nFrom: Mia\nSent: Monday\nTo: Bo\n\nNo more money.';
+    const body = `Synthetic words from Tom${quoted}`;
+    const file = eml({ from: tom.email, body });
+    const read = await answer<ConversationEmail>(readFor(id, file));
+    expect(read.body).toBe('Synthetic words from Tom');
+    expect(read.whole).toContain('No more money.');
+
+    const cut = await answer<StaffConversationDetail>(
+      addTo(id, conversation, tom.personId, file),
+      201,
+    );
+    expect(cut.messages.at(-1)?.body).toBe('Synthetic words from Tom');
+    const whole = await answer<StaffConversationDetail>(
+      addTo(id, conversation, tom.personId, eml({ from: tom.email, body }), t.managerA, 'all'),
+      201,
+    );
+    expect(whole.messages.at(-1)?.body).toBe(read.whole);
+  });
+
+  it('is read already by whoever adds it, unless something was waiting before', async () => {
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const add = () =>
+      answer<StaffConversationDetail>(
+        addTo(id, conversation, tom.personId, eml({ from: tom.email })),
+        201,
+      );
+    expect((await add()).unreadCount).toBe(0);
+    await answer(t.sendApplicant(id, conversation), 201);
+    expect((await add()).unreadCount).toBe(2);
+  });
+
+  it('shows its people the address it came from, where that is not its writer’s own', async () => {
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    for (const from of [tom.email, 'finance@example.org']) {
+      await answer(addTo(id, conversation, tom.personId, eml({ from })), 201);
+    }
+    const { messages } = await t.applicantRead(id, conversation, tom.member);
+    expect(messages.map(({ fromOtherAddress }) => fromOtherAddress)).toEqual([
+      null,
+      null,
+      'finance@example.org',
+    ]);
   });
 
   it('starts a conversation, with everyone or with its writer alone', async () => {

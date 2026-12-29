@@ -2,8 +2,10 @@
 //
 // An application's conversations as each side sees them, built field by field
 // (ADR 0004, ADR 0096). Messages go through the domain's projections, so the
-// applicant's side never sees a member's name; nor does it see the address
-// an email came from, whom a message was emailed to, or a held email.
+// applicant's side never sees a member's name; nor does it see whom a message
+// was emailed to, or a held email. It sees the address an email came from only
+// where the funder added it under somebody whose own address that is not, so
+// nobody's words pass for another's.
 
 import { fileTypes } from '@pixel-scientists/domain/files';
 import {
@@ -12,7 +14,7 @@ import {
   type MessageRecord,
   type ThreadRecord,
 } from '@pixel-scientists/domain/notes';
-import { peopleByIds } from '@pixel-scientists/party/server';
+import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 
 import { inOrder } from '../../contracts/index.ts';
 import type {
@@ -32,6 +34,9 @@ import type { Tx } from '../programme/tables.ts';
 import { readAsks } from '../variation-requests/read.ts';
 import type { Conversation } from './conversations.ts';
 import { messageDb } from './tables.ts';
+
+/** What erasure leaves of an address. */
+const ERASED = 'erased';
 
 type Reading = Pick<NotesPlatform, 'readThreads'>;
 type StaffReading = Pick<NotesPlatform, 'readThreads' | 'readBodies'>;
@@ -94,6 +99,18 @@ export async function applicantConversation(
 ): Promise<ApplicantConversationDetail> {
   const held = await oneThread(tx, notes, conversation);
   const emails = await emailsOf(tx, held.thread.messages);
+  const accounts = await personAccounts(
+    tx,
+    held.thread.messages.flatMap(({ id, authorId }) =>
+      authorId !== null && emails.get(id)?.dropped ? [authorId] : [],
+    ),
+  );
+  /** Where it came from, unless that is the address of whoever it is said to be from. */
+  const otherAddress = (authorId: string | null, email: BehindMessage | undefined) => {
+    if (!email?.dropped || email.fromAddress === ERASED) return null;
+    const own = accounts.get(authorId ?? '')?.email?.toLowerCase();
+    return own === email.fromAddress ? null : email.fromAddress;
+  };
   const reader = {
     audience: 'applicant',
     readAt: held.thread.applicantReadAt,
@@ -107,6 +124,7 @@ export async function applicantConversation(
         ...projectMessage(message, reader),
         byEmail: email !== undefined,
         addedByFunder: email?.dropped?.emailedAt ?? null,
+        fromOtherAddress: otherAddress(message.authorId, email),
         files: email?.files ?? [],
       };
     }),

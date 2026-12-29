@@ -28,7 +28,9 @@ export interface ListedAttachment {
 
 /** One line of plain text the database's text checks take: no control or format characters, trimmed. */
 export function plainLine(value: string, max: number): string {
+  // Cut first, so a very long value costs no more than the most that could be kept of it.
   const line = value
+    .slice(0, max * 8)
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim();

@@ -14,10 +14,12 @@ import { BadCompoundFile, readCompoundFile, type Entry } from './compound-file.t
 import {
   forwardedText,
   htmlToText,
+  picturesIn,
   readDate,
   readHeaders,
   readMailboxes,
   UnreadableMessage,
+  withoutDecoration,
   type Attachment,
   type Header,
   type Mailbox,
@@ -28,6 +30,9 @@ import { decoderFor, expandRichText, richTextWords } from './rich-text.ts';
 const MAX_DEPTH = 8;
 const MAX_ATTACHMENTS = 100;
 const MAX_PEOPLE = 2000;
+/** The most read of a property that is a line of text, such as a subject or a name. */
+const MAX_LINE_BYTES = 16 * 1024;
+const MAX_HEADER_BYTES = 1024 * 1024;
 
 /** The properties read, by Microsoft's number for each. */
 const ID = {
@@ -53,11 +58,14 @@ const ID = {
   method: 0x3705,
   longFileName: 0x3707,
   mimeType: 0x370e,
+  contentId: 0x3712,
+  flags: 0x3714,
   smtp: 0x39fe,
   htmlCodePage: 0x3fde,
   codePage: 0x3ffd,
   senderSmtp: 0x5d01,
   fromSmtp: 0x5d02,
+  hidden: 0x7ffe,
 } as const;
 
 const TEXT = 0x001f;
@@ -65,10 +73,13 @@ const BYTE_TEXT = 0x001e;
 const BINARY = 0x0102;
 const FOLDER = 0x000d;
 const WHOLE_NUMBER = 0x0003;
+const YES_OR_NO = 0x000b;
 const TIME = 0x0040;
 
 /** An attachment that is itself an email, and one that is another program's object. */
 const EMBEDDED_MESSAGE = 5;
+/** Drawn in the email's words, as a signature's logo is. */
+const SHOWN_IN_WORDS = 4;
 const CC = 2;
 const BCC = 3;
 
@@ -108,6 +119,11 @@ class Properties {
     return found?.type === WHOLE_NUMBER ? found.value.readInt32LE(0) : undefined;
   }
 
+  yes(id: number): boolean {
+    const found = this.#fixed.get(id);
+    return found?.type === YES_OR_NO && found.value.readUInt16LE(0) !== 0;
+  }
+
   time(id: number): Date | null {
     const found = this.#fixed.get(id);
     if (found?.type !== TIME) return null;
@@ -116,20 +132,24 @@ class Properties {
     return ms > 0n && ms < 253_402_300_800_000n ? new Date(Number(ms)) : null;
   }
 
-  text(id: number): string | undefined {
+  /** Text cut to `most` bytes: whatever is not the email's words is a line or so. */
+  text(id: number, most = MAX_LINE_BYTES): string | undefined {
     const wide = this.#stream(id, TEXT);
-    const bytes = wide ?? this.#stream(id, BYTE_TEXT);
+    const bytes = (wide ?? this.#stream(id, BYTE_TEXT))?.subarray(0, most);
     if (bytes === undefined) return undefined;
     const text =
       wide === undefined
         ? decoderFor(this.#codePage).decode(bytes)
         : new TextDecoder('utf-16le').decode(bytes);
-    return text.replace(/\0+$/, '');
+    // Not a pattern: one that looks for these at the end tries again from each of them.
+    let end = text.length;
+    while (end > 0 && text.charCodeAt(end - 1) === 0) end--;
+    return text.slice(0, end);
   }
 
   /** Text that says something, trimmed. */
-  words(id: number): string | undefined {
-    const text = this.text(id)?.trim();
+  words(id: number, most?: number): string | undefined {
+    const text = this.text(id, most)?.trim();
     return text === '' ? undefined : text;
   }
 
@@ -143,7 +163,9 @@ class Properties {
 }
 
 interface Found {
-  attachments: Attachment[];
+  /** The content ids of the pictures the words show. */
+  pictures: Set<string>;
+  attachments: (Attachment & { readonly inWords: boolean })[];
   attachmentsCut: boolean;
   forwarded: Mailbox[];
 }
@@ -151,7 +173,9 @@ interface Found {
 /** An internet address, or nothing: Exchange's own addresses reach nobody outside it. */
 const internetAddress = (value: string | undefined): string | undefined => {
   const address = value?.trim().toLowerCase();
-  return address !== undefined && /^[^\s@<>"]+@[^\s@<>"]+$/.test(address) ? address : undefined;
+  return address !== undefined && /^[^\s@<>"\p{Cc}\p{Cf}]+@[^\s@<>"\p{Cc}\p{Cf}]+$/u.test(address)
+    ? address
+    : undefined;
 };
 
 /** A person as Outlook names them. With no internet address, their name stands in for it. */
@@ -161,7 +185,13 @@ function mailbox(name: string | undefined, ...addresses: (string | undefined)[])
     const known = name === undefined || name.toLowerCase() === address ? null : name;
     return { name: known?.replace(/^'(.*)'$/, '$1').slice(0, 200) ?? null, address };
   }
-  return name === undefined ? null : { name: null, address: name.slice(0, 320) };
+  // It is looked up like any address, so it holds nothing the database refuses.
+  const shown =
+    name
+      ?.replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+      .trim()
+      .slice(0, 320) ?? '';
+  return shown === '' ? null : { name: null, address: shown };
 }
 
 function peopleOn(entry: Entry, codePage: number): { to: Mailbox[]; cc: Mailbox[] } {
@@ -175,19 +205,23 @@ function peopleOn(entry: Entry, codePage: number): { to: Mailbox[]; cc: Mailbox[
     const found = mailbox(person.words(ID.name), person.words(ID.smtp), person.words(ID.address));
     if (found === null) continue;
     const kind = person.number(ID.recipientKind);
-    (kind === CC || kind === BCC ? cc : to).push(found);
+    // Outlook keeps whom an email was copied to in secret with whoever sent it. It stays between them.
+    if (kind !== BCC) (kind === CC ? cc : to).push(found);
   }
   return { to, cc };
 }
 
-function wordsOf(message: Properties): string {
-  const plain = message.words(ID.body);
+function wordsOf(message: Properties, pictures: Set<string>): string {
+  const plain = message.words(ID.body, Infinity);
+  const bytes = message.bytes(ID.html);
+  const html =
+    bytes === undefined
+      ? ''
+      : decoderFor(message.number(ID.htmlCodePage) ?? message.codePage).decode(bytes);
+  for (const id of picturesIn(html)) pictures.add(id);
   if (plain !== undefined) return plain.replace(/\r\n?/g, '\n');
-  const html = message.bytes(ID.html);
-  if (html !== undefined && html.length > 0) {
-    return htmlToText(decoderFor(message.number(ID.htmlCodePage) ?? message.codePage).decode(html));
-  }
-  const htmlText = message.words(ID.html);
+  if (html !== '') return htmlToText(html);
+  const htmlText = message.words(ID.html, Infinity);
   if (htmlText !== undefined) return htmlToText(htmlText);
   const rich = message.bytes(ID.richText);
   const rtf = rich === undefined ? null : expandRichText(rich);
@@ -202,7 +236,7 @@ function readMessage(
 ): ParsedMessage {
   if (depth > MAX_DEPTH) throw new UnreadableMessage('it nests too deeply');
   const message = new Properties(entry, headerBytes);
-  const headers: Header[] = readHeaders(message.text(ID.headers) ?? '');
+  const headers: Header[] = readHeaders(message.text(ID.headers, MAX_HEADER_BYTES) ?? '');
   const header = (name: string) => headers.find((field) => field.name === name)?.value;
 
   const people = peopleOn(entry, message.codePage);
@@ -221,7 +255,7 @@ function readMessage(
     [ID.fromKind, ID.senderKind].some((id) => message.words(id)?.toUpperCase() === 'EX');
 
   const quoted: string[] = [];
-  const own = wordsOf(message);
+  const own = wordsOf(message, found.pictures);
   for (const [name, child] of [...entry.children].sort(([a], [b]) => a.localeCompare(b))) {
     if (!name.startsWith('__attach_version1.0_')) continue;
     const attachment = new Properties(child, 8, message.codePage);
@@ -250,6 +284,10 @@ function readMessage(
         'attachment',
       contentType: attachment.words(ID.mimeType)?.toLowerCase() ?? 'application/octet-stream',
       bytes,
+      inWords:
+        attachment.yes(ID.hidden) ||
+        ((attachment.number(ID.flags) ?? 0) & SHOWN_IN_WORDS) !== 0 ||
+        found.pictures.has(attachment.words(ID.contentId) ?? ''),
     });
   }
 
@@ -280,8 +318,18 @@ export function parseOutlookMessage(bytes: Uint8Array): ParsedMessage {
     if (!root.children.has('__properties_version1.0')) {
       throw new UnreadableMessage('it is not a message from Outlook');
     }
-    const found: Found = { attachments: [], attachmentsCut: false, forwarded: [] };
-    return { ...readMessage(root, 32, 0, found), ...found };
+    const found: Found = {
+      pictures: new Set(),
+      attachments: [],
+      attachmentsCut: false,
+      forwarded: [],
+    };
+    return {
+      ...readMessage(root, 32, 0, found),
+      attachments: withoutDecoration(found.attachments),
+      attachmentsCut: found.attachmentsCut,
+      forwarded: found.forwarded,
+    };
   } catch (error) {
     if (error instanceof BadCompoundFile) throw new UnreadableMessage('the file is damaged');
     throw error;

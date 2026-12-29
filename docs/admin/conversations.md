@@ -33,15 +33,18 @@ so it is kept with the rest.
 2. Drag the email from your mail program onto the page. You can also choose
    **Add an email** and pick a saved file, or **Paste one instead**.
 3. Check what Fairfold read. Nothing is kept yet.
-4. Choose who wrote it, then choose **Add it**.
+4. If there are earlier emails under it, they are left out. Choose **The whole
+   email** if everyone in the conversation should read those too.
+5. Choose who wrote it, then choose **Add it**.
 
 **The people in the conversation can read it in the portal**, with a line that
-says you added it. To keep an email for your team only, add it under **Emails**
+says you added it. If it came from an address that is not that person's own,
+they see the address too. To keep an email for your team only, add it under **Emails**
 on the grant instead: see [Keep an email on a record](keep-an-email.md).
 
 To start a conversation from an email, go to the list of conversations and find
-**Start one from an email**. Choose there whether everyone can read it or only
-the person who wrote it.
+**Start one from an email**. Only the person who wrote it can read it, unless
+you choose everyone.
 
 You cannot add an email your team sent. Write from the conversation instead.
 Once it is added, you can [make a change from it](#make-a-change-from-a-message)

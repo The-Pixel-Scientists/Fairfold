@@ -210,7 +210,8 @@ function Open({
             Did they email you instead?
           </h3>
           <p className="max-w-prose text-body text-muted">
-            Add an email they sent straight to you, and it is kept here with the rest.
+            Add an email they sent straight to you, and it is kept here with the rest.{' '}
+            {namesIn(readers)} can read it here.
           </p>
           <AddEmail
             submissionId={place.submissionId}

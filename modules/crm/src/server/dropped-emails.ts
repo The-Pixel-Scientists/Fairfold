@@ -5,9 +5,10 @@
 // files the email where the member says. It goes with the emails copied to
 // the logging address (ADR 0062) and is read, erased and exported as they
 // are, marked as dropped. It is always on somebody's record: a grant brings
-// its applicant, so erasure and subject access reach every one. The same
-// email dropped again, by its Message-ID, gains the records it lacks and is
-// not kept twice.
+// its applicant. Everybody in the records whom it names is linked to it, so
+// erasure and subject access reach them, and only the records it was filed on
+// and whoever it is with have it on their timeline. The same email dropped
+// again, by its Message-ID, gains the records it lacks and is not kept twice.
 
 import {
   splitIds,
@@ -45,6 +46,8 @@ export interface ReadEmail {
   readonly files: readonly { readonly name: string; readonly bytes: number }[];
   readonly people: readonly { readonly id: string; readonly role: 'from' | 'to' | 'cc' }[];
   readonly organisations: readonly string[];
+  /** Those of them it is about, not only in it. */
+  readonly about: readonly string[];
   readonly grants: ReadonlyMap<string, 'link' | 'reference' | 'only_grant'>;
   readonly notInRecords: readonly string[];
   /** Checks and stores what came attached, in the request's transaction. */
@@ -121,6 +124,9 @@ export function droppedEmailHandlers<Context extends CrmContext>(
       .selectFrom('crm.logged_email')
       .select('id')
       .where('message_id', '=', email.columns.message_id)
+      // The relay's copy, where there are both: somebody vouched for that one.
+      .orderBy('source')
+      .limit(1)
       .executeTakeFirst();
     return row?.id ?? null;
   }
@@ -167,6 +173,7 @@ export function droppedEmailHandlers<Context extends CrmContext>(
         kind,
         name: label,
         role: roles.get(id) ?? 'cc',
+        about: email.about.includes(id),
       })),
       grants: [...email.grants].flatMap(([applicationId, matchedBy]) => {
         const label = labels.get(applicationId);
@@ -177,7 +184,10 @@ export function droppedEmailHandlers<Context extends CrmContext>(
     };
   }
 
-  /** The records chosen, with each grant's applicant, and how each is in the email. */
+  /**
+   * Everybody the email is linked to, and how each is in it: the records chosen, each grant's
+   * applicant, and the people in the records whom it names. `shown` have it on their timeline.
+   */
   async function chosen(tx: Tx, email: ReadEmail, query: FileEmailQuery) {
     const applicationIds = splitIds(query.applicationIds);
     const applicants = await dropped.applicants(tx, applicationIds);
@@ -190,13 +200,15 @@ export function droppedEmailHandlers<Context extends CrmContext>(
         'One of the records you chose is no longer there. Drop the email again and choose from what it suggests.',
       );
     }
-    const inIt = new Map(email.people.map(({ id, role }) => [id, role] as const));
+    const parties = new Map<string, string>(email.people.map(({ id, role }) => [id, role]));
+    for (const { id, kind } of usable) {
+      if (!parties.has(id)) parties.set(id, kind === 'organisation' ? 'organisation' : 'chosen');
+    }
+    const about = email.people.filter(({ id }) => email.about.includes(id));
     return {
       applicationIds,
-      parties: usable.map(({ id, kind }) => ({
-        id,
-        role: inIt.get(id) ?? (kind === 'organisation' ? 'organisation' : 'chosen'),
-      })),
+      parties: [...parties].map(([id, role]) => ({ id, role })),
+      shown: [...new Set([...partyIds, ...about.map(({ id }) => id)])],
     };
   }
 
@@ -206,7 +218,7 @@ export function droppedEmailHandlers<Context extends CrmContext>(
     input,
   }: Drop<File & { readonly query: FileEmailQuery }>): Promise<LoggedEmail> {
     const email = await dropped.read(tx, context, input.body.bytes);
-    const { applicationIds, parties } = await chosen(tx, email, input.query);
+    const { applicationIds, parties, shown } = await chosen(tx, email, input.query);
     const db = emails(tx);
     const tenant = context.session.tenant;
     const member = context.membership.id;
@@ -272,16 +284,29 @@ export function droppedEmailHandlers<Context extends CrmContext>(
           })),
         )
         .execute();
+    }
+
+    const timeline = tx.$extendTables<TimelineTables>();
+    const has = new Set(
+      (
+        await timeline
+          .selectFrom('crm.interaction')
+          .select('party_id')
+          .where('logged_email_id', '=', emailId)
+          .execute()
+      ).map((row) => row.party_id),
+    );
+    const newlyShown = shown.filter((id) => !has.has(id));
+    if (newlyShown.length > 0) {
       const { subject, sent_at: sentAt } = await db
         .selectFrom('crm.logged_email')
         .select(['subject', 'sent_at'])
         .where('id', '=', emailId)
         .executeTakeFirstOrThrow();
-      await tx
-        .$extendTables<TimelineTables>()
+      await timeline
         .insertInto('crm.interaction')
         .values(
-          newParties.map(({ id }) => ({
+          newlyShown.map((id) => ({
             tenant_id: tenant,
             party_id: id,
             kind: 'email',
@@ -322,13 +347,15 @@ export function droppedEmailHandlers<Context extends CrmContext>(
         .execute();
     }
 
-    if (before === null || newParties.length > 0 || newGrants.length > 0) {
+    const changed = [newParties, newlyShown, newGrants].some((added) => added.length > 0);
+    if (before === null || changed) {
       await context.audit.record({
         action: 'crm.logged_email.filed',
         entityId: emailId,
         changes: {
           ...(before === null ? { 'crm.logged_email.source': { after: 'dropped' } } : {}),
           'crm.logged_email_party.party_id': { after: newParties.map(({ id }) => id) },
+          'crm.interaction.party_id': { after: newlyShown },
           'crm.logged_email_record.entity_id': { after: newGrants },
         },
       });

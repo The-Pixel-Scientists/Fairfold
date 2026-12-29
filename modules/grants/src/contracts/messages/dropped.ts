@@ -22,8 +22,10 @@ export const conversationEmailSchema = z.strictObject({
   fromAddress: z.string(),
   /** Whether somebody on the team sent it: it is then nobody's on the application. */
   fromTeam: z.boolean(),
-  /** What the message will say. */
+  /** What its writer wrote, without the earlier emails under it. */
   body: z.string(),
+  /** Everything it says, where that is more. */
+  whole: z.string().nullable(),
   files: z.array(z.strictObject({ name: z.string(), bytes: z.int().nonnegative() })),
   /** Whoever works on the application and has the address it came from. */
   personId: idSchema.nullable(),
@@ -33,8 +35,8 @@ export const conversationEmailSchema = z.strictObject({
 
 export type ConversationEmail = z.infer<typeof conversationEmailSchema>;
 
-/** Who wrote it. */
-const author = z.strictObject({ personId: idSchema });
+/** Who wrote it, and how much of it the message says: `new` is `body` and `all` is `whole`. */
+const author = z.strictObject({ personId: idSchema, words: z.enum(['new', 'all']) });
 
 export const addEmailQuerySchema = author;
 

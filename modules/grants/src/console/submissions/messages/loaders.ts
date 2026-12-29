@@ -21,6 +21,7 @@ import {
   startStaffConversation,
 } from '../../../contracts/index.ts';
 import type {
+  AddEmailQuery,
   SendStaffMessageInput,
   StartFromEmailQuery,
   StartStaffConversationInput,
@@ -63,8 +64,8 @@ export const decideHeld = (params: Place, emailId: string, decision: 'add' | 'di
 export const readEmail = (submissionId: string, file: File) =>
   upload(readConversationEmail, { params: { submissionId } }, file);
 
-export const addEmail = (params: Place, file: File, personId: string, again: Again) =>
-  upload(addConversationEmail, { params, query: { personId } }, file, again);
+export const addEmail = (params: Place, file: File, query: AddEmailQuery, again: Again) =>
+  upload(addConversationEmail, { params, query }, file, again);
 
 export const startFromEmail = (
   submissionId: string,

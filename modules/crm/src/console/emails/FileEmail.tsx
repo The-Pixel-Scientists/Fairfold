@@ -4,6 +4,7 @@
 // read first, and shown with the records it seems to be about, so the member
 // sees what will be kept and where before any of it is.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { CheckboxGroup, Link, useCan, useLoad, useSubmit } from '@pixel-scientists/ui';
 import {
   DropEmail,
@@ -19,6 +20,7 @@ import type { EmailPreview, LoggedEmail } from '../../contracts/index.ts';
 import { emailPath, fileEmail, matchWords, readEmail, roleWords } from './api.ts';
 import type { Of } from './api.ts';
 
+const both = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
 const PARTY = 'party:';
 const GRANT = 'grant:';
 
@@ -32,15 +34,18 @@ function recordsOf(values: readonly string[], of: Of) {
   };
 }
 
-/** The records the email seems to be about, less the one it was dropped on. */
+/**
+ * The organisations and grants the email may be about, less the one it was dropped on. Only what
+ * goes with whoever it is with is ticked: the rest are there because somebody in it is theirs.
+ */
 function suggestionsIn(preview: EmailPreview, of: Of) {
   const parties = preview.parties
-    .filter(({ id }) => !('party' in of && of.party === id))
-    .map(({ id, name, role }) => ({
+    .filter(({ id, kind }) => kind === 'organisation' && !('party' in of && of.party === id))
+    .map(({ id, name, role, about }) => ({
       value: `${PARTY}${id}`,
       name,
       why: roleWords[role],
-      suggested: true,
+      suggested: about,
     }));
   const grants = preview.grants
     .filter(({ applicationId }) => !('application' in of && of.application === applicationId))
@@ -52,6 +57,26 @@ function suggestionsIn(preview: EmailPreview, of: Of) {
       suggested: !('application' in of && matchedBy === 'only_grant'),
     }));
   return [...parties, ...grants];
+}
+
+/** Who in the records is in the email: nobody chooses that, so it is said and not asked. */
+function PeopleInIt({ preview, of }: { preview: EmailPreview; of: Of }) {
+  const people = preview.parties.filter(
+    ({ id, kind }) => kind === 'person' && !('party' in of && of.party === id),
+  );
+  const names = (about: boolean) =>
+    both.format(people.filter((person) => person.about === about).map(({ name }) => name));
+  const main = names(true);
+  const others = names(false);
+  if (people.length === 0) return null;
+  return (
+    <p className="text-body text-ink wrap-anywhere">
+      {main !== '' &&
+        `${main} ${preview.direction === 'sent' ? 'was sent it' : 'wrote it'}, so it goes on their timeline too. `}
+      {others !== '' &&
+        `It is also between or about ${others}, so it is listed with their emails but is not on their timeline.`}
+    </p>
+  );
 }
 
 function FileOne({
@@ -110,6 +135,7 @@ function FileOne({
               here adds the records it is not on yet, and keeps one copy.
             </p>
           )}
+          <PeopleInIt preview={preview} of={of} />
           {options.length > 0 && (
             <CheckboxGroup
               id="records"

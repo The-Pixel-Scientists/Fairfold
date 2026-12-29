@@ -432,6 +432,7 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
     const token = randomBytes(8)
       .toString('hex')
       .replace(/[0189]/g, 'z');
+    const messageId = `<${randomUUID()}@mail.example.org>`;
     await asMigratorIn(t.tenantA.id, async (client) => {
       const { membershipId } = t.managerA;
       const { rowCount } = await client.query(
@@ -450,6 +451,13 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
           [t.tenantA.id, rows[0]?.id, staff, membershipId],
         );
       }
+      // Somebody has filed a copy of it by hand already, which does not stand in for this one.
+      await client.query(
+        `INSERT INTO crm.logged_email
+           (tenant_id, logged_by, direction, source, message_id, subject, sent_at, from_address, body)
+         VALUES ($1, $2, 'sent', 'dropped', $3, 'Synthetic', now(), $4, 'Synthetic.')`,
+        [t.tenantA.id, membershipId, messageId, staff],
+      );
       await client.query(
         `INSERT INTO app.tenant_module (tenant_id, module, enabled, updated_by)
          VALUES ($1, 'crm', true, $2)
@@ -467,6 +475,7 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
       emailOf({
         from: staff,
         to: ada,
+        messageId,
         attachments: [{ name: 'letter.pdf', bytes: pdf('Synthetic letter') }],
       }),
     );

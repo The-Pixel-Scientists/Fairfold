@@ -50,7 +50,7 @@ const preview = {
   bodyCut: false,
   files: [{ name: 'Builder’s letter.pdf', bytes: 48_213 }],
   parties: [
-    { id: sam, kind: 'person', name: 'Sam Patel', role: 'from' },
+    { id: sam, kind: 'person', name: 'Sam Patel', role: 'from', about: true },
     { id: trust, kind: 'organisation', name: 'Riverside Trust', role: 'organisation' },
   ],
   grants: [{ applicationId: submission.id, label: 'Riverside Hall roof', matchedBy: 'only_grant' }],
@@ -129,6 +129,7 @@ async function openConversation(page: Page): Promise<string[]> {
         fromAddress: from.address,
         fromTeam: false,
         body: words,
+        whole: null,
         files: preview.files,
         personId: null,
         alreadyIn: null,
@@ -229,7 +230,7 @@ test('adds an email to a conversation once somebody says who wrote it', async ({
   await expect(page.getByRole('list', { name: 'Messages, oldest first' })).toContainText(
     'The hall floods when it rains',
   );
-  expect(asked).toEqual([`?personId=${uuid(8401)}`]);
+  expect(asked).toEqual([`?personId=${uuid(8401)}&words=new`]);
 });
 
 const states: { name: string; open: (page: Page) => Promise<void> }[] = [

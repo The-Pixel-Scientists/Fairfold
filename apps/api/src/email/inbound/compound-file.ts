@@ -30,6 +30,10 @@ const END_OF_CHAIN = 0xfffffffe;
 const NO_ENTRY = 0xffffffff;
 const IN_HEADER = 109;
 const MAX_ENTRIES = 20_000;
+/** A sound file holds each byte once. Entries that share sectors could otherwise cost a file many times over. */
+const MAX_TIMES_READ = 3;
+/** How deep folders go. Outlook's go two further for each email inside an email. */
+const MAX_DEPTH = 64;
 const FOLDER = 1;
 const STREAM = 2;
 const ROOT = 5;
@@ -147,8 +151,18 @@ export function readCompoundFile(bytes: Uint8Array): Entry {
     return Buffer.concat(parts).subarray(0, size);
   };
 
+  let left = file.length * MAX_TIMES_READ;
+  const readOnce = (each: Raw): Uint8Array => {
+    if (each.size === 0) return new Uint8Array();
+    if (each.size > file.length) throw new BadCompoundFile('a stream is larger than it is');
+    left -= each.size;
+    if (left < 0) throw new BadCompoundFile('its entries share what they hold');
+    return each.size < cutoff ? small(each) : chain(each.start, each.size);
+  };
+
   const seen = new Set<number>([0]);
-  const childrenOf = (first: number): Map<string, Entry> => {
+  const childrenOf = (first: number, depth: number): Map<string, Entry> => {
+    if (depth > MAX_DEPTH) throw new BadCompoundFile('its folders go too deep');
     const children = new Map<string, Entry>();
     const waiting = [first];
     for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
@@ -157,26 +171,23 @@ export function readCompoundFile(bytes: Uint8Array): Entry {
       seen.add(id);
       const each = raw(id);
       waiting.push(each.left, each.right);
-      const entry = entryOf(each);
+      const entry = entryOf(each, depth);
       if (entry !== null) children.set(each.name.toLowerCase(), entry);
     }
     return children;
   };
-  const entryOf = (each: Raw): Entry | null => {
+  const entryOf = (each: Raw, depth: number): Entry | null => {
     if (each.type === STREAM) {
       return {
         name: each.name,
         children: new Map(),
-        read: () => {
-          if (each.size === 0) return new Uint8Array();
-          if (each.size > file.length) throw new BadCompoundFile('a stream is larger than it is');
-          return each.size < cutoff ? small(each) : chain(each.start, each.size);
-        },
+        read: () => readOnce(each),
       };
     }
     if (each.type !== FOLDER) return null;
-    return { name: each.name, children: childrenOf(each.child), read: () => new Uint8Array() };
+    const children = childrenOf(each.child, depth + 1);
+    return { name: each.name, children, read: () => new Uint8Array() };
   };
 
-  return { name: root.name, children: childrenOf(root.child), read: () => new Uint8Array() };
+  return { name: root.name, children: childrenOf(root.child, 0), read: () => new Uint8Array() };
 }

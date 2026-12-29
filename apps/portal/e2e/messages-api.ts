@@ -19,6 +19,7 @@ interface Message {
   unread: boolean;
   byEmail: boolean;
   addedByFunder: string | null;
+  fromOtherAddress: string | null;
   files: { name: string; file: object | null; refusal: string | null }[];
 }
 
@@ -54,6 +55,7 @@ export function message(overrides: Partial<Message> = {}): Message {
     unread: false,
     byEmail: false,
     addedByFunder: null,
+    fromOtherAddress: null,
     files: [],
     ...overrides,
   };

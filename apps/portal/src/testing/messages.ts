@@ -39,6 +39,7 @@ export function message(
     unread: false,
     byEmail: false,
     addedByFunder: null,
+    fromOtherAddress: null,
     files: [],
     ...overrides,
   });

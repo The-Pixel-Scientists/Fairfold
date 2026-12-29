@@ -72,6 +72,7 @@ type Tables = {
     id: Generated<string>;
     message_id: string | null;
     logged_by: string;
+    source: Generated<string>;
     direction: string;
     subject: string;
     sent_at: Date;
@@ -232,6 +233,8 @@ async function logOne(
       .selectFrom('crm.logged_email')
       .select('id')
       .where('message_id', '=', messageId)
+      // A copy somebody dropped says only what whoever made the file wrote, so it never stands in for this one.
+      .where('source', '=', 'copied')
       .executeTakeFirst();
     if (first !== undefined) return { status: 'repeated', emailId: first.id };
   }

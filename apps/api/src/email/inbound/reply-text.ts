@@ -79,9 +79,55 @@ export function replyText(text: string): string | null {
   return quotes && wholeText(below.join('\n')) !== null ? wholeText(text) : null;
 }
 
+/** The lines looked at for a quoted email's start: far more than anybody writes above one. */
+const MAX_LINES_READ = 5000;
+/** The most lines a mail program's "On ... wrote:" is wrapped over. */
+const MAX_ATTRIBUTION_LINES = 4;
+
+const isMarked = (line: string) => /^\s*>/.test(line);
+
+/** Where the earlier email under somebody's words begins, or -1. */
+function quoteStart(lines: readonly string[]): number {
+  return lines.findIndex((line, index) => {
+    if (/^[\s>*_-]*(?:original|forwarded) message[\s*_-]*$/i.test(line)) return true;
+    if (isHeaderBlock(lines.slice(index, index + 3))) return true;
+    // It ends in a colon and has a date, which a sentence that leads into a list rarely does.
+    if (line.trim() === '' || !isRule(lines[index - 1] ?? '')) return false;
+    const paragraph: string[] = [];
+    for (const next of lines.slice(index, index + MAX_ATTRIBUTION_LINES)) {
+      // Apple Mail marks its own line as it does what it quotes.
+      if (next.trim() === '' || isMarked(next) !== isMarked(line)) break;
+      paragraph.push(next);
+      if (/:\s*$/.test(next)) break;
+    }
+    const joined = paragraph.join('\n');
+    return isAttribution(joined) && /\d/.test(joined);
+  });
+}
+
+/**
+ * What the person wrote themselves in an email that does not answer one of Fairfold's: the words
+ * above the earlier emails quoted under them. Null where nothing is quoted, or where they may have
+ * written under or among it, so the whole email is all there is to offer.
+ */
+export function newWords(text: string): string | null {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').slice(0, MAX_LINES_READ);
+  const start = quoteStart(lines);
+  if (start === -1) return null;
+  const above = lines.slice(0, start);
+  while (above.length > 0 && isRule(above.at(-1) ?? '')) above.pop();
+  const quoted = lines.slice(start);
+  const marks = quoted.findIndex(isMarked);
+  // Words with no quote mark after ones that have it are the person's own.
+  const among =
+    marks !== -1 && quoted.slice(marks).some((line) => line.trim() !== '' && !isMarked(line));
+  return among ? null : wholeText(above.join('\n'));
+}
+
 /** All an email says, as a conversation keeps it, or null when it says nothing. */
 export function wholeText(text: string): string | null {
-  const stored = storedBody(text);
+  // Cut to well past the longest kept before it is taken apart, one character at a time.
+  const stored = storedBody(text.slice(0, MAX_STORED_MESSAGE_LENGTH * 4));
   if (stored === null) return null;
   return stored.cut
     ? `${Array.from(stored.body)

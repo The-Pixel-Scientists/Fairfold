@@ -17,13 +17,19 @@ instead.
    Fairfold takes them one after another.
 3. Check what it read: who sent it, when, and what is attached. Nothing is kept
    yet.
-4. Under **File it on these too**, tick the other records it is about. Fairfold
-   suggests people whose address is in the email, and grants it mentions. Use
+4. Under **File it on these too**, check what is ticked. Fairfold ticks the
+   organisation of whoever wrote it, and grants the email mentions. Use
    **Somebody else** to find anyone it missed.
 5. Choose **File it**.
 
-If the email is on another record already, Fairfold adds this record to it and
-keeps one copy.
+Whoever wrote it has it on their timeline too. Anybody else in your records who
+is copied in, or named in an email under it, has it in their list of emails but
+not on their timeline. You cannot leave them out, because a subject access
+request or an erasure has to find every email they are in.
+
+If you filed the email on another record already, Fairfold adds this record to
+it and keeps one copy. If you also copy your emails to the logging address, the
+copy that arrives there is kept as well.
 
 ## If your mail program will not let you drop it
 
@@ -33,10 +39,14 @@ drop the file or choose **Add an email**.
 | Mail program                        | What to do                                                                  |
 | ----------------------------------- | --------------------------------------------------------------------------- |
 | Classic Outlook on Windows          | Drag it straight across                                                     |
-| Thunderbird on Windows              | Drag it straight across                                                     |
+| Thunderbird on Windows or Linux     | Drag it straight across, unless your browser is Firefox                     |
+| Thunderbird, in Firefox or on a Mac | Open the email, choose **More**, then **Save as**                           |
 | New Outlook, or Outlook on the web  | Open the email, choose the three dots, then **Save as** or **Download**     |
 | Gmail                               | Open the email, choose the three dots beside Reply, then **Download message** |
 | Mail on a Mac                       | Drag it onto your desktop first                                             |
+| eM Client                           | Drag it onto your desktop first                                             |
+| Mailbird                            | Open the email, choose the three dots, then **Message source**, and save it |
+| Proton Mail                         | Open the email, choose the three dots, then **Export**                      |
 
 You can also choose **Paste one instead** and copy in the words. Attachments do
 not come across that way.
@@ -47,7 +57,8 @@ The menus in these programs change. Any way of saving the email as an `.eml` or
 ## What is kept
 
 - The sender, the people it went to, the subject, the date, the words and the
-  attachments, up to 10 MB in all. Pictures and layout are not kept.
+  attachments, up to 10 MB in all. Layout is not kept, nor are small pictures
+  among the words, such as the logo in a signature.
 - PDFs, pictures, and Word, Excel and OpenDocument files. Fairfold tells you
   before you file it if something attached is another type.
 - Attachments are checked for viruses. One that is refused is listed with the

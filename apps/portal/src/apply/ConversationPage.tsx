@@ -129,7 +129,7 @@ function Message({
           {message.automatic && 'sent automatically, '}
           {message.addedByFunder === null
             ? message.byEmail && 'by email, '
-            : `from an email sent ${ukTimeOf(message.addedByFunder, timeZone)}, added here by the funder `}
+            : `from an email sent ${ukTimeOf(message.addedByFunder, timeZone)}${message.fromOtherAddress === null ? '' : ` by ${message.fromOtherAddress}`}, added here by the funder `}
           <time dateTime={message.sentAt}>{ukTimeOf(message.sentAt, timeZone)}</time>
         </span>
         {message.unread && <Tag tone="info">New</Tag>}

@@ -18,6 +18,7 @@ import { readMailboxes, type Mailbox, type ParsedMessage } from './mime.ts';
 export const MAX_BODY = 200_000;
 export const MAX_SUBJECT = 998;
 const MAX_ADDRESSES = 200;
+const MAX_ADDRESS = 320;
 const MAX_LOOKED_UP = 500;
 const MAX_GRANTS = 20;
 
@@ -39,7 +40,9 @@ const QUOTED_HEADER = /^[ \t>]*(from|to|cc)[ \t]*:[ \t]*(.+)$/gim;
 /** Text the database keeps: no NUL, cut to `max` characters. */
 export function storable(value: string, max: number): { text: string; cut: boolean } {
   const text = value.replaceAll('\u0000', '');
-  const chars = Array.from(text);
+  if (text.length <= max) return { text, cut: false };
+  // Cut to what could be kept before it is taken apart: a character is at most two units.
+  const chars = Array.from(text.slice(0, max * 2 + 1));
   return chars.length <= max
     ? { text, cut: false }
     : { text: chars.slice(0, max).join(''), cut: true };
@@ -225,13 +228,16 @@ export function loggedColumns(parsed: ParsedMessage, sender: Mailbox, undated: D
   const body = storable(parsed.text, MAX_BODY);
   const messageId = parsed.messageId === null ? null : plainLine(parsed.messageId, MAX_SUBJECT);
   const listed = (mailboxes: readonly Mailbox[]) =>
-    mailboxes.slice(0, MAX_ADDRESSES).map((mailbox) => mailbox.address.slice(0, 320));
+    mailboxes
+      .map((mailbox) => plainLine(mailbox.address, MAX_ADDRESS))
+      .filter((address) => address !== '')
+      .slice(0, MAX_ADDRESSES);
   return {
     message_id: messageId === '' ? null : messageId,
     subject: plainLine(parsed.subject, MAX_SUBJECT),
     sent_at: parsed.date ?? undated,
     from_name: sender.name === null ? null : plainLine(sender.name, 200) || null,
-    from_address: sender.address.slice(0, 320),
+    from_address: plainLine(sender.address, MAX_ADDRESS),
     to_addresses: listed(parsed.to),
     cc_addresses: listed(parsed.cc),
     body: body.text,

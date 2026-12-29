@@ -8,7 +8,9 @@ import { id, open, organisationRecord, session, stubFetch, stubUploads } from '.
 
 const ORGANISATION = id(1);
 const ADA = id(2);
+const BO = id(3);
 const GRANT = id(71);
+const OTHER = id(4);
 const EMAIL = id(70);
 const PAGE = `/crm/organisations/${ORGANISATION}`;
 const EMAILS = `GET /console/crm/parties/${ORGANISATION}/emails`;
@@ -27,8 +29,22 @@ const preview = {
     { name: 'Plans.zip', bytes: 4096 },
   ],
   parties: [
-    { id: ADA, kind: 'person', name: 'Ada Lovelace', role: 'from' },
-    { id: ORGANISATION, kind: 'organisation', name: 'Mill Lane Trust', role: 'organisation' },
+    { id: ADA, kind: 'person', name: 'Ada Lovelace', role: 'from', about: true },
+    { id: BO, kind: 'person', name: 'Bo Reed', role: 'cc', about: false },
+    {
+      id: ORGANISATION,
+      kind: 'organisation',
+      name: 'Mill Lane Trust',
+      role: 'organisation',
+      about: true,
+    },
+    {
+      id: OTHER,
+      kind: 'organisation',
+      name: 'Hill Farm Trust',
+      role: 'organisation',
+      about: false,
+    },
   ],
   grants: [{ applicationId: GRANT, label: 'Digital skills for all', matchedBy: 'link' }],
   notInRecords: ['stranger@example.org'],
@@ -115,11 +131,20 @@ describe('an email dropped on a record', () => {
     expect(within(dialog).getByText(/Not in your records: stranger@example.org/)).toBeTruthy();
     // The page's own record is always one of them, so it is not offered.
     expect(within(dialog).queryByRole('checkbox', { name: /Mill Lane Trust/ })).toBeNull();
-    expect(within(dialog).getByRole('checkbox', { name: /Ada Lovelace From/ })).toHaveProperty(
+    // Who is in it is said, not asked; what comes with somebody only copied in is not ticked.
+    expect(within(dialog).queryByRole('checkbox', { name: /Ada Lovelace|Bo Reed/ })).toBeNull();
+    expect(
+      within(dialog).getByText(
+        /Ada Lovelace wrote it, so it goes on their timeline too\. .*Bo Reed, so it is listed/,
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).getByRole('checkbox', { name: /Hill Farm Trust/ })).toHaveProperty(
       'checked',
-      true,
+      false,
     );
-    await user.click(within(dialog).getByRole('checkbox', { name: /Digital skills for all/ }));
+    const grant = within(dialog).getByRole('checkbox', { name: /Digital skills for all/ });
+    expect(grant).toHaveProperty('checked', true);
+    await user.click(grant);
     await user.click(within(dialog).getByRole('button', { name: 'File it' }));
 
     expect(await screen.findByText('Filed:')).toBeTruthy();
@@ -133,7 +158,7 @@ describe('an email dropped on a record', () => {
     });
     expect(uploads.map(({ url }) => url)).toEqual([
       '/api/console/crm/read-email-files',
-      `/api/console/crm/email-files?partyIds=${ORGANISATION}%2C${ADA}`,
+      `/api/console/crm/email-files?partyIds=${ORGANISATION}`,
     ]);
     expect(uploads.map(({ file }) => file.name)).toEqual(['email.eml', 'email.eml']);
   });

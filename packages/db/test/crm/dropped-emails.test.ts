@@ -110,4 +110,22 @@ describe('emails the API may file (migration 0520)', { timeout: 60_000 }, () => 
       );
     }
   });
+
+  it('may be kept once from the relay and once by hand, and no more (migration 0522)', async () => {
+    const tenant = await createTestTenant();
+    const { member } = await asMigratorIn(tenant.id, (client) => addCrmParts(client, tenant));
+    const add = (source: string) =>
+      asMigratorIn(tenant.id, (client) =>
+        insertRow(
+          client,
+          'crm.logged_email',
+          emailRow(tenant, member, { source, message_id: '<synthetic@example.test>' }),
+        ),
+      );
+    await add('dropped');
+    await add('copied');
+    for (const source of ['dropped', 'copied']) {
+      await expect(add(source)).rejects.toMatchObject({ code: '23505' });
+    }
+  });
 });

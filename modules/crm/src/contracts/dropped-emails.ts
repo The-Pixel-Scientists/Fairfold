@@ -52,6 +52,11 @@ export const emailPreviewSchema = z.strictObject({
       kind: z.enum(['organisation', 'person']),
       name: personal(z.string()),
       role: z.enum(loggedEmailPartyRoles),
+      /**
+       * Whether it is about them: they wrote it, or the team wrote it to them alone, or they are
+       * who that person is a contact for. Everybody else is only in it.
+       */
+      about: z.boolean(),
     }),
   ),
   grants: z.array(
@@ -69,7 +74,11 @@ export const emailPreviewSchema = z.strictObject({
 
 export type EmailPreview = z.infer<typeof emailPreviewSchema>;
 
-/** What to file it on. An applicant is always added with their grant. */
+/**
+ * Whose timeline and which grants to file it on. An applicant is always added with their grant,
+ * and whoever wrote it always is. Everybody else in it has it in their list of emails, chosen
+ * or not, since it holds what they said or what was said of them.
+ */
 export const fileEmailQuerySchema = z
   .strictObject({ partyIds: idListSchema.optional(), applicationIds: idListSchema.optional() })
   .refine(

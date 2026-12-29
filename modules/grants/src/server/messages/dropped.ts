@@ -7,7 +7,7 @@
 // here passes for an email the relay vouched for. One the team sent is
 // refused: it is nobody's on the application.
 
-import { MAX_MESSAGE_SUBJECT_LENGTH } from '@pixel-scientists/domain/notes';
+import { MAX_MESSAGE_SUBJECT_LENGTH, unreadCount } from '@pixel-scientists/domain/notes';
 import { personAccounts, peopleByIds } from '@pixel-scientists/party/server';
 
 import {
@@ -38,7 +38,10 @@ export interface DroppedMessage {
   readonly fromName: string | null;
   readonly fromAddress: string;
   readonly fromTeam: boolean;
+  /** What its writer wrote, without the earlier emails under it. */
   readonly body: string;
+  /** Everything it says, where that is more. */
+  readonly whole: string | null;
   readonly files: readonly { readonly name: string; readonly bytes: number }[];
   /** Checks and stores what came attached, in the request's transaction. */
   store(): Promise<
@@ -124,6 +127,7 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
       fromAddress: email.fromAddress,
       fromTeam: email.fromTeam,
       body: email.body,
+      whole: email.whole,
       files: email.files.map(({ name, bytes }) => ({ name, bytes })),
       personId: await writerOf(tx, applicationId, email),
       alreadyIn: await alreadyIn(tx, applicationId, email),
@@ -152,13 +156,13 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
     { tx, context }: Drop<object>,
     applicationId: string,
     conversationId: string,
-    personId: string,
+    { personId, words }: AddEmailQuery,
     email: DroppedMessage,
   ): Promise<void> {
     const messageId = await deps.notes.addMessage(tx, {
       threadId: conversationId,
       side: 'applicant',
-      body: email.body,
+      body: words === 'all' ? (email.whole ?? email.body) : email.body,
       authorId: personId,
     });
     const now = new Date();
@@ -229,7 +233,12 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
     if ((await alreadyIn(tx, applicationId, email, conversationId)) !== null) {
       throw deps.refuse(409, conversationMessages.alreadyHere);
     }
-    await add(args, applicationId, conversationId, personId, email);
+    const before = (await deps.notes.readThreads(tx, [conversationId])).get(conversationId);
+    await add(args, applicationId, conversationId, input.query, email);
+    // Whoever added it has read it. Anything that was waiting before still is.
+    if (before !== undefined && unreadCount(before, 'staff') === 0) {
+      await deps.notes.markRead(tx, conversationId, 'staff');
+    }
     return shown(tx, applicationId, conversation);
   }
 
@@ -247,7 +256,7 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
         'An email with no subject',
       audiencePersonId: audience === 'person' ? personId : null,
     });
-    await add(args, applicationId, conversationId, personId, email);
+    await add(args, applicationId, conversationId, input.query, email);
     // Whoever dropped it has read it, and it is all there is to read.
     await deps.notes.markRead(tx, conversationId, 'staff');
     const [conversation] = await conversationsOn(tx, applicationId, { conversationId });

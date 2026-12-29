@@ -61,15 +61,17 @@ function AddOne({
   const people = detail === null ? list.people : readersOf(detail, list.people);
   const known = people.find(({ personId }) => personId === read?.personId)?.personId ?? null;
   const [who, setWho] = useState<string | null>(null);
-  const [audience, setAudience] = useState('everyone');
-  const form = useSubmit(['personId', 'with'], async () => {
+  const [audience, setAudience] = useState('person');
+  const [words, setWords] = useState('new');
+  const form = useSubmit(['personId', 'words', 'with'], async () => {
     const personId = chosen('personId', who ?? known ?? '', 'Choose who wrote it.');
+    const said = { personId, words: words === 'all' ? 'all' : 'new' } as const;
     if (detail === null) {
-      const query = { personId, with: audience === 'person' ? 'person' : 'everyone' } as const;
+      const query = { ...said, with: audience === 'everyone' ? 'everyone' : 'person' } as const;
       onAdded(await startFromEmail(submissionId, email.file, query, requestKey(query)));
     } else {
       const place = { submissionId, conversationId: detail.id };
-      onAdded(await addEmail(place, email.file, personId, requestKey([personId])));
+      onAdded(await addEmail(place, email.file, said, requestKey(said)));
     }
     email.next();
   });
@@ -85,14 +87,33 @@ function AddOne({
       form={form}
       onClose={email.next}
     >
-      {({ alreadyIn, fromName, fromAddress, ...brief }) => (
+      {({ alreadyIn, fromName, fromAddress, body, whole, ...brief }) => (
         <>
           <EmailInBrief
             email={{
               ...brief,
+              body: words === 'all' ? (whole ?? body) : body,
               from: fromName === null ? fromAddress : `${fromName} <${fromAddress}>`,
             }}
           />
+          {whole !== null && (
+            <RadioGroup
+              id="words"
+              name="words"
+              legend="How much of it?"
+              error={form.errorFor('words')}
+              value={words}
+              onValueChange={setWords}
+              options={[
+                {
+                  value: 'new',
+                  label: 'Only what they wrote',
+                  hint: 'It leaves out the earlier emails under it, which may not have been meant for everyone here.',
+                },
+                { value: 'all', label: 'The whole email' },
+              ]}
+            />
+          )}
           {alreadyIn !== null && (
             <p className="text-body text-ink">
               <Link to={conversationPath(submissionId, alreadyIn)}>

@@ -190083,6 +190083,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "fromOtherAddress": { "type": ["string", "null"] },
                           "files": {
                             "type": "array",
                             "items": {
@@ -190157,6 +190158,7 @@
                           "unread",
                           "byEmail",
                           "addedByFunder",
+                          "fromOtherAddress",
                           "files"
                         ],
                         "additionalProperties": false
@@ -190517,6 +190519,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "fromOtherAddress": { "type": ["string", "null"] },
                           "files": {
                             "type": "array",
                             "items": {
@@ -190591,6 +190594,7 @@
                           "unread",
                           "byEmail",
                           "addedByFunder",
+                          "fromOtherAddress",
                           "files"
                         ],
                         "additionalProperties": false
@@ -190926,6 +190930,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "fromOtherAddress": { "type": ["string", "null"] },
                           "files": {
                             "type": "array",
                             "items": {
@@ -191000,6 +191005,7 @@
                           "unread",
                           "byEmail",
                           "addedByFunder",
+                          "fromOtherAddress",
                           "files"
                         ],
                         "additionalProperties": false
@@ -195992,6 +195998,7 @@
                     "fromAddress": { "type": "string" },
                     "fromTeam": { "type": "boolean" },
                     "body": { "type": "string" },
+                    "whole": { "type": ["string", "null"] },
                     "files": {
                       "type": "array",
                       "items": {
@@ -196032,6 +196039,7 @@
                     "fromAddress",
                     "fromTeam",
                     "body",
+                    "whole",
                     "files",
                     "personId",
                     "alreadyIn"
@@ -196262,6 +196270,12 @@
             },
             "in": "query",
             "name": "personId",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "enum": ["new", "all"] },
+            "in": "query",
+            "name": "words",
             "required": true
           },
           {
@@ -197152,6 +197166,12 @@
             },
             "in": "query",
             "name": "personId",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "enum": ["new", "all"] },
+            "in": "query",
+            "name": "words",
             "required": true
           },
           {
@@ -380525,9 +380545,10 @@
                           "role": {
                             "type": "string",
                             "enum": ["from", "to", "cc", "organisation", "chosen"]
-                          }
+                          },
+                          "about": { "type": "boolean" }
                         },
-                        "required": ["id", "kind", "name", "role"],
+                        "required": ["id", "kind", "name", "role", "about"],
                         "additionalProperties": false
                       }
                     },

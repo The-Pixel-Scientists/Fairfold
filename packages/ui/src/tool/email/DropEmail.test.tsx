@@ -80,7 +80,7 @@ describe('DropEmail', () => {
     expect(read.map(({ file }) => file.name)).toEqual(['email.eml', 'email.msg']);
   });
 
-  it('refuses a file that is not an email, and one that is too large', () => {
+  it('refuses a file that is not an email, one that is too large, and an empty one', () => {
     const read = open();
     fireEvent.drop(elsewhere(), drag([new File(['x'], 'plan.pdf')]));
     expect(screen.getByRole('alert').textContent).toContain('That is not an email');
@@ -89,6 +89,9 @@ describe('DropEmail', () => {
     Object.defineProperty(large, 'size', { value: 11 * 1024 * 1024 });
     fireEvent.drop(elsewhere(), drag([large]));
     expect(screen.getByRole('alert').textContent).toContain('up to 10 MB');
+
+    fireEvent.drop(elsewhere(), drag([new File([], 'The roof.eml')]));
+    expect(screen.getByRole('alert').textContent).toContain('an empty file');
     expect(read).toEqual([]);
   });
 
@@ -96,6 +99,11 @@ describe('DropEmail', () => {
     ['new Outlook', { multimaillistmessagerows: '{}' }, /New Outlook.*Save as or Download/],
     ['Mail on a Mac', { 'text/uri-list': 'message:%3Cx@example.org%3E' }, /desktop first/],
     ['Gmail', { 'text/uri-list': 'https://mail.google.com/mail/u/0/' }, /Download message/],
+    [
+      'Thunderbird',
+      { 'text/uri-list': 'mailbox-message://nobody@Local%20Folders/Inbox#1' },
+      /More, then Save as/,
+    ],
     ['a link', { 'text/uri-list': 'https://example.org/' }, /not an email/],
   ])('says what to do when %s hands over no file', (_program, words, said) => {
     const read = open();

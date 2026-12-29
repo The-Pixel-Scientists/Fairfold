@@ -32,6 +32,8 @@ interface Waiting {
 
 const NONE: Waiting = { files: [], total: 0 };
 const NOT_EMAILS = 'That is not an email. Add one saved as an .eml or .msg file.';
+const EMPTY =
+  'Your mail program passed over an empty file. Drag the email onto your desktop first, then drop it here from there.';
 const TOO_LARGE = 'An email can be up to 10 MB, with what is attached to it.';
 
 /**
@@ -60,9 +62,15 @@ export function DropEmail({
 
   const take = useCallback((files: readonly File[]) => {
     const emails = files.filter(isEmailFile);
-    const small = emails.filter(({ size }) => size <= MAX_FILE_BYTES);
+    const small = emails.filter(({ size }) => size > 0 && size <= MAX_FILE_BYTES);
     setProblem(
-      emails.length < files.length ? NOT_EMAILS : small.length < emails.length ? TOO_LARGE : '',
+      emails.length < files.length
+        ? NOT_EMAILS
+        : emails.some(({ size }) => size === 0)
+          ? EMPTY
+          : small.length < emails.length
+            ? TOO_LARGE
+            : '',
     );
     if (small.length > 0) {
       setWaiting({
