@@ -173,6 +173,7 @@ export function fundraisingDependencies({
     ...(keys === undefined
       ? {}
       : { sealKey: (place, secret) => sealCredential(keys, paymentKeyPlace(place), secret) }),
+    demo: deps.demo,
     async queueRead(tx, context, sourceId) {
       await sendJob(
         tx,

@@ -178,6 +178,8 @@ export interface FundraisingDependencies {
     place: { readonly tenantId: string; readonly sourceId: string },
     secret: string,
   ) => { readonly sealed: Buffer; readonly keyVersion: number };
+  /** Whether anyone can sign in, as on the hosted demo. Nobody's real account may be connected there. */
+  readonly demo: boolean;
   /** Asks the worker to read a payment service, once the request has committed. */
   readonly queueRead: (tx: Tx, context: FundraisingContext, sourceId: string) => Promise<void>;
   readonly newId: () => string;

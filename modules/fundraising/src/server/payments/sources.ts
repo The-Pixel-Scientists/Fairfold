@@ -104,7 +104,10 @@ export function sourceHandlers(deps: FundraisingDependencies) {
       campaign: namedOf(campaigns, row.campaign_id),
       fund: namedOf(funds, row.fund_id),
       recordsKnown: row.records_known,
-      readTo: isoOrNull(row.read_to),
+      // The demo's are read past today already, so that nothing asks a service about them.
+      readTo: isoOrNull(
+        row.read_to !== null && row.read_to > new Date() ? row.checked_at : row.read_to,
+      ),
       checkedAt: isoOrNull(row.checked_at),
       waiting: Number(row.waiting ?? 0),
       updatedAt: iso(row.updated_at),
@@ -179,9 +182,10 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     if (body.startOn > (await deps.today(tx))) {
       throw field('startOn', fundraisingMessages.sourceStartOn);
     }
+    const practice = isPractice(body.kind, body);
+    if (deps.demo && !practice) throw refuse('sourceDemo');
     const id = deps.newId();
     const key = await sealed(tx, id, body);
-    const practice = isPractice(body.kind, body);
     const columns = columnsOf(body);
     await refused(() =>
       fundraisingDb(tx)
@@ -270,7 +274,9 @@ export function sourceHandlers(deps: FundraisingDependencies) {
     const kind = before.kind as PaymentService;
     const [problem] = checkSourceKey(kind, body);
     if (problem !== undefined) throw field(problem.path, problem.message);
-    if (isPractice(kind, body) !== before.practice) throw refuse('sourceOtherPlace');
+    const practice = isPractice(kind, body);
+    if (deps.demo && !practice) throw refuse('sourceDemo');
+    if (practice !== before.practice) throw refuse('sourceOtherPlace');
     await fundraisingDb(tx)
       .updateTable(SOURCE)
       .set({

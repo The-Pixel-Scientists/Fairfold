@@ -163,6 +163,8 @@ export const fundraisingRefusals = {
   sourceNameTaken: 'You already have a connection with this name.',
   sourceNoKeys:
     'This server has no key to keep credentials with, so it cannot connect to a payment service. Ask whoever runs the server to set TPS_CONNECT_SECRET.',
+  sourceDemo:
+    'Anyone can sign in to this demo, so it takes no key to a real account. Use a key from the service’s own test account.',
   sourceEnded: 'This connection was ended, so it does not change. Set up another.',
   sourceOtherPlace:
     'A connection stays with real payments or with practice ones. Set up another connection instead.',
